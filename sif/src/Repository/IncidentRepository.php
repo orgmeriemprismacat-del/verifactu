@@ -545,8 +545,17 @@ final class IncidentRepository
         $stmt = $db->prepare($sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        // As with sif_incident_action, the VARCHAR unique lookup may be
+        // case-insensitive. An incident OPEN replay must not reuse an
+        // idempotency key with different persisted bytes.
+        if (!is_string($row['IDEMPOTENCY_KEY'] ?? null)
+            || !hash_equals($key, $row['IDEMPOTENCY_KEY'])) {
+            throw SifException::conflict('Incident open idempotency key collision requires review');
+        }
+        return $row;
     }
 
     private function nullable(array $input, string $field, int $maxLength): ?string
