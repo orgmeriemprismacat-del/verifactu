@@ -1,5 +1,18 @@
 # UC-015 / UC-087 — consolidació fiscal PACK del 19/10/2026
 
+## ESTAT CANÒNIC POSTRECONCILIACIÓ (19/10/2026 21:50 Madrid)
+
+**Git reconciliat, codi encara NO integrat a main.** La branca #1006 és ara `b724686056b91f1e0af7d9787d6050950a9d0b5c`, després del merge commit `abd48e838c49b8e3c1e22fa552e9a7cbea0862f3` (pares: owner `b0b729f33cb04b3d2ed8c50ba04a9814e44893f3` i `main@2e896a69ed75921cf65d157b1264f8590341eec5`). **0 commits behind, 48 ahead, mergeable=true; DRAFT.** Les fotografies de 302 behind / mergeable=false que apareixen més avall són **HISTÒRIQUES / SUPERADES** en l'estat Git, no en verificació funcional.
+
+**Contrast complet, no parcial:** arbre Git recursiu 19.966 fitxers blob; comparar `base..owner` amb `main` i l'arbre de merge detecta exactament 111 modificacions històriques del front, de les quals 21 ja són idèntiques a main, 88 són deltes propis i 2 són els manifests conciliats. **0 paths/SHAs inesperats**, cap fitxer aliè perdut. L'únic commit posterior a la conciliació (`b724686`) actualitza el dossier de procedència.
+
+**CI sobre `b724686`: BLOQUEJAT / NO PROVAT.** Workflows GitHub Actions en estat `failure`, però almenys els jobs `UC087 WEB PAY manifest composition offline / manifest-no-db` i `SIF checks / php-and-sif-tests` informen **0 steps**: no hi ha evidència d'assericions PHP, Node ni E2E executades. No atribuir aquestes fallades a lògica fiscal ni marcar proves PASS. No s'ha establert la causa infraestructural exacta; cal diagnosticar-la abans d'autoritzar el merge. No s'executen proves externes, AEAT, Redsys ni hosting.
+
+**Decisió d'integració:** tot i ser GitHub-mergeable, **NO-GO de merge de #1006 a main** mentre els checks no arrenquin, el checkout no s'hagi verificat i les dependències fiscals/multireceptor continuïn pendents. `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` segueix OFF; no canvis de flags/DDL/FTP/deploy. La #1179 conserva separadament guards de F1/F2 i regressions no executades.
+
+---
+
+
 ## Reconciliació efectiva amb main — 19/10/2026
 
 **Aquesta secció SUPERa les fotografies històriques de 302 commits behind, mergeable=false i manifest SIF incomplet que figuren més avall al dossier.** S'han comparat les 3 instantànies de l'arbre Git complet: base comuna `2257d198e81bf408697a80a2d7fa8530ca269153`, main `2e896a69ed75921cf65d157b1264f8590341eec5` i PACK owner `b0b729f33cb04b3d2ed8c50ba04a9814e44893f3`. **111 fitxers propietaris diferents de la base**: 88 exclusius PACK, 21 amb blob ja idèntic a main, 2 manifests divergents però **conciliats selectivament** (`sif/config/pay-domain-deployment.json` i `sif/config/pay-web-dependencies.json`). No hi havia cap eliminació de fitxer atribuïble al propietari.
