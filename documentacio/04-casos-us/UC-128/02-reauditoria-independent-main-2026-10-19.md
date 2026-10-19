@@ -57,3 +57,7 @@ Els tres pagaments legacy tenen, respectivament, blobs main `361cfe89`, `ca980c0
 5. **Decisió postal posterior:** si s'aborda CP–població, revisar font geogràfica, discrepàncies i expedients sense alterar snapshots ni convertir el catàleg existent en font fiable per suposició.
 
 **Lliurament:** lot independent de governança + evidència i dossier; cap canvi de runtime PHP/SQL. **UC-128 continua PARCIAL / NO-GO**: els tres circuits comuns estan a main, PACK/multireceptor/entorn pendents. Conservar intactes els dossiers històrics; aquest document **SUPERA PARCIALMENT** les fotografies d'abans de #1160/#1166 i de #1170/#1172/#1177.
+
+## Resultat posterior del primer job de CI (19/10/2026)
+
+El workflow offline d'aquesta PR ha retornat `conclusion=failure` al [run #39212832841](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39212832841), job `decisions-only #117929850711`; la consulta explícita de passos de GitHub ha retornat **`steps=[]` (zero passos executats)**. **Classificació: NO EXECUTAT**, sense afirmar una regressió Python ni un PASS de CI. Els **12/12 PASS locals** són independents i continuen limitats als blobs Python pures. No s'ha fet cap rerun, fusió o activació.
