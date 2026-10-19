@@ -170,6 +170,62 @@
         }
       ],
       "refetch_source_restored": true
+    },
+    "php_extracted_attach_intent": {
+      "mode": "PHP 8.4.24 CLI, byte-exact method body extracted from the same production GitHub blob into a standalone namespaced test class, with a synthetic PDO subclass and fake commercial operation repository. This is not execution of the complete original stager class/repositories/MySQL.",
+      "extracted_methods": [
+        {
+          "name": "attachIntent",
+          "chars": 1396,
+          "fnv1a32": "82943f1c",
+          "verified_against_github": true
+        },
+        {
+          "name": "assertIntentStateCoherent",
+          "chars": 528,
+          "fnv1a32": "1c7cf65e",
+          "verified_against_github": true
+        }
+      ],
+      "synthetic_pdo_transaction_and_repository": {
+        "pass": 12,
+        "fail": 0,
+        "exit_code": 0,
+        "cases": [
+          "READY + SQL NULL -> link and status transitions",
+          "INTENT_CREATED + same UUID -> idempotent relink",
+          "INTENT_CREATED + null UUID -> 409 no writes",
+          "INTENT_CREATED + blank UUID -> 409 no writes",
+          "READY + stale foreign UUID -> 409 no writes",
+          "READY + same stale UUID -> 409 no writes",
+          "terminal state -> 409 no writes",
+          "already invoiced -> 409 no writes",
+          "confirmed payment -> 409 no writes",
+          "different previously linked intent -> repository CAS 409 no writes",
+          "no SQL transaction -> 409 before any SELECT",
+          "missing commercial operation -> 409 no writes"
+        ]
+      },
+      "native_mutation": {
+        "mutant": "Locally omit `$this->assertIntentStateCoherent($operation);` from byte-exact attachIntent body; do not modify GitHub.",
+        "result": {
+          "pass": 10,
+          "fail": 2,
+          "exit_code": 1,
+          "failed_cases": [
+            "created-orphan",
+            "ready-same-stale"
+          ]
+        },
+        "restored": {
+          "pass": 12,
+          "fail": 0,
+          "exit_code": 0,
+          "github_source_unchanged": true
+        }
+      },
+      "php_lint": "PASS for extracted class and test harness; native PDO extension enabled",
+      "php_without_extensions": "NOT_EXECUTED successfully: php -n lacks PDO; pure helper fixture passes 8/8 with php -n, attachment harness requires PDO stub subclass"
     }
   },
   "not_executed": [
