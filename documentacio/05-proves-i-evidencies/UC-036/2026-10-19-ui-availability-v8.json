@@ -83,5 +83,18 @@
     "steps": [],
     "interpretation": "No runner test steps evidenced, so CI neither PASS nor functional FAIL accredited."
   },
-  "owning_pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1183"
+  "owning_pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1183",
+  "asset_pin": {
+    "page": "intranet/alumnes-factura.php",
+    "page_blob": "ce4886742b087eae8c02351a18b9d8542081e42b",
+    "candidate_js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+    "expected_version": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+    "matching_script_references": 1,
+    "remote_static_check": "PASS",
+    "regression_runner": "intranet/tests/uc036-document-asset-pin.test.cjs",
+    "runner_blob": "a0b2429095e73b91be97068bfc8c7c34fe8d37a5",
+    "native_node_runner_execution": "NO EXECUTAT",
+    "workflow_blob": "5087479b2696f70db4aa5fdb1239561655b44fa6",
+    "deployment_status": "NO FTP/NO deploy"
+  }
 }
