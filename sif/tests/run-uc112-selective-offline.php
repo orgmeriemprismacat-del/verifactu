@@ -14,8 +14,8 @@ declare(strict_types=1);
  *   php sif/tests/run-uc112-selective-offline.php --self-test-status
  *   php sif/tests/run-uc112-selective-offline.php --course-only
  *
- * --course-only runs only the eight CURS-specific lint/test subprocesses.
- * The default still runs all 34 cross-channel subprocesses.
+ * --course-only runs 12 CURS/USOC-specific lint/test subprocesses.
+ * The default runs 37 cross-channel subprocesses including bank-custody replay.
  *
  * Status is based on real process exit codes. A missing PHP executable,
  * source file or disabled process functions is NOT a PASS.
@@ -54,14 +54,14 @@ function uc112OfflineExitStatus(int $passed, int $failed, int $skipped, int $exp
 // Works with the single runner file; no checkout, PDO or external service.
 if (in_array('--self-test-status', $argv, true)) {
     $examples = [
-        ['all passed', 34, 0, 0, 34, 0],
-        ['one failed', 33, 1, 0, 34, 1],
-        ['one unavailable', 33, 0, 1, 34, 2],
-        ['failure and unavailable', 32, 1, 1, 34, 1],
-        ['incomplete accounting', 33, 0, 0, 34, 2],
+        ['all passed', 37, 0, 0, 37, 0],
+        ['one failed', 36, 1, 0, 37, 1],
+        ['one unavailable', 36, 0, 1, 37, 2],
+        ['failure and unavailable', 35, 1, 1, 37, 1],
+        ['incomplete accounting', 36, 0, 0, 37, 2],
         ['no checks configured', 0, 0, 0, 0, 2],
-        ['course-only all passed', 8, 0, 0, 8, 0],
-        ['course-only one unavailable', 7, 0, 1, 8, 2],
+        ['course-only all passed', 12, 0, 0, 12, 0],
+        ['course-only one unavailable', 11, 0, 1, 12, 2],
     ];
     $errors = 0;
     foreach ($examples as [$label, $passed, $failed, $skipped, $total, $expected]) {
@@ -102,12 +102,14 @@ $syntaxFiles = [
     'sif/src/Service/RedsysGroupPaymentIntentService.php',
     'sif/src/Service/RedsysPackPaymentIntentService.php',
     'sif/src/Service/RedsysPaymentIntentService.php',
+    'sif/src/Service/RedsysCoursePaymentIntentService.php',
     'sif/src/Service/VerifiedIntentRetirementService.php',
     'sif/src/Service/CourseIntentSnapshotValidator.php',
     'sif/src/Service/CoursePaymentCommercialStager.php',
     'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
+    'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
     'sif/tests/run-uc112-selective-integration-scope-no-db.php',
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-pack-bank-evidence-no-db.php',
@@ -121,11 +123,14 @@ $courseTests = [
     'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
+    'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
 ];
 if ($courseOnly) {
     $courseSources = [
         'sif/src/Service/CourseIntentSnapshotValidator.php',
         'sif/src/Service/CoursePaymentCommercialStager.php',
+        'sif/src/Service/RedsysPaymentIntentService.php',
+        'sif/src/Service/RedsysCoursePaymentIntentService.php',
     ];
     $syntaxFiles = array_values(array_intersect($syntaxFiles, array_merge($courseSources, $courseTests)));
 }
@@ -150,6 +155,7 @@ $tests = [
     'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
+    'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
 ];
 if ($courseOnly) {
     $tests = array_values(array_intersect($tests, $courseTests));
@@ -169,7 +175,7 @@ foreach ($courseOnly ? [] : ['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone)
 
 // A silently shortened all-green subset must never look like the promised
 // executable gate. Updating a curated scope requires reviewing its contract.
-$expectedProcesses = $courseOnly ? 8 : 34;
+$expectedProcesses = $courseOnly ? 12 : 37;
 if (count($checks) !== $expectedProcesses) {
     fwrite(STDERR, sprintf(
         "[NOT EXECUTED] UC-112 %s expected %d processes; got %d. Review the test scope.\n",

@@ -204,7 +204,7 @@ function probe() {
   check('Enrollment A_PAGAR cannot differ from frozen contract in either CURS writer',
     courseValidator.includes('Redsys course enrollment price differs from frozen contract')
       && stager.includes('Course enrollment price differs from frozen contract'));
-  check('Real commercial stage/replay PDO simulator is part of 34-process offline gate',
+  check('Real commercial stage/replay PDO simulator is part of the selective offline gate',
     offlineSuite.includes("'sif/tests/run-uc112-course-staging-replay-fakepdo.php'"));
   check('Legacy enrollment comma prices normalize without float coercion',
     courseValidator.includes("str_replace(',', '.', trim((string) $legacyPrice))")
