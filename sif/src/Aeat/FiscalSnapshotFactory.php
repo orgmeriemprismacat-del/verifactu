@@ -84,6 +84,17 @@ final class FiscalSnapshotFactory
                 );
             }
         }
+        // The immutable AEAT NombreRazon field is limited to 120 Unicode
+        // characters (FiscalMapper::billing). PAY/confirmed billing currently
+        // allows 150. Reject an oversized full-invoice recipient BEFORE the
+        // SIF transaction/sequence on validated issue, and also on direct
+        // freeze and prebuilt RegistrationSnapshot requests.
+        // This is character count, never bytes; valid accents survive.
+        $nameCharacters = preg_match_all('/./us', trim($billing['name']));
+        if (!is_int($nameCharacters) || $nameCharacters > 120) {
+            throw SifException::validation('Full invoice recipient name exceeds AEAT 120-character maximum');
+        }
+
         // UC-087 / UC-128: the confirmed ES recipient must retain an actual
         // province at the immutable fiscal boundary, including direct issuers.
         // Country is checked canonically by the identification guard below.
