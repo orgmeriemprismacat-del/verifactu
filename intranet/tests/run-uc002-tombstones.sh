@@ -36,3 +36,9 @@ php "$root/tests/test-uc002-modal-cutover-audit.php"
 php -l "$root/tests/uc002-claim-handoff-audit.php" >/dev/null
 php -l "$root/tests/test-uc002-claim-handoff-audit.php" >/dev/null
 php "$root/tests/test-uc002-claim-handoff-audit.php"
+
+# Cross-check that the prepared UC-002 workspace and its mutation entrypoint
+# remain fail-closed BEFORE any session, dependency or SQL is reached.
+# This is a static NO-GO assertion, not HTTP/E2E or cutover authorization.
+php -l "$root/tests/uc002-workspace-disabled-boundaries.php" >/dev/null
+php "$root/tests/uc002-workspace-disabled-boundaries.php" "$(cd "$root/.." && pwd)"
