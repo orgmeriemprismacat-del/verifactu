@@ -558,9 +558,43 @@
     },
     "mergeability_at_verification": false,
     "behind_main_at_verification": 302,
-    "branch_sif_manifest_files": 956,
+    "branch_sif_manifest_files": 964,
     "main_sif_manifest_files": 964,
-    "risk": "Cannot merge/deploy as-is. Reconcile owner branch with main and validate all required paths/flows without duplicating #945/#856/#976. IDOtro OFF and foreign fiscal decisions unchanged.",
-    "issue_1150_comment_id": 6262554747
+    "risk": "Manifest SIF path omission resolved (964 same as main) and seven shared code files aligned exact. Owner branch remains diverged by 302 commits and mergeable=false; no PHP/Node/E2E or deploy, international fiscal and multirecipient unresolved.",
+    "issue_1150_comment_id": 6262554747,
+    "initial_branch_sif_manifest_files": 956,
+    "owner_latest_reconciliation": {
+      "main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+      "owner_pr": 1006,
+      "owner_head_at_last_code_promotion": "f657bcbde081e2b98938165aacb5b2d86c3228de",
+      "owner_main_behind_commits": 302,
+      "owner_mergeable": false,
+      "sif_manifest_blob": "1e72fcc2c21d536ae8fa005475ba7a052b8f7fbe",
+      "sif_manifest_main_path_set_identical": true,
+      "web_files_main_path_set_identical": true,
+      "web_runtime_added_owner": [
+        "inc/PrismaPayUrls.php"
+      ],
+      "pay_web_dependencies_main_superset_plus_owner_only": [
+        "inc/PayPackReturnContext.php",
+        "inc/PayPackStatusClient.php",
+        "ajax/consultar_estat_pagament_pack.php",
+        "respostaPagamentPack.php",
+        "js1619773569/pay-pack-return.js"
+      ],
+      "eight_missing_sif_dependencies_now_copied_exactly_from_main": true,
+      "canonical_main_files_promoted_exactly": [
+        "sif/src/Service/InvoiceService.php",
+        "sif/src/Service/InvoicePayloadValidator.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/public/api/redsys/callback.php",
+        "sif/public/api/redsys/course-intent.php"
+      ],
+      "no_automatic_merge_or_rebase": true,
+      "test_runner_prepared_not_executed": "sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs",
+      "conclusion": "Manifest missing-path issue resolved in owner PR; 302 behind and merge conflict risk remains. This is not main integration or runtime verification."
+    }
   }
 }
