@@ -11,7 +11,7 @@ const end = source.indexOf('    function validSummary(', begin);
 assert.ok(begin >= 0 && end > begin, 'Canonical receipt functions missing');
 const functions = source.slice(begin, end);
 
-function create(response) {
+function create(response, options = {}) {
     const readbacks = [];
     const alerts = [];
     let refreshed = 0;
@@ -19,16 +19,20 @@ function create(response) {
         readbacks.push(payload);
         return response(payload);
     };
-    const compiled = new Function('call', 'showAlert', 'hideAlert', 'refreshAll',
+    const compiled = new Function('call', 'showAlert', 'hideAlert', 'refreshAll', 'options',
         'let currentIncidentId = 7; let mutationInFlight = false;'
         + 'let mutationNeedsReview = false; let reviewIncidentId = null;'
-        + 'let pendingOperation = null; let pendingStorageError = null;'
-        + 'function clearPendingOperation(){pendingOperation=null;mutationNeedsReview=false;reviewIncidentId=null;return true;}'
+        + 'const commandTypes = {assign: "ASSIGN"};'
+        + 'let pendingOperation = options.pending ? {incident_id:7,action:"assign",correlation_id:"synthetic-correlation"} : null;'
+        + 'let pendingStorageError = null;'
+        + 'function clearPendingOperation(){'
+        + 'if(options.clearFails) return false;pendingOperation=null;'
+        + 'mutationNeedsReview=false;reviewIncidentId=null;return true;}'
         + functions + '\nreturn {runMutation, setSelected: id => {currentIncidentId=id;},'
         + 'state: () => ({mutationNeedsReview, reviewIncidentId, mutationInFlight})};'
     );
     const panel = compiled(read, (message, type) => alerts.push({message, type}), () => {},
-        async () => {++refreshed; return true;});
+        async () => {++refreshed; return true;}, options);
     return {
         ...panel,
         readbacks,
@@ -105,6 +109,32 @@ test('local pre-dispatch crypto failure is not an uncertain SIF write', async ()
     assert.equal(panel.state().mutationInFlight, false);
     assert.equal(panel.readbacks.length, 0);
     assert.match(panel.alerts.at(-1).message, /secure random generator unavailable/);
+});
+test('failed pending-marker cleanup preserves the evidence form', async () => {
+    const panel = create(() => ({incident:{ID:7},actions:[{
+        UUID_ACTION:'saved-action',
+        ACTION_TYPE:'ASSIGN',
+        CORRELATION_ID:'synthetic-correlation'
+    }]}), {pending:true,clearFails:true});
+    let resets=0;
+    await panel.runMutation(async () => ({incident_id:7,uuid_action:'saved-action'}),
+        'Success', {reset(){resets++;}});
+    assert.equal(resets,0);
+    assert.equal(panel.state().mutationNeedsReview,true);
+    assert.equal(panel.success(),false);
+});
+test('successful cleanup permits evidence form reset after journal confirmation', async () => {
+    const panel = create(() => ({incident:{ID:7},actions:[{
+        UUID_ACTION:'saved-action',
+        ACTION_TYPE:'ASSIGN',
+        CORRELATION_ID:'synthetic-correlation'
+    }]}), {pending:true});
+    let resets=0;
+    await panel.runMutation(async () => ({incident_id:7,uuid_action:'saved-action'}),
+        'Success', {reset(){resets++;}});
+    assert.equal(resets,1);
+    assert.equal(panel.state().mutationNeedsReview,false);
+    assert.equal(panel.success(),true);
 });
 test('server acknowledgement without UUID remains uncertain', async () => {
     const panel = create(() => ({incident: {ID: 7}, actions: []}));
