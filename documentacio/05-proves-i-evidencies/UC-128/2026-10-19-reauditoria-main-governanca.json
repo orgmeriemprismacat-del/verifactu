@@ -73,7 +73,18 @@
     "Redsys worker/callback/ledger",
     "AEAT XSD/XML, PDF/QR, SMTP, DEV/PRE/PROD"
   ],
-  "remote_actions_status": "NO EXECUTAT (no CI results attached to this new branch at preparation time)",
+  "remote_actions_status": {
+    "classification": "NO EXECUTAT",
+    "reported_conclusion": "failure",
+    "workflow": "UC-128 decision preservation (offline)",
+    "run_id": 39212832841,
+    "run_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39212832841",
+    "job_id": 117929850711,
+    "job_conclusion": "failure",
+    "job_steps_executed": 0,
+    "verification": "GitHub fetch_workflow_run_jobs + fetch_workflow_job_steps; steps=[]",
+    "interpretation": "No PHP/Python execution evidence; CI infrastructure/pre-step failure not treated as functional regression or PASS"
+  },
   "functional_status": "PARCIAL_NO_GO",
   "decisions_unchanged": true,
   "advanced_postal_normalization": "AJORNADA",
