@@ -168,7 +168,7 @@ classDiagram
       +assertMatches(plan, newInvoices, payment, lots)
     }
     class FutureMultiInvoiceSettlement {
-      <<not implemented>>
+      <<future>>
     }
     SharedReceiptWorkerBridge --> SharedSingleRecipientWorkerBoundary
     SharedReceiptWorkerBridge --> InvoiceService
