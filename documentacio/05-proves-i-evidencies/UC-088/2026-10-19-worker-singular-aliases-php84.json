@@ -22,6 +22,11 @@
     {
       "path": "sif/src/autoload.php",
       "git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "git_blob_sha": "0ce791f4089917ad3a9d1e71953d5351c0093fbe",
+      "source_branch": "main"
     }
   ],
   "checks": [
@@ -50,6 +55,18 @@
       "old_runner_exit_code": 255,
       "first_failing_case": "PACK/item/billing: explicit singular recipient accepted",
       "conclusion": "Defect reproduced on exact previous class"
+    },
+    {
+      "kind": "php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "kind": "php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "result": "PASS",
+      "assertions_pass": 33,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "notes": "Exact main runner on exact PR class/autoload/SifException; no DB"
     }
   ],
   "not_executed": [
@@ -62,5 +79,6 @@
     "SMTP/outbox",
     "DEV/PRE/PROD hosting"
   ],
-  "restrictions": "No merge, deploy, FTP, SQL migrations, flags, original/codi-drive changes or real payments/invoices."
+  "restrictions": "No merge, deploy, FTP, SQL migrations, flags, original/codi-drive changes or real payments/invoices.",
+  "summary": "Both exact-blob pure runners executed locally: 140/140 + 33/33 PASS; old-blob negative case reproduced. Other suites/environments not run."
 }
