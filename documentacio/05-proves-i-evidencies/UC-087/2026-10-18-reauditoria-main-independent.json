@@ -222,7 +222,7 @@
     "after": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
       "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "3f2269d02d76a68ee3e9d19ad23c088f1af2aaf2"
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "0775102a67022674389db5a9eca1a81de465862d"
     },
     "static_checks": {
       "executed": true,
@@ -330,12 +330,28 @@
         ],
         "factory_blob": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
         "runner_blob": "3f2269d02d76a68ee3e9d19ad23c088f1af2aaf2"
+      },
+      "sparse_f2": {
+        "kind": "12 source/ordering checks performed; 12 PASS, 0 FAIL. Not PHP execution.",
+        "pass": 12,
+        "fail": 0,
+        "checked": [
+          "two ASCII/Unicode cases",
+          "sparse F2 billing array has only name and nif",
+          "validator and freeze accept 120",
+          "validator, InvoiceService and freeze reject 121",
+          "RegistrationSnapshot created before prior name tests",
+          "F2 bypasses full postal guard after checking supplied name",
+          "no new typed ID requirement",
+          "ordinary InvoiceService validation before transaction"
+        ],
+        "runner_blob": "0775102a67022674389db5a9eca1a81de465862d"
       }
     },
     "new_test_cases": {
-      "added_negative_assertions": 58,
-      "added_positive_assertions": 9,
-      "total_added_assertions": 67,
+      "added_negative_assertions": 64,
+      "added_positive_assertions": 13,
+      "total_added_assertions": 77,
       "scenarios": 9,
       "type_variants": [
         "nif",
@@ -434,10 +450,32 @@
           "F2 direct-freeze empty postal test"
         ],
         "native_execution": "NOT EXECUTED / explicitly deferred"
+      },
+      "f2_sparse_recipient_contract": {
+        "source_blob": "0775102a67022674389db5a9eca1a81de465862d",
+        "positive": 4,
+        "negative": 6,
+        "positive_cases": [
+          "F2 with billing.name 120 ASCII and NIF only: validator + freeze",
+          "F2 with billing.name 120 Unicode and NIF only: validator + freeze"
+        ],
+        "negative_cases": [
+          "F2 with billing.name 121 ASCII and NIF only: validator, InvoiceService no-transaction tripwire, freeze",
+          "F2 with billing.name 121 Unicode and NIF only: validator, InvoiceService no-transaction tripwire, freeze"
+        ],
+        "exclusions_preserved": [
+          "no billing.address",
+          "no billing.cp",
+          "no billing.city",
+          "no billing.province",
+          "no billing.country",
+          "no billing.id_type/id_country"
+        ],
+        "execution": "NOT EXECUTED. Static source inspection only."
       }
     },
     "native_execution": {
-      "php": "NO EXECUTAT · AJORNAT. All 67 added assertions are currently unexecuted.",
+      "php": "NO EXECUTAT · AJORNAT. All 77 assertions are newly prepared and unexecuted.",
       "node": "NO EXECUTAT",
       "mysql": "NO EXECUTAT",
       "http": "NO EXECUTAT",
@@ -476,6 +514,17 @@
       "rollback_mysql": "NO EXECUTAT — AJORNAT",
       "sql_or_ddl_executed": false,
       "php_executed": false
+    },
+    "owner_coordination_update": {
+      "pack_owner_pr": 1006,
+      "pack_branch_sha": "28e236bfa70359691fd664d2da8196ad9a838f68",
+      "pack_page_blob": "4d517d68adae86808e430b8ad4b6e66b76f64576",
+      "uc128_owner_pr": 945,
+      "uc128_branch_sha": "23902df5ad53ba7a24cdbb60f2a638305459caaf",
+      "uc128_pack_page_candidate_blob": "daa7bdfb8f7c3777da582cc6c270361de382e48f",
+      "pack_session_owner_branch_blob": "ec9f0bc423625f903ef0a4f710206cf521b47183",
+      "owner_pr_comment_id": 6262084567,
+      "assessment": "#945 has partial pack page fix for identity fields and 422; #1006 has improved session; neither is merged and the two must be selectively reconciled with current main dependencies. No merge/cherry-pick done."
     }
   }
 }
