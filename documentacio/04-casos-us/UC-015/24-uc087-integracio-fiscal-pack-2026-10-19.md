@@ -26,6 +26,6 @@ Runner pur nou sif/tests/run-uc087-pack-signed-boundary-no-db.php, blob 52cd0284
 
 Inspecció de continguts i ordre de codi feta: **19/19 controls ESTÀTICS PASS**. Cap PHP, Node, MySQL, Redsys, AEAT, HTTP, navegador ni E2E executat. Els 19 controls NO demostren un checkout funcional.
 
-La branca #1006 és anterior a main i el seu manifest SIF conserva 956 fitxers contra 964 a main. NO copiar main en bloc ni declarar la release actualitzada; cal reconciliar els deltes i repetir la inspecció de dependències. Les proves de dos IDPAG i revocació de nonce, les validacions fiscals signades, el cobrament Redsys i la custòdia continuen pendents. El cas de diversos receptors amb un càrrec correspon a #856 i decisió fiscal pendent.
+El diff de GitHub entre #1006 i main és DIVERGENT: **27 commits ahead / 302 commits behind**, i GitHub informa **mergeable=false** al tall revisat. La branca #1006 és anterior a main i el seu manifest SIF conserva 956 fitxers contra 964 a main. NO copiar main en bloc ni declarar la release actualitzada; cal reconciliar els deltes i repetir la inspecció de dependències. Les proves de dos IDPAG i revocació de nonce, les validacions fiscals signades, el cobrament Redsys i la custòdia continuen pendents. El cas de diversos receptors amb un càrrec correspon a #856 i decisió fiscal pendent.
 
 La PR #1179 manté independent la implementació de guards centrals UC087; no s'ha duplicat el runtime fiscal. Cap merge, desplegament, DDL, FTP, secret o activació de flag. Seguiment d'entorn a issue #1150.
