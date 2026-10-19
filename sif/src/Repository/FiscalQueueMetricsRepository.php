@@ -29,16 +29,15 @@ final class FiscalQueueMetricsRepository
              WHERE STATUS IN ('PENDING', 'RETRY')
                AND (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW())"
         )->fetchColumn();
+        // LOCKED_AT is written with MySQL NOW(). Use the same database
+        // session clock for age checks; the PHP host timezone may differ.
         $stale = $db->prepare(
             "SELECT COUNT(*) FROM fiscal_queue
              WHERE STATUS = 'PROCESSING'
-               AND LOCKED_AT < ?"
+               AND LOCKED_AT IS NOT NULL
+               AND LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)"
         );
-        $stale->execute([
-            (new \DateTimeImmutable('now'))
-                ->modify('-' . $staleLockSeconds . ' seconds')
-                ->format('Y-m-d H:i:s'),
-        ]);
+        $stale->execute([$staleLockSeconds]);
 
         // Match SerialWorker/claimNext ordering. Counts and due totals alone can
         // hide a blocked fiscal chain head. This SELECT never claims or changes it.
