@@ -222,7 +222,7 @@
     "after": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd",
       "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "71eddd77037e67222f626e10d2b29420d7dd6ad5"
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "ccbf96b2c2dcd6eb6386bf4f393ce1c0c5c60568"
     },
     "static_checks": {
       "executed": true,
@@ -275,12 +275,28 @@
           "sif/tests/run-uc087-issuance-boundaries-no-db.php": "71eddd77037e67222f626e10d2b29420d7dd6ad5",
           "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd"
         }
+      },
+      "invoice_service_tripwire": {
+        "count": 14,
+        "pass": 14,
+        "fail": 0,
+        "kind": "Static source inspections of runner and actual InvoiceService ordering, not PHP execution",
+        "notes": [
+          "Real InvoiceService constructed with synthetic no-DB TransactionRunner",
+          "PDO beginTransaction overridden to throw if reached",
+          "PDO prepare still throws if reached",
+          "Deterministic documentGeneratorVersion",
+          "Fixture service initialized before use",
+          "4 type + 3 IDOtro + 7 postal cases each assert 422 at issueInvoice()",
+          "InvoiceService issueInvoice validates before calling createOrReuseInvoice",
+          "TransactionRunner begins PDO only from run()"
+        ]
       }
     },
     "new_test_cases": {
-      "added_negative_assertions": 28,
+      "added_negative_assertions": 42,
       "added_positive_assertions": 3,
-      "total_added_assertions": 31,
+      "total_added_assertions": 45,
       "scenarios": 7,
       "type_variants": [
         "nif",
@@ -313,10 +329,22 @@
       ],
       "postal_positive_variants": [
         "ES mandatory province and valid postal address passes InvoicePayloadValidator"
-      ]
+      ],
+      "real_invoice_service_no_db_tripwire": {
+        "cases": 14,
+        "scenario_groups": {
+          "id_type_uncanonical": 4,
+          "id_otro_document_edge_whitespace": 3,
+          "recipient_postal_invalid": 7
+        },
+        "instrumentation": "Actual InvoiceService::issueInvoice with real TransactionRunner and repository collaborators; Uc087NoDatabase extends PDO and throws if beginTransaction() or prepare() is called",
+        "expected_result": "SifException validation 422 before any beginTransaction or PDO query",
+        "execution": "NOT EXECUTED / deferred by user",
+        "source_sha": "ccbf96b2c2dcd6eb6386bf4f393ce1c0c5c60568"
+      }
     },
     "native_execution": {
-      "php": "NO EXECUTAT · AJORNAT",
+      "php": "NO EXECUTAT · AJORNAT, including 14 new InvoiceService tripwire cases",
       "node": "NO EXECUTAT",
       "mysql": "NO EXECUTAT",
       "http": "NO EXECUTAT",
