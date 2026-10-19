@@ -20,6 +20,7 @@ on:
       - "sif/tests/run-uc054-release-manifest-no-db.cjs"
       - "sif/config/pay-domain-deployment.json"
       - "sif/src/Service/RedsysSignedCallbackReviewService.php"
+      - "sif/src/Service/DocumentDownloadId.php"
       - "sif/config/pay-web-dependencies.json"
       - "web/inc/FiscalRecipientIdentification.php"
       - "web/inc/uc087/**"
@@ -69,11 +70,13 @@ jobs:
           php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
           php -l sif/src/Service/RedsysSignedCallbackReviewService.php
+          php -l sif/src/Service/DocumentDownloadId.php
           php -l web/inc/FiscalRecipientIdentification.php
           php -l web/inc/uc087/AeatRecipientCountryCatalog.php
           php -l web/inc/uc087/FiscalRecipientIdentificationBoundary.php
           php -l web/inc/uc087/SifException.php
           php -l sif/src/Repository/FiscalQueueMetricsRepository.php
+          php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
           php -l sif/tests/run-uc054-queue-head-no-db.php
           php -l sif/src/Service/AeatReviewReconciliationService.php
           php -l sif/src/Service/AeatEvidenceReconciliationService.php
