@@ -166,6 +166,35 @@ function uc023FrozenRun(array $fixture, bool $claimed = false): array
     );
 }
 
+function uc023ApprovedFiscalFixture(): array
+{
+    return [
+        'origin'=>'SIF_FROZEN_APPROVED',
+        'uuid_operation'=>'11111111-1111-4111-8111-111111111111',
+        'inscription_id'=>10, 'idpag'=>15, 'created_by'=>'authenticated-fiscal-actor',
+        'billing'=>['name'=>'Alumne verificat','nif'=>'B12345678','address'=>'Adreça fiscal',
+            'cp'=>'08001','city'=>'Barcelona','country'=>'ES'],
+        'product'=>['concept'=>'Curs fiscal verificat',
+            'detail'=>"Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992."],
+        'tax'=>['iva_regim'=>'EXEMPT','exemption_reason'=>'E1',
+            'iva_pct'=>'0.00','iva_import'=>'0.00','legal_basis'=>'LIVA_20_UNO_9'],
+    ];
+}
+function uc023ApprovedRun(array $f, array $tax): array
+{
+    [$scope,$receipt,,$unused,$evidence]=$f;
+    $reader = static function(PDO $db, int $id, string $reference) use($evidence): array {
+        if (!$db->inTransaction() || $id!==10 || $reference!=='BANK-RECEIPT-0001') {
+            throw new RuntimeException('Untrusted evidence source');
+        }
+        return $evidence;
+    };
+    return (new ManualFirstFractionTrustedReceiptGate($reader))
+        ->prepareApprovedFiscalFromFrozenScope(
+            new Uc023EvidenceFakePdo(), $scope, $receipt, $tax
+        );
+}
+
 $passed=0; $failed=0;
 function uc023Case(string $label, callable $fn): void {
     global $passed,$failed;
