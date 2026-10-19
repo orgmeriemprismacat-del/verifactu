@@ -225,5 +225,45 @@ if (!is_string($courseSource)) {
     }
 }
 
+// USOC commercial payment may be confirmed before the fiscal invoice is
+// linked. Both independent pointers must deny another checkout.
+$unsettledGate = new ReflectionMethod(
+    \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'assertUsocCommercialUnsettled'
+);
+foreach ([
+    ['both absent', [], null],
+    ['both SQL NULL', ['UUID_PAYMENT' => null, 'UUID_FACTURA' => null], null],
+    ['both empty', ['UUID_PAYMENT' => '', 'UUID_FACTURA' => ''], null],
+    ['already paid, invoice pending', ['UUID_PAYMENT' => 'payment-123', 'UUID_FACTURA' => null], 409],
+    ['already invoiced', ['UUID_PAYMENT' => null, 'UUID_FACTURA' => 'invoice-123'], 409],
+    ['paid and invoiced', ['UUID_PAYMENT' => 'payment-123', 'UUID_FACTURA' => 'invoice-123'], 409],
+    ['blank-padded payment', ['UUID_PAYMENT' => ' payment-123 ', 'UUID_FACTURA' => null], 409],
+    ['blank-padded invoice', ['UUID_PAYMENT' => null, 'UUID_FACTURA' => ' invoice-123 '], 409],
+] as [$label, $state, $expected]) {
+    $actual = null;
+    try {
+        $unsettledGate->invoke($courseService, $state);
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (Throwable $error) {
+        $actual = get_class($error);
+    }
+    $check('USOC operation guard ' . $label, $actual === $expected);
+}
+
+$source = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
+if (!is_string($source)) {
+    $check('USOC operation guard source exists', false);
+} else {
+    $usocStart = strpos($source, 'private function createUsocIntent(');
+    $usocEnd = $usocStart === false ? false : strpos($source, "\n    private function ", $usocStart + 1);
+    $usocBody = $usocStart === false ? '' : substr($source, $usocStart, $usocEnd === false ? null : $usocEnd - $usocStart);
+    $guardAt = strpos($usocBody, '$this->assertUsocCommercialUnsettled($operation);');
+    $reuseAt = strpos($usocBody, '$existingIntentUuid =');
+    $check('USOC denies confirmed payment before any existing intent reuse',
+        $guardAt !== false && $reuseAt !== false && $guardAt < $reuseAt);
+}
+
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);

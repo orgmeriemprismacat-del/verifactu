@@ -884,9 +884,9 @@ final class RedsysCoursePaymentIntentService
             if ($operation === null) {
                 throw SifException::conflict('USOC commercial operation disappeared');
             }
-            if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
-                throw SifException::conflict('USOC student obligation is already invoiced');
-            }
+            // A confirmed USOC receipt can exist while its fiscal invoice is
+            // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
+            $this->assertUsocCommercialUnsettled($operation);
 
             $snapshot['operation'] = [
                 'uuid' => $uuidOperation,
@@ -972,6 +972,21 @@ final class RedsysCoursePaymentIntentService
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * UC-112: do not reissue a USOC student bank checkout after any
+     * confirmed commercial payment or invoice, including invoice REVIEW.
+     * This is checked under the existing operation FOR UPDATE transaction.
+     */
+    private function assertUsocCommercialUnsettled(array $operation): void
+    {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            throw SifException::conflict(
+                'USOC student obligation already paid or invoiced; reconcile before retry'
+            );
         }
     }
 
