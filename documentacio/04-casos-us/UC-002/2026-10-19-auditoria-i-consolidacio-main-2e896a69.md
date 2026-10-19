@@ -2,6 +2,15 @@
 
 **Estat global: PARCIAL / NO-GO.** Aquest document és una reauditoria independent del recorregut «Registrar pagament sobre factura existent» i un lot de regressió de les barreres de desactivació, no una declaració de finalització, d'integració dels fronts oberts o de desplegament. **Cap merge, FTP, DDL, dada real, flag, SMTP o emissió fiscal d'aquest lot.**
 
+## Revalidació concurrent — 19/10/2026, després del lot #1180
+
+**Aquesta nota SUPERa únicament els HEAD puntuals dels fronts aquí indicats**, no les decisions o evidències històriques. El `main` continua a `2e896a69ed75921cf65d157b1264f8590341eec5` i cap front següent és fusionat.
+
+- **#929** ha avançat de `8407a81ddfcf5f405db58c2a3fbf447ff6a2a5f6` a **`5909043f451a4b128efad8d09e1994cfe967f5e9`** (7 commits, quatre paths canviats). Ara incorpora `ManualFirstFractionFiscalDraftBuilder.php@fe794bb445425a28f4c1171209199f3c56d68bc6`: candidat de F1 no emissible derivat del contracte congelat i els descomptes. **SUPERADA PARCIALMENT** la manca de constructor de draft; **NO SUPERADA** la manca de font independent de rebut, fiscalitat confirmada i emissor MANUAL atòmic. No confondre el nou builder amb un F1 real, ni donar per executats els 33 casos definits del runner. [Dossier propietari](../../UC-023/2026-10-19-esborrany-primer-rebut-sif-congelat.md), només en branca #929; enllaç directe: https://github.com/orgmeriemprismacat-del/verifactu/blob/5909043f451a4b128efad8d09e1994cfe967f5e9/documentacio/04-casos-us/UC-023/2026-10-19-esborrany-primer-rebut-sif-congelat.md.
+- **#946** ha avançat de `5e5602c31aa8d769527f714faf399ff309d95ec9` a **`f5549856724066eb0c1c5b7cdbcf14e9d655ddf5`**, cinc commits sobre journal, contractes offline i workflow. Continua OPEN/DRAFT: cap projecció WEB del seu front no és integrada per aquest fet, ni autoritza DDL/flags.
+- **#903**, **#1167**, **#1016**, **#1130**, **#969** i **#911** continuen amb els HEAD observats en aquesta auditoria, OPEN/DRAFT i sense merge. No s'han editat els fitxers propietaris.
+- **#1180** publica una gramàtica PHP de barrera, el seu runner separat, dues consultes SQL SELECT-only, el test SQLite in-memory de 10/10 i aquest dossier. Cap dels cinc paths propis coincideix amb els fitxers canviats dels fronts verificats.
+
 ## 1. Fonts i SHA fixats
 
 - Repositori: orgmeriemprismacat-del/verifactu; base immutable de la revisió: **main 2e896a69ed75921cf65d157b1264f8590341eec5** (19/10/2026).
