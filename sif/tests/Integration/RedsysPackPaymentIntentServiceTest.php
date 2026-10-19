@@ -69,6 +69,14 @@ final class RedsysPackPaymentIntentServiceTest
             ['item' => ['billing_recipient' => [
                 'name' => 'Other', 'nif' => 'B12345678',
             ]]],
+            ['item' => ['inscription' => [
+                'recipient_key' => 'NIF:B12345678',
+            ]]],
+            ['item' => ['inscription' => [
+                'fiscal_recipient' => ['name' => 'Other', 'nif' => 'B12345678'],
+            ]]],
+            ['snapshot' => ['recipient_partitions' => null]],
+            ['snapshot' => ['recipient_map' => ['701' => 'NIF:B12345678']]],
         ];
         foreach ($cases as $case) {
             $input = $base;
