@@ -150,6 +150,21 @@ function probe() {
       "$forceInsertError('23000', 1062)", "'duplicate 1062 without matching idempotency key propagates'"]
       .every(token => replayTest.includes(token))
       && offlineSuite.includes("'sif/tests/run-uc112-course-staging-replay-fakepdo.php'"));
+  check('CURS bank intent status/pointer consistency is enforced at staging and linkage',
+    stager.includes('private function assertIntentStateCoherent(array $operation): void')
+      && stager.includes("($status === 'INTENT_CREATED' && $linked === null)")
+      && stager.includes("($status === 'READY_FOR_PAYMENT' && $linked !== null)")
+      && (stager.match(/\$this->assertIntentStateCoherent\(\$operation\);/g) || []).length === 2
+      && stager.indexOf('$this->assertIntentStateCoherent($operation);')
+        < stager.indexOf('$this->operations->linkIntent('));
+  check('CURS synthetic PDO regression covers orphan/stale links without writes',
+    ['orphan INTENT_CREATED without UUID_INTENT cannot stage a fresh bank order',
+      'orphan INTENT_CREATED without UUID_INTENT cannot be linked directly',
+      'blank stored intent pointer cannot justify INTENT_CREATED replay',
+      'READY_FOR_PAYMENT with stale UUID_INTENT cannot stage a bank order',
+      'READY_FOR_PAYMENT with stale UUID_INTENT cannot be silently relinked',
+      'inconsistent intent states never alter commercial rows or bank links'
+    ].every(token => replayTest.includes(token)));
   check('Both CURS validators reject saturated or float payer and source IDs',
     exactPositiveId(courseValidator) && exactPositiveId(stager));
   const guarded = stager.indexOf('$this->assertFrozenReceiptWithinContract(');
