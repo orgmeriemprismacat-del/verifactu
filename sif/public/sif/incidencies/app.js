@@ -584,12 +584,24 @@
 
     document.getElementById('logout').addEventListener('click', async () => {
         if (mutationInFlight || mutationNeedsReview || pendingOperation) {
-            // Logout must remain possible even if recovery is blocked. Warn
-            // that the pending operation is NOT cancelled by signing out.
+            // Signing out does not cancel an in-flight operation or remove its
+            // pending marker. Without a confirmation dialog, do not silently
+            // discard the user's opportunity to review that warning.
             const warning = 'Hi ha una operació sense confirmar. Sortir no la cancel·la i una sessió nova pot no recuperar-ne la referència. Voleu sortir igualment?';
-            if (typeof window.confirm === 'function' && !window.confirm(warning)) return;
+            if (typeof window.confirm !== 'function') {
+                showAlert('No es pot confirmar la sortida amb una operació pendent.');
+                return;
+            }
+            if (!window.confirm(warning)) return;
         }
-        try { await call({action: 'logout'}); } catch (_) {}
+        try {
+            await call({action: 'logout'});
+        } catch (_) {
+            // A failed logout must not look successful: the authenticated SIF
+            // session may still exist. No redirect until the server confirms.
+            showAlert('No s’ha confirmat el tancament de sessió SIF. Torneu-ho a provar.');
+            return;
+        }
         window.location.href = intranetUrl('/sif-verifactu.php');
     });
 
