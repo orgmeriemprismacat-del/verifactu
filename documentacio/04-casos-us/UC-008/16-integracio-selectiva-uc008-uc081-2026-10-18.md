@@ -138,3 +138,18 @@ Històric i referències SUPERADA PARCIALMENT: els estats antics de «codi nomé
 **Regressions de codi executades:** `sif/tests/run-uc008-pending-recovery.cjs` (20/20 PASS) i `sif/tests/run-uc008-journal-receipt.cjs` (10/10 PASS) amb V8 i mòduls Node simulats, executant les funcions productives exactes dels blobs publicats. El workflow combinat inclou ambdós runners i `node --check`, però la seva execució amb Node CLI / CI no ha quedat acreditada; no tractar els 30 PASS aïllats com a tests E2E o MySQL.
 
 **P1 PENDENT DE DECISIÓ, no considerat implementat:** recuperació inter-pestanya, inter-dispositiu i inter-sessió, o davant d'esborrat de storage. Sense un ledger o procediment autoritatiu no es pot garantir que un nou login no generi una altra clau. Tampoc es conserva el payload sencer ni es permet reenviar automàticament la comanda pendent. No donar GO d'UC-008 ni activar el panell en PRE/PROD. La implementació parcial no altera ni esborra les decisions i pendents d'idempotència de #920.
+
+## 13. Sincronització amb el nou HEAD propietari de #920 (19/10/2026)
+
+El primer lot integrador de #920 provenia del HEAD `68e8e6b073c5ac81e4ca9adacd2469676b731b51`. El front propietari va avançar, amb una base fast-forward i sense canvis en altres repositoris, al HEAD `4f96156b25383ed204070ed1c3a3f60437465deb` (tres commits nous).
+
+**Blobs portats exactament de la font propietària a #1176**, després de comprovar que cada destí encara era idèntic al blob de la font antiga:
+- `sif/src/Service/IncidentLifecycleService.php` → `82decaf2df1742f33a4e01a1ed3f62497a03d0ff`. Replays d'ASSIGN exigeixen estat, responsable, prioritat i absència de dades de tancament residuals. Replays de REOPEN exigeixen `OPEN`, sense responsable ni metadades de tancament antigues. Errors 409, no reutilització falsa.
+- `sif/tests/Integration/IncidentLifecycleRecoveryTest.php` → `264db0dd3c84a4f636374ccca01f113db2628529`. Quatre casos nous de drift de prioritat, tancament i responsable després de journal.
+- `sif/tests/run-uc081-boundary-contract.php` → `7a47b1f7c247fd0fa559508bb32e9cbf7bfbb65a`. Tres nous controls estàtics per aquests invariants.
+
+**Verificació disponible:** els tres hashes resultants de la candidata coincideixen amb la font #920; 11 comprovacions estàtiques sobre les tres fonts exactes: 11 PASS / 0 FAIL. **NO executats** encara el runner PHP complet UC-081 ni tests MySQL/locks amb aquests SHA. El ledger, journal i migracions fiscals no s'han modificat.
+
+La candidata també incorpora l'enduriment transversal de claus idempotents descrita a [dossier UC-008/19](19-idempotencia-claus-exactes-collacio-2026-10-19.md): `IncidentActionRepository`, `IncidentRepository` i `IncidentOperationRecovery` rebutgen reutilitzacions amb clau recuperada diferent byte-a-byte encara que la consulta SQL sota VARCHAR col·lacionat l'hagi retornat. El propietari #920 ha rebut avís a la seva PR; els dos canvis del repo en aquesta integradora no es fan passar per integrats a la branca font.
+
+**SUPERADA PARCIALMENT** la fotografia inicial del manifest de 37 blobs de PR font: és un snapshot de procedència, no un manifest complet de l'últim HEAD. Revalidar les fonts i main abans d'un futur merge. Estat: IMPLEMENTAT en branca / PROVES CONJUNTES PENDENTS / NO-GO / NO DESPLEGAT.
