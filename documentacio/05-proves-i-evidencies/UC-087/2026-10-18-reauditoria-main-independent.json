@@ -595,6 +595,44 @@
       "no_automatic_merge_or_rebase": true,
       "test_runner_prepared_not_executed": "sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs",
       "conclusion": "Manifest missing-path issue resolved in owner PR; 302 behind and merge conflict risk remains. This is not main integration or runtime verification."
+    },
+    "post_merge_main_into_owner": {
+      "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+      "owner_previous_sha": "b0b729f33cb04b3d2ed8c50ba04a9814e44893f3",
+      "git_merge_commit_sha": "abd48e838c49b8e3c1e22fa552e9a7cbea0862f3",
+      "merge_tree_sha": "dc06b05825fb0eacf21e5a86c4b440e0a5ecfc03",
+      "parents_order": [
+        "b0b729f33cb04b3d2ed8c50ba04a9814e44893f3",
+        "2e896a69ed75921cf65d157b1264f8590341eec5"
+      ],
+      "old_behind": 302,
+      "new_behind": 0,
+      "new_ahead_at_merge": 47,
+      "owner_delta_from_base": 111,
+      "owner_only_changes": 88,
+      "owner_already_same_as_main": 21,
+      "manifests_reconciled": 2,
+      "preserved_owner_changes": 111,
+      "preserved_main_non_owner_changes": true,
+      "missing_or_unexpected": 0,
+      "pr_mergeable_after": true,
+      "merged_into_main": false,
+      "pr_remains_draft": true,
+      "ci_snapshot": {
+        "observed_utc": "2026-10-19",
+        "github_check_runs_summary": "failures reported",
+        "jobs_inspected": [
+          "UC-015 PACK billing session isolation",
+          "UC-015 PACK verified return (read only)",
+          "UC087 fiscal mapper integration offline",
+          "PAY domain boundary",
+          "UC-015 SIF pack checks"
+        ],
+        "steps_in_inspected_jobs": 0,
+        "runner_assigned": false,
+        "classification": "CI NOT EXECUTED; no PHP/Node test PASS or functional failure established"
+      },
+      "integration_decision": "NO GO merge to main until native/offline CI passes and payment/fiscal validation is authorized. No deploy, DDL, FTP, flags."
     }
   }
 }
