@@ -221,6 +221,10 @@ La ruta d'emissió directa o snapshot preconstruït pot conservar `billing.id_ty
 
 **Excepció F2 aclarida (19/10/2026):** factura simplificada sense `Destinatarios` no exigeix país/identificació estrangera ni adreça postal completa, però el mapper AEAT ja comprova el límit de **120 caràcters Unicode** si el receptor té un nom informat. Per això la candidata #1179 comprova ara aquest límit abans del retorn simplificat, sense canviar la resta de l'excepció històrica. El runner s'ha corregit perquè `RegistrationSnapshot` s'inicialitzi abans de les proves de longitud. Ha incorporat **8 rebutjos + 4 positius F2**; sumats als altres casos són **67 assercions preparades (58 negatives, 9 positives), NO EXECUTADES**, amb 14/14 inspeccions estàtiques de cobertura F2 PASS. [Dossier amb SHA exactes](19-auditoria-recorregut-main-2026-10-18.md). La verificació real F2/PDF/AEAT continua ajornada.
 
+**Revalidació F2 sense domicili (19/10/2026):** als exemples preparats es conserva un `billing` F2 amb **nom i NIF només**: sense CP, país, adreça, província o `id_type`. La candidata no obliga camps nous a la factura simplificada. El nom de 120 caràcters (`A` o `É`) supera el validador i el freeze; amb 121 es prepara rebuig abans de transacció, al freeze i al registre segons la via. **10 assertions addicionals**, no executades, sobre runner `@0775102a`; total 77 assertions noves preparades (64 negatives, 13 positives). 12/12 inspeccions estàtiques PASS només per al bloc F2 escàs.
+
+**Dependència PACK actualitzada:** la candidata `#945@daa7bdfb` de pantalla PACK ja incorpora una part de la captura `id_type/id_country` i 422, però el HEAD propietari #1006 conserva la pantalla antiga i disposa de la sessió avançada per IDPAG. Cal reconciliar **selectivament** aquests canvis i les còpies WEB actuals, no atribuir-los a `main`. Coordinació enviada a #1006, comentari #6262084567; no hi ha fusió ni prova de navegador.
+
 ## 7. Estat de la identificació i recuperació
 
 ```mermaid
