@@ -93,3 +93,24 @@ Aquests PASS són **proves locals aïllades**, no `node` natiu, MySQL, navegador
 - Totes aquestes execucions són **V8 amb dependències Node/DOM/HTTP simulades**, basades en blobs exactes de GitHub; no són Node CLI natiu, navegador real, SQL/MySQL ni acceptació d'entorn. El workflow combinat incorpora el nou runner, però el YAML per si sol no acredita CI verda.
 
 **Límits encara vigents:** cap d'aquests canvis troba una comanda si la marca s'ha eliminat del navegador o es vol recuperar des d'una altra pestanya/dispositiu. Una petició sense fila confirmada al journal encara podria commitar posteriorment. Això segueix requerint un ledger o procediment de conciliació durable amb decisió registrada. També continuen pendents #819, el menú PRE/intra_pre, concurrència MySQL, validació HTTP/CSRF/ACL, i E2E. **UC-008 continua NO-GO i el codi només és a la PR #1176, sense merge ni desplegament.**
+
+## Continuació 19/10 — conciliació de la sessió anterior confirmada (sense nova BD)
+
+**Abast exacte:** fins aquest tall, detectar un `sessionStorage` pendent d'un login antic impedia correctament enviar una nova comanda, però fins i tot un **mateix actor** que tornés a entrar no podia recuperar-se d'una operació antiga ja confirmada al SIF. El guard estava permanentment bloquejat malgrat disposar de l'endpoint autoritatiu `recover` per clau exacta i actor.
+
+**Correcció en la branca integradora #1176, no a `main`:**
+- `sif/public/sif/incidencies/app.js`: `foreignPendingKeys()` identifica únicament les claus de sessions anteriors dins de la mateixa pestanya. `parsePendingOperation()` verifica el format de cada marca. `reconcilePreviousSessionPending()` utilitza **només POST read-only `action=recover`**, amb `INCIDENT_ID + IDEMPOTENCY_KEY + CORRELATION_ID + ACTION_TYPE` originals; el SIF comprova també l'actor autenticat. Es retira una marca **només** si es confirma `ok === true`, `recovery_status === RECORDED`, `retry_authorized === false`, ID/tipus iguals i UUID d'acció no buit.
+- Qualsevol error de transport, marca corrupta, resposta absent/incoherent, actor diferent o resultat `REVIEW_REQUIRED` conserva la marca pendent i el bloqueig. Amb diverses marques, les verificades poden retirar-se de forma individual, però una sola no confirmada impedeix crear una altra clau.
+- `refreshAll()` pot reconciliar automàticament marques antigues quan la nova sessió ha detectat el bloqueig, sense executar cap mutació. Si també resta una marca pendent del login actual, el missatge continua sent d'advertiment: no es presenta un èxit global fals.
+- `clearPendingOperation()` comprova la inexistència de marques alienes **abans** d'eliminar la pròpia; evita perdre custòdia quan una altra marca continua pendent.
+- `runMutation()` preserva el formulari d'evidència/tancament fins que el journal **i** la retirada de la marca han estat confirmats. Cap canvi en els repositoris de la #920, BD fiscal, política de reintent o escriptura de factures.
+
+**Proves executades contra el codi GitHub, amb V8 i mòduls Node simulats (NO Node CLI natiu/HTTP/MySQL):**
+- `sif/tests/run-uc008-pending-recovery.cjs` blob `49d5d18eec9088dc94e1ca235bdf3d4e13b0220f`: **39 PASS / 0 FAIL**.
+- `sif/tests/run-uc008-previous-session-refresh.cjs` blob `54c001f07507426b25fc38c56e4919d19d931608`: **11 PASS / 0 FAIL**, aplicant el `refreshAll` productiu amb lectures/storages simulats. Control negatiu: el mateix runner amb el panell anterior blob `5519194a2885a8f23137d02235175b9edae74d16` dona **4 PASS / 7 FAIL**.
+- `sif/tests/run-uc008-journal-receipt.cjs` blob `736dab9190b522dbe8c734955eaae8cff3253a00`: **13 PASS / 0 FAIL**, incloent formulari preservat si no es pot retirar la marca. Control negatiu amb panell abans de corregir l'ordre de `resetForm()` (blob `fdf4a9bea514421b673eedb7988c800e3be5fc2f`): **12 PASS / 1 FAIL**.
+- `sif/tests/run-uc008-logout-contract.cjs` conserva **9 PASS / 0 FAIL** amb les mateixes condicions simulades.
+- Durant la primera extracció del parser, vuit regressions van detectar una autorecursió (**28 PASS / 8 FAIL**). S'ha reparat el mateix lot abans de l'últim HEAD i reexecutat. **No es considera aquest SHA intermedi com a validat.**
+- Els scripts i el YAML de workflow han estat versionats. La publicació del YAML **no** acredita GitHub Actions; la CI i el runner general de mutacions encara requereixen execució real.
+
+**P1 encara fora d'abast d'aquesta correcció:** les marques només existeixen dins de la mateixa pestanya/origen. Perdre `sessionStorage`, fer login des d'un altre dispositiu o tenir una petició anterior que commita tard sense marca local encara requereix una solució durable o procés de conciliació autoritativa amb decisió registrada. No s'autoritza un reintent per l'absència d'un registre. UC-008 segueix **NO-GO PRE/PROD**; sense merge, migracions, flags, FTP, canvi fiscal ni desplegament.
