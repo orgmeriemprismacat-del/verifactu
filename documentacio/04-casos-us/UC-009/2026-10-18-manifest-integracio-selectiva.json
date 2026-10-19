@@ -313,8 +313,9 @@
       "source_pr": 995,
       "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
       "source_blob_sha": "2f9794e5bbd369f8fd2c9022e94449861bb1ee68",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "2f9794e5bbd369f8fd2c9022e94449861bb1ee68"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
+      "adaptation_reason": "Historical #213 issuer test incorrectly assumed shared issuer placeholders across DEV, TEST, PRE, PROD; strengthen owner #995 test for the actual environment-specific templates and producer identity references."
     },
     {
       "path": "sif/tests/run-uc009-release-controls-no-db.php",
@@ -649,10 +650,10 @@
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 73,
-    "exact_git_blobs": 66,
-    "adapted": 7,
+    "exact_git_blobs": 65,
+    "adapted": 8,
     "manifest_files": 1,
-    "additional_integration_files": 14
+    "additional_integration_files": 16
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -668,13 +669,15 @@
     "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
     "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
     "sif/src/Service/RedsysSignedCallbackReviewService.php",
-    "sif/src/Service/DocumentDownloadId.php"
+    "sif/src/Service/DocumentDownloadId.php",
+    "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
-    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "7dfecf76835a0f01db5cf16557ac21197091cbdf",
-    ".github/workflows/uc009-integration-offline.yml": "6761cf50f299fd5c5a80063e52e4045a697220cb",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "5bdc706f236a5bfa3ae3793a4023278d75e8035d",
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "02410dd234026221657627471484df4ee91efeb3",
+    ".github/workflows/uc009-integration-offline.yml": "49d69e9be400144c06f9c3970a4f8ba41c75286e",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "54b54b61793a7f96278385409c33ffd3c1110afd",
     "sif/config/pay-domain-deployment.json": "79c091920828b57bf8abb20568887ca0dbd646d1",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -685,7 +688,10 @@
     "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": "eb8590352ca7224da880b01dbbb84968880a758a",
     "sif/tests/run-pay-main-manifest-parity-no-db.cjs": "946108d236552a13fc6d798a761ee218e1963ca6",
     "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
-    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e"
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/tests/run-uc009-record-binding-pdo-no-db.php": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
+    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
+    "documentacio/04-casos-us/UC-009/README.md": "a129becf1ad4889437f68d02253c5e13d7ba01af"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -788,5 +794,25 @@
     "source_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
     "source": "main",
     "reason": "Preserve new main DocumentDownloadId runtime present in updated canonical PAY source manifest."
+  },
+  "historical_uc009_pr213": {
+    "source_head": "9a583db69eeaddf02b343050e1c833fdc752df71",
+    "contrasted_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "source_paths": 45,
+    "exact": 24,
+    "newer_or_adapted": 21,
+    "absent": 0,
+    "manifest": "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json",
+    "note": "Source-level provenance resolved; fiscal requirements and environment acceptance are separate."
+  },
+  "fake_pdo_runner": {
+    "path": "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+    "source_services": [
+      "AeatReconciliationRecordGuard::assertBound",
+      "FiscalQueueRepository::assertImmutablePayload"
+    ],
+    "scenarios": 10,
+    "executed": false,
+    "why": "No full repository checkout or MySQL in connected GitHub workflow environment; scheduled CI has steps=0."
   }
 }
