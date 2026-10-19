@@ -46,7 +46,8 @@
 | sif/public/api/payments/register.php i sif/src/Service/PaymentService.php | main 0dad5dad i 7688c469 | **JA CONSOLIDAT** el nucli genèric; canvis de replay i distribució en #903 |
 | sif/public/api/payments/installment.php | main a9b3dbe5 | **JA PRESENT**; variacions UC-023 en #929, no atribuir a main |
 | sif/tests/Unit/SifPaymentWorkspaceTest.php | main 7c2d1081 encara importa codi-drive | **PENDENT DE RECONCILIACIÓ #1016**; no fer una segona correcció |
-| intranet/tests/run-uc002-tombstones.sh i nou uc002-workspace-disabled-boundaries.php | inspector antic de modal i rutes 410 a main | **ADAPTAT EN AQUEST LOT**: regressió no invasiva de 503 abans de dependències i integrada al runner |
+| intranet/tests/run-uc002-tombstones.sh | runner de 410/modal i reclamacions; també figura en #903 | **JA CONSOLIDAT / INTACTE**: restaurat exactament al blob main db571b9e; cap canvi competidor | 
+| intranet/tests/uc002-workspace-disabled-boundaries.php i run-uc002-main-hard-stops.sh | cap peça equivalent al main; proves de barrera de #903 no integrades | **NOUS EN AQUEST LOT**: inspector 503 i runner independent, sense executar endpoints |
 | documentacio/04-casos-us/UC-002/ històric | dossiers fins al 13/10 a main; README/notes nous només #903 | **CONSERVAT**; aquest dossier nou fixa l'estat revalidat, sense promocionar automàticament documents en PR |
 
 Diferent de codi-drive **no** significa incorrecte. S'han preservat totes les millores de main, els fitxers en branques propietàries i la procedència dels orígens. No s'ha modificat original/ ni codi-drive/.
@@ -54,14 +55,14 @@ Diferent de codi-drive **no** significa incorrecte. S'han preservat totes les mi
 ## 4. Canvis efectius propis
 
 - **NOU:** intranet/tests/uc002-workspace-disabled-boundaries.php; inspector PHP CLI de només lectura. Rebutja si la ruta deixa d'imposar un 503 abans de require/include, condicions o codi executable; el test no inclou ni executa l'endpoint i no connecta a BD.
-- **ADAPTAT:** intranet/tests/run-uc002-tombstones.sh ara invoca l'inspector al final de les proves preexistents de 410, modal i reclamació, sense eliminar cap test ni canviar l'API SIF.
+- **NOU:** intranet/tests/run-uc002-main-hard-stops.sh invoca únicament lint, 9 fixtures i inspecció del tall 503 amb el checkout disponible. El runner anterior run-uc002-tombstones.sh es conserva **byte a byte** perquè #903 ja el modifica; les proves 410/modal/reclamació no s'han eliminat.
 - **NOU:** aquest dossier amb recorregut, SHA, dependències, errors, classificació i proves.
 
 ### Proves i límits
 
-- **PASS executat en PHP 8.4.24:** lint del nou inspector; **9/9 proves de fixtures** (503 inert amb/sense declare, 503 comentat, includes previs, condició, estat incorrecte, falta return, execució inesperada i JSON incorrecte). Blob Git del fitxer publicat **ee2effb1196551b4fffb302cbf8e171f085245c7** idèntic al local provat.
+- **PASS executat en PHP 8.4.24:** lint del nou inspector; **9/9 proves de fixtures** (503 inert amb/sense declare, 503 comentat, includes previs, condició, estat incorrecte, falta return, execució inesperada i JSON incorrecte). Blob Git del fitxer publicat **ee2effb1196551b4fffb302cbf8e171f085245c7** idèntic al local provat. **PASS** bash -n i execució del runner independent contra un arbre **sintètic** amb dos fragments de 503; aquests resultats no són prova de les rutes reals completes. **PASS 4/4** execucions PHP CLI GET/POST dels dos endpoints 410 amb bytes exactes del blob main 2baa1dd17eef3a195bd03bd4cc4998771526647d, en una fixture local aïllada.
 - **Revisió estàtica de main:** els dos 503 inicials i dos 410 es troben als fitxers i SHA indicats; no interpretar-ho com a test HTTP complet.
-- **NO EXECUTAT en aquesta auditoria:** runner complet contra checkout del repositori privat, E2E HTTP sessió/ACL/CSRF/HMAC, MySQL8 i concurrència/replay, outbox amb dades reals, navegador modal i ordre de handlers, SMTP, PDF/QR/AEAT, PRO/PRE/DEV, verificació d'estat desplegat. La prova actual de 503 **no** és un test de pagament funcional.
+- **NO EXECUTAT en aquesta auditoria:** runner complet de 410/modal/claim contra el checkout privat, inspecció 503 contra els dos **fitxers complets** del repositori en runtime natiu, E2E HTTP sessió/ACL/CSRF/HMAC, MySQL8 i concurrència/replay, outbox amb dades reals, navegador modal i ordre de handlers, SMTP, PDF/QR/AEAT, PRO/PRE/DEV, verificació d'estat desplegat. La prova actual de 503 **no** és un test de pagament funcional.
 - Proves d'entorn ajornades explícitament per altres fronts: es mantenen ajornades. Les xifres de PASS declarades a #903/#929/#1167 no són PASS atribuïts a aquest lot.
 
 ## 5. Dependències, regles i punts oberts
