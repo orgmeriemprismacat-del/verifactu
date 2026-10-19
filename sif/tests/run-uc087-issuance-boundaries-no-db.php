@@ -83,7 +83,8 @@ try {
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
         new FiscalSequenceRepository(),
-        new InvoiceRepository(new UuidGenerator(), new HashCalculator())
+        new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
+        documentGeneratorVersion: 'uc087-no-db-test-v1'
     );
     $validated = $validator->validate($payload);
     uc087BoundaryPass('NIF abroad survives validator unchanged', $validated['billing'] === $billing);
