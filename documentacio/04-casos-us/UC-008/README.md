@@ -1,6 +1,6 @@
 # UC-008 · Gestionar incidències SIF
 
-> **Candidata d'integració de codi — 18/10/2026.** La branca `integration/uc008-uc081-selective-20261018` combina selectivament les PR #1159, #864, #920 i #1023 sobre main, **sense merge a main ni desplegament**. Aquest estat supera parcialment només la fotografia antiga de «PR separades», no la manca de proves conjuntes. [Integració, SHAs, dependències i proves pendents](16-integracio-selectiva-uc008-uc081-2026-10-18.md). [Recuperació de comandes pendents i limitació multisesió](17-recuperacio-pendent-sessio-2026-10-18.md). [Consulta autoritativa per clau exacta](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md). UC-008 continua oberta / NO-GO.
+> **Candidata d'integració de codi — 18/10/2026.** La branca `integration/uc008-uc081-selective-20261018` combina selectivament les PR #1159, #864, #920 i #1023 sobre main, **sense merge a main ni desplegament**. Aquest estat supera parcialment només la fotografia antiga de «PR separades», no la manca de proves conjuntes. [Integració, SHAs, dependències i proves pendents](16-integracio-selectiva-uc008-uc081-2026-10-18.md). [Recuperació de comandes pendents i limitació multisesió](17-recuperacio-pendent-sessio-2026-10-18.md). [Consulta autoritativa per clau exacta](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md). [Enduriment contra col·lacions SQL insensibles](19-idempotencia-claus-exactes-collacio-2026-10-19.md). UC-008 continua oberta / NO-GO.
 
 
 
