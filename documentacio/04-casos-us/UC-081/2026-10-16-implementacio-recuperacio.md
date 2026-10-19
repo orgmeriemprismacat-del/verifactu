@@ -194,3 +194,40 @@ Implementació vigent **només en la branca**:
 **NO EXECUTAT:** `php sif/tests/run-uc081-recovery-no-db.php` del HEAD complet, `php -l` de tots els fitxers de la PR, suite MySQL/concurrència, HTTP/HMAC/CSRF, AEAT real, UI #864, feed #819, SMTP, menú/sessió, entorns DEV/PRE i E2E. S'ha intentat l'accés de checkout directe en l'entorn local, però el GitHub privat no és accessible per DNS; el PHP local no disposa de `pdo_mysql`. GitHub Actions havia mostrat jobs amb `steps=[]`; no s'infereix PASS de CI.
 
 **Estat:** DOCUMENTAT / IMPLEMENTAT **a la candidata #920**; PROVAT **només en la branca de lògica aïllada indicada**; VERIFICAT **estàticament en GitHub**; DESPLEGAT **no**. Manté les dependències #864, #819, #1023 i la issue #733. **UC-081 PARCIAL / NO-GO**. No s'ha fet merge, rebase forçat, FTP, DDL/DML, flags, AEAT o desplegament.
+
+
+## Addenda 19/10/2026 — coherència material de replay ASSIGN/REOPEN
+
+**Nou tall llegit:** `main@2e896a69ed75921cf65d157b1264f8590341eec5` i candidata #920 encara oberta/no integrada (HEAD de la continuació: `4f96156b25383ed204070ed1c3a3f60437465deb`). `AGENTS.md`, registre, protocol DEC-GOV-2026-10-11-01 i dossiers UC-008/081 governen el canvi. No aprova nova regla fiscal, criteri de reparació, rol, SLA, flag ni escriptor alternatiu.
+
+### Defecte i codi corregit
+
+Les versions precedents de #920 rebutjaven replays d'ASSIGN si diferien `ESTAT` o `ASSIGNED_TO`, i de REOPEN si diferia `ESTAT`. Això encara admetia un fals `ok=true/reused=true` si un writer antic, un error o una inconsistència deixaven **la mateixa capçalera d'estat però altres camps materials divergents** sense acció de journal.
+
+`IncidentLifecycleService.php` ara exigeix, sempre sota el lock ja existent i després d'acreditar que l'acció reutilitzada és la darrera ordre:
+- ASSIGN: `IN_PROGRESS`, destinatari exacte, `SEVERITY` exacta de l'ordre i absència de `RESOLVED_AT`, `RESOLUTION_NOTES` i `CLOSURE_CRITERIA`.
+- REOPEN: `OPEN`, `ASSIGNED_TO = NULL` i camps de resolució/tancament nuls.
+
+Una discrepància retorna **409**, sense afegir journal ni restaurar directament la capçalera. La recuperació és recarregar la incidència, revisar les accions i reparar per la UC/operació autoritzada; mai normalitzar sense evidència, canviar factures, reenviar AEAT ni repetir un cobrament. Es conserva l'equivalència del replay legítim quan tots els camps concorden i totes les millores anteriors de #920 (legacy/v2 hash, evidències, rollback, savepoints, journal AEAT).
+
+**SUPERADA PER aquest complement, només en el contracte candidat:** la comprovació de replay de #920 que considerava suficient `ESTAT + ASSIGNED_TO` per ASSIGN i només `ESTAT` per REOPEN. No substitueix la decisió de lifecycle ni reescriu el passat.
+
+### Fitxers, proves i dependències
+
+Fitxers tocats en la mateixa PR #920: `sif/src/Service/IncidentLifecycleService.php`, `sif/tests/Integration/IncidentLifecycleRecoveryTest.php`, `sif/tests/run-uc081-boundary-contract.php`, aquest dossier i el README UC081. No s'ha modificat `original/`, `codi-drive/`, migracions, serveis AEAT/Redsys, `app.js` de #864 ni feed/projectors de la issue #819.
+
+Quatre tests nous preparats a la classe d'integració:
+- `testAssignmentReplayRejectsSeverityDriftWithSameAssignee`
+- `testAssignmentReplayRejectsResidualClosureFields`
+- `testReopenReplayRejectsUnjournaledAssignee`
+- `testReopenReplayRejectsResidualClosureFields`
+
+**Total en la classe: 30 mètodes de test** (26 previs + 4 nous); *no s'han executat com a classe completa en aquesta continuació*.
+
+**Revisió estàtica executada sobre cinc blobs GitHub exactes:** **15/15 PASS**, cap FAIL, comprovant condicions del servei, presència de les quatre regressions i compatibilitat estructural amb les correccions de hash/journal/savepoint anteriors. No és prova PHP ni SQL.
+
+**PHP 8.4.24 local, exercici aïllat dels predicats (no codi productiu íntegre):** `php -l` PASS; **13/13 escenaris PASS**, inclosos replays coherents i divergències de severitat, responsable, ESTAT i tres camps de tancament. Amb el predicat anterior, vuit dels estats anòmals no quedaven detectats. Aquest harness no executa `IncidentLifecycleService` real, la transacció, els dos repositoris, MySQL ni les 30 proves d'integració del repositori; no s'ha afegit al repo com si fos una suite completa.
+
+**PENDENT / NO EXECUTAT:** lint dels fitxers productius complets del HEAD, `php sif/tests/run-uc081-recovery-no-db.php` (30 escenaris), MySQL aïllat/locks/dos clients/rollback real, CI funcional, HTTP/HMAC/sessió/CSRF, navegador, navegació Intranet, notificacions/SMTP, AEAT, DEV/PRE i E2E. L'entorn de contenidor actual disposa de PHP 8.4.24 però no de `pdo_mysql`; no hi ha checkout autenticat de GitHub accessible per la consola. Les proves d'entorn ajornades expressament no s'han executat.
+
+**Estat:** implementat i publicat **únicament en #920**; evidència estàtica i predicats aïllats PASS, validació de servei/DB pendent, cap merge/desplegament. La UC global continua **PARCIAL / NO-GO**, amb #864 UI, #819 feed/projectors, #1023 preflight i #733 seguiment. Sense FTP, DDL/DML, secrets, flags, backfill ni reprocessament.
