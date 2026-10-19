@@ -3,79 +3,162 @@
 declare(strict_types=1);
 
 /**
- * UC-002: static, fail-closed verification of the currently disabled Intranet
- * page and payment mutation endpoint. The audit NEVER executes those files,
- * opens a session or accesses databases. It cannot authorize a cutover.
+ * UC-002 — offline fail-closed gate for the two disabled Intranet endpoints.
  *
- * Usage:
- *   php intranet/tests/uc002-workspace-disabled-boundaries.php [repo-root]
- *   php intranet/tests/uc002-workspace-disabled-boundaries.php --self-test
+ * This is intentionally a RESTRICTED token grammar, rather than a substring
+ * search: strings, comments, later status overrides and earlier side effects
+ * must never be mistaken for a real unconditional hard stop.
+ *
+ * It does not include, execute, or call either endpoint. A PASS means only
+ * that the guarded source still has the reviewed pre-dependency 503 prelude.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(2);
 }
 
+/** @return list<array{0: int|string, 1: string}> */
+function uc002LexPreDependency(string $source): array
+{
+    $tokens = [];
+    foreach (token_get_all($source) as $token) {
+        $id = is_array($token) ? $token[0] : $token;
+        $text = is_array($token) ? $token[1] : $token;
+        if (is_int($id) && in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+            continue;
+        }
+        $tokens[] = [$id, $text];
+    }
+    return $tokens;
+}
+
+/** Read-only restricted grammar for all executable statements before return. */
 function uc002HasUnconditionalPreDependency503(string $source): bool
 {
     if (!str_starts_with(ltrim($source), '<?php')) {
         return false;
     }
+    $tokens = uc002LexPreDependency($source);
+    $n = count($tokens);
+    $i = 0;
+    $is = static function (int $offset, string $expected) use (&$tokens, $n): bool {
+        return $offset < $n && $tokens[$offset][1] === $expected;
+    };
+    $idIs = static function (int $offset, int $id) use (&$tokens, $n): bool {
+        return $offset < $n && $tokens[$offset][0] === $id;
+    };
+    $advance = static function (string $expected) use (&$i, $is): bool {
+        if (!$is($i, $expected)) {
+            return false;
+        }
+        ++$i;
+        return true;
+    };
+    if (!$idIs($i++, T_OPEN_TAG)) {
+        return false;
+    }
 
-    $prefix = '';
-    $returnFound = false;
-    $unsafeTokens = [
-        T_IF, T_ELSEIF, T_ELSE, T_SWITCH, T_CASE, T_FOR, T_FOREACH,
-        T_WHILE, T_DO, T_TRY, T_CATCH, T_FINALLY, T_THROW,
-        T_REQUIRE, T_REQUIRE_ONCE, T_INCLUDE, T_INCLUDE_ONCE,
-        T_EVAL, T_EXIT, T_GOTO, T_FUNCTION, T_FN, T_CLASS, T_NEW,
-        T_VARIABLE,
-    ];
-    foreach (token_get_all($source) as $token) {
-        if (is_array($token)) {
-            [$kind, $value] = $token;
-            if ($kind === T_RETURN) {
-                $returnFound = true;
-                break;
-            }
-            if (in_array($kind, $unsafeTokens, true)) {
+    // Only an inert strict_types declaration may precede the HTTP framing.
+    if ($idIs($i, T_DECLARE)) {
+        ++$i;
+        foreach (['(', 'strict_types', '=', '1', ')', ';'] as $part) {
+            if (!$advance($part)) {
                 return false;
             }
-            if ($kind === T_COMMENT || $kind === T_DOC_COMMENT) {
-                $value = ' ';
+        }
+    }
+
+    // Only reviewed response headers. No Location/Set-Cookie or executable args.
+    while ($idIs($i, T_STRING) && strcasecmp($tokens[$i][1], 'header') === 0) {
+        ++$i;
+        if (!$advance('(') || !$idIs($i, T_CONSTANT_ENCAPSED_STRING)) {
+            return false;
+        }
+        $literal = $tokens[$i++][1];
+        $header = substr($literal, 1, -1);
+        if (str_contains($header, '\\') || str_contains($header, "\r") || str_contains($header, "\n")
+            || preg_match('/^(?:Content-Type|Cache-Control|Pragma|X-Content-Type-Options)\s*:/i', $header) !== 1) {
+            return false;
+        }
+        if (!$advance(')') || !$advance(';')) {
+            return false;
+        }
+    }
+
+    // Exactly one literal 503 statement at the correct point.
+    if (!$idIs($i, T_STRING) || strcasecmp($tokens[$i++][1], 'http_response_code') !== 0
+        || !$advance('(') || !$advance('503') || !$advance(')') || !$advance(';')) {
+        return false;
+    }
+
+    // A literal JSON error must immediately follow. No dynamic expression,
+    // duplicate key, arithmetic, function call, interpolation or loose boolean.
+    if (!$idIs($i++, T_ECHO)
+        || !$idIs($i, T_STRING) || strcasecmp($tokens[$i++][1], 'json_encode') !== 0
+        || !$advance('(') || !$advance('[')) {
+        return false;
+    }
+    $fields = [];
+    $counter = 0;
+    while (!$is($i, ']')) {
+        if (++$counter > 16 || !$idIs($i, T_CONSTANT_ENCAPSED_STRING)) {
+            return false;
+        }
+        $rawKey = $tokens[$i++][1];
+        $key = substr($rawKey, 1, -1);
+        if ($key === '' || isset($fields[$key]) || !$idIs($i++, T_DOUBLE_ARROW) || $i >= $n) {
+            return false;
+        }
+        [$type, $value] = $tokens[$i++];
+        if ($type === T_CONSTANT_ENCAPSED_STRING) {
+            // Only literal strings; reject escape sequences and interpolation.
+            $literalValue = substr($value, 1, -1);
+            if (str_contains($literalValue, '\\')) {
+                return false;
             }
+            $fields[$key] = $literalValue;
+        } elseif ($type === T_STRING && in_array(strtolower($value), ['false', 'true', 'null'], true)) {
+            $fields[$key] = strtolower($value);
+        } elseif ($type === T_LNUMBER) {
+            $fields[$key] = $value;
         } else {
-            $value = $token;
+            return false;
         }
-        $prefix .= $value;
-        if (strlen($prefix) > 1200) {
+        if ($is($i, ',')) {
+            ++$i;
+            continue;
+        }
+        if (!$is($i, ']')) {
             return false;
         }
     }
-
-    if (!$returnFound) {
+    ++$i; // ]
+    if (($fields['ok'] ?? null) !== 'false'
+        || ($fields['status'] ?? null) !== 'UNAVAILABLE'
+        || (isset($fields['mutation_performed']) && $fields['mutation_performed'] !== 'false')) {
         return false;
     }
 
-    // Only inert HTTP framing, an explicit hard-503 and a JSON response may
-    // precede the return. This also rejects unrelated executable calls.
-    preg_match_all('/\b([A-Za-z_][A-Za-z_0-9]*)\s*\(/', $prefix, $matches);
-    foreach ($matches[1] as $call) {
-        if (!in_array(strtolower($call), ['header', 'http_response_code', 'json_encode', 'declare'], true)) {
-            return false;
-        }
+    // Explicit constant flags are allowed, but runtime flags/calls are not.
+    if ($is($i, ',')) {
+        ++$i;
+        $expectFlag = true;
+        do {
+            if (!$idIs($i, T_STRING) || !in_array($tokens[$i][1], [
+                'JSON_UNESCAPED_UNICODE', 'JSON_UNESCAPED_SLASHES',
+            ], true)) {
+                return false;
+            }
+            ++$i;
+            $expectFlag = $is($i, '|');
+            if ($expectFlag) {
+                ++$i;
+            }
+        } while ($expectFlag);
     }
 
-    $statusPosition = strpos($prefix, 'http_response_code');
-    $echoPosition = strpos($prefix, 'echo');
-    if ($statusPosition === false || $echoPosition === false || $statusPosition >= $echoPosition) {
-        return false;
-    }
-
-    return preg_match('/\bhttp_response_code\s*\(\s*503\s*\)\s*;/', $prefix) === 1
-        && preg_match('/\becho\s+json_encode\s*\(/', $prefix) === 1
-        && preg_match('/[\'\"]ok[\'\"]\s*=>\s*false/', $prefix) === 1
-        && preg_match('/[\'\"]status[\'\"]\s*=>\s*[\'\"]UNAVAILABLE[\'\"]/', $prefix) === 1;
+    // T_RETURN must be at file scope, and no statement may intervene.
+    return $advance(')') && $advance(';') && $idIs($i++, T_RETURN) && $advance(';');
 }
 
 if (($argv[1] ?? '') === '--self-test') {
@@ -88,15 +171,28 @@ return;
 require 'dangerous-writer.php';
 FIXTURE;
     $cases = [
-        'normal unconditional 503' => [$safe, true],
-        'declare before 503' => [str_replace('<?php', "<?php\ndeclare(strict_types=1);", $safe), true],
-        'commented 503 is not a guard' => [str_replace('http_response_code(503);', '// http_response_code(503);', $safe), false],
-        'mutator include before guard' => [str_replace('header(', "require 'dangerous-writer.php';\nheader(", $safe), false],
-        'conditional hard stop' => [str_replace('http_response_code(503);', 'if ($enabled) { http_response_code(503); }', $safe), false],
-        'mismatched HTTP status' => [str_replace('http_response_code(503);', 'http_response_code(200);', $safe), false],
-        'missing return before mutation' => [str_replace("return;\nrequire", 'require', $safe), false],
-        'unexpected execution before guard' => [str_replace('header(', "touch('/tmp/not-allowed');\nheader(", $safe), false],
-        'missing explicit unavailable status' => [str_replace("'UNAVAILABLE'", "'OK'", $safe), false],
+        'real unconditional 503' => [$safe, true],
+        'declare strict_types' => [str_replace('<?php', "<?php\ndeclare(strict_types=1);", $safe), true],
+        'extra allowed response header' => [str_replace('http_response_code(503);', "header('X-Content-Type-Options: nosniff');\nhttp_response_code(503);", $safe), true],
+        'literal JSON flags' => [str_replace("'UNAVAILABLE']);", "'UNAVAILABLE'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);", $safe), true],
+        'comment spoofing' => [str_replace('http_response_code(503);', '// http_response_code(503);', $safe), false],
+        'string spoofing' => [str_replace("header('Content-Type: application/json; charset=utf-8');\nhttp_response_code(503);", "header('Content-Type: http_response_code(503);');", $safe), false],
+        'status override' => [str_replace('echo json_encode', "http_response_code(200);\necho json_encode", $safe), false],
+        'earlier side effect include' => [str_replace('header(', "require 'dangerous-writer.php';\nheader(", $safe), false],
+        'conditional hard stop' => [str_replace('http_response_code(503);', 'if ($enabled) http_response_code(503);', $safe), false],
+        'incorrect HTTP code' => [str_replace('http_response_code(503);', 'http_response_code(200);', $safe), false],
+        'missing return' => [str_replace("return;\nrequire", 'require', $safe), false],
+        'unexpected function execution' => [str_replace('header(', "touch('/tmp/not-allowed');\nheader(", $safe), false],
+        'different status label' => [str_replace("'UNAVAILABLE'", "'OK'", $safe), false],
+        'error response says success' => [str_replace("'ok' => false", "'ok' => true", $safe), false],
+        'unsafe Location header' => [str_replace('header(', "header('Location: https://example.invalid');\nheader(", $safe), false],
+        'unsafe Set-Cookie header' => [str_replace('header(', "header('Set-Cookie: session=forged');\nheader(", $safe), false],
+        'print before stop' => [str_replace('http_response_code(503);', "print('secret');\nhttp_response_code(503);", $safe), false],
+        'inline HTML before stop' => [str_replace('<?php', "html\n<?php", $safe), false],
+        'duplicate JSON keys' => [str_replace("'status' => 'UNAVAILABLE'", "'status' => 'UNAVAILABLE', 'status' => 'OK'", $safe), false],
+        'mutation performed true' => [str_replace("'status' => 'UNAVAILABLE'", "'status' => 'UNAVAILABLE', 'mutation_performed' => true", $safe), false],
+        'variable before response' => [str_replace('http_response_code(503);', "$" . "foo = 1;\nhttp_response_code(503);", $safe), false],
+        'echo of dynamic response' => [str_replace("'ok' => false", "'ok' => " . '$fromUser', $safe), false],
     ];
     $passed = 0;
     foreach ($cases as $name => [$source, $expected]) {
@@ -105,7 +201,7 @@ FIXTURE;
         echo ($ok ? 'PASS' : 'FAIL'), ' ', $name, PHP_EOL;
         $passed += (int) $ok;
     }
-    echo "UC-002 hard-503 fixture regression: {$passed}/", count($cases), PHP_EOL;
+    echo "UC-002 hard-stop safety fixtures: {$passed}/", count($cases), PHP_EOL;
     exit($passed === count($cases) ? 0 : 1);
 }
 
@@ -113,7 +209,6 @@ if (count($argv) > 2) {
     fwrite(STDERR, "Usage: php uc002-workspace-disabled-boundaries.php [repo-root|--self-test]\n");
     exit(2);
 }
-
 $root = rtrim((string) ($argv[1] ?? dirname(__DIR__, 2)), DIRECTORY_SEPARATOR);
 $targets = [
     'intranet/alumnes-pagaments.php',
