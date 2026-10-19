@@ -99,6 +99,23 @@
       "php_lint": {
         "local_excerpt": true,
         "local_fixtures": true
+      },
+      "php_84_with_default_extensions": {
+        "pass": 8,
+        "fail": 0,
+        "exit": 0
+      },
+      "php_84_without_extensions": {
+        "command": "php -n -d error_reporting=-1 check-intent-coherence.php",
+        "pass": 8,
+        "fail": 0,
+        "exit": 0,
+        "stderr_bytes": 0
+      },
+      "reproducible_local_files": {
+        "extracted_methods_php_sha256": "4c08ae6c2d1f9a34c5e15f08a5c2149f78b1f548a60aad0a3c9f80beb141ccbb",
+        "fixture_php_sha256": "95dcbb192833b4096061d350feee359ac3cd9b4e2fc5a5467492a2ff37267b89",
+        "scope": "Local temporary isolated test files only; not new tracked repository files"
       }
     },
     "structural_js_gate": {
