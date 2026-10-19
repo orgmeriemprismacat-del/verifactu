@@ -123,6 +123,9 @@
     function clearPendingOperation() {
         if (!pendingOperation || !pendingKey) return false;
         try {
+            // An unrelated unresolved session must never cause us to erase
+            // this session's forensic marker before confirming its custody.
+            assertNoOtherSessionPending();
             sessionStorage.removeItem(pendingKey);
             if (sessionStorage.getItem(pendingKey) !== null) return false;
             assertNoOtherSessionPending();
@@ -134,7 +137,8 @@
     }
 
     function confirmedRecovery(record, status) {
-        return status && status.recovery_status === 'RECORDED'
+        return status && status.ok === true
+            && status.recovery_status === 'RECORDED'
             && status.retry_authorized === false
             && status.incident_id === record.incident_id
             && status.command_action === record.action
