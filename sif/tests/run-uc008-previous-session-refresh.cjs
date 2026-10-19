@@ -131,6 +131,8 @@ test('current-session command still blocks after older one is confirmed', async 
     assert.equal(f.data.size,1);
     assert.ok(f.data.has(previousKey(scopeB)));
     assert.equal(f.state().mutationNeedsReview,true);
+    assert.notEqual(f.alerts.at(-1).type,'success');
+    assert.match(f.alerts.at(-1).message,/sessió actual/);
 });
 test('unrelated browser storage keys do not need any SIF recovery', async () => {
     const f=fixture([['unrelated:setting','synthetic']]);
