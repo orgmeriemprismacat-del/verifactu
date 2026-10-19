@@ -242,5 +242,46 @@
     "bank_renewal": "DEC-UC112-RENEWAL-2026-10-16-01 unchanged"
   },
   "status": "PARCIAL / NO-GO E2E; corrections published only in draft PR #1096",
-  "side_effects": "No merge, deployment, FTP, data mutation, migration, bank operation or flag activation"
+  "side_effects": "No merge, deployment, FTP, data mutation, migration, bank operation or flag activation",
+  "ci_visibility": {
+    "checked_commit": "9f0f2fcbd176abdcc1eef48bfe39345dc544eab5",
+    "workflow_runs": [
+      {
+        "id": 39181564406,
+        "name": "UC-112 selective verified bank recovery (no DB)",
+        "conclusion": "failure"
+      },
+      {
+        "id": 39181564318,
+        "name": "UC-014 SIF course checks",
+        "conclusion": "failure"
+      },
+      {
+        "id": 39181564432,
+        "name": "UC-004 SIF secure flow checks",
+        "conclusion": "failure"
+      }
+    ],
+    "inspected_jobs": [
+      {
+        "job_id": 117835215270,
+        "steps": 0,
+        "logs": "unavailable (404 BlobNotFound)"
+      },
+      {
+        "job_id": 117835215408,
+        "steps": 0
+      },
+      {
+        "job_id": 117835214864,
+        "steps": 0,
+        "logs": "unavailable (404 BlobNotFound)"
+      },
+      {
+        "job_id": 117835215164,
+        "steps": 0
+      }
+    ],
+    "interpretation": "GitHub reports failure but affected jobs expose no executed steps and unavailable logs, so neither PHP PASS nor a reproducible product FAIL can be established from CI. Local source/native excerpt results must be kept separate."
+  }
 }
