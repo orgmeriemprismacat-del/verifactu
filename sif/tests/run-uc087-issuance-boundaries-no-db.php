@@ -383,6 +383,41 @@ try {
     uc087BoundaryPass('F2 retains legacy type compatibility at freeze',
         $f2Retained['invoice']['billing']['id_type'] === 'nif');
 
+    // F2 must keep its no-postal/no-typed-identifier exception but its
+    // immutable AEAT mapper still limits a supplied NombreRazon to 120.
+    // This is distinct from requiring any additional F2 postal information.
+    foreach ([
+        'F2 ASCII >120' => str_repeat('A', 121),
+        'F2 Unicode >120' => str_repeat('É', 121),
+    ] as $label => $invalidF2Name) {
+        $candidate = $simplifiedNonCanonical;
+        $candidate['billing']['name'] = $invalidF2Name;
+        uc087BoundaryReject('F2 validator rejects excessive AEAT name: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('F2 issueInvoice rejects name before transaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('F2 freeze rejects excessive AEAT name: ' . $label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000095', $date));
+        $recordCandidate = $f2Retained;
+        $recordCandidate['invoice']['billing']['name'] = $invalidF2Name;
+        uc087BoundaryReject('F2 registration rejects name before chain PDO: ' . $label, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+    foreach ([
+        'F2 ASCII =120' => str_repeat('A', 120),
+        'F2 Unicode =120' => str_repeat('É', 120),
+    ] as $label => $validF2Name) {
+        $candidate = $simplifiedNonCanonical;
+        $candidate['billing']['name'] = $validF2Name;
+        uc087BoundaryPass('F2 at 120 AEAT chars passes pretransaction validator: ' . $label,
+            $validator->validate($candidate)['billing']['name'] === $validF2Name);
+        $frozenF2 = $factory->freeze($candidate, 'A2026/000094', $date);
+        uc087BoundaryPass('F2 at 120 AEAT chars survives freeze: ' . $label,
+            $frozenF2['invoice']['billing']['name'] === $validF2Name);
+    }
+
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
     foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
