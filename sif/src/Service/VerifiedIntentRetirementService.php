@@ -208,6 +208,7 @@ final class VerifiedIntentRetirementService
                 }
                 if (!$row || (!$this->shared && ($row['UUID_INTENT'] !== $intent['UUID_INTENT']
                     || trim((string) ($row['UUID_FACTURA'] ?? '')) !== ''
+                    || trim((string) ($row['UUID_PAYMENT'] ?? '')) !== ''
                     || $row['STATUS'] !== 'INTENT_CREATED'))) {
                     throw SifException::conflict('Commercial operation cannot safely reopen');
                 }
@@ -231,7 +232,7 @@ final class VerifiedIntentRetirementService
                     $sql = $this->shared
                         ? 'UPDATE commercial_operation SET UUID_INTENT = NULL WHERE UUID_OPERATION = ? AND UUID_INTENT = ?'
                         : "UPDATE commercial_operation SET UUID_INTENT = NULL, STATUS = 'READY_FOR_PAYMENT'
-                           WHERE UUID_OPERATION = ? AND UUID_INTENT = ? AND UUID_FACTURA IS NULL AND STATUS = 'INTENT_CREATED'";
+                           WHERE UUID_OPERATION = ? AND UUID_INTENT = ? AND UUID_FACTURA IS NULL AND UUID_PAYMENT IS NULL AND STATUS = 'INTENT_CREATED'";
                     $release = $db->prepare($sql);
                     $release->execute([$operationUuid, $intent['UUID_INTENT']]);
                     if ($release->rowCount() !== 1) throw SifException::conflict('Commercial retirement lost its state');
