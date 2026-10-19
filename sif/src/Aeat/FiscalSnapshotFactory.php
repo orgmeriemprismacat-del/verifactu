@@ -65,9 +65,16 @@ final class FiscalSnapshotFactory
     public static function assertCompleteRecipientBeforeRegistration(array $payload): void
     {
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
-        // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
-        // do not require the complete Article 6 recipient postal address.
+        // F2/R5 do not require complete Article 6 recipient postal data.
+        // They DO still go through FiscalMapper::billing(), which rejects
+        // a supplied NombreRazon longer than 120 Unicode characters.
+        // Preserve the historic direct-freeze exception for absent F2
+        // billing without inventing recipient identity or postal fields.
         if (in_array($type, ['F2', 'R5'], true)) {
+            $simplifiedName = $payload['billing']['name'] ?? null;
+            if (is_string($simplifiedName) && $simplifiedName !== '') {
+                self::assertAeatRecipientNameLength($simplifiedName);
+            }
             return;
         }
         $billing = $payload['billing'] ?? null;
@@ -84,16 +91,9 @@ final class FiscalSnapshotFactory
                 );
             }
         }
-        // The immutable AEAT NombreRazon field is limited to 120 Unicode
-        // characters (FiscalMapper::billing). PAY/confirmed billing currently
-        // allows 150. Reject an oversized full-invoice recipient BEFORE the
-        // SIF transaction/sequence on validated issue, and also on direct
-        // freeze and prebuilt RegistrationSnapshot requests.
-        // This is character count, never bytes; valid accents survive.
-        $nameCharacters = preg_match_all('/./us', trim($billing['name']));
-        if (!is_int($nameCharacters) || $nameCharacters > 120) {
-            throw SifException::validation('Full invoice recipient name exceeds AEAT 120-character maximum');
-        }
+        // In both complete and simplified invoices, mirror the immutable
+        // AEAT NombreRazon length limit before issuing fiscal records.
+        self::assertAeatRecipientNameLength($billing['name']);
 
         // UC-087 / UC-128: the confirmed ES recipient must retain an actual
         // province at the immutable fiscal boundary, including direct issuers.
@@ -123,6 +123,19 @@ final class FiscalSnapshotFactory
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+    }
+
+    /**
+     * The canonical AEAT mapper validates billing.name length even for F2.
+     * Count Unicode code points just as its textLength() does; this does not
+     * authorize a fiscal country/id type or require any F2 postal field.
+     */
+    private static function assertAeatRecipientNameLength(string $name): void
+    {
+        $characters = preg_match_all('/./us', trim($name));
+        if (!is_int($characters) || $characters > 120) {
+            throw SifException::validation('Fiscal recipient name exceeds AEAT 120-character maximum');
+        }
     }
 
     /**
