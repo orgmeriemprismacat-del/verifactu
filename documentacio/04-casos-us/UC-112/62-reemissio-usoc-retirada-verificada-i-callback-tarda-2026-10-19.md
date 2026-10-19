@@ -1,5 +1,7 @@
 # UC-112/62 · Reemissió USOC amb retirada verificada i absència de callback tardà
 
+> **ENDURIMENT D'EVIDÈNCIA · 19/10/2026:** a més d'identificadors i estat, el guard comprova `SNAPSHOT_SHA256` amb el JSON bancari original, `BANK_EVIDENCE_SHA256` hexadecimal de 64 caràcters, `BANK_REFERENCE` i `VERIFIED_BY` no buits, i `BANK_VERIFIED_AT` exacta UTC **posterior o igual a l'expiració original i no futura**. Una fila d'auditoria sintètica sense prova completa no permet una nova `DS_ORDER`. El test PDO de retirada s'amplia amb 7 mutacions negatives sobre aquests camps. Codi implementat a la candidata, **PHP complet/MySQL/Redsys no executats en aquest tall**.
+
 **Data:** 19/10/2026 · **Propietat:** candidat d'integració [#1181](https://github.com/orgmeriemprismacat-del/verifactu/pull/1181), amb fonts de #1096/#1098, sense fer merge a main.
 
 ## Defecte funcional

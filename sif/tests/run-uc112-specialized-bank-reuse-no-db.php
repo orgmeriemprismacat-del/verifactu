@@ -53,7 +53,7 @@ final class Uc112BankProofStmt extends PDOStatement
             return true;
         }
 
-        if (str_starts_with($query, 'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE FROM REDSYS_VERIFIED_INTENT_RETIREMENT')) {
+        if (str_starts_with($query, 'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE, SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256, BANK_VERIFIED_AT, VERIFIED_BY FROM REDSYS_VERIFIED_INTENT_RETIREMENT')) {
             if ($this->db->sqlErrorSource === 'redsys_verified_intent_retirement') {
                 throw new PDOException('Synthetic retirement ledger read failure');
             }
@@ -320,12 +320,18 @@ $operation = ['UUID_OPERATION' => 'usoc-operation', 'STATUS' => 'READY_FOR_PAYME
 $historical = $base;
 $historical['SOURCE_TYPE'] = 'USOC_ALUMNE';
 $historical['STATUS'] = 'CANCELLED';
+$historical['EXPIRES_AT'] = '2026-01-01 00:00:00';
 $ledgerProof = [
     'UUID_INTENT' => $historical['UUID_INTENT'],
     'DS_ORDER' => $historical['DS_ORDER'],
     'IDPAG' => 42,
     'SOURCE_ID' => '7',
     'SOURCE_TYPE' => 'USOC_ALUMNE',
+    'SNAPSHOT_SHA256' => hash('sha256', $historical['SNAPSHOT_JSON']),
+    'BANK_REFERENCE' => 'verified-unpaid-bank-reference',
+    'BANK_EVIDENCE_SHA256' => str_repeat('a', 64),
+    'BANK_VERIFIED_AT' => '2026-02-01 00:00:00',
+    'VERIFIED_BY' => 'synthetic-reviewer',
 ];
 $pdo->intent = $historical;
 $pdo->retirements = [$ledgerProof];
@@ -374,6 +380,21 @@ foreach ([
     $bad[$field] = $badValue;
     $pdo->retirements = [$bad];
     $renew('retirement proof refuses mismatched ' . $field, 409);
+}
+$pdo->retirements = [$ledgerProof];
+foreach ([
+    ['SNAPSHOT_SHA256', str_repeat('0', 64)],
+    ['BANK_EVIDENCE_SHA256', 'malformed-bank-digest'],
+    ['BANK_REFERENCE', '  '],
+    ['VERIFIED_BY', ''],
+    ['BANK_VERIFIED_AT', '2025-12-31 23:59:59'],
+    ['BANK_VERIFIED_AT', '2099-01-01 00:00:00'],
+    ['BANK_VERIFIED_AT', 'invalid'],
+] as [$field, $badValue]) {
+    $bad = $ledgerProof;
+    $bad[$field] = $badValue;
+    $pdo->retirements = [$bad];
+    $renew('retirement evidence denies invalid ' . $field . '=' . $badValue, 409);
 }
 $pdo->retirements = [$ledgerProof];
 $pdo->historicalIntents[$historical['UUID_INTENT']]['STATUS'] = 'PENDING';

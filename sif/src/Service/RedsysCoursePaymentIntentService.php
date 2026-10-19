@@ -1033,7 +1033,9 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict('USOC renewal has no verified commercial identity');
         }
         $stmt = $db->prepare(
-            "SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE
+            "SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE,
+                    SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256,
+                    BANK_VERIFIED_AT, VERIFIED_BY
              FROM redsys_verified_intent_retirement
              WHERE UUID_OPERATION = ? AND SOURCE_TYPE = 'USOC_ALUMNE'
              ORDER BY UUID_INTENT FOR UPDATE"
@@ -1067,6 +1069,38 @@ final class RedsysCoursePaymentIntentService
                     'USOC retired order changed or is no longer terminal'
                 );
             }
+            // A matching DS_ORDER alone is not an auditable bank clearance.
+            // Revalidate the immutable proof fields written by the approved
+            // retirement CLI and bind the digest to the original snapshot.
+            $snapshotHash = $proof['SNAPSHOT_SHA256'] ?? null;
+            $bankDigest = $proof['BANK_EVIDENCE_SHA256'] ?? null;
+            $bankReference = $proof['BANK_REFERENCE'] ?? null;
+            $verifiedBy = $proof['VERIFIED_BY'] ?? null;
+            $verifiedRaw = $proof['BANK_VERIFIED_AT'] ?? null;
+            $expiryRaw = $oldIntent['EXPIRES_AT'] ?? null;
+            $utc = new \DateTimeZone('UTC');
+            $verifiedAt = is_string($verifiedRaw)
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $verifiedRaw, $utc)
+                : false;
+            $expiresAt = is_string($expiryRaw)
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiryRaw, $utc)
+                : false;
+            if (!is_string($snapshotHash)
+                || preg_match('/^[a-f0-9]{64}$/D', $snapshotHash) !== 1
+                || !hash_equals($snapshotHash, hash('sha256', (string) ($oldIntent['SNAPSHOT_JSON'] ?? '')))
+                || !is_string($bankDigest)
+                || preg_match('/^[a-f0-9]{64}$/D', $bankDigest) !== 1
+                || !is_string($bankReference) || trim($bankReference) === ''
+                || !is_string($verifiedBy) || trim($verifiedBy) === ''
+                || !$verifiedAt || $verifiedAt->format('Y-m-d H:i:s') !== $verifiedRaw
+                || !$expiresAt || $expiresAt->format('Y-m-d H:i:s') !== $expiryRaw
+                || $verifiedAt < $expiresAt
+                || $verifiedAt > new \DateTimeImmutable('now', $utc)) {
+                throw SifException::conflict(
+                    'USOC bank retirement lacks valid immutable verification evidence'
+                );
+            }
+
             // One late signed callback, payment, claim or queue on ANY retired
             // attempt requires reconciliation, not another payable order.
             $this->intents->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
