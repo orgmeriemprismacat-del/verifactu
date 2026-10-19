@@ -1,0 +1,62 @@
+{
+  "uc": "UC-036",
+  "date": "2026-10-19",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "scope": "INTRANET read-only modal: availability and canonical document id before showing download action",
+  "main_js_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+  "candidate_js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+  "backend": "InvoiceDocumentAccessService.php@b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+  "id_parser": "DocumentDownloadId.php@cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+  "execution": {
+    "runtime": "V8 JavaScript isolated function evaluation",
+    "mode": "extract exact uc007RenderFacturaSif function from fetched GitHub blobs; stub display helpers only; no DOM or network",
+    "case_count": 20,
+    "main_before": {
+      "pass": 9,
+      "fail": 11
+    },
+    "candidate": {
+      "pass": 20,
+      "fail": 0
+    },
+    "failed_cases_on_main": [
+      "CREATED renders download action",
+      "leading zero ID accepted",
+      "alphanumeric ID accepted",
+      "overflow ID accepted",
+      "space ID accepted",
+      "decimal string accepted",
+      "fractional number accepted",
+      "zero ID lacks unavailable notice",
+      "negative ID lacks unavailable notice",
+      "null ID lacks unavailable notice",
+      "boolean ID lacks unavailable notice"
+    ]
+  },
+  "published_tests": {
+    "path": "intranet/tests/uc036-document-download-ui.test.cjs",
+    "runner_executed_in_full_checkout": false,
+    "workflow": ".github/workflows/uc036-document-ui.yml",
+    "remote_ci": "NO EXECUTAT/NO ACREDITAT"
+  },
+  "limits": [
+    "not an E2E browser test",
+    "no real HMAC or SIF access",
+    "no storage/SQL/SMTP/AEAT",
+    "no production bundle or hosting inspection",
+    "no recovery crash test #696"
+  ],
+  "other_prs": {
+    "merges_integrated": [
+      1170,
+      1177,
+      1178
+    ],
+    "original_owner_prs_closed_without_direct_merge": [
+      923,
+      876,
+      921
+    ]
+  },
+  "restrictions": "No merge, deployment, FTP, DB migrations or flags"
+}
