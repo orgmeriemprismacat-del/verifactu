@@ -79,3 +79,18 @@ La branca #1109 de productor/outbox/selector ja està separadament reconciliada,
 **CI del nou HEAD de la PR:** GitHub comunica checks `failure`, inclòs `uc111-tests`; consulta del job `117927090577` i de `pure` `117927074547` retorna `steps=[]`. Sense passos de test ni logs amb error funcional verificable, **CI NO ACREDITAT**, no es pot afirmar ni regressió PHP ni suite verda.
 
 **Continua NO EXECUTAT:** tests del receptor `stage.php` amb HMAC HTTP real, client `SifNoviceEnrollmentStageClient` amb TLS/cURL real, MySQL8, 2 sessions, persistència/journal, contingut fiscal autoritzat, SMTP, AEAT, hosting, E2E. No habilitar cap flag per superar-ho. Proveïdor persona/preu #1173 absent; #1109 i #915 segueixen en les seves branques. **UC-111 parcial, NO-GO operatiu**.
+
+## Enduriment funcional de recovery i regressió WEB — 19/10/2026
+
+**Defecte reproduïble de contracte:** `SifNoviceEnrollmentStageClient::lookupCommitted()` validava el tipus booleà d'`idempotency_reused` quan PAY retornava `found=true`, `ack_eligible=true`, `manual_review=false`, però acceptava tant `true` com `false`. Això no coincideix amb `NovicePromotionStageRecoveryReader::lookup()`, que retorna **exclusivament `true`** si acredita el registre recuperat; tampoc amb `Uc111JasomStageRecoveryAssessment::classify()` de #1109, que exigeix `true`. Un consumidor futur directe del client no ha de considerar ACK-safe un resultat que no acredita reutilització de l'operació existent.
+
+**Correcció al front propietari #1018:** després de `assertOperation()` s'exigeix `$status['operation']['idempotency_reused'] === true` per a un resultat ACK-eligible; qualsevol altre valor genera excepció local sense mutar WEB, crear staging ni repetir el POST. S'ha afegit una regressió explícita de resposta amb `ack_eligible=true` i `idempotency_reused=false`.
+
+**Proves executades sobre els blobs exactes de Git** amb PHP CLI 8.4.24:
+- `web/inc/SifNoviceEnrollmentStageClient.php`: blob `db91b5a17196239670b53f40d73ed09f0285af14`.
+- `web/tests/uc111-novice-stage-recovery-client-offline.php`: blob `5d74518d144cb0fd215fa02226a0b5b9e5256e42`.
+- `git hash-object` dels fitxers locals: **2 coincidències exactes**. `php -n -l` dels dos: **2 PASS**.
+- `php -n web/tests/uc111-novice-stage-recovery-client-offline.php`: **43 PASS / 0 FAIL**; casos de POST stage, recuperació segura, flags OFF, origen HTTPS de DEV, headers/HMAC, redireccions prohibides, cURL/TLS, respostes incertes i marcador de reutilització falsificat.
+- El test anterior `php sif/tests/run-uc111-stage-recovery-pure.php` segueix **65 PASS / 0 FAIL** amb PDO simulat, sobre els blobs de PAY `99f742ad...` i `9337e94b...`.
+
+**NO EXECUTAT:** cURL/TLS real, PAY HTTP/HMAC verificat en xarxa, MySQL 8, dues sessions, workflow del navegador, identitat/preu aprovats, Secretaria, SMTP, DDL, flags, DEV/PRE/PROD i E2E. Proves fake-cURL/fake-PDO i GitHub `mergeable=true` **no habiliten** el cutover; falta font autoritativa #1173 i consum #1109, a més del front de Secretaria #915. Aquest canvi **no** altera política econòmica ni concessió de saldo.
