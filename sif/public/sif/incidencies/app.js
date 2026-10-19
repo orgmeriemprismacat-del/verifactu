@@ -323,10 +323,12 @@
             writeAcknowledged = true;
             await verifyMutationReceipt(requestedIncidentId, result.uuid_action);
             if (await refreshAll()) {
-                if (resetForm) resetForm.reset();
                 if (pendingOperation && !clearPendingOperation()) {
                     throw new Error('L’acció consta al journal, però no es pot alliberar el bloqueig de recuperació.');
                 }
+                // Do not destroy an evidence/closure form while the pending
+                // record remains under custody due to a storage failure.
+                if (resetForm) resetForm.reset();
                 mutationNeedsReview = false;
                 reviewIncidentId = null;
                 const notice = currentIncidentId !== requestedIncidentId
