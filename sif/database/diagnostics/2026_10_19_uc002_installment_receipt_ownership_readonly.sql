@@ -31,6 +31,11 @@ WHERE UPPER(TRIM(pa.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
   AND pt.ESTAT = 'CONFIRMED'
   AND (
       pt.TIPUS_MOVIMENT <> 'CHARGE'
+      OR (SELECT COUNT(*) FROM payment_allocation AS pa2
+          WHERE pa2.UUID_PAYMENT = pa.UUID_PAYMENT) <> 1
+      OR (SELECT COUNT(*) FROM enrollment_fund_movement AS m2
+          WHERE m2.UUID_PAYMENT = pa.UUID_PAYMENT
+            AND m2.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION') <> 1
       OR NOT EXISTS (
           SELECT 1
           FROM enrollment_fund_movement AS m
