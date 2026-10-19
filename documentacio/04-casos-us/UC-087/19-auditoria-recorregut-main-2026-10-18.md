@@ -1,5 +1,13 @@
 # UC-087/19 · Reauditoria independent del recorregut actual i consolidació selectiva (18/10/2026)
 
+## Reconciliació Git efectiva de #1006 amb main — 19/10/2026
+
+**Actualització que SUPERa les fotografies històriques de 302 commits behind i mergeable=false de #1006:** s'ha creat un commit de merge de `main@2e896a69ed75921cf65d157b1264f8590341eec5` **dins la branca propietària PACK**, `abd48e838c49b8e3c1e22fa552e9a7cbea0862f3` (pares: owner `b0b729f33cb04b3d2ed8c50ba04a9814e44893f3` + main fixat), arbre fusionat `dc06b05825fb0eacf21e5a86c4b440e0a5ecfc03`. Comparació de les tres fotografies de l'arbre Git, sense truncament: **111/111 deltes PACK preservats, cap blob de main perdut fora de les 111 modificacions** i únicament dos manifests amb canvis a banda i banda, conciliats selectivament. Després del merge a la branca, #1006 és **mergeable=true, 0 behind**, amb 90 fitxers residuals de delta. La #1179 no s'ha incorporat a #1006 ni a main.
+
+**Límit decisiu:** és una reconciliació entre branques, **NO** una fusió de #1006 a main. Els checks automàtics de GitHub han aparegut com a `failure` però les execucions consultades tenen jobs `steps=[]` i cap runner assignat: **CI real no executada**, no proves PHP passades/fallides. Com que la PR porta codi de pagament/facturació, manté **DRAFT / NO-GO de merge a main** sense validació nativa i d'entorn quan sigui autoritzada. Sense desplegaments, activacions ni canvis a dades. [Issue de seguiment #1150](https://github.com/orgmeriemprismacat-del/verifactu/issues/1150), comentari `6276075923`. Dossier propietari detallat `documentacio/04-casos-us/UC-015/24-uc087-integracio-fiscal-pack-2026-10-19.md` a la branca #1006.
+
+
+
 > **Tall de verificació:** `main@2e896a69ed75921cf65d157b1264f8590341eec5` (18/10/2026 18:12:52 UTC). Revalidació **nova**, no reutilització de l'auditoria de #942. **Estat:** nucli i consumidors CURS/GRUP/REGAL, PDF i rectificatives **a main**; PACK fiscal classificat **incomplet**; fiscalitat internacional i multireceptor NO-GO; cap evidència d'entorn/hosting. Les comprovacions descrites aquí són **inspeccions estàtiques** sobre GitHub, no una execució PHP.
 
 ## Conciliació de dependències PACK contra main (segona passada 19/10)
