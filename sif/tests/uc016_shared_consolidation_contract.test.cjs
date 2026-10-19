@@ -158,6 +158,12 @@ yes(groupInvoiceSource.includes('private function positiveGroupIdpag(mixed $valu
     && groupInvoiceSource.includes('$idpag = $this->positiveGroupIdpag(')
     && groupInvoiceSource.includes('GroupSchoolPayerTakeoverGuard'),
   'GRUP callback and frozen invoice stage retain literal IDPAG and main school guard');
+yes(groupInvoiceSource.includes('private function assertFrozenReceiptBeforeStaging(')
+    && (groupInvoiceSource.match(/\$this->assertFrozenReceiptBeforeStaging\(\$notification, \$snapshot\);/g) || []).length === 2
+    && groupInvoiceSource.includes("Group pre-staging receipt is not a signed approved EUR callback")
+    && groupInvoiceSource.includes("Group callback IDPAG differs from frozen group scope")
+    && groupInvoiceSource.includes("Group callback amount differs from frozen fiscal receipt"),
+  'GRUP refuses unsigned or mismatched callback before any fiscal staging');
 yes(groupInvoiceSource.includes('DecimalAmount::cents($value)')
     && !groupInvoiceSource.includes("number_format((float) $notification['IMPORT']"),
   'GRUP signed receipt money rejects float normalization');

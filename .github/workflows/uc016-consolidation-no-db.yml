@@ -17,6 +17,7 @@ on:
       - 'sif/tests/run-uc016-group-payload-money-no-db.php'
       - 'sif/src/Service/RedsysGroupInvoiceService.php'
       - 'sif/tests/run-uc016-group-callback-exact-money-no-db.php'
+      - 'sif/tests/run-uc016-group-frozen-preflight-no-db.php'
       - 'sif/tests/run-uc016-group-commercial-stager-money-no-db.php'
       - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
       - 'sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php'
@@ -84,6 +85,7 @@ jobs:
           php -l sif/tests/run-uc016-group-responsible-cardinality-no-db.php
           php -l sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
           php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
+          php -l sif/tests/run-uc016-group-frozen-preflight-no-db.php
           php -l web/pagina_confirmar_facturacio_grup.php
           php -l web/inc/GroupBillingHandoffPolicy.php
           php -l web/inc/GroupBillingConfirmation.php
@@ -127,6 +129,8 @@ jobs:
         run: php sif/tests/run-uc016-group-responsible-cardinality-no-db.php
       - name: GRUP immutable intent reuse and confirmed balance (no DB)
         run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
+      - name: GRUP immutable receipt preflight before commercial staging (no DB)
+        run: php sif/tests/run-uc016-group-frozen-preflight-no-db.php
       - name: GRUP exact signed-callback money (no DB)
         run: php sif/tests/run-uc016-group-callback-exact-money-no-db.php
       - name: GRUP declared payer browser source (no DB)

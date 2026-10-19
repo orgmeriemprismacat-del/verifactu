@@ -41,6 +41,9 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
         $notification = $this->validatedNotification($sifDb, $dsOrder);
+        // Fail before staging any commercial data. The shared fiscal worker
+        // will revalidate this same signed receipt under its own locks.
+        $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
 
@@ -59,6 +62,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
 
@@ -394,6 +398,45 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Read-only preflight. This does not approve payment or replace the
+     * transaction's locked signed-intent and commercial coverage guards.
+     * It prevents an obviously contradictory callback from staging even
+     * a commercial operation before the final, authoritative transaction.
+     */
+    private function assertFrozenReceiptBeforeStaging(
+        array $notification,
+        array $snapshot
+    ): void {
+        $response = $notification['RESPONSE_CODE'] ?? null;
+        $currency = $notification['CURRENCY_CODE'] ?? null;
+        if (($notification['STATUS'] ?? null) !== 'VALIDATED'
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !is_string($response)
+            || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || (int) $response >= 100
+            || ($currency !== null && $currency !== '' && $currency !== '978')) {
+            throw SifException::conflict('Group pre-staging receipt is not a signed approved EUR callback');
+        }
+
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::conflict('Group pre-staging receipt has no frozen payment');
+        }
+        $notificationIdpag = $this->idpag($notification);
+        $frozenIdpag = $this->positiveGroupIdpag($payment['idpag'] ?? null);
+        if ($notificationIdpag !== $frozenIdpag) {
+            throw SifException::conflict('Group callback IDPAG differs from frozen group scope');
+        }
+
+        $frozenAmount = $payment['amount'] ?? null;
+        if (!is_string($frozenAmount)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $frozenAmount) !== 1
+            || !hash_equals($this->amount($notification), $frozenAmount)) {
+            throw SifException::conflict('Group callback amount differs from frozen fiscal receipt');
         }
     }
 
