@@ -756,6 +756,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
             if (!$this->futureUtcExpiry($expiresAt)) {
@@ -1011,6 +1015,10 @@ final class RedsysCoursePaymentIntentService
                 'Existing USOC Redsys intent is not pending'
             );
         }
+
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {

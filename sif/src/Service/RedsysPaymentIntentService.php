@@ -18,6 +18,51 @@ final class RedsysPaymentIntentService
         $this->courseSnapshots ??= new CourseIntentSnapshotValidator();
     }
 
+    /**
+     * UC-112: the specialized CURS/USOC checkout cannot bypass the generic
+     * signed-bank-evidence gate when returning an already-created intent.
+     * Caller holds the SIF transaction; reread the current bank order under
+     * lock to close the gap between its prior query and signed callback.
+     */
+    public function assertNoBankEvidenceForCourseReuse(\PDO $db, array $existing): void
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course bank intent requires a locked transaction');
+        }
+        $order = $existing['DS_ORDER'] ?? null;
+        $uuid = $existing['UUID_INTENT'] ?? null;
+        if (!is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || $uuid === '') {
+            throw SifException::conflict('Course bank order identity is unavailable');
+        }
+        $locked = $this->intents->findByDsOrder($db, $order, true);
+        if ($locked === null) {
+            throw SifException::conflict('Course bank order disappeared before reuse');
+        }
+        // Do not convert an altered order/snapshot/payer into a new payment.
+        foreach ([
+            'UUID_INTENT', 'DS_ORDER', 'IDPAG', 'SOURCE_TYPE', 'SOURCE_ID',
+            'EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL', 'SNAPSHOT_JSON',
+            'EXPIRES_AT', 'STATUS',
+        ] as $field) {
+            if (!array_key_exists($field, $existing)
+                || !array_key_exists($field, $locked)
+                || $locked[$field] !== $existing[$field]) {
+                throw SifException::conflict(
+                    'Course bank intent changed before evidence verification'
+                );
+            }
+        }
+        if ($locked['STATUS'] !== 'PENDING'
+            || !in_array($locked['SOURCE_TYPE'], ['CURS', 'USOC_ALUMNE'], true)) {
+            throw SifException::conflict('Course bank intent is not eligible for reuse');
+        }
+        // Reuse the *same* five-table guard as generic idempotency (including
+        // SQL errors, claims and queued callbacks), not another SQL copy.
+        $this->assertNoBankEvidenceForReuse($db, $locked);
+    }
+
     public function create(\PDO $db, array $input): array
     {
         $snapshot = $input['snapshot'] ?? [];
