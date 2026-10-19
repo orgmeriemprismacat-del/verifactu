@@ -256,9 +256,15 @@
         mutationInFlight = true;
         const requestedIncidentId = currentIncidentId;
         let writeAcknowledged = false;
+        let requestStarted = false;
         hideAlert();
         try {
-            const result = await task();
+            // The task constructs/persists the command synchronously before
+            // creating the fetch promise. A local exception before that point
+            // (e.g. missing crypto) is NOT an uncertain server-side mutation.
+            const request = task();
+            requestStarted = true;
+            const result = await request;
             // A successful HTTP envelope alone is not a committed journal
             // acknowledgement. UC-081 returns the action UUID and incident ID.
             if (!result || !Number.isSafeInteger(Number(result.incident_id))
@@ -295,7 +301,8 @@
                 && [400, 401, 403, 404, 422].includes(error?.status);
             if (definiteDenial && pendingOperation) {
                 if (!clearPendingOperation()) mutationNeedsReview = true;
-            } else if (!definiteDenial) {
+            } else if (!definiteDenial
+                && (requestStarted || pendingOperation || pendingStorageError)) {
                 mutationNeedsReview = true;
                 reviewIncidentId = requestedIncidentId;
             }
