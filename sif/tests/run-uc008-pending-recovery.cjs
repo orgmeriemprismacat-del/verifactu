@@ -34,7 +34,7 @@ function create(store, scope = scopeA, call = async () => ({}), canManage = true
         'let mutationNeedsReview=false; let reviewIncidentId=null;'
         + pendingSource
         + '\nreturn {persistPendingOperation, readPendingOperation,'
-        + 'clearPendingOperation, reconcilePendingOperation,'
+        + 'clearPendingOperation, reconcilePendingOperation, reconcilePreviousSessionPending,'
         + 'state:()=>({pendingOperation,mutationNeedsReview,reviewIncidentId,pendingStorageError})};'
     )({dataset: {pendingScope: scope}}, canManage, store, call);
 }
@@ -112,6 +112,112 @@ test('unrelated storage values do not block normal operations', () => {
     ui.persistPendingOperation(command);
     assert.equal(ui.state().reviewIncidentId, 7);
 });
+test('recorded prior-login command is cleared by exact actor-bound server recovery', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const requests = [];
+    const ui = create(store, scopeB, async payload => { requests.push(payload); return receipt(); });
+    assert.equal(ui.state().mutationNeedsReview, true);
+    assert.equal(await ui.reconcilePreviousSessionPending(), true);
+    assert.equal(ui.state().mutationNeedsReview, false);
+    assert.equal(ui.state().pendingStorageError, null);
+    assert.equal(store.map.size, 0);
+    assert.deepEqual(requests, [{action:'recover', incident_id:7, command_action:'assign',
+        correlation_id:operationId, idempotency_key:command.idempotency_key}]);
+    ui.persistPendingOperation(command);
+    assert.equal(store.map.size, 1);
+});
+test('prior-login journal absence is never permission for a new idempotency key', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const ui = create(store, scopeB, async () => receipt(7, 'assign', 'REVIEW_REQUIRED'));
+    assert.equal(await ui.reconcilePreviousSessionPending(), false);
+    assert.equal(ui.state().mutationNeedsReview, true);
+    assert.equal(store.map.size, 1);
+    assert.throws(() => ui.persistPendingOperation(command));
+});
+test('prior-login marker with different actor remains blocked', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const ui = create(store, scopeB, async () => receipt(7,'assign','REVIEW_REQUIRED'));
+    assert.equal(await ui.reconcilePreviousSessionPending(), false);
+    assert.equal(store.map.size, 1);
+});
+test('prior-login malformed marker is never cleared or sent to SIF', async () => {
+    const store = storage(new Map([['sif:incident:pending:v1:' + scopeA, 'corrupt-json']]));
+    let calls = 0;
+    const ui = create(store, scopeB, async () => {++calls; return receipt();});
+    await assert.rejects(ui.reconcilePreviousSessionPending());
+    assert.equal(calls, 0);
+    assert.equal(ui.state().mutationNeedsReview, true);
+    assert.equal(store.map.size, 1);
+});
+test('recorded response without action UUID cannot clear older marker', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const ui = create(store, scopeB, async () => ({
+        recovery_status:'RECORDED',incident_id:7,command_action:'assign',retry_authorized:false
+    }));
+    assert.equal(await ui.reconcilePreviousSessionPending(), false);
+    assert.equal(store.map.size, 1);
+});
+test('old marker claiming retry authorization cannot clear', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const ui = create(store, scopeB, async () => ({...receipt(),retry_authorized:true}));
+    assert.equal(await ui.reconcilePreviousSessionPending(), false);
+    assert.equal(store.map.size, 1);
+});
+test('multiple prior scopes each require independent exact-key confirmation', async () => {
+    const store = storage();
+    create(store, scopeA).persistPendingOperation(command);
+    const second={...command,incident_id:8,
+        idempotency_key:'PANEL|ASSIGN|8|' + operationId};
+    create(store, scopeB).state(); // deliberately blocked by existing marker
+    // Synthetic old marker from a second independent authenticated session.
+    store.setItem('sif:incident:pending:v1:' + 'c'.repeat(32),
+        JSON.stringify({...second,version:1}));
+    const requests=[];
+    const ui = create(store, 'd'.repeat(32), async payload=>{
+        requests.push(payload);
+        return receipt(payload.incident_id);
+    });
+    assert.equal(await ui.reconcilePreviousSessionPending(), true);
+    assert.equal(requests.length, 2);
+    assert.equal(store.map.size, 0);
+    assert.equal(ui.state().mutationNeedsReview, false);
+});
+test('one unrecorded older command keeps its marker while earlier confirmed one clears', async () => {
+    const store = storage();
+    create(store,scopeA).persistPendingOperation(command);
+    const other={...command,version:1,incident_id:8,
+        idempotency_key:'PANEL|ASSIGN|8|' + operationId};
+    store.setItem('sif:incident:pending:v1:' + 'c'.repeat(32),JSON.stringify(other));
+    const ui=create(store,scopeB,async payload=>
+        payload.incident_id===7 ? receipt(7) : receipt(8,'assign','REVIEW_REQUIRED'));
+    assert.equal(await ui.reconcilePreviousSessionPending(),false);
+    assert.equal(store.map.size,1);
+    assert.equal(ui.state().mutationNeedsReview,true);
+});
+test('readback transport failure preserves prior-login marker', async () => {
+    const store=storage();
+    create(store,scopeA).persistPendingOperation(command);
+    const ui=create(store,scopeB,async()=>{throw Error('offline')});
+    await assert.rejects(ui.reconcilePreviousSessionPending());
+    assert.equal(store.map.size,1);
+    assert.equal(ui.state().mutationNeedsReview,true);
+});
+test('owned pending marker remains blocked after clearing a recorded older session', async () => {
+    const store=storage(new Map([
+        ['sif:incident:pending:v1:'+scopeB,JSON.stringify({...command,version:1})],
+        ['sif:incident:pending:v1:'+scopeA,JSON.stringify({...command,version:1})]
+    ]));
+    const ui=create(store,scopeB,async()=>receipt());
+    assert.equal(await ui.reconcilePreviousSessionPending(),true);
+    assert.equal(store.map.size,1);
+    assert.equal(ui.state().mutationNeedsReview,true);
+    assert.equal(ui.state().pendingOperation.incident_id,7);
+});
 test('server REVIEW_REQUIRED keeps recovery locked', async () => {
     const store = storage();
     create(store).persistPendingOperation(command);
@@ -180,7 +286,7 @@ test('storage unavailable on page load fails closed', () => {
 });
 test('storage unavailable on first write prevents issuing an operation', () => {
     const ui = create(storage(new Map(), true));
-    assert.throws(() => ui.persistPendingOperation(command), /No s’ha desat|no es pot revisar l’emmagatzematge/);
+    assert.throws(() => ui.persistPendingOperation(command), /no s’ha desat|no es pot revisar l’emmagatzematge/i);
 });
 test('corrupt pending command fails closed', () => {
     const store = storage(new Map([['sif:incident:pending:v1:' + scopeA, '{broken']]));
