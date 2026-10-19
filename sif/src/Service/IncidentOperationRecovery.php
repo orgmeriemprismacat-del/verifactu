@@ -50,14 +50,20 @@ final class IncidentOperationRecovery
         }
 
         $stmt = $db->prepare(
-            'SELECT UUID_ACTION, ACTION_TYPE, ACTOR_ID, CORRELATION_ID
+            'SELECT UUID_ACTION, ACTION_TYPE, ACTOR_ID, CORRELATION_ID,
+                    IDEMPOTENCY_KEY
              FROM sif_incident_action
              WHERE INCIDENT_ID = ? AND IDEMPOTENCY_KEY = ?
              LIMIT 1'
         );
         $stmt->execute([$incidentId, $key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        // VARCHAR equality in MySQL can be case/accent insensitive. The
+        // indexed lookup finds a candidate, but the ORIGINAL key must match
+        // byte-for-byte before a pending browser command can be released.
         $confirmed = is_array($row)
+            && is_string($row['IDEMPOTENCY_KEY'] ?? null)
+            && hash_equals($key, $row['IDEMPOTENCY_KEY'])
             && (string) ($row['ACTION_TYPE'] ?? '') === self::TYPES[$command]
             && hash_equals($actorId, (string) ($row['ACTOR_ID'] ?? ''))
             && hash_equals($correlation, (string) ($row['CORRELATION_ID'] ?? ''))
