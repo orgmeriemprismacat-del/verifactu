@@ -222,9 +222,13 @@ yes(pack.sifFiles.includes('src/Service/PackMultiRecipientFrozenRecipientGuard.p
 yes(sourceFile('sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php')
       .includes('PackMultiRecipientFrozenRecipientGuard::assertMatches($frozen, $commercial, $idpag)'),
   'locked fiscal coverage verifies immutable per-enrollment F01 consent before partition');
-yes(packStaging.includes("array_key_exists('confirmed_pack_recipients', $snapshot)") &&
-    packStaging.includes('PACK item fiscal recipient requires SIF confirmation'),
-  'SIF staging never trusts a PAY-supplied per-item recipient map');
+yes(packStaging.includes('self::assertNoUntrustedFiscalRecipients($snapshot);') &&
+    packStaging.includes("[$item, $item['inscription'] ?? null]") &&
+    packStaging.includes('array_key_exists($field, $member)') &&
+    packStaging.includes('PACK item fiscal recipient requires SIF confirmation') &&
+    packStaging.indexOf('self::assertNoUntrustedFiscalRecipients($snapshot);') <
+      packStaging.indexOf('->stage(', packStaging.indexOf('public function create(')),
+  'SIF staging rejects nested PAY fiscal maps BEFORE commercial persistence');
 const typedStagePos = packStaging.indexOf('private function positiveInt(mixed $value');
 const typedMoneyPos = packStaging.indexOf('private function positiveMoney(mixed $value');
 const moneyEqualsPos = packStaging.indexOf('private function moneyEquals(mixed $left');
@@ -241,6 +245,15 @@ yes(packStagingShapeRunner.includes("ReflectionClass(RedsysPackPaymentIntentServ
     packStagingShapeRunner.includes("getMethod('positiveInt')") &&
     packStagingShapeRunner.includes("getMethod('positiveMoney')"),
   'real PACK SIF input shape is covered by a no-DB runner');
+yes(packStagingShapeRunner.includes("getMethod('assertNoUntrustedFiscalRecipients')") &&
+    packStagingShapeRunner.includes("['inscription'") &&
+    packStaging.includes("!is_string($sourceTypeInput)") &&
+    packStaging.includes("!is_string($sourceIdInput) && !is_int($sourceIdInput)") &&
+    packStaging.includes("!is_string($currencyInput)") &&
+    packStaging.includes("!is_string($terminalInput) && !is_int($terminalInput)") &&
+    packStaging.includes("!is_string($createdByInput)"),
+  'PACK SIF ingress validates top-level JSON types and nested fiscal selector fields');
+
 yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor') &&
     sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
       .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
