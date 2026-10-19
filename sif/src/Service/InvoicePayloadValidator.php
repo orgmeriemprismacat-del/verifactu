@@ -60,11 +60,18 @@ final class InvoicePayloadValidator
         }
 
         foreach (['name', 'nif'] as $key) {
-            if (!isset($payload['billing'][$key]) || !is_string($payload['billing'][$key])
-                || trim($payload['billing'][$key]) === '') {
+            if (!isset($payload['billing'][$key])
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($payload['billing'][$key])) {
                 throw SifException::validation("Missing billing field {$key}");
             }
             $payload['billing'][$key] = trim($payload['billing'][$key]);
+        }
+
+        // Full invoices/rectifications require classified AEAT NIF or IDOtro
+        // before fiscal writes. Unapproved IDOtro issuance fails closed.
+        // F2 (simplified invoice) remains outside this recipient-specific guard.
+        if ($payload['type'] !== 'F2') {
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload['billing']);
         }
 
         if (!is_array($payload['totals'])) {
@@ -168,7 +175,15 @@ final class InvoicePayloadValidator
             }
 
             $value = trim($payload[$field]);
-            if ($value === '' || $value !== $payload[$field] || mb_strlen($value, 'UTF-8') > $maxLength) {
+            // UC-069: the signed human role/request ID must be validated even
+            // on PHP hosts without mbstring. Invalid UTF-8 is never accepted.
+            $length = preg_match('//u', $value) === 1
+                ? (function_exists('mb_strlen')
+                    ? mb_strlen($value, 'UTF-8')
+                    : preg_match_all('/./us', $value))
+                : false;
+            if ($value === '' || $value !== $payload[$field]
+                || !is_int($length) || $length > $maxLength) {
                 throw SifException::validation("Invalid invoice trace field {$field}");
             }
         }
