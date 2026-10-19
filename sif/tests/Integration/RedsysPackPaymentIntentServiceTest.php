@@ -56,6 +56,35 @@ final class RedsysPackPaymentIntentServiceTest
         );
     }
 
+    public function testMalformedPackIntentEnvelopeCannotAllocateFiscalState(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $base = $this->input('910000000099');
+        foreach ([
+            ['idpag' => 910.0],
+            ['expected_amount' => 210.0],
+            ['source_id' => 77.0],
+            ['source_type' => ['PACK']],
+            ['currency' => true],
+            ['terminal' => 1.0],
+            ['created_by' => ['forged']],
+        ] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                $service->create($db, array_replace($base, $invalid)), 422);
+        }
+        $badPack = $base;
+        $badPack['snapshot']['pack']['ID_PACK'] = 77.0;
+        Assert::throws(SifException::class, fn () =>
+            $service->create($db, $badPack), 422);
+
+        // Every malformed envelope must stop before staging or intent creation.
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testNoUntrustedMultiRecipientMapReachesFiscalIntent(): void
     {
         $db = TestDatabase::fresh();
