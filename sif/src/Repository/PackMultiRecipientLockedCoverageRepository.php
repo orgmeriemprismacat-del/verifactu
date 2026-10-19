@@ -96,6 +96,16 @@ final class PackMultiRecipientLockedCoverageRepository
             throw SifException::conflict('PACK commercial operation is not the signed intent origin');
         }
 
+        // The frozen recipients and their commercial pack ID must agree with
+        // BOTH locked sources. Matching two untrusted scope maps is not proof
+        // that those maps belong to this SIF intent and operation.
+        PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(
+            $frozen,
+            $idpag,
+            (string) $operation['SOURCE_ID'],
+            (string) ($intent['SOURCE_ID'] ?? '')
+        );
+
         $lines = $this->rows($db,
             "SELECT l.UUID_LINE, l.ORDRE, l.LINE_TYPE, l.NET_AMOUNT, l.GROSS_AMOUNT,
                     l.DISCOUNT_AMOUNT, l.SNAPSHOT_JSON, l.PARTICIPANT_PARTY_KEY,
