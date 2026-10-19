@@ -194,6 +194,31 @@ final class Uc112VerifiedCourseIntentRetirementTest
         $this->rejects($db);
     }
 
+    public function testPaidButUninvoicedOperationCannotRetire(): void
+    {
+        foreach (['CURS', 'USOC_ALUMNE'] as $sourceType) {
+            $db = new Uc112RetirementPdo();
+            $db->intent['SOURCE_TYPE'] = $sourceType;
+            $db->operation['UUID_PAYMENT'] = 'already-confirmed-payment';
+            $this->rejects($db);
+            Assert::same('already-confirmed-payment', $db->operation['UUID_PAYMENT']);
+            Assert::same(null, $db->retired);
+            Assert::same(0, $db->writes);
+        }
+    }
+
+    public function testUnpaidRetirementReleaseRequiresPaymentCas(): void
+    {
+        $db = new Uc112RetirementPdo();
+        $this->apply($db);
+        Assert::same(true, (bool) array_filter($db->queries,
+            static fn (string $query): bool =>
+                str_starts_with($query, 'UPDATE commercial_operation')
+                && str_contains($query, 'UUID_FACTURA IS NULL')
+                && str_contains($query, 'UUID_PAYMENT IS NULL')
+                && str_contains($query, "STATUS = 'INTENT_CREATED'")));
+    }
+
     public function testChangedOperationLinkBlocksRetirement(): void
     {
         $db = new Uc112RetirementPdo(); $db->operation['UUID_INTENT'] = 'different-intent';
