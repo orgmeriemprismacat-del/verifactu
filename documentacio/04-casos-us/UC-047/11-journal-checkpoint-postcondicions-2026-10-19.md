@@ -48,5 +48,5 @@ S'ha preparat també el contracte **complet** `uc047-journal-checkpoint-postcond
 
 - Els fitxers del journal, PDO de suport, test, runner i CI són **propietat de #946**. `original/` i `codi-drive/` intactes.
 - `sif/config/pay-domain-deployment.json` i `sif/scripts/process-redsys-callback-queue.php` continuen sota el front [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976). A main i a #976 falten les **vuit fonts SIF + lector WEB** al manifest; el worker #976 no injecta el writer separat. No modificar-los amb implementació competidora.
-- **NO EXECUTAT:** MySQL 8, InnoDB real, `GET_LOCK`/dues sessions, crash després del commit WEB, prova de permisos/grants, suite UC047 completa, CI funcional, E2E Redis/HTTP REGAL/Redsys, SMTP, AEAT, DEV/PRE/PROD i migracions.
+- **NO EXECUTAT:** MySQL 8, InnoDB real, `GET_LOCK`/dues sessions, crash després del commit WEB, prova de permisos/grants, suite UC047 completa, CI funcional, E2E HTTP REGAL/Redsys, SMTP, AEAT, DEV/PRE/PROD i migracions.
 - Estat global: **IMPLEMENTAT EN BRANCA / PROVAT FOCALMENT / NO INTEGRAT / NO VERIFICAT ENTORN / NO DESPLEGAT — UC047 NO-GO.**
