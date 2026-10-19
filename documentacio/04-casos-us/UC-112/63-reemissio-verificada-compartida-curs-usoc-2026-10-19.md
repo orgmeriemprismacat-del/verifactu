@@ -1,5 +1,7 @@
 # UC-112/63 · Reemissió verificada compartida CURS i USOC
 
+> **Revalidació de fonts 19/10/2026 sobre candidat `5902b479a43e05a2eaa3b352b7a8a9ab0ef221f8`:** 17/17 controls de codi/guard/ledger PASS per inspecció de blobs; 11/11 PASS del gate pre-TPV, 52/52 PASS de contractes de fonts i 6/6 fixtures, aquests darrers tres en V8 amb sistema de fitxers virtual alimentat per blobs GitHub. **No són PASS del PHP executat al checkout** ni MySQL/Redsys. [Evidència JSON amb els SHAs i límits](../../05-proves-i-evidencies/UC-112/2026-10-19-shared-verified-retirement-cur-usoc-static.json).
+
 **Data:** 19/10/2026 · **Branca candidata:** [PR #1181](https://github.com/orgmeriemprismacat-del/verifactu/pull/1181), no integrada a main. Ampliació del guard de retirada implementat al dossier [62](62-reemissio-usoc-retirada-verificada-i-callback-tarda-2026-10-19.md).
 
 ## Defecte CURS
