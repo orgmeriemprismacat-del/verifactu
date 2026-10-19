@@ -211,8 +211,8 @@
     "merge": false
   },
   "focused_correction": {
-    "identifier": "UC087-CANON-ID-TYPE-AND-IDOTRO-DOCUMENT-2026-10-18",
-    "description": "One shared canonical identity guard at early InvoicePayloadValidator, immutable freeze and final RegistrationSnapshot; and existing full-postal/ES-province XML-safe guard now also called at InvoicePayloadValidator to reject missing/invalid recipient address before ordinary issue transaction. F2/R5 exception and IDOtro OFF preserved.",
+    "identifier": "UC087-CANONICAL-IDENTITY-POSTAL-AEAT-NAME-2026-10-19",
+    "description": "In PR only: F1/full-recipient SIF validation of exact AEAT/PDF identifier, complete recipient postal fields and AEAT NombreRazon <=120 Unicode characters before ordinary invoice transaction, with same immutable freeze and pre-chain-PDO guards; F2 legacy exception preserved. WEB/PAY confirmation currently accepts 150, owner #945 notified for pre-Redsys correction.",
     "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
     "before": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
@@ -220,9 +220,9 @@
       "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93"
     },
     "after": {
-      "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd",
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "ca406c3d5c97a08f8d927097b82011eaee9b6a34",
       "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "ccbf96b2c2dcd6eb6386bf4f393ce1c0c5c60568"
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "4265dfc24374b6d910ae889f13448f21bd1f4e25"
     },
     "static_checks": {
       "executed": true,
@@ -291,13 +291,33 @@
           "InvoiceService issueInvoice validates before calling createOrReuseInvoice",
           "TransactionRunner begins PDO only from run()"
         ]
+      },
+      "recipient_name_120": {
+        "count": 13,
+        "pass": 13,
+        "fail": 0,
+        "kind": "Read-only static SHA/source inspections; not executed PHP",
+        "checked": [
+          "max 120 Unicode count (not bytes)",
+          "guard applied after required string presence and before issuer sequence",
+          "full invoice only, F2 exception retained",
+          "validator already calls shared full postal/recipient guard",
+          "two negative 121-character cases through four barriers",
+          "two positive 120-character cases prepared",
+          "mapped AEAT billing name is limited to 120",
+          "no flag or runtime switch changed"
+        ],
+        "blobs": {
+          "factory": "ca406c3d5c97a08f8d927097b82011eaee9b6a34",
+          "runner": "4265dfc24374b6d910ae889f13448f21bd1f4e25"
+        }
       }
     },
     "new_test_cases": {
-      "added_negative_assertions": 42,
-      "added_positive_assertions": 3,
-      "total_added_assertions": 45,
-      "scenarios": 7,
+      "added_negative_assertions": 50,
+      "added_positive_assertions": 5,
+      "total_added_assertions": 55,
+      "scenarios": 9,
       "type_variants": [
         "nif",
         " NIF",
@@ -341,10 +361,34 @@
         "expected_result": "SifException validation 422 before any beginTransaction or PDO query",
         "execution": "NOT EXECUTED / deferred by user",
         "source_sha": "ccbf96b2c2dcd6eb6386bf4f393ce1c0c5c60568"
+      },
+      "recipient_aeat_name_length": {
+        "fiscal_mapper_source_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+        "web_confirm_source_blob": "536cd1d63a32a5682fde8887bd900735866190a7",
+        "sif_signed_confirmation_source_blob": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+        "overlength_variants": [
+          "121 ASCII A characters",
+          "121 Unicode É characters"
+        ],
+        "boundary_valid_variants": [
+          "120 ASCII A characters",
+          "120 Unicode É characters"
+        ],
+        "new_negative": 8,
+        "new_positive": 2,
+        "expected": [
+          "InvoicePayloadValidator rejects 422 pretransaction",
+          "InvoiceService::issueInvoice rejects 422 before beginTransaction",
+          "FiscalSnapshotFactory::freeze rejects 422",
+          "RegistrationSnapshot::invoice rejects 422 before previous PDO"
+        ],
+        "owner_followup_pr": 945,
+        "owner_comment_id": 6261695992,
+        "limitations": "Central guard does not yet make WEB/PAY confirmation reject >120 before a Redsys intent; that must be fixed in #945 and coordinated with #1006. F2 was not modified."
       }
     },
     "native_execution": {
-      "php": "NO EXECUTAT · AJORNAT, including 14 new InvoiceService tripwire cases",
+      "php": "NO EXECUTAT · AJORNAT, including 8 new overlength rejections and 2 valid 120-character boundaries",
       "node": "NO EXECUTAT",
       "mysql": "NO EXECUTAT",
       "http": "NO EXECUTAT",
@@ -366,7 +410,11 @@
       "deploy": false,
       "ftp": false,
       "ddl": false,
-      "flags": false
+      "flags": false,
+      "current_owner_prs": {
+        "web_pay_confirmation_owner": 945,
+        "pack_confirmation_owner": 1006
+      }
     },
     "transaction_order_static": {
       "verified_paths": [
