@@ -80,6 +80,12 @@ final class SifNoviceEnrollmentStageClient
         if ($status['found'] === true && $status['ack_eligible'] === true
             && $status['manual_review'] === false) {
             self::assertOperation($status['operation'] ?? null);
+            // Recovery can acknowledge only an already-staged PAY operation.
+            // A fresh/false marker is not evidence that an earlier uncertain
+            // POST committed; never classify it as safe to ACK in WEB.
+            if ($status['operation']['idempotency_reused'] !== true) {
+                throw new RuntimeException('Untrusted UC111 stage recovery response.');
+            }
         } elseif ($status['ack_eligible'] !== false || $status['manual_review'] !== true
             || array_key_exists('operation', $status)) {
             throw new RuntimeException('Inconsistent UC111 recovery state.');
