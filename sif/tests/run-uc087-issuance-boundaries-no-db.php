@@ -75,6 +75,16 @@ try {
     $validator = new InvoicePayloadValidator();
     $factory = new FiscalSnapshotFactory();
     $date = new DateTimeImmutable('2026-10-16T12:00:00+02:00');
+    $db = new Uc087NoDatabase();
+    // A full InvoiceService with real production collaborators but a strict
+    // PDO beginTransaction tripwire. The synthetic invalid payload must
+    // reach HTTP 422 validation BEFORE any attempt to start a transaction.
+    $service = new InvoiceService(
+        new TransactionRunner($db),
+        new InvoicePayloadValidator(),
+        new FiscalSequenceRepository(),
+        new InvoiceRepository(new UuidGenerator(), new HashCalculator())
+    );
     $validated = $validator->validate($payload);
     uc087BoundaryPass('NIF abroad survives validator unchanged', $validated['billing'] === $billing);
     $snapshot = $factory->freeze($validated, 'A2026/000001', $date);
@@ -283,16 +293,7 @@ try {
         }
     }
     $registration = new RegistrationSnapshot();
-    $db = new Uc087NoDatabase();
-    // A full InvoiceService with real production collaborators but a strict
-    // PDO beginTransaction tripwire. The synthetic invalid payload must
-    // reach HTTP 422 validation BEFORE any attempt to start a transaction.
-    $service = new InvoiceService(
-        new TransactionRunner($db),
-        new InvoicePayloadValidator(),
-        new FiscalSequenceRepository(),
-        new InvoiceRepository(new UuidGenerator(), new HashCalculator())
-    );
+
 
     // The AEAT mapper is case-insensitive for the incoming document type,
     // but the PDF compares immutable billing.id_type with the mapped choice
