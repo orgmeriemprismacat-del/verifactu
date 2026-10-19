@@ -127,6 +127,20 @@ Per superar la limitació de comprovar només `InvoicePayloadValidator` de forma
 
 **Abast i bloqueig:** no es modifica `FiscalMapper`, la política fiscal F2, l'IDOtro OFF, WEB/PAY, la BD, el manifest ni les PR propietàries. Una comprovació d'error F2 **amb nom** no implica que la factura simplificada hagi de tenir un destinatari complet ni que es pugui alterar una factura històrica. PHP/MySQL/AEAT/PDF i comprovacions d'entorn continuen ajornades a #1150; main intacte.
 
+### F2 amb receptor mínim, sense adreça postal completa: regressió de 120/121 (19/10/2026)
+
+**Ampliació només del runner, sense nous canvis de runtime:** `sif/tests/run-uc087-issuance-boundaries-no-db.php@0775102a67022674389db5a9eca1a81de465862d` incorpora dos escenaris F2 sintètics en què `billing` conté **nom i NIF únicament**, sense cap `address/cp/city/province/country/id_type/id_country`. Per a cadascun dels valors `A` i `É`, el nom de **120** caràcters ha de passar tant `InvoicePayloadValidator::validate` com `FiscalSnapshotFactory::freeze` (4 assertions positives). El de **121** ha de fallar amb 422 a validador, `InvoiceService::issueInvoice` sense arribar a `PDO::beginTransaction` i freeze (6 negatives). La validació del nom F2 continua respectant el límit canònic AEAT del mapper, **sense traslladar-hi les obligacions postals d'F1 ni inferir IDOtro**.
+
+**Comptatge actual de #1179:** 77 assertions noves declarades (64 negatives + 13 positives), **NO EXECUTADES**. Les comprovacions estàtiques de presència i ordre del nou bloc són **12/12 PASS**; no són proves PHP ni MySQL. Proves d'entorn i rollback continuen ajornats a #1150.
+
+### Reconciliació PACK descoberta entre branques propietàries, no integrada
+
+**Font revisada #945@23902df5ad53ba7a24cdbb60f2a638305459caaf:** `web/pagina_confirmar_facturacio_pack.php@daa7bdfb8f7c3777da582cc6c270361de382e48f` ja recull `billing_id_type/id_country`, mostra `FiscalRecipientIdentification::fieldsHtml/summaryHtml` i disposa d'una recuperació 422 parcial. **No és a main** i encara no aplica el límit fiscal de nom 120 (maxlength genèric 180); això no constitueix E2E ni resol el circuit complet PACK.
+
+**Font revisada #1006@28e236bfa70359691fd664d2da8196ad9a838f68:** la mateixa pàgina PACK conserva blob antic `4d517d68adae86808e430b8ad4b6e66b76f64576`, però el confirmador de sessió `web/inc/PackBillingConfirmation.php@ec9f0bc423625f903ef0a4f710206cf521b47183` ja té autenticar CSRF abans de validar i revocar el nonce de l'IDPAG afectat. La seva còpia `web/inc/CourseBillingConfirmation.php@23de856af9a864c81f2579adbbb9ba74b78330b5` és anterior a la còpia de `main@536cd1d63a32a5682fde8887bd900735866190a7` que integra `FiscalRecipientIdentification.php`: **no és segur fer cherry-pick de la pàgina #945 en bloc** sense conciliar dependències i el main actual.
+
+**Acció executada:** coordinació amb comentari al front propietari #1006, ID `6262084567`, per fer **promoció selectiva** dels hunks de la pàgina #945 al PACK owner, mantenint la sessió i la separació pagador/receptor. No s'ha aplicat codi a #1006/#945 ni obert cap PR competidora. Els **5 FAIL estàtics originalment identificats a main** continuen descrivint **main**, no tots els deltes ja existents en branques.
+
 ## Proves, evidències i criteri d'estat
 
 - **Revisió estàtica executada en aquest tall:** **25 comprovacions**, **20 PASS / 5 FAIL ESTÀTICS** (5 contractes PACK: 3 de pantalla/POST i 2 de sessió a main). Paritat exacta de tres classes SIF/WEB, quatre fonts a manifest i inventari, disjunció de destins, guard IDOtro, F2, mapper/registre freeze pre-PDO, PDF immutable i senyals de recuperació WEB. Resultat estructurat a [l'evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). No són assertions PHP.
