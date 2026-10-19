@@ -702,6 +702,27 @@ final class RedsysCoursePaymentIntentService
             && $expiry > new \DateTimeImmutable('now', $utc);
     }
 
+    /**
+     * UC-112: only an explicit historical SQL NULL may omit an expiry.
+     * Missing, empty or malformed values cannot silently become legacy NULL.
+     * The PAY checkout wrapper remains stricter: it requires a bounded TTL.
+     */
+    private function assertSpecializedReuseExpiry(array $intent): void
+    {
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Stored course bank intent has no expiry field');
+        }
+        $expiry = $intent['EXPIRES_AT'];
+        if ($expiry === null) {
+            return;
+        }
+        if (!is_string($expiry) || !$this->futureUtcExpiry($expiry)) {
+            throw SifException::conflict(
+                'Stored course bank intent expired or has an invalid UTC deadline'
+            );
+        }
+    }
+
     private function existingIntentResult(
         \PDO $db,
         ?array $intent,
@@ -760,14 +781,7 @@ final class RedsysCoursePaymentIntentService
         // either specialized CURS/USOC idempotent checkout response.
         $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            if (!$this->futureUtcExpiry($expiresAt)) {
-                throw SifException::conflict(
-                    'Course payment intent expired and requires reconciliation before retry'
-                );
-            }
-        }
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -1020,14 +1034,7 @@ final class RedsysCoursePaymentIntentService
         // either specialized CURS/USOC idempotent checkout response.
         $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            if (!$this->futureUtcExpiry($expiresAt)) {
-                throw SifException::conflict(
-                    'Existing USOC Redsys intent expired and requires reconciliation'
-                );
-            }
-        }
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],

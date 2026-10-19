@@ -177,5 +177,53 @@ if (!is_string($courseSource)) {
     }
 }
 
+// Direct CURS/USOC reuse compatibility: SQL NULL is genuinely historical,
+// but empty/missing/invalid deadline must never authorize another bank order.
+$courseService = (new ReflectionClass(\Prisma\Sif\Service\RedsysCoursePaymentIntentService::class))
+    ->newInstanceWithoutConstructor();
+$expiryGate = new ReflectionMethod(
+    \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'assertSpecializedReuseExpiry'
+);
+$expiryCases = [
+    ['legacy SQL NULL preserved', ['EXPIRES_AT' => null], null],
+    ['valid future UTC deadline', ['EXPIRES_AT' => '2099-12-31 23:59:59'], null],
+    ['missing deadline denied', [], 409],
+    ['explicit empty deadline denied', ['EXPIRES_AT' => ''], 409],
+    ['whitespace deadline denied', ['EXPIRES_AT' => '  '], 409],
+    ['expired deadline denied', ['EXPIRES_AT' => '2000-01-01 00:00:00'], 409],
+    ['malformed calendar denied', ['EXPIRES_AT' => '2099-02-30 12:00:00'], 409],
+    ['non-UTC format denied', ['EXPIRES_AT' => '2099-12-31T23:59:59Z'], 409],
+    ['boolean deadline denied', ['EXPIRES_AT' => false], 409],
+    ['numeric deadline denied', ['EXPIRES_AT' => 2099], 409],
+    ['padded deadline denied', ['EXPIRES_AT' => ' 2099-12-31 23:59:59'], 409],
+];
+foreach ($expiryCases as [$name, $value, $expected]) {
+    $actual = null;
+    try {
+        $expiryGate->invoke($courseService, $value);
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (Throwable $error) {
+        $actual = get_class($error);
+    }
+    $check('specialized expiry ' . $name, $actual === $expected);
+}
+
+$courseSource = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
+if (!is_string($courseSource)) {
+    $check('specialized course expiry source exists', false);
+} else {
+    foreach (['existingIntentResult', 'reuseUsocIntent'] as $methodName) {
+        $start = strpos($courseSource, 'private function ' . $methodName . '(');
+        $end = $start === false ? false : strpos($courseSource, "\n    private function ", $start + 1);
+        $body = $start === false ? '' : substr($courseSource, $start, $end === false ? null : $end - $start);
+        $expiryAt = strpos($body, '$this->assertSpecializedReuseExpiry($intent);');
+        $reusedAt = strpos($body, "'idempotency_reused' => true");
+        $check($methodName . ' checks explicit expiry before reuse',
+            $expiryAt !== false && $reusedAt !== false && $expiryAt < $reusedAt);
+    }
+}
+
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);
