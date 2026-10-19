@@ -1,5 +1,17 @@
 # UC-015 / UC-087 — consolidació fiscal PACK del 19/10/2026
 
+
+## Verificació preparada a CI, no executada (19/10/2026)
+
+S'han ampliat dos workflows del front PACK propietari, sense modificar la política fiscal ni habilitar flags:
+
+- `.github/workflows/uc015-pack-billing-session-isolation.yml@9068029ed384382005c53b0a8007273975a27ff9`: inclou en el filtre de canvis la pantalla, el helper UC087, la política signada, els manifests i els nous tests. Quan l'execució sigui possible, farà `node --check` i `node web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs`, més `php -l` i `php sif/tests/run-uc087-pack-signed-boundary-no-db.php` amb dades sintètiques.
+- `.github/workflows/uc015-pack-verified-return.yml@43aa417924e22ef9c990da419b5e5c3c11234a90`: afegeix el preflight estàtic del manifest reconciliat `sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs` al filtre i als passos amb `node --check`.
+
+**Resultat efectivament observat:** 10/10 comprovacions **estàtiques de fitxers i ordre del cablejat** PASS; cap un d'aquests tests PHP/Node s'ha executat en aquesta sessió. Els workflows de GitHub Actions de la PR reconciliada mostren `failure`, però els jobs consultats de SIF checks i manifest tenen **zero passos executats**, i no permeten inferir un error de codi ni una validació superada. Causa externa d'execució per diagnosticar.
+
+**Criteri d'integració:** PR #1006 reconciliada a Git (`0 behind, mergeable=true`) però resta **DRAFT/NO-GO de merge** fins que CI sigui executiu i es pugui verificar el recorregut complet amb dades sintètiques en entorns autoritzats. No activar Redsys, AEAT, IDOtro ni pagaments productius per aquest canvi.
+
 ## ESTAT CANÒNIC POSTRECONCILIACIÓ (19/10/2026 21:50 Madrid)
 
 **Git reconciliat, codi encara NO integrat a main.** La branca #1006 és ara `b724686056b91f1e0af7d9787d6050950a9d0b5c`, després del merge commit `abd48e838c49b8e3c1e22fa552e9a7cbea0862f3` (pares: owner `b0b729f33cb04b3d2ed8c50ba04a9814e44893f3` i `main@2e896a69ed75921cf65d157b1264f8590341eec5`). **0 commits behind, 48 ahead, mergeable=true; DRAFT.** Les fotografies de 302 behind / mergeable=false que apareixen més avall són **HISTÒRIQUES / SUPERADES** en l'estat Git, no en verificació funcional.
