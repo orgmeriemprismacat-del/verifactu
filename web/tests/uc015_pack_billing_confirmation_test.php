@@ -8,7 +8,9 @@ require dirname(__DIR__) . '/inc/PackBillingConfirmation.php';
 
 ob_start();
 $previous = getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
+$previousUc087Gate = getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
 putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET=uc015-local-pack-test-secret-at-least-32-characters');
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED'); // Synthetic OFF, restored in finally.
 $count = 0;
 function packCheck(bool $condition, string $message): void {
     global $count;
@@ -125,5 +127,7 @@ try {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
     else putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET=' . $previous);
+    if ($previousUc087Gate === false) putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+    else putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousUc087Gate);
     ob_end_flush();
 }
