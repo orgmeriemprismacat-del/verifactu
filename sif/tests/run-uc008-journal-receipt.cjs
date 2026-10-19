@@ -97,6 +97,15 @@ test('definitive 422 during write does not impersonate commit', async () => {
     assert.equal(panel.state().mutationNeedsReview, false);
     assert.equal(panel.readbacks.length, 0);
 });
+test('local pre-dispatch crypto failure is not an uncertain SIF write', async () => {
+    const panel = create(() => { throw Error('readback must not happen'); });
+    await panel.runMutation(() => { throw Error('Synthetic secure random generator unavailable'); },
+        'Success');
+    assert.equal(panel.state().mutationNeedsReview, false);
+    assert.equal(panel.state().mutationInFlight, false);
+    assert.equal(panel.readbacks.length, 0);
+    assert.match(panel.alerts.at(-1).message, /secure random generator unavailable/);
+});
 test('server acknowledgement without UUID remains uncertain', async () => {
     const panel = create(() => ({incident: {ID: 7}, actions: []}));
     await panel.runMutation(async () => ({ok: true, incident_id: 7}), 'Success');
