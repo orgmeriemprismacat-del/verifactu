@@ -240,10 +240,19 @@ foreach ([
     ['paid and invoiced', ['UUID_PAYMENT' => 'payment-123', 'UUID_FACTURA' => 'invoice-123'], 409],
     ['blank-padded payment', ['UUID_PAYMENT' => ' payment-123 ', 'UUID_FACTURA' => null], 409],
     ['blank-padded invoice', ['UUID_PAYMENT' => null, 'UUID_FACTURA' => ' invoice-123 '], 409],
+    ['verified retirement permits READY_FOR_PAYMENT', ['STATUS' => 'READY_FOR_PAYMENT', 'UUID_INTENT' => null], null],
+    ['active intent permits INTENT_CREATED', ['STATUS' => 'INTENT_CREATED', 'UUID_INTENT' => 'bank-intent-123'], null],
+    ['REVIEW without payment pointer still denied', ['STATUS' => 'REVIEW'], 409],
+    ['CANCELLED commercial operation denied', ['STATUS' => 'CANCELLED'], 409],
+    ['unknown commercial state denied', ['STATUS' => 'AWAITING_UNKNOWN_STATE'], 409],
+    ['INTENT_CREATED with absent pointer denied', ['STATUS' => 'INTENT_CREATED'], 409],
+    ['INTENT_CREATED with blank pointer denied', ['STATUS' => 'INTENT_CREATED', 'UUID_INTENT' => ''], 409],
+    ['READY_FOR_INVOICE with stale pointer denied', ['STATUS' => 'READY_FOR_INVOICE', 'UUID_INTENT' => 'stale'], 409],
+    ['READY_FOR_PAYMENT with stale pointer denied', ['STATUS' => 'READY_FOR_PAYMENT', 'UUID_INTENT' => 'stale'], 409],
 ] as [$label, $state, $expected]) {
     $actual = null;
     try {
-        $unsettledGate->invoke($courseService, $state);
+        $unsettledGate->invoke($courseService, $state + ['STATUS' => 'READY_FOR_INVOICE', 'UUID_INTENT' => null]);
     } catch (SifException $error) {
         $actual = $error->getCode();
     } catch (Throwable $error) {

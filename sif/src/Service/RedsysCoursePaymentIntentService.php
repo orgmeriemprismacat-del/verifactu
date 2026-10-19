@@ -988,6 +988,22 @@ final class RedsysCoursePaymentIntentService
                 'USOC student obligation already paid or invoiced; reconcile before retry'
             );
         }
+
+        // New USOC staging uses READY_FOR_INVOICE. A bank-verified retired
+        // attempt is reset to READY_FOR_PAYMENT. Only INTENT_CREATED may
+        // still refer to an active saved Redsys intent. REVIEW, terminal
+        // states or a mismatched pointer must never restart checkout.
+        $status = (string) ($operation['STATUS'] ?? '');
+        $intentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+        if (!in_array($status, [
+            'READY_FOR_INVOICE', 'READY_FOR_PAYMENT', 'INTENT_CREATED',
+        ], true)
+            || ($status === 'INTENT_CREATED' && $intentUuid === '')
+            || ($status !== 'INTENT_CREATED' && $intentUuid !== '')) {
+            throw SifException::conflict(
+                'USOC commercial state and intent pointer require reconciliation'
+            );
+        }
     }
 
     private function reuseUsocIntent(
