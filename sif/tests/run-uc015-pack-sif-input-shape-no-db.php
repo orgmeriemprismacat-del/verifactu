@@ -65,4 +65,58 @@ foreach ([
 ] as $i => $bad) {
     $reject($moneyMethod, $bad, 'invalid amount #' . $i);
 }
+
+// This is the REAL private preflight invoked by create() before commercial
+// operation staging or a Redsys intent. The fake commercial snapshot contains
+// only normal PackPaymentGate fields and never requires a DB.
+$recipientGuard = $reflection->getMethod('assertNoUntrustedFiscalRecipients');
+$cleanSnapshot = [
+    'pack' => ['ID_PACK' => 21],
+    'billing' => ['name' => 'Learner', 'nif' => '12345678Z'],
+    'items' => [
+        ['ordinal' => 1, 'inscription' => ['ID' => 701], 'course' => ['NOM_CURS' => 'A']],
+        ['ordinal' => 2, 'inscription' => ['ID' => 702], 'course' => ['NOM_CURS' => 'B']],
+    ],
+    'payment' => ['idpag' => 940, 'amount' => '10.00'],
+];
+$check($recipientGuard->invoke($service, $cleanSnapshot) === null,
+    'normal commercial PACK snapshot is not incorrectly blocked');
+$denyRecipient = static function (array $snapshot, string $label)
+    use ($recipientGuard, $service, $check): void {
+    try {
+        $recipientGuard->invoke($service, $snapshot);
+    } catch (SifException $error) {
+        $check($error->getCode() === 409, 'reject untrusted receiver ' . $label);
+        return;
+    }
+    throw new RuntimeException('Untrusted fiscal recipient admitted: ' . $label);
+};
+foreach ([
+    'confirmed_pack_recipients',
+    'confirmed_recipients', 'fiscal_recipients',
+    'billing_by_inscription', 'recipient_by_inscription',
+    'recipient_map', 'recipient_partitions',
+    'billing_recipients', 'recipients',
+] as $field) {
+    $invalid = $cleanSnapshot;
+    $invalid[$field] = null; // Presence alone is forbidden, even if null.
+    $denyRecipient($invalid, 'top.' . $field);
+}
+foreach ([
+    'billing', 'billing_recipient', 'fiscal_recipient',
+    'recipient', 'recipient_key', 'recipient_map',
+    'recipient_partitions', 'billing_recipients',
+    'fiscal_recipients', 'billing_by_inscription',
+    'recipient_by_inscription',
+] as $field) {
+    foreach (['item', 'inscription'] as $level) {
+        $invalid = $cleanSnapshot;
+        if ($level === 'item') {
+            $invalid['items'][1][$field] = ['nif' => 'B12345678'];
+        } else {
+            $invalid['items'][1]['inscription'][$field] = ['nif' => 'B12345678'];
+        }
+        $denyRecipient($invalid, $level . '.' . $field);
+    }
+}
 echo "UC015 SIF PACK typed staging inputs: {$pass} PASS / 0 FAIL (no DB)\n";
