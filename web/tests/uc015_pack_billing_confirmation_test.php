@@ -69,7 +69,58 @@ try {
         && $editedConfirmed['billing']['name'] === 'Empresa Facturable'
         && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
         'declared payer remains independent of fiscal billing');
-    echo "UC015 PACK billing confirmation: {$count}/10 checks PASS\n";
+    // UC087 / #1006: one receipt may declare a payer different from
+    // the fiscal recipient. A 121-character AEAT name is editable only
+    // after a valid CSRF and must not leave an earlier nonce payable.
+    $nameCsrf = PackBillingConfirmation::begin($scope, $token, $payer);
+    $tooLongName = $billing;
+    $tooLongName['name'] = str_repeat('É', 121);
+    $editableError = null;
+    try {
+        PackBillingConfirmation::confirm($scope, $token, $nameCsrf, $tooLongName);
+    } catch (RuntimeException $exception) {
+        $editableError = $exception;
+    }
+    packCheck($editableError instanceof RuntimeException
+        && $editableError->getMessage() === 'BILLING_FIELD_INVALID_name'
+        && CourseBillingConfirmation::validationMessage($editableError) !== null,
+        '121 Unicode recipient is recoverable after authenticated CSRF');
+    $validName = $billing;
+    $validName['name'] = str_repeat('É', 120);
+    $okName = PackBillingConfirmation::confirm($scope, $token, $nameCsrf, $validName);
+    packCheck(PackBillingConfirmation::requireConfirmed($scope, $token, $okName['nonce'])
+        ['billing']['name'] === $validName['name'],
+        '120 Unicode recipient can be reconfirmed for the same IDPAG');
+
+    $abroadNif = $billing;
+    $abroadNif['country'] = 'FR';
+    $abroadNif['id_type'] = 'NIF';
+    $abroadNif['nif'] = 'B12345678';
+    $abroadCsrf = PackBillingConfirmation::begin($scope, $token, $payer);
+    $okAbroad = PackBillingConfirmation::confirm($scope, $token, $abroadCsrf, $abroadNif);
+    packCheck(PackBillingConfirmation::requireConfirmed($scope, $token, $okAbroad['nonce'])
+        ['billing']['id_type'] === 'NIF',
+        'foreign domicile with explicitly declared Spanish NIF remains representable');
+
+    $international = $abroadNif;
+    $international['nif'] = 'P-1234/7';
+    $international['id_type'] = '03';
+    $international['id_country'] = 'FR';
+    $foreignError = null;
+    try {
+        PackBillingConfirmation::confirm($scope, $token, $abroadCsrf, $international);
+    } catch (RuntimeException $exception) {
+        $foreignError = $exception;
+    }
+    packCheck($foreignError instanceof RuntimeException
+        && $foreignError->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED'
+        && CourseBillingConfirmation::validationMessage($foreignError) !== null,
+        'IDOtro OFF gives an authenticated recoverable review message');
+    packReject(fn() => PackBillingConfirmation::requireConfirmed(
+        $scope, $token, $okAbroad['nonce']));
+    packCheck(true, 'IDOtro OFF correction revokes previous NIF consent nonce');
+
+    echo "UC015 PACK billing confirmation: {$count} checks PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
