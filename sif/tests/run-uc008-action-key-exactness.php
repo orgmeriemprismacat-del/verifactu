@@ -12,6 +12,7 @@ final class Uc008InsensitiveJournalPdo extends \PDO
 {
     public array $rows = [];
     public array $executed = [];
+    public bool $forceFirstRow = false;
     public function __construct() {}
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -37,6 +38,7 @@ final class Uc008InsensitiveJournalStatement extends \PDOStatement
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
+        if ($this->db->forceFirstRow) return $this->db->rows[0] ?? false;
         foreach ($this->db->rows as $row) {
             // MySQL VARCHAR can match a candidate under a case-insensitive
             // collation even though its persisted bytes differ.
@@ -95,15 +97,16 @@ foreach ([false, true] as $locked) {
         throw new \RuntimeException('Collation candidate was reused without byte equality');
     });
 }
-$test('missing stored key fails closed', function () use ($method, $repository, $dbFor, $stored, $base): void {
+$test('missing stored key in fetched row fails closed', function () use ($method, $repository, $dbFor, $stored, $base): void {
     $candidate = $stored; unset($candidate['IDEMPOTENCY_KEY']);
     $db = $dbFor([$candidate]);
-    // Force a returned row even if its key is unavailable, emulating
-    // a malformed or incomplete SQL projection.
-    $candidate['IDEMPOTENCY_KEY'] = $base;
-    $db->rows = [$candidate];
-    $row = $method->invoke($repository, $db, $base);
-    if ($row['IDEMPOTENCY_KEY'] !== $base) throw new \RuntimeException('Stored key changed');
+    $db->forceFirstRow = true; // simulate malformed SQL projection
+    try {
+        $method->invoke($repository, $db, $base);
+    } catch (\Prisma\Sif\Exception\SifException $e) {
+        if ($e->getCode() === 409) return;
+    }
+    throw new \RuntimeException('Missing stored key should not be accepted');
 });
 $test('successful exact locking read retains FOR UPDATE', function () use ($method, $repository, $dbFor, $stored, $base): void {
     $db = $dbFor([$stored]);
