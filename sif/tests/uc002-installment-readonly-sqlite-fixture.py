@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""UC-002/023 — execute the two SELECT-only diagnostic queries on SQLite fixtures.
+
+NO external DB connection, no migrations or project imports. SQLite validates
+portable query semantics only; MySQL8/grants/data remain NOT EXECUTED.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+from pathlib import Path
+
+SQL = Path(__file__).resolve().parents[1] / 'database' / 'diagnostics' / '2026_10_19_uc002_installment_receipt_ownership_readonly.sql'
+raw = SQL.read_text(encoding='utf-8')
+# Strip full-line MySQL comments BEFORE splitting on semicolons; comments may
+# legitimately contain punctuation and must never become SQL statements.
+code = re.sub(r'(?m)^\s*--[^\n]*(?:\n|$)', '', raw)
+statements = [query.strip() for query in code.split(';') if query.strip()]
+assert len(statements) == 2, f'Expected two queries, got {len(statements)}'
+for query in statements:
+    statement = re.sub(r'--[^\n]*(?:\n|$)', '', query).strip()
+    assert re.match(r'(?is)^SELECT\s', statement), 'Unexpected non-SELECT statement'
+    assert statement.count(';') == 0
+
+with sqlite3.connect(':memory:') as db:
+    db.executescript('''
+    CREATE TABLE payment_transaction (UUID_PAYMENT TEXT PRIMARY KEY, ESTAT TEXT, TIPUS_MOVIMENT TEXT);
+    CREATE TABLE payment_allocation (UUID_PAYMENT TEXT, UUID_FACTURA TEXT, IMPORT_ASSIGNAT NUMERIC, TIPUS_ASSIGNACIO TEXT);
+    CREATE TABLE enrollment_fund_movement (UUID_PAYMENT TEXT, UUID_FACTURA TEXT, ID_INSC_DESTI INTEGER, IMPORT NUMERIC, MOVEMENT_TYPE TEXT);
+    CREATE TABLE fact_rels (UUID_FACTURA TEXT, SOURCE_TYPE TEXT, SOURCE_ID INTEGER, RELATION_TYPE TEXT);
+    ''')
+    cases = [
+        ('CANONICAL', 'F1', 10, 'INSTALLMENT_PAYMENT', 'CHARGE', 101, 101),
+        ('CASE_VARIANT', 'F2', 20, 'installment_payment', 'CHARGE', 202, 202),
+        ('BAD_OWNER', 'F3', 30, 'INSTALLMENT_PAYMENT', 'CHARGE', 999, 303),
+        ('MISSING_LOT', 'F4', 40, 'INSTALLMENT_PAYMENT', 'CHARGE', None, 404),
+        ('BAD_MOVEMENT', 'F5', 50, 'INSTALLMENT_PAYMENT', 'REFUND', 505, 505),
+        ('PADDED', 'F6', 60, ' INSTALLMENT_PAYMENT ', 'CHARGE', 606, 606),
+        ('NOT_INSTALLMENT', 'F7', 70, 'INVOICE_PAYMENT', 'CHARGE', None, None),
+    ]
+    for payment, invoice, amount, kind, movement, funded, origin in cases:
+        db.execute('INSERT INTO payment_transaction VALUES (?, ?, ?)', (payment, 'CONFIRMED', movement))
+        db.execute('INSERT INTO payment_allocation VALUES (?, ?, ?, ?)', (payment, invoice, amount, kind))
+        if funded is not None:
+            db.execute('INSERT INTO enrollment_fund_movement VALUES (?, ?, ?, ?, ?)',
+                       (payment, invoice, funded, amount, 'EXTERNAL_ALLOCATION'))
+        if origin is not None:
+            db.execute('INSERT INTO fact_rels VALUES (?, ?, ?, ?)', (invoice, 'INSCRIPCIO', origin, 'ORIGIN'))
+
+    by_case = {row[0] for row in db.execute(statements[0])}
+    by_fund = {row[0] for row in db.execute(statements[1])}
+    expected_case = {'CASE_VARIANT', 'PADDED'}
+    expected_fund = {'BAD_OWNER', 'MISSING_LOT', 'BAD_MOVEMENT'}
+    assert by_case == expected_case, f'Case diagnostic: expected {expected_case}, got {by_case}'
+    assert by_fund == expected_fund, f'Fund diagnostic: expected {expected_fund}, got {by_fund}'
+    for check, condition in [
+        ('case variants flagged', 'CASE_VARIANT' in by_case and 'PADDED' in by_case),
+        ('canonical case ignored', 'CANONICAL' not in by_case),
+        ('bad enrollment owner flagged', 'BAD_OWNER' in by_fund),
+        ('missing lot flagged', 'MISSING_LOT' in by_fund),
+        ('non-CHARGE flagged', 'BAD_MOVEMENT' in by_fund),
+        ('valid lowercase with ownership not falsely classified', 'CASE_VARIANT' not in by_fund),
+        ('unrelated invoice payment ignored', 'NOT_INSTALLMENT' not in by_fund and 'NOT_INSTALLMENT' not in by_case),
+        ('valid canonical installment ignored', 'CANONICAL' not in by_fund),
+    ]:
+        print(f'{"PASS" if condition else "FAIL"} {check}')
+        assert condition, check
+print('UC-002/023 read-only SQLite fixtures: 8/8 PASS; MySQL8 NOT EXECUTED')
