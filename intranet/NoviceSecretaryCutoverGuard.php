@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Fail-closed verifier for signed SIF journal replies in UC-111.
+ * No database access, SMTP or side effects.
+ */
+final class NoviceSecretaryCutoverGuard
+{
+    public static function requirePreclaim(array $reply, string $requestId, int $observed, int $desired): void
+    {
+        $journal = $reply['journal'] ?? null;
+        if (($reply['_http_status'] ?? null) !== 200
+            || ($reply['ok'] ?? null) !== true
+            || !is_array($journal)
+            || ($journal['request_id'] ?? null) !== $requestId
+            || !in_array($journal['state'] ?? null, [
+                'REQUESTED', 'LEGACY_COMMITTED', 'SIF_PROJECTED', 'OUTBOX_QUEUED',
+            ], true)
+            || !in_array($observed, [0, $desired], true)
+        ) {
+            throw new DomainException('JASOM decision has no matching durable SIF preclaim.', 409);
+        }
+
+        // Never attribute a previously committed unjournaled decision to a
+        // new actor/request. Historical discrepancies need manual recovery.
+        if ($observed === $desired && ($journal['idempotency_reused'] ?? null) !== true) {
+            throw new DomainException('Existing unjournaled JASOM decision requires review.', 409);
+        }
+    }
+
+    public static function requireCompleted(array $reply, string $requestId, int $desired): void
+    {
+        $journal = $reply['journal'] ?? null;
+        $decision = $reply['decision'] ?? null;
+        if (($reply['_http_status'] ?? null) !== 200
+            || ($reply['ok'] ?? null) !== true
+            || !is_array($journal)
+            || ($journal['request_id'] ?? null) !== $requestId
+            || ($journal['state'] ?? null) !== 'OUTBOX_QUEUED'
+            || !is_array($decision)
+            || ($decision['decision'] ?? null) !== ($desired === 1 ? 'VALIDATED' : 'REJECTED')
+        ) {
+            throw new DomainException('JASOM projection or notification checkpoint is incomplete.', 409);
+        }
+    }
+}

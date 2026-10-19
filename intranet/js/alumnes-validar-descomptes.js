@@ -128,6 +128,17 @@ requestMain.done(function( message ) {
 		var valid = 1;
 		if ( $('#validar-resguard-' + idInsc).hasClass('lightRed') ) valid = 0;
 
+		var $button = $(this);
+		if ($button.data('uc111-pending') === true) return;
+		$button.data('uc111-pending', true).prop('disabled', true);
+		var decisionKey = idInsc + ':' + valid;
+		var requestId = $button.data('uc111-request-id');
+		if (!requestId || $button.data('uc111-decision') !== decisionKey) {
+			requestId = nouRequestIdValidarDescompte();
+			$button.data('uc111-request-id', requestId);
+			$button.data('uc111-decision', decisionKey);
+		}
+
 		var request = $.ajax({
 			url: path + "alumnes/sendMsgValidatProfessorNovell.php",
 			global: false,
@@ -136,12 +147,13 @@ requestMain.done(function( message ) {
 				idInsc: idInsc,
 				verificat: valid,
 				csrfToken: obtenirCsrfValidarDescomptes(),
-				requestId: nouRequestIdValidarDescompte()
+				requestId: requestId
 			},
 			dataType: "html"
 		});
 		request.done(function( msg ) {
 			if ( !msg.toLowerCase().includes("error") ) {
+				$button.removeData('uc111-request-id').removeData('uc111-decision');
 				afegirHeaderModalSuccess("Canvi aplicat!");
 				afegirTextModalSuccess(msg);
 				mostrarModalSuccess();
@@ -155,6 +167,9 @@ requestMain.done(function( message ) {
 		request.fail(function( jqXHR, textStatus, errorThrown ) {
 			errorFunction( jqXHR, textStatus, errorThrown,
 					"Hi ha hagut un error a l'hora d'enviar el missatge d'avís': ");
+		});
+		request.always(function() {
+			$button.data('uc111-pending', false).prop('disabled', false);
 		});
 	});
 });

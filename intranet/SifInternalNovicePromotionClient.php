@@ -1,10 +1,10 @@
 <?php
 
-require_once __DIR__ . '/SifInternalUsocClient.php';
+require_once __DIR__ . '/SifInternalIncidentClient.php';
 
 final class SifInternalNovicePromotionClient
 {
-    private SifInternalUsocClient $client;
+    private SifInternalIncidentClient $client;
 
     public function __construct()
     {
@@ -14,7 +14,27 @@ final class SifInternalNovicePromotionClient
                 ?: '/api/novice-promotion/manage.php'
         ));
 
-        $this->client = new SifInternalUsocClient($url, $signedPath);
+        if ($signedPath !== '/api/novice-promotion/manage.php') {
+            throw new RuntimeException('UC-111 signed API path must be canonical.');
+        }
+        // Reuse strict HTTPS, exact host/env and no-redirect request delivery.
+        $this->client = new SifInternalIncidentClient($url, $signedPath);
+    }
+
+    /** Durably bind the decision to the authenticated actor before WEB writes. */
+    public function beginDecision(
+        string $actorId,
+        array $roles,
+        string $requestId,
+        int $idInsc,
+        int $desiredValidat
+    ): array {
+        return $this->client->request($actorId, $roles, [
+            'action' => 'begin_decision',
+            'request_id' => trim($requestId),
+            'id_insc' => $idInsc,
+            'desired_validat' => $desiredValidat,
+        ]);
     }
 
     public function projectDecision(

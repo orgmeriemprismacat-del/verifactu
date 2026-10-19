@@ -40,3 +40,7 @@ El paquet antic és font documental per comparar, **no** font executable ni cert
 ## Candidata conjunta de notificacions — 13/10/2026
 
 La unió UC111/SIF→INTRA manté el handler actual incondicionalment 503 i els guards/journal a candidata, sense SMTP ni DDL. Els estats anteriors són snapshots; consultar [dossier de consolidació](2026-10-13-consolidacio-notificacions-390-609.md).
+
+## Increment de secretaria en dues fases — 15/10/2026 (branca sobre #900)
+
+Nou [increment A111-03: preclaim, writer, projecció, outbox i recuperació](2026-10-15-secretaria-two-phase-increment.md). El dossier és una **candidata en PR**, no una certificació de `main`, SQL, correu ni desplegament. L'upload segur i els consumidors reals continuen pendents.

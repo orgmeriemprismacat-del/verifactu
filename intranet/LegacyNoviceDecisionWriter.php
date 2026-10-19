@@ -60,10 +60,13 @@ final class LegacyNoviceDecisionWriter
                 $stmt->close();
             }
 
-            $current = (int) $current;
-            if (!in_array($current, [0, 1, 2], true)) {
+            // mysqli can return native integers or canonical decimal strings.
+            // Validate before casting: NULL, booleans and corrupt strings are
+            // not pending decisions and must not become successful replays.
+            if (!in_array($current, [0, 1, 2, '0', '1', '2'], true)) {
                 throw new DomainException('Invalid legacy novice decision state.', 409);
             }
+            $current = (int) $current;
 
             if ($current === $desired) {
                 if (!$webDb->commit()) {
