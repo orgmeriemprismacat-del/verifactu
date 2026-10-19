@@ -46,6 +46,34 @@ final class AeatRuntimeTemplatesTest
         }
     }
 
+    /**
+     * Historical #213 assumed one issuer placeholder in all environments.
+     * Current reference templates deliberately isolate DEV and TEST identities
+     * from the legal issuer on PRE and PROD. Do not reintroduce that old test.
+     */
+    public function testReferenceIssuersRemainEnvironmentSpecificAndProducerNonPersonal(): void
+    {
+        $issuers = [
+            'development' => ['<development-test-issuer-nif>', 'Emissor de prova (DEV)'],
+            'test' => ['<isolated-test-issuer-nif>', 'Emissor de prova (TEST)'],
+            'preproduction' => ['<legal-issuer-nif>', '<legal-issuer-name>'],
+            'production' => ['<legal-issuer-nif>', '<legal-issuer-name>'],
+        ];
+        foreach ($issuers as $environment => [$nif, $name]) {
+            $values = $this->values($environment);
+            Assert::same($nif, $values['SIF_ISSUER_NIF'] ?? null);
+            Assert::same($name, $values['SIF_ISSUER_NAME'] ?? null);
+            Assert::same(
+                '<producer-nif-or-issuer-nif>',
+                $values['SIF_AEAT_SYSTEM_PRODUCER_NIF'] ?? null
+            );
+            Assert::same(
+                '<producer-name-or-issuer-name>',
+                $values['SIF_AEAT_SYSTEM_PRODUCER_NAME'] ?? null
+            );
+        }
+    }
+
     public function testTemplatesHaveNoDuplicateAssignmentsHiddenByTheIniParser(): void
     {
         foreach (['development', 'test', 'preproduction', 'production'] as $environment) {
