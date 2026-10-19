@@ -251,8 +251,18 @@ final class IncidentActionRepository
         $stmt = $db->prepare($sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        // MySQL VARCHAR equality can be case-insensitive. A candidate found
+        // by the unique index is not an idempotent replay unless the persisted
+        // command key matches byte-for-byte. Apply this to both the initial
+        // lookup and the locking current-read after a duplicate INSERT.
+        if (!is_string($row['IDEMPOTENCY_KEY'] ?? null)
+            || !hash_equals($key, $row['IDEMPOTENCY_KEY'])) {
+            throw SifException::conflict('Incident idempotency key collision requires review');
+        }
+        return $row;
     }
 
     private function nullable(array $input, string $field, int $maxLength): ?string
