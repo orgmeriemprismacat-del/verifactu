@@ -69,3 +69,8 @@ Ordre: php sif/tests/run-uc088-multiconcept-contract-no-db.php.
 ### Evidència posterior a la publicació: Actions #38810638155
 
 El workflow **UC-088 multiconcept pure contract** s'ha llançat en obrir la PR #932, però el job **uc088-no-db** ha acabat amb conclusió de plataforma **failure**, sense iniciar cap pas: runner_id=0, runner_name buit, steps=[]. Job 116682678621, 15/10/2026 21:32:24–21:32:26 UTC. Això és **FAIL d'infraestructura / NO EXECUTAT del PHP**; no hi ha ni un FAIL funcional acreditat ni un PASS del runner. Resta pendent disposar d'un runner operatiu i executar les 14 comprovacions previstes, sense saltar les verificacions d'entorn ajornades.
+
+
+## UML revalidat (19/10/2026)
+
+El [dossier UML de seqüència, activitats, components i classes — ACTUAL vs OBJECTIU](07-uml-traçabilitat-recorrent-multiconcepte-2026-10-19.md) complementa aquesta auditoria històrica amb els SHA de main/PR posteriors i el contracte de recuperació després del cobrament. **SUPERADA PARCIALMENT** qualsevol lectura del diagrama històric que presenti l'executor N F1 noves / 1 CHARGE com a codi disponible o el número d'IDPAG com a criteri fiscal únic. El document distingeix explícitament el settlement existent del futur no implementat, i no acredita proves E2E ni desplegament.
