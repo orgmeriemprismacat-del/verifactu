@@ -27,8 +27,10 @@ namespace {
         public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
         {
             foreach ($this->db->rows as $row) {
+                // Simulate MySQL's potentially case-insensitive VARCHAR
+                // collation: the SELECT can return a non-identical key.
                 if ((int) $row['INCIDENT_ID'] === $this->params[0]
-                    && $row['IDEMPOTENCY_KEY'] === $this->params[1]) {
+                    && strcasecmp((string) $row['IDEMPOTENCY_KEY'], (string) $this->params[1]) === 0) {
                     return $row;
                 }
             }
@@ -84,6 +86,30 @@ namespace {
             || count($db->executed) !== 1
             || $db->executed[0][1] !== [7, $request['idempotency_key']]) {
             throw new \RuntimeException('Recorded action was not confirmed by exact key');
+        }
+    });
+    $test('case-insensitive SQL candidate with nonidentical key stays unresolved', function () use (
+        $lookup, $database, $row, $actor, $roles, $request
+    ): void {
+        $mismatched = $row;
+        $mismatched['IDEMPOTENCY_KEY'] = strtoupper($row['IDEMPOTENCY_KEY']);
+        if ($mismatched['IDEMPOTENCY_KEY'] === $request['idempotency_key']) {
+            throw new \RuntimeException('Control requires differing bytes');
+        }
+        $db = $database([$mismatched]);
+        $result = $lookup->lookup($db, $actor, $roles, $request);
+        if (count($db->executed) !== 1
+            || $result['recovery_status'] !== 'REVIEW_REQUIRED'
+            || $result['retry_authorized'] !== false
+            || isset($result['uuid_action'])) {
+            throw new \RuntimeException('Case-insensitive lookup wrongly confirmed another key');
+        }
+    });
+    $test('stored key is selected for byte-for-byte verification', function () use ($lookup, $database, $row, $actor, $roles, $request): void {
+        $db = $database([$row]);
+        $lookup->lookup($db, $actor, $roles, $request);
+        if (!str_contains($db->executed[0][0], 'IDEMPOTENCY_KEY')) {
+            throw new \RuntimeException('Recovered key cannot be compared exactly');
         }
     });
     $test('no row stays unresolved; never authorize retry', function () use ($lookup, $database, $actor, $roles, $request): void {
