@@ -71,3 +71,25 @@ No es toca `IncidentLifecycleService.php`, `IncidentActionRepository.php`, `Inci
 Aquests PASS són **proves locals aïllades**, no `node` natiu, MySQL, navegador, sessions reals ni E2E. `.github/workflows/uc008-integrated-offline.yml` incorpora lint i execució dels dos runners, però el resultat de GitHub Actions s'ha de consultar per SHA; la presència del YAML no prova CI verd.
 
 **Queda pendent:** durabilitat `pre-submit` entre pestanyes/sessions/dispositius, decisió de governança si es vol ledger nou o recuperació administrativa, test de logout SIF real i recuperació HTTP/CSRF, MySQL 8 (concurrència/locks/rollback), menú PRE, projector #819 i acceptació d'entorn. Les vies anteriors, secrets i registres fiscals immutables no es modifiquen. **UC-008 NO-GO; cap merge, DDL/DML, FTP, flags o desplegament.**
+
+## Reconciliació de sessió anterior ja confirmada al SIF (19/10)
+
+**Situació corregida:** el guard de recuperació detectava correctament una marca pendent d'un login anterior dins la mateixa pestanya, però fins i tot si aquella acció ja constava al journal del SIF, el login nou continuava bloquejat sense possibilitat de conciliació. No era acceptable eliminar la marca per antiguitat ni permetre una clau idempotent nova sense comprovació autoritativa.
+
+**Codi nou, només a la integradora #1176:**
+- `foreignPendingKeys()` enumera els noms de les marques SIF de sessions anteriors, amb fallada tancada si l'Storage no pot ser inspeccionat.
+- `parsePendingOperation()` valida el format d'una marca abans d'usar-la. `recoverReadOnly()` reutilitza exclusivament l'endpoint `action=recover` existent, que comprova `INCIDENT_ID + IDEMPOTENCY_KEY + ACTOR_ID + ACTION_TYPE + CORRELATION_ID` al journal sense escriptures.
+- `reconcilePreviousSessionPending()` elimina **només** les marques per a les quals el SIF retorna `ok=true`, `RECORDED`, justificant `uuid_action` i `retry_authorized=false`, amb ID i acció iguals. Quan l'actor és diferent, el SIF no confirma; la marca queda bloquejada. Una resposta `REVIEW_REQUIRED`, incompleta o error de transport **no** autoritza nova clau, ni esborra marcadors no confirmats.
+- El resultat d'una marca anterior confirmada no pot desbloquejar una altra marca encara pendent de la sessió actual. Per això, el missatge és d'advertiment i no pas d'èxit global si en resta alguna.
+- `clearPendingOperation()` ara inspecciona les altres marques **abans** de retirar la marca pròpia, de manera que no es perdi la custòdia local quan detecta una altra comanda pendent.
+- Cap canvi a `IncidentOperationRecovery.php`, al lifecycle, al journal, a cap taula ni al criteri fiscal.
+
+**Proves i incidència trobada durant el refactor:**
+- La primera versió del parser compartit de marques va introduir accidentalment una autorecursió; el runner la va detectar amb **28 PASS / 8 FAIL**. S'ha corregit i reexecutat abans de continuar amb les noves proves. No es presenta aquest estat intermedi com a validat.
+- Runner `sif/tests/run-uc008-pending-recovery.cjs` amb el blob de JS corregit `fdf4a9bea514421b673eedb7988c800e3be5fc2f`: **39 PASS / 0 FAIL**, blob runner `49d5d18eec9088dc94e1ca235bdf3d4e13b0220f`. Casos de recuperació d'una sessió anterior, mateix/diferent actor (via resposta de servidor simulada), journal absent, marca corrupta, HTTP denegat, múltiples marques, validació de `ok=true`, doble custòdia i ús de scope.
+- Runner nou `sif/tests/run-uc008-previous-session-refresh.cjs`, blob `54c001f07507426b25fc38c56e4919d19d931608`: **11 PASS / 0 FAIL** amb el mateix JS, executant les funcions productives reals `refreshAll` i les auxiliars, amb lectura/storages simulats.
+- **Control negatiu:** el mateix runner sobre el panell antic blob `5519194a2885a8f23137d02235175b9edae74d16` retorna **4 PASS / 7 FAIL**; els errors corresponen precisament a la incapacitat de recuperar la sessió anterior confirmada, el tractament erroni d'errors i la falta de comprovació de cada marca.
+- També revisats contra el JS final els runners `run-uc008-journal-receipt.cjs` (**11 PASS / 0 FAIL**) i `run-uc008-logout-contract.cjs` (**9 PASS / 0 FAIL**).
+- Totes aquestes execucions són **V8 amb dependències Node/DOM/HTTP simulades**, basades en blobs exactes de GitHub; no són Node CLI natiu, navegador real, SQL/MySQL ni acceptació d'entorn. El workflow combinat incorpora el nou runner, però el YAML per si sol no acredita CI verda.
+
+**Límits encara vigents:** cap d'aquests canvis troba una comanda si la marca s'ha eliminat del navegador o es vol recuperar des d'una altra pestanya/dispositiu. Una petició sense fila confirmada al journal encara podria commitar posteriorment. Això segueix requerint un ledger o procediment de conciliació durable amb decisió registrada. També continuen pendents #819, el menú PRE/intra_pre, concurrència MySQL, validació HTTP/CSRF/ACL, i E2E. **UC-008 continua NO-GO i el codi només és a la PR #1176, sense merge ni desplegament.**
