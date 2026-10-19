@@ -217,6 +217,31 @@ try {
         && !$legacyCommaReplay['operation_created']
         && $db->writes === 3);
 
+    // An intent link and its commercial status change atomically. After a
+    // bank-verified retirement both become READY_FOR_PAYMENT / NULL. A
+    // partial transition must NEVER mint or relink another Redsys order.
+    $operationUuid = $first['uuid_operation'];
+    $db->operations[$operationUuid]['STATUS'] = 'INTENT_CREATED';
+    $reject('orphan INTENT_CREATED without UUID_INTENT cannot stage a fresh bank order', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $reject('orphan INTENT_CREATED without UUID_INTENT cannot be linked directly', 409,
+        static fn () => $stager->attachIntent($db, $operationUuid, 'uc112-test-intent'));
+    $db->operations[$operationUuid]['UUID_INTENT'] = '  ';
+    $reject('blank stored intent pointer cannot justify INTENT_CREATED replay', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $db->operations[$operationUuid]['STATUS'] = 'READY_FOR_PAYMENT';
+    $db->operations[$operationUuid]['UUID_INTENT'] = 'uc112-stale-retired-intent';
+    $reject('READY_FOR_PAYMENT with stale UUID_INTENT cannot stage a bank order', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $reject('READY_FOR_PAYMENT with stale UUID_INTENT cannot be silently relinked', 409,
+        static fn () => $stager->attachIntent($db, $operationUuid, 'uc112-stale-retired-intent'));
+    $db->operations[$operationUuid]['UUID_INTENT'] = null;
+    $check('inconsistent intent states never alter commercial rows or bank links',
+        $db->writes === 3
+        && count($db->operations) === 1
+        && count($db->parties) === 1
+        && count($db->lines) === 1);
+
     // A duplicate-key race is the ONLY retriable SQLSTATE 23000 failure.
     // A rejected foreign-key or CHECK constraint must not be interpreted as
     // proof that an existing commercial operation may be reused.
