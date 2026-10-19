@@ -16,6 +16,12 @@ DEC-UC087-DADES-FACTURACIO-2026-10-16-01, DEC-UC128-MINIM-2026-10-16-01 i DEC-PA
 - sif/config/pay-domain-deployment.json i sif/config/pay-web-dependencies.json: quatre helpers UC087 nous inclosos selectivament, respectant les entrades PACK antigues. Blobs 98caac68a1eb3a649fa3cabed8da844379144e67 i 710cbd52c4cb274d137d7850b7d6404d41512142.
 - Proves noves/ampliades: web/tests/uc015_pack_billing_confirmation_test.php amb 120/121 Unicode, NIF espanyol de domicili FR, IDOtro OFF i invalidació de nonce (blob 905c4954eccba45fcc733ea8a0901c0535639b7e); nou web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs amb 8 contractes estàtics (blob 9b5a63267b2cb0aa29a39f64c1bae58b0ba36451).
 
+## Segon guard: recepció signada SIF del PACK
+
+S'ha reforçat la mateixa PR propietària en sif/src/Service/PackBillingConfirmationPolicy.php, blob 6855ab924046afc4534f1f8bbf8898989e210b9a: després de normalitzar la confirmació signada amb CourseBillingConfirmationPolicy, compta el nom del receptor fiscal en Unicode i rebutja més de 120 (422) **abans de validar/completar el snapshot PACK**, independentment de la pantalla PAY. No restringeix el nom del pagador declarat i no activa IDOtro.
+
+Runner pur nou sif/tests/run-uc087-pack-signed-boundary-no-db.php, blob 52cd0284e1c5a2f8f7d9f059decb87d8604f69f2: dos valors vàlids de 120 (ASCII i Unicode), dos rebutjos de 121, NIF espanyol amb domicili FR, i IDOtro OFF que ha de produir 409. Aquestes 6 assercions estan **PREPARADES, NO EXECUTADES**; el test simula el flag OFF amb restauració de l'entorn del procés només per a la fixture. S'han contrastat estàticament 14 condicions addicionals, 14/14 PASS ESTÀTICS. No confondre-les amb proves natives.
+
 ## Resultats i NO-GO
 
 Inspecció de continguts i ordre de codi feta: **19/19 controls ESTÀTICS PASS**. Cap PHP, Node, MySQL, Redsys, AEAT, HTTP, navegador ni E2E executat. Els 19 controls NO demostren un checkout funcional.
