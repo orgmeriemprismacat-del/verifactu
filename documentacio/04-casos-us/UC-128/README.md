@@ -1,5 +1,8 @@
 # UC-128 · Dades fiscals mínimes i verificació postal diferenciada
 
+> **CONTINUACIÓ AUDITADA (19/10/2026 · BRANCA #1182, NO MAIN):** [03 · fitxa i UML de codi ACTUAL versus postal FINAL ajornat](03-fitxa-i-uml-canonics-2026-10-19.md) · [04 · classificació individual de **75** fitxers de #945](04-inventari-75-paths-pr945-main-2026-10-19.md) · [evidència actual](../../05-proves-i-evidencies/UC-128/2026-10-19-reauditoria-main-governanca.json). Dos scripts Python adaptats en #1182, **16/16 regressions locals PASS amb nous SHA verificats**; el recompte anterior de **12/12** es conserva com a tall històric **SUPERAT PARCIALMENT**, no com a proves PHP. **22/75 blobs ja main** i tres documents de governança revalidats; 44 fonts històriques no promocionades. Gap de **150 versus 120 caràcters Unicode** de receptor confirmat/AEAT atribuït als propietaris #945/#1179 (PACK #1006). **Cap canvi del runtime fiscal, merge, BD, desplegament o flag**; verificacions completes ajornades i UC global NO-GO.
+
+
 > **REAUDITORIA INDEPENDENT (19/10/2026 · CANDIDATA NO MAIN):** [02 · recorregut, SHA, classificació codi-drive/original, promoció de governança i propietaris](02-reauditoria-independent-main-2026-10-19.md). Reconsultat `main@2e896a69ed75921cf65d157b1264f8590341eec5`: CURS/GRUP/REGAL i manifest **ja main** per #1160/#1166; no es dupliquen. Dos scripts Python de control de decisions **promoguts literalment des de #945** amb CI de només governança i [evidència local 12/12 PASS](../../05-proves-i-evidencies/UC-128/2026-10-19-reauditoria-main-governanca.json); això no implica cap PASS de les suites WEB/PAY/SIF ajornades. PACK encara depèn de #1006/#1099; F-01 multireceptor de #856; IDOtro OFF. **NO-GO**, sense merge, deploy, migracions ni flags.
 
 
