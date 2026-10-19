@@ -58,5 +58,30 @@
       921
     ]
   },
-  "restrictions": "No merge, deployment, FTP, DB migrations or flags"
+  "restrictions": "No merge, deployment, FTP, DB migrations or flags",
+  "published_runner_exact_execution": {
+    "test_blob": "21a51ba0be46524ed9fba4ca65831a50fd2fc169",
+    "test_path": "intranet/tests/uc036-document-download-ui.test.cjs",
+    "runtime": "isolated V8 execution with Node fs/path/vm module shims; exact GitHub test script and exact GitHub canonical JS bytes; not a full native Node process",
+    "main": {
+      "js_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "exit": 1,
+      "pass": 9,
+      "fail": 11
+    },
+    "candidate": {
+      "js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+      "exit": 0,
+      "pass": 20,
+      "fail": 0
+    }
+  },
+  "remote_ci_observation": {
+    "run_id": 39316590722,
+    "job_id": 118279547306,
+    "conclusion": "failure",
+    "steps": [],
+    "interpretation": "No runner test steps evidenced, so CI neither PASS nor functional FAIL accredited."
+  },
+  "owning_pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1183"
 }
