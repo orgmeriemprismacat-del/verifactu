@@ -58,7 +58,11 @@ final class Uc112BankProofStmt extends PDOStatement
                 throw new PDOException('Synthetic retirement ledger read failure');
             }
             if (($params[0] ?? null) === $this->db->retiredOperationUuid) {
-                $this->rows = $this->db->retirements;
+                $this->rows = array_values(array_filter(
+                    $this->db->retirements,
+                    static fn (array $proof): bool =>
+                        ($proof['SOURCE_TYPE'] ?? null) === ($params[1] ?? null)
+                ));
             }
             return true;
         }
@@ -313,7 +317,7 @@ $courseProps->getProperty('intentRecords')->setValue(
 $courseProps->getProperty('intents')->setValue($courseService, $guard);
 $renewalGate = new ReflectionMethod(
     \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
-    'assertUsocVerifiedRetirementStillUnpaid'
+    'assertVerifiedIndividualRetirementStillUnpaid'
 );
 $operation = ['UUID_OPERATION' => 'usoc-operation', 'STATUS' => 'READY_FOR_PAYMENT',
     'UUID_INTENT' => null, 'UUID_PAYMENT' => null, 'UUID_FACTURA' => null];
@@ -339,12 +343,14 @@ $pdo->historicalIntents = [$historical['UUID_INTENT'] => $historical];
 $pdo->sqlErrorSource = null;
 $pdo->presentSource = null;
 $pdo->tx = true;
-$renew = static function (string $label, int|string|null $expected) use (
+$renew = static function (
+    string $label, int|string|null $expected, string $sourceType = 'USOC_ALUMNE'
+) use (
     $renewalGate, $courseService, $pdo, $operation, $check
 ): void {
     $actual = null;
     try {
-        $renewalGate->invoke($courseService, $pdo, $operation, 42, 7);
+        $renewalGate->invoke($courseService, $pdo, $operation, 42, 7, $sourceType);
     } catch (SifException $e) {
         $actual = $e->getCode();
     } catch (PDOException $e) {
@@ -422,6 +428,31 @@ unset($pdo->historicalIntents[$historical2['UUID_INTENT']]);
 $pdo->intent = $historical;
 $renew('reconciled retired order remains eligible after clean replay', null);
 
+// CURS reuses this same immutable retirement verifier. A first commercial
+// operation is different: it never consults a retirement ledger.
+$curIntent = $historical;
+$curIntent['SOURCE_TYPE'] = 'CURS';
+$curProof = $ledgerProof;
+$curProof['SOURCE_TYPE'] = 'CURS';
+$pdo->retirements = [$curProof];
+$pdo->historicalIntents[$curIntent['UUID_INTENT']] = $curIntent;
+$pdo->intent = $curIntent;
+$renew('verified retired CURS order with no evidence can reopen', null, 'CURS');
+$pdo->presentSource = 'redsys_signed_callback_evidence';
+$renew('late signed CURS callback prevents reissue', 409, 'CURS');
+$pdo->presentSource = 'payment_transaction';
+$renew('late CURS payment prevents reissue', 409, 'CURS');
+$pdo->presentSource = null;
+$pdo->retirements = [];
+$renew('CURS state alone without verified retirement is insufficient', 409, 'CURS');
+$pdo->retirements = [$curProof];
+$curBad = $curProof;
+$curBad['SNAPSHOT_SHA256'] = str_repeat('0', 64);
+$pdo->retirements = [$curBad];
+$renew('CURS retirement must bind original snapshot digest', 409, 'CURS');
+$pdo->retirements = [$curProof];
+$renew('verified retired CURS remains eligible after clean recheck', null, 'CURS');
+
 $source = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
 if (!is_string($source)) {
     $check('verified renewal source exists', false);
@@ -436,6 +467,18 @@ if (!is_string($source)) {
     $check('verified retirement checked after state and before bank reuse',
         $statusAt !== false && $ledgerAt !== false && $reuseAt !== false
         && $statusAt < $ledgerAt && $ledgerAt < $reuseAt);
+    $courseStart = strpos($source, 'private function createUsingTrustedContext(');
+    $courseEnd = $courseStart === false ? false
+        : strpos($source, "\n    private function ", $courseStart + 1);
+    $courseBody = $courseStart === false ? ''
+        : substr($source, $courseStart,
+            $courseEnd === false ? null : $courseEnd - $courseStart);
+    $stageAt = strpos($courseBody, '$staged = $this->commercialStager->stage(');
+    $checkAt = strpos($courseBody, '$this->assertVerifiedIndividualRetirementStillUnpaid(');
+    $existingAt = strpos($courseBody, "if ($staged['uuid_intent'] !== null)");
+    $check('CURS checks verified bank retirement before reuse or new order',
+        $stageAt !== false && $checkAt !== false && $existingAt !== false
+        && $stageAt < $checkAt && $checkAt < $existingAt);
 }
 
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;
