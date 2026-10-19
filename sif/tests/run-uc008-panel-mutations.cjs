@@ -415,7 +415,9 @@ test('readback of another incident never clears an ambiguous mutation', async ()
     f.el('refresh').dispatch('click');
     await tick();
     await f.submit('assign');
-    assert.equal(f.mutationCalls().length, 2);
+    // Even returning to the same incident does not authorize a NEW key:
+    // the original transport result is still unknown to the server.
+    assert.equal(f.mutationCalls().length, 1);
 });
 
 test('ok true for other incident does not confirm current mutation', async () => {
