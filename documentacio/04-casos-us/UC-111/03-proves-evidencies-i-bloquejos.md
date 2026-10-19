@@ -66,3 +66,12 @@ GitHub ha informat l'estat fallit del job actual però la descàrrega del log ha
 Una UC-111 **entregable** exigeix: A111-01…12 amb fitxes consistents; contrast `original/`/còpia/`sif/` i desplegament; tots els fitxers dependents correctament ubicats; UML ACTUAL observat/FINAL per acció i pàgina; proves unitàries/integració, CI verda referida al SHA, evidència navegador, seguretat documental i decisions fiscal/comptables; PR revisades i merge només de canvis segurs.
 
 **Veredicte d'aquest tall:** **PARCIALMENT VALIDADA, BLOQUEJADA PER CI I INTEGRACIONS NO ACREDITADES.** No és una certificació de producció, de conformitat fiscal ni de custòdia de titulacions.
+
+## Revalidació puntual 16/10/2026 — `main@d86dbe48`
+
+La lectura dels valors crus `VALIDAT` presentava coercions numèriques insegures en cinc lectors SIF (quatre serveis i el journal). La correcció i la cobertura sense BD estan documentades a [guard d'estat legacy i matriu UC-111 actual](2026-10-16-guard-estat-legacy-auditoria.md). Aquest apartat **no** declara superades les proves MySQL, el cutover de secretaria (503 a main), el bridge de titulació ni l'E2E; les evidències 09/10 de més amunt continuen essent històriques. Els deltes pendents de #915/#878/#817 es mantenen en les PR responsables, sense implementació competidora.
+
+**P0 addicional de traça 16/10:** a `web/ajax/enviarInscripcio.php` l'alta `recent_titulat` es fa després del COMMIT (línies 872 i 880–887), sense comprovar `execute()`; documentat el risc de matrícula òrfena i la prova de fallada/retry al dossier vinculat. El fitxer WEB no es modifica per evitar col·lisió amb els fronts actius de matrícula.
+
+
+**Continuació A111-01 16/10:** receptor HMAC PAY `/api/novice-promotion/stage.php` i adaptador WEB nou preparats amb portes OFF. Cal integrar-los al commit de matrícula des del front #1000/#973/#978 amb snapshot fiscal i identitat autoritatius; no crear grants ni consultar browser per imports. Detall, proves i dependències al [dossier de guard + staging](2026-10-16-guard-estat-legacy-auditoria.md).
