@@ -8,6 +8,7 @@
 - [Validació de PROJECTION_KEY entre estat WEB i història, 7 PASS locals i límits](08-verificacio-projection-key-2026-10-18.md).
 - [Preflight del writer WEB abans del projector monetari Redsys; 9 PASS PHP amb processador real](09-preflight-writer-abans-projector-monetari-2026-10-18.md).
 - [Separació de les tres sessions SIF/WEB, sense PDO compartits, amb 17 PASS PHP focalitzats](10-frontera-sessions-sif-web-2026-10-18.md).
+- [Postcondicions del journal SIF abans de VERIFIED: 6 PASS d'un banc de mètode exacte, suite completa pendent](11-journal-checkpoint-postcondicions-2026-10-19.md).
 - [Connexió WEB d'escriptura amb permisos separats (NO-GO fins a configuració i validació)](05-frontera-credencials-escriptura-web-2026-10-18.md).
 - [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
 - [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
