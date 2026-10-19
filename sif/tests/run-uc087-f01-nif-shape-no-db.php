@@ -106,7 +106,52 @@ try {
         throw $error;
     }
 }
-if ($checks !== 55) {
-    throw new RuntimeException('UC087 F-01 55-assertion contract changed');
+// A consent map that matches itself must also match the SIF operation and
+// the intent source ID locked under the same DS_ORDER.
+$validOrigin = $freeze($keys);
+$validOrigin['pack'] = ['ID_PACK' => 21];
+Guard::assertOriginMatches($validOrigin, 940, 'IDPAG:940|PACK:21', '21');
+++$checks;
+$badSources = [
+    [940, 'IDPAG:940|PACK:22', '21'],
+    [940, 'IDPAG:941|PACK:21', '21'],
+    [940, 'IDPAG:0940|PACK:21', '21'],
+    [940, 'IDPAG:940|PACK:021', '21'],
+    [940, 'IDPAG:940|PACK:21', '22'],
+    [941, 'IDPAG:940|PACK:21', '21'],
+];
+foreach ($badSources as [$idpag, $operation, $intent]) {
+    try {
+        Guard::assertOriginMatches($validOrigin, $idpag, $operation, $intent);
+    } catch (SifException $error) {
+        if ($error->getCode() === 409) {
+            ++$checks;
+            continue;
+        }
+        throw $error;
+    }
+    throw new RuntimeException('F-01 accepted a PACK source belonging to another operation');
 }
-echo "UC087 F-01 canonical NIF/scope preflight: {$checks}/55 PASS\n";
+foreach ([
+    ['pack', 'ID_PACK', 22],
+    ['pack', 'ID_PACK', '00021'],
+    ['confirmed_pack_scope', 'pack_id', 22],
+    ['confirmed_pack_recipients', 'pack_id', 22],
+] as [$section, $field, $value]) {
+    $bad = $validOrigin;
+    $bad[$section][$field] = $value;
+    try {
+        Guard::assertOriginMatches($bad, 940, 'IDPAG:940|PACK:21', '21');
+    } catch (SifException $error) {
+        if ($error->getCode() === 409) {
+            ++$checks;
+            continue;
+        }
+        throw $error;
+    }
+    throw new RuntimeException('F-01 accepted a frozen PACK ID not in the locked operation');
+}
+if ($checks !== 66) {
+    throw new RuntimeException('UC087 F-01 66-assertion contract changed');
+}
+echo "UC087 F-01 canonical NIF/scope/origin preflight: {$checks}/66 PASS\n";

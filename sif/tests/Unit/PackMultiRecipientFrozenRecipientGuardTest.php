@@ -197,6 +197,42 @@ final class PackMultiRecipientFrozenRecipientGuardTest
         }
     }
 
+    public function testImmutablePackIdMustMatchBothLockedSifSources(): void
+    {
+        $valid = $this->frozen();
+        $valid['pack'] = ['ID_PACK' => 21];
+        PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(
+            $valid, 940, 'IDPAG:940|PACK:21', '21'
+        );
+
+        foreach ([
+            [940, 'IDPAG:940|PACK:22', '21'],
+            [940, 'IDPAG:941|PACK:21', '21'],
+            [940, 'IDPAG:0940|PACK:21', '21'],
+            [940, 'IDPAG:940|PACK:021', '21'],
+            [940, 'IDPAG:940|PACK:21', '22'],
+            [941, 'IDPAG:940|PACK:21', '21'],
+        ] as [$idpag, $operationSource, $intentSource]) {
+            Assert::throws(SifException::class, fn () =>
+                PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(
+                    $valid, $idpag, $operationSource, $intentSource
+                ), 409);
+        }
+        foreach ([
+            ['pack', 'ID_PACK', 22],
+            ['pack', 'ID_PACK', '00021'],
+            ['confirmed_pack_scope', 'pack_id', 22],
+            ['confirmed_pack_recipients', 'pack_id', 22],
+        ] as [$section, $field, $value]) {
+            $bad = $valid;
+            $bad[$section][$field] = $value;
+            Assert::throws(SifException::class, fn () =>
+                PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(
+                    $bad, 940, 'IDPAG:940|PACK:21', '21'
+                ), 409);
+        }
+    }
+
     public function testHistoricalButValidFrozenConsentCanStillBeReplayed(): void
     {
         $snapshot = $this->frozen();

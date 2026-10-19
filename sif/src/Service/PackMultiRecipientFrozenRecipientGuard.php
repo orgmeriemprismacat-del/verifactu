@@ -88,6 +88,45 @@ final class PackMultiRecipientFrozenRecipientGuard
     }
 
     /**
+     * Bind the complete frozen fiscal scope to the two actual locked SIF
+     * identities, not merely to another user-provided consent map.
+     *
+     * A valid confirmed_pack_scope and recipients map with PACK=21 must not
+     * settle an operation/intent belonging to PACK=22 under the same IDPAG.
+     * Caller holds locks on the intent and commercial operation.
+     */
+    public static function assertOriginMatches(
+        array $snapshot,
+        int $idpag,
+        string $operationSourceId,
+        string $intentSourceId
+    ): void {
+        if ($idpag <= 0
+            || preg_match('/^IDPAG:([1-9][0-9]*)\\|PACK:([1-9][0-9]*)$/D',
+                $operationSourceId, $matches) !== 1
+            || $matches[1] !== (string) $idpag
+            || $matches[2] !== $intentSourceId) {
+            throw SifException::conflict(
+                'PACK frozen fiscal scope does not match locked operation identity'
+            );
+        }
+        $packId = self::positiveCanonicalId($snapshot['pack']['ID_PACK'] ?? null);
+        $shared = self::positiveCanonicalId(
+            $snapshot['confirmed_pack_scope']['pack_id'] ?? null
+        );
+        $recipient = self::positiveCanonicalId(
+            $snapshot['confirmed_pack_recipients']['pack_id'] ?? null
+        );
+        if ($packId === null || $shared === null || $recipient === null
+            || (string) $packId !== $matches[2]
+            || $packId !== $shared || $packId !== $recipient) {
+            throw SifException::conflict(
+                'PACK immutable fiscal consent differs from locked PACK ID'
+            );
+        }
+    }
+
+    /**
      * Validate calendar values without imposing a settlement-time TTL:
      * legitimately delayed/replayed consent can be years old.
      */
