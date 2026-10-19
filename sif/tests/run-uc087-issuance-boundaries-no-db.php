@@ -128,6 +128,38 @@ try {
     uc087BoundaryPass('valid ES postcode and province pass pre-transaction postal guard',
         $validator->validate($spanish)['billing']['province'] === 'Barcelona');
 
+    // The WEB/PAY confirmation allows a recipient name up to 150 Unicode
+    // characters, but the final AEAT NombreRazon field allows only 120.
+    // Verify both ASCII and multibyte lengths in each no-DB issuance gate.
+    foreach ([
+        'ASCII over 120' => str_repeat('A', 121),
+        'multibyte over 120' => str_repeat('É', 121),
+    ] as $label => $tooLongName) {
+        $candidate = $spanish;
+        $candidate['billing']['name'] = $tooLongName;
+        uc087BoundaryReject('validator rejects oversized AEAT recipient: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects oversized AEAT recipient before beginTransaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('freeze rejects oversized AEAT recipient: ' . $label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000096', $date));
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing'] = $candidate['billing'];
+        uc087BoundaryReject('registration rejects oversized AEAT recipient before PDO: ' . $label, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+    foreach ([
+        'ASCII boundary 120' => str_repeat('A', 120),
+        'multibyte boundary 120' => str_repeat('É', 120),
+    ] as $label => $maxName) {
+        $candidate = $spanish;
+        $candidate['billing']['name'] = $maxName;
+        uc087BoundaryPass('AEAT recipient name at exactly 120 chars passes input guard: ' . $label,
+            $validator->validate($candidate)['billing']['name'] === $maxName);
+    }
+
     // The direct fiscal issuer must reject invisible data even if PAY was
     // bypassed. No non-ASCII real words are rejected by this presence check.
     $presenceFailures = [
