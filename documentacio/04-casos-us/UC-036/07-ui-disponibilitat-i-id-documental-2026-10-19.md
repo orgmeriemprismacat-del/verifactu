@@ -43,3 +43,11 @@ Nou runner versionat: `intranet/tests/uc036-document-download-ui.test.cjs`, que 
 - Validar amb sessió real el botó només per documents READY/ARCHIVED, la denegació de rols MINIMAL, els errors 403/409/503 i la descàrrega de bytes hash-verificats; **proves d'entorn encara NO EXECUTADES**.
 - El PDF/QR òptic final, MySQL/concurrència, SMTP, AEAT i crash #696 es mantenen en els fronts i runbooks que els pertoquen. No reiniciar `document_job` ni reemetre factures per un error de presentació.
 - Aquesta correcció de modal no acredita per si sola l'acceptació global UC-036 ni l'operació en producció.
+
+## Revalidació de la regressió versionada i CI de GitHub
+
+La prova versionada `intranet/tests/uc036-document-download-ui.test.cjs@21a51ba0be46524ed9fba4ca65831a50fd2fc169` també s'ha **executat amb les dues fonts JS GitHub exactes en V8**, amb adaptadors aïllats per `node:fs`, `node:path` i `node:vm` (no és una invocació nativa de Node sobre un checkout complet). Ha acabat amb **exit 1 esperat: 9 PASS/11 FAIL** contra main i **exit 0: 20 PASS/0 FAIL** contra el blob corregit. Això valida el contingut publicat del runner i el comportament de la funció real, no un navegador.
+
+**PR propietària d'aquesta continuació:** [#1183](https://github.com/orgmeriemprismacat-del/verifactu/pull/1183), oberta en estat DRAFT. CI GitHub del commit inicial: [run 39316590722](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39316590722), job `uc036-document-ui` (118279547306), conclusió `failure` però `steps=[]`. **No hi ha cap PASS/FAIL funcional de Node acreditat per GitHub Actions**; les comprovacions V8 locals es registren separadament.
+
+El codi propi es limita a la presentació del modal; les PR propietàries de SIF #1170/#1177/#1178 ja estan incorporades a main i no s'han modificat.
