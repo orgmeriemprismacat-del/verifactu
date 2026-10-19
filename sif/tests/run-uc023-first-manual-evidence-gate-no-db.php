@@ -152,6 +152,20 @@ function uc023EvidenceRun(
     );
 }
 
+function uc023FrozenRun(array $fixture, bool $claimed = false): array
+{
+    [$scope,$receipt,,$unused,$evidence] = $fixture;
+    $loader = static function (PDO $db, int $id, string $reference) use ($evidence): array {
+        if (!$db->inTransaction() || $id !== 10 || $reference !== 'BANK-RECEIPT-0001') {
+            throw new RuntimeException('Untrusted evidence source');
+        }
+        return $evidence;
+    };
+    return (new ManualFirstFractionTrustedReceiptGate($loader))->prepareFromFrozenScope(
+        new Uc023EvidenceFakePdo(true, $claimed), $scope, $receipt
+    );
+}
+
 $passed=0; $failed=0;
 function uc023Case(string $label, callable $fn): void {
     global $passed,$failed;
