@@ -228,6 +228,14 @@ yes(pack.sifFiles.includes('src/Service/PackMultiRecipientFrozenRecipientGuard.p
 yes(sourceFile('sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php')
       .includes('PackMultiRecipientFrozenRecipientGuard::assertMatches($frozen, $commercial, $idpag)'),
   'locked fiscal coverage verifies immutable per-enrollment F01 consent before partition');
+yes(packFrozenGuard.includes('public static function assertOriginMatches(') &&
+    packFrozenGuard.includes("self::positiveCanonicalId($snapshot['pack']['ID_PACK'] ?? null)") &&
+    packFrozenGuard.includes("(string) $packId !== $matches[2]") &&
+    sourceFile('sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php')
+      .includes('PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(') &&
+    sourceFile('sif/tests/run-uc087-f01-nif-shape-no-db.php')
+      .includes('if ($checks !== 66)'),
+  'F01 frozen consent binds to both locked PACK operation and intent source IDs');
 yes(packStaging.includes('self::assertNoUntrustedFiscalRecipients($snapshot);') &&
     packStaging.includes("[$item, $item['inscription'] ?? null]") &&
     packStaging.includes('array_key_exists($field, $member)') &&
