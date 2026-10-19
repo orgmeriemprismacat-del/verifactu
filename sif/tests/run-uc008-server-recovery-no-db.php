@@ -108,8 +108,11 @@ namespace {
     $test('stored key is selected for byte-for-byte verification', function () use ($lookup, $database, $row, $actor, $roles, $request): void {
         $db = $database([$row]);
         $lookup->lookup($db, $actor, $roles, $request);
-        if (!str_contains($db->executed[0][0], 'IDEMPOTENCY_KEY')) {
-            throw new \RuntimeException('Recovered key cannot be compared exactly');
+        $sql = strtoupper((string) ($db->executed[0][0] ?? ''));
+        $from = strpos($sql, 'FROM SIF_INCIDENT_ACTION');
+        $projection = $from === false ? '' : substr($sql, 0, $from);
+        if (preg_match('/\\bIDEMPOTENCY_KEY\\b/', $projection) !== 1) {
+            throw new \RuntimeException('Stored key missing from SELECT projection');
         }
     });
     $test('no row stays unresolved; never authorize retry', function () use ($lookup, $database, $actor, $roles, $request): void {
