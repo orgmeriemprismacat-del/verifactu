@@ -46,6 +46,22 @@ final class ManualFirstFractionTrustedReceiptGate
         return $plan + ['candidate_invoice' => $candidate];
     }
 
+    /**
+     * Internal-only handoff: prepare the commercial candidate, verify
+     * independent receipt evidence and fiscal/economic idempotency, then
+     * materialize approved E1 invoice fields through the canonical validator.
+     * The returned payload is deliberately blocked by the generic issuer.
+     */
+    public function prepareApprovedFiscalFromFrozenScope(
+        PDO $sif,
+        array $scope,
+        array $receipt,
+        array $fiscal
+    ): array {
+        $prepared = $this->prepareFromFrozenScope($sif, $scope, $receipt);
+        return (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared, $fiscal);
+    }
+
     public function prepare(
         PDO $sif,
         array $trustedScope,
