@@ -8,11 +8,21 @@ use Prisma\Sif\Aeat\FiscalSnapshotFactory;
 use Prisma\Sif\Aeat\RegistrationSnapshot;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoicePayloadValidator;
+use Prisma\Sif\Service\InvoiceService;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\HashCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\InvoiceRepository;
 
 // Real production classes; only PDO is a tripwire, never a simulated success.
 final class Uc087NoDatabase extends PDO
 {
     public function __construct() {}
+    public function beginTransaction(): bool
+    {
+        throw new RuntimeException('UC087 issueInvoice reached PDO transaction before rejecting recipient');
+    }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         throw new RuntimeException('UC087 reached PDO before rejecting recipient');
@@ -101,6 +111,8 @@ try {
         }
         uc087BoundaryReject('validator rejects mandatory postal data before transaction: ' . $label, 422,
             static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects mandatory postal data before beginTransaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
     }
     uc087BoundaryPass('valid ES postcode and province pass pre-transaction postal guard',
         $validator->validate($spanish)['billing']['province'] === 'Barcelona');
@@ -272,6 +284,15 @@ try {
     }
     $registration = new RegistrationSnapshot();
     $db = new Uc087NoDatabase();
+    // A full InvoiceService with real production collaborators but a strict
+    // PDO beginTransaction tripwire. The synthetic invalid payload must
+    // reach HTTP 422 validation BEFORE any attempt to start a transaction.
+    $service = new InvoiceService(
+        new TransactionRunner($db),
+        new InvoicePayloadValidator(),
+        new FiscalSequenceRepository(),
+        new InvoiceRepository(new UuidGenerator(), new HashCalculator())
+    );
 
     // The AEAT mapper is case-insensitive for the incoming document type,
     // but the PDF compares immutable billing.id_type with the mapped choice
@@ -282,6 +303,8 @@ try {
         $candidate['billing']['id_type'] = $badType;
         uc087BoundaryReject('validator rejects noncanonical ID type before transaction: ' . $badType, 422,
             static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects noncanonical ID type before beginTransaction: ' . $badType, 422,
+            static fn() => $service->issueInvoice($candidate));
         uc087BoundaryReject('freeze rejects noncanonical ID type: ' . $badType, 422,
             static fn() => $factory->freeze($candidate, 'A2026/000099', $date));
 
@@ -304,6 +327,8 @@ try {
         $candidate['billing']['id_country'] = 'FR';
         uc087BoundaryReject('validator rejects IDOtro whitespace before transaction', 422,
             static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects IDOtro whitespace before beginTransaction', 422,
+            static fn() => $service->issueInvoice($candidate));
         uc087BoundaryReject('freeze rejects IDOtro document with edge whitespace', 422,
             static fn() => $factory->freeze($candidate, 'A2026/000098', $date));
 
