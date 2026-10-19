@@ -54,6 +54,9 @@ $summary=Gate::safeSummary($aggregate);
 equal(['candidates'=>3,'issued'=>1,'reused'=>1,'conflicts'=>1,'errors'=>0,'ok'=>false],$summary);
 equal(false,array_key_exists('failed_operation_refs',$summary));
 $aggregate['conflicts']=0;
+// Reallocate the conflict to a successful result: every candidate must still
+// have exactly one terminal outcome, including in the happy-path fixture.
+$aggregate['issued']=2;
 equal(true,Gate::safeSummary($aggregate)['ok']);
 foreach (['candidates','issued','reused','conflicts','errors'] as $key) {
     $bad=$aggregate;
