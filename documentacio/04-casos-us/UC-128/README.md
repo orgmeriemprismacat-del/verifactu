@@ -1,5 +1,9 @@
 # UC-128 · Dades fiscals mínimes i verificació postal diferenciada
 
+> **REAUDITORIA INDEPENDENT (19/10/2026 · CANDIDATA NO MAIN):** [02 · recorregut, SHA, classificació codi-drive/original, promoció de governança i propietaris](02-reauditoria-independent-main-2026-10-19.md). Reconsultat `main@2e896a69ed75921cf65d157b1264f8590341eec5`: CURS/GRUP/REGAL i manifest **ja main** per #1160/#1166; no es dupliquen. Dos scripts Python de control de decisions **promoguts literalment des de #945** amb CI de només governança i [evidència local 12/12 PASS](../../05-proves-i-evidencies/UC-128/2026-10-19-reauditoria-main-governanca.json); això no implica cap PASS de les suites WEB/PAY/SIF ajornades. PACK encara depèn de #1006/#1099; F-01 multireceptor de #856; IDOtro OFF. **NO-GO**, sense merge, deploy, migracions ni flags.
+
+
+
 > **ESTAT POSTMERGE (18/10/2026):** els confirmadors fiscals WEB/PAY de **CURS, GRUP i REGAL** i la revalidació SIF són **A MAIN per #1160**, merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`; la frase històrica «candidata, no main» queda **SUPERADA PER #1160**. #1146 ja havia integrat el nucli fiscal SIF i #1125 UC069, amb 7 rutes HTTP 503. El manifest de dependències WEB/PAY ja és **main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), promoció selectiva de #976 sense fusionar GRUP; PACK segueix sota #1006. **IDOtro OFF · UC-128/087 NO-GO d'activació, proves natives i d'entorn ajornades.**
 
 ## Font funcional i tècnica
