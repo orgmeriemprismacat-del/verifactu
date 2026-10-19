@@ -51,3 +51,13 @@ La prova versionada `intranet/tests/uc036-document-download-ui.test.cjs@21a51ba0
 **PR propietària d'aquesta continuació:** [#1183](https://github.com/orgmeriemprismacat-del/verifactu/pull/1183), oberta en estat DRAFT. CI GitHub del commit inicial: [run 39316590722](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39316590722), job `uc036-document-ui` (118279547306), conclusió `failure` però `steps=[]`. **No hi ha cap PASS/FAIL funcional de Node acreditat per GitHub Actions**; les comprovacions V8 locals es registren separadament.
 
 El codi propi es limita a la presentació del modal; les PR propietàries de SIF #1170/#1177/#1178 ja estan incorporades a main i no s'han modificat.
+
+## Validació de l'asset real de la pàgina INTRANET
+
+El fitxer `intranet/alumnes-factura.php` de main carregava `/js/alumnes-factura.js?v=80f805aecb14823ff73788acb8626c626d9ab8ec`. Això hauria pogut mantenir el JavaScript antic a la memòria cau, fins i tot després de publicar la correcció.
+
+El nou fitxer `intranet/alumnes-factura.php@ce4886742b087eae8c02351a18b9d8542081e42b` fixa l'asset al blob **exacte** `daf5fe96eaaafc4fa964873181ef10512a23c21c`, que coincideix amb `intranet/js/alumnes-factura.js` a la candidata. **PASS estàtic**, una sola referència i hash igual al blob GitHub.
+
+S'ha afegit `intranet/tests/uc036-document-asset-pin.test.cjs@a0b2429095e73b91be97068bfc8c7c34fe8d37a5`, que calcula el hash de blob Git sobre els bytes del JS i exigeix que la pàgina declari el mateix valor; el workflow UC036 executarà també aquest test i `node --check`. **La prova Node nativa del nou test i la CI continuen NO EXECUTADES/NO ACREDITADES**: el resultat PASS actual és la comprovació directa del par de blobs remots.
+
+Aquest canvi tampoc no habilita el gate `SIF_UC080_DOCUMENT_ENABLED`, no modifica cap ruta fiscal ni pressuposa una pujada al hosting.
