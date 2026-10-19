@@ -119,3 +119,24 @@ La llista de 967 entrades SIF encara tenia **un únic fitxer PHP realment absent
 **Prevenció de regressió:** el checker read-only de la mateixa PR inspecciona ara el fitxer físic de cadascuna de les tres llistes (al directori canònic del canal), rebutja rutes relatives insegures/symlinks fora de l'arrel, duplicats WEB/WEB-runtime i totes les absències. També continua comprovant 72 fonts propietàries, les dependències transversals byte-exactes, els 503, el PROD OFF i la disponibilitat del manifest privat de 76 entrades. El port de RedsysSignedCallbackReviewService queda documentat com un **fitxer addicional de main**, sense cap modificació funcional. Encara queda **NO EXECUTAT** el checker PHP en un checkout complet d'aquest HEAD; GitHub Actions amb steps=0 no acredita una execució.
 
 Les decisions #723/#732 i PROP-UC054 pendents no es resolen per tenir un arbre físic complet. La UC-009 global no es declara integrada ni operativa. No merge, desplegament, FTP, DDL, flags ni enviaments.
+
+
+## 8. Continuació 19/10 — main actual, guard PDO i font històrica #213
+
+**Tall de consulta:** main@2e896a69ed75921cf65d157b1264f8590341eec5. PR #1147 DRAFT, NO FUSIONADA. El propietari #924 ha avançat a c034f93a19641e6efd4a215a75f6943739363d84, i s'han promocionat els set paths nous o modificats: FiscalQueueMetricsRepository calcula ara l'antiguitat dels locks amb el **rellotge de MySQL**, usant LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND) amb els segons parametritzats, sense barrejar horaris del servidor PHP i de la BD. La proposta operativa UC-054 de capçal DEAD_LETTER/HOLD resta **PENDENT DE RATIFICACIÓ**.
+
+**Dependència PAY preservada:** sif/src/Service/DocumentDownloadId.php (blob cf176e66eaf32766dbe02c658b9734b73e9cdc2e), ja integrada en el main nou, però absent de l'arbre candidat anterior, promocionada exacta. Manifest additiu de main: **968 SIF, 124 WEB i 676 WEB-runtime**, zero intersecció WEB. Comprovació d'arbre GitHub no truncat: **968/968 + 124/124 + 676/676 fonts físiques presents**. Prova estàtica de declaració i codi, no package-builder, FTP ni operació real.
+
+### Prova offline nova del servei existent
+
+Nou runner sif/tests/run-uc009-record-binding-pdo-no-db.php: reutilitza el servei real AeatReconciliationRecordGuard::assertBound() i el repositori real FiscalQueueRepository::assertImmutablePayload(), amb dues consultes SELECT simulades per PDO sense esquema MySQL ni secrets. Deu escenaris: registre vinculat i hash-chain correcte, FK d'una altra factura, ordre fiscal diferent, registre absent, payload congelat absent/modificat, hash de cadena corrupta, cua incorrecta, identificador no decimal i PDOException original propagada. Verifica FOR UPDATE, paràmetres vinculats i absència de SQL de mutació. **Runner i workflow CODIFICATS; NO EXECUTATS sobre un checkout complet**. No declarar PASS sense execució.
+
+### Conciliació documentada de la font #213
+
+Font #213@9a583db69eeaddf02b343050e1c833fdc752df71, 45 rutes, contrastades amb main@2e896a69ed75921cf65d157b1264f8590341eec5 i amb el candidat d'aquesta continuació. [Classificació i SHA ruta per ruta](2026-10-19-reconciliacio-font213.json):
+- **24/45** blobs exactes (incloent migració RELEASE_ID, tests, fitxes/UML i evidències històriques, sense atribuir-les al main executable actual).
+- **21/45** rutes diferents amb versió nova o adaptada, **0 absents**. No substituir les dues fonts codi-drive/ immutables; l'intranet canònic nou segueix preparada darrere barrera 503.
+- SerialWorker, preflight, API, read model i dos reconciliadors continuen amb les garanties més recents: encadenament, F3 exclòs, HOLD, RELEASE_ID, última attempt inequívoca, registre fiscal exactament vinculat, cadena immutable i transport HMAC.
+- Les proves de reconciliació i workflow actuals preserven els casos antics i incorporen regressions. Un únic test antic de plantilla no conserva el nom perquè exigia el mateix placeholder issuer-nif als quatre entorns. És **SUPERAT PER** la separació fiscal actual: DEV usa development-test-issuer-nif, TEST isolated-test-issuer-nif i PRE/PROD legal-issuer-nif; els valors de les plantilles són literals d'exemple, mai identitats reals. S'ha ampliat AeatRuntimeTemplatesTest amb comprovacions de NIF/nom per entorn i placeholders de productor, sense copiar el test obsolet.
+
+**Estat:** els paths de la PR #213 tenen ubicació i classificació, però això és una auditoria de procedència, no certificació de tots els requisits de #723/#732. Anul·lació i subsanació continuen en fronts fiscals separats. Proves PHP/MySQL de checkout, concurrència, HTTP/session/rols i AEAT TEST no executades en aquesta continuació, i no són substituïbles per GitHub Actions sense passos. Sense merge, SQL/DDL, flags, obertura 503, dades reals, SOAP ni desplegament.
