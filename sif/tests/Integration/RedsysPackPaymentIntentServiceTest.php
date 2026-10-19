@@ -81,7 +81,12 @@ final class RedsysPackPaymentIntentServiceTest
         foreach ($cases as $case) {
             $input = $base;
             if (isset($case['item'])) {
-                $input['snapshot']['items'][0] += $case['item'];
+                // Array union (+) silently discards nested 'inscription'
+                // keys already present in the base item; merge these test
+                // mutations recursively so the forged recipient is real.
+                $input['snapshot']['items'][0] = array_replace_recursive(
+                    $input['snapshot']['items'][0], $case['item']
+                );
             } else {
                 $input['snapshot'] += $case['snapshot'];
             }
