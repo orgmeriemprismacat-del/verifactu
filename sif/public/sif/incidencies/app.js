@@ -35,26 +35,37 @@
     };
     const pendingNamespace = 'sif:incident:pending:v1:';
 
-    function assertNoOtherSessionPending() {
-        // A fresh SIF PHP session changes pendingScope, but the previous
-        // sessionStorage marker survives in this same tab. Do not silently
-        // treat it as absent and issue a fresh idempotency key.
+    function foreignPendingKeys() {
+        // Do not interpret another session's pending command as an empty tab.
+        // Enumerate only names: contents are parsed only during a read-only,
+        // actor-authorized recovery through the SIF journal.
         try {
             const length = sessionStorage.length;
-            if (!Number.isSafeInteger(length) || length < 0 || typeof sessionStorage.key !== 'function') {
+            if (!Number.isSafeInteger(length) || length < 0
+                || typeof sessionStorage.key !== 'function') {
                 throw new Error('Storage inventory unsupported');
             }
+            const keys = [];
             for (let i = 0; i < length; i++) {
                 const key = sessionStorage.key(i);
                 if (typeof key !== 'string') throw new Error('Invalid storage inventory');
-                if (key.startsWith(pendingNamespace) && key !== pendingKey) {
-                    throw new Error('Pending command in another SIF panel session');
-                }
+                if (key.startsWith(pendingNamespace) && key !== pendingKey) keys.push(key);
             }
+            return keys;
         } catch (_) {
-            throw new Error('Hi ha una operació d’una altra sessió o no es pot revisar l’emmagatzematge. '
-                + 'No es poden enviar comandes noves sense conciliació autoritativa.');
+            throw new Error('No es pot revisar l’emmagatzematge de comandes SIF.');
         }
+    }
+
+    function assertNoOtherSessionPending() {
+        if (foreignPendingKeys().length > 0) {
+            throw new Error('Hi ha una operació d’una altra sessió SIF pendent de conciliar. '
+                + 'No es poden enviar comandes noves.');
+        }
+    }
+
+    function parsePendingOperation(value) {
+        return parsePendingOperation(value);
     }
 
     function readPendingOperation() {
@@ -122,25 +133,58 @@
         return true;
     }
 
-    async function reconcilePendingOperation() {
-        if (!pendingOperation) return false;
-        const record = pendingOperation;
-        // The server checks the EXACT unique idempotency key, authenticated
-        // actor and manager role. An absent row is still an uncertain command.
-        const status = await call({
+    function confirmedRecovery(record, status) {
+        return status && status.recovery_status === 'RECORDED'
+            && status.retry_authorized === false
+            && status.incident_id === record.incident_id
+            && status.command_action === record.action
+            && typeof status.uuid_action === 'string'
+            && status.uuid_action.trim() !== '';
+    }
+
+    async function recoverReadOnly(record) {
+        return call({
             action: 'recover',
             incident_id: record.incident_id,
             command_action: record.action,
             correlation_id: record.correlation_id,
             idempotency_key: record.idempotency_key
         });
-        const recorded = status && status.recovery_status === 'RECORDED'
-            && status.retry_authorized === false
-            && status.incident_id === record.incident_id
-            && status.command_action === record.action
-            && typeof status.uuid_action === 'string'
-            && status.uuid_action.trim() !== '';
-        return recorded && clearPendingOperation();
+    }
+
+    async function reconcilePendingOperation() {
+        if (!pendingOperation) return false;
+        const record = pendingOperation;
+        const status = await recoverReadOnly(record);
+        return confirmedRecovery(record, status) && clearPendingOperation();
+    }
+
+    async function reconcilePreviousSessionPending() {
+        // Called ONLY when a new session saw another scope's marker.
+        // Another actor's command cannot be confirmed by the server; a
+        // missing/unconfirmed row is NEVER grounds to create a fresh key.
+        if (!canManage || pendingKey === null) return false;
+        const foreign = foreignPendingKeys();
+        if (foreign.length === 0) return false;
+        for (const key of foreign) {
+            const raw = sessionStorage.getItem(key);
+            if (typeof raw !== 'string') return false;
+            const record = parsePendingOperation(raw);
+            const response = await recoverReadOnly(record);
+            if (!confirmedRecovery(record, response)) return false;
+            // Clear exactly the confirmed old marker, never a different
+            // actor's or an unconfirmed marker. No mutation POST is sent.
+            sessionStorage.removeItem(key);
+            if (sessionStorage.getItem(key) !== null) return false;
+        }
+        // Do not unlock unless a fresh inventory AND the current scope can
+        // both be read successfully after old markers were confirmed.
+        const owned = readPendingOperation();
+        pendingOperation = owned;
+        reviewIncidentId = owned ? owned.incident_id : null;
+        mutationNeedsReview = owned !== null;
+        pendingStorageError = null;
+        return true;
     }
 
     if (canManage) {
@@ -500,7 +544,16 @@
             // After an ambiguous mutation, re-reading a different incident
             // (or no detail) cannot clear the review gate.
             if (pendingStorageError) {
-                showAlert('No es pot accedir a l’estat de recuperació; les mutacions continuen bloquejades.');
+                // This can clear a *recorded* command from a previous login
+                // by asking the SIF as the current authenticated actor.
+                // Never unlock an unrecorded or another actor's command.
+                if (await reconcilePreviousSessionPending()) {
+                    showAlert('Operacions de la sessió anterior confirmades al SIF. '
+                        + 'No s’ha repetit cap comanda.', 'success');
+                } else {
+                    showAlert('No s’ha pogut confirmar la comanda de la sessió anterior. '
+                        + 'Les mutacions continuen bloquejades.');
+                }
             } else if (!mutationInFlight && pendingOperation) {
                 const pendingIncidentId = pendingOperation.incident_id;
                 if (await reconcilePendingOperation()) {
