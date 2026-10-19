@@ -67,6 +67,7 @@ jobs:
           php -l sif/src/Aeat/AeatReleaseGate.php
           php -l sif/src/Service/AeatTerminalResponseConsistency.php
           php -l sif/src/Service/AeatReconciliationRecordGuard.php
+          php -l sif/tests/run-uc009-record-binding-pdo-no-db.php
           php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
           php -l sif/src/Service/RedsysSignedCallbackReviewService.php
@@ -122,6 +123,7 @@ jobs:
           php sif/tests/run-uc009-release-controls-no-db.php
           php sif/tests/run-uc009-terminal-response-pure.php
           php sif/tests/run-uc009-record-binding-pure.php
+          php sif/tests/run-uc009-record-binding-pdo-no-db.php
           php sif/tests/run-uc009-latest-attempt-pure.php
           php sif/tests/run-uc054-queue-alerts-pure.php
           php sif/tests/run-uc054-queue-head-no-db.php
