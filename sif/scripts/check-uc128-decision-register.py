@@ -61,8 +61,21 @@ def check(main_text: str, candidate_text: str) -> list[str]:
     ]
     if len(headers) != 1:
         errors.append(f"Expected exactly one UC-128 decision header; found {len(headers)}")
-    if "AJORNADA" not in candidate_text and "ajornada" not in candidate_text:
-        errors.append("UC-128 register must state advanced postal normalization is deferred")
+    # Check the *approved UC128 section*, not any unrelated reference to
+    # postponed work elsewhere in the shared decision register.
+    if len(headers) == 1:
+        lines = candidate_text.splitlines()
+        start = next(i for i, line in enumerate(lines) if line == headers[0])
+        level = len(headers[0]) - len(headers[0].lstrip("#"))
+        end = len(lines)
+        for i in range(start + 1, len(lines)):
+            match = re.match(r"^(#{1,4})\s+", lines[i])
+            if match and len(match.group(1)) <= level:
+                end = i
+                break
+        section = "\n".join(lines[start:end]).casefold()
+        if "normalització postal avançada" not in section or "ajornada" not in section:
+            errors.append("UC-128 approved decision must explicitly defer advanced postal normalization")
     return errors
 
 
