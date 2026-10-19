@@ -70,7 +70,7 @@ final class SharedSingleRecipientWorkerBoundary
                 // Check plural keys as well as explicit singular attribution:
                 // item and its nested inscription are not trusted exceptions.
                 foreach (array_merge(
-                    ['billing_recipient', 'fiscal_recipient', 'recipient_key'],
+                    ['billing', 'recipient', 'billing_recipient', 'fiscal_recipient', 'recipient_key'],
                     $recipientMapKeys
                 ) as $key) {
                     if (array_key_exists($key, $item)) {
@@ -86,7 +86,7 @@ final class SharedSingleRecipientWorkerBoundary
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
                     foreach (array_merge(
-                        ['billing_recipient', 'fiscal_recipient', 'recipient_key'],
+                        ['billing', 'recipient', 'billing_recipient', 'fiscal_recipient', 'recipient_key'],
                         $recipientMapKeys
                     ) as $key) {
                         if (array_key_exists($key, $inscription)) {
