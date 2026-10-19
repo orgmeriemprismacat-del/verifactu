@@ -11,6 +11,8 @@ class Uc047JournalPdo extends \PDO
     public bool $busy = false;
     public ?string $failQuery = null;
     public ?int $failCommitAt = null;
+    public bool $dropItemCheckpointUpdate = false;
+    public bool $dropHeaderCheckpointUpdate = false;
     public int $commits = 0;
     public array $projections = [];
     public array $revisions = [];
@@ -77,6 +79,14 @@ final class Uc047JournalStatement extends \PDOStatement
         if (str_starts_with($s, 'SELECT DISTINCT pa.UUID_FACTURA')) { $this->result = $this->db->allocatedInvoices; return true; }
         if (str_starts_with($s, 'SELECT pa.UUID_PAYMENT')) { $this->result = $this->db->confirmedPayment; return true; }
         if (str_starts_with($s, 'SELECT NUM_VISIBLE')) { $this->result = $this->db->invoiceByUuid[$p[0]] ?? $this->db->invoice; return true; }
+        if (str_starts_with($s, 'SELECT RESULT, LAST_ERROR_CODE FROM sif_legacy_summary_projection_item')) {
+            $this->result = $this->db->items[$p[0] . ':' . $p[1] . ':' . $p[2]] ?? false;
+            return true;
+        }
+        if (str_starts_with($s, 'SELECT STATUS, LAST_ERROR_CODE FROM sif_legacy_summary_projection')) {
+            $this->result = $this->db->projections[$p[0]] ?? false;
+            return true;
+        }
         if (str_contains($s, 'FROM sif_legacy_summary_projection_item')) {
             $this->result = [];
             foreach ($this->db->items as $key => $item) {
@@ -110,7 +120,9 @@ final class Uc047JournalStatement extends \PDOStatement
             return true;
         }
         if (str_starts_with($s, 'UPDATE sif_legacy_summary_projection_item ')) {
-            $this->db->items[$p[2] . ':' . $p[3] . ':' . $p[4]] = ['RESULT' => $p[0], 'LAST_ERROR_CODE' => $p[1]];
+            if (!$this->db->dropItemCheckpointUpdate) {
+                $this->db->items[$p[2] . ':' . $p[3] . ':' . $p[4]] = ['RESULT' => $p[0], 'LAST_ERROR_CODE' => $p[1]];
+            }
             return true;
         }
         if (str_starts_with($s, 'UPDATE sif_legacy_summary_projection ')) {
@@ -124,7 +136,7 @@ final class Uc047JournalStatement extends \PDOStatement
             } elseif (str_contains($s, "STATUS = 'RETRY'")) {
                 $this->db->projections[$key]['STATUS'] = 'RETRY';
                 $this->db->projections[$key]['LAST_ERROR_CODE'] = null;
-            } else {
+            } elseif (!$this->db->dropHeaderCheckpointUpdate) {
                 $this->db->projections[$key]['STATUS'] = $p[0];
                 $this->db->projections[$key]['LAST_ERROR_CODE'] = $p[1];
             }
