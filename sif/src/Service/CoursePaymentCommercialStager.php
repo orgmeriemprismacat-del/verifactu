@@ -253,6 +253,9 @@ final class CoursePaymentCommercialStager
         ) {
             throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
         }
+        // A verified retirement clears both status and link atomically. A
+        // partial/inconsistent legacy transition cannot resurrect an order.
+        $this->assertIntentStateCoherent($operation);
         $this->operations->linkIntent($db, $uuidOperation, $uuidIntent);
         $this->operations->updateStatus($db, $uuidOperation, 'INTENT_CREATED');
     }
@@ -427,6 +430,24 @@ final class CoursePaymentCommercialStager
         ) {
             throw SifException::conflict(
                 'Course payment commercial operation conflicts with the authoritative pending state'
+            );
+        }
+        $this->assertIntentStateCoherent($operation);
+    }
+
+    /**
+     * An existing bank attempt has a durable intent pointer. Only a verified
+     * retirement may clear it, atomically returning READY_FOR_PAYMENT.
+     * Do not create/relink another DS_ORDER from a half-transitioned row.
+     */
+    private function assertIntentStateCoherent(array $operation): void
+    {
+        $status = (string) ($operation['STATUS'] ?? '');
+        $linked = $this->nullableString($operation['UUID_INTENT'] ?? null);
+        if (($status === 'INTENT_CREATED' && $linked === null)
+            || ($status === 'READY_FOR_PAYMENT' && $linked !== null)) {
+            throw SifException::conflict(
+                'Course commercial operation has an inconsistent Redsys intent link; reconciliation required'
             );
         }
     }
