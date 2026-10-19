@@ -1,0 +1,152 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "pr_number": 1096,
+  "pr_owner": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "implementation": {
+    "defect": "Commercial CURS operation STATUS=INTENT_CREATED + UUID_INTENT NULL could pass frozen snapshot replay, causing the caller to create a new DS_ORDER; READY_FOR_PAYMENT with leftover UUID_INTENT could likewise be reattached despite inconsistent retirement state.",
+    "consistent_states": [
+      {
+        "status": "READY_FOR_PAYMENT",
+        "uuid_intent": null,
+        "meaning": "no current bank attempt, including after verified retirement"
+      },
+      {
+        "status": "INTENT_CREATED",
+        "uuid_intent": "present",
+        "meaning": "bank order already linked"
+      }
+    ],
+    "no_self_heal": "Mismatch throws SifException::conflict (409), requiring reconciliation; never create/relink another order by inferring unpaid from an inconsistent record.",
+    "service": "sif/src/Service/CoursePaymentCommercialStager.php",
+    "old_service_blob": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+    "new_service_blob": "199970d1217543f5f30ff684262428f27803157c",
+    "service_commit": "461432ae52f3cc85fc5add62fe315538ab7b0f08",
+    "guard_method": "assertIntentStateCoherent",
+    "callsites": [
+      "stage -> assertOperationMatches",
+      "attachIntent -> immediately before repository linkIntent"
+    ],
+    "retirement_reference": {
+      "path": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "main_blob": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+      "atomic_transition": "UUID_INTENT=NULL, STATUS=READY_FOR_PAYMENT"
+    },
+    "regression": {
+      "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "old_blob": "581b06de8fa035747922e0fe2a8e49005450e32b",
+      "new_blob": "ed2a4cb00c57ba5a3481c51da0d73d2f804abf8a",
+      "commit": "2d36161ec74568584a67ab138e4a1b8507b6fe94",
+      "added_assertions": 6,
+      "full_runner_status": "NOT_EXECUTED_NATIVE_ON_NEW_SOURCE"
+    },
+    "source_gate": {
+      "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "old_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+      "new_blob": "707bb4eb0bf7390eaa77fd358d8cd88b0161ffdf",
+      "commit": "519dabcb3ca48fd028b0fbeb5b978835e3374399"
+    }
+  },
+  "executed": {
+    "native_php_version": "8.4.24 CLI",
+    "php_extracted_methods": {
+      "note": "Native PHP executed on faithful method excerpts extracted from the authenticated production GitHub blob, within an isolated local stub class for exception/constructor dependencies. NOT full original stager class execution.",
+      "methods": [
+        {
+          "name": "assertIntentStateCoherent",
+          "length_chars": 528,
+          "fnv1a32": "1c7cf65e",
+          "matches_github_exactly": true
+        },
+        {
+          "name": "nullableString",
+          "length_chars": 165,
+          "fnv1a32": "eaee9707",
+          "matches_github_exactly": true
+        }
+      ],
+      "original_fixtures": {
+        "pass": 8,
+        "fail": 0,
+        "exit": 0,
+        "cases": [
+          "READY/null PASS",
+          "READY/empty PASS",
+          "INTENT_CREATED/valid-intent PASS",
+          "INTENT_CREATED/null deny409",
+          "INTENT_CREATED/empty deny409",
+          "INTENT_CREATED/blank deny409",
+          "READY/stale-intent deny409",
+          "READY/stale-numeric-intent deny409"
+        ]
+      },
+      "mutation_red_green": {
+        "mutant": "READY_FOR_PAYMENT && linked === null (reversed check, local copy only)",
+        "mutant_result": {
+          "pass": 4,
+          "fail": 4,
+          "exit": 1
+        },
+        "restored_result": {
+          "pass": 8,
+          "fail": 0,
+          "exit": 0
+        },
+        "source_branch_unmodified_by_mutation": true
+      },
+      "php_lint": {
+        "local_excerpt": true,
+        "local_fixtures": true
+      }
+    },
+    "structural_js_gate": {
+      "execution": "Original gate JS body evaluated in V8 using fs/path/assert shims backed by 19 exact GitHub repository source blobs; not a Node CLI checkout.",
+      "source": {
+        "pass": 52,
+        "fail": 0,
+        "exit": 0
+      },
+      "self_test": {
+        "pass": 6,
+        "fail": 0,
+        "exit": 0
+      },
+      "mutations": [
+        {
+          "mutation": "remove guard from attachIntent in isolated source",
+          "result": {
+            "pass": 51,
+            "fail": 1,
+            "exit": 1
+          }
+        },
+        {
+          "mutation": "invert READY_FOR_PAYMENT pointer predicate in isolated source",
+          "result": {
+            "pass": 51,
+            "fail": 1,
+            "exit": 1
+          }
+        }
+      ],
+      "refetch_source_restored": true
+    }
+  },
+  "not_executed": [
+    "Updated original 57+6 assertion synthetic PDO runner using complete GitHub PHP class and repository set (its six new assertions are published, not yet PASS natively)",
+    "Full 34-subprocess multichannel native offline gate on complete checkout",
+    "Real MySQL 8 concurrent sessions/locking/rollback",
+    "Redsys signed callback, bank reconciliation, HTTP HMAC",
+    "worker CHARGE, invoice/AEAT/PDF/QR, outbox/SMTP, DEV/PRE/PROD and physical release"
+  ],
+  "historical_results_note": "20,379 native PHP PASS applied to previous CURS stager blob b7d58f... and cannot be attributed to new blob 199970d...",
+  "dependencies": {
+    "direct_CUR_USOC_bank_custody": "Open owner PR #1098, not changed here",
+    "uc_115": "PAUSADA",
+    "bank_renewal": "DEC-UC112-RENEWAL-2026-10-16-01 unchanged"
+  },
+  "status": "PARCIAL / NO-GO E2E; corrections published only in draft PR #1096",
+  "side_effects": "No merge, deployment, FTP, data mutation, migration, bank operation or flag activation"
+}
