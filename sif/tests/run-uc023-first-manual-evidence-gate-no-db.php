@@ -242,6 +242,36 @@ uc023Case('existing fiscal invoice idempotency blocks a second F1', static funct
     return uc023Reject(static fn() =>
         uc023EvidenceRun(uc023FirstFixture(), true, null, false, false, true));
 });
+uc023Case('frozen first F1 40/90 splits commercial discounts exactly', static function (): bool {
+    $result=uc023FrozenRun(uc023FirstFixture());
+    $draft=$result['candidate_invoice'];
+    if ($result['status']!=='PREPARED_AWAITING_ATOMIC_MANUAL_ISSUER'
+        || $result['has_issued_invoice']!==false
+        || $result['has_registered_charge']!==false
+        || $draft['totals']['total']!=='40.00'
+        || $draft['frozen_discount_share']!=='4.44'
+        || $draft['lines'][0]['total']!=='44.44'
+        || count($draft['lines'])!==3
+        || $draft['payment']['amount']!=='40.00') return false;
+    $discount=0;
+    foreach (array_slice($draft['lines'],1) as $line) {
+        if ($line['source_type']!==null || $line['source_id']!==null) return false;
+        $discount += (int) str_replace('.','',$line['discount_amount']);
+    }
+    return $discount===444;
+});
+uc023Case('zero frozen discount produces a single enrolled line', static function (): bool {
+    $f=uc023FirstFixture();
+    $f[0]['contract_gross']='90.00';
+    $f[0]['contract_discount']='0.00';
+    $f[0]['discount_components']=[];
+    $draft=uc023FrozenRun($f)['candidate_invoice'];
+    return count($draft['lines'])===1 && $draft['lines'][0]['total']==='40.00';
+});
+uc023Case('frozen commercial discount cannot be changed by the builder', static function (): bool {
+    $f=uc023FirstFixture();$f[0]['discount_components'][0]['amount']='5.00';
+    return uc023Reject(static fn()=>uc023FrozenRun($f));
+});
 uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
     $f=uc023FirstFixture();
     $f[1]['ds_order']=null;
