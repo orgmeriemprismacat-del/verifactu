@@ -526,5 +526,41 @@
       "owner_pr_comment_id": 6262084567,
       "assessment": "#945 has partial pack page fix for identity fields and 422; #1006 has improved session; neither is merged and the two must be selectively reconciled with current main dependencies. No merge/cherry-pick done."
     }
+  },
+  "post_audit_pack_owner_2026_10_19": {
+    "repository": "orgmeriemprismacat-del/verifactu",
+    "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "owner_pr": 1006,
+    "owner_branch": "feat/uc015-pack-verified-return-status-20261016",
+    "owner_head_at_verification": "8c86f254b7d37ad3a144da1e75414d5b94813fdb",
+    "owner_addendum_final_head": "2b1d9923092f56b7ff761b64c2ee46be1148d07c",
+    "screen_candidate": "web/pagina_confirmar_facturacio_pack.php@7509c012d0391acb295c96a947b8bbd811f8158d",
+    "session_candidate": "web/inc/PackBillingConfirmation.php@7ae552373cf04f981f6d4a3782d21846d178e9d5",
+    "sif_pack_signed_candidate": "sif/src/Service/PackBillingConfirmationPolicy.php@6855ab924046afc4534f1f8bbf8898989e210b9a",
+    "main_copy_course_confirm": "web/inc/CourseBillingConfirmation.php@536cd1d63a32a5682fde8887bd900735866190a7",
+    "main_copy_sif_policy": "sif/src/Service/CourseBillingConfirmationPolicy.php@e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+    "manifest": "sif/config/pay-domain-deployment.json@98caac68a1eb3a649fa3cabed8da844379144e67",
+    "dependencies": "sif/config/pay-web-dependencies.json@710cbd52c4cb274d137d7850b7d6404d41512142",
+    "branch_code_status": "CODE CANDIDATE for 5 earlier main static failures; NOT INTEGRATED",
+    "static_review": {
+      "screen_and_dependencies": "19/19 PASS",
+      "signed_sif_boundary": "14/14 PASS",
+      "classification": "STATIC_GITHUB_SOURCE_INSPECTION_ONLY"
+    },
+    "tests": {
+      "php": "NOT EXECUTED",
+      "node": "NOT EXECUTED",
+      "mysql": "NOT EXECUTED",
+      "http": "NOT EXECUTED",
+      "redsys": "NOT EXECUTED",
+      "aeat": "NOT EXECUTED",
+      "e2e": "NOT EXECUTED"
+    },
+    "mergeability_at_verification": false,
+    "behind_main_at_verification": 302,
+    "branch_sif_manifest_files": 956,
+    "main_sif_manifest_files": 964,
+    "risk": "Cannot merge/deploy as-is. Reconcile owner branch with main and validate all required paths/flows without duplicating #945/#856/#976. IDOtro OFF and foreign fiscal decisions unchanged.",
+    "issue_1150_comment_id": 6262554747
   }
 }
