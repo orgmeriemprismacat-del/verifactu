@@ -37,6 +37,23 @@ expect(module.check(MAIN, MAIN.replace("DEC-UC087", "DELETED-UC087") + UC128),
 expect(module.check(MAIN, VALID + UC128), "duplicate UC128 header is rejected")
 expect(module.check(MAIN, VALID.replace("AJORNADA", "BORRADA")),
        "postponement cannot silently disappear")
+
+OTHER_DECISION = MAIN.replace(
+    "Main decision remains intact",
+    "Main decision remains intact\nNormalització postal avançada AJORNADA en una altra decisió",
+) + UC128.replace("Normalització postal avançada AJORNADA EXPRESSAMENT.",
+                  "Dades fiscals mínimes confirmades.")
+expect(module.check(MAIN, OTHER_DECISION),
+       "postal postponement in another decision cannot substitute the UC128 approval")
+RELOCATED = VALID.replace("Normalització postal avançada AJORNADA EXPRESSAMENT.",
+                         "Dades fiscals mínimes confirmades.\n## 2026 · ALTRES DECISIONS\n"
+                         "Normalització postal avançada AJORNADA EXPRESSAMENT.")
+expect(module.check(MAIN, RELOCATED),
+       "a later section cannot supply UC128's postponed normalization")
+expect(module.check(VALID, VALID) == [],
+       "a main register already containing one approved UC128 entry is valid")
+expect(module.check(MAIN, VALID.replace("AJORNADA", "ajornada")) == [],
+       "lowercase spelling of the UC128 postponement remains valid")
 expect(module.check(MAIN, ""), "empty candidate rejected")
 expect(module.check("", VALID), "empty canonical rejected")
 expect(module.check(MAIN, VALID.replace("UC069", "UC999")),
@@ -56,4 +73,4 @@ with tempfile.TemporaryDirectory(prefix="uc128-decisions-") as temp:
                          capture_output=True, text=True, check=False)
     expect(run.returncode == 2 and "NO EXECUTAT" in run.stderr,
            "CLI missing canonical file never pretends success")
-print(f"UC128 governance checker synthetic tests: {checks}/12 PASS")
+print(f"UC128 governance checker synthetic tests: {checks}/16 PASS")
