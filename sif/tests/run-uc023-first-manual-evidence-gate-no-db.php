@@ -272,6 +272,17 @@ uc023Case('frozen commercial discount cannot be changed by the builder', static 
     $f=uc023FirstFixture();$f[0]['discount_components'][0]['amount']='5.00';
     return uc023Reject(static fn()=>uc023FrozenRun($f));
 });
+uc023Case('frozen candidate refuses a different enrolled participant', static function (): bool {
+    $f=uc023FirstFixture();$f[0]['inscription_id']=11;
+    return uc023Reject(static fn()=>uc023FrozenRun($f));
+});
+uc023Case('previous external claim blocks even a prepared frozen draft', static function (): bool {
+    return uc023Reject(static fn()=>uc023FrozenRun(uc023FirstFixture(), true));
+});
+uc023Case('frozen manual candidate cannot smuggle a Redsys order', static function (): bool {
+    $f=uc023FirstFixture();$f[1]['DS_ORDER']='FAKE-REDSYS';
+    return uc023Reject(static fn()=>uc023FrozenRun($f));
+});
 uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
     $f=uc023FirstFixture();
     $f[1]['ds_order']=null;
@@ -295,4 +306,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===27 ? 0 : 1);
+exit($failed===0 && $passed===33 ? 0 : 1);
