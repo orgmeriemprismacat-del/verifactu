@@ -1,5 +1,7 @@
 # UC-112/57 · Candidata selectiva conjunta CURS/USOC · 19/10/2026
 
+> **EVIDÈNCIA FOCALITZADA 19/10/2026 — CANDIDATA `a65ecfde57c9263a34a0c284a087f0f734b94c8c`:** els inspectors JS originals executats sota V8 amb les fonts GitHub al SHA de la candidata donen **11/11 PASS**, **52/52 PASS** i **6/6 fixtures PASS**. Una reproducció PHP 8.4.24 **aïllada** del cos del nou guard, amb PDO sintètic i les cinc consultes de custòdia, dóna **24 PASS / 0 FAIL**, lint PASS; **no és l'execució byte-idèntica de les classes completes ni del runner publicat**. Comparació de fonts: `RedsysCoursePaymentIntentService` és el blob de main amb només les dues crides addicionals; `RedsysPaymentIntentService` és el blob de main més la frontera pública. Cap prova real de concurrència MySQL o Redsys/AEAT/SMTP. [Evidència detallada](../../05-proves-i-evidencies/UC-112/2026-10-19-candidata-conjunta-gates-i-smoke.json).
+
 **Abast:** materialitzar en una única candidata **sense merge a main** els canvis de [PR #1096](https://github.com/orgmeriemprismacat-del/verifactu/pull/1096) per a congelació/replay CURS i el guard bancari directe de [PR #1098](https://github.com/orgmeriemprismacat-del/verifactu/pull/1098), amb base `main@2e896a69ed75921cf65d157b1264f8590341eec5`. Aquest és un lot de **composició**, no una nova implementació competidora; els fronts propietaris i els seus commits es conserven.
 
 ## Procedència exacta
