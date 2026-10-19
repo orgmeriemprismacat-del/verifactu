@@ -1,5 +1,19 @@
 # UC-015 / UC-087 — consolidació fiscal PACK del 19/10/2026
 
+## Reconciliació efectiva amb main — 19/10/2026
+
+**Aquesta secció SUPERa les fotografies històriques de 302 commits behind, mergeable=false i manifest SIF incomplet que figuren més avall al dossier.** S'han comparat les 3 instantànies de l'arbre Git complet: base comuna `2257d198e81bf408697a80a2d7fa8530ca269153`, main `2e896a69ed75921cf65d157b1264f8590341eec5` i PACK owner `b0b729f33cb04b3d2ed8c50ba04a9814e44893f3`. **111 fitxers propietaris diferents de la base**: 88 exclusius PACK, 21 amb blob ja idèntic a main, 2 manifests divergents però **conciliats selectivament** (`sif/config/pay-domain-deployment.json` i `sif/config/pay-web-dependencies.json`). No hi havia cap eliminació de fitxer atribuïble al propietari.
+
+S'ha construït sobre l'arbre exacte del main `12cc1e74e4843dcc7f6fd946b56f555fb83e7342` un arbre Git de fusió `dc06b05825fb0eacf21e5a86c4b440e0a5ecfc03`: 90 blobs candidats per canvis PACK no coincidents; es preserven els altres fitxers de main **sense substitució**. La comparació postconstrucció de **tots els fitxers blob** ha verificat **111/111 canvis propietaris preservats, 0 pèrdues de main fora del delta, 0 fitxers inesperats i 0 truncaments**. El merge commit real `abd48e838c49b8e3c1e22fa552e9a7cbea0862f3` té dos pares (HEAD owner anterior, main exacte), s'ha actualitzat la branca PACK sense `force` i amb verificació del HEAD esperat.
+
+**Estat Git verificat immediatament després:** #1006 `mergeable=true`, **0 behind**, 47 commits ahead, 90 fitxers al diff respecte de main. **Això és un merge de main CAP A LA BRANCA #1006; NO és un merge de #1006 cap a main.** La PR continua en DRAFT per decisions de verificació i operació; no es pot declarar integrada, provada ni desplegada. La PR #1179 és una altra candidata independent.
+
+**Controls automàtics:** després de la reconciliació GitHub ha generat workflows de PR que mostren estat `failure`, però els jobs consultats (UC-015 PACK billing session isolation, UC-015 PACK verified return, UC087 fiscal mapper integration offline, PAY domain boundary i UC-015 SIF pack checks) tenen **0 passos (`steps=[]`) i no tenen runner assignat**. Es tracta de **CI no executada** segons les evidències consultades; no és un resultat funcional PASS ni es pot atribuir un error de PHP a aquest estat. **No s'ha llançat manualment cap suite** ni executat PHP, Node, MySQL, Redsys, AEAT, HTTP, navegador o E2E en aquesta sessió.
+
+**Decisió de fusió a main:** **ENCARA NO PROCEDENT.** És codi que governa pagaments i facturació, amb 90 fitxers de delta, camps i callbacks nous, i no hi ha proves natives reproduïbles completades al HEAD reconciliat. Mantenir-lo en DRAFT/NO-GO, completar verificació offline i d'entorn en fase autoritzada, consultar decisions fiscals pendents, i només llavors proposar el merge de #1006 a main. Cap DDL/FTP/deploy/flags/producció.
+
+
+
 **Estat: IMPLEMENTAT EN BRANCA #1006 / NO INTEGRAT A MAIN / NO PROVAT NATIVAMENT / NO DESPLEGAT.** Base principal contrastada: main 2e896a69ed75921cf65d157b1264f8590341eec5. Font propietària de pantalla #945, HEAD 23902df5ad53ba7a24cdbb60f2a638305459caaf, blob daa7bdfb8f7c3777da582cc6c270361de382e48f. Branca PACK #1006 iniciada per aquesta conciliació a 28e236bfa70359691fd664d2da8196ad9a838f68.
 
 ## Decisió i abast
