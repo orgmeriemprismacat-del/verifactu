@@ -27,8 +27,9 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
-        $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
-        if ($sourceType !== 'PACK') {
+        $sourceTypeInput = $input['source_type'] ?? null;
+        if (!is_string($sourceTypeInput)
+            || strtoupper(trim($sourceTypeInput)) !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
         }
 
@@ -37,11 +38,16 @@ final class RedsysPackPaymentIntentService
             $input['expected_amount'] ?? null,
             'PACK expected amount'
         );
-        $currency = strtoupper(trim((string) ($input['currency'] ?? 'EUR')));
-        if ($currency !== 'EUR') {
+        $currencyInput = $input['currency'] ?? 'EUR';
+        if (!is_string($currencyInput)
+            || strtoupper(trim($currencyInput)) !== 'EUR') {
             throw SifException::validation('PACK payment intent currency must be EUR');
         }
-        $terminal = trim((string) ($input['terminal'] ?? ''));
+        $terminalInput = $input['terminal'] ?? null;
+        if (!is_string($terminalInput) && !is_int($terminalInput)) {
+            throw SifException::validation('Invalid PACK Redsys terminal');
+        }
+        $terminal = trim((string) $terminalInput);
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid PACK Redsys terminal');
         }
@@ -62,7 +68,13 @@ final class RedsysPackPaymentIntentService
             $pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null,
             'pack.ID_PACK'
         );
-        $sourceId = trim((string) ($input['source_id'] ?? ''));
+        $sourceIdInput = $input['source_id'] ?? null;
+        // Keep historical int/string identifiers, never accept a JSON float
+        // or boolean that PHP would silently cast to an existing PACK id.
+        if (!is_string($sourceIdInput) && !is_int($sourceIdInput)) {
+            throw SifException::validation('PACK source ID must be an exact scalar');
+        }
+        $sourceId = trim((string) $sourceIdInput);
         if ($sourceId !== (string) $packId) {
             throw SifException::conflict('PACK source ID does not match authoritative snapshot');
         }
@@ -95,7 +107,11 @@ final class RedsysPackPaymentIntentService
             $snapshot['confirmed_pack_scope'] = $confirmation['pack_scope'];
         }
 
-        $createdBy = trim((string) ($input['created_by'] ?? ''));
+        $createdByInput = $input['created_by'] ?? '';
+        if (!is_string($createdByInput)) {
+            throw SifException::validation('Invalid PACK intent actor');
+        }
+        $createdBy = trim($createdByInput);
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             // Never open a new shared Redsys charge without immutable PAY
             // payer and fiscal confirmation. Historical intents remain
