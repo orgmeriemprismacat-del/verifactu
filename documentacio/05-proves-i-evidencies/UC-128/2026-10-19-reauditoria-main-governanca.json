@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-19",
+  "scope": "UC-128 governance-only selective consolidation",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha_reviewed": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "main_registry_blob": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712",
+  "source_pr": 945,
+  "source_pr_head": "23902df5ad53ba7a24cdbb60f2a638305459caaf",
+  "promoted_files": [
+    {
+      "path": "sif/scripts/check-uc128-decision-register.py",
+      "source_blob": "b74507cde597899067dd5a362aabf263231af883",
+      "candidate_blob": "b74507cde597899067dd5a362aabf263231af883",
+      "status": "EXACT"
+    },
+    {
+      "path": "sif/tests/test-uc128-decision-register.py",
+      "source_blob": "903c54ba98d73322e3a8695debc5fbf2e0b85950",
+      "candidate_blob": "903c54ba98d73322e3a8695debc5fbf2e0b85950",
+      "status": "EXACT"
+    }
+  ],
+  "integrated_prs": [
+    1125,
+    1146,
+    1160,
+    1166,
+    1168,
+    1170,
+    1172,
+    1177
+  ],
+  "open_dependencies": [
+    945,
+    1006,
+    856,
+    1099,
+    1179
+  ],
+  "code_and_registry_static": {
+    "status": "PASS",
+    "performed": [
+      "GitHub main/owner matched 6 core PAY/SIF blobs",
+      "WEB copied pure recipient files equal to SIF blobs",
+      "Main decision register has one UC128 approved header and three canonical decision references",
+      "PACK main confirm normalizes billing before session/CSRF, source reviewed only; fix owned by PR1006",
+      "Legacy codi-drive/original samples compared by Git blob SHA; originals left untouched"
+    ],
+    "guarantee": "SHA/structural comparison, not runtime checkout or E2E"
+  },
+  "executed_tests": [
+    {
+      "status": "PASS",
+      "environment": "local container Python 3.13.5 (no network, DB, HTTP, or payment credentials)",
+      "command": "python3 sif/tests/test-uc128-decision-register.py",
+      "result": "12/12 PASS",
+      "kind": "pure synthetic regression",
+      "provenance": "git hash-object verified exact source blobs b74507cd and 903c54ba before execution"
+    },
+    {
+      "status": "PASS",
+      "environment": "local container Python 3.13.5",
+      "command": "python3 -m py_compile sif/scripts/check-uc128-decision-register.py sif/tests/test-uc128-decision-register.py",
+      "result": "PASS",
+      "kind": "syntax compilation",
+      "provenance": "same byte-identical local copy"
+    }
+  ],
+  "tests_deferred": [
+    "PHP/Node full UC128 WEB/PAY/SIF suites on complete checkout",
+    "browser HTTP/CSP/session/HMAC/CSRF with deployed hosts",
+    "MySQL8 and concurrency/rollback/real snapshots",
+    "Redsys worker/callback/ledger",
+    "AEAT XSD/XML, PDF/QR, SMTP, DEV/PRE/PROD"
+  ],
+  "remote_actions_status": "NO EXECUTAT (no CI results attached to this new branch at preparation time)",
+  "functional_status": "PARCIAL_NO_GO",
+  "decisions_unchanged": true,
+  "advanced_postal_normalization": "AJORNADA",
+  "idotro_flag": "OFF",
+  "multirecipient": "NOT_APPROVED",
+  "actions_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "migrations",
+    "DDL",
+    "real DB changes",
+    "feature flag activation"
+  ],
+  "followup": "Issue #1150; obtain separate owner approval before post-upload environment runs."
+}
