@@ -93,6 +93,9 @@ function uc023FirstFixture(): array
         'inscription_id'=>10, 'idpag'=>15, 'uuid_operation'=>$uuid,
         'billing_nif'=>'B12345678', 'fiscal_classification'=>'ADVANCE',
         'fiscal_timing'=>'ON_RECEIPT', 'contract_total'=>'90.00', 'paid_before'=>'0.00',
+        'contract_gross'=>'100.00','contract_discount'=>'10.00',
+        'discount_components'=>[['origin'=>'ALUMNE_PRISMA','text'=>'Alumne PrisMa','amount'=>'6.00'],
+            ['origin'=>'PROMO','text'=>'Promoció aprovada','amount'=>'4.00']],
     ];
     $receipt = [
         'status'=>'CONFIRMED', 'method'=>'TRANSFERENCIA', 'source_channel'=>'INTRANET',
