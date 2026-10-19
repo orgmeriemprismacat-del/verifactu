@@ -100,11 +100,11 @@ if (!is_array($extra)) {
 }
 $expectedCounts = $manifest['file_counts'] ?? [];
 if (!is_array($expectedCounts)
-    || count($manifest['files']) !== 72 || $exact !== 65 || $adapted !== 7
-    || ($expectedCounts['source_files'] ?? null) !== 72
-    || ($expectedCounts['exact_git_blobs'] ?? null) !== 65
+    || count($manifest['files']) !== 73 || $exact !== 66 || $adapted !== 7
+    || ($expectedCounts['source_files'] ?? null) !== 73
+    || ($expectedCounts['exact_git_blobs'] ?? null) !== 66
     || ($expectedCounts['adapted'] ?? null) !== 7
-    || count($extra) !== 13
+    || count($extra) !== 14
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -145,6 +145,7 @@ if (count($includedPayFiles) !== count(array_unique($includedPayFiles))) {
 // The latest main release graph gained seven unrelated files; preserving them
 // avoids silently rolling back concurrent payment and fiscal work.
 foreach ([
+    'src/Service/DocumentDownloadId.php',
     'src/Service/RedsysSignedCallbackReviewService.php',
     'src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php',
     'src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php',
@@ -209,7 +210,7 @@ if (count($includedWeb) !== count(array_unique($includedWeb))
 ) {
     $failures[] = 'Duplicate WEB release inventory entry';
 }
-if (count($includedPayFiles) !== 967
+if (count($includedPayFiles) !== 968
     || count($includedWeb) !== 124
     || count($includedWebRuntime) !== 676
 ) {
