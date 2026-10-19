@@ -108,11 +108,30 @@ final class LegacySummaryProjectionJournal
                      UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ?',
                     [$outcome['result'], $errorCode, $key, $relation['source_type'], $relation['source_id']]
                 );
+                // A successful execute() does not prove a matching item still
+                // exists. Verify inside this same SIF transaction before a
+                // terminal VERIFIED checkpoint can be published.
+                $persisted = $this->query($db,
+                    'SELECT RESULT, LAST_ERROR_CODE FROM sif_legacy_summary_projection_item
+                     WHERE PROJECTION_KEY = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ? FOR UPDATE',
+                    [$key, $relation['source_type'], $relation['source_id']]
+                )->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($persisted) || ($persisted['RESULT'] ?? null) !== $outcome['result']
+                    || ($persisted['LAST_ERROR_CODE'] ?? null) !== $errorCode) {
+                    throw SifException::conflict('UC-047 item checkpoint postcondition failed');
+                }
             }
             $this->query($db,
                 'UPDATE sif_legacy_summary_projection SET STATUS = ?, LAST_ERROR_CODE = ?,
                  UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ?', [$status, $errorCode, $key]
             );
+            $header = $this->query($db,
+                'SELECT STATUS, LAST_ERROR_CODE FROM sif_legacy_summary_projection
+                 WHERE PROJECTION_KEY = ? FOR UPDATE', [$key])->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($header) || ($header['STATUS'] ?? null) !== $status
+                || ($header['LAST_ERROR_CODE'] ?? null) !== $errorCode) {
+                throw SifException::conflict('UC-047 request checkpoint postcondition failed');
+            }
             $this->event($db, $key, $status, 'uc047-summary-projector', $errorCode ?? 'WEB_POSTCONDITIONS_VERIFIED', $outcomes);
         });
     }
