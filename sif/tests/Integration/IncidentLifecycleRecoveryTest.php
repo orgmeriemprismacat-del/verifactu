@@ -263,6 +263,75 @@ final class IncidentLifecycleRecoveryTest
         $this->assertState($db, $id, 'RESOLVED', 3);
     }
 
+    public function testAssignmentReplayRejectsSeverityDriftWithSameAssignee(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = [
+            'assignee_id'=>'manager-a',
+            'severity'=>'HIGH',
+            'reason_code'=>'TRIAGE',
+            'idempotency_key'=>'UC081|assign-severity-drift',
+        ];
+        $s->assign($this->actor(), $id, $payload);
+        // Corrupted synthetic header: no new journal, same assignee/status,
+        // but severity differs from the frozen assignment command.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'LOW', 'manager-a', null, null, null
+        );
+        Assert::throws(SifException::class,
+            fn() => $s->assign($this->actor(), $id, $payload), 409);
+        Assert::same('LOW', $this->view($db, $id)['incident']['SEVERITY']);
+        $this->assertState($db, $id, 'IN_PROGRESS', 2);
+    }
+
+    public function testAssignmentReplayRejectsResidualClosureFields(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = [
+            'assignee_id'=>'manager-a',
+            'severity'=>'HIGH',
+            'reason_code'=>'TRIAGE',
+            'idempotency_key'=>'UC081|assign-residual-closure',
+        ];
+        $s->assign($this->actor(), $id, $payload);
+        // An interrupted/legacy writer leaves completion metadata although
+        // ESTAT is IN_PROGRESS and ASSIGNED_TO matches the original command.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'HIGH', 'manager-a',
+            '2026-10-16 12:00:00.000000', 'Unjournaled note', 'Unjournaled closure'
+        );
+        Assert::throws(SifException::class,
+            fn() => $s->assign($this->actor(), $id, $payload), 409);
+        $this->assertState($db, $id, 'IN_PROGRESS', 2);
+    }
+
+    public function testReopenReplayRejectsUnjournaledAssignee(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $s->resolve($this->actor(), $id, $this->closePayload());
+        $this->reopen($db, $id);
+        // The original REOPEN clears ASSIGNED_TO; a stale writer must not
+        // silently convert a replay to success when it changes that field.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'OPEN', 'MEDIUM', 'manager-untracked', null, null, null
+        );
+        Assert::throws(SifException::class, fn() => $this->reopen($db, $id), 409);
+        $this->assertState($db, $id, 'OPEN', 3);
+    }
+
+    public function testReopenReplayRejectsResidualClosureFields(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $s->resolve($this->actor(), $id, $this->closePayload());
+        $this->reopen($db, $id);
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'OPEN', 'MEDIUM', null, '2026-10-16 12:00:00.000000',
+            'Old note still present', 'Old criteria still present'
+        );
+        Assert::throws(SifException::class, fn() => $this->reopen($db, $id), 409);
+        $this->assertState($db, $id, 'OPEN', 3);
+    }
+
     public function testReadOnlyActorCannotMutateAnyLifecycleOperation(): void
     {
         $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $actor=['actor_id'=>'auditor','roles'=>['AUDITOR_FISCAL'],'request_id'=>'read-only'];
