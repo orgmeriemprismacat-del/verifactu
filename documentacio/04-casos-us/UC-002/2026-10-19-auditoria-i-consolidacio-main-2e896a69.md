@@ -58,10 +58,29 @@ Diferent de codi-drive **no** significa incorrecte. S'han preservat totes les mi
 - **NOU:** intranet/tests/run-uc002-main-hard-stops.sh invoca únicament lint, 9 fixtures i inspecció del tall 503 amb el checkout disponible. El runner anterior run-uc002-tombstones.sh es conserva **byte a byte** perquè #903 ja el modifica; les proves 410/modal/reclamació no s'han eliminat.
 - **NOU:** aquest dossier amb recorregut, SHA, dependències, errors, classificació i proves.
 
+### Diagnòstic de dades NO destructiu (continuació 19/10)
+
+**Nou fitxer:** `sif/database/diagnostics/2026_10_19_uc002_installment_receipt_ownership_readonly.sql`, únicament **dos SELECT** per a MySQL 8. No és migració, backfill, neteja, activació ni operació sobre una BD real. Requereix un compte de lectura de la **BD SIF de l'entorn escollit**, després de revisar esquemes, permisos i dades; **NO EXECUTAT EN MYSQL**.
+
+- Consulta Q1: llista rebuts `INSTALLMENT_PAYMENT` que el validador detectaria amb `UPPER(TRIM())` però que el comparador anterior del repositori ignoraria per majúscules o espais. `HEX()` fa contrast de bytes independent de la collation.
+- Consulta Q2: llista cobraments confirmats de fraccions sense **exactament una assignació** i **exactament un lot EXTERNAL_ALLOCATION**, amb tipus de moviment diferent de CHARGE, import desajustat o sense relació directa `fact_rels/INSCRIPCIO/ORIGIN` amb l'ID de matrícula del lot. Aquests casos indiquen `REVIEW`; no són prova per crear o moure diners.
+- El diagnòstic complementa, no substitueix, `2026_10_11_installment_lifecycle_readonly.sql` i `2026_10_12_shared_payments_and_lots_readonly.sql` (anàlisi d'altres relacions, línies, famílies i moviments).
+- **Nova prova:** `sif/tests/uc002-installment-readonly-sqlite-fixture.py`, sense servidor ni credencials. Compila les dues consultes SELECT i les executa **contra SQLite :memory: sintètic**, amb 9 mostres d'estat més dues files intencionadament duplicades; 10 verificacions reals de resultats esperats. La portabilitat de les expressions a SQLite no substitueix provar-les contra MySQL 8 amb l'esquema real, els plans i els privilegis del hosting.
+
+```bash
+php -l intranet/tests/uc002-workspace-disabled-boundaries.php
+bash intranet/tests/run-uc002-main-hard-stops.sh
+python3 -m py_compile sif/tests/uc002-installment-readonly-sqlite-fixture.py
+python3 sif/tests/uc002-installment-readonly-sqlite-fixture.py
+```
+
+**Propietat:** la normalització executiva de `PaymentRepository` continua exclusivament a #929; aquesta PR **no edita** cap servei fiscal, endpoint, projector, gestor de pagaments ni migració de cap front aliè. Les consultes són inspecció i no correcció de dades.
+
 ### Proves i límits
 
 - **PASS executat en PHP 8.4.24 (continuació):** lint de l'inspector amb gramàtica de tokens i **22/22 fixtures PHP** (4 patrons vàlids i 18 variants hostils o amb contracte incorrecte). Detecta els falsos positius del detector anterior per expressió regular: `http_response_code(503)` dins d'una cadena, sobrescriptura posterior a `200`, `print`/efectes previs, `Location`/`Set-Cookie`, JSON `ok=true`, clau repetida i manca de `return`. **SUPERADA PER aquest increment** la validació textual inicial de 9/9 fixtures; no era suficient per certificar una barrera incondicional. El fitxer executat localment és byte-idèntic al Git blob publicat **387d9ae7ea8bb075b81732d1241d3bed3a2e5876** (`git hash-object` local comprovat). **PASS** `bash -n` i runner nou sobre un arbre **sintètic** amb prefixos 503 derivats de main/#903. Control negatiu: 503 substituït per 200 en un dels dos endpoints sintètics → `FAIL_HARD_STOP`, **exit 1 esperat**. Cap endpoint de hosting/BD s'ha executat. **PASS 4/4** execucions PHP CLI GET/POST dels dos tombstones 410 amb bytes exactes del blob main 2baa1dd17eef3a195bd03bd4cc4998771526647d, en fixture local aïllada.
 - **Revisió estàtica de main:** els dos 503 inicials i dos 410 es troben als fitxers i SHA indicats; no interpretar-ho com a test HTTP complet.
+- **PASS executat Python 3 / SQLite :memory::** 10/10 assercions de dos SELECT, cobrament canònic, tipus minúscules/espais, matrícula aliena, lot absent o duplicat, diverses assignacions i REFUND inesperat. **SENSE** cap connexió SIF ni modificació a dades externes; `python3 -m py_compile` PASS. SQL/runner idèntics als blobs Git `6662e9965849d59521b02e0d944557223f527a06` / `ecd0881cb877bd8aae149df3919ad8b9c4bb836a` comprovats amb `git hash-object` local.
 - **NO EXECUTAT en aquesta auditoria:** runner complet de 410/modal/claim contra el checkout privat, inspecció 503 contra els dos **fitxers complets** del repositori en runtime natiu, E2E HTTP sessió/ACL/CSRF/HMAC, MySQL8 i concurrència/replay, outbox amb dades reals, navegador modal i ordre de handlers, SMTP, PDF/QR/AEAT, PRO/PRE/DEV, verificació d'estat desplegat. La prova actual de 503 **no** és un test de pagament funcional.
 - **CI — FALLADA / NO ACREDITADA (fotografia commit 96e58f8f84864a2ec963fe07327c1493188b9e3c):** quatre checks de GitHub Actions informen conclusion=failure (isolated-php-checks, channel-scope, offline-contract, uc111-tests). El job isolated-php-checks consultat exposa **steps=[]**, i la lectura del log acaba en 404 BlobNotFound; no es pot atribuir la fallada a cap asserció PHP ni declarar proves executades pel runner CI. Recalcular contra el HEAD corresponent abans d'integrar.
 - Proves d'entorn ajornades explícitament per altres fronts: es mantenen ajornades. Les xifres de PASS declarades a #903/#929/#1167 no són PASS atribuïts a aquest lot.
