@@ -43,3 +43,10 @@ Quatre nous tests d'integració preparats; **PHP i MySQL del HEAD actual NO EXEC
 [Implementació i quatre regressions noves](2026-10-16-implementacio-recuperacio.md#addenda-19102026--coherència-material-de-replay-assignreopen): la candidata #920 rebutja un replay que conservi `ESTAT` correcte però mostri gravetat divergent, responsable indegut o camps de resolució encara emplenats sense journal. El replay equivalent només es valida contra la capçalera vigent sota lock. El nucli continua en **branca**, no integrat a `main`.
 
 Classe `IncidentLifecycleRecoveryTest`: **30 escenaris preparats** (26 anteriors + 4). **Executat ara:** 15/15 invariants estàtiques sobre blobs GitHub i 13/13 comprovacions PHP 8.4.24 de predicats aïllats, amb `php -l` del harness PASS; el predicat antic deixava passar vuit estats incoherents. **No executat:** runner de 30 escenaris complet, lints del HEAD complet, MySQL, dues connexions, HTTP/sessió/CSRF, navegació, SMTP, AEAT real i E2E. Sense nova regla fiscal, migració, flags, FTP ni desplegament. #864, #819, #1023 i #733 mantenen responsabilitats separades. UC global PARCIAL / NO-GO.
+
+
+### 20/10/2026 — predicat de tipus AEAT exacte
+
+[Addenda funcional i evidència](2026-10-16-implementacio-recuperacio.md#addenda-20102026--filtre-aeat-literal-i-prevenció-de-tancaments-aliens): el tancament automàtic d'incidències per evidència terminal de la cua AEAT ja no utilitza `LIKE 'AEAT_%'` (on `_` és comodí), sinó un prefix literal `AEAT_`. La candidata #920 corregeix el repositori, fa que el model de test reprodueixi la semàntica SQL anterior i incorpora el test d'exclusió de `AEATX_REVIEW` / `AEAT-REVIEW` / `AEATX` sense alterar la resta dels predicats de la cua ni de la decisió del caller.
+
+La prova SQL local (SQLite, cinc registres sintètics) mostra **4 coincidències abans contra 1 després**. El nou escenari d'integració és **preparat, NO EXECUTAT en PHP/MySQL**; la classe ja té **31 tests preparats**. Cap acceptació de PRE, reenviament AEAT, DDL, flags o deploy. No confondre implementació en branca amb integració a `main` ni declarar UC-081 acabada.
