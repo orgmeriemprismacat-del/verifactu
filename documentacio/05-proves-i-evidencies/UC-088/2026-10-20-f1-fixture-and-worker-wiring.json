@@ -79,6 +79,11 @@
       "path": "sif/src/Domain/DecimalAmount.php",
       "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
       "source": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-no-db.php",
+      "sha": "ddeee9062354794a82ccfa647761ecec12b5f266",
+      "source": "PR #932, exact local copy"
     }
   ],
   "executed": [
@@ -232,6 +237,31 @@
         "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
         "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
       ]
+    },
+    {
+      "type": "PHP 8.4.24 aggregate runner syntax",
+      "result": "PASS",
+      "command": "php -l sif/tests/run-uc088-all-pure-no-db.php",
+      "source_git_sha_exact": true
+    },
+    {
+      "type": "aggregate runner simulated success",
+      "result": "PASS",
+      "summary": "7 dummy no-DB script processes completed; the aggregate exit code was 0",
+      "assertions_about_real_suites": 0,
+      "real_application_tests": false
+    },
+    {
+      "type": "aggregate runner simulated failure",
+      "result": "PASS",
+      "summary": "one dummy child exited 9; orchestrator reported 6 PASS / 1 FAIL and exited 1 after continuing other children",
+      "real_application_tests": false
+    },
+    {
+      "type": "aggregate runner missing child",
+      "result": "PASS",
+      "summary": "one dummy child absent and one dummy child exited 9; orchestrator reported 5 PASS / 2 FAIL and exited 1",
+      "real_application_tests": false
     }
   ],
   "not_executed": [
@@ -261,5 +291,6 @@
       "steps": 0
     },
     "interpretation": "FAIL d'infraestructura del job; PHP tests NO EXECUTATS a Actions. Newer PR HEAD needs a distinct CI result."
-  }
+  },
+  "notes_2026_10_20": "The new aggregate runner was tested with synthetic child files ONLY, not by running all real tests: no assertion-count inflation. Exact Git blob ddeee906... verified in local PHP 8.4.24. The workflow now invokes it to preserve individual outcomes when GitHub Actions starts executing steps."
 }
