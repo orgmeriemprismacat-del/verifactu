@@ -44,6 +44,11 @@
       "path": "sif/src/autoload.php",
       "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
       "branch": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-mixed-receipt-no-db.php",
+      "sha": "877ee061344aff5788f3312db1128c925b95b6b7",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
     }
   ],
   "executed": [
@@ -119,6 +124,22 @@
       "first_failure": "UC-088 routing FAIL: accepted duplicate immutable issue order",
       "reverted": true,
       "restored_git_blob": "71525c2c8c6508de45353a4d9f9cbf7589af0017"
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-mixed-receipt-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 exact-main pure mixed receipt",
+      "command": "php sif/tests/run-uc088-mixed-receipt-no-db.php",
+      "result": "PASS",
+      "checks_passed": 8,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "source_git_blobs_exact": true,
+      "coverage": "F1 anterior 30 EUR + 20 EUR descoberts sobre rebut de 50 EUR, un únic idempotency_key fiscal nou, 30 EUR pendents, preinvoice 409, subcent 422"
     }
   ],
   "not_executed": [
@@ -132,5 +153,21 @@
   "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
   "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
   "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
-  "summary": "Exact-blob executed PHP: 13/13 routing checks + 14/14 worker wiring checks, plus syntax checks, separate static verification 7/7. Complete multiconcept validator runner NOT EXECUTED."
+  "summary": "PHP exact-source executed: 13/13 routing corners, 14/14 worker seam, 8/8 mixed receipt = 35 PASS; 7/7 static fixture checks. Complete multiconcept fiscal validator runner not executed. GitHub Actions two attempts failed before any steps.",
+  "github_actions": {
+    "workflow": "UC-088 multiconcept pure contract",
+    "run_id": 39397010419,
+    "head_sha_at_run": "e2fd9d53d0340bfe3e845635a9142d6c0b87668b",
+    "initial": {
+      "job_id": 118542110771,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    "rerun": {
+      "job_id": 118551614525,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    "interpretation": "FAIL d'infraestructura del job; PHP tests NO EXECUTATS a Actions. Newer PR HEAD needs a distinct CI result."
+  }
 }
