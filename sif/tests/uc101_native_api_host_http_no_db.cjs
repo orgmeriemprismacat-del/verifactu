@@ -22,6 +22,10 @@ if (str_starts_with($_SERVER['REQUEST_URI'], '/__probe')) {
     require ${quoted('sif/public/api/factures/issue.php')};
 } elseif (str_starts_with($_SERVER['REQUEST_URI'], '/api/redsys/callback.php')) {
     require ${quoted('sif/public/api/redsys/callback.php')};
+} elseif (str_starts_with($_SERVER['REQUEST_URI'], '/sif/versions/index.php')) {
+    require ${quoted('sif/public/sif/versions/index.php')};
+} elseif (str_starts_with($_SERVER['REQUEST_URI'], '/maintenance/verifactu-document-runtime.php')) {
+    require ${quoted('sif/public/maintenance/verifactu-document-runtime.php')};
 } else {
     http_response_code(404);
 }
@@ -104,6 +108,11 @@ SIF_UC101_TEST_MARKER="not-a-secret"
             'Ds_SignatureVersion=HMAC_SHA256_V1&Ds_MerchantParameters=synthetic&Ds_Signature=synthetic');
         verify(cb.status===421,'actual Redsys PHP rejects mismatched Host before DB');
         verify(!cb.body.includes('synthetic'),'bank request not echoed');
+        const panel=await request(port,wrong,'/sif/versions/index.php');
+        verify(panel.status===421,'version panel wrong Host rejected before session or DB');
+        verify(panel.headers['set-cookie']===undefined,'version panel session not started');
+        const maintenance=await request(port,wrong,'/maintenance/verifactu-document-runtime.php');
+        verify(maintenance.status===421,'maintenance verifier wrong Host rejected before token or DB');
     }finally{
         if(child.exitCode===null && child.signalCode===null){
             child.kill();
