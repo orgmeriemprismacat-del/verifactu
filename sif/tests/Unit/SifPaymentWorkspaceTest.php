@@ -4,7 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifPaymentWorkspace.php';
+require_once dirname(__DIR__, 3) . '/intranet/SifPaymentWorkspace.php';
 
 final class SifPaymentWorkspaceTest
 {
@@ -21,18 +21,22 @@ final class SifPaymentWorkspaceTest
             'relations' => [
                 ['SOURCE_TYPE' => 'PACK', 'SOURCE_ID' => 10],
             ],
+            'lines' => [],
             'payments' => [
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'CHARGE',
                     'IMPORT_ASSIGNAT' => '40.00',
                     'DATA_MOVIMENT' => '2026-09-01 10:00:00',
                 ],
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'REFUND',
                     'IMPORT_ASSIGNAT' => '10.00',
                     'DATA_MOVIMENT' => '2026-09-03 10:00:00',
                 ],
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'COMPENSATION',
                     'IMPORT_ASSIGNAT' => '20.00',
                     'DATA_MOVIMENT' => '2026-09-04 10:00:00',
@@ -189,6 +193,7 @@ final class SifPaymentWorkspaceTest
     {
         $context = $this->context('100.00');
         $context['enrollment_ids'] = [10, 20];
+        $context['installment_enrollment_ids'] = [10, 20];
 
         Assert::throws(
             \InvalidArgumentException::class,
@@ -284,6 +289,73 @@ final class SifPaymentWorkspaceTest
         );
     }
 
+    public function testSpecialFiscalFamiliesNeverUseGenericPaymentWriter(): void
+    {
+        foreach ([
+            'PACK' => 'UC-15',
+            'GRUP' => 'UC-20',
+            'REGAL' => 'UC-17',
+            'USOC' => 'UC-13/UC-111',
+            'EMPRESA_RESPONSABLE' => 'UC-22/UC-50',
+        ] as $family => $route) {
+            $context = $this->context('10.00');
+            $context['flow_variant'] = $family;
+            $decision = \SifPaymentWorkspace::decide($context, [
+                'operation' => 'PAY',
+                'amount' => '40.00',
+                'method' => 'MANUAL',
+            ]);
+
+            Assert::same('ROUTE_SPECIAL_PAYMENT', $decision['action']);
+            Assert::same($route, $decision['route']);
+            Assert::same(false, $decision['mutation_allowed']);
+            Assert::throws(\LogicException::class, static fn (): array =>
+                \SifPaymentWorkspace::buildPaymentPayload($context, [
+                    'command_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    'amount' => '40.00',
+                    'movement_date' => '2026-10-01',
+                    'method' => 'MANUAL',
+                    'reference' => 'SPECIAL-RECEIPT-1',
+                ], 'test-actor')
+            );
+        }
+    }
+
+    public function testUnrecognizedFiscalFamilyRequiresReviewBeforeCharging(): void
+    {
+        $context = $this->context('50.00');
+        $context['flow_variant'] = 'UNKNOWN_SPECIAL_FAMILY';
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '10.00',
+            'method' => 'TRANSFERENCIA',
+        ]);
+        Assert::same('REVIEW_FISCAL_SOURCE', $decision['action']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testClaimRoutePrecedesOrdinaryOverpaymentDecision(): void
+    {
+        $context = $this->context('5.00');
+        $context['flow_variant'] = 'RECLAMACIO';
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '40.00',
+            'method' => 'MANUAL',
+        ]);
+        Assert::same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+        Assert::same('UC-24', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testLoadsCanonicalWorkspaceInsteadOfDriveSnapshot(): void
+    {
+        Assert::same(
+            realpath(dirname(__DIR__, 3) . '/intranet/SifPaymentWorkspace.php'),
+            realpath((string) (new \ReflectionClass(\SifPaymentWorkspace::class))->getFileName())
+        );
+    }
+
     private function context(string $outstanding): array
     {
         return [
@@ -291,12 +363,28 @@ final class SifPaymentWorkspaceTest
                 'uuid_factura' => '11111111-1111-4111-8111-111111111111',
                 'num_visible' => 'F-2026-001',
             ],
+            // Tests use a coherent SIF snapshot, not just a fabricated
+            // outstanding amount. A partial read must fail closed in #903.
+            'read_integrity' => true,
             'financial' => [
+                'total' => $outstanding,
+                'paid' => '0.00',
                 'outstanding' => $outstanding,
             ],
             'flow_variant' => 'CURS',
             'invoice_before_payment' => false,
             'enrollment_ids' => [10],
+            'installment_enrollment_ids' => [10],
+            'relations' => [
+                ['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'RELATION_TYPE' => 'ORIGIN'],
+            ],
+            'resolved_relations' => [
+                ['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'RELATION_TYPE' => 'ORIGIN'],
+            ],
+            'lines' => [
+                ['ID' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'TOTAL' => $outstanding],
+            ],
+            'payments' => [],
         ];
     }
 }
