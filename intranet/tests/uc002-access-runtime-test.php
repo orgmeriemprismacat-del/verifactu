@@ -32,10 +32,10 @@ class ConnexioIntranet {
             private mixed $read;
             private mixed $edit;
             public function __construct() { $this->num_rows = $GLOBALS['fixture_count']; }
-            public function bind_param(string $types, string &$route): void { if ($route !== '/alumnes/pagaments/') throw new RuntimeException('Wrong route'); }
+            public function bind_param(string $types, string &$route): bool { if ($route !== '/alumnes/pagaments/') throw new RuntimeException('Wrong route'); return true; }
             public function execute(): bool { return true; }
-            public function store_result(): void {}
-            public function bind_result(&$r, &$e): void { $this->read = &$r; $this->edit = &$e; }
+            public function store_result(): bool { return true; }
+            public function bind_result(&$r, &$e): bool { $this->read = &$r; $this->edit = &$e; return true; }
             public function fetch(): bool { $this->read='READ'; $this->edit='EDIT'; return true; }
         };
     }
