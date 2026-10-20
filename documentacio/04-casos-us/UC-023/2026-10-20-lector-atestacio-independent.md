@@ -54,6 +54,8 @@ La primera execució del lector combinat va detectar un defecte real de serialit
 
 **NO EXECUTAT:** lector SQL contra taula física, concurrència InnoDB, garantia d'immutabilitat/grants, productor bancari extern, secrets/rotació real, signer, aprovació fiscal, emissió F1, CHARGE, assignacions, lot, AEAT, PDF/QR, HMAC HTTP, navegador, PRE/PROD i CI integrada. No s'ha desactivat el 503 de la intranet ni fet merge/deploy/FTP.
 
+L'evidència d'execució reproduïble amb els quatre blobs exactes queda també fixada a [2026-10-20-signed-attestation-php84.log](../../05-proves-i-evidencies/UC-023/2026-10-20-signed-attestation-php84.log). No aporta proves de MySQL/connexió bancària.
+
 ## Dependències i límits
 
 La PR #929 segueix propietària del primer rebut manual i de la prevalidació F1; la PR #903 del consumidor i de la projecció/notificació; la #1145 de l'inspector read-only, que revisa pagaments **ja existents** i **no és l'atestador del primer pagament**; #1083/#1067 són fronts propietaris del nucli fiscal compartit, que no s'ha modificat aquí; #702 continua amb lifecycle.
