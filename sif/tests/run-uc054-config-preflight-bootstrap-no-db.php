@@ -56,8 +56,10 @@ foreach ($cases as [$name, $changes]) {
         && ($payload['checks']['schema_ready'] ?? null) === false
         && ($payload['alerts'] ?? null) === ['CONFIGURATION_INVALID']
         && ($payload['configuration_error'] ?? null) === 'AEAT_CONFIGURATION_CHECK_FAILED'
-        && ($payload['queue'] ?? 'unexpected') === null
-        && ($payload['invoice_type_scope'] ?? 'unexpected') === null
+        && array_key_exists('queue', $payload)
+        && $payload['queue'] === null
+        && array_key_exists('invoice_type_scope', $payload)
+        && $payload['invoice_type_scope'] === null
         && $stderr === ''
         && strpos($stdout, 'UC054_PRIVATE_CANARY_MUST_NOT_APPEAR') === false
         && strpos($stdout, $missingSecretsFile) === false;
