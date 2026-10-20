@@ -91,6 +91,49 @@ try {
     uc087PackReject(409, static fn() => PackBillingConfirmationPolicy::normalize(
         $foreign, $snapshot, $idpag, $packId, $amount
     ), 'IDOtro remains disabled before PACK signed intent');
+
+    // A one-F1 confirmation cannot silently discard beneficiary maps when
+    // they are placed inside billing or payer instead of top-level JSON.
+    foreach ([
+        ['recipient_map', 'top-level'],
+        ['confirmed_pack_recipients', 'top-level'],
+        ['recipient_partitions', 'top-level'],
+        ['recipients', 'billing'],
+        ['recipient_key', 'billing'],
+        ['confirmed_pack_recipients', 'billing'],
+        ['recipient_partitions', 'payer'],
+        ['fiscal_recipients', 'payer'],
+    ] as [$field, $section]) {
+        $forged = $base;
+        if ($section === 'top-level') $forged[$field] = null;
+        else $forged[$section][$field] = ['701' => 'NIF:B12345678'];
+        uc087PackReject(409, static fn() => PackBillingConfirmationPolicy::normalize(
+            $forged, $snapshot, $idpag, $packId, $amount
+        ), 'hidden multi-recipient map ' . $section . '.' . $field);
+    }
+
+    // Scope identity must remain exactly canonical, not a PHP-cast alias.
+    foreach ([21.0, '021', '21junk', 22, true] as $invalidPackId) {
+        $changed = $snapshot;
+        $changed['pack']['ID_PACK'] = $invalidPackId;
+        uc087PackReject(422, static fn() => PackBillingConfirmationPolicy::scope(
+            $changed, $idpag, $packId, $amount
+        ), 'PACK_ID not canonical in commercial scope');
+    }
+    foreach ([940.0, '0940', '940junk', 941, true] as $invalidIdpag) {
+        $changed = $snapshot;
+        $changed['items'][0]['inscription']['IDPAG'] = $invalidIdpag;
+        uc087PackReject(409, static fn() => PackBillingConfirmationPolicy::scope(
+            $changed, $idpag, $packId, $amount
+        ), 'participant IDPAG not canonical');
+    }
+    $canonicalText = $snapshot;
+    $canonicalText['pack']['ID_PACK'] = '21';
+    $canonicalText['items'][0]['inscription']['IDPAG'] = '940';
+    uc087PackCheck(is_array(PackBillingConfirmationPolicy::scope(
+        $canonicalText, $idpag, $packId, $amount
+    )), 'canonical text identifiers remain accepted without numeric aliases');
+
     echo "UC087 PACK signed SIF boundary: {$checks} pure checks PASS (no DB)\n";
 } finally {
     putenv($previousFlag === false
