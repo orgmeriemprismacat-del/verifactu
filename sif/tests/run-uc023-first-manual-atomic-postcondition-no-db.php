@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+// PDO doubles only: no real bank, F1, CHARGE, ALTER, FTP, SMTP or AEAT.
+require __DIR__ . '/../src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\ManualFirstFractionAtomicPostcondition;
+
+const UC023_INVOICE = '11111111-1111-4111-8111-111111111111';
+const UC023_PAYMENT = '22222222-2222-4222-8222-222222222222';
+const UC023_OPERATION = '33333333-3333-4333-8333-333333333333';
+const UC023_EVIDENCE = '44444444-4444-4444-8444-444444444444';
+const UC023_REFERENCE = 'BANK-UC023-0001';
+const UC023_KEY = 'SIF|ISSUE|IDPAG:15|RECEIPT:'.'0c988c1195f5d83a189a';
+
+function uc023PostFixture(): array
+{
+    $digest = hash('sha256', 'independently confirmed synthetic evidence');
+    $prepared = [
+        'status' => 'VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED',
+        'requires_atomic_issuer' => true,
+        'evidence_id' => UC023_EVIDENCE, 'evidence_sha256' => $digest,
+        'invoice_payload' => [
+            'series' => 'A', 'type' => 'F1',
+            'idempotency_key' => UC023_KEY,
+            'uuid_operation' => UC023_OPERATION,
+            'billing' => ['nif' => 'B12345678'],
+            'totals' => ['total' => '40.00'],
+            'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 10, 'idpag' => 15]],
+            'payment' => [
+                'idempotency_key' => 'PAYMENT|'.UC023_KEY,
+                'movement_type' => 'CHARGE', 'method' => 'TRANSFERENCIA',
+                'source_channel' => 'INTRANET',
+                'reference' => UC023_REFERENCE, 'idpag' => 15,
+                'allocation_type' => 'INSTALLMENT_PAYMENT', 'amount' => '40.00',
+            ],
+        ],
+    ];
+    $issued = [
+        'ok' => true, 'idempotency_reused' => false,
+        'uuid_factura' => UC023_INVOICE, 'uuid_payment' => UC023_PAYMENT,
+        'evidence_id' => UC023_EVIDENCE, 'evidence_sha256' => $digest,
+    ];
+    $tables = [
+        'invoice' => [[
+            'UUID_FACTURA' => UC023_INVOICE, 'IDEMPOTENCY_KEY' => UC023_KEY,
+            'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1',
+            'ESTAT_FACTURA' => 'ISSUED', 'SOURCE_CHANNEL' => 'INTRANET',
+            'TOTAL' => '40.00', 'BILLING_NIF_CIF' => 'B12345678',
+        ]],
+        'register' => [[
+            'TIPUS_REGISTRE' => 'ALTA', 'FISCAL_ORDER' => '1',
+            'HASH_FACT' => hash('sha256', 'synthetic fiscal registration'),
+        ]],
+        'payment' => [[
+            'UUID_PAYMENT' => UC023_PAYMENT, 'IDEMPOTENCY_KEY' => 'PAYMENT|'.UC023_KEY,
+            'TIPUS_MOVIMENT' => 'CHARGE', 'METODE' => 'TRANSFERENCIA',
+            'SOURCE_CHANNEL' => 'INTRANET', 'IMPORT' => '40.00',
+            'ESTAT' => 'CONFIRMED', 'IDPAG' => '15',
+            'REFERENCIA_BANCARIA' => UC023_REFERENCE, 'DS_ORDER' => null,
+        ]],
+        'allocation' => [[
+            'UUID_FACTURA' => UC023_INVOICE, 'TIPUS_ASSIGNACIO' => 'INSTALLMENT_PAYMENT',
+            'IMPORT_ASSIGNAT' => '40.00',
+        ]],
+        'fund' => [[
+            'UUID_FACTURA' => UC023_INVOICE, 'ID_FACTURA_LINIA' => '1001',
+            'ID_INSC_DESTI' => '10', 'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+            'CURRENCY' => 'EUR', 'IMPORT' => '40.00',
+        ]],
+        'line' => [[
+            'UUID_FACTURA' => UC023_INVOICE, 'SOURCE_TYPE' => 'INSCRIPCIO',
+            'SOURCE_ID' => '10',
+        ]],
+        'relation' => [[
+            'UUID_FACTURA' => UC023_INVOICE, 'SOURCE_TYPE' => 'INSCRIPCIO',
+            'SOURCE_ID' => '10', 'RELATION_TYPE' => 'ORIGIN',
+        ]],
+        'coverage' => [[
+            'UUID_OPERATION' => UC023_OPERATION, 'COVERED_AMOUNT' => '40.00',
+            'ISSUANCE_KEY' => UC023_KEY, 'BILLING_NIF_CIF' => 'B12345678',
+        ]],
+        'claim' => [[
+            'UUID_PAYMENT' => UC023_PAYMENT,
+            'RECEIPT_TYPE' => 'BANK_REFERENCE', 'RECEIPT_VALUE' => UC023_REFERENCE,
+        ]],
+    ];
+    return [$prepared, $issued, $tables];
+}
+
+final class Uc023AtomicFakePdo extends PDO
+{
+    public array $queries = [];
+    public function __construct(public array $rows, public bool $active = true, public bool $prepareFails = false) {}
+    public function inTransaction(): bool { return $this->active; }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if ($this->prepareFails) return false;
+        if (!str_contains($query, 'FOR UPDATE')) throw new RuntimeException('Unlocked fiscal postcondition read');
+        $names = [
+            'register' => 'FROM factura_registres ',
+            'invoice' => 'FROM factura WHERE ',
+            'payment' => 'FROM payment_transaction ',
+            'allocation' => 'FROM payment_allocation ',
+            'fund' => 'FROM enrollment_fund_movement ',
+            'line' => 'FROM factura_linia ',
+            'relation' => 'FROM fact_rels ',
+            'coverage' => 'FROM commercial_course_invoice_coverage ',
+            'claim' => 'FROM payment_external_receipt_claim ',
+        ];
+        foreach ($names as $table => $needle) {
+            if (str_contains($query, $needle)) return new Uc023AtomicFakeStatement($this, $table, $query);
+        }
+        throw new RuntimeException('Unexpected fiscal postcondition query');
+    }
+}
+
+final class Uc023AtomicFakeStatement extends PDOStatement
+{
+    public function __construct(private Uc023AtomicFakePdo $db, private string $table, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        $params ??= [];
+        $first = $this->table === 'payment' || $this->table === 'allocation' || $this->table === 'fund'
+            ? UC023_PAYMENT : UC023_INVOICE;
+        if ($this->table === 'line') $first = 1001;
+        if ($this->table === 'claim') $first = 'BANK_REFERENCE|'.UC023_REFERENCE;
+        if ($params === [] || $params[0] !== $first) throw new RuntimeException('Wrong immutable postcondition lookup');
+        if ($this->table === 'relation' && $params !== [UC023_INVOICE, 'INSCRIPCIO', 10, 'ORIGIN']) {
+            throw new RuntimeException('Origin lookup must bind exact matrícula and relation');
+        }
+        $this->db->queries[] = [$this->table, $params, $this->sql];
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return $this->db->rows[$this->table] ?? [];
+    }
+}
+
+$passed = $failed = 0;
+function uc023AtomicCheck(string $name, callable $test): void
+{
+    global $passed, $failed;
+    try { $test(); echo "PASS $name\n"; ++$passed; }
+    catch (Throwable $error) { fwrite(STDERR, "FAIL $name: ".$error->getMessage()."\n"); ++$failed; }
+}
+function uc023AtomicReject(callable $run): void
+{
+    try { $run(); }
+    catch (SifException $e) { if ($e->getCode() === 409) return; throw $e; }
+    throw new RuntimeException('Expected precommit conflict / transaction rollback');
+}
+function uc023AtomicRun(?callable $mutate = null, bool $active = true): array
+{
+    [$prepared, $issued, $tables] = uc023PostFixture();
+    if ($mutate !== null) $mutate($prepared, $issued, $tables);
+    $pdo = new Uc023AtomicFakePdo($tables, $active);
+    $out = (new ManualFirstFractionAtomicPostcondition())->assertPersisted($pdo, $prepared, $issued);
+    return [$out, $pdo];
+}
+uc023AtomicCheck('a single complete fiscal F1, CHARGE, lot and receipt claim passes', static function(): void {
+    [$out, $pdo] = uc023AtomicRun();
+    if ($out['postcondition'] !== 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION'
+        || $out['durable_evidence_audit_verified'] !== false
+        || count($pdo->queries) !== 9
+        || $out['amount'] !== '40.00') {
+        throw new RuntimeException('Incorrect claimed fiscal postcondition or audit readiness');
+    }
+});
+uc023AtomicCheck('missing open transaction refuses all reads', static fn() =>
+    uc023AtomicReject(static fn() => uc023AtomicRun(null, false)));
+foreach (array_keys(uc023PostFixture()[2]) as $table) {
+    uc023AtomicCheck('missing '.$table.' blocks fiscal commit', static function() use ($table):void {
+        uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows)use($table){$rows[$table]=[];}));
+    });
+    uc023AtomicCheck('duplicated '.$table.' blocks fiscal commit', static function() use ($table):void {
+        uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows)use($table){$rows[$table][]=$rows[$table][0];}));
+    });
+}
+$changes = [
+    'wrong fiscal series' => ['invoice','TIPUS_SERIE','R'],
+    'wrong fiscal invoice total' => ['invoice','TOTAL','39.99'],
+    'unissued fiscal invoice' => ['invoice','ESTAT_FACTURA','CANCELLED'],
+    'no fiscal ALTA order' => ['register','FISCAL_ORDER','0'],
+    'missing chain hash' => ['register','HASH_FACT',''],
+    'unconfirmed receipt' => ['payment','ESTAT','PENDING'],
+    'wrong payment method' => ['payment','METODE','REDSYS'],
+    'overpaid invoice allocation' => ['allocation','IMPORT_ASSIGNAT','40.01'],
+    'incorrect allocation type' => ['allocation','TIPUS_ASSIGNACIO','INVOICE_PAYMENT'],
+    'foreign invoice fund lot' => ['fund','UUID_FACTURA','99999999-9999-4999-8999-999999999999'],
+    'foreign enrollment fund lot' => ['fund','ID_INSC_DESTI','11'],
+    'wrong fund value' => ['fund','IMPORT','40.01'],
+    'missing fund currency' => ['fund','CURRENCY','USD'],
+    'foreign fiscal line' => ['line','SOURCE_ID','11'],
+    'unverified origin relation' => ['relation','RELATION_TYPE','RELATED'],
+    'foreign operation coverage' => ['coverage','UUID_OPERATION','99999999-9999-4999-8999-999999999999'],
+    'unreconciled fiscal coverage' => ['coverage','COVERED_AMOUNT','30.00'],
+    'receipt not claimed' => ['claim','UUID_PAYMENT','99999999-9999-4999-8999-999999999999'],
+];
+foreach ($changes as $name => [$table, $field, $value]) {
+    uc023AtomicCheck('reject '.$name, static function() use ($table,$field,$value):void {
+        uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows)use($table,$field,$value){$rows[$table][0][$field]=$value;}));
+    });
+}
+uc023AtomicCheck('forged evidence result does not prove durable fiscal settlement', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$i['evidence_sha256']=str_repeat('0',64);}));
+});
+uc023AtomicCheck('read-only replay cannot pass a new-issue assertion', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$i['idempotency_reused']=true;}));
+});
+uc023AtomicCheck('subcent amount in payload fails closed', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
+});
+printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
+exit($failed===0 && $passed===41 ? 0 : 1);
