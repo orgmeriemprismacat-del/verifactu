@@ -87,3 +87,7 @@ php "$root/tests/uc002-input-fields-test.php"
 # Typed SIF invoice snapshots must remain consistent when searches overlap.
 php -l "$root/tests/uc002-search-duplicate-consistency-test.php" >/dev/null
 php "$root/tests/uc002-search-duplicate-consistency-test.php"
+
+# An issued invoice with initial payment needs BOTH fiscal and payment UUIDs.
+php -l "$root/tests/uc002-invoice-payment-ack-test.php" >/dev/null
+php "$root/tests/uc002-invoice-payment-ack-test.php"

@@ -5,7 +5,7 @@ declare(strict_types=1);
 /** Payment command acknowledgement; a failed read cannot undo a confirmed write. */
 final class SifPaymentCommandResult
 {
-    public static function execute(callable $command, ?callable $refresh = null): array
+    public static function execute(callable $command, ?callable $refresh = null, bool $requireInvoice = false): array
     {
         try {
             $response = $command();
@@ -20,7 +20,11 @@ final class SifPaymentCommandResult
             || !is_string($response['uuid_payment'] ?? null)
             || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_payment']) !== 1
             || !is_bool($response['idempotency_reused'] ?? null)
+            || ($requireInvoice && (!is_string($response['uuid_factura'] ?? null)
+                || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_factura']) !== 1))
         ) {
+            // After dispatch, even an incomplete invoice acknowledgement is
+            // ambiguous; never claim SIF rolled back or retry a CHARGE.
             return self::unconfirmed(is_int($status) && $status >= 400 && $status <= 599 ? $status : 502);
         }
 

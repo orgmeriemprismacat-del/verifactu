@@ -85,7 +85,7 @@ try {
             $roles,
             $invoicePayload,
             $initialPayment
-        ));
+        ), null, true);
         $status = (int) ($response['_http_status'] ?? 200);
         unset($response['_http_status']);
 
