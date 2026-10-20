@@ -20,6 +20,16 @@ final class SifPaymentCommandResult
             || !is_string($response['uuid_payment'] ?? null)
             || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_payment']) !== 1
             || !is_bool($response['idempotency_reused'] ?? null)
+            // Optional server verdicts may be absent in the payment API v1.
+            // If present they must not contradict the receipt's ACK: never
+            // turn an explicit recovery-required/unconfirmed result into a
+            // locally fabricated confirmed CHARGE.
+            || (array_key_exists('command_confirmed', $response)
+                && $response['command_confirmed'] !== true)
+            || (array_key_exists('recovery_required', $response)
+                && $response['recovery_required'] !== false)
+            || (array_key_exists('mutation_performed', $response)
+                && $response['mutation_performed'] !== !$response['idempotency_reused'])
             || ($requireInvoice && (!is_string($response['uuid_factura'] ?? null)
                 || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_factura']) !== 1))
         ) {
