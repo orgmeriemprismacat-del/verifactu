@@ -17,6 +17,8 @@
 - [Conciliació de 70 paths #903/main sense merge](2026-10-17-conciliacio-blobs-main-70.md): 59 nous i 11 adaptats, cap blob base modificat a main.
 - [Històric de la candidata: projecció, atribució i integritat](2026-10-15-reauditoria-confirmed-workspace.md).
 
+- [Operacions del workspace en llista tancada i regressió negativa](2026-10-20-operacions-workspace-fail-closed.md): `PAY`/UC-105 únicament; REFUND, CLAIM i operacions desconegudes no poden passar com a CHARGE. Prova sense BD; 503/410 intactes.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

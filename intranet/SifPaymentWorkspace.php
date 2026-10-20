@@ -131,7 +131,17 @@ final class SifPaymentWorkspace
             ];
         }
 
-        $operation = strtoupper(trim((string) ($input['operation'] ?? 'PAY')));
+        // The input is not authority to reinterpret an unknown operation as PAY.
+        // Only the ordinary charge and the explicitly governed UC-105 routes
+        // are recognized here; refunds/claims use their dedicated endpoints.
+        $rawOperation = array_key_exists('operation', $input) ? $input['operation'] : 'PAY';
+        if (!is_string($rawOperation)) {
+            throw new InvalidArgumentException('Operació de cobrament no vàlida', 422);
+        }
+        $operation = strtoupper(trim($rawOperation));
+        if (!in_array($operation, ['PAY', 'REALLOCATE', 'SPLIT', 'UNALLOCATE'], true)) {
+            throw new InvalidArgumentException('Operació de cobrament no admesa a UC-002', 422);
+        }
         if (in_array($operation, ['REALLOCATE', 'SPLIT', 'UNALLOCATE'], true)) {
             return [
                 'action' => 'ROUTE_UC105',
