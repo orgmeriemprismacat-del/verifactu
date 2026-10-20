@@ -7,6 +7,15 @@ on:
       - "sif/tests/run-uc088-worker-boundary-wiring-static.php"
       - "sif/tests/run-uc088-routing-corners-no-db.php"
       - "sif/tests/run-uc088-mixed-receipt-no-db.php"
+      - "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php"
+      - "sif/src/Service/SharedReceiptFiscalDocuments.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/src/Service/SharedReceiptWorkerBridge.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/Aeat/FiscalSnapshotFactory.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Service/FiscalTextXmlGuard.php"
+      - "sif/src/autoload.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/src/Service/SharedReceiptDistributionCoordinator.php"
@@ -32,9 +41,11 @@ jobs:
           php -l sif/tests/run-uc088-worker-boundary-wiring-static.php
           php -l sif/tests/run-uc088-routing-corners-no-db.php
           php -l sif/tests/run-uc088-mixed-receipt-no-db.php
+          php -l sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
       - name: UC-088 current pure routing and invoice lines
         run: |
           php sif/tests/run-uc088-multiconcept-contract-no-db.php
           php sif/tests/run-uc088-worker-boundary-wiring-static.php
           php sif/tests/run-uc088-routing-corners-no-db.php
           php sif/tests/run-uc088-mixed-receipt-no-db.php
+          php sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
