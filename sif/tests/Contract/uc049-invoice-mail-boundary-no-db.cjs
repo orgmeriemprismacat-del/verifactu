@@ -8,6 +8,7 @@ const file = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const p = file('sif/src/Service/Uc049InvoiceEmailPreflight.php');
 const s = file('sif/src/Service/Uc049InvoiceMailInspectionService.php');
 const cli = file('sif/scripts/inspect-uc049-invoice-email.php');
+const test = file('sif/tests/run-uc049-invoice-mail-preflight-pure.php');
 let passed = 0;
 let failed = 0;
 function check(condition, label) {
@@ -36,5 +37,9 @@ check(!/->commit\s*\(|->beginTransaction\s*\(|->execute\s*\(|UPDATE\s+|INSERT\s+
 check(cli.includes('PHP_SAPI') && cli.includes("['development', 'test']") && cli.includes('SIF_UC049_INSPECTOR_ENABLED'), 'private disabled-by-default QA CLI');
 check(cli.includes("'send_allowed' => false") && cli.includes("'outbox_queued' => false"), 'CLI cannot enable delivery');
 check(!/->send\s*\(|->enqueue\s*\(|PHPMailer|->commit\s*\(|\bUPDATE\b|\bINSERT\b|\bDELETE\b/.test(cli), 'CLI has no sender or mutator');
+check(!/class\s+\w+\s+extends\s+(?:DocumentAccessRepository|InvoiceReadRepository)\b/.test(test), 'no inheritance from final SIF repositories');
+check(test.includes('class Uc049ReadOnlyFixturePdo extends PDO') && test.includes('class Uc049FixtureStatement extends PDOStatement'), 'PDO/PDOStatement synthetic fixture exercises real repository objects');
+check(test.includes('new DocumentAccessRepository()') && test.includes('new InvoiceReadRepository()') && test.includes('real final repositories perform exactly three parameterized reads'), 'read-only integration test uses canonical final repositories');
+check(test.includes('Write query attempted during UC049 read-only inspection') && test.includes('Unexpected bound parameter in UC049 read-only test'), 'synthetic test rejects writes or changed SQL bindings')
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
