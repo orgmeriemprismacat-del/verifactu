@@ -454,8 +454,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7caffeb0bdcfe1d012d789066f906b359f2b1008",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "d234d68ba2436b30dff950af8c542d517368f926",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "04cab91636644bb7863bc45c706c4bbefca9e833",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "documentacio/04-casos-us/UC-054/README.md",
@@ -463,8 +463,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7e6d0ef07af99e755bb68879a61bd4b70060e2a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "5bafa268c24cc12e58c62aecc00e40e8a4a6c925",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "bf078d2409fe98a258284c0da43a832c1aa18963",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
@@ -507,8 +507,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "a9e2d706f45a76c78fa6c50e92ba43fcbedb5fb0",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "10857e9079b82e22350dae4483590d892a23ec66",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "59f547bbbb510bf7401381fa57a24e54f508cb87",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
@@ -516,8 +516,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "33becae95af7d8412190ea86c1e00aadd29ea892",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "ced309def7e57661e2c056af5f91905a2a641088",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
@@ -525,8 +525,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "2ed9d0f8f223f259784b419227c984db7006d871",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "c6eaee80ccdbbf61f8e61327203dc6074ff40d85",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "sif/tests/run-uc054-queue-alerts-pure.php",
@@ -569,8 +569,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "7529396db789e29107ef5b8fd913869f803a7d4a",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+      "candidate_blob_sha": "14abfe113371daf7c709fe8894918fe34a55eacc",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
@@ -601,16 +601,18 @@
       "source_pr": 924,
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "fe364d1fa35c5b6f6c2899bcc094406cc34d23b2",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
       "source_pr": 924,
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "f87ffe80d8958e0796dd054d4050e93241f46b11",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "f87ffe80d8958e0796dd054d4050e93241f46b11"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "f76966ea34e450ad75021974b81fc7883bcbf895",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
     },
     {
       "path": "sif/tests/run-uc054-queue-head-no-db.php",
@@ -660,10 +662,10 @@
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 73,
-    "exact_git_blobs": 55,
-    "adapted": 18,
+    "exact_git_blobs": 53,
+    "adapted": 20,
     "manifest_files": 1,
-    "additional_integration_files": 22
+    "additional_integration_files": 33
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -687,13 +689,24 @@
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json",
     "sif/tests/run-uc054-attempt-budget-gap-no-db.php",
-    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md"
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json",
+    "sif/config/sif.php",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+    "sif/tests/run-uc054-retry-config-no-db.php"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "02410dd234026221657627471484df4ee91efeb3",
     ".github/workflows/uc009-integration-offline.yml": "49d69e9be400144c06f9c3970a4f8ba41c75286e",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "a2b3d4f63c391b24afa14791225cc6092db0e807",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "474fd41c8ccfc07afd76082058cc744179465876",
     "sif/config/pay-domain-deployment.json": "79c091920828b57bf8abb20568887ca0dbd646d1",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -708,11 +721,22 @@
     "sif/tests/run-uc009-record-binding-pdo-no-db.php": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
     "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
     "documentacio/04-casos-us/UC-054/2026-10-20-auditoria-paritat-i-recuperacio.md": "84515011476e27e1f4243673e8e665c44881d269",
-    "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md": "a9003d0333c64c7dd810ebbef27b1b3941e46d9e",
+    "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md": "7beb59e9f9652a0624552dac5b79f40246e3d038",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json": "39b2088890af84be770b3060c17efc7c640eeba5",
     "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
-    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "042e008418323a0de7518b924c5d4247734fb040"
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "042e008418323a0de7518b924c5d4247734fb040",
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md": "49fe4a87f79510e3025f33077178dada2d401aa6",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md": "862f4e4efd4d6151070b66fe0d89db4095c26686",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md": "bf44ffbc8a22025477177fc491a74a69fe115502",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md": "940edc50edb0c92bbbd18addb39d1f61b5d08cf7",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json": "abbedec7a01dd73d9893dda8e98290ebc799c610",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json": "4f9c091af168e4265c19de47609d86ff70f3b37e",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json": "a2550575349dd466bef4b174f136280b675e94af",
+    "sif/config/sif.php": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "618946902878f2f17f9799998a4b2d1b15c40df5",
+    "sif/tests/run-uc054-retry-config-no-db.php": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -848,6 +872,27 @@
     },
     "runtime_missing": 0,
     "web_intersection": 0,
-    "physical_release": false
-  }
+    "physical_release": false,
+    "head": "52dd0d74fe39d45534950d44aaf3dde40c3b9c40",
+    "date": "2026-10-20",
+    "files": 107,
+    "source": 73,
+    "exact": 53,
+    "adapted": 20,
+    "extras": 33,
+    "details": "Re-pin concurrent post-audit UC054 changes and eleven newly-added supporting files by exact GitHub PR diff; not functional test execution."
+  },
+  "concurrent_uc054_files": [
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json",
+    "sif/config/sif.php",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+    "sif/tests/run-uc054-retry-config-no-db.php"
+  ]
 }
