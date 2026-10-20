@@ -59,7 +59,9 @@ final class SharedSingleRecipientWorkerBoundary
             }
         }
 
-        if (isset($snapshot['items'])) {
+        // An explicitly null 'items' field is malformed, not an absent list.
+        // isset() would silently skip the entire per-inscription boundary.
+        if (array_key_exists('items', $snapshot)) {
             if (!is_array($snapshot['items'])) {
                 throw SifException::validation('Invalid frozen shared receipt items');
             }
@@ -81,7 +83,10 @@ final class SharedSingleRecipientWorkerBoundary
                 // An explicit different fiscal recipient there cannot be
                 // collapsed to one confirmed_billing either.
                 $inscription = $item['inscription'] ?? null;
-                if ($inscription !== null) {
+                // An absent inscription wrapper is supported by some legacy
+                // snapshots, but an explicitly null wrapper must not bypass
+                // the typed fiscal-item check.
+                if (array_key_exists('inscription', $item)) {
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
