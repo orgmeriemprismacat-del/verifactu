@@ -1,0 +1,40 @@
+name: UC-101 PAY domain preflight (no DB)
+on:
+  pull_request:
+    paths:
+      - "sif/scripts/preflight-pay-domain.php"
+      - "sif/tests/run-uc101-pay-domain-preflight-no-db.php"
+      - "sif/tests/run-uc101-pay-runtime-boundary-no-db.php"
+      - "sif/public/pay-web.php"
+      - "sif/src/Http/PayWebRouter.php"
+      - "web/tests/pay_domain_release_test.cjs"
+      - "web/tests/pay_domain_apache_test.cjs"
+      - "web/tests/uc101_pay_http_host_no_db.cjs"
+      - ".github/workflows/uc101-pay-domain-preflight.yml"
+  workflow_dispatch:
+jobs:
+  origin-config-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - name: Lint UC-101 code
+        run: |
+          php -l sif/scripts/preflight-pay-domain.php
+          php -l sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php -l sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+          php -l sif/src/Http/PayWebRouter.php
+          php -l sif/public/pay-web.php
+      - name: UC-101 host isolation regression (no DB/HTTP)
+        run: |
+          php sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+      - name: Validate PAY test files syntax
+        run: |
+          node --check web/tests/pay_domain_release_test.cjs
+          node --check web/tests/pay_domain_apache_test.cjs
+          node --check web/tests/uc101_pay_http_host_no_db.cjs
+      - name: PHP checkout Host vs SIF_ENV actual HTTP (loopback only)
+        run: node web/tests/uc101_pay_http_host_no_db.cjs

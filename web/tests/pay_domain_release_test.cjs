@@ -55,6 +55,8 @@ assert.ok(!fs.existsSync(path.join(output,'pay-dev/htdocs/private/config/runtime
 const preflight = (runtime,callback='https://pay-dev.prisma.cat/api/redsys/callback.php') => {
     const result = spawnSync(php,[path.join(output,'pay-dev/htdocs/scripts/preflight-pay-domain.php')],{
         encoding:'utf8',windowsHide:true,env:{...process.env,SIF_ENV:'development',SIF_PAY_WEB_ROOT:runtime,
+            SIF_REDSYS_EXPECTED_PAY_HOST:'pay-dev.prisma.cat',
+            SIF_REDSYS_RETURN_BASE_URL:'https://pay-dev.prisma.cat',
             SIF_REDSYS_CALLBACK_URL:callback,SIF_RUNTIME_SECRETS_FILE:path.join(temp,'absent.ini')}
     });
     if (result.error) throw result.error;
@@ -63,6 +65,9 @@ const preflight = (runtime,callback='https://pay-dev.prisma.cat/api/redsys/callb
 const partial = preflight(path.join(output,'pay-dev/htdocs/private/checkout-release'));
 assert.equal(partial.code,0);assert.equal(partial.ok,true);
 assert.equal(partial.checks.entrypoints_present,true);
+assert.equal(partial.checks.pay_host_matches_environment,true);
+assert.equal(partial.checks.redsys_return_origin_matches_environment,true);
+assert.equal(partial.checks.redsys_callback_origin_matches_environment,true);
 assert.deepEqual(partial.missing_runtime_dependencies,[]);
 assert.equal(partial.checks.literal_php_includes_resolved,true);
 assert.equal(partial.checks.dynamic_php_includes_resolved,true);
