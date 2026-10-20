@@ -78,6 +78,11 @@ final class Uc049PreviewAuditService
             throw SifException::conflict('UC049 fiscal document audit identity mismatch');
         }
 
+        // Pin the first document metadata snapshot; the inspector re-reads
+        // the document under its own verified custody boundary. If the hash
+        // changes between these reads, the PREVIEW must not be marked ALLOWED.
+        $expectedHash = strtolower(trim((string) ($document['HASH_FITXER'] ?? '')));
+
         $event = [
             'document_id' => $documentId,
             'uuid_factura' => strtolower($invoiceUuid),
@@ -103,6 +108,9 @@ final class Uc049PreviewAuditService
                 || ($review['outbox_queued'] ?? null) !== false
                 || ($review['document_id'] ?? null) !== $documentId
                 || strtolower((string) ($review['invoice_uuid'] ?? '')) !== strtolower($invoiceUuid)
+                || preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1
+                || !is_string($review['document_sha256'] ?? null)
+                || !hash_equals($expectedHash, strtolower((string) $review['document_sha256']))
             ) {
                 throw SifException::conflict('UC049 preview returned an unauthorized or changed scope');
             }
