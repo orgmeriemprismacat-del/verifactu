@@ -43,6 +43,14 @@ const sourcesProtected = src => [
   'redsys_signed_callback_evidence', 'redsys_notifications', 'payment_transaction',
   'payment_external_receipt_claim', 'redsys_callback_queue',
 ].every(token => src.includes(token));
+// The generic replay runner gained six PDO-negative paths (3 phases × 2
+// ordinary/1062 entrypoints). Guard against a stale fixed PASS denominator.
+const genericReplayAccounting = src =>
+  src.includes("exit($failed === 0 && $passed === 35 ? 0 : 1);")
+  && src.includes("foreach (['prepare_false', 'execute_false', 'fetch_false'] as $phase)")
+  && src.includes('foreach ([false, true] as $duplicate)')
+  && src.includes("$check('Signed bank ' . $phase . ' fails closed on '");
+
 const orderedBilling = src => {
   const confirm = src.indexOf('CourseBillingConfirmation::requireConfirmed');
   const create = src.indexOf('(new SifRedsysCourseIntentClient())->create');
@@ -74,6 +82,17 @@ function selfTest() {
     ].join(' ');
     assert.equal(sourcesProtected(complete), true);
     assert.equal(sourcesProtected(complete.replace('redsys_callback_queue', '')), false);
+  });
+  check('generic replay denominator includes the six new PDO cases', () => {
+    const complete = [
+      "exit($failed === 0 && $passed === 35 ? 0 : 1);",
+      "foreach (['prepare_false', 'execute_false', 'fetch_false'] as $phase)",
+      'foreach ([false, true] as $duplicate)',
+      "$check('Signed bank ' . $phase . ' fails closed on '",
+    ].join('\n');
+    assert.equal(genericReplayAccounting(complete), true);
+    assert.equal(genericReplayAccounting(complete.replace('$passed === 35', '$passed === 29')), false);
+    assert.equal(genericReplayAccounting(complete.replace('foreach ([false, true] as $duplicate)', '')), false);
   });
   check('billing confirmation must precede the SIF request', () => {
     const a = 'CourseBillingConfirmation::requireConfirmed';
@@ -107,6 +126,7 @@ function probe() {
   ].map(n => [n, svc(n)]));
   const courseValidator = svc('CourseIntentSnapshotValidator');
   const offlineSuite = read('sif/tests/run-uc112-selective-offline.php');
+  const genericReplayRunner = read('sif/tests/run-uc112-generic-bank-custody-replay-no-db.php');
   const generic = content.RedsysPaymentIntentService;
   const group = content.RedsysGroupPaymentIntentService;
   const pack = content.RedsysPackPaymentIntentService;
@@ -149,6 +169,9 @@ function probe() {
   check('Signed generic endpoint enforces its source boundary',
     endpoint.includes('InternalApiAuthenticator(')
       && endpoint.includes('(new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType)'));
+  check('UC-112 generic bank replay runner preserves exact 35-check accounting',
+    genericReplayAccounting(genericReplayRunner)
+      && offlineSuite.includes("'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php'"));
   check('Normal replay and duplicate 1062 share a locked generic handler',
     generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract);')
       && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
