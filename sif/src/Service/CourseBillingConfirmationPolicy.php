@@ -22,7 +22,7 @@ final class CourseBillingConfirmationPolicy
         $declaredBilling = FiscalRecipientIdentificationBoundary::normalizeForCheckout($input['billing']);
         $billing = [];
         foreach ([
-            'name' => [2, 150], 'nif' => [1, 80], 'address' => [3, 180],
+            'name' => [2, 120], 'nif' => [1, 80], 'address' => [3, 180],
             'cp' => [2, 20], 'city' => [2, 100], 'province' => [0, 100],
             'country' => [2, 2], 'email' => [3, 190],
         ] as $key => [$min, $max]) {
