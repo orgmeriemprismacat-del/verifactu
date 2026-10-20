@@ -663,7 +663,7 @@
     "exact_git_blobs": 55,
     "adapted": 18,
     "manifest_files": 1,
-    "additional_integration_files": 21
+    "additional_integration_files": 22
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -686,7 +686,8 @@
     "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json",
-    "sif/tests/run-uc054-attempt-budget-gap-no-db.php"
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
@@ -710,7 +711,8 @@
     "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md": "a9003d0333c64c7dd810ebbef27b1b3941e46d9e",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json": "39b2088890af84be770b3060c17efc7c640eeba5",
-    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297"
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "042e008418323a0de7518b924c5d4247734fb040"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -833,5 +835,19 @@
     "scenarios": 10,
     "executed": false,
     "why": "No full repository checkout or MySQL in connected GitHub workflow environment; scheduled CI has steps=0."
+  },
+  "last_revalidation": {
+    "main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "pr_head_before_new_doc": "5602c6ba480de53a1f6b5a2f8f178496a7be5035",
+    "pinned_previous": 94,
+    "pin_match": true,
+    "runtime_paths": {
+      "sif": 968,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "runtime_missing": 0,
+    "web_intersection": 0,
+    "physical_release": false
   }
 }
