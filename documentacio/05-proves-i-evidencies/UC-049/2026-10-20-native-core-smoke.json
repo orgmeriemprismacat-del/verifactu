@@ -18,7 +18,8 @@
     "sif/src/Service/Uc049InvoiceMailInspectionService.php": "4ec333e4f5e68dcb570ad296e7860fb7318bb528",
     "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
     "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
-    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/scripts/inspect-uc049-invoice-email.php": "dcdefa743e0343bb9b18f069baa0fcab13251d75"
   },
   "partial_local_substitute": "sif/src/Repository/InvoiceReadRepository.php: only findByUuid/findLines/findRelations method code reproduced, not the full exact GitHub blob. The local smoke is not a complete checkout test.",
   "executed": [
@@ -45,6 +46,23 @@
       "passed": 22,
       "failed": 0,
       "scope": "JavaScript assertions evaluated directly against exact GitHub file contents; not native node CLI"
+    },
+    {
+      "type": "native_php_cli_default_off",
+      "result": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "scope": "Exact published CLI SHA; PHP 8.4.24; DEV without flag, PROD with flag, invalid ID, unexpected flag and duplicate argument; all exit code 2 with expected stderr and no output/DB"
+    },
+    {
+      "type": "native_php_cli_lint",
+      "result": "PASS",
+      "scope": "Exact published CLI git SHA dcdefa743e0343bb9b18f069baa0fcab13251d75"
+    },
+    {
+      "type": "native_php_preflight_type_strict",
+      "result": "PASS",
+      "scope": "exact Git hash c32e37d79c60e17efaeea4c918e11351b907a021, test malformed NUM_VISIBLE / BILLING_EMAIL arrays and bool values; fail closed without claiming send"
     }
   ],
   "superseded_claims": [
@@ -72,5 +90,6 @@
     1020,
     915,
     976
-  ]
+  ],
+  "result_summary": "41 native exact-core PHP PASS + 5 native exact CLI deny PASS + 22 GitHub source structural PASS; FULL repository PHP runner remains not executed."
 }
