@@ -92,7 +92,15 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
             $command=$commands[0];
             $intent=json_decode($command['INTENT_JSON'],true,64,JSON_THROW_ON_ERROR);
             if ($command['STATUS']!=='PREPARED') {
-                $result=json_decode($command['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
+                $result=json_decode((string)$command['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
+                if (!is_array($result)
+                    || !in_array($command['STATUS'],['APPLIED','NO_CHANGE','REVIEW_REQUIRED'],true)
+                    || ($result['status']??null)!==$command['STATUS']
+                    || ($result['uuid_run']??null)!==$command['UUID_RUN']
+                    || ($result['uuid_item']??null)!==$command['UUID_ITEM']
+                    || ($result['ok']??null)!==($command['STATUS']!=='REVIEW_REQUIRED')) {
+                    throw SifException::conflict('UC044_STORED_RESULT_CONFLICT');
+                }
                 $this->commit($this->sif);
                 $result['replayed']=true;
                 $result['result_is_historical']=true;
