@@ -130,7 +130,8 @@ try {
             $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(
                 $queueMetrics,
                 AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1),
-                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100)
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100),
+                $config['aeat']['max_attempts'] ?? 3
             );
             $queueReady = $queueAlerts === [];
         }

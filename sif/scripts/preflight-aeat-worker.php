@@ -61,10 +61,11 @@ try {
 
     $deadLetterThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1);
     $dueThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100);
+    $maxAttempts = $config['aeat']['max_attempts'] ?? 3;
 
     $result['alerts'] = array_merge(
         $result['alerts'],
-        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold)
+        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)
     );
 
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];

@@ -30,9 +30,9 @@ final class AeatQueueOperationalAlerts
         return (int) $digits;
     }
 
-    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100): array
+    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3): array
     {
-        if ($deadLetterThreshold < 1 || $dueThreshold < 1) {
+        if ($deadLetterThreshold < 1 || $dueThreshold < 1 || $maxAttempts < 1) {
             throw new \InvalidArgumentException('AEAT alert thresholds must be positive.');
         }
 
@@ -64,6 +64,7 @@ final class AeatQueueOperationalAlerts
             throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
         }
         $headStatus = null;
+        $headAttempts = null;
         if ($metrics['head'] !== null) {
             $head = $metrics['head'];
             if (!array_key_exists('queue_id', $head)
@@ -82,6 +83,7 @@ final class AeatQueueOperationalAlerts
                 throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
             }
             $headStatus = $head['status'];
+            $headAttempts = (int) $head['attempts'];
         }
 
         if (!array_key_exists('flow_control_hold', $metrics)
@@ -103,6 +105,11 @@ final class AeatQueueOperationalAlerts
         // transition to REVIEW after the aggregate counts were fetched.
         if ((int) $counts['REVIEW'] > 0 || $headStatus === 'REVIEW') {
             $alerts[] = 'AEAT_REVIEW_REQUIRED';
+        }
+        // SerialWorker exhausts a PENDING/RETRY chain head before SOAP when
+        // previous attempts already reach the configured maximum.
+        if (in_array($headStatus, ['PENDING', 'RETRY'], true) && $headAttempts >= $maxAttempts) {
+            $alerts[] = 'AEAT_HEAD_ATTEMPTS_EXHAUSTED';
         }
         if ((int) ($metrics['due'] ?? 0) >= $dueThreshold) {
             $alerts[] = 'DUE_QUEUE_THRESHOLD';
