@@ -1,0 +1,13 @@
+# UC-112/74 · Cinc fonts bancàries: PDO silenciós fail-closed
+
+**Tall:** 20/10/2026, PR integradora #1181 `884fd34fcc07abcd6b47b6b5c28800f6dd4e4ad4` abans d'aquest commit. **Regla aprovada:** DEC-UC112-RENEWAL-2026-10-16-01; mai reobrir un TPV sense prova bancària definitiva d'impagament.
+
+## Defecte executiu corregit
+`RedsysPaymentIntentService::assertNoBankEvidenceForReuse()` consultava cinc fonts (journal signat, notificacions, transaccions, reclamació externa i cua) sense comprovar si `prepare` o `execute` fallaven silenciosament, ni distingir `fetchColumn(false)` per absència legítima del mateix resultat per error SQL. El defecte afectava tant el replay genèric com les recuperacions especialitzades CURS/USOC/AP i les ordres retirades.
+
+S'ha afegit un únic `assertBankEvidenceSourceEmpty()` al servei existent. Requereix `prepare/execute=true`; `fetchColumn=false` només és absència amb SQLSTATE `00000` o `02000`; `PDOException`, error SQLSTATE o `null` → **503 fail-closed**. Una fila positiva conserva **409** i el motiu original de la font. Preservats `FOR UPDATE`, comparació binària de `DS_ORDER`, clau `DS_ORDER|` del claim i `UUID_INTENT` de la cua. Cap transacció econòmica, factura ni retirada s'ha inventat.
+
+## Regressions i límits
+El runner canònic `run-uc112-specialized-bank-reuse-no-db.php` incorpora **5 fonts × 6 modalitats** de fallada `prepare/execute/fetch` silent/exception, repetides per a **CURS i USOC_ALUMNE = 60 asserts**, més verificació de recuperació del cas net per canal. La prova PDO sintètica informa `errorCode()=HY000` quan `fetch=false` és error, i `00000` quan és absència legítima; no perd la reparació del mock de #976. Els errors PDO anteriorment esperats com a `PDOException` al tester ara es classifiquen **503**, que és el nou contracte segur.
+
+**Proves:** regressions versionades en el mateix canvi, sense executar encara el runner original complet; revisió estructural del nou codi PASS. PHP `php -l` dels fitxers complets en checkout, MySQL8, Redsys i E2E **NO EXECUTATS**. Cal revalidar el HEAD i fer passar el gate de 16/41 subprocessos abans d'autoritzar qualsevol integració. #976 continua font del repositori ja compost, UC-115 PAUSADA. Sense merge, DDL, flags ni deploy.

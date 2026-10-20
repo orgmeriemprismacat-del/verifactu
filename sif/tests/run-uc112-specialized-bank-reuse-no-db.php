@@ -30,6 +30,8 @@ final class Uc112BankProofPdo extends PDO
     // Simulate PDO::ERRMODE_SILENT and throwing modes for the AP bank query.
     public ?string $apReadFailurePhase = null;
     public ?string $retirementReadFailurePhase = null;
+    public ?string $bankReadFailureSource = null;
+    public ?string $bankReadFailurePhase = null;
     public bool $tx = true;
     public array $queries = [];
     public function __construct() {}
@@ -53,6 +55,13 @@ final class Uc112BankProofPdo extends PDO
                 throw new PDOException('Synthetic retirement prepare failure');
             }
         }
+        if ($this->bankReadFailureSource !== null
+            && stripos($query, 'FROM ' . $this->bankReadFailureSource) !== false) {
+            if ($this->bankReadFailurePhase === 'prepare_false') return false;
+            if ($this->bankReadFailurePhase === 'prepare_throw') {
+                throw new PDOException('Synthetic signed-bank prepare failure');
+            }
+        }
         return new Uc112BankProofStmt($this, $query);
     }
 }
@@ -66,6 +75,12 @@ final class Uc112BankProofStmt extends PDOStatement
         $params ??= [];
         $query = strtoupper(preg_replace('/\s+/', ' ', trim($this->sql)));
         $this->rows = [];
+        if ($this->bankReadFaultApplies()) {
+            if ($this->db->bankReadFailurePhase === 'execute_false') return false;
+            if ($this->db->bankReadFailurePhase === 'execute_throw') {
+                throw new PDOException('Synthetic signed-bank execute failure');
+            }
+        }
         if ($this->db->retirementReadFailurePhase !== null
             && str_contains($query, 'REDSYS_VERIFIED_INTENT_RETIREMENT')) {
             if ($this->db->retirementReadFailurePhase === 'execute_false') return false;
@@ -200,8 +215,19 @@ final class Uc112BankProofStmt extends PDOStatement
         $this->rows = [];
         return $rows;
     }
+    private function bankReadFaultApplies(): bool
+    {
+        return $this->db->bankReadFailureSource !== null
+            && stripos($this->sql, 'FROM ' . $this->db->bankReadFailureSource) !== false;
+    }
     public function fetchColumn(int $column = 0): mixed
     {
+        if ($this->bankReadFaultApplies()) {
+            if ($this->db->bankReadFailurePhase === 'fetch_false') return false;
+            if ($this->db->bankReadFailurePhase === 'fetch_throw') {
+                throw new PDOException('Synthetic signed-bank fetch failure');
+            }
+        }
         $row = array_shift($this->rows);
         return $row === null ? false : array_values($row)[0];
     }
@@ -210,6 +236,10 @@ final class Uc112BankProofStmt extends PDOStatement
     // needs an explicit successful SQLSTATE when fetch() returns false.
     public function errorCode(): ?string
     {
+        if ($this->bankReadFaultApplies()
+            && $this->db->bankReadFailurePhase === 'fetch_false') {
+            return 'HY000';
+        }
         return '00000';
     }
 }
@@ -273,8 +303,33 @@ foreach (['CURS', 'USOC_ALUMNE'] as $sourceType) {
         $pdo->presentSource = null;
     }
     $pdo->sqlErrorSource = 'redsys_signed_callback_evidence';
-    $reject($sourceType . ' SQL error does not mean no bank evidence', $pdo->intent, 'PDOException');
+    $reject($sourceType . ' SQL error does not mean no bank evidence', $pdo->intent, 503);
     $pdo->sqlErrorSource = null;
+
+    // Five sources × six silent/throwing PDO faults, on both bank channels.
+    // A false execute/fetch or SQL exception is NEVER a new payable order.
+    foreach ([
+        'redsys_signed_callback_evidence',
+        'redsys_notifications',
+        'payment_transaction',
+        'payment_external_receipt_claim',
+        'redsys_callback_queue',
+    ] as $table) {
+        foreach ([
+            'prepare_false', 'prepare_throw',
+            'execute_false', 'execute_throw',
+            'fetch_false', 'fetch_throw',
+        ] as $phase) {
+            $pdo->bankReadFailureSource = $table;
+            $pdo->bankReadFailurePhase = $phase;
+            $reject($sourceType . ' fail-closed ' . $table . '/' . $phase,
+                $pdo->intent, 503);
+        }
+    }
+    $pdo->bankReadFailureSource = null;
+    $pdo->bankReadFailurePhase = null;
+    $guard->assertNoBankEvidenceForCourseReuse($pdo, $pdo->intent);
+    $check($sourceType . ' five-source bank gate recovers after PDO failures', true);
 
     $changed = $pdo->intent;
     $changed['IDPAG'] = 99;

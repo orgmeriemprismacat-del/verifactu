@@ -475,45 +475,67 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Bank intent is not locked for safe replay');
         }
 
-        // The named sources are constants, never user-supplied table names.
-        // A missing migration is an error, not proof of an empty bank journal.
+        // Five authoritative bank sources, none optional. Never infer no
+        // payment from a failed SQL query under PDO::ERRMODE_SILENT.
         foreach ([
             'redsys_signed_callback_evidence',
             'redsys_notifications',
             'payment_transaction',
         ] as $table) {
-            $stmt = $db->prepare(
+            $this->assertBankEvidenceSourceEmpty(
+                $db,
                 'SELECT 1 FROM ' . $table
-                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+                    . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE',
+                [$order, $order],
+                'Signed Redsys evidence or payment requires reconciliation'
             );
-            $stmt->execute([$order, $order]);
-            if ($stmt->fetchColumn() !== false) {
-                throw SifException::conflict(
-                    'Signed Redsys evidence or payment requires reconciliation'
-                );
-            }
         }
 
-        $claim = $db->prepare(
+        $this->assertBankEvidenceSourceEmpty(
+            $db,
             'SELECT 1 FROM payment_external_receipt_claim'
-            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+                . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE',
+            ['DS_ORDER|' . $order],
+            'Bank receipt claim prevents idempotent intent replay'
         );
-        $claim->execute(['DS_ORDER|' . $order]);
-        if ($claim->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'Bank receipt claim prevents idempotent intent replay'
-            );
-        }
+        $this->assertBankEvidenceSourceEmpty(
+            $db,
+            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE',
+            [$uuid],
+            'Queued Redsys callback requires reconciliation before retry'
+        );
+    }
 
-        $job = $db->prepare(
-            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
-        );
-        $job->execute([$uuid]);
-        if ($job->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'Queued Redsys callback requires reconciliation before retry'
-            );
+    /**
+     * A failed bank-evidence query can never be interpreted as no receipt.
+     * On real PDO an empty successful SELECT has SQLSTATE 00000/02000.
+     */
+    private function assertBankEvidenceSourceEmpty(
+        \PDO $db,
+        string $sql,
+        array $params,
+        string $conflictMessage
+    ): void {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Redsys bank evidence cannot be verified');
+            }
+            $evidence = $stmt->fetchColumn();
+            if ($evidence === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Redsys bank evidence cannot be verified');
+                }
+                return;
+            }
+            if ($evidence === null) {
+                throw SifException::unavailable('Redsys bank evidence cannot be verified');
+            }
+        } catch (\PDOException $error) {
+            // Never leak raw SQL / private receipt details to the HTTP caller.
+            throw SifException::unavailable('Redsys bank evidence cannot be verified');
         }
+        throw SifException::conflict($conflictMessage);
     }
 
     /** An unchanged PENDING status does not extend an expired bank intent. */
