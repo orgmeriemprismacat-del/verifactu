@@ -27,7 +27,7 @@ final class SharedPaymentFiscalRecipientScopePolicy
     public static function plan(
         int $idpag,
         string $recipientKey,
-        string $receiptAmount,
+        mixed $receiptAmount,
         array $selectedInscriptionIds,
         array $lockedLines
     ): array {
