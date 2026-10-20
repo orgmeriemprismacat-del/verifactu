@@ -1,5 +1,8 @@
 # UC-128 · Inventari exhaustiu dels 75 paths de #945 contra el main actual (19/10/2026)
 
+> **FOTOGRAFIA HISTÒRICA (19/10/2026), SUPERADA PARCIALMENT** quant al conjunt actual de deltes de #945: el **20/10/2026** el propietari ha reconciliat `#945@b015068327b19a1a1f7dab1ed946dbbddf67fcfc` sobre `main@2e896a69ed75921cf65d157b1264f8590341eec5`. El nou `compare_commits` dona **55 paths nets, 0 behind**; cinc fitxers PHP de la correcció del límit AEAT a 120 Unicode i una regressió WEB són ara **diferents de main i pendents de promoció**, mentre que el registre/decisió i el README tornen a ser el main. **Consulteu l'[inventari vigent de 55 paths](05-reconciliacio-owner-945-main-2026-10-20.md)** abans de qualsevol integració. Els 75 de sota són el tall antic verificat, **no** un certificat actual de 22 blobs encara idèntics a la font actual.
+
+
 > **Tall de GitHub**: `main@2e896a69ed75921cf65d157b1264f8590341eec5`, PR font `#945@23902df5ad53ba7a24cdbb60f2a638305459caaf`, PR d'aquest lot `#1182` (DRAFT). Comparació per inventari de directoris i Git blob SHA, no només per nom. `codi-drive/` i `original/` NO EDITATS. La diferència respecte de l'origen no converteix un fitxer canònic en incorrecte; no restaurar PHP fiscal antic.
 
 ## Resultat per estat
