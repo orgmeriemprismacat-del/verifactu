@@ -129,6 +129,8 @@ $handler = static function(string $q, array $a) use ($meta, $u, $frozenBytes, &$
 $sql = new Uc053Pdo($handler); $store = new PdoLegacyDivergenceStore($sql, 'test');
 $current = $store->item($u);
 $check($current['diagnostic'] === $frozen['evidence'], 'existing UC-082 identity item is consumed unchanged');
+$check(($current['target']['relation_type'] ?? null) === 'ORIGIN',
+    'UC-082 frozen relation type is retained as the identity to verify');
 $check($current['scope'] === C::scope(['invoice_uuids' => [$u], 'enrollment_ids' => ['5']]), 'item provides explicit source scope');
 $reorderedHandler = static function(string $q, array $a) use ($handler): array {
     $rows = $handler($q, $a);

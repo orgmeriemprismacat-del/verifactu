@@ -128,3 +128,9 @@ La revisió independent va detectar que `LegacyDivergenceSnapshotInspector::insp
 **Fitxers:** `sif/src/Service/SifLegacyReconciliationService.php`, `sif/src/Repository/PdoLegacyDivergenceStore.php`, `sif/tests/run-uc053-workflow-no-db.php`. S'afegeix `relation_type` al target del frozen item v1 (sense modificar `DIFFERENCE_JSON`), i tres regressions: drift, dues relacions per parell i bloqueig del callback UC-047. Aquesta ampliació forma part de la candidata, no és una revisió retroactiva de dades ja desplegades.
 
 **SUPERADA PER aquesta correcció** només la suposició anterior que dues lectures estables i tots els `checks_complete=true` eren suficients sense acreditar la identitat de relació i la unicitat del candidat. Els resultats de PASS anteriors no inclouen aquests tres casos; **regressions no executades en el moment de publicar aquest canvi**. Sense MySQL/CI/entorn/merge, cap certificació global.
+
+## Addenda 20/10/2026 — UC053-CLI-APPLY-01: només resolució accepta --apply
+
+S'ha restringit la CLI privada perquè `--apply` es rebutgi per totes les accions de només lectura: `preview`, `inspect` i `preview_shared_economic`. Abans es rebutjava el flag amb la previsualització econòmica, però les altres dues lectures l'acceptaven silenciosament. És una precisió de contracte/operació; no habilita cap escriptura nova ni canvia la política d'autorització de `resolve`.
+
+**Proves noves:** `sif/tests/Contract/uc053_cli_contract_test.py` rebutja `preview --apply` i `inspect --apply` abans d'accedir a configuració; `sif/tests/run-uc053-pdo-boundaries-no-db.php` exigeix que el target de l'item UC-082 conservi `relation_type` de l'evidència congelada. **NO EXECUTADES encara en aquest increment**. **SUPERADA PER** aquest control únicament la permissivitat antiga de `--apply` en lectures; no la resta del contracte CLI. Sense desplegament ni activació.

@@ -28,6 +28,15 @@ class CliBoundary(unittest.TestCase):
     def test_resolve_requires_apply_before_configuration(self):
         self.rejected('{"action":"resolve"}')
 
+    def test_apply_rejected_for_preview_before_configuration(self):
+        self.rejected(json.dumps({'action': 'preview', 'scope': {'enrollment_ids': [5]},
+                                  'request_id': 'r1', 'correlation_id': 'c1'}), ('--apply',))
+
+    def test_apply_rejected_for_inspect_before_configuration(self):
+        self.rejected(json.dumps({'action': 'inspect',
+                                  'uuid_item': '00000000-0000-4000-8000-000000000001',
+                                  'request_id': 'r1', 'correlation_id': 'c1'}), ('--apply',))
+
     def test_array_is_not_command(self):
         self.rejected('[]')
 

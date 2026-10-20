@@ -25,7 +25,7 @@ try {
     $action = $command['action'] ?? '';
     if (!in_array($action, ['preview', 'inspect', 'resolve', 'preview_shared_economic'], true)) throw new InvalidArgumentException('INVALID_ACTION');
     if ($action === 'resolve' && !$apply) throw new InvalidArgumentException('APPLY_REQUIRED');
-    if ($action === 'preview_shared_economic' && $apply) throw new InvalidArgumentException('READ_ONLY_ACTION');
+    if ($action !== 'resolve' && $apply) throw new InvalidArgumentException('READ_ONLY_ACTION');
     $allowed = match ($action) {
         'preview' => ['action', 'scope', 'request_id', 'correlation_id'],
         'preview_shared_economic' => ['action','source_type','idpag','uuid_operation','required_uuid_payment',
