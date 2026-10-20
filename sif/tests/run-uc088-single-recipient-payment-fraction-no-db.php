@@ -86,4 +86,25 @@ $bad = $all; $bad[0]['pending_amount'] = '0.00';
 $deny(fn () => Scope::plan(71, $a, '1.00', [11], $bad), 409, 'fully paid selection cannot be charged again');
 $bad = $all; $bad[2]['uuid_line'] = 'malformed';
 $deny(fn () => Scope::plan(71, $a, '1.00', [11], $bad), 422, 'invalid unselected locked evidence');
+$onePlan = [
+    'required_charge_count' => 1,
+    'existing_invoice_allocations' => [['recipient_key' => $a, 'amount' => '30.00']],
+    'new_invoice_partitions' => [['recipient_key' => $a, 'amount' => '70.00']],
+    'enrollment_allocations' => [
+        ['recipient_key' => $a, 'amount' => '50.00'],
+        ['recipient_key' => $a, 'amount' => '50.00'],
+    ],
+];
+Scope::assertOneRecipientSettlementPlan($onePlan);
+$check(true, 'one payment can reference multiple fiscal documents of the same recipient');
+$twoReceivers = $onePlan;
+$twoReceivers['enrollment_allocations'][1]['recipient_key'] = $b;
+$deny(fn () => Scope::assertOneRecipientSettlementPlan($twoReceivers), 409,
+    'legacy partition plan with distinct recipients cannot become one CHARGE');
+$missing = $onePlan;
+unset($missing['new_invoice_partitions']);
+$deny(fn () => Scope::assertOneRecipientSettlementPlan($missing), 422, 'missing invoice partition section');
+$badCharge = $onePlan;
+$badCharge['required_charge_count'] = 2;
+$deny(fn () => Scope::assertOneRecipientSettlementPlan($badCharge), 422, 'unsupported two-charge plan');
 echo "UC-088 single fiscal recipient per payment scope: {$n} PASS, 0 FAIL (pure, no DB)\n";
