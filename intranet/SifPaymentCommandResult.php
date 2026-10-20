@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+/** Payment command acknowledgement; a failed read cannot undo a confirmed write. */
+final class SifPaymentCommandResult
+{
+    public static function execute(callable $command, ?callable $refresh = null): array
+    {
+        try {
+            $response = $command();
+        } catch (Throwable) {
+            return self::unconfirmed(502);
+        }
+
+        $status = is_array($response) ? ($response['_http_status'] ?? null) : null;
+        if (!is_array($response)
+            || !is_int($status) || $status < 200 || $status >= 300
+            || ($response['ok'] ?? null) !== true
+            || !is_string($response['uuid_payment'] ?? null)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_payment']) !== 1
+            || !is_bool($response['idempotency_reused'] ?? null)
+        ) {
+            return self::unconfirmed(is_int($status) && $status >= 400 && $status <= 599 ? $status : 502);
+        }
+
+        $response['_http_status'] = 200;
+        $response['command_confirmed'] = true;
+        $response['mutation_performed'] = !$response['idempotency_reused'];
+        $response['recovery_required'] = false;
+        if ($refresh !== null) {
+            $response['workspace'] = null;
+            $response['workspace_refresh_required'] = true;
+            try {
+                $workspace = $refresh();
+                if (is_array($workspace) && ($workspace['read_integrity'] ?? null) === true) {
+                    $response['workspace'] = $workspace;
+                    $response['workspace_refresh_required'] = false;
+                }
+            } catch (Throwable) {
+                // Preserve the acknowledged UUID even if the follow-up read fails.
+            }
+        }
+        return $response;
+    }
+
+    private static function unconfirmed(int $status): array
+    {
+        return [
+            '_http_status' => $status,
+            'ok' => false,
+            'command_confirmed' => false,
+            // Once dispatch starts, a timeout/invalid acknowledgement is not rollback evidence.
+            'mutation_performed' => null,
+            'recovery_required' => true,
+            'resolution' => 'PAYMENT_RESULT_UNCONFIRMED',
+            'error' => 'Resultat del cobrament no confirmat. Cal consultar el rebut al SIF abans de reintentar; conserveu la mateixa referència i identificador de comanda.',
+        ];
+    }
+}

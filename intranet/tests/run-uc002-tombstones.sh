@@ -36,3 +36,40 @@ php "$root/tests/test-uc002-modal-cutover-audit.php"
 php -l "$root/tests/uc002-claim-handoff-audit.php" >/dev/null
 php -l "$root/tests/test-uc002-claim-handoff-audit.php" >/dev/null
 php "$root/tests/test-uc002-claim-handoff-audit.php"
+
+# UC-002 workspace projection: the ledger timeline may contain non-CONFIRMED
+# movements but only confirmed amounts count toward payable balance.
+php -l "$root/SifPaymentWorkspace.php" >/dev/null
+php -l "$root/tests/uc002-confirmed-projection-test.php" >/dev/null
+php "$root/tests/uc002-confirmed-projection-test.php"
+
+# UC-002 one-enrollment attribution preview: pure SIF-view projection.
+# This is not the transactional PaymentEnrollmentFundAllocationService MySQL test.
+php -l "$root/tests/uc002-enrollment-attribution-test.php" >/dev/null
+php "$root/tests/uc002-enrollment-attribution-test.php"
+
+# UC-002 full-only multi-enrollment allocation: 1 CHARGE + N verified shares.
+# Discounts, prior receipts and special payer routes remain fail-closed.
+php -l "$root/tests/uc002-multi-enrollment-full-payment-test.php" >/dev/null
+php "$root/tests/uc002-multi-enrollment-full-payment-test.php"
+
+# UC-002 fail-closed read completeness and claim precedence, no database writes.
+php -l "$root/tests/uc002-sif-read-integrity-test.php" >/dev/null
+php "$root/tests/uc002-sif-read-integrity-test.php"
+
+# UC-002 staged read endpoint: all HTTP methods must fail before any session/DB.
+php -l "$root/ajax/alumnes/mostrarModalInfoPag.php" >/dev/null
+php -l "$root/tests/uc002-detail-read-boundary-test.php" >/dev/null
+php "$root/tests/uc002-detail-read-boundary-test.php"
+
+# Acknowledged writes survive a failed follow-up read; ambiguous commands are not retried.
+php -l "$root/SifPaymentCommandResult.php" >/dev/null
+php "$root/tests/uc002-command-result-test.php"
+
+php "$root/tests/uc002-search-and-channel-test.php"
+php "$root/tests/uc002-explicit-discount-test.php"
+php "$root/tests/uc002-access-runtime-test.php"
+
+# UC-002 no unknown browser operation may be reinterpreted as an ordinary CHARGE.
+php -l "$root/tests/uc002-operation-contract-test.php" >/dev/null
+php "$root/tests/uc002-operation-contract-test.php"

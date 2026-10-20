@@ -1,0 +1,46 @@
+UC-002 · WEB reader account isolation · 2026-10-18 · LOCAL ONLY
+
+Repository: orgmeriemprismacat-del/verifactu
+Source PR: #903 (DRAFT; no merge, release or activation)
+Production code: sif/src/Service/Uc002ManualNoticeWebReader.php
+GitHub blob: c23b760125c7ca7ed77a7e894f2ec5c30900762b
+Local git hash-object: c23b760125c7ca7ed77a7e894f2ec5c30900762b
+Unit runner: sif/tests/run-uc002-web-reader-isolation-no-db.php
+GitHub blob: c93ffb4378fdadc80d64077daadd05082c0644d8
+Local git hash-object: c93ffb4378fdadc80d64077daadd05082c0644d8
+Dependencies exact blobs:
+  sif/src/autoload.php 90a706911186688d3f4e81cdcd3ef137dddadbd8
+  sif/src/Exception/SifException.php 666b776e462322f5112b52908a178e9a026cc979
+
+Runtime: PHP 8.4.24 CLI, /tmp synthetic isolated working directory
+PHP lints:
+  Uc002ManualNoticeWebReader.php PASS
+  run-uc002-web-reader-isolation-no-db.php PASS
+  autoload.php PASS
+  SifException.php PASS
+
+Command:
+  php sif/tests/run-uc002-web-reader-isolation-no-db.php
+[PASS] same WEB DSN with dedicated SELECT account is permitted
+[PASS] dedicated account can point to another approved MySQL DSN before schema pin
+[PASS] fiscal writer account is forbidden even on WEB DSN
+[PASS] generic WEB writer account is forbidden
+[PASS] intranet writer account is forbidden
+[PASS] case-folded writer identity is also forbidden
+[PASS] non-MySQL DSN is forbidden
+[PASS] blank reader account is forbidden
+[PASS] production environment always refuses even without a PDO connection
+[PASS] missing private reader credentials fail before database access
+UC002 WEB reader isolation: 10 PASS / 0 FAIL
+Exit: 0
+
+Invariants:
+  - Database connection strings may match WEB legacy writer DSN if identities differ.
+  - Fiscal/WEB/INTRA writer usernames cannot be reused for UC002 notice reader.
+  - Only mysql: protocol allowed; production refused before connection.
+  - Explicit MySQL session command: SET SESSION TRANSACTION READ ONLY.
+  - No new secret, flag or deployed account.
+  - Effective SELECT-only GRANTS on WEB and session SQL semantics must be validated on target MySQL8 independently.
+
+NO EXECUTAT: real MySQL 8 connection, SHOW GRANTS/effective rights, verification against physical DEV/PRE schemas, authenticated HTTP HMAC/CSRF, SMTP, concurrency, production, complete UC002 suite/CI.
+This evidence is limited to the account boundary and source/parser, not end-to-end payment success.

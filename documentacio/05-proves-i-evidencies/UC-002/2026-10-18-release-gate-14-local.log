@@ -1,0 +1,31 @@
+UC-002 · PAY release manifest gate: new 14-runtime-file contract
+Date: 2026-10-18 · No merge/deployment/FTP/DDL/flags
+
+File: sif/tests/run-uc002-release-contract-no-db.php
+GitHub blob: 1269e44c3b5465e093460cd275389677ccab4039
+Local git hash-object: 1269e44c3b5465e093460cd275389677ccab4039
+PHP: 8.4.24 CLI; exact source copied to an isolated /tmp fixture tree.
+Syntax php -l: PASS
+
+php sif/tests/run-uc002-release-contract-no-db.php --self-test:
+[PASS] complete does not certify runtime
+[PASS] one missing manifest entry is NO_GO
+[PASS] missing source has distinct failure
+[PASS] duplicate file rejects malformed manifest
+[PASS] non-list manifest is invalid
+[PASS] all fourteen files detected when not listed
+UC002 release gate: 6/6
+Exit: 0
+
+Two additional synthetic manifest/source scenarios were EXECUTED:
+  * With 14 synthetic placeholders and sifFiles=[]:
+    status NO_GO_MANIFEST, exit=3; missing=14, absent_source=0 (PASS expected).
+  * With the same 14 placeholders and sifFiles listing all 14:
+    status STATIC_CANDIDATE_REQUIRES_RUNTIME, exit=0; missing=0, absent_source=0 (PASS expected).
+Both responses retained verified_at_runtime=false and production_authorized=false.
+
+This does not demonstrate an actual release bundle: no compilation of a #903 + #976 tree,
+no real source files copied to hosting, no MySQL 8, no checkout E2E, no server credentials,
+no SMTP or external services. The shared manifest remains owned by #976 and was NOT modified.
+
+The previous evidence of 13 runtime files remains historical and is SUPERSEDED by the 14-path gate.

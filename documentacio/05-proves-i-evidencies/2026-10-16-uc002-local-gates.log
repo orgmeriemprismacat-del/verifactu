@@ -1,0 +1,16 @@
+PHP_VERSION:
+PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)
+No syntax errors detected in intranet/SifPaymentWorkspace.php
+No syntax errors detected in intranet/ajax/alumnes/mostrarModalInfoPag.php
+No syntax errors detected in intranet/tests/uc002-confirmed-projection-test.php
+No syntax errors detected in intranet/tests/uc002-detail-read-boundary-test.php
+No syntax errors detected in intranet/tests/uc002-enrollment-attribution-test.php
+No syntax errors detected in intranet/tests/uc002-multi-enrollment-full-payment-test.php
+No syntax errors detected in intranet/tests/uc002-sif-read-integrity-test.php
+UC002 canonical projection: 60 passed, 0 failed
+UC002 source-backed enrollment attribution: 56 passed, 0 failed
+UC002 full-only multi-enrollment plan: 42 passed, 0 failed
+UC002 SIF read-integrity gate: 28 passed, 0 failed
+UC002 detail read cutover: 4 passed, 0 failed
+BASH_N PASS
+NODE_CHECK PASS
