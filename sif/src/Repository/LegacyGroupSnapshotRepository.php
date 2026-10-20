@@ -130,18 +130,34 @@ final class LegacyGroupSnapshotRepository
             }
         }
 
+        // A duplicate edition key cannot choose an arbitrary fiscal
+        // course. Validate the academic year before any SQL coercion.
+        $year = $inscription['ANY'];
+        if (is_int($year)) {
+            if ($year <= 0) {
+                throw SifException::validation('Invalid group course academic year');
+            }
+        } elseif (!is_string($year)
+            || preg_match('/^[1-9][0-9]*$/D', $year) !== 1
+            || (string) (int) $year !== $year) {
+            throw SifException::validation('Invalid group course academic year');
+        }
+
         $stmt = $legacyDb->prepare(
             'SELECT NOM_CURS, DATAI, DATAF, HORES, GTAF
              FROM curs
-             WHERE `ANY` = ? AND MES = ? AND CURS = ?'
+             WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2'
         );
         $stmt->execute([
-            (int) $inscription['ANY'],
+            (int) $year,
             (string) $inscription['MES'],
             (string) $inscription['CURS'],
         ]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($row)) return null;
+        if ($stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
+            throw SifException::conflict('Group course edition key is not unique');
+        }
 
         // WEB preview denies incomplete/unsupported group courses. Recheck
         // independently at the SIF snapshot boundary before creating Redsys.
