@@ -1,0 +1,78 @@
+# UC-053 — Detectar, investigar i resoldre divergències SIF–llegat
+
+**Tall revalidat:** 20/10/2026 · `main@2e896a69ed75921cf65d157b1264f8590341eec5` · propietària [#918](https://github.com/orgmeriemprismacat-del/verifactu/pull/918). Aquest document és de **branca candidata** fins que la PR s'integri expressament. **UC-053 PARCIAL / NO-GO**: no equiparar aquest índex, el codi disponible, les proves sintètiques o una resolució observacional amb una reconciliació global certificada, PRE/PROD o desplegament.
+
+## Fonts i índex de versions
+
+| Font | Estat i utilitat |
+| --- | --- |
+| [00 · Auditoria i diagnòstic de 15/10](00-auditoria-i-diagnostic-2026-10-15.md) | Baseline històric de la CLI offline; les afirmacions d'absència de servei per item queden **SUPERADES PER 02**, no la seva procedència ni els límits |
+| [02 · Resolució per item i reintents](02-implementacio-items-2026-10-16.md) | Implementació UC-053 de #918, consum de lots UC-082 i proves sintètiques |
+| [03 · Comprovació econòmica ID ASC](03-comprovacio-economica-id-asc-2026-10-18.md) | Preview PACK/GRUP *read-only*; no conciliació global ni escriptures |
+| [04 · Resum WEB versionat UC-047](04-resum-web-versionat-uc047-2026-10-18.md) | Estat vigent versionat i journal; addenda 20/10 que exigeix les sis taules del contracte |
+| [#997 · Revalidació del worker i cobertura](https://github.com/orgmeriemprismacat-del/verifactu/pull/997) | Correcció de lease perdut, fora de #918; NO integrada |
+| [#980 · Diagnòstic CSV de quatre BD](https://github.com/orgmeriemprismacat-del/verifactu/pull/980) | Tipus `RECTIFICATIVA`, fora de #918; NO integrat |
+| [#1021 · Regressions i CI complementaris](https://github.com/orgmeriemprismacat-del/verifactu/pull/1021) | PR apilada sobre #918, sense codi de runtime competidor |
+
+**Governança:** [AGENTS.md](../../../AGENTS.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md) i [DEC-GOV-2026-10-11-01](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md). SIF conserva autoritat fiscal i dels cobraments confirmats. **DEC-UC047-STATE-2026-10-16-01** és en [#946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946); **DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01**, ratificada, és en [#1027](https://github.com/orgmeriemprismacat-del/verifactu/pull/1027). Una decisió documentada en una PR no es dona per fusionada al registre de `main`. Les decisions fiscals de reparació general segueixen pendents.
+
+## Implementat a main, en branca i absent
+
+- **A `main`:** serveis SIF de cobrament/facturació, `LegacySyncService` i `LegacySyncRepository` per al resum legacy, conciliació TPV específica UC-025, contracte SQL del ledger `reconciliation_run/item`, algoritmes de repartiment compartit i diagnòstic 4 BD. Cap d'aquests components, aïlladament, acredita UC-053 operativa completa.
+- **A la #918, no integrada:** `sif/scripts/diagnose-uc053-offline.php` per diagnòstic sense BD; `sif/scripts/reconcile-legacy-divergences.php` per `preview`, `inspect`, `resolve --apply` i `preview_shared_economic`, només CLI privada DEV/PRE, rols des de configuració i denegació per defecte. `SifLegacyReconciliationService`, `PdoLegacyDivergenceSource/Store`, inspector, lector de resum versionat, verificador econòmic i adaptador de recuperació formen el recorregut. Els `reconciliation_item` són creats per UC-082, no per UC-053.
+- **Altres branques:** #992 crea i consulta lots, revisions i evidència UC-082; #926 la identitat offline de run; #1027 la porta econòmica; #946 el journal/reparador de resum WEB UC-047; #980 i #997 les correccions de diagnòstic/worker; #1021 regressions apilades. Comparar els HEAD abans de combinar-los: els SHA fixats en aquests dossiers són fotografies i poden quedar antics.
+- **Absent o pendent de decisió/codi transversal:** reconciliació fiscal/econòmica global per rectificatives, múltiples factures i moviments lifecycle, atribució autenticada per totes les famílies, reparació supervisada per tipus de discrepància, resolució del sentinella global `ECONOMIC_SCOPE_NOT_VERIFIED`, tancament coordinat UC-081 i canal HTTP/Intranet definitiu amb autorització completa. No crear un segon reconciliador ni un mutador de factures per accelerar el tancament.
+
+## Entrades, consumidors, persistència i recuperació
+
+**UC-082 produeix les identitats i els lots** (run SIF_WEB / `SIF_LEGACY_IDENTITY` / `COMPLETED`). La CLI UC-053 rep un `UUID_ITEM` existent, `expected_version`, `decision` (`RECHECK` o `RECOVER_SUMMARY`), `reason`, `request_id` i `correlation_id`. Actor/rols no provenen d'aquest JSON, sinó de la configuració privada. Per llegir, requereix SIF+WEB físics del mateix entorn i les taules InnoDB; per `inspect`, pot consultar només SIF quan WEB és inaccessible. No hi ha consumidor HTTP de resolució UC-053 en aquesta PR.
+
+```mermaid
+sequenceDiagram
+    actor Operador
+    participant CLI as CLI privada UC-053
+    participant Store as Ledger + auditoria SIF
+    participant Source as Lector SIF + WEB
+    participant Recovery as UC-047 (#946)
+    Operador->>CLI: resolve UUID_ITEM, versió, rol, motiu, request/correlation
+    CLI->>Store: Lock item + comprovar versió i rebut
+    alt Mateixa petició amb rebut terminal
+        Store-->>CLI: Reutilitzar rebut idempotent
+    else Nova petició o intent interromput
+        CLI->>Store: Commit REQUESTED
+        CLI->>Source: Relectura READ ONLY de dues fonts
+        alt Només resum absent i recuperable
+            CLI->>Recovery: Delegar recuperació de resum
+            Recovery-->>CLI: VERIFIED o PENDING
+        else Altres diferències
+            Note over CLI,Recovery: No escriptura fiscal ni mutació alternativa
+        end
+        CLI->>Source: Dues lectures de contrast, hashes i dimensions
+        CLI->>Store: Commit atòmic status item + event terminal
+        Store-->>CLI: RESOLVED o PENDING i nova versió
+    end
+    CLI-->>Operador: Resultat acotat; UC global continua NO-GO
+```
+
+**Persistència SIF UC-053:** `reconciliation_item` (només camps de resolució, mai reescriptura de l'evidència congelada UC-082); `sif_audit_event` (REQUESTED i terminal immutable). **Fonts llegides:** `factura`, `fact_rels`, `payment_transaction`, `payment_allocation`, `factura_rectificacio`, `enrollment_fund_movement` i inscripcions/enllaços WEB; PACK/GRUP també consulta el ledger comercial i de fons compartits. Amb UC-047 versionada, l'esquema comprovat requereix quatre taules SIF (revision, projection, projection_item, projection_event) i dues WEB (summary_state/history). Una instal·lació parcial és conflicte, no fallback silenciós.
+
+**Errors i reintents:** rebuig de permisos, identitat/versió, esquema incomplet, límit d'abast, hash congelat fals, lock ocupat, read truncat o evidència canviant; sense reparació fiscal alternativa. Si cau la lectura o la verificació, l'intent durable preserva la traça; si cau la resposta després del commit WEB, el reintent consulta l'estat abans de repetir la recuperació. Dues lectures concordants donen `RESOLVED` només per les dimensions comparades, no per recepció AEAT, custòdia PDF, saldo bancari o accés acadèmic. **No hi ha notificacions ni emails nous** en aquest recorregut; les incidències de lot UC-081 són responsabilitat del front UC-082.
+
+## Procedència del llegat i criteri de promoció
+
+| Fitxer o família | Classificació |
+| --- | --- |
+| `sif/src/Service/LegacySyncService.php`, `sif/src/Repository/LegacySyncRepository.php`, conciliació TPV i planners econòmics | **Ja consolidat parcialment a main**; reutilitzar la lògica aplicable, no restaurar escriptures fiscals |
+| `sif/src/Service/PdoLegacyDivergenceSource.php`, inspector, repositori, servei i CLI UC-053 | **Adaptat a #918 / pendent de promoció coordinada**; no és codi de `main` |
+| Fitxers #946, #992, #1027, #980, #997 i #1021 | **Pendents de promoció als seus fronts**; no duplicar ni atribuir-los a #918 |
+| `original/intranet/facturacio-comprovar-idpags.php` i `codi-drive/intranet-actual/facturacio-comprovar-idpags.php` | Mateix blob `9a0a9f18b64cb6b74755f69ece102f19aa5a06a9`; **substituït com a solució UC-053**: pantalla antiga de comprovació TPV, URL fixa de PROD, no promocionar |
+| Callbacks històrics PACK/GRUP i escriptures fiscals directes d'`original/` | **Substituïts en aquest flux** per dominis SIF; llegat només per comparació; no copiar en bloc |
+| `documentacio-pendent-validacio/06-fitxes-funcionals/uc-053.md` i `07-uml-integrat/uc-053-detectar-resoldre-divergencies.md` | **Pendent de determinar/revalidar** per a les funcions encara no implementades; es preserven com a històric. **SUPERADA PER el dossier 02** només l'afirmació antiga que no existeix un servei per item en desenvolupament; no són evidència de producció |
+
+## Matriu de proves i condició de sortida
+
+- **Comprovació estàtica en aquest tall:** paths, SQL de migracions i blobs del candidat; contracte UC-047 ampliat a sis taules a #918 el 20/10. No hi ha cap PASS de PHP atribuïble al canvi nou.
+- **Proves locals històriques indicades a les PR** (no reexecutades aquí): `sif/tests/run-uc053-snapshot-no-db.php`, `run-uc053-inspector-compatibility-no-db.php`, `run-uc053-workflow-no-db.php`, `run-uc053-pdo-boundaries-no-db.php`, `run-uc053-versioned-source-no-db.php`, `run-uc053-shared-economic-no-db.php` i contracte CLI. La #1021 conté el runner `uc053_detail_summary_contract.php`; el seu CI anterior fallà abans dels passos i no constitueix PASS.
+- **NO EXECUTAT en aquest tall:** `php -l` i runners del nou HEAD; MySQL/InnoDB, dos hosts i clocks reals, intents intercalats/locks, CLI nominal amb configuració, connexió de #992→#918→#946 i gate #1027, credencials, cas rectificatiu/lifecycle, servidor web, PRE/PROD i E2E. Les verificacions expressament ajornades continuen ajornades.
+
+**Criteri de tancament:** primer reconciliar els HEAD propietaris sense trepitjar canvis i reexecutar proves locals, després validar decisions i cobertura de dades; només amb autorització expressa fer migracions, flags, despliegaments i proves d'entorn. La completitud del desenvolupament acotat es diferencia de la verificació i del GO fiscal o operatiu. **No fer merge ni activar res per l'existència d'aquest README.**
