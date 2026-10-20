@@ -1,8 +1,5 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts};
@@ -13,9 +10,27 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-$config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
-$preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
+// Configuration is checked before any database connection. Malformed local
+// secrets/AEAT retry limits must produce a redacted machine-readable NO-GO,
+// not an uncaught PHP stack trace that may expose private runtime paths.
+try {
+    require dirname(__DIR__) . '/src/autoload.php';
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
+    $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
+} catch (\Throwable $exception) {
+    echo json_encode([
+        'ok' => false,
+        'ready_to_send' => false,
+        'checks' => ['config_ready' => false, 'schema_ready' => false],
+        'queue' => null,
+        'invoice_type_scope' => null,
+        'alerts' => ['CONFIGURATION_INVALID'],
+        'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED',
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+}
 $result = [
     'ok' => false,
     // Remain fail-closed until all database, fiscal-scope and queue checks complete.

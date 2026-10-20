@@ -21,3 +21,6 @@ La validació és de **configuració local**, no canvia `SerialWorker`, `FiscalQ
 - Sense merge, DDL, migració, secrets, flags, FTP, SOAP o desplegament. **NO-GO PRE/PROD**.
 
 **SUPERADA PER aquesta nota** l'acceptació implícita de `SIF_AEAT_MAX_ATTEMPTS=0` com a configuració per defecte; no es modifica l'històric.
+
+
+**Addenda de retorn de diagnòstic del CLI (20/10/2026):** la validació d'intents i reintents anterior pot llançar una excepció durant la càrrega de `config/sif.php`. Aquesta fallada ha de retornar un JSON de preflight redactat; veure [contracte de bootstrap fail-closed](2026-10-20-preflight-cli-config-fail-closed.md). És un canvi de presentació d'errors, no una relaxació de la validació ni un permís d'enviament.

@@ -375,3 +375,8 @@ L'estat canònic de configuració de retry és [parser únic i revalidació offl
 ## Enduriment del lector PDO de mètriques — 20/10/2026
 
 **CANVI EN BRANCA #1147, NO A MAIN:** [contracte de mètriques fail-closed](2026-10-20-metrics-fail-closed.md) i [evidències exactes](../../05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json). `FiscalQueueMetricsRepository` valida ara `COUNT(*)`, `due`, `stale_locks`, status i `head.ID/ATTEMPTS` *abans* de convertir-los a enters, evitant false readiness per conversions `(int)` silencioses. **PASS** local de 18/18 casos amb PDO doble i 6/6 regressions del runner anterior; tres lint PHP PASS. Són proves offline: MySQL/locks reals, AEAT, HMAC/RBAC, SMTP i hosting NO EXECUTATS. No canvia worker, SOAP, 503, flags, dades ni proposta DEAD_LETTER encara pendent de ratificació.
+
+
+## Preflight CLI — errors de configuració redactats (20/10/2026)
+
+La [correcció del bootstrap del preflight CLI](2026-10-20-preflight-cli-config-fail-closed.md) encapsula l'error de configuració en una resposta JSON `CONFIGURATION_INVALID` i `ready_to_send=false`, abans de BD o SOAP, sense stack trace. Regressió amb subprocessos CLI sense serveis externs. Desenvolupat en #1147; proves i qualificació d'entorn separades. No modifica les decisions fiscals.

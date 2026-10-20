@@ -15,6 +15,7 @@ on:
       - 'sif/tests/Unit/AeatPreflightTest.php'
       - 'sif/tests/run-uc054-attempt-budget-gap-no-db.php'
       - 'sif/tests/run-uc054-retry-config-no-db.php'
+      - 'sif/tests/run-uc054-config-preflight-bootstrap-no-db.php'
       - 'sif/config/sif.php'
       - 'sif/tests/run-uc054-queue-head-no-db.php'
       - 'sif/tests/run-uc054-metrics-fail-closed-no-db.php'
@@ -56,6 +57,7 @@ jobs:
           php -l sif/tests/run-uc054-queue-alerts-pure.php
           php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php
           php -l sif/tests/run-uc054-retry-config-no-db.php
+          php -l sif/tests/run-uc054-config-preflight-bootstrap-no-db.php
           php -l sif/config/sif.php
           php -l sif/tests/run-uc054-queue-head-no-db.php
           php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php
@@ -66,6 +68,8 @@ jobs:
         run: php sif/tests/run-uc054-attempt-budget-gap-no-db.php
       - name: Retry configuration is fail-closed (no DB)
         run: php sif/tests/run-uc054-retry-config-no-db.php
+      - name: Invalid config returns redacted CLI JSON (no DB)
+        run: php sif/tests/run-uc054-config-preflight-bootstrap-no-db.php
       - name: Queue-head and AEAT HOLD PDO doubles (no DB)
         run: php sif/tests/run-uc054-queue-head-no-db.php
       - name: Malformed metrics fail closed before preflight (no DB)

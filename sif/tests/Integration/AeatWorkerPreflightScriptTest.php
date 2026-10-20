@@ -35,6 +35,15 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("'ready_to_send' => false", $source);
         Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
         Assert::stringContainsString('DATABASE_OR_SCHEMA_CHECK_FAILED', $source);
+        Assert::stringContainsString("'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED'", $source);
+        Assert::stringContainsString("'alerts' => ['CONFIGURATION_INVALID']", $source);
+        Assert::stringContainsString("'checks' => ['config_ready' => false, 'schema_ready' => false]", $source);
+        $bootstrapTry = strpos($source, "try {");
+        $bootstrapConfig = strpos($source, "require dirname(__DIR__) . '/config/sif.php'");
+        $firstDb = strpos($source, 'ConnectionFactory::make($config)');
+        Assert::same(true, $bootstrapTry !== false && $bootstrapConfig !== false && $firstDb !== false);
+        Assert::same(true, $bootstrapTry < $bootstrapConfig && $bootstrapConfig < $firstDb);
+
         Assert::stringContainsString('new MigrationRunner(', $source);
         Assert::stringContainsString('->inspect($db)', $source);
         Assert::stringContainsString("'schema_ready' => false", $source);
