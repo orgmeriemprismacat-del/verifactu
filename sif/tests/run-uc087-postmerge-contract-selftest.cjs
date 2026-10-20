@@ -115,6 +115,7 @@ const mutants = [
   {
     title: 'IDOtro exact OFF guard',
     file: 'sif/src/Service/FiscalRecipientIdentificationBoundary.php',
+    mirror: 'web/inc/uc087/FiscalRecipientIdentificationBoundary.php',
     before: "getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') !== '1'",
     after: "getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') !== '0'",
     error: 'IDOtro fiscal issuance gate stays fail-closed without exact flag 1'
@@ -130,6 +131,13 @@ const mutants = [
 
 for (const test of mutants) {
   const changed = mutate(test.file, test.before, test.after);
+  // Preserve intended cross-channel parity in the gate mutant so the
+  // IDOtro assertion, not an earlier pure-copy check, detects the defect.
+  if (test.mirror) {
+    for (const [file, contents] of mutate(test.mirror, test.before, test.after)) {
+      changed.set(file, contents);
+    }
+  }
   assert.throws(
     () => execute(changed),
     (error) => error instanceof Error && error.message.includes(test.error),
