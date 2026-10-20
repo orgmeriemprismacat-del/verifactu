@@ -45,16 +45,48 @@ foreach ($cases as $case) {
         continue;
     }
     fclose($pipes[0]);
-    $stdout = stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[2]);
-    $exitCode = proc_close($proc);
-    if (is_string($stdout) && $stdout !== '') {
-        fwrite(STDOUT, $stdout);
+    // Drain stdout and stderr concurrently. Reading one to EOF before the
+    // other can deadlock a child whose error output fills its OS pipe.
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
+    $open = [1 => $pipes[1], 2 => $pipes[2]];
+    $pipeError = false;
+    while ($open !== []) {
+        $ready = array_values($open);
+        $write = null;
+        $except = null;
+        $selected = @stream_select($ready, $write, $except, 10);
+        if ($selected === false) {
+            $pipeError = true;
+            break;
+        }
+        if ($selected === 0) {
+            continue;
+        }
+        foreach ($ready as $stream) {
+            $chunk = fread($stream, 8192);
+            if ($chunk !== false && $chunk !== '') {
+                fwrite($stream === $pipes[1] ? STDOUT : STDERR, $chunk);
+            }
+            if (feof($stream)) {
+                foreach ($open as $fd => $candidate) {
+                    if ($candidate === $stream) {
+                        fclose($stream);
+                        unset($open[$fd]);
+                        break;
+                    }
+                }
+            }
+        }
     }
-    if (is_string($stderr) && $stderr !== '') {
-        fwrite(STDERR, $stderr);
+    foreach ($open as $stream) {
+        fclose($stream);
+    }
+    $exitCode = proc_close($proc);
+    if ($pipeError) {
+        $failed[] = $case . ': failed to read child output';
+        fwrite(STDERR, "FAIL {$case}: unable to read child output\n");
+        continue;
     }
     if ($exitCode !== 0) {
         $failed[] = $case . ': exit ' . $exitCode;
