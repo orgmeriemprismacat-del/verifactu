@@ -11,6 +11,7 @@ on:
       - "sif/tests/uc101_native_api_host_http_no_db.cjs"
       - "sif/tests/uc101_private_secrets_boundary_no_db.cjs"
       - "sif/tests/uc101_native_issue_callback_local.py"
+      - "sif/tests/uc101_preflight_config_errors_no_db.py"
       - "sif/tests/uc101_apache_tls_local.py"
       - "web/tests/pay_domain_release_test.cjs"
       - "web/tests/pay_domain_apache_test.cjs"
@@ -57,3 +58,5 @@ jobs:
         run: python3 sif/tests/uc101_native_issue_callback_local.py
       # Apache/mod_php TLS is a separate manual smoke; php-cgi and mod_php
       # have different server requirements. See sif/tests/uc101_apache_tls_local.py.
+      - name: UC-101 private INI error envelope (synthetic, no DB/HTTP)
+        run: python3 sif/tests/uc101_preflight_config_errors_no_db.py
