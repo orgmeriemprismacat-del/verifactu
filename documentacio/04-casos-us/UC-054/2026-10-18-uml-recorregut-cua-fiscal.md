@@ -342,3 +342,7 @@ La seqüència de l'apartat 11 que crida `AeatQueueOperationalAlerts::configured
 ## 13. Correcció de test, no del worker — 20/10/2026
 
 A `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTimezone` s'ha substituït el text literal `\\n` dins d'un comentari per salts reals, recuperant `$previousTimezone = date_default_timezone_get()` com a codi executable abans de canviar a `Pacific/Honolulu`. `finally` conserva la restauració. Un contracte PHP sense BD verifica el text fora de comentaris. **El test MySQL continua NO EXECUTAT**; no atribuir cap prova al host ni a AEAT. El defecte del rellotge de recuperació del worker real està separat a UC-077.
+
+## 14. Validació de la instantània llegida de MySQL — 20/10/2026
+
+A la candidata #1147, `FiscalQueueMetricsRepository::snapshot` valida el contracte de valors PDO abans de retornar comptadors i capçal, i no converteix silenciosament `'bad'` a `0`. És una protecció de **diagnòstic** sense DML: `SELECT counters/due/stale/head/HOLD` → validació enter decimal no negatiu/status/head → `AeatQueueOperationalAlerts` → `ready=false` si hi ha alerta o error. Les lectures continuen sense transacció atòmica, i `SerialWorker` continua sent l'únic executor fiscal. [Proves offline i límits](2026-10-20-metrics-fail-closed.md). **No s'han executat tests MySQL reals**.
