@@ -7,6 +7,7 @@ on:
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
       - 'sif/src/Service/RedsysPackPaymentIntentService.php'
       - 'sif/src/Service/RedsysPaymentIntentService.php'
+      - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
       - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
       - 'sif/src/Service/CoursePaymentCommercialStager.php'
       - 'sif/src/Service/CourseIntentSnapshotValidator.php'
@@ -83,7 +84,7 @@ jobs:
           php sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
           php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
           php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
-      - name: CURS/USOC/AP enrollment bank gates (13 subprocesses; no DB)
+      - name: CURS/USOC/AP and owner repository (16 subprocesses; no DB)
         shell: bash
         run: |
           set -euo pipefail

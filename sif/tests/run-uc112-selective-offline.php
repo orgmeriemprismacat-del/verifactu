@@ -14,8 +14,8 @@ declare(strict_types=1);
  *   php sif/tests/run-uc112-selective-offline.php --self-test-status
  *   php sif/tests/run-uc112-selective-offline.php --course-only
  *
- * --course-only runs 13 CURS/USOC/AP-specific lint/test subprocesses.
- * The default runs 38 cross-channel subprocesses including bank-custody replay.
+ * --course-only runs 16 CURS/USOC/AP and shared-repository lint/test subprocesses.
+ * The default runs 41 cross-channel subprocesses including bank-custody replay.
  *
  * Status is based on real process exit codes. A missing PHP executable,
  * source file or disabled process functions is NOT a PASS.
@@ -54,14 +54,14 @@ function uc112OfflineExitStatus(int $passed, int $failed, int $skipped, int $exp
 // Works with the single runner file; no checkout, PDO or external service.
 if (in_array('--self-test-status', $argv, true)) {
     $examples = [
-        ['all passed', 38, 0, 0, 38, 0],
-        ['one failed', 37, 1, 0, 38, 1],
-        ['one unavailable', 37, 0, 1, 38, 2],
-        ['failure and unavailable', 36, 1, 1, 38, 1],
-        ['incomplete accounting', 37, 0, 0, 38, 2],
+        ['all passed', 41, 0, 0, 41, 0],
+        ['one failed', 40, 1, 0, 41, 1],
+        ['one unavailable', 40, 0, 1, 41, 2],
+        ['failure and unavailable', 39, 1, 1, 41, 1],
+        ['incomplete accounting', 40, 0, 0, 41, 2],
         ['no checks configured', 0, 0, 0, 0, 2],
-        ['course-only all passed', 13, 0, 0, 13, 0],
-        ['course-only one unavailable', 12, 0, 1, 13, 2],
+        ['course-only all passed', 16, 0, 0, 16, 0],
+        ['course-only one unavailable', 15, 0, 1, 16, 2],
     ];
     $errors = 0;
     foreach ($examples as [$label, $passed, $failed, $skipped, $total, $expected]) {
@@ -104,6 +104,7 @@ $syntaxFiles = [
     'sif/src/Service/RedsysPaymentIntentService.php',
     'sif/src/Service/RedsysCoursePaymentIntentService.php',
     'sif/src/Service/PrismaStudentCourseCheckoutService.php',
+    'sif/src/Repository/RedsysPaymentIntentRepository.php',
     'sif/src/Service/VerifiedIntentRetirementService.php',
     'sif/src/Service/CourseIntentSnapshotValidator.php',
     'sif/src/Service/CoursePaymentCommercialStager.php',
@@ -111,6 +112,7 @@ $syntaxFiles = [
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
     'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
+    'sif/tests/run-uc020-redsys-intent-repository-pdo-offline.php',
     'sif/tests/run-uc112-selective-integration-scope-no-db.php',
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-pack-bank-evidence-no-db.php',
@@ -125,6 +127,7 @@ $courseTests = [
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
     'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
+    'sif/tests/run-uc020-redsys-intent-repository-pdo-offline.php',
 ];
 if ($courseOnly) {
     $courseSources = [
@@ -133,6 +136,7 @@ if ($courseOnly) {
         'sif/src/Service/RedsysPaymentIntentService.php',
         'sif/src/Service/RedsysCoursePaymentIntentService.php',
         'sif/src/Service/PrismaStudentCourseCheckoutService.php',
+        'sif/src/Repository/RedsysPaymentIntentRepository.php',
     ];
     $syntaxFiles = array_values(array_intersect($syntaxFiles, array_merge($courseSources, $courseTests)));
 }
@@ -158,6 +162,7 @@ $tests = [
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
     'sif/tests/run-uc112-specialized-bank-reuse-no-db.php',
+    'sif/tests/run-uc020-redsys-intent-repository-pdo-offline.php',
 ];
 if ($courseOnly) {
     $tests = array_values(array_intersect($tests, $courseTests));
@@ -177,7 +182,7 @@ foreach ($courseOnly ? [] : ['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone)
 
 // A silently shortened all-green subset must never look like the promised
 // executable gate. Updating a curated scope requires reviewing its contract.
-$expectedProcesses = $courseOnly ? 13 : 38;
+$expectedProcesses = $courseOnly ? 16 : 41;
 if (count($checks) !== $expectedProcesses) {
     fwrite(STDERR, sprintf(
         "[NOT EXECUTED] UC-112 %s expected %d processes; got %d. Review the test scope.\n",
