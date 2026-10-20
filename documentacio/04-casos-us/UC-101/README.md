@@ -14,6 +14,10 @@ L'entrada d'emissió POST i el callback Redsys es revisen explícitament perquè
 
 **Fitxer adaptat:** sif/config/load-runtime-secrets.php, base main b831ddb7c221eba40179f2da6cedc5dd00ee47d6 → blob candidat **5e358c9390d0df6e61d2ce393ae7b6a75b822660**. Classificació: *adaptat en PR, pendent d'integració*, no substitució de codi-drive. El manifest PAY de main (blob 97af56ef41c3b03c002fc9d0aed8d137c8bb585b) ja inclou config/load-runtime-secrets.php i PayWebRouter.php: **no cal cap modificació competidora** sobre el manifest propietari d'altres PR.
 
+**Ampliació posterior del mateix lot:** la regressió Node HTTP real, quan es pugui executar amb el repositori complet, revisarà també sif/public/sif/versions/index.php (sessió del panell) i sif/public/maintenance/verifactu-document-runtime.php (diagnòstic temporal), amb host creuat i cap cookie/sessió. El runner revisa estàticament que cap API, pàgina de panell o endpoint de manteniment coneguts hagin perdut la càrrega de configuració canònica. S'ha comprovat la **sintaxi V8** del nou runner (blob e3cec00a862adf8370a13f323ed238c79b1c02c8), però **NO se n'ha executat l'E2E amb el repositori complet**.
+
+El preflight, ara en blob **6dbae3c8e212458999ea476d449beaca667718e0**, ja no duplica el mapa d'entorns: consulta PayWebRouter::expectedPayHost(), reutilitzat pel checkout i pel carregador privat. Després del refactor, el runner exactament publicat (blob 03acbc8a2a8cefb0f587adc91598aac4e86a165a) ha tornat a passar **138 PASS / 0 FAIL** en un arbre reduït amb dependències simulades i sense BD/HTTP. S'han efectuat també 60 comprovacions auxiliars, sense errors, amb SIF_ENV tant del procés com d'INI privat sintètic. No són tests de la release íntegra.
+
 ### Evidència nova i límits
 
 | Comprovació | Resultat |
