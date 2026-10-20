@@ -54,6 +54,22 @@ expect(module.check(VALID, VALID) == [],
        "a main register already containing one approved UC128 entry is valid")
 expect(module.check(MAIN, VALID.replace("AJORNADA", "ajornada")) == [],
        "lowercase spelling of the UC128 postponement remains valid")
+expect(module.check(MAIN, VALID.replace(
+    "Normalització postal avançada AJORNADA EXPRESSAMENT.",
+    "Normalització postal avançada ACTIVADA. Una altra tasca AJORNADA.")),
+    "unrelated postponement in the SAME UC128 section cannot misstate the postal decision")
+expect(module.check(MAIN, VALID.replace(
+    "Normalització postal avançada AJORNADA EXPRESSAMENT.",
+    "Normalització postal avançada NO AJORNADA.")),
+    "a negated deferral is never equivalent to postponement")
+expect(module.check(MAIN, VALID.replace(
+    "Normalització postal avançada AJORNADA EXPRESSAMENT.",
+    "Normalització postal avançada pendent; una altra prova AJORNADA.")),
+    "a separate sentence clause cannot provide the required deferral")
+expect(module.check(MAIN, VALID.replace(
+    "Normalització postal avançada AJORNADA EXPRESSAMENT.",
+    "Normalització postal avançada **resta AJORNADA** fins a decisió.")) == [],
+    "Markdown emphasis and a positive deferral phrase are supported")
 expect(module.check(MAIN, ""), "empty candidate rejected")
 expect(module.check("", VALID), "empty canonical rejected")
 expect(module.check(MAIN, VALID.replace("UC069", "UC999")),
@@ -73,4 +89,4 @@ with tempfile.TemporaryDirectory(prefix="uc128-decisions-") as temp:
                          capture_output=True, text=True, check=False)
     expect(run.returncode == 2 and "NO EXECUTAT" in run.stderr,
            "CLI missing canonical file never pretends success")
-print(f"UC128 governance checker synthetic tests: {checks}/16 PASS")
+print(f"UC128 governance checker synthetic tests: {checks}/20 PASS")
