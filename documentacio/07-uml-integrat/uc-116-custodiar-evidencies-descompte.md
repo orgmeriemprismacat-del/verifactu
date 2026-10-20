@@ -1,5 +1,7 @@
 # UC-116 · UML integrat vigent — Justificants documentals de descompte
 
+> **Tall posterior (20/10/2026):** [dossier de revalidació main i gates](../04-casos-us/UC-116/23-revalidacio-documental-main-gates-2026-10-20.md). Els diagrames de main integrat no s'han d'interpretar com a modal/editor general #1130 ni intercepció #1167 ja integrats o desplegats.
+
 **Data:** 17/10/2026 · **Base inspeccionada:** `main@f76463b7fedddbd566518c9fcb2b9967f3ba12f6`. **Tipus:** document de disseny contrastat amb l'implementat a `main`, **no certificació de PROD ni prova E2E**.
 
 [Fitxa funcional UC-116](../06-fitxes-funcionals/uc-116.md) · [activitats per pantalla, ACTUAL/FINAL](uc-116-activitats-pagines-justificants-actual-final.md) · [dossier tècnic UC-116](../04-casos-us/UC-116/README.md) · [decisió sobre històrics i rols](../../00-control/01-governanca/DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md).
