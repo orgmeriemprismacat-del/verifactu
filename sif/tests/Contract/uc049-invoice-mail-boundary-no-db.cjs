@@ -1,0 +1,45 @@
+'use strict';
+
+/** UC-049 static safety regression: no MySQL/SMTP/HTTP or mutating effects. */
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../../..');
+const file = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const p = file('sif/src/Service/Uc049InvoiceEmailPreflight.php');
+const s = file('sif/src/Service/Uc049InvoiceMailInspectionService.php');
+const cli = file('sif/scripts/inspect-uc049-invoice-email.php');
+const test = file('sif/tests/run-uc049-invoice-mail-preflight-pure.php');
+let passed = 0;
+let failed = 0;
+function check(condition, label) {
+  if (condition) {
+    console.log('PASS ' + label);
+    passed++;
+  } else {
+    console.error('FAIL ' + label);
+    failed++;
+  }
+}
+check(p.includes('assertInternalFullReader') && p.includes('INTERNAL_ROLE') && p.includes("'FULL'"), 'actor resolved FULL gate');
+check(p.includes('BILLING_EMAIL') && p.includes('requestedRecipient') && p.includes('hash_equals'), 'recipient pinned to persisted billing email');
+check(p.includes('SOURCE_TYPE') && p.includes('VISIBLE_ALUMNE') && p.includes('COMPLEX_REVIEW_REQUIRED'), 'ambiguous group/enterprise scope is review-only');
+check(p.includes("'ESTAT_FACTURA'") && p.includes("'ISSUED'"), 'issued invoice status required');
+check(p.includes("'TIPUS'") && p.includes("'PDF'") && p.includes("'READY', 'ARCHIVED'"), 'only published PDF documents');
+check(p.includes("'HASH_FITXER'") && p.includes("'%PDF-'") && p.includes("'%%EOF'") && p.includes('hash_equals'), 'PDF magic and hash validated');
+check(p.includes("'send_allowed' => false") && p.includes("'outbox_queued' => false") && p.includes("'recipient_authorization' => 'NOT_PROVEN'"), 'never infer right to send');
+check(!/NotificationOutboxRepository|\->enqueue\s*\(|\->send\s*\(|mail\s*\(|PHPMailer/.test(p + '\n' + s), 'preflight never produces or sends mail');
+check(s.includes('PrivateDocumentStore') && s.includes('readVerified(') && s.includes('findById(') && s.includes('findByUuid(') && s.includes('findRelations('), 'actual repository and private bytes read');
+check(s.includes('InvoiceDocumentSnapshotRepository') && s.includes('loadFrozen(') && s.includes("'ALTA'") && s.includes("['payload']['billing']['email']"), 'immutable ALTA and frozen email required');
+check(s.indexOf('loadFrozen(') < s.indexOf('readVerified(') && s.indexOf('frozen fiscal invoice or recipient snapshot') < s.indexOf('readVerified('), 'frozen snapshot checked before private storage read');
+check(s.indexOf('assertInternalFullReader(') < s.indexOf('findById('), 'actor rejected before SQL');
+check(s.indexOf('readVerified(') < s.indexOf('->preflight->inspect('), 'readiness follows immutable custody verification');
+check(!/->commit\s*\(|->beginTransaction\s*\(|->execute\s*\(|UPDATE\s+|INSERT\s+|DELETE\s+/.test(s), 'read-only inspection service');
+check(cli.includes('PHP_SAPI') && cli.includes("['development', 'test']") && cli.includes('SIF_UC049_INSPECTOR_ENABLED'), 'private disabled-by-default QA CLI');
+check(cli.includes("'send_allowed' => false") && cli.includes("'outbox_queued' => false"), 'CLI cannot enable delivery');
+check(!/->send\s*\(|->enqueue\s*\(|PHPMailer|->commit\s*\(|\bUPDATE\b|\bINSERT\b|\bDELETE\b/.test(cli), 'CLI has no sender or mutator');
+check(!/class\s+\w+\s+extends\s+(?:DocumentAccessRepository|InvoiceReadRepository)\b/.test(test), 'no inheritance from final SIF repositories');
+check(test.includes('class Uc049ReadOnlyFixturePdo extends PDO') && test.includes('class Uc049FixtureStatement extends PDOStatement'), 'PDO/PDOStatement synthetic fixture exercises real repository objects');
+check(test.includes('new DocumentAccessRepository()') && test.includes('new InvoiceReadRepository()') && test.includes('real final repositories perform exactly three parameterized reads'), 'read-only integration test uses canonical final repositories');
+check(test.includes('Write query attempted during UC049 read-only inspection') && test.includes('Unexpected bound parameter in UC049 read-only test'), 'synthetic test rejects writes or changed SQL bindings')
+console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
+process.exit(failed === 0 ? 0 : 1);
