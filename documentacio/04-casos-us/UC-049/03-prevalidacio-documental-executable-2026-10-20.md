@@ -60,3 +60,11 @@ Amb el flag absent, `SIF_ENV=development` no obre BD ni custòdia: `UC049_INSPEC
 - **Operació:** tot el circuit fiscal/de cobrament original és immutable. Ni PDF nou, ni reenviament a AEAT, ni CHARGE/REFUND, ni SMTP de prova real. Prova de revisió ≠ enviament ≠ factura electrònica lliurada.
 
 **Estats separats:** **IMPLEMENTAT EN BRANCA (preflight read-only)** / **PROVAT PARCIALMENT OFFLINE** / **VALIDAT EN HOSTING NO** / **NOTIFICACIÓ FUNCIONAL FINAL NO IMPLEMENTADA** / **DESPLEGAT NO**.
+
+## Addenda de conciliació i CI del 20/10/2026
+
+**Branca reconciliada selectivament sobre** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`: els 7 commits / 21 fitxers nous del main intervenen en UC-087/116 i **no** en els 13 paths UC-049. Els fitxers UC-049 s'han conservat exactes al recompondre la branca, sense substituir les millores del main. Històric anterior `archive/uc049-pr1188-before-main-reconcile-db7b56cb-20261020@db7b56cb612b3b0aae1af6d0052c38ccb751a286`. **Cap merge a main.**
+
+**CI no superada:** workflow `UC-049 fiscal invoice email preview (no DB or SMTP)`, run **39366798208**, `conclusion=failure`. La consulta GitHub Jobs retorna **1 job fallit, `runner_name` buit i `steps=[]`**. Altres workflows del mateix SHA, inclòs `SIF PHP MySQL tests` (39366798134) i `SIF checks` (39366798222), també han fallat amb **zero passos executats**. Això és un bloqueig d'execució/infraestructura **sense evidència que cap assertion PHP/Node hagi fallat**; no declarar CI PASS ni inferir una causa tècnica concreta sense logs. La suite PHP 59/0 i Node 15/0 sí es van executar localment sobre blobs exactes segons l'evidència.
+
+**Manifest PAY reconsultat** a `main@0e2d556...`, blob `97af56ef41c3b03c002fc9d0aed8d137c8bb585b`: **0/3** paths PHP nous de la UC-049. Aquest és un **bloqueig de packaging**, propietat transversal del front de manifest; no s'ha modificat ni generat un paquet competidor. Continuem sense hosting, DDL, flags ni SMTP.
