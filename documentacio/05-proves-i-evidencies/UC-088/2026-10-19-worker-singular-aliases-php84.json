@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-19",
+  "uc": "UC-088",
+  "scope": "pure final-worker fiscal-recipient alias boundary",
+  "status": "PASS_LOCAL_PURE_RUNNER",
+  "php_version": "8.4.24",
+  "main_snapshot": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "branch": "fix/uc088-worker-recipient-aliases-20261018",
+  "sources": [
+    {
+      "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+      "git_blob_sha": "9c415425e5f45e7e4fd3cb9730a46469cbbea676"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-recipient-aliases-no-db.php",
+      "git_blob_sha": "87977c798f980ae8639a409e44dbc1cf206c93cc"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "git_blob_sha": "0ce791f4089917ad3a9d1e71953d5351c0093fbe",
+      "source_branch": "main"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "git hash-object",
+      "result": "PASS",
+      "details": "All 4 copied PHP files byte-identical to GitHub blobs"
+    },
+    {
+      "kind": "php -l",
+      "result": "PASS",
+      "files": 4
+    },
+    {
+      "kind": "php sif/tests/run-uc088-worker-recipient-aliases-no-db.php",
+      "result": "PASS",
+      "assertions_pass": 140,
+      "assertions_fail": 0,
+      "exit_code": 0
+    },
+    {
+      "kind": "negative control",
+      "result": "FAIL_EXPECTED_OLD_BLOB",
+      "old_class_git_blob_sha": "d6c11a759b994f9cf1f86080b8769db68f48c124",
+      "old_class_lint": "PASS",
+      "old_runner_exit_code": 255,
+      "first_failing_case": "PACK/item/billing: explicit singular recipient accepted",
+      "conclusion": "Defect reproduced on exact previous class"
+    },
+    {
+      "kind": "php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "kind": "php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "result": "PASS",
+      "assertions_pass": 33,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "notes": "Exact main runner on exact PR class/autoload/SifException; no DB"
+    }
+  ],
+  "not_executed": [
+    "full repository regression suites",
+    "MySQL8 locks/concurrency",
+    "Redsys signed callback, worker claim, ACK and reconciliation",
+    "real HTTP/browser/session",
+    "fiscal XML/AEAT",
+    "PDF/QR",
+    "SMTP/outbox",
+    "DEV/PRE/PROD hosting"
+  ],
+  "restrictions": "No merge, deploy, FTP, SQL migrations, flags, original/codi-drive changes or real payments/invoices.",
+  "summary": "Both exact-blob pure runners executed locally: 140/140 + 33/33 PASS; old-blob negative case reproduced. Other suites/environments not run."
+}

@@ -12,6 +12,8 @@ on:
       - "sif/tests/run-uc088-fiscal-document-reader-no-db.php"
       - "sif/src/Service/RedsysWorkerResultClassifier.php"
       - "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php"
+      - "sif/tests/run-uc088-worker-recipient-aliases-no-db.php"
+      - "sif/tests/run-uc088-worker-boundary-wiring-static.php"
       - "documentacio/04-casos-us/UC-088/03-worker-fail-closed-multireceptor-2026-10-16.md"
       - ".github/workflows/uc088-shared-worker-failclosed.yml"
   workflow_dispatch:
@@ -38,9 +40,13 @@ jobs:
           php -l sif/tests/run-uc088-worker-result-classifier-no-db.php
           php -l sif/tests/run-uc088-fiscal-document-reader-no-db.php
           php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+          php -l sif/tests/run-uc088-worker-recipient-aliases-no-db.php
+          php -l sif/tests/run-uc088-worker-boundary-wiring-static.php
       - name: UC-088 pure boundary tests
         run: |
           php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+          php sif/tests/run-uc088-worker-recipient-aliases-no-db.php
+          php sif/tests/run-uc088-worker-boundary-wiring-static.php
           php sif/tests/run-uc088-shared-fiscal-documents-no-db.php
           php sif/tests/run-uc088-worker-result-classifier-no-db.php
           php sif/tests/run-uc088-fiscal-document-reader-no-db.php

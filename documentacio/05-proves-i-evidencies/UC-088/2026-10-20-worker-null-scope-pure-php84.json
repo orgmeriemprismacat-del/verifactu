@@ -1,0 +1,113 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-20",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "scope": "Pure guard SharedSingleRecipientWorkerBoundary; null-present vs omitted legacy optional fields",
+  "run_environment": {
+    "php": "8.4.24 CLI",
+    "database": false,
+    "network": false,
+    "checkout": "minimal local tree reconstructed from exact GitHub source blobs"
+  },
+  "source_blobs": [
+    {
+      "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+      "sha": "4ad5a0d5d8c81117d559cb15e72971ac31a4100f"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-recipient-aliases-no-db.php",
+      "sha": "e469d4ce5e9df5284c02be80263ed528b4ffd68c"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "sha": "0ce791f4089917ad3a9d1e71953d5351c0093fbe"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "source": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "sha": "57d55da836336543cbef5cdad3b0f2adbbee7a22",
+      "source": "this branch"
+    }
+  ],
+  "results": [
+    {
+      "check": "git hash-object seven PHP files",
+      "status": "PASS",
+      "matched": 7,
+      "expected": 7
+    },
+    {
+      "check": "php -l seven PHP files",
+      "status": "PASS",
+      "matched": 7,
+      "expected": 7
+    },
+    {
+      "check": "php sif/tests/run-uc088-worker-recipient-aliases-no-db.php",
+      "status": "PASS",
+      "count": 148,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "check": "php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "status": "PASS",
+      "count": 33,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "check": "negative control exact previous worker class",
+      "status": "FAIL_EXPECTED",
+      "old_sha": "9c415425e5f45e7e4fd3cb9730a46469cbbea676",
+      "old_lint": "PASS",
+      "exit_code": 255,
+      "failure": "PACK/items-null: explicit null scope accepted",
+      "new_class_restored_after_test": true
+    },
+    {
+      "check": "php sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "status": "PASS",
+      "count": 14,
+      "fail": 0,
+      "exit_code": 0,
+      "detail": "Static checks of real main bridge: trusted intent, snapshot decode, guard before billing/settlement, single settlement call, precommit fiscal projection"
+    },
+    {
+      "check": "negative wiring seam control",
+      "status": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "mutation": "Removed only SharedSingleRecipientWorkerBoundary::assertSupported(...) from disposable exact bridge copy",
+      "failure": "UC-088 wiring FAIL: explicit fiscal recipient guard present",
+      "original_bridge_sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "restored": true
+    }
+  ],
+  "new_assertions_per_source": "items:null => 422; items[0].inscription:null => 422; omitted items and omitted inscription remain accepted; PACK and GRUP",
+  "not_executed": [
+    "complete project checkout and integration suites",
+    "MySQL real/transaction/locks",
+    "Redsys callback/ACK/replay",
+    "HTTP and browser",
+    "XML/AEAT",
+    "PDF/QR",
+    "SMTP/outbox",
+    "environment DEV/PRE/PROD"
+  ],
+  "restrictions": "No merge, deployment, FTP, migrations, flags, real payments or changes to original/codi-drive.",
+  "total_pure_checks_pass": 195,
+  "total_pure_checks_fail": 0,
+  "notes": "195 checks across two real pure runners plus static seam (148+33+14). This is not a full integrated worker/DB/E2E test. Original previous blob negative test fails as expected."
+}
