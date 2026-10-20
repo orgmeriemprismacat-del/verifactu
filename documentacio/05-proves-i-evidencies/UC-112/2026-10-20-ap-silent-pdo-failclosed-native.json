@@ -173,5 +173,25 @@
       "owner_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6285066129",
       "state": "UNRESOLVED / must be implemented and reviewed on owning front, not duplicated in this PR"
     }
+  },
+  "revalidation_after_parallel_owner_edits": {
+    "latest_verified_pr_commit": "cf58d1c2f45b67c00744214d49ecf539a7c42a6d",
+    "current_specialized_runner_blob": "2c570bada44d76a3ae7452faae5a6f22a14a0580",
+    "changed_by_parallel_work": true,
+    "original_six_regressions_retained": true,
+    "all_phase_tokens_present": true,
+    "current_source_gate": "8740442e2ba4bae065f340daaf9d6f4f24f3a284",
+    "source_gate_reexecuted_on_current_twenty_github_blobs": {
+      "pass": 57,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "self_fixtures": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "native_php_full_runner_on_latest_blob": "NOT_EXECUTED",
+    "note": "The original test commit recorded blob 1cf815c1; subsequent unrelated owner improvements changed the runner to 2c570b but retained all six cases. No historical native PHP suite results are attributed to the latest runner."
   }
 }
