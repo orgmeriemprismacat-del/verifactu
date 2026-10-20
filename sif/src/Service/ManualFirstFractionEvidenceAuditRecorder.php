@@ -23,11 +23,15 @@ final class ManualFirstFractionEvidenceAuditRecorder
         $this->events ??= new SifAuditEventRepository();
     }
 
-    public function append(PDO $db, array $prepared, array $issued, array $actor, string $environment): string
+    /**
+     * Must run BEFORE the canonical fiscal writer, not only afterwards.
+     * This verifies an authenticated internal SIF actor envelope; it is NOT
+     * authorization to override the separately approved fiscal/bank source.
+     *
+     * @return array{environment:string,request_id:string,actor_id:string,actor_role:string}
+     */
+    public function requireAuthorizedActor(array $actor, string $environment): array
     {
-        if (!$db->inTransaction()) {
-            throw SifException::conflict('First manual fiscal evidence audit requires active SIF transaction');
-        }
         $env = match (strtolower(trim($environment))) {
             'development' => 'DEVELOPMENT',
             'test' => 'TEST',
@@ -46,6 +50,24 @@ final class ManualFirstFractionEvidenceAuditRecorder
         ) {
             throw SifException::forbidden('First manual fiscal evidence audit requires authenticated internal actor');
         }
+        return [
+            'environment' => $env,
+            'request_id' => $request,
+            'actor_id' => $actorId,
+            'actor_role' => $role,
+        ];
+    }
+
+    public function append(PDO $db, array $prepared, array $issued, array $actor, string $environment): string
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('First manual fiscal evidence audit requires active SIF transaction');
+        }
+        $identity = $this->requireAuthorizedActor($actor, $environment);
+        $env = $identity['environment'];
+        $request = $identity['request_id'];
+        $actorId = $identity['actor_id'];
+        $role = $identity['actor_role'];
 
         $payload = $prepared['invoice_payload'] ?? null;
         $invoice = $issued['uuid_factura'] ?? null;
