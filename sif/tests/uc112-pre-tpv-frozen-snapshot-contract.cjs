@@ -129,6 +129,11 @@ function probe() {
   check('Callback checks the amount, currency and terminal',
     ['EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL'].every(s => callback.includes(s)));
   check('WEB confirms billing before opening the SIF intent', orderedBilling(web));
+  const fiscalBillingPolicy = svc('CourseBillingConfirmationPolicy');
+  check('CURS PAY->SIF fiscal recipient retains current main 120-character name boundary',
+    fiscalBillingPolicy.includes("'name' => [2, 120]")
+      && !fiscalBillingPolicy.includes("'name' => [2, 150]")
+      && fiscalBillingPolicy.includes("CourseBillingConfirmationPolicy"));
   check('Signed generic endpoint enforces its source boundary',
     endpoint.includes('InternalApiAuthenticator(')
       && endpoint.includes('(new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType)'));
