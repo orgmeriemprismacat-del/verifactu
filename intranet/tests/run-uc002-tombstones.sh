@@ -124,3 +124,7 @@ node "$root/tests/uc002-missing-csrf-preflight.test.cjs"
 php -l "$root/Uc002PaymentWebLookup.php" >/dev/null
 php -l "$root/tests/uc002-web-buffer-guard-test.php" >/dev/null
 php "$root/tests/uc002-web-buffer-guard-test.php"
+
+# A failed mysqli parameter/result bind cannot produce a credible WEB search.
+php -l "$root/tests/uc002-web-binding-guard-test.php" >/dev/null
+php "$root/tests/uc002-web-binding-guard-test.php"
