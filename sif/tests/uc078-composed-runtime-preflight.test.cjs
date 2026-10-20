@@ -115,5 +115,32 @@ const upstreamTests = [
 ];
 check('all eight owner-side regression suites included', () =>
   upstreamTests.every(name => exists('sif/tests/' + name)));
+// Make the release gate self-auditing: a future workflow edit must not
+// silently drop an offline regression, stop watching one of the production
+// dependencies, or add a migration/operational script to these safe jobs.
+const offlineWorkflow = read('.github/workflows/uc078-composed-offline.yml');
+const runnerCalls = [...offlineWorkflow.matchAll(
+  /^\s*(?:run:\s*)?php(?:\s+-n)?\s+(sif\/tests\/run-[a-z0-9-]+\.php)\s*$/gm
+)].map(match => match[1]);
+check('composed CI invokes 18 distinct PHP no-DB runners', () =>
+  runnerCalls.length === 18
+  && new Set(runnerCalls).size === runnerCalls.length
+  && runnerCalls.includes('sif/tests/run-uc078-download-composed-no-db.php'));
+check('every CI PHP runner is a checked-in file', () =>
+  runnerCalls.every(file => exists(file)));
+const syntaxBegin = offlineWorkflow.indexOf('      - name: Syntax check all 18 isolated PHP runners');
+const syntaxEnd = offlineWorkflow.indexOf('      - name: Composed strict document ID', syntaxBegin);
+const syntaxSection = syntaxBegin < 0 || syntaxEnd < 0
+  ? ''
+  : offlineWorkflow.slice(syntaxBegin, syntaxEnd);
+check('every CI PHP runner is included in syntax verification', () =>
+  runnerCalls.every(file => syntaxSection.includes(file))
+  && syntaxSection.includes('php -l "$test"'));
+check('all eleven runtime dependencies trigger the offline workflow', () =>
+  requiredRelease.every(file =>
+    offlineWorkflow.includes("      - 'sif/" + file + "'")));
+check('offline workflow cannot invoke destructive project commands', () =>
+  !/(?:sif\/tests\/run-tests\.php|--apply\b|\b(?:mysql|mysqldump|migrate|ftp)\s)/i.test(offlineWorkflow));
+
 console.log(`UC-078 composed static preflight: ${passed} PASS, ${failed} FAIL`);
-process.exit(failed === 0 && passed === 34 ? 0 : 1);
+process.exit(failed === 0 && passed === 39 ? 0 : 1);
