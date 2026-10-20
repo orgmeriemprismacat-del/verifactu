@@ -75,13 +75,19 @@ final class SifIncidentNotificationOriginGuard
         ];
     }
 
-    /** Fail closed before the canonical sync runner can write any INTRANET rows. */
+    /**
+     * Inspect BOTH persisted category values: the canonical NotificacionsService
+     * uses SIF_INCIDENCIA, while the alternative #597 projection uses
+     * SIF_INCIDENT. Excluding either one would permit mixed-origin duplication.
+     * Fail closed before the canonical sync runner can write any rows.
+     */
     public static function assertCompatible(mysqli $db): void
     {
         $result = $db->query(
             "SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF
              FROM notificacions
-             WHERE ORIGEN_SISTEMA = 'SIF' AND CATEGORIA = 'SIF_INCIDENT'
+             WHERE ORIGEN_SISTEMA = 'SIF'
+               AND CATEGORIA IN ('SIF_INCIDENCIA', 'SIF_INCIDENT')
              ORDER BY ID ASC LIMIT 1001"
         );
         if ($result === false) {
