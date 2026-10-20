@@ -54,15 +54,23 @@ final class LegacyReconciliationBatchService
             || !self::compatibleRecheckRules($before['summary']['rule_version'],$plan['rule_version'])) {
             throw new \DomainException('UC082_RECHECK_SCOPE_CONFLICT');
         }
-        foreach (['SIF','WEB'] as $source) {
-            // For a captured V2 run, compare against the read's END, not its start.
-            // Historical records without a finish marker remain diagnostic.
+        // Both new source reads must begin after BOTH previous reads finish.
+        // Per-source comparisons could allow new SIF to overlap old WEB.
+        $latestPreviousFinish = null;
+        foreach (['SIF', 'WEB'] as $source) {
             $old = new \DateTimeImmutable(
                 $before['summary']['source_evidence'][$source]['read_finished_at']
                     ?? $before['summary']['source_evidence'][$source]['captured_at']
             );
+            if ($latestPreviousFinish === null || $old > $latestPreviousFinish) {
+                $latestPreviousFinish = $old;
+            }
+        }
+        foreach (['SIF', 'WEB'] as $source) {
             $new = new \DateTimeImmutable($plan['source_evidence'][$source]['captured_at']);
-            if ($new <= $old) throw new \DomainException('UC082_RECHECK_REQUIRES_LATER_CAPTURES');
+            if ($new <= $latestPreviousFinish) {
+                throw new \DomainException('UC082_RECHECK_REQUIRES_LATER_CAPTURES');
+            }
         }
         $current = $this->run($manifest, $sif, $web, $actor);
         $link = $this->store->linkRevalidation($previous, $current['uuid_run'], $actor);

@@ -211,6 +211,17 @@ $partial=$m;$partial['sources']['WEB']['scope_complete']=false;
 rejects082(fn()=>$service->run($partial,$s,$w,$actor),'incomplete capture rejected before run');
 $precision=$m;$precision['sources']['SIF']['captured_at']='2026-10-16T10:00:00.1234561Z';
 rejects082(fn()=>$service->run($precision,$s,$w,$actor),'consumer rejects unsupported submicrosecond precision');
+$badTime=json_decode($s,true,64,JSON_THROW_ON_ERROR);
+$badTime['read_finished_at']='2026-02-30T10:00:02Z';
+$badTimeBytes=json_encode($badTime,JSON_THROW_ON_ERROR);
+$badTimeManifest=$m;$badTimeManifest['sources']['SIF']['cursor']=hash('sha256',$badTimeBytes);
+rejects082(fn()=>$service->run($badTimeManifest,$badTimeBytes,$w,$actor),
+    'normalized nonexistent read completion date is rejected');
+$badTime['read_finished_at']='2026-10-16T09:59:59Z';
+$badTimeBytes=json_encode($badTime,JSON_THROW_ON_ERROR);
+$badTimeManifest['sources']['SIF']['cursor']=hash('sha256',$badTimeBytes);
+rejects082(fn()=>$service->run($badTimeManifest,$badTimeBytes,$w,$actor),
+    'read completion before its start is rejected');
 $bad=$m;$bad['sources']['WEB']['cursor']=str_repeat('0',64);
 rejects082(fn()=>$service->run($bad,$s,$w,$actor),'descriptor cursor must bind real snapshot bytes');
 $original=$db->items[$firstItem]['DIFFERENCE_JSON'];$db->items[$firstItem]['DIFFERENCE_JSON']='{}';
@@ -300,6 +311,27 @@ foreach(['SIF','WEB'] as $name) {
 }
 rejects082(fn()=>$service->revalidate($run,$overlapManifest,$overlap['SIF'],$overlap['WEB'],$actor),
     'recheck cannot start before the previous capture has finished');
+// SIF may start after old SIF ends, yet before old WEB ends:
+// this must be blocked by the cross-source completion maximum.
+$db->runs[$run]['SUMMARY_JSON'] = (static function (string $summary): string {
+    $value=json_decode($summary,true,64,JSON_THROW_ON_ERROR);
+    $value['source_evidence']['WEB']['read_finished_at']='2026-10-16T10:00:04.123456+00:00';
+    return json_encode($value,JSON_THROW_ON_ERROR);
+})($db->runs[$run]['SUMMARY_JSON']);
+$crossManifest=$laterManifest;$crossManifest['idempotency_key']='cross-source-overlap';
+$cross=[];
+foreach (['SIF','WEB'] as $name) {
+    $data=json_decode($later[$name],true,64,JSON_THROW_ON_ERROR);
+    if ($name==='SIF') {
+        $data['captured_at']='2026-10-16T10:00:03.123456Z';
+        $data['read_finished_at']='2026-10-16T10:00:06.123456Z';
+    }
+    $cross[$name]=json_encode($data,JSON_THROW_ON_ERROR);
+    $crossManifest['sources'][$name]['captured_at']=$data['captured_at'];
+    $crossManifest['sources'][$name]['cursor']=hash('sha256',$cross[$name]);
+}
+rejects082(fn()=>$service->revalidate($run,$crossManifest,$cross['SIF'],$cross['WEB'],$actor),
+    'new SIF capture cannot overlap previous WEB completion');
 $db->runs[$run]['STATUS']='RUNNING';
 $existingRechecks=count($db->rechecks);
 rejects082(fn()=>$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor),

@@ -49,11 +49,13 @@ final class LegacyReconciliationBatchPlan
                 ) !== 1) throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT');
                 try {
                     $finished = new \DateTimeImmutable($rawFinished);
+                    // getLastErrors must be checked immediately: parsing the
+                    // following start timestamp would otherwise erase warnings.
+                    $errors = \DateTimeImmutable::getLastErrors();
                     $started = new \DateTimeImmutable($data['captured_at']);
                 } catch (\Exception $error) {
                     throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT', 0, $error);
                 }
-                $errors = \DateTimeImmutable::getLastErrors();
                 if ((is_array($errors) && ($errors['warning_count'] || $errors['error_count']))
                     || $finished < $started) {
                     throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT');
