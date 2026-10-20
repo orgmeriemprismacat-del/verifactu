@@ -84,6 +84,16 @@
       "path": "sif/tests/run-uc088-all-pure-no-db.php",
       "sha": "ddeee9062354794a82ccfa647761ecec12b5f266",
       "source": "PR #932, exact local copy"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-no-db.php",
+      "sha": "b821157d6b0ed8d8f07b3cc28600b0bfccbefa18",
+      "scope": "corrected aggregate runner in PR #932"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-runner-selftest.php",
+      "sha": "841d671b9273644545b64e25ce5d27b116c2ae9f",
+      "scope": "new pipe-stress and fail-isolation selftest"
     }
   ],
   "executed": [
@@ -262,6 +272,44 @@
       "result": "PASS",
       "summary": "one dummy child absent and one dummy child exited 9; orchestrator reported 5 PASS / 2 FAIL and exited 1",
       "real_application_tests": false
+    },
+    {
+      "type": "exact-blob aggregate runner pre-fix negative control",
+      "php": "8.4.24",
+      "original_blob": "ddeee9062354794a82ccfa647761ecec12b5f266",
+      "scenario": "First synthetic child writes 262144 bytes on stderr while aggregate reads stdout to EOF",
+      "command": "timeout 3 php sif/tests/run-uc088-all-pure-no-db.php",
+      "expected_failure": "hung process terminated",
+      "exit_code": 124,
+      "meaning": "Deadlock reproduced in prior code, not a fiscal test failure"
+    },
+    {
+      "type": "exact-blob aggregate runner post-fix pipe stress",
+      "php": "8.4.24",
+      "source_blob": "b821157d6b0ed8d8f07b3cc28600b0bfccbefa18",
+      "scenario": "Child writes 262144 bytes to stdout and 262144 bytes to stderr, parent drains both concurrently",
+      "result": "PASS",
+      "exit_code": 0,
+      "child_suites": "7 PASS, 0 FAIL",
+      "observed_stderr_bytes": 262144,
+      "meaning": "No blocked pipe; synthetic children only"
+    },
+    {
+      "type": "aggregate runner selftest executable",
+      "php": "8.4.24",
+      "source_blob": "841d671b9273644545b64e25ce5d27b116c2ae9f",
+      "command": "php sif/tests/run-uc088-all-pure-runner-selftest.php",
+      "result": "PASS",
+      "assertions_pass": 11,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "scenarios": [
+        "large stdout/stderr",
+        "seven synthetic children success",
+        "one child exits 9, rest continue",
+        "missing child and failed child both recorded"
+      ],
+      "meaning": "11 selftest assertions are NOT included in the 89 application contract assertions"
     }
   ],
   "not_executed": [
@@ -275,7 +323,7 @@
   "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
   "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
   "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
-  "summary": "Exactly sourced PHP 8.4.24: 89 positive pure/simulated assertions (35 previous routing/wiring + 23 new multi-issued projection + 10 precommit fake PDO + 21 canonical fiscal docs regression), 6 new lint PASS, and a negative control that catches missing receipt-to-allocation reconciliation (restored SHA). Entire fiscal-validator multiconcept runner and MySQL/Redsys/AEAT E2E remain NOT EXECUTED; Actions previously had zero steps.",
+  "summary": "89 existing pure/simulated application contract assertions PASS. New coordinator regression: old runner timeout exit 124 reproduced; corrected real runner drain test success, 11/11 PHP selftest assertions PASS, no DB. Entire multiconcept fiscal runner remains unexecuted in the absence of a complete authenticated checkout; GitHub Actions jobs fail before any PHP steps.",
   "github_actions": {
     "workflow": "UC-088 multiconcept pure contract",
     "run_id": 39397010419,
