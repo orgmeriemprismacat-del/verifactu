@@ -28,6 +28,8 @@ check(p.includes("'HASH_FITXER'") && p.includes("'%PDF-'") && p.includes("'%%EOF
 check(p.includes("'send_allowed' => false") && p.includes("'outbox_queued' => false") && p.includes("'recipient_authorization' => 'NOT_PROVEN'"), 'never infer right to send');
 check(!/NotificationOutboxRepository|\->enqueue\s*\(|\->send\s*\(|mail\s*\(|PHPMailer/.test(p + '\n' + s), 'preflight never produces or sends mail');
 check(s.includes('PrivateDocumentStore') && s.includes('readVerified(') && s.includes('findById(') && s.includes('findByUuid(') && s.includes('findRelations('), 'actual repository and private bytes read');
+check(s.includes('InvoiceDocumentSnapshotRepository') && s.includes('loadFrozen(') && s.includes("'ALTA'") && s.includes("['payload']['billing']['email']"), 'immutable ALTA and frozen email required');
+check(s.indexOf('loadFrozen(') < s.indexOf('readVerified(') && s.indexOf('frozen fiscal invoice or recipient snapshot') < s.indexOf('readVerified('), 'frozen snapshot checked before private storage read');
 check(s.indexOf('assertInternalFullReader(') < s.indexOf('findById('), 'actor rejected before SQL');
 check(s.indexOf('readVerified(') < s.indexOf('->preflight->inspect('), 'readiness follows immutable custody verification');
 check(!/->commit\s*\(|->beginTransaction\s*\(|->execute\s*\(|UPDATE\s+|INSERT\s+|DELETE\s+/.test(s), 'read-only inspection service');
