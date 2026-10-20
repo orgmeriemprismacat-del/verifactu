@@ -20,3 +20,8 @@
 - `sif/tests/run-uc025-source-sequence-no-db.php` executa el mètode pur via Reflection sense MySQL ni HMAC.
 - Proves d'entorn i MySQL mantenen NO EXECUTAT expressament; això no certifica que el format bancari real sigui el mateix que el perfil 13 columnes.
 - **SUPERADA PARCIALMENT** la suficiència de la validació individual de `source_line` descrita al dossier 10; el seu històric es conserva.
+
+
+## Proves executades — 20/10/2026
+
+**10 PASS / 0 FAIL**, PHP CLI 8.4.24, al mètode `assertSourceLineSequence()` extret textualment en una classe mínima; 2 `php -l` PASS. El runner copiat de GitHub té blob `eb911f11adb81776f52a8724e24cfc0c8c75382d`, verificat localment via `git hash-object`. **NO EXECUTAT** el servei de producció íntegre ni el test unitari amb autoload oficial, perquè el PHP local no disposa de `mbstring` ni `pdo_sqlite`; no sumar aquests PASS als E2E. [Evidència JSON](../../05-proves-i-evidencies/UC-025/2026-10-20-source-sequence-local.json).
