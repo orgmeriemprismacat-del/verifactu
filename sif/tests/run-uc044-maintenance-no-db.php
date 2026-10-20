@@ -348,6 +348,19 @@ $tests['duplicate_key_upsert_uses_only_mutable_columns']=function():void {
     uc044Check(count($a->data['commands'])===1 && count($b->data['events'])===1,
         'duplicate replay must not add a new intent or WEB receipt');
 };
+$tests['terminal_replay_rejects_inconsistent_stored_result']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);
+    $r=$s->handle($actor,$c);
+    uc044Check($r['ok'] && $r['status']==='APPLIED','fixture did not complete');
+    $uuidItem=$r['uuid_item'];
+    $stored=json_decode($a->data['commands'][$uuidItem]['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
+    $stored['uuid_run']='bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
+    $a->data['commands'][$uuidItem]['RESULT_JSON']=json_encode($stored,JSON_THROW_ON_ERROR);
+    uc044Throws(fn()=>$s->handle($actor,$c),409);
+    uc044Check(count($b->data['events'])===1,'replay added WEB receipt');
+    uc044Check($b->data['links'][0]['FACTURA_RELACIONADA']===700,'replay changed WEB link');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
