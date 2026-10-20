@@ -128,7 +128,7 @@ final class PrismaStudentCourseCheckoutService
         $operationKey = 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $enrollmentId;
         $validationKey = $operationKey . '|VALIDATION|' . (string) $decision['rule_version'];
 
-        $sifDb->beginTransaction();
+        $this->beginTransactionRequired($sifDb);
         try {
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
@@ -389,7 +389,7 @@ final class PrismaStudentCourseCheckoutService
                 ]);
             }
 
-            $sifDb->commit();
+            $this->commitRequired($sifDb);
 
             return [
                 'uuid_operation' => $uuidOperation,
@@ -404,7 +404,7 @@ final class PrismaStudentCourseCheckoutService
             ];
         } catch (\Throwable $exception) {
             if ($sifDb->inTransaction()) {
-                $sifDb->rollBack();
+                $this->rollBackRequired($sifDb);
             }
             throw $exception;
         }
@@ -423,7 +423,8 @@ final class PrismaStudentCourseCheckoutService
     private function assertNoUnsettledIntent(
         \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
     ): void {
-        $stmt = $db->prepare(
+        try {
+            $stmt = $db->prepare(
             "SELECT i.DS_ORDER, i.IDPAG, n.STATUS AS NOTIFICATION_STATUS,
                     n.ID AS NOTIFICATION_ID,
                     (SELECT COUNT(*)
@@ -438,14 +439,34 @@ final class PrismaStudentCourseCheckoutService
              WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
              ORDER BY i.DS_ORDER FOR UPDATE"
         );
-        $stmt->execute([(string) $enrollmentId]);
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $intent) {
+            if ($stmt === false || $stmt->execute([(string) $enrollmentId]) !== true) {
+                throw SifException::unavailable('Alumne PrisMa Redsys intent reconciliation unavailable');
+            }
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Alumne PrisMa Redsys intent reconciliation unavailable');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa Redsys intent reconciliation unavailable');
+        }
+
+        foreach ($rows as $intent) {
+            // An unreadable receipt count is not evidence of no bank charge.
+            $rawCount = is_array($intent) ? ($intent['CONFIRMED_RECEIPTS'] ?? null) : null;
+            if ((!is_int($rawCount) && !is_string($rawCount))
+                || preg_match('/^(0|[1-9][0-9]*)$/D', (string) $rawCount) !== 1
+                || strlen((string) $rawCount) > strlen((string) PHP_INT_MAX)
+                || (strlen((string) $rawCount) === strlen((string) PHP_INT_MAX)
+                    && strcmp((string) $rawCount, (string) PHP_INT_MAX) > 0)
+            ) {
+                throw SifException::unavailable('Alumne PrisMa Redsys receipt count unavailable');
+            }
             if ((int) $intent['IDPAG'] !== $idpag) {
                 throw SifException::conflict('Redsys intent IDPAG differs from enrollment');
             }
             $sameDsOrder = (string) $intent['DS_ORDER'] === $requestedDsOrder;
             $notificationId = $intent['NOTIFICATION_ID'] ?? null;
-            $recorded = (int) $intent['CONFIRMED_RECEIPTS'];
+            $recorded = (int) $rawCount;
             if ($sameDsOrder && $notificationId === null && $recorded === 0) {
                 continue; // Idempotent retry of the same pending checkout.
             }
@@ -674,18 +695,74 @@ final class PrismaStudentCourseCheckoutService
         return $value;
     }
 
+    /** Never report a created Redsys intent if a transaction returned false. */
+    private function beginTransactionRequired(\PDO $db): void
+    {
+        try {
+            if ($db->beginTransaction() !== true) {
+                throw SifException::unavailable('Alumne PrisMa transaction could not start');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa transaction could not start');
+        }
+    }
+
+    private function commitRequired(\PDO $db): void
+    {
+        try {
+            if ($db->commit() !== true) {
+                // The outcome may be ambiguous. Reconcile before retrying.
+                throw SifException::unavailable('Alumne PrisMa checkout commit requires reconciliation');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa checkout commit requires reconciliation');
+        }
+    }
+
+    private function rollBackRequired(\PDO $db): void
+    {
+        try {
+            if ($db->rollBack() !== true) {
+                throw SifException::unavailable('Alumne PrisMa rollback requires reconciliation');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa rollback requires reconciliation');
+        }
+    }
+
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
-        $statement = $db->prepare($sql);
-        $statement->execute($parameters);
-
-        return $statement->fetch(\PDO::FETCH_ASSOC) ?: null;
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Alumne PrisMa source query unavailable');
+            }
+            $row = $statement->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                if (!in_array($statement->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Alumne PrisMa source query unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('Alumne PrisMa source query unavailable');
+            }
+            return $row;
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa source query unavailable');
+        }
     }
 
     private function execute(\PDO $db, string $sql, array $parameters): void
     {
-        $statement = $db->prepare($sql);
-        $statement->execute($parameters);
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Alumne PrisMa source command unavailable');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Alumne PrisMa source command unavailable');
+        }
     }
 }
 

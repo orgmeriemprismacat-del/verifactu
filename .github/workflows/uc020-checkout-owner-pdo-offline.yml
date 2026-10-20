@@ -1,0 +1,29 @@
+name: UC-020 AP checkout owner PDO without DB
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
+      - 'sif/tests/run-uc020-checkout-owner-pdo-offline.php'
+      - '.github/workflows/uc020-checkout-owner-pdo-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout-owner-pdo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo
+      - name: Lint actual owner checkout and regression
+        run: |
+          php -l sif/src/Service/PrismaStudentCourseCheckoutService.php
+          php -l sif/tests/run-uc020-checkout-owner-pdo-offline.php
+      - name: Fail closed on PDO prepare execute fetch, intent reconciliation and transaction outcomes
+        run: php sif/tests/run-uc020-checkout-owner-pdo-offline.php
