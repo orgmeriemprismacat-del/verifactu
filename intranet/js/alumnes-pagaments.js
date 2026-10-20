@@ -1,6 +1,44 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "/ajax/";
 
+// UC-002 invoice-local fence: one in-flight/unknown command per invoice in this page.
+// This is a client-side additional guard, not a durable SIF/idempotency authority.
+const sifUc002InvoiceCommands = Object.create(null);
+function sifUc002InvoiceKey(uuid) {
+    const key = String(uuid || '').trim().toLowerCase();
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key) ? key : '';
+}
+function sifUc002ExistingCommand(uuid) {
+    const key = sifUc002InvoiceKey(uuid);
+    return key ? (sifUc002InvoiceCommands[key] || null) : null;
+}
+function sifUc002TrackInFlight(uuid, commandId) {
+    const key = sifUc002InvoiceKey(uuid);
+    const command = String(commandId || '').trim().toLowerCase();
+    if (!key || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command)
+        || sifUc002InvoiceCommands[key]) return false;
+    sifUc002InvoiceCommands[key] = {command: command, state: 'IN_FLIGHT'};
+    return true;
+}
+function sifUc002MarkUnknown(uuid, commandId) {
+    const key = sifUc002InvoiceKey(uuid);
+    const command = String(commandId || '').trim().toLowerCase();
+    if (!key || !command) return;
+    const pending = sifUc002InvoiceCommands[key];
+    if (pending && pending.command !== command) return;
+    sifUc002InvoiceCommands[key] = {command: command, state: 'UNKNOWN'};
+}
+function sifUc002ClearKnown(uuid, commandId) {
+    const key = sifUc002InvoiceKey(uuid);
+    const command = String(commandId || '').trim().toLowerCase();
+    if (key && sifUc002InvoiceCommands[key] &&
+        sifUc002InvoiceCommands[key].command === command) {
+        delete sifUc002InvoiceCommands[key];
+    }
+}
+// END UC-002 invoice-local fence.
+
+
 $(document).bind("ajaxSend", function () {
     $('#pagaments').attr('aria-busy', 'true');
 }).bind("ajaxComplete", function () {
@@ -216,7 +254,8 @@ function renderWorkspace($target, data) {
     const flowVariant = String(data.flow_variant || '').toUpperCase();
     const canRegister = data.can_register_payment === true && flowVariant === 'CURS';
     const uuid = data.invoice.uuid_factura;
-    const commandId = sifUuidV4();
+    const outstandingCommand = sifUc002ExistingCommand(uuid);
+    const commandId = outstandingCommand ? outstandingCommand.command : sifUuidV4();
     const today = sifTodayLocal();
     // Installments require a direct SIF fact_rels ORIGIN, not only a fiscal line.
     const enrollmentIds = Array.isArray(data.installment_enrollment_ids)
@@ -346,6 +385,21 @@ function renderWorkspace($target, data) {
         '</div>';
 
     $target.html(html);
+    if (outstandingCommand) {
+        const $newForm = $target.find('.sif-payment-form');
+        if (outstandingCommand.state === 'UNKNOWN') {
+            sifUc002HoldUnknownPayment($newForm);
+        } else {
+            $newForm.data('sif-sending', true);
+            $newForm.find('input,select,button').prop('disabled', true);
+            $newForm.siblings('.sif-payment-result').html(
+                '<div class="alert alert-warning" role="alert">' +
+                'Ja hi ha una ordre de cobrament en curs per aquesta factura. ' +
+                'No enviïs una altra ordre mentre no se’n conegui el resultat. ' +
+                'Identificador original: <code>' + sifEscape(outstandingCommand.command) + '</code>.</div>'
+            );
+        }
+    }
 }
 
 function loadWorkspace(uuid, $target) {
@@ -378,6 +432,7 @@ function sifUc002HasConfirmedPaymentAck(response) {
 }
 
 function sifUc002HoldUnknownPayment($form) {
+    sifUc002MarkUnknown($form.data('uuid'), $form.data('command'));
     $form.data('sif-recovery-required', true);
     $form.find('input,select,button').prop('disabled', true);
     const commandId = String($form.data('command') || '');
@@ -444,12 +499,18 @@ function registerWorkspacePayment($form) {
         payload.uuid_credit = $form.find('.sif-credit').val().trim();
     }
 
+    const sentCommand = String(payload.command_id || '');
+    if (!sifUc002TrackInFlight(uuid, sentCommand)) {
+        sifShowError('Ja existeix una ordre pendent o no confirmada per aquesta factura. Cal conciliació abans de tornar a cobrar.');
+        return $.Deferred().reject().promise();
+    }
     $form.data('sif-sending', true);
     return sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)
         .done(function (response) {
             const $result = $form.siblings('.sif-payment-result');
 
             if (response && response.ok !== true && response.mutation_performed === false) {
+                sifUc002ClearKnown(uuid, sentCommand);
                 let text = '<div class="alert alert-warning"><strong>' +
                     sifEscape(response.route || response.resolution || 'Revisió requerida') +
                     '.</strong> ' + sifEscape(response.reason || '') + '</div>';
@@ -469,6 +530,8 @@ function registerWorkspacePayment($form) {
                 return;
             }
 
+            // This specific command has a definitive SIF acknowledgement.
+            sifUc002ClearKnown(uuid, sentCommand);
             const projectionPending = response.web_projection &&
                 response.web_projection.status === 'PENDING';
             // UC-023 historical replay: the CHARGE was already confirmed but
@@ -504,6 +567,7 @@ function registerWorkspacePayment($form) {
                 sifUc002HoldUnknownPayment($form);
                 return;
             }
+            sifUc002ClearKnown(uuid, sentCommand);
             sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
         }).always(function () {
             $form.data('sif-sending', false);

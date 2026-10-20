@@ -98,3 +98,6 @@ node "$root/tests/uc002-ambiguous-payment-ui.test.cjs"
 
 # An HTTP 200 alone is not a confirmed monetary ACK.
 node "$root/tests/uc002-confirmed-browser-ack.test.cjs"
+
+# An ambiguous/in-flight CHARGE cannot get a new command via UI rerender.
+node "$root/tests/uc002-inflight-reopen.test.cjs"
