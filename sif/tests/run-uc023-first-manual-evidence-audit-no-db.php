@@ -126,6 +126,22 @@ auditCheck('one canonical fiscal audit event binds signed receipt to payment',st
         ||$c['receipt_reference_hash']!==hash('sha256','BANK-UC023-100')
         ||str_contains(json_encode($event),'BANK-UC023-100'))throw new RuntimeException('Audit missing immutable binding or leaks bank reference');
 });
+auditCheck('internal actor is verified before opening a fiscal transaction', static function():void {
+    [$prepared,$issued,$actor]=auditFixture();
+    $meta=(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test');
+    if ($meta['environment']!=='TEST' || $meta['request_id']!==$actor['request_id']
+        || $meta['actor_id']!==$actor['actor_id'] || $meta['actor_role']!=='FACTURACIO') {
+        throw new RuntimeException('Actor preauthorization did not preserve exact SIF identity');
+    }
+});
+auditCheck('invalid actor is refused by preflight without any PDO', static function():void {
+    [$prepared,$issued,$actor]=auditFixture();$actor['authenticated_internal']=false;
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
+auditCheck('production is refused by actor preflight before any PDO', static function():void {
+    [$prepared,$issued,$actor]=auditFixture();
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'production'));
+});
 auditCheck('no transaction cannot append audit',static fn()=>auditReject(static fn()=>auditRun(null,false)));
 $mutations=[
     'unverified actor'=>static function(&$p,&$i,&$a){$a['authenticated_internal']=false;},
@@ -157,4 +173,4 @@ auditCheck('production cannot append a first-manual audit',static function():voi
     if($db->events!==[])throw new RuntimeException('Audit was appended in PROD');
 });
 printf("UC023 first manual immutable evidence audit: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===18 ? 0 : 1);
+exit($failed===0 && $passed===21 ? 0 : 1);
