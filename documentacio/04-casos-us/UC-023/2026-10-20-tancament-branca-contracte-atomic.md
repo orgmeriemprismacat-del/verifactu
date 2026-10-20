@@ -56,3 +56,30 @@ Dependències canòniques de main utilitzades amb blobs exactes: `SifAuditEventR
 
 S'ha incorporat un workflow **nou i exclusiu** per al contracte propi #929: `.github/workflows/uc023-first-manual-atomic-offline.yml`, blob `a2836bacfef24385c82b98ad5ac956afaa1ee328`. Només instal·la PHP 8.4 i executa `bash sif/tests/run-uc023-first-manual-atomic-offline.sh`, amb cap servei MySQL/SMTP/AEAT i cap secret. El fitxer YAML s'ha verificat amb un parser local i el runner shell s'ha executat amb **78 PASS / 0 FAIL** i exit 0. **CI de GitHub després de la publicació: NO ACREDITADA** fins a un run amb passos/logs visibles; no inferir green de l'existència del workflow.
 
+
+## Revalidació i enduriment de l'últim lot (20/10, sense emissor fiscal nou)
+
+**SUPERADA PARCIALMENT PER AQUEST INCREMENT EN BRANCA** la versió anterior de la postcondició i del handoff que només comprovava `inTransaction()`, la suma final de la F1 i l'auditoria després de cridar el writer. Es manté la traça dels 78 PASS històrics al seu SHA anterior; no es presenten com a proves del HEAD nou.
+
+**Defectes corregits dins els mateixos serveis UC-023, sense alterar InvoiceService ni cap PR rival:**
+
+1. **Propietat real de transacció:** `ManualFirstFractionAtomicHandoff` crea un `SAVEPOINT sif_uc023_atomic_owner` després de `beginTransaction`. Abans de l'auditoria el `RELEASE SAVEPOINT` confirma que el callback continua en la mateixa transacció. Si el writer ha fet COMMIT i ha començat una altra transacció, el savepoint desapareix; retorna **503/reconciliació**, mai una confirmació d'emissió ni un segon CHARGE.
+2. **Errors amb resultat ambigu:** exceptions/false de BEGIN, SAVEPOINT i COMMIT, i rollback fallit, no exposen detalls PDO ni proporcionen una ruta de reintent amb nova clau. Quan hi ha una transacció oberta es prova el rollback amb seguretat; això no és prova que un COMMIT remot ambigu no hagi tingut efecte.
+3. **Autorització abans d'efectes:** `ManualFirstFractionEvidenceAuditRecorder::requireAuthorizedActor` centralitza el control d'identitat interna i entorn, i el handoff l'executa **abans** d'obrir la transacció o invocar el callback fiscal. El mateix control s'aplica posteriorment en escriure l'esdeveniment terminal, preservant `SifAuditEventRepository` de main.
+4. **Fiscalitat E1 exacta:** la postcondició compara `factura.IMPORT_BASE`, `DESC_IMPORT`, `BASE_IMPOSABLE`, `IVA_REGIM`, `IVA_PCT`, `IVA_IMPORT` i `CAUSA_EXEMPCIO_NO_SUBJECTA` amb l'únic snapshot `EXEMPT/E1` aprovat per l'assemblador de #929. Un total final idèntic amb règim o descompte canviat falla.
+5. **Preu i descomptes visibles sense alteracions:** totes les línies de `factura_linia` es rellegeixen sota `FOR UPDATE`, ordenades i acotades a màxim 21. Han de correspondre exactament al producte positiu `INSCRIPCIO` i a les línies negatives de descomptes sense nova matrícula, incloent `ORDRE`, concepte/detall, import brut, text/origen, cèntims signats, exempció i totals. Cap línia fiscal addicional o suprimida és acceptable.
+
+**Proves REALMENT EXECUTADES en un arbre PHP 8.4.24 local amb els blobs exactes del HEAD:**
+
+| Peça | Blob actual | PASS |
+| --- | --- | ---: |
+| Postcondició `ManualFirstFractionAtomicPostcondition.php` | `60960cbb0c0b6c39b9261c661949fc7737e6a3b3` | 68 |
+| Runner postcondició | `ca8a068466f5743a868ac252c71850f3ec79275e` | — |
+| Auditoria `ManualFirstFractionEvidenceAuditRecorder.php` | `62145de9aa7fc78d83124c56a9f445f7fe1f4457` | 21 |
+| Runner auditoria | `ca0b0091212a135b029acd45f5323fe251e73072` | — |
+| Handoff `ManualFirstFractionAtomicHandoff.php` | `46e236be40089e8e3826763cefeea3fff275b5c2` | 22 |
+| Runner handoff | `e05360562acd2321f8693a5bf6a2168ca5c73809` | — |
+
+El runner combinat `sif/tests/run-uc023-first-manual-atomic-offline.sh@4d4ee08d28691b52cadfd3f6ee963aa5549047af` ha passat en la seva totalitat amb **111 PASS / 0 FAIL**, 6 lints i exit 0. No accedeix a MySQL, banc, WEB, SMTP o AEAT. [Evidència nova de 111 casos](../../05-proves-i-evidencies/UC-023/2026-10-20-atomic-hardening-111-native.log).
+
+**Bloquejos que segueixen vigents:** el callback **no** és un emissor fiscal implementat, no existeix la font bancària/comptable privada aprovada ni la seva taula/grants, i la fiscalitat legal està pendent de comprovació. No s'ha fet E2E MySQL8 amb dues sessions, ni integració real amb #903, #1083/#1067, #702 i el main actual. Encara **NO-GO** per activació o integració operativa; els flags continuen OFF, cap merge, DDL, migració executada, FTP, secrets o deploy.
