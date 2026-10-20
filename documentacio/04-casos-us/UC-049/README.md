@@ -9,6 +9,7 @@
 - **Preflight PHP:** `sif/src/Service/Uc049InvoiceEmailPreflight.php`, `Uc049InvoiceMailInspectionService.php`, `InvoiceDocumentSnapshotRepository::loadFrozen` i `PrivateDocumentStore::readVerified`. Comproven actor `FULL`, factura `ISSUED`, registre immutable `ALTA`, email congelat, relacions, estat PDF i hash. Tot retorna **`REVIEW_REQUIRED`**, `recipient_authorization=NOT_PROVEN`, `send_allowed=false`, `outbox_queued=false`.
 - **CLI privat:** `sif/scripts/inspect-uc049-invoice-email.php`, només DEV/TEST, **OFF** per defecte, sense correu ni dades personals en la resposta.
 - **API signada NOVA:** `POST /api/notifications/uc049-preview.php`, amb HMAC i replay guard existents, rol de lectura completa, request-id i cos JSON acotat. **OFF** per defecte, rebutja PRE/PROD, GET, JSON invàlid i camps de destinatari o enviament introduïts pel client; no retorna PDF/email/token. **El claim de request-id d'HMAC pot escriure al journal de seguretat existent**, però la UC no escriu a factures, pagaments ni outbox.
+- **Auditoria de PREVIEW (NOU EN BRANCA):** `Uc049PreviewAuditService` reutilitza la taula `fiscal_document_access` amb `PREVIEW/REQUESTED` abans dels bytes i resultat terminal `ALLOWED`, `DENIED` o `FAILED`; cap fila del motor de correus. L'auditoria que falla **bloqueja el retorn de la previsualització**. L'ús de l'acció PREVIEW queda **PENDENT D'APROVACIÓ i de proves MySQL** abans d'activar el flag. [Dossier 06](06-auditoria-preview-abans-bytes-2026-10-20.md).
 - **Cap productor/worker SMTP paral·lel.** No es toquen els fitxers compartits amb #1017 (GRUP), #969/#1020 (UC-058), #915 (Secretaria), #976 (composició/manifest) ni els originals de `codi-drive/`.
 
 ## Documents canònics i història conservada
@@ -18,6 +19,7 @@
 - [03 · Preflight fiscal executable i els seus límits](03-prevalidacio-documental-executable-2026-10-20.md).
 - [04 · Correcció del runner i rectificació de l'evidència històrica](04-correccio-runner-i-evidencies-2026-10-20.md).
 - [05 · API signada privada DEV/TEST, contracte i proves](05-api-privada-previsualitzacio-2026-10-20.md).
+- [06 · PREVIEW auditable abans de llegir PDF, errors i recuperació](06-auditoria-preview-abans-bytes-2026-10-20.md).
 
 **SUPERADA PARCIALMENT per 03/04/05:** la fitxa històrica indicava «només disseny / sense worker ni custòdia»; aquestes dependències concretes ja existeixen al main, i #1188 introdueix previsualització funcional. **No queda superada** la manca d'autorització de destinataris i d'emissor manual. També queda **SUPERADA COM A PROVA** l'antiga afirmació de `64 PHP PASS / 17 Node PASS` d'un runner que intentava heretar de repositoris `final`; vegeu **04**, sense esborrar-la de l'històric.
 
@@ -33,17 +35,19 @@ Fonts històriques preservades: [fitxa v1.1](../../../documentacio-pendent-valid
 | Manifest PAY, amb fixtures sintètiques | 3 escenaris esperats: absent normal `0`+NO-GO, absent estricte `1`, complet estricte `0` |
 | Nucli existent de preflight, reconstrucció local | **41 PASS / 0 FAIL** PHP, 5 classes exactes i només 3 mètodes del lector de factura reproduïts |
 | CLI privat de preflight | **5 denegacions nadiues PASS** |
+| PREVIEW auditat (nou), PHP 8.4 amb PDO fake | **42 PASS / 0 FAIL** sobre servei i repositoris exactes; preflight/inspector simulats |
+| Contracte d'auditoria (nou), revisió estructural sobre blobs GitHub | **17 PASS / 0 FAIL**, no runner Node natiu |
 | Suite **completa** del runner UC049, MySQL/SMTP/HTTP HMAC real i CI efectiva | **NO EXECUTAT** / entorn ajornat |
 
-Evidències: [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
+Evidències: [auditoria PREVIEW 42 PHP/17 estructurals](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-audit-offline.json), [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
 
 ## Dependències i criteris de tancament
 
 1. **Autorització fiscal de destinatari/representant** per tipus de missatge (alumne, empresa, GRUP i contactes). No es dedueix de `BILLING_EMAIL` ni `VISIBLE_ALUMNE`: **PENDENT DE DECISIÓ**.
 2. **Plantilla, adjunt PDF vs URL segura, TTL i correu manual**: connectar productor/consumidor al motor UC-058 després d'aprovació; no crear un SMTP competidor.
-3. **Auditoria de consulta del PDF:** la nova API només registra el `request-id` HMAC; manca encara la política i el registre d'accés documental `PREVIEW` amb `fiscal_document_access`. **NO activar el flag** abans de definir-ho i provar-ho; [deute al dossier 05](05-api-privada-previsualitzacio-2026-10-20.md#deute-de-traça-abans-dobrir-la-ruta).
+3. **Auditoria de consulta del PDF:** **implementada en la PR #1188, NO a main**, amb `PREVIEW/REQUESTED` abans dels bytes i terminal `ALLOWED/DENIED/FAILED` en la taula existent `fiscal_document_access`; el `request-id` HMAC es conserva separadament. **PENDENT D'APROVACIÓ funcional** de la semàntica, MySQL i recuperació abans de cap flag. El diagnòstic anterior «sense audit PREVIEW» queda **SUPERAT PARCIALMENT PEL DOSSIER 06** només a nivell de codi en branca.
 4. **GRUP:** revisió d'assignacions i prohibició de PDF de tercers propietat de la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) **OPEN/DRAFT, no integrada**.
-5. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/5 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
+5. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/6 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
 6. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
 
 **NO s'ha fet:** merge, FTP, migració de BD, SMTP, activació de flags, deploy, AEAT ni escriptures fiscals noves.
