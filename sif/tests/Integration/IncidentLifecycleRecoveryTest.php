@@ -352,6 +352,140 @@ final class IncidentLifecycleRecoveryTest
         $a=$this->view($db,$id)['actions'][1]; Assert::same('SYSTEM',$a['ACTOR_ROLE']); Assert::same('AEAT_QUEUE_RECONCILED',$a['REASON_CODE']); Assert::same('AEAT_QUEUE:42',$a['CORRELATION_ID']);
         $this->reopen($db,$id); Assert::same(1,$r->resolveAeatQueueReview($db,$uuid,42)); $this->assertState($db,$id,'RESOLVED',4);
     }
+    public function testAeatReconciliationRequiresLiteralIncidentTypePrefix(): void
+    {
+        $db = $this->db();
+        $uuid = '11111111-1111-4111-8111-111111111111';
+        $matching = $this->aeatIncident($db, 'aeat-literal-prefix-valid', 42);
+        $wrongTypes = [];
+        foreach (['AEATX_REVIEW', 'AEAT-REVIEW', 'AEATX'] as $type) {
+            $id = $this->open(
+                $db, 'wrong-prefix-' . $type, $type,
+                'Queue ID 42: synthetic unrelated incident'
+            );
+            $db->prepare('UPDATE errors_verifactu SET UUID_FACTURA = ? WHERE ID = ?')
+                ->execute([$uuid, $id]);
+            $wrongTypes[] = $id;
+        }
+        $wrongQueue = $this->aeatIncident($db, 'wrong-queue', 43);
+
+        Assert::same(1, (new IncidentRepository())->resolveAeatQueueReview($db, $uuid, 42));
+        $this->assertState($db, $matching, 'RESOLVED', 2);
+        foreach ($wrongTypes as $id) {
+            $this->assertState($db, $id, 'OPEN', 1);
+        }
+        $this->assertState($db, $wrongQueue, 'OPEN', 1);
+        Assert::same(0, (new IncidentRepository())->resolveAeatQueueReview($db, $uuid, 42));
+    }
+
+    public function testAeatReconciliationRejectsUnjournaledProgressState(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db);
+        // A legacy writer changed the header to IN_PROGRESS without ASSIGN.
+        // Terminal evidence must not conceal that divergence by appending
+        // a new RESOLVE as if the case had a coherent action history.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        Assert::throws(
+            SifException::class,
+            fn() => (new IncidentRepository())->resolveAeatQueueReview(
+                $db, '11111111-1111-4111-8111-111111111111', 42
+            ),
+            409
+        );
+        $this->assertState($db, $id, 'IN_PROGRESS', 1);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatReconciliationRejectsHeaderReopenWithoutJournal(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db);
+        $repository = new IncidentRepository();
+        $uuid = '11111111-1111-4111-8111-111111111111';
+        Assert::same(1, $repository->resolveAeatQueueReview($db, $uuid, 42));
+        $this->assertState($db, $id, 'RESOLVED', 2);
+        // Corrupt just the header, leaving the last journal action RESOLVED.
+        $repository->updateLifecycle($db, $id, 'OPEN', 'MEDIUM', null, null, null, null);
+        Assert::throws(SifException::class,
+            fn() => $repository->resolveAeatQueueReview($db, $uuid, 42), 409);
+        $this->assertState($db, $id, 'OPEN', 2);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatBatchJournalDriftRollsBackEarlierClosure(): void
+    {
+        $db = $this->db(); $first = $this->aeatIncident($db, 'batch-first', 42);
+        $second = $this->aeatIncident($db, 'batch-second', 42);
+        $repository = new IncidentRepository();
+        // Only the second header drifts; the first would otherwise close.
+        $repository->updateLifecycle(
+            $db, $second, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        Assert::throws(
+            SifException::class,
+            fn() => $repository->resolveAeatQueueReview(
+                $db, '11111111-1111-4111-8111-111111111111', 42
+            ),
+            409
+        );
+        $this->assertState($db, $first, 'OPEN', 1);
+        $this->assertState($db, $second, 'IN_PROGRESS', 1);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatNestedJournalDriftPreservesCallerTransaction(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db, 'nested-drift', 42);
+        $repository = new IncidentRepository();
+        $repository->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        $db->beginTransaction();
+        try {
+            $unrelated = $this->openInCallerTransaction($db);
+            Assert::throws(
+                SifException::class,
+                fn() => $repository->resolveAeatQueueReview(
+                    $db, '11111111-1111-4111-8111-111111111111', 42
+                ),
+                409
+            );
+            Assert::same(true, $db->inTransaction());
+            $this->assertState($db, $id, 'IN_PROGRESS', 1);
+            $this->assertState($db, $unrelated, 'OPEN', 1);
+            $db->commit();
+            $this->assertState($db, $unrelated, 'OPEN', 1);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
+    public function testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal(): void
+    {
+        $db = $this->db(); $repository = new IncidentRepository();
+        // Historic records without OPEN must not gain a fabricated old OPEN.
+        $record = $repository->openDetailed($db, [
+            'type'=>'AEAT_REVIEW',
+            'message'=>'Queue ID 42: legacy synthetic incident',
+            'severity'=>'MEDIUM',
+            'source_type'=>'SIF',
+            'idempotency_key'=>'UC081|AEAT|HISTORIC|NO_OPEN',
+        ]);
+        $id = (int) $record['incident_id'];
+        $db->prepare('UPDATE errors_verifactu SET UUID_FACTURA = ? WHERE ID = ?')
+            ->execute(['11111111-1111-4111-8111-111111111111', $id]);
+        $this->assertState($db, $id, 'OPEN', 0);
+        Assert::same(1, $repository->resolveAeatQueueReview(
+            $db, '11111111-1111-4111-8111-111111111111', 42
+        ));
+        $view = $this->view($db, $id);
+        Assert::same('RESOLVED', $view['incident']['ESTAT']);
+        Assert::same(1, count($view['actions']));
+        Assert::same('RESOLVE', $view['actions'][0]['ACTION_TYPE']);
+        Assert::same('SYSTEM', $view['actions'][0]['ACTOR_ROLE']);
+    }
+
     public function testOuterRollbackUndoesAeatHeaderAndJournal(): void
     {
         $db=$this->db(); $id=$this->aeatIncident($db); $db->beginTransaction();
