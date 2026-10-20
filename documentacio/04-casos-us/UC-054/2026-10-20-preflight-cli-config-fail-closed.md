@@ -26,3 +26,10 @@ La correcció envolta amb `try/catch (Throwable)` només el bootstrap local (aut
 El bootstrap intercepta temporalment els avisos PHP per evitar que `parse_ini_file` o `require` publiquin rutes privades a stderr abans de la resposta JSON. Es restaura el gestor d'errors previ en sortir del bootstrap normal. La fixture **sintètica, sense cap secret**, `sif/tests/fixtures/uc054-malformed-runtime-secrets.ini`, activa un INI malformat. El runner ha de comprovar en aquest setè cas: exit 1, JSON redactat, `ready_to_send=false`, stderr buit i cap ruta privada en la resposta. Això no altera la configuració real ni crea un fitxer privat en cap hosting.
 
 **Estat:** prova escrita, no donar-la per executada només per publicar-la. Versions precedents del dossier i de la PR conserven la seva validesa històrica i els seus límits.
+
+
+## Evidència offline executada de la resposta redactada
+
+**PHP 8.4.24:** s'han reproduït de manera byte-exact els blobs Git `39e97bc18bb6191c318fa94a251f1a1d8006cb71` (CLI) i `65d3079d3b4aa4ea32a7d5f0d3a9e9a78ff8fe23` (runner). `git hash-object` **2/2 PASS**, `php -l` **2/2 PASS**. El runner ha executat **7/7 PASS, exit 0** amb bootstrap de prova sintètic (autoload/carregador/config simulats), però fent servir el CLI i el runner **reals** i exactes; inclou INI malformat, comprovació d'exit 1 de cada procés fill, JSON genèric, stderr buit i canary no exposat. **No és la suite 7/7 contra `sif/config/sif.php` complet** ni una prova de cert/DB/API. Aquesta execució separa explícitament aquests límits. [Manifest JSON amb hashes i metodologia](../../05-proves-i-evidencies/UC-054/2026-10-20-bootstrap-cli-redacted-local.json).
+
+Pendents: 7/7 contra checkout complet, altres runners PHP/Node sobre HEAD compost, MySQL/locks, HTTP/HMAC/RBAC/CSRF i AEAT TEST. Cap activació o merge.

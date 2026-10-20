@@ -1,0 +1,54 @@
+{
+  "uc": "UC-054",
+  "observed_date": "2026-10-20",
+  "published_branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "examined_head": "764af44302033bca98cd45023cff656354d0f984",
+  "exact_git_blobs": {
+    "sif/scripts/preflight-aeat-worker.php": "39e97bc18bb6191c318fa94a251f1a1d8006cb71",
+    "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php": "65d3079d3b4aa4ea32a7d5f0d3a9e9a78ff8fe23",
+    "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53"
+  },
+  "local_checks": [
+    {
+      "command": "git hash-object on reconstructed CLI and runner",
+      "result": "PASS",
+      "matches": 2,
+      "total": 2
+    },
+    {
+      "command": "php -l on exact CLI and runner",
+      "result": "PASS",
+      "files": 2
+    },
+    {
+      "command": "php sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+      "result": "PASS_WITH_TEST_STUBS",
+      "passed": 7,
+      "total": 7,
+      "exit_code": 0,
+      "fixtures": "Exact Git blob CLI and runner, synthetic autoload, synthetic private loader that calls parse_ini_file on malformed INI, synthetic config parser for invalid limits. No full canonical sif/config/sif.php.",
+      "cases": [
+        "attempts_zero",
+        "attempts_empty",
+        "attempts_text",
+        "attempts_overflow",
+        "backoff_zero",
+        "inverted_backoff",
+        "malformed_private_ini"
+      ],
+      "guarantee": "Observed redacted JSON ok=false/ready_to_send=false, exit=1 for child processes; stderr empty and canary absent in synthetic no-DB environment."
+    }
+  ],
+  "not_executed": [
+    "7-case runner with full canonical sif/config/sif.php and actual load-runtime-secrets.php",
+    "GitHub CI steps",
+    "full checkout",
+    "MySQL",
+    "HTTP HMAC RBAC CSRF",
+    "SOAP AEAT",
+    "SMTP",
+    "browser hosting",
+    "FTP DDL flags migration merge deploy"
+  ],
+  "status": "CODE_IN_DRAFT_PR_NOT_MERGED_NO_GO"
+}
