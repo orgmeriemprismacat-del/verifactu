@@ -5,6 +5,7 @@ on:
     paths:
       - "sif/tests/run-uc088-multiconcept-contract-no-db.php"
       - "sif/tests/run-uc088-worker-boundary-wiring-static.php"
+      - "sif/tests/run-uc088-routing-corners-no-db.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/src/Service/SharedReceiptDistributionCoordinator.php"
@@ -28,7 +29,9 @@ jobs:
         run: |
           php -l sif/tests/run-uc088-multiconcept-contract-no-db.php
           php -l sif/tests/run-uc088-worker-boundary-wiring-static.php
+          php -l sif/tests/run-uc088-routing-corners-no-db.php
       - name: UC-088 current pure routing and invoice lines
         run: |
           php sif/tests/run-uc088-multiconcept-contract-no-db.php
           php sif/tests/run-uc088-worker-boundary-wiring-static.php
+          php sif/tests/run-uc088-routing-corners-no-db.php
