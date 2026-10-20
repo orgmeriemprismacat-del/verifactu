@@ -1,5 +1,8 @@
 # UC-049 — Auditoria de codi, fitxa revalidada i recuperació (20/10/2026)
 
+> **ADDENDA POSTAUDITORIA, MATEIX DIA — EN BRANCA #1188:** s'ha implementat ara [el preflight PHP executable i inspecció documental read-only](03-prevalidacio-documental-executable-2026-10-20.md). Els dos serveis nous + CLI són **nous en la branca, no a main**, i tornen `REVIEW_REQUIRED` / `send_allowed=false` sense escriure ni lliurar. 59 proves natives PHP i 15 estructurals Node executades en reconstrucció local exacta per als nous blobs i `PrivateDocumentStore`; cap MySQL/SMTP/entorn. Això **SUPERa PARCIALMENT** el punt G2 quant a preparació i verificació del document, però **no resol** el gateway, el dret fiscal del destinatari, el compositor d'una comunicació manual general, l'outbox ni el lliurament. Cap fitxer d'altres PR s'ha modificat.
+
+
 > **Tall fixat:** `main@2e896a69ed75921cf65d157b1264f8590341eec5`. **Estat:** cobertura executable **PARCIAL i tipificada**, cap enviament general de factura/document/avís acreditat, **NO-GO** de tancament i d'activació. Aquest document constata font estàtica; no prova desplegament, permisos reals, migracions ni resultats de transport.
 
 ## 1. Abast, font de veritat i governança
