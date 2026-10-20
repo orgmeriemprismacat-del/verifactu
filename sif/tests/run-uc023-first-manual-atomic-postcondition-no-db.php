@@ -107,8 +107,8 @@ final class Uc023AtomicFakePdo extends PDO
             'fund' => 'FROM enrollment_fund_movement ',
             'line' => 'FROM factura_linia ',
             'relation' => 'FROM fact_rels ',
-            'coverage' => 'FROM commercial_course_invoice_coverage ',
-            'claim' => 'FROM payment_external_receipt_claim ',
+            'coverage' => 'FROM commercial_course_invoice_coverage',
+            'claim' => 'FROM payment_external_receipt_claim',
         ];
         foreach ($names as $table => $needle) {
             if (str_contains($query, $needle)) return new Uc023AtomicFakeStatement($this, $table, $query);
