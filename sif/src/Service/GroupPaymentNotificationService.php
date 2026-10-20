@@ -77,7 +77,7 @@ final class GroupPaymentNotificationService
         array $invoiceRows
     ): array {
         $email = self::assertFrozenSourceReady($snapshot);
-        $idpag = (int) $snapshot['payment']['idpag'];
+        $idpag = self::positiveGroupIdpag($snapshot['payment']['idpag'] ?? null);
         $inscriptionIds = GroupBillingConfirmationPolicy::idsFromSnapshot($snapshot);
         if (trim($dsOrder) === '') {
             throw SifException::validation('GRUP receipt notification requires DS_ORDER');
@@ -86,7 +86,7 @@ final class GroupPaymentNotificationService
         $uuidPayment = strtolower(trim((string) ($settled['uuid_payment'] ?? '')));
         if ($uuidPayment === '' || strtolower((string) ($payment['UUID_PAYMENT'] ?? '')) !== $uuidPayment
             || (string) ($payment['DS_ORDER'] ?? '') !== $dsOrder
-            || (int) ($payment['IDPAG'] ?? 0) !== (int) $idpag
+            || self::positiveGroupIdpag($payment['IDPAG'] ?? null) !== $idpag
             || (string) ($payment['ESTAT'] ?? '') !== 'CONFIRMED'
             || (string) ($payment['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE') {
             throw SifException::conflict('GRUP notification must reference one confirmed original CHARGE');
@@ -145,7 +145,7 @@ final class GroupPaymentNotificationService
                 'source_type' => 'GRUP',
                 'confirmation_scope' => 'RECEIPT_ONLY',
                 'ds_order' => $dsOrder,
-                'idpag' => (int) $idpag,
+                'idpag' => $idpag,
                 'inscription_ids' => $inscriptionIds,
                 'receipt_amount' => (string) $payment['IMPORT'],
                 'uuid_payment' => $uuidPayment,
@@ -162,21 +162,34 @@ final class GroupPaymentNotificationService
      */
     public static function assertFrozenSourceReady(array $snapshot): string
     {
-        $idpag = $snapshot['payment']['idpag'] ?? null;
+        $idpag = self::positiveGroupIdpag($snapshot['payment']['idpag'] ?? null);
         $responsible = $snapshot['responsible'] ?? null;
         $email = is_array($responsible)
             ? strtolower(trim((string) ($responsible['CORREU'] ?? ''))) : '';
-        if (!ctype_digit((string) $idpag) || (int) $idpag <= 0
-            || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw SifException::validation('GRUP confirmed receipt lacks a valid responsible email');
         }
         $ids = GroupBillingConfirmationPolicy::idsFromSnapshot($snapshot);
         $scope = $snapshot['confirmed_group_scope'] ?? null;
-        if (!is_array($scope) || ($scope['idpag'] ?? null) !== (int) $idpag
+        if (!is_array($scope) || ($scope['idpag'] ?? null) !== $idpag
             || ($scope['inscription_ids'] ?? null) !== $ids) {
             throw SifException::conflict('GRUP receipt contact scope differs from frozen confirmation');
         }
         return $email;
+    }
+
+    private static function positiveGroupIdpag(mixed $value): int
+    {
+        // Notification outbox is scoped to one original bank charge.
+        // A numeric alias must not redirect a receipt to another group.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
+        }
+        throw SifException::validation('Invalid GRUP receipt IDPAG');
     }
 
     private static function cents(string $amount): int

@@ -7,6 +7,7 @@ namespace Prisma\Sif\Repository;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PackMultiRecipientReceiptPartitionPlanner;
+use Prisma\Sif\Service\PackMultiRecipientFrozenRecipientGuard;
 use Prisma\Sif\Service\SharedReceiptRuntimePolicy;
 
 /**
@@ -95,6 +96,16 @@ final class PackMultiRecipientLockedCoverageRepository
             throw SifException::conflict('PACK commercial operation is not the signed intent origin');
         }
 
+        // The frozen recipients and their commercial pack ID must agree with
+        // BOTH locked sources. Matching two untrusted scope maps is not proof
+        // that those maps belong to this SIF intent and operation.
+        PackMultiRecipientFrozenRecipientGuard::assertOriginMatches(
+            $frozen,
+            $idpag,
+            (string) $operation['SOURCE_ID'],
+            (string) ($intent['SOURCE_ID'] ?? '')
+        );
+
         $lines = $this->rows($db,
             "SELECT l.UUID_LINE, l.ORDRE, l.LINE_TYPE, l.NET_AMOUNT, l.GROSS_AMOUNT,
                     l.DISCOUNT_AMOUNT, l.SNAPSHOT_JSON, l.PARTICIPANT_PARTY_KEY,
@@ -125,7 +136,7 @@ final class PackMultiRecipientLockedCoverageRepository
                 || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
                 || ($line['PARTY_ROLE'] ?? null) !== 'BILLING_RECIPIENT'
                 || (string) ($line['PARTICIPANT_PARTY_KEY'] ?? '') !== (string) ($line['PARTY_KEY'] ?? '')
-                || !preg_match('/^[A-Z0-9]{5,20}$/D', $nif)
+                || !preg_match('/^[A-Z0-9]{9}$/D', $nif)
                 || $insc <= 0 || isset($ids[$insc]) || isset($commercial[$uuidLine])
                 || ($id['source_type'] ?? null) !== 'INSCRIPCIO'
                 || $net <= 0
@@ -341,6 +352,12 @@ final class PackMultiRecipientLockedCoverageRepository
                 $buckets[] = self::bucket($row, $uuidLine, $remaining, null, null);
             }
         }
+
+        // F-01: no SIF party/staging row is fiscal consent by itself. Verify
+        // each immutable beneficiary against the frozen SIF-confirmed PAY
+        // recipient map while intent, fiscal coverage and operation are locked.
+        // The older PACK PAYER-only intent has no such map and stays NO-GO.
+        PackMultiRecipientFrozenRecipientGuard::assertMatches($frozen, $commercial, $idpag);
 
         // This pure planner rejects a single-recipient scope and refuses to
         // skip an earlier enrollment merely because the invoice is not issued.

@@ -1,0 +1,44 @@
+{
+  "id": "UC016-OUTBOX-GROUP-IDPAG-2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source": {
+    "path": "sif/src/Service/GroupPaymentNotificationService.php",
+    "sha": "a2cbb54ed93a1f5647e680fb03bbcd0a054337f1"
+  },
+  "test": {
+    "path": "sif/tests/run-group-receipt-outbox-pure.php",
+    "sha": "5ccead3d86c0b4ac6ea0cfc531e08f3a0d821f65",
+    "new_cases": 23,
+    "full_runner_executed": false
+  },
+  "php_isolated": {
+    "version": "8.4.24",
+    "path": "/tmp/uc016_mail_idpag_probe_20261019.php",
+    "lint": "PASS",
+    "normal": "13/13 PASS",
+    "php_n": "13/13 PASS",
+    "limit": "Exact private IDPAG parser body only; does not execute full notification compositor or SMTP"
+  },
+  "semantics": {
+    "receipt_only": true,
+    "ledger_guard_preserved": true,
+    "frozen_scope_matched": true,
+    "one_email_per_DS_ORDER": true,
+    "not_verified_bank_card_holder": true
+  },
+  "not_executed": [
+    "full git pure runner",
+    "MySQL8",
+    "SMTP sender",
+    "REDSYS callback",
+    "AEAT or PDF/QR",
+    "DEV/TEST/PRE"
+  ],
+  "no_merge": true,
+  "no_ddl": true,
+  "no_flags": true,
+  "state": "PARTIAL_NO_GO"
+}

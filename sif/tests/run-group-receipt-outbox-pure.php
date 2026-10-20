@@ -128,4 +128,24 @@ $badPaymentUuid = $settled;
 $badPaymentUuid['uuid_payment'] = 'qqqqqqqq-1111-4111-8111-111111111111';
 $mustFail(static fn () => $build($snapshot, $badPaymentUuid, $payment, $invoices));
 
+// A receipt notice must be about the same literal IDPAG as the frozen
+// confirmation, not an alias created by a PHP cast.
+$canonicalSnapshot = $snapshot;
+$canonicalSnapshot['payment']['idpag'] = '880';
+$canonicalPayment = $payment;
+$canonicalPayment['IDPAG'] = '880';
+if ($build($canonicalSnapshot, $settled, $canonicalPayment, $invoices) !== $notice) {
+    throw new RuntimeException('Canonical integer-string IDPAG changed the receipt');
+}
+++$tests;
+foreach (['0880', ' 880 ', '880.0', '8.8e2', '-880', '9223372036854775808',
+          880.0, true, false, null, []] as $badIdpag) {
+    $invalidSnapshot = $snapshot;
+    $invalidSnapshot['payment']['idpag'] = $badIdpag;
+    $rejectValidation(static fn () => $build($invalidSnapshot, $settled, $payment, $invoices));
+    $invalidPayment = $payment;
+    $invalidPayment['IDPAG'] = $badIdpag;
+    $rejectValidation(static fn () => $build($snapshot, $settled, $invalidPayment, $invoices));
+}
+
 echo "GRUP_RECEIPT_OUTBOX_PURE_PASS: {$tests}\n";

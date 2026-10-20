@@ -24,9 +24,22 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
-$body = file_get_contents('php://input');
-if (!is_string($body) || strlen($body) > 4096) {
+// Enforce the size bound before allocating a body or touching SIF secrets/DB.
+// Chunked requests are bounded by the read limit even without Content-Length.
+$maxBodyBytes = 4096;
+$declaredLength = $_SERVER['CONTENT_LENGTH'] ?? null;
+if (is_string($declaredLength) && ctype_digit($declaredLength)
+    && (float) $declaredLength > $maxBodyBytes) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request body too large'], 413);
+    return;
+}
+$body = file_get_contents('php://input', false, null, 0, $maxBodyBytes + 1);
+if (!is_string($body)) {
     JsonResponse::send(['ok' => false, 'error' => 'Invalid request body'], 400);
+    return;
+}
+if (strlen($body) > $maxBodyBytes) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request body too large'], 413);
     return;
 }
 try {
@@ -45,8 +58,16 @@ try {
         throw SifException::forbidden('PAYMENT_CHANNEL role required');
     }
 
-    $input = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
-    if (!is_array($input) || array_keys($input) !== ['ds_order', 'idpag']
+    try {
+        $input = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
+    } catch (\JsonException) {
+        throw SifException::validation('Invalid GRUP status JSON');
+    }
+    if (!is_array($input)
+        || !in_array(array_keys($input), [
+            ['ds_order', 'idpag'],
+            ['ds_order', 'idpag', 'uuid_intent'],
+        ], true)
         || !is_string($input['ds_order'] ?? null)
         || (!is_int($input['idpag']) && !is_string($input['idpag']))) {
         throw SifException::validation('Invalid GRUP status input');
@@ -57,6 +78,15 @@ try {
         throw SifException::validation('Invalid group IDPAG');
     }
 
+    $hasIntentUuid = array_key_exists('uuid_intent', $input);
+    $intentUuid = $hasIntentUuid ? $input['uuid_intent'] : null;
+    // An explicitly supplied NULL is not the legacy two-field contract.
+    // Never silently drop an invalid identity selector from the signed body.
+    if ($hasIntentUuid && (!is_string($intentUuid)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $intentUuid) !== 1)) {
+        throw SifException::validation('Invalid GRUP status intent UUID');
+    }
+
     $service = new RedsysGroupPaymentStatusService(
         new RedsysPaymentIntentRepository(),
         new RedsysNotificationRepository(),
@@ -64,8 +94,22 @@ try {
     );
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $input['ds_order'], (int) $idpagText),
+        'payment' => $service->status(
+            $db, $input['ds_order'], (int) $idpagText, $intentUuid
+        ),
     ]);
 } catch (\Throwable $error) {
-    JsonResponse::fromThrowable($error);
+    // Public error output must not echo internal PDO exceptions, IDs or HMAC
+    // configuration. Same guarded response contract as PACK status.
+    $status = $error instanceof SifException ? (int) $error->getCode() : 503;
+    if (!in_array($status, [401, 403, 404, 409, 422], true)) $status = 503;
+    $publicError = match ($status) {
+        401, 403 => 'ACCESS_DENIED',
+        404 => 'STATUS_NOT_FOUND',
+        422 => 'INVALID_STATUS_REQUEST',
+        default => 'STATUS_UNAVAILABLE',
+    };
+    error_log('GROUP_STATUS_API_FAIL kind=' . ($error instanceof SifException ? 'POLICY' : 'SERVICE')
+        . ' http=' . $status);
+    JsonResponse::send(['ok' => false, 'error' => $publicError], $status);
 }

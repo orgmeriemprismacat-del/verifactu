@@ -1,0 +1,84 @@
+{
+  "id": "UC015_PAY_ORIGIN_BEFORE_SIF_INTENT_2026_10_17",
+  "date": "2026-10-17",
+  "baseline_main": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+  "candidate_branch": "feat/uc015-pack-verified-return-status-20261016",
+  "owner_pr": 1006,
+  "source_blobs": {
+    "web/inc/PackPaymentGate.php": "2b1d8f7b0a50d5d2f6f729263d2269c135c7094e",
+    "web/inc/PayPackReturnContext.php": "21dae6d5caa9a298b0408c10c0f226a0344251e0",
+    "web/pagina_efectuar_pagament_grup_automatic.php": "aeb58e8c9b5f9afa3e488101ab90f5b1ed2851cb",
+    "web/tests/uc015_pack_origin_before_intent_no_db.php": "8e1db2e508a2b1b11e8023137d0c6a4a106b230f",
+    "web/tests/uc015_pack_fraction_checkout_test.php": "cf656567d0534d72112d2ab92c6fcc634631f8bf",
+    "web/tests/uc015_pack_canonical_seam_static_test.cjs": "f7a6e3ec344b678929c46d5b3d4b307507b3e9fe",
+    ".github/workflows/uc015-pack-verified-return.yml": "76ba10417bdd78bc571d0a3d860c928de85da643"
+  },
+  "executed": [
+    {
+      "type": "STATIC_GITHUB_BLOB_ASSERTIONS",
+      "result": "PASS",
+      "assertions": 19,
+      "failed": 0,
+      "note": "Direct source predicates for Origin gate ordering, typed IDPAG/amount/payer, duplicate inscription IDs and workflow. Not PHP runtime execution."
+    },
+    {
+      "type": "ISOLATED_NATIVE_PHP_EXCERPT_NOT_FULL_CLASS",
+      "result": "PASS",
+      "command": "php -n /mnt/data/uc015_isolated_check/test.php",
+      "version": "PHP 8.4.24 -n",
+      "assertions": 53,
+      "failed": 0,
+      "scope": "Locally reconstructed excerpts of assertSameOriginPost() and assertCanPrepare() preflight through fake mysqli; not the GitHub complete files or repository runner",
+      "exact_source_blob_execution": false,
+      "lint": [
+        "php -n -l isolated PayPackReturnContext excerpt: PASS",
+        "php -n -l isolated PackPaymentGate excerpt: PASS"
+      ],
+      "temporary_fixture_only": true
+    }
+  ],
+  "added_but_not_executed": [
+    {
+      "command": "php -n web/tests/uc015_pack_origin_before_intent_no_db.php",
+      "type": "NATIVE_FAKE_MYSQL",
+      "result": "NOT_EXECUTED_FULL_CHECKOUT_UNAVAILABLE"
+    },
+    {
+      "command": "php web/tests/uc015_pack_fraction_checkout_test.php",
+      "type": "NATIVE_PURE_PACK_GATE",
+      "result": "NOT_EXECUTED_FULL_CHECKOUT_UNAVAILABLE"
+    },
+    {
+      "command": "node web/tests/uc015_pack_canonical_seam_static_test.cjs",
+      "type": "NATIVE_STATIC_CHECK_RUNNER",
+      "result": "NOT_EXECUTED_FULL_CHECKOUT_UNAVAILABLE"
+    },
+    {
+      "command": "php -l web/inc/PackPaymentGate.php",
+      "type": "NATIVE_LINT",
+      "result": "NOT_EXECUTED_FULL_CHECKOUT_UNAVAILABLE"
+    }
+  ],
+  "blockers": {
+    "shared_entry": {
+      "owner_pr": 1051,
+      "observation": "The page's shared classification SELECT runs before PACK gate. The new guard runs before gate commercial SELECT and SIF intent, not before the shared preflight SELECT.",
+      "comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1051#issuecomment-6234632817"
+    },
+    "manifest_owner_pr": 976,
+    "multirecipient_owner_pr": 856,
+    "requires_fiscal_review": true
+  },
+  "invariant": "No foreign-origin PACK POST can reach PackPaymentGate's own DB query or SIF intent when the gate is called, including when billing confirmation flag is OFF. No duplicate inscription.ID may enter the fiscal snapshot.",
+  "no_actions": [
+    "merge",
+    "migration",
+    "database connection",
+    "FTP",
+    "deployment",
+    "bank payment",
+    "flag activation"
+  ],
+  "state": "IMPLEMENTED_IN_DRAFT_PR_STATIC_REVIEW_ONLY_NO_GO",
+  "note": "The GitHub source-level assertions use exact blobs; the 53/53 native fragment check is a separate reconstituted excerpt, not the complete git-blob runtime."
+}

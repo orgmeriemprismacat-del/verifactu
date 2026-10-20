@@ -1,0 +1,50 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "kind": "UC016_GRUP_PACK_PREVIEW_SAFE_LEGACY_READ_V2",
+  "integrated_pr": 1099,
+  "source_branch": "integration/uc016-consolidacio-selectiva-20261017",
+  "source_blobs": {
+    "web/PagamentGrupAutomatic.php": "7d98917bca91dd37239fef341b2a4f81661c847d",
+    "web/tests/uc016_group_pack_preview_scope_no_db.php": "dc77f086794c7e97e53d2e918a6ed5eb3ee49fc5",
+    "web/tests/uc016_group_view_methods_no_db.php": "a0279e8b2c08bb99ea23e214c242ef6d834e1d07",
+    "sif/tests/uc016_shared_consolidation_contract.test.cjs": "822ee9dab1a68b09661e676a098afd10aa6beaf3"
+  },
+  "correct_data_types": "WEB bootstrap curs.ANY INT, curs.MES VARCHAR(2), curs.CURS VARCHAR(10), preu.ID INT, info_pack.ID_PACK INT",
+  "code_effects": [
+    "GRUP preview counts every active group inscription with COUNT(*), independently of COUNT(DISTINCT ANY,MES,CURS); a single-course group with >2000 members fails closed",
+    "Only active G enrollment participates in multi-course preview details; second query stays bounded with LIMIT 2001",
+    "PACK observations require a single valid positive integer PACK marker; mismatched markers fail closed",
+    "PACK title lookup fails closed if missing, blank or unreturned; PACK member/edition SQL errors, missing rows and oversized member list fail closed",
+    "Edition prepared queries bind year as int, month/course as string, and preu/pack identifier as int"
+  ],
+  "actual_tests": {
+    "php84_executed": {
+      "scope": "Source-identical isolated private PACK observation parser only",
+      "assertions": 16,
+      "pass": 16,
+      "fail": 0,
+      "bytes": 1095,
+      "fnv1a32": 2274591016,
+      "exact_fingerprint_still_matches_current_production_blob": true,
+      "php_lint": "PASS for locally isolated source-identical helper file",
+      "caveat": "Not the whole canonical class/constructor or a MySQL-based test"
+    },
+    "github_blobs_static_checked": {
+      "assertions": 22,
+      "pass": 22,
+      "fail": 0,
+      "caveat": "The 22 checks were executed as static checks on GitHub file content, not native PHP tests"
+    },
+    "native_git_checkout_tests": "NOT EXECUTED on current full source because private repository checkout and mysqli extension are unavailable locally"
+  },
+  "unexecuted": [
+    "Full constructor with mocked or real mysqli_stmt and WEB data",
+    "PHP 8.4 lint of entire production class and new test file in checkout",
+    "MySQL8 strict mode GROUP/PACK preview and multi-session race",
+    "Redsys TEST signed callback, SIF worker, SMTP sink, PDF/QR, AEAT",
+    "DEV/PRE/PROD, migrations, FTP, flags, any live economic operations"
+  ],
+  "state": "Implemented on PR #1099 DRAFT only. No main merge or deploy. UC-016 overall remains partial and fiscal multirecipient remains fail-closed.",
+  "supersedes_evidence": "2026-10-17-preview-pack-marker-source-exact.json for later source snapshots; previous 16 PHP assertions remain valid for unchanged exact helper"
+}
