@@ -444,6 +444,16 @@ final class RedsysCoursePaymentIntentService
                 $createdBy
             );
 
+            // Direct internal callers of create() bypass the PAY named-lock
+            // preflight. Under the enrollment transaction, reject a different
+            // unnotified CURS/USOC bank order before any NEW DS_ORDER.
+            // A matching saved PENDING intent may proceed only to the
+            // independent five-source bank-custody gate below.
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'CURS', $staged['uuid_intent'] ?? null
+            );
+
             // A reused CURS commercial operation may be READY_FOR_PAYMENT
             // only after a definitively bank-verified unpaid retirement.
             // Check every retired DS_ORDER for late evidence before creating
@@ -933,6 +943,10 @@ final class RedsysCoursePaymentIntentService
             ];
 
             $existingIntentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'USOC_ALUMNE', $existingIntentUuid === '' ? null : $existingIntentUuid
+            );
             if ($existingIntentUuid !== '') {
                 $intent = $this->intentRecords->findByUuid(
                     $sifDb,
@@ -1050,6 +1064,57 @@ final class RedsysCoursePaymentIntentService
      * deny a NEW USOC Redsys order if a late bank receipt now exists.
      * Called after the commercial operation + enrollment coordination locks.
      */
+    /**
+     * The public create() entrypoint does not run the PAY named-lock query.
+     * Do not create a competing DS_ORDER while another CURS/USOC intent for
+     * the same enrollment remains unnotified and not verified-retired.
+     *
+     * Keep the exact enrollment transaction/lock held by the caller. A
+     * confirmed historic receipt with a legacy notification is not an
+     * unresolved order here: it is reconciled by the SIF balance/fiscal
+     * checks, preserving legitimate later installments. A same-UUID PENDING
+     * replay continues to the stricter five-source bank custody verifier.
+     */
+    private function assertNoCompetingUnnotifiedCourseIntent(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId,
+        string $expectedSourceType,
+        ?string $linkedIntentUuid
+    ): void {
+        if (!$db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0
+            || !in_array($expectedSourceType, ['CURS', 'USOC_ALUMNE'], true)
+            || ($linkedIntentUuid !== null && trim($linkedIntentUuid) === '')) {
+            throw SifException::conflict('Course bank retry requires a locked enrollment and intent');
+        }
+
+        $sourceId = (string) $inscriptionId;
+        $outstanding = array_merge(
+            $this->intentRecords->findUnnotifiedBySource(
+                $db, 'CURS', $sourceId, true, null, true
+            ),
+            $this->intentRecords->findUnnotifiedBySource(
+                $db, 'USOC_ALUMNE', $sourceId, true, null, true
+            )
+        );
+        if (count($outstanding) > 1) {
+            throw SifException::conflict('Multiple unresolved enrollment bank attempts require reconciliation');
+        }
+        foreach ($outstanding as $intent) {
+            if ($linkedIntentUuid === null
+                || !is_string($intent['UUID_INTENT'] ?? null)
+                || !hash_equals($linkedIntentUuid, $intent['UUID_INTENT'])
+                || (string) ($intent['IDPAG'] ?? '') !== (string) $idpag
+                || ($intent['SOURCE_TYPE'] ?? null) !== $expectedSourceType
+                || (string) ($intent['SOURCE_ID'] ?? '') !== $sourceId
+                || ($intent['STATUS'] ?? null) !== 'PENDING') {
+                throw SifException::conflict(
+                    'Another unresolved course bank attempt must be reconciled before checkout'
+                );
+            }
+        }
+    }
+
     /**
      * Audit every retired CURS/USOC bank order for this enrollment, even
      * if a commercial price change creates a different operation UUID.
