@@ -1,0 +1,30 @@
+name: UC-023 first manual F1 atomic offline
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/ManualFirstFractionAtomic*.php'
+      - 'sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php'
+      - 'sif/tests/run-uc023-first-manual-atomic-*.php'
+      - 'sif/tests/run-uc023-first-manual-evidence-audit-no-db.php'
+      - 'sif/tests/run-uc023-first-manual-atomic-offline.sh'
+      - '.github/workflows/uc023-first-manual-atomic-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  atomic-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: UC-023 canonical atomic contract (no database)
+        run: bash sif/tests/run-uc023-first-manual-atomic-offline.sh
