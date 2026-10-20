@@ -35,11 +35,11 @@ Fonts històriques preservades: [fitxa v1.1](../../../documentacio-pendent-valid
 | Manifest PAY, amb fixtures sintètiques | 3 escenaris esperats: absent normal `0`+NO-GO, absent estricte `1`, complet estricte `0` |
 | Nucli existent de preflight, reconstrucció local | **41 PASS / 0 FAIL** PHP, 5 classes exactes i només 3 mètodes del lector de factura reproduïts |
 | CLI privat de preflight | **5 denegacions nadiues PASS** |
-| PREVIEW auditat (nou), PHP 8.4 amb PDO fake | **46 PASS / 0 FAIL** sobre servei i repositoris exactes; preflight/inspector simulats |
-| Contracte d'auditoria (nou), revisió estructural sobre blobs GitHub | **19 PASS / 0 FAIL**, no runner Node natiu |
+| PREVIEW auditat (nou), PHP 8.4 amb PDO fake | **48 PASS / 0 FAIL** sobre servei i repositoris exactes; preflight/inspector simulats |
+| Contracte d'auditoria (nou), revisió estructural sobre blobs GitHub | **20 PASS / 0 FAIL**, no runner Node natiu |
 | Suite **completa** del runner UC049, MySQL/SMTP/HTTP HMAC real i CI efectiva | **NO EXECUTAT** / entorn ajornat |
 
-Evidències: [auditoria PREVIEW 46 PHP/19 estructurals](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-audit-offline.json), [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
+Evidències: [auditoria PREVIEW 48 PHP/20 estructurals](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-audit-offline.json), [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
 
 ## Dependències i criteris de tancament
 
