@@ -21,6 +21,10 @@ use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
+use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -181,6 +185,19 @@ try {
     ))->run(
         $auditContext,
         static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
+            // The authenticated endpoint must re-check fiscal ownership from
+            // locked SIF rows; flow_variant/browser data alone is not authority.
+            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
+                throw SifException::validation('Invalid ordered enrollment attribution selector');
+            }
+            if (($payload['derive_enrollment_order'] ?? false) === true) {
+                $payload = (new PaymentPayloadValidator())->validate($payload);
+                $payload = (new OrderedEnrollmentPaymentPlan(
+                    new EnrollmentFundMovementRepository(new UuidGenerator()),
+                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                ))->derive($txDb, $payload);
+            }
             $funds->assertAttributionContract($payload, $txDb);
             $hasInstallment = false;
             foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
@@ -193,6 +210,14 @@ try {
             if ($hasInstallment && $hasExplicitPlan) {
                 throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
             }
+            // UC-023 is owned by /api/payments/installment.php. The generic
+            // route may recover an older confirmed command only if its
+            // original allocation AND fund lot already exist. This runs
+            // before PaymentService, so it cannot create NEW installment money
+            // or backfill a historical receipt with missing provenance.
+            if ($hasInstallment) {
+                (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
+            }
             $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
             if ($hasExplicitPlan) {
                 $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
@@ -204,6 +229,9 @@ try {
         }
     );
 
+    // PaymentActionGateway has committed here. Never let a WEB outage turn
+    // an acknowledged SIF receipt into a failed charge response.
+    $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
@@ -216,3 +244,4 @@ try {
         'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
+

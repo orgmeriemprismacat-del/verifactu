@@ -1,0 +1,54 @@
+UC-002 · Manual fiscal-family routing & SIF transactional guard
+Date: 2026-10-18 · Source PR #903 DRAFT, not merged/deployed
+
+Executed code, byte identity:
+  sif/src/Service/Uc002ManualInvoiceScopeGuard.php
+    GitHub blob = local git hash-object = 5509d4f5440f145fd071524d4ec157971995873a
+  sif/tests/run-uc002-manual-fiscal-scope-no-db.php
+    GitHub blob = local git hash-object = 88143b3fb143fbf97104e4d279f9be1d084b0cd6
+  Source dependencies:
+    sif/src/autoload.php 90a706911186688d3f4e81cdcd3ef137dddadbd8
+    sif/src/Exception/SifException.php 666b776e462322f5112b52908a178e9a026cc979
+
+Runtime: PHP 8.4.24 CLI, synthetic PDO/PDOStatement, zero external connections.
+php -l both PHP files: PASS.
+php sif/tests/run-uc002-manual-fiscal-scope-no-db.php:
+  ordinary CURS/INSCRIPCIO -> PASS
+  ordinary enrollment-only line -> PASS
+  INSTALLMENT_PAYMENT with ordinary sources -> PASS
+  special PACK/GRUP/REGAL/USOC/company/claim sources -> denied as expected
+  unowned discount/unknown/NULL/empty/over-limit source -> denied
+  source hint PACK/array, multi-invoice, PACK_PAYMENT type, malformed UUID -> denied
+  no SIF transaction -> denied
+  non-INTRANET or non-manual method -> deliberately not governed by this UC002-only guard
+Final: 22 PASS / 0 FAIL · exit 0.
+
+Static source integration check against PR #903:
+  sif/public/api/payments/register.php blob 8e17dec1b7b1e4f54123c5f50ccebb2f51472861
+  imports Uc002ManualInvoiceScopeGuard and invokes assertOrdinary(PDO, payload)
+  in PaymentActionGateway transaction BEFORE PaymentService::registerPaymentInTransaction: PASS (source order)
+  Both fiscal relations and invoice lines queried with FOR UPDATE: PASS (source inspection)
+  No payment/fiscal write in scope guard source: PASS (inspection, not DB runtime).
+
+Browser-side renderer function extracted from exact JS Git blob:
+  intranet/js/alumnes-pagaments.js db04bbac1e9349280082fc52d0f858895adff093
+  Executed 11 isolated V8 scenarios with stub DOM/functions: 11 PASS, 0 FAIL.
+  CURS editor allowed; read-only and incomplete source blocked;
+  PACK/GRUP/REGAL/USOC/company/claim/unknown/missing source disabled, with route explanation.
+  This is NOT execution of the complete Node test file or browser.
+
+Versioned regressions NOT RUN against a full checkout:
+  intranet/tests/uc002-special-family-routing-test.php blob e0277c8919927d724014db829b27868e6dade8b5 (16 cases written)
+  intranet/tests/uc002-special-family-ui.test.cjs blob 349a97906f0fb71432df2a856b4f694ccac9090e (11 cases written).
+
+RELEASE GATE:
+  SIF new runtime service src/Service/Uc002ManualInvoiceScopeGuard.php
+  added to sif/tests/run-uc002-release-contract-no-db.php expected list.
+  Expected new UC002 runtime manifest delta: 14 files, owner #976 still pending.
+  The changed 14-item release self-test has NOT been re-executed on the full tree.
+
+NOT EXECUTED: MySQL 8 transaction locks/funds, actual PHP workspace method with full dependencies,
+  package build, real HMAC/session/CSRF, SMTP/PDF/AEAT, DEV/PRE/PROD and CI.
+No merge, deploy, FTP, migration, flag, email or payment created.
+
+Result: UC002 ordinary scope guarded in branch; partial implementation until coordinated integration.

@@ -1,0 +1,47 @@
+UC-023 | Frozen commercial course scope for multi-F1 WEB projection
+Date: 2026-10-18 | PHP CLI 8.4.24 | NO MySQL/SMTP/HTTP/flags/DDL
+Owner: #903 (projector); main source CourseCommercialReceiptScope unchanged
+
+Exact Git blobs of locally executed sources:
+CourseInstallmentFrozenContractGuard.php  f73fa9b7153bc0cfa46d9de5591e8d9be468c5d9
+CourseInstallmentFamilyWebProjection.php 1765703a38f419e276ec09b488dc1e7de3b3015c
+CourseCommercialReceiptScope.php         a7d75f5001d0108b091014277f59bd4cb5cfb3d6
+run-uc023-frozen-contract-pure.php       a32e8577b70adac71bcc8aa75238b6c022a83380
+run-uc023-family-projection-pdo.php      1ce9a5df60f8dc2e4cbd9203159821abeae8e964
+run-uc023-family-projection-pure.php     088d0087fd3db981af411fcc84866cf3f2fe90fe
+run-uc023-family-projection-runtime.php  5ff7a527029a79d96b0cc6dbe40d473762a043e
+
+Commands run with same source bytes:
+  php -l src/Service/CourseInstallmentFrozenContractGuard.php
+  php -l src/Service/CourseInstallmentFamilyWebProjection.php
+  php -l src/Service/CourseCommercialReceiptScope.php
+  php -l tests/run-uc023-frozen-contract-pure.php
+  php -l tests/run-uc023-family-projection-pdo.php
+  php -l tests/run-uc023-family-projection-pure.php
+  php -l tests/run-uc023-family-projection-runtime.php
+
+All seven lints: No syntax errors detected.
+
+  php tests/run-uc023-frozen-contract-pure.php
+  UC023 frozen SIF commercial scope: 20 PASS / 0 FAIL
+
+  php tests/run-uc023-family-projection-pdo.php
+  UC023 projection PDO stubs: 17 PASS, 0 FAIL
+
+  php tests/run-uc023-family-projection-pure.php
+  Course installment pure plan: 29 PASS, 0 FAIL
+
+  php tests/run-uc023-family-projection-runtime.php
+  UC023 runtime: 8 PASS, 0 FAIL
+
+TOTAL: 74 PASS / 0 FAIL, locally isolated suites.
+New checks: price drift (WEB vs SIF), missing staging for partial F1,
+foreign IDPAG and stale CURS_PAYMENT snapshot. Positive checks: multiple
+matching CURS/CURS_PAYMENT source records, and one historic valid full F1
+without commercial_operation staging. The projector verifies all before WEB
+UPDATE; no economic payment or F1 creation is reachable in these tests.
+
+LIMITATION: Simulated PDO and fixture sources. NOT EXECUTED: MySQL8/InnoDB,
+two-session concurrency, real commercial operation inventory, pending/wrong
+billing states, WEB grants, HMAC/nonce/HTTP behind 503, browser, PRE/PROD,
+AEAT/PDF/SMTP, deploy, migration, flag activation. Do not interpret as GO.

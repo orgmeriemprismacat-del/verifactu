@@ -1,0 +1,46 @@
+UC-002 · Release manifest static gate · local evidence · 2026-10-17
+Repository: orgmeriemprismacat-del/verifactu
+Source PR: #903 (DRAFT, not integrated/deployed)
+Exact file: sif/tests/run-uc002-release-contract-no-db.php
+GitHub Git blob sha: b6c4a10ece23998760a12dfe4bfea948a7e872bd
+Local git hash-object: b6c4a10ece23998760a12dfe4bfea948a7e872bd
+Runtime: PHP 8.4.24 CLI
+Scope: isolated copy of the exact PHP source; synthetic manifest/runtime fixtures
+No real repository checkout, DB, network, SMTP, fiscal operation, deployment or flags.
+
+Command:
+  php -l sif/tests/run-uc002-release-contract-no-db.php
+Result: No syntax errors detected
+
+Command:
+  php sif/tests/run-uc002-release-contract-no-db.php --self-test
+[PASS] complete does not certify runtime
+[PASS] one missing manifest entry is NO_GO
+[PASS] missing source has distinct failure
+[PASS] duplicate file rejects malformed manifest
+[PASS] non-list manifest is invalid
+[PASS] all thirteen files detected when not listed
+UC002 release gate: 6/6
+Exit: 0
+
+Fixture A: all 13 source files present as synthetic placeholders, manifest sifFiles=[]
+Command:
+  php sif/tests/run-uc002-release-contract-no-db.php
+Status: NO_GO_MANIFEST
+Missing manifest paths: 13
+Absent synthetic source paths: 0
+verified_at_runtime=false; production_authorized=false
+Exit: 3 (expected)
+
+Fixture B: all 13 source files present as synthetic placeholders, manifest lists all 13
+Command:
+  php sif/tests/run-uc002-release-contract-no-db.php
+Status: STATIC_CANDIDATE_REQUIRES_RUNTIME
+Missing manifest paths: 0
+Absent synthetic source paths: 0
+verified_at_runtime=false; production_authorized=false
+Exit: 0 (expected)
+
+Manifest evidence (not altered): main@8e66340da13426a296a35e1fc04d853c82222223 and #976@a9016ff0b36c77567936f16b18006b9ff04341a5 both omit the 13 UC002 runtime entries (static GitHub read). This was NOT a builder or MySQL execution.
+
+RESULT: 6 PHP self-tests PASS; 2 controlled fixture scenarios PASS with expected exits; native syntax PASS. No claim of GitHub Actions, E2E, MySQL/DEV/PRE or complete UC-002 success.
