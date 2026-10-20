@@ -27,3 +27,8 @@ El servei d'inspecció read-only limitava `idpag` i `after_idpag` a `2.147.483.6
 - Regressió de contracte `testInspectorAcceptsUnsignedBigintAndPaginatesWithoutTruncation`: SQLite sintètic per a IDs 2147483648/2147483649 i inspecció read-only del màxim BIGINT UNSIGNED.
 - **Pendent** comprovar esquema físic `inscripcions.IDPAG` de cada WEB, `PDO MySQL`, permís SELECT-only i l'execució dels tests E2E després del tall d'entorns #887. No es dedueix desplegament ni política econòmica de l'acceptació d'un cursor.
 - **SUPERADA PARCIALMENT** qualsevol descripció anterior que limités el lector als enters de 32 bits; la documentació antiga es conserva.
+
+
+## Execució nativa focalitzada — 20/10/2026
+
+**23 PASS / 0 FAIL** al runner exacte `run-uc025a-idpag-boundary-no-db.php`, PHP CLI 8.4.24. El fitxer del servei complet (`b411ddf145cb8227586b23af5dee35081eb62d73`), el runner (`7e8f7ab362c834f2b7145a3d9e64d6190cebffd6`) i `SifException` (`666b776e462322f5112b52908a178e9a026cc979`) coincideixen amb els hashes GitHub via `git hash-object`. `php -l`: 3 PASS. S'ha usat només un autoloader de suport reduït, sense BD. Evidència: [UC-025 · 20/10](../../05-proves-i-evidencies/UC-025/2026-10-20-idpag-hardening-local.json). Les regressions SQLite/MySQL del contracte global **NO EXECUTADES**.

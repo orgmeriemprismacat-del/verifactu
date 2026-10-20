@@ -21,3 +21,8 @@
 Prova del servei complet amb fixture SQLite/MySQL real, concurrència, notificació Redsys signada, callback/worker i HTTP/HMAC sota autorització i en entorn preparat. Els resultats històrics de la #916 no acrediten aquest nou predicat fins que es reexecuti la suite.
 
 **SUPERADA PARCIALMENT** la consideració d'imports i assignacions suficients per obtenir MATCHED al dossier 03, que es conserva per traçabilitat. No és una verificació de liquidació bancària.
+
+
+## Execució nativa focalitzada — 20/10/2026
+
+**14 PASS / 0 FAIL** al runner exacte `run-uc025-idpag-identity-no-db.php` (`518c2a630839733cc9fd034b8a91bcc3031c20fe`), PHP CLI 8.4.24. **Límit essencial:** es va executar la funció `sameIdpag()` copiada textualment a una classe mínima, no tota `TpvReconciliationService.php` del HEAD `bf7bddc3`. `php -l` de runner i classe reduïda: 2 PASS; no equival a executar `reconcileRow()` amb els repositoris reals. Evidència: [UC-025 · 20/10](../../05-proves-i-evidencies/UC-025/2026-10-20-idpag-hardening-local.json). La suite PHP íntegra i MySQL continuen **NO EXECUTATS**.
