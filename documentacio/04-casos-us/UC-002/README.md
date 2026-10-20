@@ -27,6 +27,8 @@
 
 - [Acusament ISSUE_AND_PAY complet (UUID de factura + UUID de pagament)](2026-10-20-issue-and-pay-ack-contract.md): la resposta incompleta exigeix reconciliació i no consumeix l'esborrany; prova offline.
 
+- [Acusament SIF amb veredictes contradictoris: resultat incert](2026-10-20-ack-contradictori-recuperacio.md): confirmació, recuperació i `mutation_performed` opcionals estrictament coherents o bé conciliació; 31/31 proves PHP natives amb blobs idèntics.
+
 - [Recuperació de resultat ambigu sense reintentar diners a la UI](2026-10-20-ambiguous-payment-ui-recovery.md): bloqueig de formulari i preservació del command_id, regressions Node sense navegador.
 
 - [ACK tipificat al navegador abans de marcar cobrament confirmat](2026-10-20-browser-typed-ack.md): confirmació estricta, conservació de command_id i prova Node sense servidor.
