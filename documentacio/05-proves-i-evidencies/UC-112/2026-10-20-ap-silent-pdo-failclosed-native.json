@@ -138,5 +138,40 @@
     "No deployment or FTP",
     "No migrations or flags",
     "No real bank, AEAT, SMTP or production data"
-  ]
+  ],
+  "reconciliation_at_final_review": {
+    "latest_main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "main_after_owner_base": {
+      "commit_count": 7,
+      "paths": 21,
+      "main_billing_policy_change": "CourseBillingConfirmationPolicy.php changes confirmed billing name bound from 150 to 120 characters; candidate branch still has 150. No rebase/merge authorized; must revalidate once composed with main."
+    },
+    "shared_five_source_bank_guard": {
+      "owner_pr": 976,
+      "code_in_main_and_integration": "sif/src/Service/RedsysPaymentIntentService.php@0ebf89678cdcd29866acf2025b1debfc327a13c3",
+      "exact_method": "assertNoBankEvidenceForReuse",
+      "method_chars": 1986,
+      "fnv1a32": "fdc9d722",
+      "php_version": "8.4.24",
+      "syntheticPDO": {
+        "pass": 3,
+        "fail": 4,
+        "exit_code": 1,
+        "expected_regressions": [
+          "execute=false while reading signed callback evidence must not look empty",
+          "execute=false while reading external receipt claim must not look empty",
+          "execute=false while reading queued callback must not look empty",
+          "prepare=false should not become an unhandled Error"
+        ],
+        "stdout_sha256": "2849b103c4a90c4ef861ef3651a81ce607206ccc77189e74893604b8d2db3fea",
+        "local_test_sha256": "04a8ea23ccb386eb0f0a94ce43776ec58f9666330cd6f5c3e078658e9f85eaf4"
+      },
+      "source_repo_owner_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+      "repository_findUnnotified_silentPDO_fix_present_on_owner": true,
+      "repository_findUnnotified_silentPDO_fix_not_on_candidate": true,
+      "binary_notification_JOIN_still_missing_on_owner": true,
+      "owner_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6285066129",
+      "state": "UNRESOLVED / must be implemented and reviewed on owning front, not duplicated in this PR"
+    }
+  }
 }
