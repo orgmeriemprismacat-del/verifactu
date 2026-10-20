@@ -1,0 +1,142 @@
+'use strict';
+
+/**
+ * UC-087 regression-test-of-tests: every synthetic, single-file mutation
+ * must make the pure postmerge contract test fail on its intended assertion.
+ * The harness runs locally with read-only source fixtures, not with DB/HTTP.
+ *
+ * Native Node execution is explicitly deferred with the other UC-087 runners.
+ * When authorized, run:
+ *   node sif/tests/run-uc087-postmerge-contract-selftest.cjs
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '../..');
+const script = fs.readFileSync(
+  path.join(__dirname, 'run-uc087-postmerge-contract-static.cjs'), 'utf8'
+);
+const prefix = path.resolve(root) + path.sep;
+
+function sourceFile(relative) {
+  const absolute = path.resolve(root, relative);
+  if (!absolute.startsWith(prefix)) {
+    throw new Error('UC-087 fixture outside checkout');
+  }
+  return absolute;
+}
+
+/**
+ * Native path resolution remains in Node; fs reads are interceptable so a
+ * mutation never edits files on disk and cannot reach external resources.
+ */
+function execute(overrides = new Map()) {
+  const readOnlyFs = {
+    readFileSync(filename, encoding) {
+      assert.equal(encoding, 'utf8');
+      const absolute = path.resolve(filename);
+      assert.ok(absolute.startsWith(prefix), 'UC-087 external read denied');
+      return overrides.has(absolute)
+        ? overrides.get(absolute)
+        : fs.readFileSync(absolute, encoding);
+    }
+  };
+  const requireFixture = (moduleName) => {
+    if (moduleName === 'node:fs') return readOnlyFs;
+    if (moduleName === 'node:path') return path;
+    if (moduleName === 'node:assert/strict') return assert;
+    throw new Error('UC-087 unexpected module: ' + moduleName);
+  };
+  vm.runInNewContext(script, {
+    require: requireFixture,
+    __dirname,
+    console: { log() {} },
+    process: { stdout: { write() {} } }
+  }, { filename: 'run-uc087-postmerge-contract-static.cjs', timeout: 5000 });
+}
+
+function mutate(file, before, after) {
+  const absolute = sourceFile(file);
+  const original = fs.readFileSync(absolute, 'utf8');
+  assert.ok(original.includes(before), 'UC-087 mutation target moved: ' + file);
+  return new Map([[absolute, original.replace(before, after)]]);
+}
+
+let passed = 0;
+execute();
+passed++;
+console.log('PASS UC-087 selftest: baseline source contract accepted');
+
+const mutants = [
+  {
+    title: 'WEB/SIF pure classification parity',
+    file: 'web/inc/uc087/FiscalRecipientIdentificationBoundary.php',
+    before: '<?php',
+    after: '<?php /* UC087 synthetic mutation: WEB copy differs */',
+    error: 'WEB/SIF identification pure code stays byte-identical'
+  },
+  {
+    title: 'fiscal validator canonical recipient protection',
+    file: 'sif/src/Service/InvoicePayloadValidator.php',
+    before: 'FiscalSnapshotFactory::assertCanonicalRecipientForDocument($payload)',
+    after: 'FiscalSnapshotFactory::syntheticRemovedGuard($payload)',
+    error: 'validator protects canonical identifier before readiness gate'
+  },
+  {
+    title: 'registration guard before chain PDO',
+    file: 'sif/src/Aeat/RegistrationSnapshot.php',
+    before: 'FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration(',
+    after: 'FiscalSnapshotFactory::syntheticRemovedGuard(',
+    error: 'registration checks the frozen recipient before previous chain read'
+  },
+  {
+    title: 'F2 120-char guard',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: 'self::assertAeatRecipientNameLength($simplifiedName);',
+    after: '/* synthetic guard removed */',
+    error: 'F2 postal exception retains AEAT name-length guard'
+  },
+  {
+    title: 'WEB fiscal name max 120',
+    file: 'web/inc/CourseBillingConfirmation.php',
+    before: "'name' => [2, 120]",
+    after: "'name' => [2, 150]",
+    error: 'WEB and signed SIF agree on fiscal-recipient 120'
+  },
+  {
+    title: 'payer name independent max 150',
+    file: 'sif/src/Service/CourseBillingConfirmationPolicy.php',
+    before: '$payerCharacters > 150',
+    after: '$payerCharacters > 180',
+    error: 'payer declared separately remains at 150 on both sides'
+  },
+  {
+    title: 'IDOtro exact OFF guard',
+    file: 'sif/src/Service/FiscalRecipientIdentificationBoundary.php',
+    before: "getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') !== '1'",
+    after: "getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') !== '0'",
+    error: 'IDOtro fiscal issuance gate stays fail-closed without exact flag 1'
+  },
+  {
+    title: 'PDF compares frozen snapshot identity',
+    file: 'sif/src/Service/VerifactuFiscalPdfRenderer.php',
+    before: 'PDF recipient differs from immutable fiscal snapshot',
+    after: 'PDF recipient synthetic mismatch',
+    error: 'PDF refuses a different mutable recipient versus fiscal snapshot'
+  }
+];
+
+for (const test of mutants) {
+  const changed = mutate(test.file, test.before, test.after);
+  assert.throws(
+    () => execute(changed),
+    (error) => error instanceof Error && error.message.includes(test.error),
+    'UC-087 mutant escaped detection: ' + test.title
+  );
+  passed++;
+  console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
+}
+
+console.log('UC-087 postmerge contract selftest: ' + passed + '/9 PASS (baseline + 8 isolated mutants; no PHP/DB/HTTP).');
