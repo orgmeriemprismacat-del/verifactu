@@ -25,18 +25,42 @@ final class Uc002PaymentAccess
         $db = new ConnexioIntranet();
         try {
             $db->connectarBD();
-            $route = self::ROUTE;
-            $stmt = $db->prepare('SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
-            $stmt->bind_param('s', $route);
-            if (!$stmt->execute()) throw new RuntimeException('Política de pagaments no disponible', 503);
-            $stmt->store_result();
-            if ($stmt->num_rows !== 1) throw new RuntimeException('Política de pagaments absent o ambigua', 403);
-            $stmt->bind_result($readRoles, $writeRoles);
-            if (!$stmt->fetch()) throw new RuntimeException('Política de pagaments incompleta', 503);
+            [$readRoles, $writeRoles] = self::readRoutePolicy($db);
             self::assertPermissions($user, $readRoles, $writeRoles, $write);
             return [...SifAuthenticatedActor::fromUser($user),
                 is_string($writeRoles) && trim($writeRoles) !== '' && $user->tePermisVisualitzacio($writeRoles)];
         } finally { $db->desconectarBD(); }
+    }
+
+
+    /**
+     * Read exactly one current ACL row. An incomplete mysqli binding/result
+     * is an infrastructure failure, never a successfully read authorization.
+     * Private seam allows offline negative tests without sessions or SQL.
+     */
+    private static function readRoutePolicy(object $db): array
+    {
+        $route = self::ROUTE;
+        $stmt = $db->prepare('SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
+        if ($stmt->bind_param('s', $route) !== true) {
+            throw new RuntimeException('No es pot vincular la ruta de permisos', 503);
+        }
+        if ($stmt->execute() !== true) {
+            throw new RuntimeException('Política de pagaments no disponible', 503);
+        }
+        if ($stmt->store_result() !== true) {
+            throw new RuntimeException('No es pot completar la consulta de permisos', 503);
+        }
+        if ($stmt->num_rows !== 1) {
+            throw new RuntimeException('Política de pagaments absent o ambigua', 403);
+        }
+        if ($stmt->bind_result($readRoles, $writeRoles) !== true) {
+            throw new RuntimeException('No es poden vincular els permisos actuals', 503);
+        }
+        if ($stmt->fetch() !== true) {
+            throw new RuntimeException('Política de pagaments incompleta', 503);
+        }
+        return [$readRoles, $writeRoles];
     }
 
     public static function assertPermissions(object $user, mixed $read, mixed $edit, bool $write): void
