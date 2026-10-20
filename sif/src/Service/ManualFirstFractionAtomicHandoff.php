@@ -106,12 +106,14 @@ final class ManualFirstFractionAtomicHandoff
             // The evidence loader must also keep the SAME transaction.
             // Release and re-anchor before allowing any fiscal-side effects.
             $this->assertOwnerTransaction($db, true);
+            $this->databaseTarget->assertStillSafeTarget($db, $environment);
 
             // The callback cannot be substituted by generic issueInvoice().
             // Owner must use its future dedicated canonical transaction method.
             $issued = $canonicalIssuer($db, $prepared['invoice_payload'], $prepared);
             // Detect a COMMIT + restart even when inTransaction() is true.
             $this->assertOwnerTransaction($db, false);
+            $this->databaseTarget->assertStillSafeTarget($db, $environment);
             if (!is_array($issued)) {
                 throw SifException::conflict('UC023 fiscal writer returned no durable settlement result');
             }
