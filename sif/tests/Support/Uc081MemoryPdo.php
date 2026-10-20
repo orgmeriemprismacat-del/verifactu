@@ -66,7 +66,7 @@ final class Uc081MemoryPdo extends \PDO
             $beforeStatement=$this->incidents;
             foreach ($this->incidents as &$row) {
                 if ($row['UUID_FACTURA']===$params[0] && in_array($row['ESTAT'],['OPEN','IN_PROGRESS'],true)
-                    && str_starts_with($row['TIPUS_INCIDENCIA'],'AEAT_') && str_starts_with($row['DETAILS'],rtrim($params[1],'%'))) {
+                    && $this->matchesAeatTypeFilter($sql, (string) $row['TIPUS_INCIDENCIA']) && str_starts_with($row['DETAILS'],rtrim($params[1],'%'))) {
                     if ($this->failNext !== null && str_contains($sql,$this->failNext) && $row['ID']===$this->failIncidentId) {
                         $this->failNext=null; unset($row); $this->incidents=$beforeStatement;
                         throw new \RuntimeException('Injected persistence failure');
@@ -88,7 +88,7 @@ final class Uc081MemoryPdo extends \PDO
             $rows = array_values($this->incidents);
             if (str_contains($sql, 'IDEMPOTENCY_KEY = ?')) $rows = array_values(array_filter($rows, fn($r)=>$r['IDEMPOTENCY_KEY']===$params[0]));
             elseif (str_contains($sql, 'WHERE ID = ?')) $rows = array_values(array_filter($rows, fn($r)=>$r['ID']===$params[0]));
-            elseif (str_contains($sql, 'WHERE UUID_FACTURA = ?')) $rows = array_values(array_filter($rows, fn($r)=>$r['UUID_FACTURA']===$params[0] && in_array($r['ESTAT'], ['OPEN','IN_PROGRESS'],true) && str_starts_with($r['TIPUS_INCIDENCIA'],'AEAT_') && str_starts_with($r['DETAILS'],rtrim($params[1],'%'))));
+            elseif (str_contains($sql, 'WHERE UUID_FACTURA = ?')) $rows = array_values(array_filter($rows, fn($r)=>$r['UUID_FACTURA']===$params[0] && in_array($r['ESTAT'], ['OPEN','IN_PROGRESS'],true) && $this->matchesAeatTypeFilter($sql, (string) $r['TIPUS_INCIDENCIA']) && str_starts_with($r['DETAILS'],rtrim($params[1],'%'))));
             else throw new \RuntimeException('Unsupported model query: '.$sql);
             if (str_starts_with($sql, 'SELECT CLOSURE_CRITERIA')) $rows = array_map(fn($r)=>['CLOSURE_CRITERIA'=>$r['CLOSURE_CRITERIA']],$rows);
             return [$rows, count($rows)];
@@ -104,6 +104,23 @@ final class Uc081MemoryPdo extends \PDO
             return [$rows,count($rows)];
         }
         throw new \RuntimeException('Unsupported model SQL: '.$sql);
+    }
+
+    /**
+     * Model the actual SQL, including LIKE's single-character wildcard.
+     * The old query must select AEATX_* to make the regression FAIL against
+     * the old repository; the corrected literal-prefix SQL must exclude it.
+     * This remains a PDO fake, not a proof of MySQL execution or collation.
+     */
+    private function matchesAeatTypeFilter(string $sql, string $type): bool
+    {
+        if (str_contains($sql, "LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'")) {
+            return str_starts_with($type, 'AEAT_');
+        }
+        if (str_contains($sql, "TIPUS_INCIDENCIA LIKE 'AEAT_%'")) {
+            return preg_match('/^AEAT./', $type) === 1;
+        }
+        throw new \RuntimeException('Unsupported model AEAT type predicate');
     }
 }
 final class Uc081MemoryStatement extends \PDOStatement
