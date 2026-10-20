@@ -23,3 +23,12 @@ Original negative/positive/read-refresh tests retained and passed.
 No command replay on invalid ACK; no follow-up read on ambiguous replies.
 Full intranet/tests/run-uc002-tombstones.sh: NOT EXECUTED in this isolated run.
 GitHub Actions CI, MySQL8, native HTTP, HMAC/CSRF, browser, session, PRE/PROD: NOT EXECUTED.
+
+Pre-correction red reproduction with exact Git blob:
+  eb8ab3b8127f56d584eacbfda553bbe989d64cbc intranet/SifPaymentCommandResult.php (old)
+  0c15fdc3743bf08d8bf3ac755565abca532478ba intranet/tests/uc002-command-result-test.php (new test)
+  PHP 8.4.24: 11 legacy negatives started, 7 PASS then FIRST NEW assertion fails:
+  'FAIL explicit unconfirmed receipt never fabricates confirmation/rollback or retries'.
+  PHP exits 255 (uncaught RuntimeException), expected red phase. This test aborts on first failure:
+  do NOT count total failing assertions in the red phase.
+  Corrected published source: 31 PASS / 0 FAIL, exit 0 (green phase).
