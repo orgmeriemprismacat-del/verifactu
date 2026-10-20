@@ -1,5 +1,9 @@
 # UC-128 · Tall vigent de la branca propietària #945, després de reconciliar amb main (20/10/2026)
 
+> **Enduriment addicional del 20/10:** la versió de governança #1182 no es limita a trobar `AJORNADA` dins del mateix apartat. Ara exigeix el predicat d'ajornament **afirmatiu i referit a la normalització postal avançada dins de la mateixa frase**, i denega `NO AJORNADA`, activació seguida d'una altra tasca ajornada o ajornament separat per punt i coma. Quatre regressions més, **20/20 PASS** en Python 3.13.5 amb SHA Git locals exactes; `py_compile` PASS. Els 16/16 anteriors són històrics **SUPERATS PARCIALMENT** quant al control nou. [Evidència](../../05-proves-i-evidencies/UC-128/2026-10-20-reconciliacio-55-paths-i-python.json).
+
+
+
 > **VIGÈNCIA I LÍMITS:** `main@2e896a69ed75921cf65d157b1264f8590341eec5`, propietària #945 `@b015068327b19a1a1f7dab1ed946dbbddf67fcfc`, PR de consolidació independent #1182. Comparació **immutabilitzada per SHA** `main...#945` → **55 fitxers nets, 218 commits ahead / 0 behind**. `get_pr_info.changed_files` i `list_pr_changed_filenames` retornen **1.498**, que no coincideixen amb els 55 del `compare_commits` amb els SHA fixats. Aquesta discrepància de metadades **no és una prova de 1.498 deltes**; no inferir per què es produeix sense revalidar. El dossier històric [04 · inventari de 75 paths](04-inventari-75-paths-pr945-main-2026-10-19.md) és un **tall anterior SUPERAT PARCIALMENT** quant al diff actual, no s'elimina. La branca #945 segueix **DRAFT / NO MERGED / NO DESPLEGAT**.
 
 ## Resultat: diferència real després de #1160, #1166 i #1168
@@ -33,10 +37,10 @@ La decisió fiscal `DEC-UC128-MINIM`, el registre global de decisions i `UC-128/
 
 | Fitxer | #945 (antiga font) | #1182 (adaptació que preval per a aquest lot) |
 | --- | --- | --- |
-| `sif/scripts/check-uc128-decision-register.py` | `b74507cde597899067dd5a362aabf263231af883` | `e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1` |
-| `sif/tests/test-uc128-decision-register.py` | `903c54ba98d73322e3a8695debc5fbf2e0b85950` | `84c4934766a9f9980fc22ac33cd42b137e13ecd0` |
+| `sif/scripts/check-uc128-decision-register.py` | `b74507cde597899067dd5a362aabf263231af883` | `c9713c782ab6d25dce71926ea62e01f83976ff74` |
+| `sif/tests/test-uc128-decision-register.py` | `903c54ba98d73322e3a8695debc5fbf2e0b85950` | `ddd0008a7896ae76b51f198277e8a1d990d462de` |
 
-El control #1182 busca l'ajornament postal **dins la secció DEC-UC128** i té quatre vectors addicionals. No editar `#945` aquí ni fusionar aquesta PR: quan s'integri un dels dos fronts, resoldre aquest solapament amb selecció de blobs **sense regressió de decisions**. La suite pura Python **16/16 PASS** s'ha repetit avui sobre una còpia local dels **dos blobs exactes** (verificada amb `git hash-object`) i `py_compile` PASS. No és una prova de checkout fiscal.
+El control #1182 busca l'ajornament postal **dins la secció DEC-UC128** i té vuit vectors addicionals. No editar `#945` aquí ni fusionar aquesta PR: quan s'integri un dels dos fronts, resoldre aquest solapament amb selecció de blobs **sense regressió de decisions**. La suite pura Python **20/20 PASS** s'ha repetit avui sobre una còpia local dels **dos blobs exactes** (verificada amb `git hash-object`) i `py_compile` PASS. No és una prova de checkout fiscal.
 
 ## Matriu individual dels 55 fitxers actuals
 
