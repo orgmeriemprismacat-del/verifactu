@@ -8,16 +8,31 @@ final class RedsysNotificationRepository
 {
     public function findByDsOrder(\PDO $db, string $dsOrder, bool $forUpdate = false): ?array
     {
-        $sql = 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?';
+        // Preserve exact bank-order bytes even with a case-insensitive collation.
+        $sql = 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?';
         if ($forUpdate) {
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$dsOrder]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute([$dsOrder, $dsOrder]) !== true) {
+                throw SifException::unavailable('Redsys notification lookup unavailable');
+            }
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Redsys notification lookup unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('Redsys notification lookup unavailable');
+            }
+            return $row;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Redsys notification lookup unavailable');
+        }
     }
 
     public function recordReceived(
@@ -41,12 +56,13 @@ final class RedsysNotificationRepository
         );
 
         try {
-            $db->prepare(
+            $stmt = $db->prepare(
                 'INSERT INTO redsys_notifications (
                     DS_ORDER, IDPAG, IMPORT, CURRENCY_CODE, TERMINAL, RESPONSE_CODE,
                     STATUS, RAW_PAYLOAD_JSON, SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute([
+            );
+            if ($stmt === false || $stmt->execute([
                 $candidate['ds_order'],
                 $candidate['idpag'],
                 $candidate['amount'],
@@ -58,19 +74,31 @@ final class RedsysNotificationRepository
                 $candidate['signature_valid'],
                 $candidate['signature_version'],
                 $candidate['payload_hash'],
-            ]);
+            ]) !== true) {
+                throw SifException::unavailable('Redsys notification insert unavailable');
+            }
+            $rawId = $db->lastInsertId();
+            $normalizedId = is_string($rawId) ? ltrim($rawId, '0') : '';
+            $max = (string) PHP_INT_MAX;
+            if ($normalizedId === '' || !ctype_digit($normalizedId)
+                || strlen($normalizedId) > strlen($max)
+                || (strlen($normalizedId) === strlen($max) && strcmp($normalizedId, $max) > 0)) {
+                throw SifException::unavailable('Redsys notification ID unavailable');
+            }
 
             return [
                 'duplicate' => false,
-                'notification_id' => (int) $db->lastInsertId(),
+                'notification_id' => (int) $normalizedId,
                 'ds_order' => $dsOrder,
                 'status' => $status,
             ];
         } catch (\PDOException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) === 1062) {
-                $existing = $this->findByDsOrder($db, $dsOrder);
+            if ((string) ($exception->errorInfo[0] ?? '') === '23000'
+                && (int) ($exception->errorInfo[1] ?? 0) === 1062) {
+                // Lock the committed winner rather than trusting a repeatable-read snapshot.
+                $existing = $this->findByDsOrder($db, $dsOrder, true);
                 if ($existing === null) {
-                    throw $exception;
+                    throw SifException::unavailable('Redsys notification duplicate needs reconciliation');
                 }
                 if (!$this->sameNotification($existing, $candidate)) {
                     throw SifException::conflict('Contradictory Redsys callback for existing DS_ORDER');
@@ -84,7 +112,7 @@ final class RedsysNotificationRepository
                 ];
             }
 
-            throw $exception;
+            throw SifException::unavailable('Redsys notification insert unavailable');
         }
     }
 
@@ -128,7 +156,12 @@ final class RedsysNotificationRepository
 
     private function sameNotification(array $existing, array $candidate): bool
     {
-        return $this->amount($existing['IMPORT']) === $candidate['amount']
+        $storedPayer = ($existing['IDPAG'] ?? null) === null
+            || ($existing['IDPAG'] ?? null) === '' ? null : (int) $existing['IDPAG'];
+        return $storedPayer === $candidate['idpag']
+            && is_numeric($existing['SIGNATURE_VALID'] ?? null)
+            && (int) $existing['SIGNATURE_VALID'] === $candidate['signature_valid']
+            && $this->amount($existing['IMPORT']) === $candidate['amount']
             && (string) $existing['RESPONSE_CODE'] === $candidate['response_code']
             && (string) $existing['CURRENCY_CODE'] === (string) $candidate['currency_code']
             && (string) $existing['TERMINAL'] === (string) $candidate['terminal']
