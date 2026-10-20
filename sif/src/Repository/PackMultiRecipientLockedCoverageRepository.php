@@ -8,6 +8,7 @@ use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PackMultiRecipientReceiptPartitionPlanner;
 use Prisma\Sif\Service\PackMultiRecipientFrozenRecipientGuard;
+use Prisma\Sif\Service\SharedPaymentFiscalRecipientScopePolicy;
 use Prisma\Sif\Service\SharedReceiptRuntimePolicy;
 
 /**
@@ -361,9 +362,15 @@ final class PackMultiRecipientLockedCoverageRepository
 
         // This pure planner rejects a single-recipient scope and refuses to
         // skip an earlier enrollment merely because the invoice is not issued.
-        return (new PackMultiRecipientReceiptPartitionPlanner())->plan(
+        // DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 overrides
+        // the historical N-recipient/one-CHARGE preview. Keep the legacy
+        // planner auditable, but NEVER return an executable-looking single
+        // bank receipt for several fiscal recipients, even in DEV with opt-in.
+        $plan = (new PackMultiRecipientReceiptPartitionPlanner())->plan(
             $uuidOperation, $idpag, $dsOrder, $amount, $buckets
         );
+        SharedPaymentFiscalRecipientScopePolicy::assertOneRecipientSettlementPlan($plan);
+        return $plan;
     }
 
     private static function bucket(
