@@ -25,6 +25,8 @@ final class Uc112GenericReplayPdo extends PDO
     public bool $winnerVisible = true;
     public bool $duplicateOnInsert = false;
     public bool $missingCustodyTable = false;
+    public ?string $silentBankSource = null;
+    public ?string $silentBankPhase = null;
     public bool $active = false;
     public int $started = 0;
     public int $committed = 0;
@@ -38,6 +40,11 @@ final class Uc112GenericReplayPdo extends PDO
     public function rollBack(): bool { $this->active = false; ++$this->rolledBack; return true; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if ($this->silentBankSource !== null
+            && stripos($query, 'FROM ' . $this->silentBankSource) !== false
+            && $this->silentBankPhase === 'prepare_false') {
+            return false;
+        }
         return new Uc112GenericReplayStatement($this, $query);
     }
 }
@@ -52,6 +59,10 @@ final class Uc112GenericReplayStatement extends PDOStatement
     public function execute(?array $params = null): bool
     {
         $this->db->queries[] = ['sql' => $this->sql, 'params' => $params ?? []];
+        if ($this->isSilentBankSource()
+            && $this->db->silentBankPhase === 'execute_false') {
+            return false;
+        }
 
         if (str_starts_with($this->sql, 'INSERT INTO redsys_payment_intent')) {
             ++$this->db->insertAttempts;
@@ -80,10 +91,27 @@ final class Uc112GenericReplayStatement extends PDOStatement
             && $this->db->saved !== null) ? $this->db->saved : false;
     }
 
+    private function isSilentBankSource(): bool
+    {
+        return $this->db->silentBankSource !== null
+            && stripos($this->sql, 'FROM ' . $this->db->silentBankSource) !== false;
+    }
+
     public function fetchColumn(int $column = 0): mixed
     {
+        if ($this->isSilentBankSource()
+            && $this->db->silentBankPhase === 'fetch_false') {
+            return false;
+        }
         return $this->db->blocked !== null && str_contains($this->sql, 'FROM ' . $this->db->blocked)
             ? 1 : false;
+    }
+
+    // Exact owner #976 repository checks SQLSTATE after an empty fetch().
+    public function errorCode(): ?string
+    {
+        return $this->isSilentBankSource()
+            && $this->db->silentBankPhase === 'fetch_false' ? 'HY000' : '00000';
     }
 }
 
@@ -243,11 +271,30 @@ try {
         $reject($db) && $db->insertAttempts === 0);
 
     $db = $fixture(); $db->missingCustodyTable = true;
-    $propagated = false;
+    $unavailable = false;
     try { $call($db); }
-    catch (PDOException $e) { $propagated = (int) ($e->errorInfo[1] ?? 0) === 1146; }
-    $check('Missing signed evidence table fails closed and rolls back',
-        $propagated && $db->rolledBack === 1 && $db->committed === 0);
+    catch (SifException $e) { $unavailable = $e->getCode() === 503; }
+    $check('Missing signed evidence table fails closed as 503 and rolls back',
+        $unavailable && $db->rolledBack === 1 && $db->committed === 0);
+
+    // Silent PDO bank failure must stop BOTH the existing-order and 1062
+    // winner-replay entrypoints, never return idempotency_reused=true.
+    foreach (['prepare_false', 'execute_false', 'fetch_false'] as $phase) {
+        foreach ([false, true] as $duplicate) {
+            $db = $fixture();
+            $db->silentBankSource = 'redsys_signed_callback_evidence';
+            $db->silentBankPhase = $phase;
+            $db->initialVisible = !$duplicate;
+            $db->duplicateOnInsert = $duplicate;
+            $unavailable = false;
+            try { $call($db); }
+            catch (SifException $e) { $unavailable = $e->getCode() === 503; }
+            $check('Signed bank ' . $phase . ' fails closed on '
+                . ($duplicate ? '1062 replay' : 'regular replay'),
+                $unavailable && $db->rolledBack === 1
+                && $db->committed === 0);
+        }
+    }
 
     $db = $fixture(); $db->active = true;
     $result = $call($db);

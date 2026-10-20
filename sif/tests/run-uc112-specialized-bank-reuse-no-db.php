@@ -605,7 +605,7 @@ foreach ([
 $pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
 $renew('retirement ledger SQL failure is 503', 503);
 $pdo->sqlErrorSource = 'payment_transaction';
-$renew('historical bank payment read SQL failure propagates', 'PDOException');
+$renew('historical bank payment read SQL failure is 503', 503);
 $pdo->sqlErrorSource = null;
 foreach ([
     ['IDPAG', 43], ['SOURCE_ID', '8'], ['DS_ORDER', '5678WXYZ'],
