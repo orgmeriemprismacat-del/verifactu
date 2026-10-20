@@ -46,6 +46,7 @@ async function fixture(options = {}) {
         intranetBase: 'https://intranet-pre.prisma.cat'};
     const calls = [];
     let mutationCompleted = false;
+    let releaseHeldMutation = null;
     const document = {
         getElementById: el,
         createElement: () => {
@@ -74,6 +75,9 @@ async function fixture(options = {}) {
             assert.equal(init.headers['X-CSRF-Token'], 'synthetic-csrf');
             const response = (json, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => json});
             if (mutations.has(body.action)) {
+                if (options.holdMutation && calls.filter(call => mutations.has(call.payload.action)).length === 1) {
+                    await new Promise(resolve => { releaseHeldMutation = resolve; });
+                }
                 if (options.networkError) throw new Error('Network unavailable');
                 if (options.invalidJson) return {ok: true, status: 200, json: async () => { throw new Error('JSON'); }};
                 if (options.status) return response({ok: false, error: 'Synthetic denial'}, options.status);
@@ -95,16 +99,17 @@ async function fixture(options = {}) {
         el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
         await tick();
     }
-    const submit = async action => {
+    const submit = async (action, values = {}) => {
         const form = el(({assign: 'assign', evidence: 'evidence', resolve: 'close', dismiss: 'close', reopen: 'reopen'})[action] + '-form');
         form.fields = {assignee_id: 'synthetic-manager', severity: 'HIGH', reason_code: 'SYNTHETIC',
             details: 'Synthetic details', evidence_ref: options.missingEvidence ? '' : 'synthetic-ref',
-            close_action: action, closure_criteria: 'Verified', resolution_notes: 'Synthetic notes'};
+            close_action: action, closure_criteria: 'Verified', resolution_notes: 'Synthetic notes', ...values};
         await form.dispatch('submit');
         await tick();
         return form;
     };
-    return {el, calls, submit, mutationCalls: () => calls.filter(call => mutations.has(call.payload.action))};
+    return {el, calls, submit, mutationCalls: () => calls.filter(call => mutations.has(call.payload.action)),
+        releaseMutation: () => { if (releaseHeldMutation) releaseHeldMutation(); }};
 }
 
 const tests = [];
@@ -115,7 +120,10 @@ for (const action of mutations) {
             const f = await fixture({status});
             const form = await f.submit(action);
             assert.equal(f.el('alert').className, 'alert error');
-            assert.equal(f.el('alert').textContent, 'Synthetic denial');
+            assert.match(f.el('alert').textContent, /Synthetic denial/);
+            if (status === 500) {
+                assert.match(f.el('alert').textContent, /No es pot confirmar/);
+            }
             assert.equal(form.resets, 0);
             assert.equal(form.fields.evidence_ref, 'synthetic-ref');
             assert.equal(f.mutationCalls().length, 1);
@@ -152,6 +160,60 @@ for (const [name, options] of [
         assert.equal(f.mutationCalls().length, 1);
     });
 }
+// UC-081 lifecycle replay: retries must not silently become new commands.
+for (const action of mutations) {
+    test(`${action}: manual retry of an uncertain network outcome retains identity`, async () => {
+        const f = await fixture({networkError: true});
+        await f.submit(action);
+        await f.submit(action);
+        const requests = f.mutationCalls();
+        assert.equal(requests.length, 2);
+        assert.equal(requests[0].idempotency_key, requests[1].idempotency_key);
+        assert.equal(requests[0].correlation_id, requests[1].correlation_id);
+        assert.match(f.el('alert').textContent, /No es pot confirmar/);
+    });
+}
+test('HTTP 500 preserves same idempotency key on manual retry', async () => {
+    const f = await fixture({status: 500});
+    await f.submit('evidence');
+    await f.submit('evidence');
+    const requests = f.mutationCalls();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].idempotency_key, requests[1].idempotency_key);
+});
+test('HTTP 409 definitive conflict uses new identity on a future attempt', async () => {
+    const f = await fixture({status: 409});
+    await f.submit('evidence');
+    await f.submit('evidence');
+    const requests = f.mutationCalls();
+    assert.equal(requests.length, 2);
+    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+});
+test('changed evidence after uncertain error is a new command', async () => {
+    const f = await fixture({networkError: true});
+    await f.submit('evidence');
+    await f.submit('evidence', {evidence_ref: 'different-evidence'});
+    const requests = f.mutationCalls();
+    assert.equal(requests.length, 2);
+    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+});
+test('confirmed first operation and explicit second operation use distinct identities', async () => {
+    const f = await fixture();
+    await f.submit('evidence');
+    await f.submit('evidence');
+    const requests = f.mutationCalls();
+    assert.equal(requests.length, 2);
+    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+});
+test('in-flight double submit sends exactly one mutation', async () => {
+    const f = await fixture({holdMutation: true});
+    const first = f.submit('assign');
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    f.releaseMutation();
+    await first;
+    assert.equal(f.mutationCalls().length, 1);
+});
 test('no selection means no mutation', async () => {
     const f = await fixture({noSelection: true});
     await f.submit('assign');
