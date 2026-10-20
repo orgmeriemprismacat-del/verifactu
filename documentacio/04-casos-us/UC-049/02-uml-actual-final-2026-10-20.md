@@ -249,3 +249,50 @@ stop
 **PENDENT D'IMPLEMENTAR I DE DECISIÓ FUNCIONAL:** el punt de confirmació manual, categories exactes, permisos, enllaç temporal i proves d'acceptació. No inventar una ruta `POST /api/uc049/send` ni presentar aquesta activitat com a integrada.
 
 Proves en entorn / render PlantUML: **NO EXECUTAT**. Les fonts han estat revalidades manualment contra classes i rutes del SHA indicat, però no s'ha generat ni inspeccionat una renderització gràfica.
+
+## 7. Implementació additiva de la PR #1188 — inspecció sense cap enviament
+
+> **NOU EN BRANCA, NO INTEGRAT A MAIN.** Les seqüències anteriors descriuen el codi canònic de correus automàtics; aquesta peça nova no inicia cap notificació i no tracta una autorització de destinatari com a resolta.
+
+```plantuml
+@startuml
+title UC-049 · Inspecció privada implementada en PR #1188 (read-only)
+actor "Operador CLI DEV/TEST (shell QA)" as O
+participant "inspect-uc049-invoice-email.php" as CLI
+participant "InternalInvoiceScopeResolver" as Roles
+participant "Uc049InvoiceMailInspectionService" as Inspection
+database "factura_documents / factura / fact_rels" as SIF
+participant "PrivateDocumentStore" as Bytes
+participant "Uc049InvoiceEmailPreflight" as Policy
+O -> CLI : document-id, actor-id i rol QA
+alt flag OFF o entorn no DEV/TEST
+  CLI --> O : exit 2, DISABLED (cap DB)
+else inspecció habilitada temporalment per QA autoritzada
+  CLI -> Roles : resol FULL amb rol configurat
+  Roles --> CLI : actor amb invoice_scope INTERNAL_ROLE
+  CLI -> Inspection : inspect(actor, document-id)
+  Inspection -> Policy : assertInternalFullReader(actor)
+  Inspection -> SIF : SELECT document by ID
+  Inspection -> SIF : SELECT factura by UUID
+  Inspection -> SIF : SELECT fact_rels
+  Inspection -> Bytes : readVerified(path privat, hash)
+  Bytes --> Inspection : bytes verificats o error
+  Inspection -> Policy : inspect(actor, factura, rels, document, bytes)
+  alt dades o bytes invàlids / àmbit no autoritzat
+    Policy --> CLI : 403 / 409 / 422 / 503
+    CLI --> O : INSPECTION_FAILED (sense PII)
+  else dades tècniques vàlides
+    Policy --> Inspection : REQUIRES_REVIEW, send_allowed=false
+    Inspection --> CLI : resum no sendable
+    CLI --> O : estat/reason/qualificació, sense email ni PDF
+  end
+end
+note bottom
+  NO HTTP, NO NotificationOutboxRepository,
+  NO claim, NO SMTP, NO pagaments o AEAT.
+  L'actor CLI declarat no autentica una sessió HTTP.
+end note
+@enduml
+```
+
+**Estat de classes i proves:** `Uc049InvoiceEmailPreflight` i `Uc049InvoiceMailInspectionService` són nous i **no substitueixen** `NotificationMailComposer` ni `NotificationOutboxDeliveryService`; [proves i SHA](03-prevalidacio-documental-executable-2026-10-20.md). El procés de confirmació/encolat/relliurament manual continua sense implementació funcional aprovable.
