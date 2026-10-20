@@ -1,0 +1,107 @@
+{
+  "uc": "UC-101",
+  "date": "2026-10-20",
+  "scope": "PAY checkout HTTP host vs SIF_ENV; private runtime boundary; config-only preflight",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc101-pay-domain-host-preflight-20261020",
+  "main_reference": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "environments": [
+    "development",
+    "test",
+    "preproduction",
+    "production"
+  ],
+  "local_runtime": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "database": false,
+    "network": "loopback PHP server for 172 cases only",
+    "external_http": false,
+    "tls": false,
+    "apache": false
+  },
+  "source_blobs": {
+    "sif/src/Http/PayWebRouter.php": "d529838ba972b9bf1e6d8d3ad96e85557b93d7e8",
+    "sif/public/pay-web.php": "d14ea7c8b781a39635aabcac606e48bb8ba1d6a3",
+    "sif/scripts/preflight-pay-domain.php": "029d7f78287cbfdc66e63f47f3298836c09223d1",
+    "sif/tests/run-uc101-pay-domain-preflight-no-db.php": "03acbc8a2a8cefb0f587adc91598aac4e86a165a",
+    "sif/tests/run-uc101-pay-runtime-boundary-no-db.php": "5e2833ad72e2473856c4c5e4affa56ab48c3f2bd",
+    "web/tests/uc101_pay_http_host_no_db.cjs": "033e3da8c211759e602e8b57608375dae84e88f5"
+  },
+  "executed": [
+    {
+      "command": "php -l sif/scripts/preflight-pay-domain.php",
+      "status": "PASS",
+      "notes": "Exact published PHP Git blob syntax"
+    },
+    {
+      "command": "php -l sif/src/Http/PayWebRouter.php",
+      "status": "PASS",
+      "notes": "Exact published PHP Git blob syntax"
+    },
+    {
+      "command": "php -l sif/public/pay-web.php",
+      "status": "PASS",
+      "notes": "Exact published PHP Git blob syntax"
+    },
+    {
+      "command": "php -l sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+      "status": "PASS",
+      "notes": "Exact published PHP Git blob syntax"
+    },
+    {
+      "command": "php -l sif/tests/run-uc101-pay-runtime-boundary-no-db.php",
+      "status": "PASS",
+      "notes": "Exact published PHP Git blob syntax"
+    },
+    {
+      "command": "php sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+      "status": "PASS",
+      "assertions": 138,
+      "failed": 0,
+      "notes": "Exact tested source blobs; synthetic missing runtime and local PayReleaseIntegrity fixture; no network or DB"
+    },
+    {
+      "command": "php sif/tests/run-uc101-pay-runtime-boundary-no-db.php",
+      "status": "PASS",
+      "assertions": 190,
+      "failed": 0,
+      "notes": "Exact source and runner blobs; stubbed privacy/routing/secrets in a local reduced SIF tree; no HTTP or DB"
+    },
+    {
+      "command": "node web/tests/uc101_pay_http_host_no_db.cjs",
+      "status": "PASS",
+      "assertions": 172,
+      "failed": 0,
+      "notes": "Exact Node test blob; PHP HTTP loopback (127.0.0.1) with exact checkout/router and privacy/routing/secrets fixtures; no Apache TLS or external networks"
+    },
+    {
+      "command": "V8 syntax parse three changed .cjs files",
+      "status": "PASS",
+      "notes": "Static parse only for pay_domain_release_test.cjs, pay_domain_apache_test.cjs, uc101_pay_http_host_no_db.cjs. Does not mean those full regressions executed."
+    }
+  ],
+  "total_local_assertions": 500,
+  "total_local_failures": 0,
+  "github_actions_observed": {
+    "run_id": 39366085369,
+    "job_id": 118443142288,
+    "result": "failure",
+    "steps": 0,
+    "classification": "NO_EXECUTAT_FUNCIONALMENT",
+    "note": "No Python/PHP regression run can be claimed from empty job steps."
+  },
+  "not_executed": [
+    "complete PAY release test and packaging",
+    "Apache TLS test with PHP FastCGI",
+    "DNS/TLS/SNI/vhost on hosting",
+    "native SIF API Host gate across all endpoints",
+    "MySQL/permissions and hosted secrets",
+    "Redsys sandbox/callback E2E",
+    "SMTP/AEAT",
+    "FTP/deployment/flags/DDL"
+  ],
+  "operational_go": false,
+  "fiscal_go": false,
+  "deployed": false
+}

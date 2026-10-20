@@ -3,12 +3,24 @@
 // Read-only: checks the candidate runtime and URL configuration. No DB or HTTP.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+require_once dirname(__DIR__) . '/src/autoload.php';
 $checks = [];
+// UC-101: the same canonical mapping used by the PAY router and the native
+// HTTP config boundary; never let a preflight drift to another environment.
+$payHost = \Prisma\Sif\Http\PayWebRouter::expectedPayHost(
+    trim((string) getenv('SIF_ENV'))
+);
+$checks['pay_host_matches_environment'] = $payHost !== null
+    && strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST'))) === $payHost;
+$checks['redsys_return_origin_matches_environment'] = $payHost !== null
+    && trim((string) getenv('SIF_REDSYS_RETURN_BASE_URL')) === 'https://' . $payHost;
+$checks['redsys_callback_origin_matches_environment'] = $payHost !== null
+    && trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) === 'https://' . $payHost . '/api/redsys/callback.php';
 $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
-$runtime = $configured === '' ? false : realpath($configured);
-$public = realpath(dirname(__DIR__) . '/public');
-$checks['private_runtime'] = $runtime !== false && $runtime !== $public
-    && !str_starts_with(str_replace('\\', '/', $runtime) . '/', str_replace('\\', '/', $public) . '/');
+$runtime = \Prisma\Sif\Http\PayWebRouter::privateCheckoutRoot(
+    $configured, dirname(__DIR__) . '/public'
+);
+$checks['private_runtime'] = $runtime !== false;
 $routes = require dirname(__DIR__) . '/config/pay-web-routes.php';
 $missing = [];
 $missingDependencies = [];

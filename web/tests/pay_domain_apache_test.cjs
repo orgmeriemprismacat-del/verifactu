@@ -175,6 +175,16 @@ ${[false,true].map(ssl=>[
             assert.equal(JSON.parse(r.body).body,body);assertions+=3;
         }
     }
+    // UC-101: Apache's all-PAY-host allowlist is not an environment gate.
+    // PHP must refuse a different PAY vhost on this DEV runtime before a
+    // cookie, token-bearing page, or redirect is emitted.
+    for (const host of ['pay.prisma.cat','pay-pre.prisma.cat','pay-test.prisma.cat']) {
+        const r=await request(sslPort,true,host,'/confirmacio/SENSITIVE_TOKEN');
+        assert.equal(r.status,421,host);
+        assert.equal(r.headers.location,undefined);
+        assert.doesNotMatch(r.body,/SENSITIVE_TOKEN/);
+        headers(r);assertions+=3;
+    }
     for (const prefix of Object.keys(routes.pages)) {
         const url='/'+prefix+'/course/a%2Bb%2Fc%3D?key=evil&q=%2B%2F%3D';
         const r=await request(sslPort,true,'pay-dev.prisma.cat',url);

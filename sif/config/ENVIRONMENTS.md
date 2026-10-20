@@ -214,3 +214,103 @@ PROD
 ```
 
 PRE no és un lloc de desenvolupament continu: ha de representar el candidat que es vol promoure a producció.
+
+
+## UC-101 · Gate PAY d'origen i runtime privat (candidata no desplegada, 20/10/2026)
+
+A més del mapa de BD anterior, el codi de checkout candidat de la PR #1187
+ha d'exigir que HTTP_HOST correspongui a SIF_ENV **a cada petició que passi per
+public/pay-web.php**. Host PAY creuat, port, sufix no esperat o entorn desconegut:
+421 sense cookie ni redirect, abans de recuperar cap token. La verificació DNS/TLS
+i la configuració real del reverse proxy no estan acreditades pel guard PHP.
+
+El DocumentRoot HTTP ha de continuar sent public/ i SIF_PAY_WEB_ROOT ha de
+ser un directori privat existent i **absolut, ni igual, ni descendent, ni
+avantpassat** de public/. El codi compara paths reals (també symlinks); si falla,
+checkout 503 i preflight NO-GO. En PAY-DEV pla, el checkout ha d'estar a
+htdocs/private/checkout-release/, germà de public/, mai a htdocs/ ni public/.
+
+El preflight CLI de release compara amb SIF_ENV aquestes tres variables privades:
+SIF_REDSYS_EXPECTED_PAY_HOST (nom PAY exacte), SIF_REDSYS_RETURN_BASE_URL
+(https://HOST sense slash final) i SIF_REDSYS_CALLBACK_URL
+(https://HOST/api/redsys/callback.php sense query). Si no coincideixen:
+ok=false i exit 1, fins i tot sense checkout muntat. No imprimeix claus reals.
+
+**Limitació estricta:** aquest guard PHP opera al checkout, no a totes les API
+natives /api/ o als callbacks Redsys. Aquestes mantenen HMAC/signatura/rol propis;
+cal verificar vhost, TLS, Apache/proxy i SIF_ENV per a **tota** l'arrel pública,
+no només el router de checkout. Els tests HTTP sintètics de la PR #1187, encara
+que siguin verds, no acrediten aquestes proves de hosting ni autoritzen DEV/PRE/PROD.
+
+Dossier i evidència: documentacio/04-casos-us/UC-101/README.md.
+No aplicar plantilles directament al hosting ni modificar secrets, flags o DDL
+sense el procediment i l'autorització de desplegament.
+
+
+## UC-101 · Frontera comuna de les API natives SIF (candidata PR #1187)
+
+El control de host del checkout no és suficient per a les API natives.
+Sense modificar serveis, permisos o lògica fiscal, la candidata UC-101
+afegeix la comprovació comuna a config/load-runtime-secrets.php, punt de
+càrrega de config/sif.php. Els endpoints que carreguen aquest contracte
+passen per la comprovació abans d'obrir PDO, iniciar sessions del panell,
+desar callbacks o executar ordres. Es manté el control d'autenticació/rol/HMAC
+de cada endpoint i la validació separada de la signatura Redsys.
+
+- El guard es calcula **després** de llegir el fitxer privat de l'entorn,
+  perquè SIF_ENV pot provenir de runtime-secrets.ini en comptes del procés.
+- També s'executa si no existeix fitxer privat, de manera que no s'eludeix
+  per omissió. SIF_ENV absent/desconegut o HTTP_HOST incompatible: **421**,
+  sense redirect, cookies ni reflectir les capçaleres de la petició.
+- En CLI i phpdbg no hi ha HTTP_HOST i el guard no s'executa. Els preflights,
+  migracions i workers CLI segueixen la seva política d'entorn/credencials.
+- La càrrega d'un fitxer privat invàlid o no llegible encara pot fallar abans
+  del guard, però no permet cap escriptura; aquesta classe d'error segueix
+  bloquejant l'operació.
+- Els endpoints que rebutgen el mètode HTTP o validen una sol·licitud
+  malformada **abans** de carregar config/sif.php poden retornar 4xx
+  específic en lloc de 421; cap operació de negoci pot ometre el gate quan
+  es carrega la configuració.
+- api/dev-course-preflight.php és una excepció documental: té el seu
+  propi guard DEV/host/token abans d'entrar al preflight; no és una API
+  de negoci genèrica.
+
+El resultat és una barrera **en el procés PHP**, no una certificació que els
+vhosts, TLS, proxy de confiança, SNI, DocumentRoot o les claus de cada servidor
+real siguin correctes. Només l'evidència del hosting i les proves d'entorn
+permeten continuar el procediment d'activació. No habilitar flags, canviar
+secrets ni pujar codi en aquesta auditoria.
+
+Proves de regressió: sif/tests/uc101_native_api_host_http_no_db.cjs, més el
+runner existent de checkout, i el dossier documentacio/04-casos-us/UC-101/.
+
+
+### UC-101 · Bloqueig físic del fitxer de secrets (candidat, no desplegat)
+
+A més de les regles d'ubicació privada anteriors, `config/load-runtime-secrets.php`
+ara comprova amb `realpath()` **abans de parse_ini_file** que el fitxer INI
+existent i la seva ruta resolta no siguin `public/` ni cap descendent de
+`public/`. També rebutja un enllaç simbòlic situat fora de `public/` si
+apunta realment a un fitxer de dins. El codi falla amb l'error fix
+`SIF_RUNTIME_SECRETS_LOCATION_UNSAFE`, sense posar ni imprimir valors privats
+en aquesta excepció. Un INI fora de `public/` (inclòs un alias que hi resolgui)
+continua permès. Si el fitxer no existeix, es manté el comportament de
+local/TEST sense secrets, amb el gate HTTP d'host sempre aplicat.
+
+La comprovació assumeix que el DocumentRoot previst és el directori `public/`
+del mateix arbre SIF; **no valida el DocumentRoot efectiu d'Apache o d'un
+reverse proxy del hosting**. Per tant, l'acceptació real de PAY requereix
+encara inspeccionar la configuració del servidor, fer peticions HTTP negatives,
+confirmar permisos de fitxers i efectuar el preflight específic d'entorn.
+
+Regressió executable: `node sif/tests/uc101_private_secrets_boundary_no_db.cjs`.
+Test Apache TLS sintètic optatiu (requereix Apache i mod_php disponibles,
+genera certificat temporal, no canvia serveis ni secrets):
+`python3 sif/tests/uc101_apache_tls_local.py`.
+Test PHP HTTP amb els controladors d'emissió i callback reals copiats a una
+carpeta temporal i SIF fictici sense BD:
+`python3 sif/tests/uc101_native_issue_callback_local.py`.
+
+Evidència i límits: `documentacio/05-proves-i-evidencies/UC-101/2026-10-20-uc101-runtime-secrets-and-apache-local.json`.
+Les proves del repositori i del servidor real són gates separats; no s'ha
+autoritzat FTP, desplegament, canvi de credencials, migracions ni flags.
