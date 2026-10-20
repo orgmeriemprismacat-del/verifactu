@@ -129,9 +129,8 @@ try {
     uc087BoundaryPass('valid ES postcode and province pass pre-transaction postal guard',
         $validator->validate($spanish)['billing']['province'] === 'Barcelona');
 
-    // WEB/PAY now rejects a fiscal recipient name above 120 Unicode
-    // characters, matching the immutable AEAT NombreRazon boundary. The
-    // declared payer keeps an independent 150-character limit.
+    // The WEB/PAY confirmation allows a recipient name up to 150 Unicode
+    // characters, but the final AEAT NombreRazon field allows only 120.
     // Verify both ASCII and multibyte lengths in each no-DB issuance gate.
     foreach ([
         'ASCII over 120' => str_repeat('A', 121),
