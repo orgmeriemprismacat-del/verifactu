@@ -63,3 +63,15 @@ L'entorn d'aquesta continuació disposa de **PHP CLI 8.4.24 i Node 22.16.0**, pe
 CI propi del HEAD `7703e899dff0a462d1aeb80b3502123e0fc204df`: workflow `39151524838`, job `117745983375`, `failure` amb **zero passos** i cap execució PHP acreditada; el backend de logs no proporciona un resultat de proves. S'han executat **10 comprovacions estàtiques** sobre blobs Git i arbres (fitxer JSON enllaçat més amunt), no tests PHP ni MySQL. **Pendent real:** obtenir runner GitHub funcional o worktree local amb els SHA exactes per executar la suite i el lint; posteriorment proves MySQL, permisos i E2E amb autorització.
 
 La revalidació de dependències del 18/10 confirma `#838` MERGED; `#946/#997/#918/#992/#876` continuen OPEN/DRAFT. No s'han utilitzat fitxers d'aquestes PR com si fossin a `main`.
+
+## 6. Addenda 20/10/2026 — integritat del replay terminal
+
+**Tall consultat:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`, PR #930 anterior `473c0fc6cbb44265cca0e72afed1524365b31f73`. La branca de #930 continua sent la propietària del mantenidor; els avanços aliens de main no són una autorització de merge.
+
+**Defecte estàtic corregit:** `PdoFactRelationMaintenanceStore::execute()` acceptava `RESULT_JSON` d'una comanda SIF terminal només perquè `STATUS != PREPARED`, sense revalidar que el JSON representés el mateix `UUID_ITEM`, `UUID_RUN`, estat i resultat. La recuperació del rebut WEB ja estava protegida, però aquest camí de replay terminal no ho estava. Amb un resultat persistent inconsistent podria retornar una afirmació històrica errònia.
+
+**Canvi:** commit `b970ba8c236f7b81f923fd29ecc66cf56a1fa067`. El replay terminal exigeix `STATUS` a `APPLIED|NO_CHANGE|REVIEW_REQUIRED`, resultat objecte, mateixa identitat `uuid_item`/`uuid_run`, estat exacte i coherència `ok` amb `STATUS`. En contradicció retorna `UC044_STORED_RESULT_CONFLICT` i no executa cap escriptura WEB. El camí `PREPARED` i recuperació WEB no canvien.
+
+**Regressió:** commit `f315acabe47f086da07d5ccfae0baa0192c5dbb2`, `terminal_replay_rejects_inconsistent_stored_result`; ara **42 casos** al runner `sif/tests/run-uc044-maintenance-no-db.php`.
+
+**Verificació:** lectura estàtica i blobs de Git comprovats; **PHP 42 casos NO EXECUTAT en aquesta addenda** (no hi ha worktree muntat amb els fitxers complets; la connexió GitHub per `git` no té resolució DNS). CI i proves MySQL/HTTP pendents; no és un PASS d'execució. **SUPERADA PER aquesta addenda** la suposició que el replay d'una ordre ja terminal era segur només perquè existia `RESULT_JSON`. #930 continua DRAFT / NO-GO, sense merge, SQL executat, FTP, secrets, flags o desplegament.
