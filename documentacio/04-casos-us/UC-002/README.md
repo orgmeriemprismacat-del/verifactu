@@ -49,6 +49,8 @@
 
 - [Data de cobrament per zona horària de negoci](2026-10-20-data-negoci-formulari.md): valor inicial coherent amb SIF_BUSINESS_TIMEZONE i regressions d'horari d'estiu/hivern, sense registrar diners.
 
+- [CSRF absent sense ordre reservada ni POST](2026-10-20-csrf-predispatch-sense-reserva.md): el navegador rebutja localment abans de marcar un CHARGE IN_FLIGHT i respecta l'estat UNKNOWN preexistent.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

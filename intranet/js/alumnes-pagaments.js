@@ -486,6 +486,12 @@ function registerWorkspacePayment($form) {
         sifShowError('Aquest cobrament necessita conciliació SIF abans de cap nou enviament.');
         return $.Deferred().reject().promise();
     }
+    // A locally missing CSRF token must be rejected before reserving a command.
+    // Preserve the prior UNKNOWN fence above: never allow a second CHARGE.
+    if (!sifCsrfToken()) {
+        sifShowError('Token CSRF de pagaments absent. No s’ha enviat cap cobrament.');
+        return $.Deferred().reject().promise();
+    }
     if ($form.attr('data-sif-read-integrity') !== 'true') {
         sifShowError('La lectura SIF és incompleta; cal rellegir la factura abans de cobrar.');
         return $.Deferred().reject().promise();

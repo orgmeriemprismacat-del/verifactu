@@ -115,3 +115,7 @@ node "$root/tests/uc002-money-view-exact.test.cjs"
 node --check "$root/js/alumnes-pagaments.js"
 node --check "$root/tests/uc002-business-date-zone.test.cjs"
 node "$root/tests/uc002-business-date-zone.test.cjs"
+
+# A locally missing CSRF token must not reserve a CHARGE as UNKNOWN.
+node --check "$root/tests/uc002-missing-csrf-preflight.test.cjs"
+node "$root/tests/uc002-missing-csrf-preflight.test.cjs"
