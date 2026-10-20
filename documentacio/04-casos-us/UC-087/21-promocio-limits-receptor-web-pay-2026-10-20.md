@@ -27,7 +27,9 @@ La #1006 (branca propietària, DRAFT) també ha estat alineada amb les dues clas
 
 ## Comprovació i estat NO-GO
 
-- **Verificat només per inspecció de blobs i condicions de font:** 10/10 PASS de la promoció de 120. Nou runner de contracte estàtic preparat: web/tests/uc087_aeat_name_120_three_checkouts_static.cjs@25af6200e38d58bee56084268946d45734d2e207, **NO EXECUTAT**.
+- **Verificat només per inspecció de blobs i condicions de font:** 10/10 PASS de la promoció de 120. Runner de contracte estàtic preparat: web/tests/uc087_aeat_name_120_three_checkouts_static.cjs@25af6200e38d58bee56084268946d45734d2e207 (6 casos), **NO EXECUTAT**.
+- **Regressió PHP pura nova, sense BD:** web/tests/uc087_aeat_name_120_web_sif_no_db.php: 8 comprovacions per WEB/SIF reals en ASCII/Unicode, amb 120 acceptat, 121 rebutjat, error WEB editable i pagador de 150 independent. **NO EXECUTAT**.
+- **Workflow existent ampliat:** .github/workflows/uc087-uc128-webpay-capture-no-db.yml@fe7259bfe6ed23b293d4e00761372ebef5476749 inclou lint del nou test PHP i execució de les dues regressions, tan bon punt els runners GitHub Actions tornin a executar passos.
 - Les 77 assercions noves de sif/tests/run-uc087-issuance-boundaries-no-db.php continuen sense execució PHP acreditada.
 - GitHub Actions als HEAD anteriors mostra múltiples workflows amb conclusion=failure però jobs amb steps=[]; els logs no són accessibles. No es pot classificar com a PASS ni afirmar causa d'infraestructura confirmada. Cal revisar l'execució real dels runners abans de declarar-los provats.
 - #1179 i #1006 no eren fusionades al moment de preparar aquest dossier; les decisions fiscals per IDOtro, tipus 07 i multireceptor continuen pendents. Ni DDL, ni FTP, ni Redsys/AEAT real, ni flags ni desplegament en aquest tall.
