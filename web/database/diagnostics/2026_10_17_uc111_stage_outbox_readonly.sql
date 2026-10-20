@@ -92,3 +92,18 @@ WHERE SOURCE_KIND='INSCRIPCIO'
   AND EVENT_KIND='NOVICE_JASOM_STAGE_REQUESTED'
   AND STATUS IN ('REVIEW_REQUIRED','FAILED')
 GROUP BY STATUS ORDER BY STATUS;
+
+-- A duplicate recent_titulat/UC107 receipt makes the replay JOIN ambiguous.
+-- COUNT(*)=1 is mandatory in the runtime, even if every joined value matches.
+SELECT COUNT(*) AS replay_ambiguous_join_sources
+FROM (
+  SELECT o.ID
+  FROM web_sif_integration_outbox o
+  JOIN inscripcions i ON i.ID=CAST(o.SOURCE_ID AS UNSIGNED)
+  JOIN recent_titulat r ON r.ID_INSC=i.ID
+  JOIN uc107_enrollment_receipt receipt ON receipt.ID_INSC=i.ID
+  WHERE o.SOURCE_KIND='INSCRIPCIO'
+    AND o.EVENT_KIND='NOVICE_JASOM_STAGE_REQUESTED'
+    AND o.SOURCE_ID REGEXP '^[1-9][0-9]*$'
+  GROUP BY o.ID HAVING COUNT(*)<>1
+) AS ambiguous_replay_sources;
