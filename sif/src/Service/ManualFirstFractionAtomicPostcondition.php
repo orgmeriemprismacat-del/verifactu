@@ -153,9 +153,42 @@ final class ManualFirstFractionAtomicPostcondition
             throw SifException::conflict('UC023 external bank receipt was not claimed atomically');
         }
 
-        // The signed evidence must ALSO be durably linked by the canonical
-        // fiscal owner in its audit writer. Returned metadata alone does not
-        // certify a durable audit link; separate fiscal postcondition required.
+        // Evidence provenance is not durable just because the issuer
+        // returned an ID/hash. Require a terminal SIF audit row in this SAME
+        // transaction, written by the canonical fiscal owner, before COMMIT.
+        $audit = $this->exactlyOne($db,
+            "SELECT ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                    SOURCE_CHANNEL, REASON_CODE, CHANGESET_JSON
+               FROM sif_audit_event
+              WHERE RESOURCE_TYPE = 'PAYMENT' AND RESOURCE_ID = ?
+                AND ACTION = 'CREATE' AND REASON_CODE = 'UC023_FIRST_MANUAL_F1'
+              LIMIT 2 FOR UPDATE",
+            [$payment]);
+        if (($audit['ACTION'] ?? null) !== 'CREATE'
+            || ($audit['RESULT'] ?? null) !== 'SUCCEEDED'
+            || ($audit['RESOURCE_TYPE'] ?? null) !== 'PAYMENT'
+            || ($audit['RESOURCE_ID'] ?? null) !== $payment
+            || ($audit['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
+            || ($audit['REASON_CODE'] ?? null) !== 'UC023_FIRST_MANUAL_F1') {
+            throw SifException::conflict('UC023 fiscal settlement lacks an authorized terminal evidence audit');
+        }
+        try {
+            $changeset = json_decode((string) ($audit['CHANGESET_JSON'] ?? ''),
+                true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('UC023 fiscal evidence audit is not a valid immutable snapshot');
+        }
+        if (!is_array($changeset)
+            || ($changeset['uuid_factura'] ?? null) !== $invoice
+            || ($changeset['uuid_payment'] ?? null) !== $payment
+            || ($changeset['uuid_operation'] ?? null) !== $operation
+            || ($changeset['inscription_id'] ?? null) !== $inscription
+            || ($changeset['evidence_id'] ?? null) !== $evidenceId
+            || ($changeset['evidence_sha256'] ?? null) !== $digest
+            || ($changeset['receipt_reference_hash'] ?? null) !== hash('sha256', $reference)
+            || ($changeset['amount'] ?? null) !== $payload['totals']['total']) {
+            throw SifException::conflict('UC023 persisted fiscal audit does not match attested receipt');
+        }
         return [
             'uuid_factura' => $invoice,
             'uuid_payment' => $payment,
@@ -164,7 +197,7 @@ final class ManualFirstFractionAtomicPostcondition
             'evidence_id' => $evidenceId,
             'evidence_sha256' => $digest,
             'postcondition' => 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION',
-            'durable_evidence_audit_verified' => false,
+            'durable_evidence_audit_verified' => true,
         ];
     }
 
