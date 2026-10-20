@@ -29,20 +29,30 @@
     {
       "path": "sif/src/Exception/SifException.php",
       "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "source": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "sha": "57d55da836336543cbef5cdad3b0f2adbbee7a22",
+      "source": "this branch"
     }
   ],
   "results": [
     {
-      "check": "git hash-object five PHP files",
+      "check": "git hash-object seven PHP files",
       "status": "PASS",
-      "matched": 5,
-      "expected": 5
+      "matched": 7,
+      "expected": 7
     },
     {
-      "check": "php -l five PHP files",
+      "check": "php -l seven PHP files",
       "status": "PASS",
-      "matched": 5,
-      "expected": 5
+      "matched": 7,
+      "expected": 7
     },
     {
       "check": "php sif/tests/run-uc088-worker-recipient-aliases-no-db.php",
@@ -66,6 +76,14 @@
       "exit_code": 255,
       "failure": "PACK/items-null: explicit null scope accepted",
       "new_class_restored_after_test": true
+    },
+    {
+      "check": "php sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "status": "PASS",
+      "count": 14,
+      "fail": 0,
+      "exit_code": 0,
+      "detail": "Static checks of real main bridge: trusted intent, snapshot decode, guard before billing/settlement, single settlement call, precommit fiscal projection"
     }
   ],
   "new_assertions_per_source": "items:null => 422; items[0].inscription:null => 422; omitted items and omitted inscription remain accepted; PACK and GRUP",
@@ -79,5 +97,8 @@
     "SMTP/outbox",
     "environment DEV/PRE/PROD"
   ],
-  "restrictions": "No merge, deployment, FTP, migrations, flags, real payments or changes to original/codi-drive."
+  "restrictions": "No merge, deployment, FTP, migrations, flags, real payments or changes to original/codi-drive.",
+  "total_pure_checks_pass": 195,
+  "total_pure_checks_fail": 0,
+  "notes": "195 checks across two real pure runners plus static seam (148+33+14). This is not a full integrated worker/DB/E2E test. Original previous blob negative test fails as expected."
 }
