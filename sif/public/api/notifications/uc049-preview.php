@@ -51,7 +51,11 @@ if (!is_string($rawBody) || strlen($rawBody) > 8192) {
 }
 
 try {
-    $payload = json_decode($rawBody, true, 32, JSON_THROW_ON_ERROR);
+    try {
+        $payload = json_decode($rawBody, true, 32, JSON_THROW_ON_ERROR);
+    } catch (\JsonException $error) {
+        throw SifException::validation('UC049 invalid JSON');
+    }
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('UC049 preview JSON object required');
     }
