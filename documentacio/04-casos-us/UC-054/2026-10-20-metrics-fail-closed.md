@@ -31,3 +31,7 @@ La lectura del repositori accepta els tipus habituals de PDO (enter no negatiu o
 El canvi s'aplica únicament a la **lectura operativa UC-054** ja inclosa en la integradora #1147. No es recupera `codi-drive` ni `original`, ni es duplica `FiscalQueueProcessor::recoverStaleLocks()` de UC-077/#922; aquest darrer continua amb la dependència de rellotge PHP vs MySQL. El panell/bridge intranet continua HTTP 503 (UC-009), i `PROP-UC054-QUEUE-HEAD-2026-10-18-01` segueix **PENDENT DE RATIFICACIÓ**.
 
 **DOCUMENTAT/CODIFICAT/PROVAT OFFLINE** a la PR draft; **NO VERIFICAT D'ENTORN, NO DESPLEGAT, NO-GO PRE/PROD**.
+
+## Adaptació del contracte de font — 20/10/2026
+
+La prova estàtica preexistent `AeatOperationsPreflightContractTest::testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering` encara exigia la conversió antiga `'queue_id' => (int) $headRow['ID']`. Aquesta expectativa queda **SUPERADA PER** la projecció validada: `nonNegativeInteger(ID)`, `nonNegativeInteger(ATTEMPTS)`, seguida de `'queue_id' => $id` i `'attempts' => $attempts`. El contracte s'ha actualitzat al mateix lot que el lector, sense relaxar la comprovació de `ORDER BY ID`, SQL read-only, rellotge MySQL i absència de payload. El runner complet continua marcat **NO EXECUTAT** si no s'ha reconstruït tot el checkout.

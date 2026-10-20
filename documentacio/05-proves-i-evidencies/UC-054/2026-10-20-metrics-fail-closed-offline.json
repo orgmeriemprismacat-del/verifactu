@@ -62,5 +62,16 @@
     "UC-009/#1147 owns intranet HTTP 503 and UI release"
   ],
   "decision_pending": "PROP-UC054-QUEUE-HEAD-2026-10-18-01",
-  "status": "DRAFT_NOT_MERGED_NO_GO"
+  "status": "DRAFT_NOT_MERGED_NO_GO",
+  "source_contract_reconciled": {
+    "file": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+    "old_requirement": "(int) $headRow['ID']",
+    "new_requirements": [
+      "nonNegativeInteger(ID)",
+      "nonNegativeInteger(ATTEMPTS)",
+      "queue_id => validated id",
+      "attempts => validated count"
+    ],
+    "status": "CODIFIED_STATICALLY_NOT_EXECUTED_AS_FULL_CONTRACT"
+  }
 }
