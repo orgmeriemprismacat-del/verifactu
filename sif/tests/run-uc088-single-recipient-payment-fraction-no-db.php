@@ -54,6 +54,15 @@ $check($twoSame['selected_inscription_ids'] === [11, 13]
     'same recipient may cover several purchases without changing IDPAG');
 $check(Scope::plan(71, $a, '120.00', [11, 13], array_reverse($all)) === $twoSame,
     'stable result independent of source row order');
+$partlyInvoiced = $all;
+$partlyInvoiced[] = [
+    'id_insc' => 11, 'uuid_line' => '44444444-4444-4444-8444-444444444444',
+    'recipient_key' => $a, 'pending_amount' => '0.00',
+];
+$zeroPast = Scope::plan(71, $a, '25.00', [11], $partlyInvoiced);
+$check($zeroPast['selected_line_uuids'] === [$u1]
+    && $zeroPast['available_amount'] === '100.00',
+    'already fully covered line must never become a new payment allocation');
 $deny(fn () => Scope::plan(71, $a, '200.00', [11, 12], $all), 409, 'one CHARGE spanning receptors A and B');
 $deny(fn () => Scope::plan(71, $b, '100.00', [11], $all), 409, 'confirmed billing different from selected fiscal owner');
 $deny(fn () => Scope::plan(71, $a, '100.01', [11], $all), 409, 'selected balance exceeded');
