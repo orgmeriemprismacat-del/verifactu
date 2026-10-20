@@ -8,12 +8,12 @@
   "blobs": [
     {
       "path": "sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
-      "sha": "7eb78181a1a96ab3e29c6c8effecc9eed1148d29",
+      "sha": "1ea7468dece3e2108b4a2500b0b51dbf8bf9e4b0",
       "source": "candidate branch"
     },
     {
       "path": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
-      "sha": "e9162fd800ed15bf28f3d5ac1dc1fd2f6d6b4e60",
+      "sha": "37d972330630536729ba51fa2dc16cedfe830fdf",
       "source": "candidate branch"
     },
     {
@@ -46,7 +46,7 @@
     {
       "check": "php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
       "status": "PASS",
-      "passed": 28,
+      "passed": 30,
       "failed": 0,
       "exit_code": 0
     },
@@ -84,6 +84,17 @@
       "first_failure": "UC-088 payment-scope FAIL: accepted legacy partition plan with distinct recipients cannot become one CHARGE",
       "restored_sha": "7eb78181a1a96ab3e29c6c8effecc9eed1148d29",
       "rerun": "28 PASS"
+    },
+    {
+      "check": "deterministic per-line receipt allocations",
+      "status": "PASS",
+      "cases": [
+        "same recipient 100+50 EUR pending, receipt 120 EUR => line assignments 100+20 EUR",
+        "one 50 EUR line, receipt 25.01 EUR => one 25.01 EUR allocation",
+        "reversed locked row order returns identical plan",
+        "already covered zero-pending fiscal line not allocated"
+      ],
+      "executed": "PHP 8.4.24 real pure code"
     }
   ],
   "examples": [
@@ -137,5 +148,5 @@
     "legacy_dev_multi_charge_preview": "FAIL_CLOSED_VIA_SETTLEMENT_PLAN_VALIDATOR (CODE ONLY; no DB test)"
   },
   "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes.",
-  "summary": "28/28 PHP 8.4.24 pure assertions PASSED on exact Git blobs (class+test). Two negative controls verify removing per-enrollment or legacy-plan recipient guard causes expected runner failure. Additional locked repository call gate added but not executed with PDO/MySQL; web PAY/SIF staging per-recipient and Redsys still NOT WIRED. UC-088 global PARCIAL/NO-GO."
+  "summary": "30/30 PHP 8.4.24 exact Git SHA pure assertions PASS. New deterministic per-line assignment in selection order of enrollment ID then line UUID; never routes zero-due lines. Two deliberate negative source mutations detected by tests. Legacy locked N-recipients/1-CHARGE preview blocked by new guard; its PDO path not executed. WEB/PAY/staging/settlement not wired; global UC-088 NO-GO."
 }
