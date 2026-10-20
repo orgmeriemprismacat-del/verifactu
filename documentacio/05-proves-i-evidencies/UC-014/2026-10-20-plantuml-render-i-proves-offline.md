@@ -19,6 +19,16 @@
 
 Aquest registre **no declara** que PlantUML hagi renderitzat els 15 diagrames. L'estat es canviarà a `PROVAT` únicament després de consultar el resultat d'una execució real contra el SHA concret, sense inferir un PASS dels YAML ni dels parells `@startuml/@enduml`.
 
+## Resultat de l'intent CI del 20/10 (sense execució dels passos)
+
+**SHA de la primera execució:** `64179d9ed815523bd471f09b6e3925c23554cafd`. [Run PlantUML 39366172603](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39366172603): `failure` abans de l'execució, job `118443419089` amb `steps=[]`; reintent específic del job `118443798649` igualment `failure` amb `steps=[]`. Els logs del reintent no existeixen (`BlobNotFound / HTTP 404`) i GitHub informa **zero artifacts**. Job posterior `safe-offline-contracts`: **skipped** en ambdós intents. [Run UC-014 SIF 39366172501](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39366172501): `failure`, `steps=[]`.
+
+**PASS estructural independent** (només lectura, no render): `18-uml...` blob `b8ffa45ac39064864b31ef11da3910e5eb804a85`, 7/7 blocs aparellats; `20-activitats...` blob `a663442a15168a290e00a8a65d63c6139726a686`, 8/8 blocs aparellats.
+
+**Dictamen vigent:** render visual **NO EXECUTAT**, proves offline **NO EXECUTADES**, E2E **NO EXECUTADES**. Una fallada prèvia a la reserva del runner no constitueix un error de PlantUML ni del codi funcional. Requereix incidència d'assignació de runner (antecedent #235) o un executor local amb PlantUML real per obtenir SVG i hashes. Els canvis documentals posteriors a aquest SHA **no queden coberts** per aquell run.
+
+---
+
 ## Executor i artefactes d'evidència
 
 El workflow de PR `uc014-plantuml-offline.yml` utilitza un runner aïllat Ubuntu, PlantUML i Graphviz locals (mai un servei extern) i fa:
