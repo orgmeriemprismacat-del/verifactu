@@ -245,3 +245,41 @@ que siguin verds, no acrediten aquestes proves de hosting ni autoritzen DEV/PRE/
 Dossier i evidència: documentacio/04-casos-us/UC-101/README.md.
 No aplicar plantilles directament al hosting ni modificar secrets, flags o DDL
 sense el procediment i l'autorització de desplegament.
+
+
+## UC-101 · Frontera comuna de les API natives SIF (candidata PR #1187)
+
+El control de host del checkout no és suficient per a les API natives.
+Sense modificar serveis, permisos o lògica fiscal, la candidata UC-101
+afegeix la comprovació comuna a config/load-runtime-secrets.php, punt de
+càrrega de config/sif.php. Els endpoints que carreguen aquest contracte
+passen per la comprovació abans d'obrir PDO, iniciar sessions del panell,
+desar callbacks o executar ordres. Es manté el control d'autenticació/rol/HMAC
+de cada endpoint i la validació separada de la signatura Redsys.
+
+- El guard es calcula **després** de llegir el fitxer privat de l'entorn,
+  perquè SIF_ENV pot provenir de runtime-secrets.ini en comptes del procés.
+- També s'executa si no existeix fitxer privat, de manera que no s'eludeix
+  per omissió. SIF_ENV absent/desconegut o HTTP_HOST incompatible: **421**,
+  sense redirect, cookies ni reflectir les capçaleres de la petició.
+- En CLI i phpdbg no hi ha HTTP_HOST i el guard no s'executa. Els preflights,
+  migracions i workers CLI segueixen la seva política d'entorn/credencials.
+- La càrrega d'un fitxer privat invàlid o no llegible encara pot fallar abans
+  del guard, però no permet cap escriptura; aquesta classe d'error segueix
+  bloquejant l'operació.
+- Els endpoints que rebutgen el mètode HTTP o validen una sol·licitud
+  malformada **abans** de carregar config/sif.php poden retornar 4xx
+  específic en lloc de 421; cap operació de negoci pot ometre el gate quan
+  es carrega la configuració.
+- api/dev-course-preflight.php és una excepció documental: té el seu
+  propi guard DEV/host/token abans d'entrar al preflight; no és una API
+  de negoci genèrica.
+
+El resultat és una barrera **en el procés PHP**, no una certificació que els
+vhosts, TLS, proxy de confiança, SNI, DocumentRoot o les claus de cada servidor
+real siguin correctes. Només l'evidència del hosting i les proves d'entorn
+permeten continuar el procediment d'activació. No habilitar flags, canviar
+secrets ni pujar codi en aquesta auditoria.
+
+Proves de regressió: sif/tests/uc101_native_api_host_http_no_db.cjs, més el
+runner existent de checkout, i el dossier documentacio/04-casos-us/UC-101/.
