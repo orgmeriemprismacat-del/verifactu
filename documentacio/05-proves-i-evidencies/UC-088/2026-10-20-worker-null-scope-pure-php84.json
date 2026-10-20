@@ -84,6 +84,15 @@
       "fail": 0,
       "exit_code": 0,
       "detail": "Static checks of real main bridge: trusted intent, snapshot decode, guard before billing/settlement, single settlement call, precommit fiscal projection"
+    },
+    {
+      "check": "negative wiring seam control",
+      "status": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "mutation": "Removed only SharedSingleRecipientWorkerBoundary::assertSupported(...) from disposable exact bridge copy",
+      "failure": "UC-088 wiring FAIL: explicit fiscal recipient guard present",
+      "original_bridge_sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "restored": true
     }
   ],
   "new_assertions_per_source": "items:null => 422; items[0].inscription:null => 422; omitted items and omitted inscription remain accepted; PACK and GRUP",
