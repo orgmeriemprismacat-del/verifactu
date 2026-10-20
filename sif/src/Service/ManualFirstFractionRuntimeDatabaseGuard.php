@@ -22,12 +22,26 @@ final class ManualFirstFractionRuntimeDatabaseGuard
 
     public function assertSafeTarget(PDO $db, string $environment): void
     {
+        if ($db->inTransaction()) {
+            throw SifException::conflict('UC023 must validate its database target before fiscal transaction');
+        }
+        $this->assertDatabase($db, $environment);
+    }
+
+    /** Reject a PDO USE <other_db> inside the same fiscal transaction. */
+    public function assertStillSafeTarget(PDO $db, string $environment): void
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::unavailable('UC023 fiscal transaction lost before database target recheck');
+        }
+        $this->assertDatabase($db, $environment);
+    }
+
+    private function assertDatabase(PDO $db, string $environment): void
+    {
         $expected = self::DATABASES[$environment] ?? null;
         if ($expected === null) {
             throw SifException::unavailable('UC023 first-manual target environment is not authorized');
-        }
-        if ($db->inTransaction()) {
-            throw SifException::conflict('UC023 must validate its database target before fiscal transaction');
         }
         try {
             $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
