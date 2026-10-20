@@ -93,3 +93,28 @@ El runner combinat `sif/tests/run-uc023-first-manual-atomic-offline.sh@4d4ee08d2
 **CI remota:** el workflow UC-023 first manual F1 atomic offline del HEAD revisat retorna `conclusion=failure`, però el job `atomic-no-db` exposa `steps=null` i la descàrrega de log retorna `404 BlobNotFound`. No hi ha un cas PHP identificable que hagi fallat remotament; el resultat és **CI FAIL/no acreditada**, independent dels 111 PASS locals. Falta una execució de CI amb passos i logs visibles abans de considerar la PR integrable.
 
 **Conclusió estricta:** el codi propi de frontera (lector, signatura proposada, preflight, payload E1, control de transacció, auditoria i comprovació precommit) queda **implementat en aquesta branca**. No és una F1 manual operativa: l'atestador bancari real, la seva aprovació/provisió i el mètode fiscal compartit in-transaction encara són **funcionalitat absent**. No declarar IMPLEMENTAT GLOBAL ni GO a partir del dossier.
+
+## Tancament tècnic addicional de branca: font autoritzada i DB aïllada (20/10)
+
+**Base contrastada:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`, PR #929 sobre `audit/uc023-id-insc-exact-20261015`; PR #903 és la propietària del consumidor i notificacions, #1083/#1067 del fiscal compartit, #1145 de la inspecció històrica read-only i #1022 dels diagnòstics. No es promou cap peça d'aquestes PR com si estigués integrada a main.
+
+**Defectes nous reproduïts i reparats exclusivament en el codi propi #929:**
+
+1. **Una font injectada no és atestació bancària.** `ManualFirstFractionTrustedReceiptGate::assertConfiguredIndependentEvidenceSource` diferencia un lector injectat per proves de la instància construïda per la fàbrica privada amb `ManualFirstFractionSignedEvidenceSource::fromEnvironment`. Revalida l'entorn i `SIF_UC023_MANUAL_ATTESTATION_READER_ENABLED` abans d'arribar al writer. Una instància de TEST reutilitzada a PRE, o un flag retirat, falla tancada; no significa que existeixi una font bancària real.
+2. **El mateix PDO ha de mantenir la transacció des del lector fins al writer.** El `SAVEPOINT` es comprova i reancora **després del gate i abans del callback fiscal**, i es comprova novament després del callback. Detecta un lector que hagi fet COMMIT/restart encara que `inTransaction()` retorni true. Qualsevol pèrdua de lineage = 503 i conciliació immutable.
+3. **`SIF_ENV` no és suficient per confiar en la BD.** `ManualFirstFractionRuntimeDatabaseGuard` només accepta driver `mysql` i `SELECT DATABASE()` exacte: development→`sif_dev`, test→`sif_test`, preproduction→`sif_pre`; production i altres entorns no estan autoritzats. La comprovació s'executa abans del primer BEGIN i es repeteix dins de la transacció **abans del writer i abans de l'auditoria/COMMIT**. Un `USE factures` accidental en un callback o lector es rebutja i obliga a rollback. No crea ni accedeix al compte bancari, no autoritza cap migració i no canvia la configuració de l'entorn.
+4. **CI additiva:** l'únic workflow de #929 inclou la comprovació de la fàbrica signada i el runner atòmic. No toca els workflows d'altres fronts. El test `run-uc023-first-manual-source-factory-no-db.php` conté set escenaris de revocació/configuració i està preparat per executar-se al checkout complet, però NO s'ha executat localment sobre el gate real en aquest lot.
+
+**Proves efectivament executades localment, amb PHP 8.4.24 i blobs executats iguals als publicats:** **68 PASS postcondició + 21 PASS audit + 29 PASS handoff + 15 PASS DB target = 133 PASS / 0 FAIL**. El runner `bash sif/tests/run-uc023-first-manual-atomic-offline.sh` fa 8 lints PHP, retorna exit 0 i no obre MySQL. Els 111 PASS històrics de la postcondició/handoff anteriors són **SUPERATS PER aquests 133 PASS** exclusivament en l'abast offline, sense sumar-los. [Log amb els SHA exactes i límits](../../05-proves-i-evidencies/UC-023/2026-10-20-branch-safety-133-native.log).
+
+| Peça actual | Git blob |
+| --- | --- |
+| Gate de font signada `ManualFirstFractionTrustedReceiptGate.php` | `b12fdd0018c602d0f46d3a923a82d05d9a0c6874` |
+| Guard de BD `ManualFirstFractionRuntimeDatabaseGuard.php` | `de37ecef1e67f08cdbaf7d981624213d3aa96741` |
+| Handoff transaccional `ManualFirstFractionAtomicHandoff.php` | `0c7cbcb57c5b6c7be2d1a25a5cc124941295e2c9` |
+| Test BD `run-uc023-first-manual-db-target-no-db.php` | `4a8f32eecfeb4b6b21edac472d4c6d285fe8ccfa` |
+| Test handoff `run-uc023-first-manual-atomic-handoff-no-db.php` | `76f7acb2127b9e7786a00b0b7ec5d058ed8c9587` |
+| Test de fàbrica signada preparat `run-uc023-first-manual-source-factory-no-db.php` | `5cfecf1889d7a1a13d981cd56ddd418494e8a3e0` |
+| Runner agregat `run-uc023-first-manual-atomic-offline.sh` | `4ef3133b48c8f2b318627af79db1c29ae871bc89` |
+
+**El desenvolupament del contracte propi de #929 queda implementat en aquesta branca**, però la seva dependència crítica continua NO IMPLEMENTADA: font externa real i aprovada d'evidència del cobrament, custòdia/signador/grants i el mètode de l'emissor fiscal canònic dins de la transacció (propietat d'altres fronts). Tampoc no hi ha verificació InnoDB amb dues sessions, HTTP HMAC, PRE/PROD ni E2E. La configuració/flags continua OFF i les PR continuen sense merge. **UC-023 global: PARCIAL / NO-GO.**
