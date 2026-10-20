@@ -18,6 +18,8 @@ final class Uc112BankProofPdo extends PDO
 {
     public array $intent = [];
     public array $retirements = [];
+    /** Unnotified, not verified-retired rows exposed by the enrollment query. */
+    public array $unnotifiedBySource = [];
     public array $historicalIntents = [];
     public string $retiredOperationUuid = 'usoc-operation';
     public ?string $presentSource = null;
@@ -46,6 +48,21 @@ final class Uc112BankProofStmt extends PDOStatement
         $params ??= [];
         $query = strtoupper(preg_replace('/\s+/', ' ', trim($this->sql)));
         $this->rows = [];
+        if (str_starts_with($query, 'SELECT I.* FROM REDSYS_PAYMENT_INTENT I')
+            && str_contains($query, 'LEFT JOIN REDSYS_NOTIFICATIONS N')) {
+            if ($this->db->sqlErrorSource === 'redsys_payment_intent'
+                || $this->db->sqlErrorSource === 'redsys_verified_intent_retirement') {
+                throw new PDOException('Synthetic unsettled enrollment query failure');
+            }
+            $type = (string) ($params[0] ?? '');
+            $sourceId = (string) ($params[1] ?? '');
+            $this->rows = array_slice(array_values(array_filter(
+                $this->db->unnotifiedBySource[$type] ?? [],
+                static fn (array $row): bool =>
+                    (string) ($row['SOURCE_ID'] ?? '') === $sourceId
+            )), 0, 2);
+            return true;
+        }
         if (str_starts_with($query, 'SELECT * FROM REDSYS_PAYMENT_INTENT WHERE DS_ORDER = ?')) {
             if (($params[0] ?? null) === ($this->db->intent['DS_ORDER'] ?? null)) {
                 $this->rows = [$this->db->intent];
@@ -338,6 +355,77 @@ $courseProps->getProperty('intentRecords')->setValue(
     $courseService, new RedsysPaymentIntentRepository()
 );
 $courseProps->getProperty('intents')->setValue($courseService, $guard);
+
+// The public direct create() path bypasses the outer PAY named preflight.
+// An unrelated unnotified CURS/USOC order must block a new DS_ORDER under
+// the enrollment transaction, while a matching linked PENDING replay stays
+// eligible for the separate five-source bank-custody guard.
+$unnotifiedGate = new ReflectionMethod(
+    \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'assertNoCompetingUnnotifiedCourseIntent'
+);
+$unnotified = static function (
+    string $label, int|string|null $expected, string $channel = 'CURS',
+    ?string $allowedUuid = null
+) use ($unnotifiedGate, $courseService, $pdo, $check): void {
+    $actual = null;
+    try {
+        $unnotifiedGate->invoke($courseService, $pdo, 42, 7, $channel, $allowedUuid);
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (PDOException $error) {
+        $actual = 'PDOException';
+    } catch (Throwable $error) {
+        $actual = get_class($error);
+    }
+    $check($label, $actual === $expected);
+};
+$pending = $base;
+$pending['STATUS'] = 'PENDING';
+$pdo->unnotifiedBySource = [];
+$unnotified('no unsettled course bank order permits first checkout', null);
+$pdo->unnotifiedBySource = ['CURS' => [$pending]];
+$unnotified('matching CURS pending order may reach custody replay guard',
+    null, 'CURS', $pending['UUID_INTENT']);
+$unnotified('new CURS event cannot bypass a prior unnotified CURS order', 409);
+$unnotified('another linked CURS UUID cannot be substituted', 409, 'CURS', 'different-intent');
+$pendingUsoc = $pending;
+$pendingUsoc['SOURCE_TYPE'] = 'USOC_ALUMNE';
+$pdo->unnotifiedBySource = ['USOC_ALUMNE' => [$pendingUsoc]];
+$unnotified('matching USOC pending order may reach custody replay guard',
+    null, 'USOC_ALUMNE', $pendingUsoc['UUID_INTENT']);
+$unnotified('new CURS event cannot bypass an unnotified USOC order', 409);
+$pendingWrongPayer = $pending;
+$pendingWrongPayer['IDPAG'] = 43;
+$pdo->unnotifiedBySource = ['CURS' => [$pendingWrongPayer]];
+$unnotified('PENDING matching UUID of a different payer is denied',
+    409, 'CURS', $pendingWrongPayer['UUID_INTENT']);
+$pendingReview = $pending;
+$pendingReview['STATUS'] = 'REVIEW';
+$pdo->unnotifiedBySource = ['CURS' => [$pendingReview]];
+$unnotified('REVIEW must be reconciled, not silently reused',
+    409, 'CURS', $pendingReview['UUID_INTENT']);
+$pendingUnretired = $pending;
+$pendingUnretired['STATUS'] = 'CANCELLED';
+$pdo->unnotifiedBySource = ['CURS' => [$pendingUnretired]];
+$unnotified('CANCELLED without verified retirement cannot be reused',
+    409, 'CURS', $pendingUnretired['UUID_INTENT']);
+$pdo->unnotifiedBySource = ['CURS' => [$pending], 'USOC_ALUMNE' => [$pendingUsoc]];
+$unnotified('two cross-channel unnotified attempts require reconciliation',
+    409, 'CURS', $pending['UUID_INTENT']);
+$pdo->unnotifiedBySource = [];
+$unnotified('already notified old receipt is left for SIF balance reconciliation', null);
+$pdo->tx = false;
+$queriesBefore = count($pdo->queries);
+$unnotified('unnotified lookup requires an active enrollment transaction', 409);
+$check('no bank SQL outside the transaction', count($pdo->queries) === $queriesBefore);
+$pdo->tx = true;
+$unnotified('empty caller UUID is rejected', 409, 'CURS', '');
+$pdo->sqlErrorSource = 'redsys_payment_intent';
+$unnotified('unnotified enrollment SQL error propagates', 'PDOException');
+$pdo->sqlErrorSource = null;
+$pdo->unnotifiedBySource = [];
+
 $renewalGate = new ReflectionMethod(
     \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
     'assertVerifiedIndividualRetirementStillUnpaid'
