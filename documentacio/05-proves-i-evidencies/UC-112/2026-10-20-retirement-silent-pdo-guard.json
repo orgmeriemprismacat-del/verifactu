@@ -42,7 +42,15 @@
     "worker_fiscal_pdf_smtp": "NO EXECUTAT",
     "dev_test_pre": "NO EXECUTAT",
     "ci": "NO EXECUTAT",
-    "deploy": "NOT AUTHORIZED"
+    "deploy": "NOT AUTHORIZED",
+    "pre_patch_reproduction": {
+      "scope": "Synthetic PHP 8.4.24 reproduction of original read algorithm, not exact entire production class",
+      "lint": "PASS",
+      "result": "REPRODUCED: execute(false) followed by fetchAll([]) is misread as legitimate absence",
+      "example": "old generic two-step execute+fetchAll allowed empty array; fixed helper denies 503"
+    },
+    "current_owner_sha_checked": "633740521ee3aa09913cdca636f0e9cbf34612b6",
+    "main_0e2d_vs_initial_2e896_overlap": "0 matching candidate paths across 7 new main commits / 21 paths at check"
   },
   "external_owned_dependency": {
     "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
