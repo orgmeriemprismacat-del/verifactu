@@ -24,5 +24,23 @@
   "dev_pre": "NO EXECUTAT",
   "deploy": "NO EXECUTAT",
   "rollout": "NOT AUTHORIZED",
-  "remaining": "Reconcile with UC-020 owner #1162, execute native offline runner and UC020 dependent fixtures, two-session MySQL/HTTP/HMAC/bank and full settlement; no merge."
+  "remaining": "Reconcile with UC-020 owner #1162, execute native offline runner and UC020 dependent fixtures, two-session MySQL/HTTP/HMAC/bank and full settlement; no merge.",
+  "execution_2026_10_20": {
+    "environment": "PHP 8.4.24 CLI; isolated verbatim-method harness and synthetic PDO (not full repo checkout)",
+    "method_path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+    "method_sha": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+    "method_characters": 3163,
+    "fnv1a32_exact_source": 2311080337,
+    "fnv1a32_local_copy": 2311080337,
+    "source_content_identical": true,
+    "php_lint_local_harness": "PASS",
+    "executed_scenarios": 15,
+    "passed": 15,
+    "failed": 0,
+    "exact_native_repo_runner": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "http_redsys": "NO EXECUTAT",
+    "full_classes": "NO EXECUTAT",
+    "note": "15 isolated method executions, not complete checkout PHP runner"
+  }
 }
