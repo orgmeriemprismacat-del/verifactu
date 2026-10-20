@@ -378,6 +378,66 @@ final class IncidentLifecycleRecoveryTest
         Assert::same(0, (new IncidentRepository())->resolveAeatQueueReview($db, $uuid, 42));
     }
 
+    public function testAeatReconciliationRejectsUnjournaledProgressState(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db);
+        // A legacy writer changed the header to IN_PROGRESS without ASSIGN.
+        // Terminal evidence must not conceal that divergence by appending
+        // a new RESOLVE as if the case had a coherent action history.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        Assert::throws(
+            SifException::class,
+            fn() => (new IncidentRepository())->resolveAeatQueueReview(
+                $db, '11111111-1111-4111-8111-111111111111', 42
+            ),
+            409
+        );
+        $this->assertState($db, $id, 'IN_PROGRESS', 1);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatReconciliationRejectsHeaderReopenWithoutJournal(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db);
+        $repository = new IncidentRepository();
+        $uuid = '11111111-1111-4111-8111-111111111111';
+        Assert::same(1, $repository->resolveAeatQueueReview($db, $uuid, 42));
+        $this->assertState($db, $id, 'RESOLVED', 2);
+        // Corrupt just the header, leaving the last journal action RESOLVED.
+        $repository->updateLifecycle($db, $id, 'OPEN', 'MEDIUM', null, null, null, null);
+        Assert::throws(SifException::class,
+            fn() => $repository->resolveAeatQueueReview($db, $uuid, 42), 409);
+        $this->assertState($db, $id, 'OPEN', 2);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal(): void
+    {
+        $db = $this->db(); $repository = new IncidentRepository();
+        // Historic records without OPEN must not gain a fabricated old OPEN.
+        $record = $repository->openDetailed($db, [
+            'type'=>'AEAT_REVIEW',
+            'message'=>'Queue ID 42: legacy synthetic incident',
+            'severity'=>'MEDIUM',
+            'source_type'=>'SIF',
+            'idempotency_key'=>'UC081|AEAT|HISTORIC|NO_OPEN',
+        ]);
+        $id = (int) $record['incident_id'];
+        $db->prepare('UPDATE errors_verifactu SET UUID_FACTURA = ? WHERE ID = ?')
+            ->execute(['11111111-1111-4111-8111-111111111111', $id]);
+        $this->assertState($db, $id, 'OPEN', 0);
+        Assert::same(1, $repository->resolveAeatQueueReview(
+            $db, '11111111-1111-4111-8111-111111111111', 42
+        ));
+        $view = $this->view($db, $id);
+        Assert::same('RESOLVED', $view['incident']['ESTAT']);
+        Assert::same(1, count($view['actions']));
+        Assert::same('RESOLVE', $view['actions'][0]['ACTION_TYPE']);
+        Assert::same('SYSTEM', $view['actions'][0]['ACTOR_ROLE']);
+    }
+
     public function testOuterRollbackUndoesAeatHeaderAndJournal(): void
     {
         $db=$this->db(); $id=$this->aeatIncident($db); $db->beginTransaction();
