@@ -26,3 +26,19 @@ Les intencions ja persistides **poden antecedir la validació reforçada de `Red
 ## Dependències i punts de recuperació
 
 Aquesta correcció no és l'executor fiscal multireceptor. Continua faltant transacció única SIF que conciliï N factures existents/noves, pagaments `payment_transaction/payment_allocation`, lots `enrollment_fund_movement`, titularitat real dels fons, replays/rollbacks i `fact_rels` amb bloquejos `FOR UPDATE`. Decisions aplicables: `DEC-INT-PACK-GRUP-2026-10-12-01` i `DEC-FRAC-2026-10-11-01..06`; casos dependents UC-016, UC-088, UC-005/013, UC-051 i UC-087. El gate ha de continuar *fail closed*; **UC-015 global NO-GO** fins a integració fiscal i proves reals.
+
+
+## Addenda d'execució nativa — 20/10/2026
+
+**SUPERADA PER aquesta addenda** la frase anterior «execució nativa completa PENDENT», únicament per aquest runner i la seva versió exacta; no per les proves de l'operació SIF.
+
+L'entrada versionada `sif/tests/run-uc015-historical-pack-worker-denial-no-db.php@2463fe84c76d1d5ba327472bef04a1bac301a359` ha estat **EXECUTADA realment amb PHP 8.4.24, 48/48 PASS i zero FAIL**. Per evitar fer servir un checkout privat incomplet o una còpia inferida, s'han reconstruït els fitxers originals provinents dels seus blobs GitHub i s'ha contrastat `git hash-object` de cadascun, exactament:
+
+- `sif/src/Service/SharedSingleRecipientWorkerBoundary.php@441af643f3fb78c0615cee60d1497c89588fa754`
+- `sif/tests/run-uc015-historical-pack-worker-denial-no-db.php@2463fe84c76d1d5ba327472bef04a1bac301a359`
+- `sif/src/Exception/SifException.php@666b776e462322f5112b52908a178e9a026cc979`
+- `sif/src/autoload.php@90a706911186688d3f4e81cdcd3ef137dddadbd8`
+
+**4/4 hashes Git exactes i 4/4 `php -l` PASS**. Execució: `php sif/tests/run-uc015-historical-pack-worker-denial-no-db.php` dins d'un arbre temporal amb només aquests quatre originals. L'escenari cobreix un PACK legítim d'únic receptor, 11 mapes d'arrel, 11 de scope, 24 camps d'item i inscripció aniuada, i GRUP sense selector fiscal addicional. No hi ha dependències de PDO/MySQL, secrets, banc, SMTP, DNS, AEAT ni desplegament.
+
+**Continua NO EXECUTAT:** `SharedReceiptWorkerBridge::settle` sobre InnoDB, `InvoiceService`, Redsys signat, un CHARGE amb N línies/assignacions i emissors fiscals. El punt d'integració encara falla tancat per multireceptor; la suite pura no substitueix cap autorització fiscal.
