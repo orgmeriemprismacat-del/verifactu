@@ -83,3 +83,7 @@ php "$root/tests/uc002-action-policy-test.php"
 php -l "$root/Uc002PaymentInputFields.php" >/dev/null
 php -l "$root/tests/uc002-input-fields-test.php" >/dev/null
 php "$root/tests/uc002-input-fields-test.php"
+
+# Typed SIF invoice snapshots must remain consistent when searches overlap.
+php -l "$root/tests/uc002-search-duplicate-consistency-test.php" >/dev/null
+php "$root/tests/uc002-search-duplicate-consistency-test.php"

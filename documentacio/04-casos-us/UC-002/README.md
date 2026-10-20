@@ -23,6 +23,8 @@
 
 - [Metadades de rebut estrictament textuals](2026-10-20-rebut-camps-textuals.md): evita convertir arrays JSON en referències «Array»; extracció tipificada als dos builders i proves negatives sense BD.
 
+- [Recerca SIF amb factures repetides: coherència tipificada](2026-10-20-search-duplicate-consistency.md): detecció 409 d'import o estructura econòmica divergent; 15 tests PHP CLI, sense DB.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

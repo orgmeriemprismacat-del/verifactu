@@ -83,7 +83,16 @@ final class Uc002PaymentSearch
                     || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $invoice['uuid_factura']) !== 1
                 ) throw new RuntimeException('Identitat de factura no vàlida', 502);
                 $uuid = strtolower($invoice['uuid_factura']);
-                if (isset($merged[$uuid]) && $merged[$uuid] != $invoice) throw new RuntimeException('La factura ha canviat durant la cerca; torna a consultar', 409);
+                // PHP's loose array comparison treats "100.00" and 100 as equal.
+                // Both responses must retain the same *typed* SIF snapshot.
+                // Sort object keys recursively so key ordering alone is harmless.
+                if (isset($merged[$uuid])) {
+                    if (self::normalizedInvoice($merged[$uuid]) !== self::normalizedInvoice($invoice)) {
+                        throw new RuntimeException('La factura ha canviat durant la cerca; torna a consultar', 409);
+                    }
+                    // Preserve the initial canonical snapshot and field order.
+                    continue;
+                }
                 $merged[$uuid] = $invoice;
                 if (count($merged) > 300) throw new RuntimeException('Massa resultats; afina la cerca', 422);
             }
@@ -91,6 +100,26 @@ final class Uc002PaymentSearch
         $results = array_values($merged);
         usort($results, static fn (array $a, array $b): int => strcmp((string) ($b['data_emissio'] ?? ''), (string) ($a['data_emissio'] ?? '')) ?: strcmp($a['uuid_factura'], $b['uuid_factura']));
         return ['ok' => true, 'results' => $results, 'count' => count($results), 'has_more' => $hasMore];
+    }
+
+    /** Normalize object key order, not values/types nor sequence ordering. */
+    private static function normalizedInvoice(array $invoice): array
+    {
+        $invoice['uuid_factura'] = strtolower($invoice['uuid_factura']);
+        return self::sortSearchObject($invoice);
+    }
+
+    private static function sortSearchObject(array $value): array
+    {
+        if (!array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = self::sortSearchObject($item);
+            }
+        }
+        return $value;
     }
 
     public static function positiveId(mixed $value): int
