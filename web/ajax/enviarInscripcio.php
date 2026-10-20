@@ -466,10 +466,17 @@ try {
 				AND UPPER(`INSC CURS`)!='D'
 				AND UPPER(`INSC CURS`)!='M'
 				LIMIT 1";
+			// When authoritative WEB pricing is OFF, AP still requires its own
+			// complete server-side SQL check before IDPAG, journal or SMTP.
+			// Failure cannot become an ordinary tariff or a false denial.
+			try {
 			$stmtApHistoric = $connexio->prepare($cnsApHistoric);
-			$stmtApHistoric->bind_param("s", $documentacio);
-			$stmtApHistoric->execute();
-			$stmtApHistoric->store_result();
+			if ($stmtApHistoric === false
+				|| !$stmtApHistoric->bind_param("s", $documentacio)
+				|| !$stmtApHistoric->execute()
+				|| !$stmtApHistoric->store_result()) {
+				throw new RuntimeException('COURSE_AP_POST_SQL_UNAVAILABLE', 503);
+			}
 			$apEligibleServidor = $stmtApHistoric->num_rows > 0;
 			$connexio->closeStmt();
 			if (!$apEligibleServidor) {
@@ -483,9 +490,12 @@ try {
 				WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP
 				AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 			$stmtBaseServidor = $connexio->prepare($cnsBaseServidor);
-			$stmtBaseServidor->bind_param("i", $idPreuServidor);
-			$stmtBaseServidor->execute();
-			$stmtBaseServidor->store_result();
+			if ($stmtBaseServidor === false
+				|| !$stmtBaseServidor->bind_param("i", $idPreuServidor)
+				|| !$stmtBaseServidor->execute()
+				|| !$stmtBaseServidor->store_result()) {
+				throw new RuntimeException('COURSE_AP_POST_SQL_UNAVAILABLE', 503);
+			}
 			if ($stmtBaseServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
@@ -494,8 +504,10 @@ try {
 				echo "Error: no s'ha pogut determinar una tarifa base única per a la inscripció.";
 				return;
 			}
-			$stmtBaseServidor->bind_result($preuBaseServidor);
-			$stmtBaseServidor->fetch();
+			if (!$stmtBaseServidor->bind_result($preuBaseServidor)
+				|| !$stmtBaseServidor->fetch()) {
+				throw new RuntimeException('COURSE_AP_POST_SQL_UNAVAILABLE', 503);
+			}
 			$connexio->closeStmt();
 			$cnsApServidor = "SELECT PREU FROM descomptes
 				WHERE ID_PREU=? AND TIPUS=1
@@ -504,9 +516,12 @@ try {
 				AND (CURS='TOTS' OR CURS=? OR CURS=?)
 				AND (MES='TOTS' OR MES=?)";
 			$stmtApServidor = $connexio->prepare($cnsApServidor);
-			$stmtApServidor->bind_param("isss", $idPreuServidor, $codiCurs, $hores, $edicio);
-			$stmtApServidor->execute();
-			$stmtApServidor->store_result();
+			if ($stmtApServidor === false
+				|| !$stmtApServidor->bind_param("isss", $idPreuServidor, $codiCurs, $hores, $edicio)
+				|| !$stmtApServidor->execute()
+				|| !$stmtApServidor->store_result()) {
+				throw new RuntimeException('COURSE_AP_POST_SQL_UNAVAILABLE', 503);
+			}
 			if ($stmtApServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
@@ -515,8 +530,10 @@ try {
 				echo "Error: la tarifa Alumne PrisMa és inexistent o ambigua. Contacta amb secretaria.";
 				return;
 			}
-			$stmtApServidor->bind_result($preuApServidor);
-			$stmtApServidor->fetch();
+			if (!$stmtApServidor->bind_result($preuApServidor)
+				|| !$stmtApServidor->fetch()) {
+				throw new RuntimeException('COURSE_AP_POST_SQL_UNAVAILABLE', 503);
+			}
 			$connexio->closeStmt();
 			if (!is_numeric($preuBaseServidor) || !is_numeric($preuApServidor)
 				|| (float) $preuBaseServidor <= 0
@@ -542,6 +559,15 @@ try {
 			}
 			$preuCar = (float) $preuBaseServidor;
 			$preuDescompte = (float) $preuApServidor;
+			} catch (\Throwable $apSqlError) {
+				// The result of prepare, bind, execute or fetch is unknown: never
+				// reserve IDPAG, send recovery SMTP or assert AP eligibility.
+				http_response_code(503);
+				$uc107Scope->release($apSqlError);
+				$connexio->desconectarBD();
+				echo 'Error: no es pot verificar ara el descompte Alumne PrisMa. Torna-ho a provar.';
+				return;
+			}
 		}
 	}
 	

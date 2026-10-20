@@ -1,0 +1,28 @@
+name: UC-020 AP POST independent SQL fail-closed (offline)
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/tests/uc020_ap_post_sql_failclosed_offline.php'
+      - '.github/workflows/uc020-ap-post-sql-failclosed-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap-post-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint POST and deterministic fake mysqli runner
+        run: |
+          php -l web/ajax/enviarInscripcio.php
+          php -l web/tests/uc020_ap_post_sql_failclosed_offline.php
+      - name: Test AP independent history, base and discount SQL before IDPAG
+        run: php web/tests/uc020_ap_post_sql_failclosed_offline.php
