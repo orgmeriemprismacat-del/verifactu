@@ -8,8 +8,10 @@ require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\DocumentAccessRepository;
+use Prisma\Sif\Repository\FiscalDocumentAccessRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -18,6 +20,7 @@ use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\Uc049InvoiceEmailPreflight;
 use Prisma\Sif\Service\Uc049InvoiceMailInspectionService;
 use Prisma\Sif\Service\Uc049PreviewRequest;
+use Prisma\Sif\Service\Uc049PreviewAuditService;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -100,7 +103,15 @@ try {
         ),
         new Uc049InvoiceEmailPreflight()
     );
-    $review = $service->inspect($actor, $documentId);
+    // Security replay claim is already persisted by authenticate(). The audit
+    // wrapper appends PREVIEW/REQUESTED BEFORE custody access and a terminal
+    // outcome afterwards; a failed audit never returns even a summary.
+    $review = (new Uc049PreviewAuditService(
+        $db,
+        new DocumentAccessRepository(),
+        new FiscalDocumentAccessRepository(new UuidGenerator()),
+        $service
+    ))->inspect($actor, $documentId);
 
     // Deliberately no mailbox, identifier/hash, PDF bytes, path, URL or token.
     // The request has no recipient override and can NEVER queue/send a notice.
