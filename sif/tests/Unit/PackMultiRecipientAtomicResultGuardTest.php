@@ -170,6 +170,109 @@ final class PackMultiRecipientAtomicResultGuardTest
         PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $lowercased, $lots);
     }
 
+    public function testChargeIdentityAndMultiplicityCannotBeCoerced(): void
+    {
+        [$plan, $invoices, $payment, $lots] = $this->scenario();
+        foreach ([true, '1', 1.0, '01', 2, 0, null] as $invalid) {
+            $changed = $plan;
+            $changed['required_charge_count'] = $invalid;
+            Assert::throws(SifException::class, fn() =>
+                PackMultiRecipientAtomicResultGuard::assertMatches(
+                    $changed, $invoices, $payment, $lots
+                ), 422);
+        }
+        foreach (['940junk', '0940', 940.0, true, false,
+            ['940'], null, '9223372036854775808'] as $invalid) {
+            $changed = $payment;
+            $changed['idpag'] = $invalid;
+            Assert::throws(SifException::class, fn() =>
+                PackMultiRecipientAtomicResultGuard::assertMatches(
+                    $plan, $invoices, $changed, $lots
+                ), 409);
+        }
+        // A PDO fetch may return a canonical decimal text IDPAG; this is
+        // never treated as an alias for "0940" or a binary floating value.
+        $asText = $payment;
+        $asText['idpag'] = '940';
+        PackMultiRecipientAtomicResultGuard::assertMatches(
+            $plan, $invoices, $asText, $lots
+        );
+
+        $invalidOrder = $plan;
+        $invalidOrder['ds_order'] = '123456789012junk';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $invalidOrder, $invoices, $payment, $lots
+            ), 422);
+    }
+
+    public function testZeroCentFiscalPartitionsAndFundsCannotPass(): void
+    {
+        [$plan, $invoices, $payment, $lots] = $this->scenario();
+        $prior = $plan;
+        $prior['existing_invoice_allocations'][0]['amount'] = '0.00';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $prior, $invoices, $payment, $lots
+            ), 422);
+
+        $newPart = $plan;
+        $newPart['new_invoice_partitions'][0]['amount'] = '0.00';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $newPart, $invoices, $payment, $lots
+            ), 422);
+
+        $realAllocation = $payment;
+        $realAllocation['invoice_allocations'][0]['amount'] = '0.00';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $plan, $invoices, $realAllocation, $lots
+            ), 409);
+
+        $plannedLot = $plan;
+        $plannedLot['enrollment_allocations'][0]['amount'] = '0.00';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $plannedLot, $invoices, $payment, $lots
+            ), 422);
+
+        $realLot = $lots;
+        $realLot[0]['amount'] = '0.00';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $plan, $invoices, $payment, $realLot
+            ), 409);
+    }
+
+    public function testLotUuidAndNewF1IdempotencyKeyCannotBeForged(): void
+    {
+        [$plan, $invoices, $payment, $lots] = $this->scenario();
+        foreach (['SIF|PACK|MULTI|junk', 'SIF|PACK|MULTI|'
+            . str_repeat('G', 64), '', true, ['SIF']] as $badKey) {
+            $bad = $plan;
+            $bad['new_invoice_partitions'][0]['invoice_idempotency_key'] = $badKey;
+            Assert::throws(SifException::class, fn() =>
+                PackMultiRecipientAtomicResultGuard::assertMatches(
+                    $bad, $invoices, $payment, $lots
+                ), 422);
+        }
+        foreach ([null, ['x'], 'not-a-uuid'] as $uuid) {
+            $badPlan = $plan;
+            $badPlan['enrollment_allocations'][0]['uuid_line'] = $uuid;
+            Assert::throws(SifException::class, fn() =>
+                PackMultiRecipientAtomicResultGuard::assertMatches(
+                    $badPlan, $invoices, $payment, $lots
+                ), 422);
+            $badActual = $lots;
+            $badActual[0]['uuid_line'] = $uuid;
+            Assert::throws(SifException::class, fn() =>
+                PackMultiRecipientAtomicResultGuard::assertMatches(
+                    $plan, $invoices, $payment, $badActual
+                ), 422);
+        }
+    }
+
     public function testUnverifiedOwnerAndMissingLotAbort(): void
     {
         [$p, $n, $payment, $lots] = $this->scenario();
