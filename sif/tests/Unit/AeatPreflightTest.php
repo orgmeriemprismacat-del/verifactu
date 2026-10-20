@@ -92,42 +92,4 @@ final class AeatPreflightTest
         }
     }
 
-    public function testWorkerLimitsAreRequiredAndMalformedExplicitValuesCannotPass(): void
-    {
-        $keys = ['SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS', 'SIF_AEAT_MAX_RETRY_SECONDS'];
-        $saved = [];
-        foreach ($keys as $key) {
-            $saved[$key] = getenv($key);
-            putenv($key);
-        }
-
-        try {
-            $preflight = new AeatPreflight();
-            $config = ['max_attempts' => 3, 'base_retry_seconds' => 60, 'max_retry_seconds' => 3600];
-            $result = $preflight->check($config);
-            Assert::same(true, $result['checks']['aeat_worker_limits_valid']);
-            Assert::same(true, in_array('aeat_worker_limits_valid', $result['required_checks'], true));
-
-            foreach (['0', '', '-1', '2.5', 'anything', ((string) PHP_INT_MAX) . '0'] as $raw) {
-                putenv('SIF_AEAT_MAX_ATTEMPTS=' . $raw);
-                $result = $preflight->check($config);
-                Assert::same(false, $result['checks']['aeat_worker_limits_valid']);
-                Assert::same(false, $result['ready']);
-            }
-            putenv('SIF_AEAT_MAX_ATTEMPTS=0003');
-            Assert::same(true, $preflight->check($config)['checks']['aeat_worker_limits_valid']);
-
-            putenv('SIF_AEAT_MAX_ATTEMPTS');
-            putenv('SIF_AEAT_BASE_RETRY_SECONDS=0');
-            Assert::same(false, $preflight->check($config)['checks']['aeat_worker_limits_valid']);
-            putenv('SIF_AEAT_BASE_RETRY_SECONDS');
-            putenv('SIF_AEAT_MAX_RETRY_SECONDS=0');
-            Assert::same(false, $preflight->check($config)['checks']['aeat_worker_limits_valid']);
-        } finally {
-            foreach ($saved as $key => $value) {
-                $value === false ? putenv($key) : putenv($key . '=' . $value);
-            }
-        }
-    }
-
 }

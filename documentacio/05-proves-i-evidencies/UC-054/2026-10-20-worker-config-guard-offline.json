@@ -86,5 +86,9 @@
       "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
     ],
     "overlap": 0
-  }
+  },
+  "superseded": true,
+  "superseded_by": "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+  "canonical_runtime": "sif/config/sif.php",
+  "note": "Historical exact-blob executions for a now-reverted helper. Not a PASS for the current candidate parser. Parser's own 16-case runner remains not executed in this pass."
 }

@@ -12,7 +12,6 @@ on:
       - 'sif/tests/Integration/AeatWorkerPreflightScriptTest.php'
       - 'sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php'
       - 'sif/tests/run-uc054-queue-alerts-pure.php'
-      - 'sif/tests/run-uc054-worker-config-no-db.php'
       - 'sif/tests/Unit/AeatPreflightTest.php'
       - 'sif/tests/run-uc054-attempt-budget-gap-no-db.php'
       - 'sif/tests/run-uc054-retry-config-no-db.php'
@@ -47,7 +46,6 @@ jobs:
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
           php -l sif/src/Service/AeatPreflight.php
           php -l sif/tests/Unit/AeatPreflightTest.php
-          php -l sif/tests/run-uc054-worker-config-no-db.php
           php -l sif/src/Repository/FiscalQueueMetricsRepository.php
           php -l sif/scripts/preflight-aeat-worker.php
           php -l sif/public/api/aeat/operations.php
@@ -62,8 +60,6 @@ jobs:
           php -l sif/tests/run-uc054-preflight-contract-no-db.php
       - name: Queue alert policy (no DB)
         run: php sif/tests/run-uc054-queue-alerts-pure.php
-      - name: Explicit worker retry/attempt settings fail closed (no DB)
-        run: php sif/tests/run-uc054-worker-config-no-db.php
       - name: Attempt budget matches serial worker (no DB)
         run: php sif/tests/run-uc054-attempt-budget-gap-no-db.php
       - name: Retry configuration is fail-closed (no DB)

@@ -26,9 +26,6 @@ final class AeatWorkerPreflightScriptTest
             Assert::stringContainsString($alert, $alertsPolicy);
         }
         Assert::stringContainsString('production_release_gate_ready', $source);
-        $preflightSource = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatPreflight.php');
-        Assert::stringContainsString("'aeat_worker_limits_valid'", $preflightSource);
-        Assert::stringContainsString('AeatQueueOperationalAlerts::configuredWorkerLimitsValid($config)', $preflightSource);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
@@ -82,5 +79,16 @@ final class AeatWorkerPreflightScriptTest
         $transport = strpos($source, 'new SoapTransport(');
         Assert::same(true, $preflight !== false && $gate !== false && $transport !== false);
         Assert::same(true, $preflight < $gate && $gate < $transport);
+
+        // The authoritative validation now happens when config/sif.php parses
+        // raw AEAT retry settings, before either preflight or transport starts.
+        $configSource = (string) file_get_contents(dirname(__DIR__, 2) . '/config/sif.php');
+        Assert::stringContainsString('$positiveAeatRetrySetting', $configSource);
+        foreach (['SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS', 'SIF_AEAT_MAX_RETRY_SECONDS'] as $name) {
+            Assert::stringContainsString("'{$name}'", $configSource);
+        }
+        if (str_contains($configSource, "getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3")) {
+            Assert::fail('Explicit zero must not bypass the canonical retry parser.');
+        }
     }
 }

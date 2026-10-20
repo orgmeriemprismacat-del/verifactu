@@ -353,3 +353,9 @@ La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada
 
 
 **UC-054 — configuració estricta d'intents i backoff (20/10/2026):** [contracte, prova offline i límits](2026-10-20-validacio-configuracio-reintents.md). Evita defaults silenciosos per a valors AEAT de reintent explícits invàlids. Candidat #1147, no main; no altera enviament fiscal ni implica GO d'entorn.
+
+## Consolidació del parser AEAT únic — 20/10/2026, conciliació entre fronts
+
+**SUPERADA PER [configuració de reintents fail-closed](2026-10-20-validacio-configuracio-reintents.md)** la indicació de l'addenda anterior que `sif/config/sif.php` no canviava i que `AeatPreflight::check` tenia un guard propi `aeat_worker_limits_valid`. La integradora #1147 ha incorporat un parser **autoritatiu** a `sif/config/sif.php` (bloc $positiveAeatRetrySetting): els tres valors crus són verificats abans de retornar la configuració a worker/CLI/API. Per evitar duplicar la mateixa validació, els helpers i tests del guard auxiliar s'han retirat **sense force-push ni oblidar els commits històrics**. El test de contracte CLI preserva l'ordre obligatori preflight → gate → SoapTransport i comprova que no hi ha fallback silenciós `getenv(... ) ?: 3`.
+
+El runner real `sif/tests/run-uc054-retry-config-no-db.php` del front integrador té **16 casos codificats, NO EXECUTATS en aquesta revalidació**. Els 19 casos PASS del guard auxiliar es conserven com a **evidència històrica, no cobertura del codi candidat vigent**. No s'ha alterat `SerialWorker`, no s'ha activat el panell (503), cap DDL, FTP, flag, AEAT ni merge. La proposta `PROP-UC054-QUEUE-HEAD-2026-10-18-01` segueix pendent de ratificació.

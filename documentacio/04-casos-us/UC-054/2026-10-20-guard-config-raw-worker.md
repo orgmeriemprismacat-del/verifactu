@@ -1,5 +1,7 @@
 # UC-054 — Gate dels paràmetres explícits del worker AEAT (20/10/2026)
 
+> **SUPERADA PER la consolidació a #1147@2284616b149b5d39158bc9c4eb7bab12f6e55dbd:** la validació autoritativa dels tres paràmetres de reintent s'ha implementat a `sif/config/sif.php` amb `$positiveAeatRetrySetting` i el runner `run-uc054-retry-config-no-db.php`. Per evitar dues polítiques de parseig, el guard auxiliar `aeat_worker_limits_valid`, el mètode `configuredWorkerLimitsValid` i el runner `run-uc054-worker-config-no-db.php` s'han retirat del **codi candidat actual** en una reversió selectiva sense reescriure l'històric. La nota següent documenta només la fotografia anterior; **no descriu el codi executable vigent de la PR**.
+
 **Estat de lliurament:** desenvolupat a la candidata [PR #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147), **no integrat a main**. Base de la candidata revisada: `13bf9b02fce19aa467d36ea47db3c90f9c550ae0`. Main consultat: `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`. Aquesta correcció no adopta ni supera la proposta `PROP-UC054-QUEUE-HEAD-2026-10-18-01` sobre DEAD_LETTER fora del capçal: **continua pendent de ratificació**.
 
 ## Defecte i conseqüència
