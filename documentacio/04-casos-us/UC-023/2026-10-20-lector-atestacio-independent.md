@@ -12,17 +12,14 @@ DEC-FRAC-2026-10-11-01..06 i AGENTS.md continuen vigents: F1 només per la part 
 
 - `sif/src/Service/ManualFirstFractionSignedEvidenceSource.php` — blob `693a57ff99f3899b747772dd534d6a3923a9de4d`. Un lector injectat retorna dades d'una font privada; el verificador exigeix transacció activa, key-id exacte, sobre CONFIRMED, MAC constant-time, matrícula/IDPAG exactes, UUID_OPERATION congelat, referència real, mètode/data/import/banc i identificador/hash de l'evidència. No fa cap INSERT/UPDATE/DELETE. Els dos identificadors numèrics de MySQL es normalitzen estrictament d'string a enter **abans** de la comparació MAC. Conserva 409 de registre absent/ambigu, i transforma fallades externes amb detalls privats en 503 sense revelar SQL o banc.
 - `sif/src/Service/ManualFirstFractionLockedEvidenceReader.php` — blob `9e3c8fa0dfb312da0894f3ce5cb10dda143bfee3`. CONTRACTE SELECT de la taula externa prevista `manual_first_fraction_attested_receipt` per referència exacta amb `LIMIT 2 FOR UPDATE`. Només una fila identificable a la mateixa matrícula és vàlida; qualsevol absència/duplicat és 409. No fa una consulta bancària, no eleva permisos i **NO crea la taula**.
-- `sif/src/Service/ManualFirstFractionTrustedReceiptGate.php` — reforçat en #929: compara `evidence.uuid_operation` amb `trustedScope.uuid_operation` i denega un rebut associat a una altra operació, encara que el lector injectat hagués estat incorrecte. Manté els controls anteriors contra Redsys fals, factura prèvia, rebut reclamat, cobertura mixta i manca de prova.
+- `sif/src/Service/ManualFirstFractionTrustedReceiptGate.php` — reforçat en #929: integra la fàbrica privada `withConfiguredIndependentEvidenceSource()` (NO-GO sense flags i taula externa) i compara `evidence.uuid_operation` amb `trustedScope.uuid_operation` i denega un rebut associat a una altra operació, encara que el lector injectat hagués estat incorrecte. Manté els controls anteriors contra Redsys fals, factura prèvia, rebut reclamat, cobertura mixta i manca de prova.
 
 La integració futura només pot injectar aquest lector després d'obtenir **fora del navegador** l'operació congelada, una connexió SIF amb transacció iniciada i una font d'atestació autoritzada. Contracte PHP preparat, però no habilitat:
 
 ```php
-$locked = (new ManualFirstFractionLockedEvidenceReader())->asLoader();
-$verified = ManualFirstFractionSignedEvidenceSource::fromEnvironment(
-    $locked,
+$gate = ManualFirstFractionTrustedReceiptGate::withConfiguredIndependentEvidenceSource(
     $trustedScope['uuid_operation'] // font SIF congelada, mai del POST
 );
-$gate = new ManualFirstFractionTrustedReceiptGate($verified->asLoader());
 // Encara NO hi ha una font externa real ni un emissor MANUAL atòmic.
 ```
 
@@ -60,5 +57,7 @@ La primera execució del lector combinat va detectar un defecte real de serialit
 ## Dependències i límits
 
 La PR #929 segueix propietària del primer rebut manual i de la prevalidació F1; la PR #903 del consumidor i de la projecció/notificació; la #1145 de l'inspector read-only, que revisa pagaments **ja existents** i **no és l'atestador del primer pagament**; #1083/#1067 són fronts propietaris del nucli fiscal compartit, que no s'ha modificat aquí; #702 continua amb lifecycle.
+
+**Precisió de la nova fàbrica:** s'ha publicat també a `ManualFirstFractionTrustedReceiptGate` el punt de composició de les dues classes. És un mètode PHP d'un servei intern, NO una nova ruta HTTP ni un activador. La implementació en el gate s'ha inspeccionat estàticament però **el runner complet del gate i la fàbrica no s'han executat** en aquest tall: els 46 PASS corresponen exclusivament al verificador i al lector amb les dependències simulades.
 
 **SUPERADA PARCIALMENT PER aquest increment EN BRANCA:** la manca d'un format de sobre signat i de lectura transaccional verificable. **NO SUPERADA:** manca de font bancària/comptable autoritzada, dades reals provisionades, fiscalitat aprovada i emissor MANUAL atòmic. UC-023 global encara PARCIAL / NO-GO.
