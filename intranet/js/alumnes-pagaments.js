@@ -368,6 +368,15 @@ function sifUc002RequiresReconciliation(response, httpStatus) {
     return status === 0 || (status >= 500 && status <= 599);
 }
 
+function sifUc002HasConfirmedPaymentAck(response) {
+    return !!(response && response.ok === true
+        && response.command_confirmed === true
+        && response.recovery_required === false
+        && typeof response.uuid_payment === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(response.uuid_payment)
+        && typeof response.idempotency_reused === 'boolean');
+}
+
 function sifUc002HoldUnknownPayment($form) {
     $form.data('sif-recovery-required', true);
     $form.find('input,select,button').prop('disabled', true);
@@ -453,14 +462,10 @@ function registerWorkspacePayment($form) {
                 return;
             }
 
-            if (sifUc002RequiresReconciliation(response, 200)) {
+            // A successful HTTP/JSON response is not proof of a confirmed CHARGE.
+            // Only the typed SIF acknowledgement may rotate the command ID.
+            if (!sifUc002HasConfirmedPaymentAck(response)) {
                 sifUc002HoldUnknownPayment($form);
-                return;
-            }
-            if (!response || response.ok !== true) {
-                $result.html('<div class="alert alert-danger">' +
-                    sifEscape((response && response.error) || "El SIF no ha registrat el cobrament.") +
-                    '</div>');
                 return;
             }
 

@@ -95,3 +95,6 @@ php "$root/tests/uc002-invoice-payment-ack-test.php"
 # No ambiguous CHARGE result may silently re-enable the payment form.
 node --check "$root/js/alumnes-pagaments.js"
 node "$root/tests/uc002-ambiguous-payment-ui.test.cjs"
+
+# An HTTP 200 alone is not a confirmed monetary ACK.
+node "$root/tests/uc002-confirmed-browser-ack.test.cjs"

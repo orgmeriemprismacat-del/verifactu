@@ -29,6 +29,8 @@
 
 - [Recuperació de resultat ambigu sense reintentar diners a la UI](2026-10-20-ambiguous-payment-ui-recovery.md): bloqueig de formulari i preservació del command_id, regressions Node sense navegador.
 
+- [ACK tipificat al navegador abans de marcar cobrament confirmat](2026-10-20-browser-typed-ack.md): confirmació estricta, conservació de command_id i prova Node sense servidor.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):
