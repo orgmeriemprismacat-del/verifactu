@@ -56,14 +56,21 @@ namespace {
         public bool $throwCommit = false;
         public bool $failBegin = false;
         public bool $throwBegin = false;
+        public bool $beginOutcomeOpen = false;
+        public bool $failSavepoint = false;
+        public bool $throwSavepoint = false;
         public bool $failRollback = false;
+        public bool $returnFalseRollback = false;
         public bool $savepoint = false;
         public array $log = [];
         public function __construct() {}
         public function inTransaction(): bool { return $this->tx; }
         public function beginTransaction(): bool {
             $this->log[]='begin';
-            if ($this->throwBegin) throw new \PDOException('private connection details');
+            if ($this->throwBegin) {
+                $this->tx = $this->beginOutcomeOpen;
+                throw new \PDOException('private connection details');
+            }
             if ($this->failBegin) return false;
             $this->tx=true;
             return true;
@@ -72,6 +79,8 @@ namespace {
             if ($statement === 'SAVEPOINT sif_uc023_atomic_owner') {
                 $this->log[]='savepoint';
                 if (!$this->tx) throw new \PDOException('no transaction');
+                if ($this->throwSavepoint) throw new \PDOException('private savepoint details');
+                if ($this->failSavepoint) return false;
                 $this->savepoint=true;
                 return 0;
             }
@@ -94,6 +103,7 @@ namespace {
         public function rollBack(): bool {
             $this->log[]='rollback';
             if ($this->failRollback) throw new \RuntimeException('rollback state uncertain');
+            if ($this->returnFalseRollback) return false;
             $this->tx=false;
             return true;
         }
@@ -233,6 +243,41 @@ namespace {
             }
             throw new \RuntimeException('Begin false accepted');
         });
+        uc023HandoffCheck('BEGIN transport ambiguity closes a still-open transaction before returning', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->throwBegin=true;$parts[0]->beginOutcomeOpen=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if($e->getCode()!==503 || $parts[0]->tx || $parts[0]->log!==['begin','rollback']) throw new \RuntimeException('Unsafe BEGIN outcome');
+                return;
+            }
+            throw new \RuntimeException('BEGIN uncertainty accepted');
+        });
+        uc023HandoffCheck('SAVEPOINT error cannot reach the fiscal issuer', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->throwSavepoint=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || in_array('writer',$parts[0]->log,true)
+                    || end($parts[0]->log)!=='rollback') throw new \RuntimeException('Unanchored writer');
+                return;
+            }
+            throw new \RuntimeException('SAVEPOINT failure accepted');
+        });
+        uc023HandoffCheck('SAVEPOINT false cannot reach the fiscal issuer', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->failSavepoint=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || in_array('writer',$parts[0]->log,true)
+                    || end($parts[0]->log)!=='rollback') throw new \RuntimeException('Unanchored writer');
+                return;
+            }
+            throw new \RuntimeException('SAVEPOINT false accepted');
+        });
+        uc023HandoffCheck('rollback returned false is never treated as a successful rollback', static function():void {
+            $parts=uc023HandoffFixture();$parts[1]->fail=true;$parts[0]->returnFalseRollback=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) { if ($e->getCode()===503) return; throw $e; }
+            throw new \RuntimeException('Failed rollback misreported');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -252,5 +297,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===17 ? 0 : 1);
+    exit($fail===0 && $pass===21 ? 0 : 1);
 }
