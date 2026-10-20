@@ -56,3 +56,19 @@ Inspecció programàtica de fonts GitHub **al SHA fixat**, sense checkout PHP co
 **Pendent nou identificat, propietari #945, sense implementació competidora:** `FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration()` sobre **F2 preconstruït** comprova longitud 120 d'un `billing.name` existent però no `FiscalTextXmlGuard::hasMeaningfulXmlCharacters()`; la via directa `RegistrationSnapshot::invoice()` passa després a `previous(PDO)`. El validador d'entrada ordinari `InvoicePayloadValidator` sí valida aquest nom, de manera que el possible bypass és **concretament per snapshots directes**, no una emissió real demostrada. Afegir proves negatives de nom F2 U+FFFE/espais Unicode/tipus incorrecte i PDO tripwire **abans** de tocar el guard. Preservar l'excepció F2 sense domicili i el nom vàlid 120. Fitxers i prova traslladats a [#945, comentari 6285121304](https://github.com/orgmeriemprismacat-del/verifactu/pull/945#issuecomment-6285121304); #945 segueix modificant factory/validator/runner, així que **no s'ha creat cap canvi de producció rival a #1192**. Estat: **PENDENT DE CONFIRMACIÓ FUNCIONAL I CORRECCIÓ DEL PROPIETARI**.
 
 **Abast final d'aquesta branca:** documentació actualitzada, runner estàtic nou, evidències reproduïbles i dependències assignades. El codi de producció central de #1179 ja és main; PACK #1006 i multireceptor #856 segueixen DRAFT. **No és GO per integrar globalment UC087, validar fiscalitat internacional ni desplegar.**
+
+
+## Tercera passada — prova negativa de la prova estàtica (20/10/2026)
+
+La branca publica **`sif/tests/run-uc087-postmerge-contract-selftest.cjs@7188345dc57f0df77fcc5a20676bc1d65d55bf14`** per verificar que el runner independent detecti regressions, i no només que accepti el `main` conegut. No modifica cap font de producció ni els runners centrals propietaris #945. El self-test executa la prova base de 15 invariants i **8 mutacions efímeres només en memòria**, sense escriure cap fitxer: ruptura de paritat WEB/SIF, eliminació del preguard a validador, absència de preguard a registre, pèrdua del límit F2, relaxació 120/150, canvi del gate IDOtro OFF i desaparició de la comprovació d'identitat PDF. La mutació del gate IDOtro altera les **dues còpies** WEB/SIF conjuntament per mantenir la paritat i obligar a comprovar el gate concret.
+
+**Evidència de la passada:** [2026-10-20-post1179-mutants-v8.json](../../05-proves-i-evidencies/UC-087/2026-10-20-post1179-mutants-v8.json) — **9/9 PASS** (base + 8 mutacions detectades) amb JS exacte executat sota V8 aïllat i lectures en memòria de fonts GitHub exactes. El primer control de mutació va detectar un problema en el propi test (paritat saltava abans del gate específic), corregit i reexecutat amb totes les mutacions PASS. També s'ha corregit la verificació de missatges d'excepció entre realms de `vm` per compatibilitat futura amb Node.
+
+**No confondre:** aquesta execució **no és Node natiu sobre un checkout complet**, ni PHP, MySQL, HTTP, Redsys, PDF físic o AEAT. Les proves ajornades romanen ajornades. Quan s'autoritzi la fase nativa, executar en un checkout complet i sense efectes:
+
+```bash
+node sif/tests/run-uc087-postmerge-contract-static.cjs
+node sif/tests/run-uc087-postmerge-contract-selftest.cjs
+```
+
+Amb això queden disponibles tant el control positiu com el control negatiu dels invariants a la PR de reconciliació. L'UC global no és una implementació tancada sense #945, #1006, #856 i verificació fiscal/d'entorn.
