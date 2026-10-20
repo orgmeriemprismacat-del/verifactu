@@ -7,9 +7,9 @@
 - S'han comparat les llistes de fitxers canviats: **20/20 rutes de #924 estan incloses entre les 90 de #1147**. Els 20 blobs de la font es corresponen exactament amb els de la integradora al tall pinat; els detalls i SHA més rellevants figuren a l'evidència JSON germana.
 - L'estratègia continua sent **un únic candidat integrador #1147**; no fusionar separadament #924. A main falta `sif/src/Service/AeatQueueOperationalAlerts.php`. A #1147 existeix (blob `e1f290136e8928edf46c903c0681d0cc4cf9fd2a`) i `sif/config/pay-domain-deployment.json` la declara: 968 SIF / 124 WEB / 676 WEB-runtime (blob `79c091920828b57bf8abb20568887ca0dbd646d1`). Main conserva 964 SIF sense aquesta classe; el manifest antic #924 (856 SIF) no s'ha de restaurar.
 - Blobs principals idèntics entre les dues PR: política `e1f290136e8928edf46c903c0681d0cc4cf9fd2a`, mètriques `b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66`, preflight CLI `a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8`, API `596ba0a0fc0f4cf7bdc4d071623e184fe2345874`. **Integrat a la branca, no integrat a main.**
-- Les 20 rutes inclouen 4 fonts PHP de diagnòstic/API, 4 fitxers de prova de contracte/integ., 4 runners offline, workflow, README, UML, criteri de HOLD i 5 evidències JSON. El fitxer nou de caracterització d'esgotament d'intents d'aquesta reauditoria no canvia cap runtime ni s'afegeix a CI.
+- Les 20 rutes inclouen 4 fonts PHP de diagnòstic/API, 3 fitxers de prova de contracte/integ., 4 runners offline, workflow, README, UML, criteri de HOLD i 5 evidències JSON. El fitxer nou de caracterització d'esgotament d'intents d'aquesta reauditoria no canvia cap runtime ni s'afegeix a CI.
 
-## 2. Recorrregut, persistència, errors i recuperació
+## 2. Recorregut, persistència, errors i recuperació
 
 | Etapa | Entrada i ruta real | Efecte, límit i error |
 |---|---|---|
