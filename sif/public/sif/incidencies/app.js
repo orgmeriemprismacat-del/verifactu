@@ -18,6 +18,10 @@
     const detail = document.getElementById('detail');
     const alertBox = document.getElementById('alert');
     let currentIncidentId = null;
+    // Pending idempotency keys live only in this tab's memory; never persist
+    // evidence, user data or keys in localStorage or URLs.
+    const uncertainMutations = new Map();
+    let mutationInFlight = false;
 
     const esc = value => {
         const div = document.createElement('div');
@@ -85,15 +89,45 @@
         alertBox.className = 'alert hidden';
     }
 
-    // Selectively adapted from PR #236: capture form before asynchronous dispatch,
-    // retain backend errors and distinguish an accepted write from a failed refresh.
-    async function runMutation(task, successMessage, resetForm = null) {
+    // Send at most one mutation at a time. When the result is ambiguous
+    // (network failure, invalid response or HTTP 5xx), preserve its exact
+    // operation identity for a manual retry with the same incident and payload.
+    // A definite 4xx denial clears it. A confirmed mutation clears it before
+    // refreshing the read-only panel, so refresh errors cannot resend writes.
+    async function runMutation(payload, successMessage, resetForm = null) {
+        if (mutationInFlight) return;
+        mutationInFlight = true;
         hideAlert();
+        const operation = String(payload.action) + '|' + String(payload.incident_id);
         try {
-            await task();
+            const signature = JSON.stringify(payload);
+            let attempt = uncertainMutations.get(operation);
+            if (!attempt || attempt.signature !== signature) {
+                const operationId = uid();
+                attempt = {
+                    signature,
+                    correlation_id: operationId,
+                    idempotency_key: 'PANEL|' + String(payload.action).toUpperCase() +
+                        '|' + payload.incident_id + '|' + operationId
+                };
+            }
+            uncertainMutations.set(operation, attempt);
+            await call({
+                ...payload,
+                correlation_id: attempt.correlation_id,
+                idempotency_key: attempt.idempotency_key
+            });
+            uncertainMutations.delete(operation);
         } catch (error) {
+            // The backend explicitly rejected the command: a later corrected
+            // payload is a new attempt. Preserve keys on unknown outcomes.
+            if ([401, 403, 404, 409, 422].includes(Number(error?.status))) {
+                uncertainMutations.delete(operation);
+            }
             showAlert(error instanceof Error ? error.message : 'Operació SIF fallida.');
             return;
+        } finally {
+            mutationInFlight = false;
         }
 
         if (resetForm) resetForm.reset();
@@ -224,13 +258,7 @@
     }
 
     function operationBase(action) {
-        const operationId = uid();
-        return {
-            action,
-            incident_id: currentIncidentId,
-            correlation_id: operationId,
-            idempotency_key: 'PANEL|' + action.toUpperCase() + '|' + currentIncidentId + '|' + operationId
-        };
+        return {action, incident_id: currentIncidentId};
     }
 
     async function refreshAll() {
@@ -267,8 +295,8 @@
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
             await runMutation(
-                () => call({...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
-                    reason_code: data.get('reason_code'), details: data.get('details') || null}),
+                {...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
+                    reason_code: data.get('reason_code'), details: data.get('details') || null},
                 'Assignació registrada.'
             );
         });
@@ -278,8 +306,8 @@
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
             await runMutation(
-                () => call({...operationBase('evidence'), reason_code: data.get('reason_code'),
-                    details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}}),
+                {...operationBase('evidence'), reason_code: data.get('reason_code'),
+                    details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}},
                 'Evidència registrada.',
                 event.currentTarget
             );
@@ -296,9 +324,9 @@
                 return;
             }
             await runMutation(
-                () => call({...operationBase(action), reason_code: data.get('reason_code'),
+                {...operationBase(action), reason_code: data.get('reason_code'),
                     closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
-                    evidence: evidenceRef ? {reference: evidenceRef} : null}),
+                    evidence: evidenceRef ? {reference: evidenceRef} : null},
                 'Expedient tancat.'
             );
         });
@@ -308,7 +336,7 @@
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
             await runMutation(
-                () => call({...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null}),
+                {...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null},
                 'Incidència reoberta.'
             );
         });
