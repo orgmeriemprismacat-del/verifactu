@@ -35,6 +35,8 @@ El lector `PrismaStudentCourseCheckoutService::assertNoUnsettledIntent()` és un
 
 [Evidència de fonts SHA, fingerprints, resultats i límits](../../05-proves-i-evidencies/UC-112/2026-10-20-ap-signed-receipt-native-check.json).
 
+**Comprovació funcional complementària del guard transcanal compartit:** `RedsysPaymentIntentService::assertNoCompetingUnnotifiedCourseIntent()` extret exactament del blob GitHub `0ebf89678cdcd29866acf2025b1debfc327a13c3` (1.763 caràcters, FNV `07ff4108`) ha passat **17/17 casos PHP natius**, amb repositori d'intencions i PDO simulats. Els mutants que ometen la coincidència d'UUID, PENDING o la transacció fallen respectivament **1, 2 i 1** casos esperats; la restauració retorna 17/17 PASS. Aquest resultat és del **mètode real extret**, no de la classe genèrica completa ni de MySQL.
+
 **NO EXECUTAT / NO-GO:** runner PHP especialitzat complet amb totes les classes, suite de 37 subprocessos al checkout íntegre, JOIN de `BINARY` en MySQL real i concurrència, Redsys i banc amb signatura, worker CHARGE, AEAT/PDF/SMTP, DEV/PRE/PROD i paquet físic. CI de GitHub havia informat `failure` amb jobs sense passos/amb logs no accessibles en aquesta infraestructura; això no acredita ni PASS ni FAIL del codi PHP.
 
 ## Procedència i dependències
