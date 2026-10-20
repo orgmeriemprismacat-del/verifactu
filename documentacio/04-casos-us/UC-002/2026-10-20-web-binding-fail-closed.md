@@ -38,3 +38,12 @@ Les entrades preparades continuen **503 incondicional** i els dos GET mutadors a
 **SUPERADA PARCIALMENT** la fotografia de la cerca WEB anterior exclusivament quant als retorns `false` de binding. Es manté intacte l'històric i el NO-GO de les altres branques.
 
 Cap merge, migració, DDL, FTP, SMTP, flags, dades reals ni desplegament.
+
+
+## Revalidació de la ruta canònica del test — 20/10/2026
+
+**SUPERADA PARCIALMENT** l'afirmació inicial de 8 PASS: aquells 8 casos s'havien executat amb el test situat a la mateixa carpeta que el servei. Quan s'ha situat el fitxer a la seva ruta real `intranet/tests/`, ha fallat amb error fatal perquè el `require_once __DIR__` apuntava a `intranet/tests/Uc002PaymentWebLookup.php` (no existent). **Correcció publicada:** `require_once dirname(__DIR__) . '/Uc002PaymentWebLookup.php';` en el test, bloc SHA `9d8c938cec111385b03939b62f4122ef9b8b5704`.
+
+Nova execució PHP CLI 8.4.24 des de l'estructura real del test amb dobles de dependències, **2 lints PASS + 8/8 PASS**, font `Uc002PaymentWebLookup.php@3bb930fa4e9ffeeb9ff0a166c1ee3096c5bf65be`. [Evidència versionada](../../05-proves-i-evidencies/UC-002/2026-10-20-web-binding-native-realpath.log). No s'ha executat tot el checkout ni cap SQL real.
+
+El fake preexistent `intranet/tests/uc002-search-and-channel-test.php` retornava `void` a `bind_param` i `bind_result`, ara retorna `bool true` com el contracte real de mysqli; blob actual `90d4c79ab4606375327a8d73c3b5b2079a4d961f`. Això és una correcció de fixture, **no** una afirmació que la suite preexistent hagi passat al HEAD. Encara NO EXECUTAT el runner complet del checkout, MySQL8, PHP amb extensió mysqli real o E2E. No es toquen ni se superen 503/410 o dependències externes.
