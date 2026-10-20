@@ -72,11 +72,11 @@ if ($realSecretsPath === $publicPath
     throw new RuntimeException('SIF_RUNTIME_SECRETS_LOCATION_UNSAFE');
 }
 
-if (!is_readable($runtimeSecretsFile)) {
+if (!is_readable($realSecretsFile)) {
     throw new RuntimeException('Private runtime secrets file is not readable.');
 }
 
-$values = parse_ini_file($runtimeSecretsFile, false, INI_SCANNER_RAW);
+$values = @parse_ini_file($realSecretsFile, false, INI_SCANNER_RAW);
 if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
