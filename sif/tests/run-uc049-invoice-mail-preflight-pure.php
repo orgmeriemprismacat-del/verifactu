@@ -92,6 +92,10 @@ foreach ([
     $expect(403, static fn() => $policy->inspect(array_replace($actor, $patch), $invoice, $relations, $document, $pdf), 'deny actor ' . $name);
 }
 foreach ([
+    'invoice uuid array' => ['UUID_FACTURA' => ['not-a-uuid']],
+    'invoice visible number array' => ['NUM_VISIBLE' => ['A-2026-0001']],
+    'invoice visible number boolean' => ['NUM_VISIBLE' => true],
+    'billing email array' => ['BILLING_EMAIL' => ['invoice@example.org']],
     'invoice not issued' => ['ESTAT_FACTURA' => 'DRAFT'],
     'invoice cancelled' => ['ESTAT_FACTURA' => 'CANCELLED'],
     'invalid uuid' => ['UUID_FACTURA' => 'bad'],
