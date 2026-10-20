@@ -97,6 +97,9 @@ final class ManualFirstFractionTrustedReceiptGate
             ], true)
             || ($evidence['inscription_id'] ?? null) !== $id
             || ($evidence['idpag'] ?? null) !== ($trustedScope['idpag'] ?? null)
+            || !is_string($evidence['uuid_operation'] ?? null)
+            || !is_string($trustedScope['uuid_operation'] ?? null)
+            || strtolower($evidence['uuid_operation']) !== strtolower($trustedScope['uuid_operation'])
             || ($evidence['reference'] ?? null) !== $reference
             || ($evidence['method'] ?? null) !== ($receipt['method'] ?? null)
             || ($evidence['movement_date'] ?? null) !== ($receipt['movement_date'] ?? null)
