@@ -359,7 +359,7 @@ test('previous-session pending marker prevents a new mutation', async () => {
     const f = await fixture({storage});
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 0);
-    assert.match(f.el('alert').textContent, /emmagatzematge|recuperació|comanda/i);
+    assert.match(f.el('alert').textContent, /emmagatzematge|recuperació|comand[ae]s?/i);
     assert.equal(storage.size, 1);
 });
 test('ambiguous network result stays blocked when journal has no matching action', async () => {
