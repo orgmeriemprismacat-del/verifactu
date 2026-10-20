@@ -373,6 +373,19 @@ final class TpvReconciliationService
         }
 
         $payment = $payments[0];
+        // A confirmed payment with the same DS_ORDER and amount is not
+        // necessarily the payment represented by this Redsys notification.
+        // Never mark it MATCHED when the authoritative IDPAG differs or is absent.
+        if (!$this->sameIdpag($notification['IDPAG'] ?? null, $payment['IDPAG'] ?? null)) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_IDPAG_MISMATCH',
+                'REVIEW_PAYMENT_IDENTITY',
+                ['automatic_settlement_allowed' => false],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
         if (!$this->sameMoney((string) $payment['IMPORT'], $row['amount'])) {
             return $this->item(
                 $row,
@@ -638,6 +651,26 @@ final class TpvReconciliationService
                 throw SifException::conflict('TPV reconciliation rows differ from stored run');
             }
         }
+    }
+
+    /**
+     * Canonical numeric IDPAG equality: no implicit casts, float rounding,
+     * missing identifiers or cross-enrollment DS_ORDER false positives.
+     */
+    private function sameIdpag(mixed $notificationIdpag, mixed $paymentIdpag): bool
+    {
+        $max = '18446744073709551615';
+        foreach ([$notificationIdpag, $paymentIdpag] as $value) {
+            if (!is_string($value) && !is_int($value)) {
+                return false;
+            }
+            $text = (string) $value;
+            if (preg_match('/^[1-9][0-9]{0,19}$/D', $text) !== 1
+                || (strlen($text) === strlen($max) && strcmp($text, $max) > 0)) {
+                return false;
+            }
+        }
+        return hash_equals((string) $notificationIdpag, (string) $paymentIdpag);
     }
 
     private function money(mixed $value): string

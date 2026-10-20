@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Identitat d'IDPAG en MATCHED (20/10)](14-coherencia-idpag-pagament-notificacio-2026-10-20.md): no considerar conciliat un cobrament d'una altra matrícula.
 - [IDPAG BIGINT i cursor exacte (20/10)](13-idpag-bigint-cursor-2026-10-20.md): consulta i paginació sense perdre precisió després del rang INT32.
 
 - [Aïllament d'actor del replay TPV (20/10)](12-aillament-actor-replay-2026-10-20.md): un diagnòstic d'un altre operador no es pot recuperar coneixent-ne la clau.
