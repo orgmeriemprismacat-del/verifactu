@@ -83,3 +83,13 @@ S'ha incorporat un workflow **nou i exclusiu** per al contracte propi #929: `.gi
 El runner combinat `sif/tests/run-uc023-first-manual-atomic-offline.sh@4d4ee08d28691b52cadfd3f6ee963aa5549047af` ha passat en la seva totalitat amb **111 PASS / 0 FAIL**, 6 lints i exit 0. No accedeix a MySQL, banc, WEB, SMTP o AEAT. [Evidència nova de 111 casos](../../05-proves-i-evidencies/UC-023/2026-10-20-atomic-hardening-111-native.log).
 
 **Bloquejos que segueixen vigents:** el callback **no** és un emissor fiscal implementat, no existeix la font bancària/comptable privada aprovada ni la seva taula/grants, i la fiscalitat legal està pendent de comprovació. No s'ha fet E2E MySQL8 amb dues sessions, ni integració real amb #903, #1083/#1067, #702 i el main actual. Encara **NO-GO** per activació o integració operativa; els flags continuen OFF, cap merge, DDL, migració executada, FTP, secrets o deploy.
+
+## Conciliació final de l'arbre de la PR contra main (20/10)
+
+**Main comprovat:** `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`. La branca partia de `2e896a69ed75921cf65d157b1264f8590341eec5` i, en aquest tall, GitHub Compare mostra **60 commits ahead / 7 behind**. Els set commits nous de main canvien 21 paths (UC-087 i UC-116, entre altres), **cap path exacte modificat també per la PR #929**. Això exclou una col·lisió directa de fitxers, però **NO** acredita la compatibilitat semàntica amb l'`InvoicePayloadValidator` i la cadena fiscal que main també ha modificat. No s'ha forçat cap rebase ni merge en presència d'altres fronts.
+
+**HEAD de verificació abans d'aquesta nota:** `3e556b7f15cd45699addbdb12d728f166c96dd79`. La PR continua DRAFT i no integrada. Els sis PHP del contracte i el runner shell són byte-idèntics als seus hashes de l'evidència de **111 PASS**, no hi ha un segon writer de factures, cap canvi a `original/`/`codi-drive/` i cap escriptura d'entorn.
+
+**CI remota:** el workflow UC-023 first manual F1 atomic offline del HEAD revisat retorna `conclusion=failure`, però el job `atomic-no-db` exposa `steps=null` i la descàrrega de log retorna `404 BlobNotFound`. No hi ha un cas PHP identificable que hagi fallat remotament; el resultat és **CI FAIL/no acreditada**, independent dels 111 PASS locals. Falta una execució de CI amb passos i logs visibles abans de considerar la PR integrable.
+
+**Conclusió estricta:** el codi propi de frontera (lector, signatura proposada, preflight, payload E1, control de transacció, auditoria i comprovació precommit) queda **implementat en aquesta branca**. No és una F1 manual operativa: l'atestador bancari real, la seva aprovació/provisió i el mètode fiscal compartit in-transaction encara són **funcionalitat absent**. No declarar IMPLEMENTAT GLOBAL ni GO a partir del dossier.
