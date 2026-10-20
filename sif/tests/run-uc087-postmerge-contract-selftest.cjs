@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * UC-087 regression-test-of-tests: every synthetic, single-file mutation
+ * UC-087 regression-test-of-tests: each invariant has a synthetic mutation
  * must make the pure postmerge contract test fail on its intended assertion.
  * The harness runs locally with read-only source fixtures, not with DB/HTTP.
  *
@@ -126,8 +126,61 @@ const mutants = [
     before: 'PDF recipient differs from immutable fiscal snapshot',
     after: 'PDF recipient synthetic mismatch',
     error: 'PDF refuses a different mutable recipient versus fiscal snapshot'
+  },
+  {
+    title: 'WEB/SIF country catalogue parity',
+    file: 'web/inc/uc087/AeatRecipientCountryCatalog.php',
+    before: '<?php',
+    after: '<?php /* UC087 synthetic country catalogue drift */',
+    error: 'WEB/SIF country catalogue stays byte-identical'
+  },
+  {
+    title: 'WEB/SIF exception contract parity',
+    file: 'web/inc/uc087/SifException.php',
+    before: '<?php',
+    after: '<?php /* UC087 synthetic exception drift */',
+    error: 'WEB/SIF exception contract stays byte-identical'
+  },
+  {
+    title: 'invoice validation before transaction',
+    file: 'sif/src/Service/InvoiceService.php',
+    before: '$payload = $this->validator->validate($payload);',
+    after: '$payload = $payload; /* UC087 synthetic skip validation */',
+    error: 'ordinary issuer validates before transaction'
+  },
+  {
+    title: 'factory prefreeze guard',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: 'self::assertCompleteRecipientBeforeRegistration($payload);',
+    after: 'self::syntheticRemovedGuard($payload);',
+    error: 'factory validates recipient before frozen invoice snapshot'
+  },
+  {
+    title: 'AEAT mapper 120-char limit',
+    file: 'sif/src/Aeat/FiscalMapper.php',
+    before: "textLength($name, 120, 'billing name')",
+    after: "textLength($name, 150, 'billing name')",
+    error: 'AEAT map uses 120 Unicode code points for fiscal name'
+  },
+  {
+    title: 'GRUP screen fiscal-name maxlength',
+    file: 'web/pagina_confirmar_facturacio_grup.php',
+    before: "$field === 'name' ? '120'",
+    after: "$field === 'name' ? '150'",
+    error: 'course, group and gift screens prevent an overlong fiscal name'
+  },
+  {
+    title: 'XML invisible format-control rejection',
+    file: 'sif/src/Service/FiscalTextXmlGuard.php',
+    before: "preg_match('/\\p{Cf}/u', $value) !== 1",
+    after: "preg_match('/\\p{Cf}/u', $value) === 1",
+    error: 'XML 1.0 guard still excludes invisible format controls'
   }
 ];
+
+assert.equal(mutants.length, 15, 'UC-087 must mutation-test all 15 static invariants');
+assert.equal(new Set(mutants.map(test => test.error)).size, mutants.length,
+  'UC-087 every mutant must target a distinct invariant');
 
 for (const test of mutants) {
   const changed = mutate(test.file, test.before, test.after);
@@ -148,4 +201,4 @@ for (const test of mutants) {
   console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
 }
 
-console.log('UC-087 postmerge contract selftest: ' + passed + '/9 PASS (baseline + 8 isolated mutants; no PHP/DB/HTTP).');
+console.log('UC-087 postmerge contract selftest: ' + passed + '/16 PASS (baseline + 15 isolated mutants; no PHP/DB/HTTP).');
