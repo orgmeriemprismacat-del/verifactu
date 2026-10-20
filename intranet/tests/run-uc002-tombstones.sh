@@ -78,3 +78,8 @@ php "$root/tests/uc002-operation-contract-test.php"
 php -l "$root/Uc002PaymentActionPolicy.php" >/dev/null
 php -l "$root/tests/uc002-action-policy-test.php" >/dev/null
 php "$root/tests/uc002-action-policy-test.php"
+
+# JSON receipt metadata must be strings; arrays/numbers must never turn into "Array".
+php -l "$root/Uc002PaymentInputFields.php" >/dev/null
+php -l "$root/tests/uc002-input-fields-test.php" >/dev/null
+php "$root/tests/uc002-input-fields-test.php"

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Uc002PaymentInputFields.php';
+
 final class SifPaymentWorkspace
 {
     public static function projectInvoiceView(array $view): array
@@ -377,16 +379,11 @@ final class SifPaymentWorkspace
             $payload['derive_enrollment_order'] = true;
         }
 
-        foreach ([
-            'reference' => 'reference',
-            'bank' => 'bank',
-            'notes' => 'notes',
-            'correlation_id' => 'correlation_id',
-        ] as $target => $source) {
-            $value = trim((string) ($input[$source] ?? ''));
-            if ($value !== '') {
-                $payload[$target] = $value;
-            }
+        foreach (Uc002PaymentInputFields::extract(
+            $input,
+            ['reference', 'bank', 'notes', 'correlation_id']
+        ) as $field => $value) {
+            $payload[$field] = $value;
         }
 
         return $payload;
@@ -425,15 +422,11 @@ final class SifPaymentWorkspace
             'created_by' => trim($actorId),
         ];
 
-        foreach ([
-            'reference' => 'reference',
-            'bank' => 'bank',
-            'notes' => 'notes',
-        ] as $target => $source) {
-            $value = trim((string) ($input[$source] ?? ''));
-            if ($value !== '') {
-                $payment[$target] = $value;
-            }
+        foreach (Uc002PaymentInputFields::extract(
+            $input,
+            ['reference', 'bank', 'notes']
+        ) as $field => $value) {
+            $payment[$field] = $value;
         }
 
         return $payment;
@@ -441,8 +434,9 @@ final class SifPaymentWorkspace
 
     private static function assertManualReceiptMetadata(string $method, array $input): void
     {
-        $bank = trim((string) ($input['bank'] ?? ''));
-        $reference = trim((string) ($input['reference'] ?? ''));
+        $fields = Uc002PaymentInputFields::extract($input, ['bank', 'reference']);
+        $bank = $fields['bank'] ?? '';
+        $reference = $fields['reference'] ?? '';
 
         if (mb_strlen($bank, 'UTF-8') > 120) {
             throw new InvalidArgumentException('El banc supera la longitud admesa');
