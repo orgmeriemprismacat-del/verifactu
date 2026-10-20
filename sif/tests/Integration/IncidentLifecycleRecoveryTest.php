@@ -352,6 +352,32 @@ final class IncidentLifecycleRecoveryTest
         $a=$this->view($db,$id)['actions'][1]; Assert::same('SYSTEM',$a['ACTOR_ROLE']); Assert::same('AEAT_QUEUE_RECONCILED',$a['REASON_CODE']); Assert::same('AEAT_QUEUE:42',$a['CORRELATION_ID']);
         $this->reopen($db,$id); Assert::same(1,$r->resolveAeatQueueReview($db,$uuid,42)); $this->assertState($db,$id,'RESOLVED',4);
     }
+    public function testAeatReconciliationRequiresLiteralIncidentTypePrefix(): void
+    {
+        $db = $this->db();
+        $uuid = '11111111-1111-4111-8111-111111111111';
+        $matching = $this->aeatIncident($db, 'aeat-literal-prefix-valid', 42);
+        $wrongTypes = [];
+        foreach (['AEATX_REVIEW', 'AEAT-REVIEW', 'AEATX'] as $type) {
+            $id = $this->open(
+                $db, 'wrong-prefix-' . $type, $type,
+                'Queue ID 42: synthetic unrelated incident'
+            );
+            $db->prepare('UPDATE errors_verifactu SET UUID_FACTURA = ? WHERE ID = ?')
+                ->execute([$uuid, $id]);
+            $wrongTypes[] = $id;
+        }
+        $wrongQueue = $this->aeatIncident($db, 'wrong-queue', 43);
+
+        Assert::same(1, (new IncidentRepository())->resolveAeatQueueReview($db, $uuid, 42));
+        $this->assertState($db, $matching, 'RESOLVED', 2);
+        foreach ($wrongTypes as $id) {
+            $this->assertState($db, $id, 'OPEN', 1);
+        }
+        $this->assertState($db, $wrongQueue, 'OPEN', 1);
+        Assert::same(0, (new IncidentRepository())->resolveAeatQueueReview($db, $uuid, 42));
+    }
+
     public function testOuterRollbackUndoesAeatHeaderAndJournal(): void
     {
         $db=$this->db(); $id=$this->aeatIncident($db); $db->beginTransaction();
