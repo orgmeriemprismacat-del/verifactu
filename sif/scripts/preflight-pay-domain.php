@@ -4,6 +4,20 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 $checks = [];
+// UC-101: fail closed before a private checkout runtime is available. These
+// static guards do not attest DNS, TLS, reverse proxy, or a deployed server.
+$payHost = [
+    'development' => 'pay-dev.prisma.cat',
+    'test' => 'pay-test.prisma.cat',
+    'preproduction' => 'pay-pre.prisma.cat',
+    'production' => 'pay.prisma.cat',
+][trim((string) getenv('SIF_ENV'))] ?? null;
+$checks['pay_host_matches_environment'] = $payHost !== null
+    && strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST'))) === $payHost;
+$checks['redsys_return_origin_matches_environment'] = $payHost !== null
+    && trim((string) getenv('SIF_REDSYS_RETURN_BASE_URL')) === 'https://' . $payHost;
+$checks['redsys_callback_origin_matches_environment'] = $payHost !== null
+    && trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) === 'https://' . $payHost . '/api/redsys/callback.php';
 $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
 $runtime = $configured === '' ? false : realpath($configured);
 $public = realpath(dirname(__DIR__) . '/public');
