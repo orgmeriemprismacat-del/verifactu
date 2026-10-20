@@ -5,6 +5,8 @@ on:
     paths:
       - 'sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php'
       - 'sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php'
+      - 'sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php'
+      - 'sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php'
       - 'sif/src/Exception/SifException.php'
       - 'sif/src/autoload.php'
       - '.github/workflows/uc088-single-recipient-payment-fraction-no-db.yml'
@@ -27,5 +29,9 @@ jobs:
         run: |
           php -l sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php
           php -l sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
+          php -l sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php
+          php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
       - name: UC-088 approved rule: one payment per fiscal recipient (pure)
         run: php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
+      - name: Old multi-recipient CHARGE plan must remain fail-closed
+        run: php sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php
