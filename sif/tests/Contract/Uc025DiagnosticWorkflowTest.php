@@ -360,9 +360,31 @@ final class Uc025DiagnosticWorkflowTest
         $next = $service->inspect($db, $db, ['action' => 'search_idpag_candidates', 'after_idpag' => 15, 'limit' => 1]);
         Assert::same(null, $next['next_after_idpag']);
         Assert::same(16, (int) $next['candidates'][0]['IDPAG']);
-        foreach (['-1', '1 OR 1=1', [], true, '2147483648'] as $bad) {
+        foreach (['-1', '1 OR 1=1', [], true, '18446744073709551616', '01', '1e4', ' 15', '15.0', 0] as $bad) {
             Assert::throws(SifException::class, fn () => $service->inspect($db, $db, ['action' => 'inspect_idpag', 'idpag' => $bad]), 422);
         }
+    }
+
+    public function testInspectorAcceptsUnsignedBigintAndPaginatesWithoutTruncation(): void
+    {
+        $db = new Uc025MemoryPdo();
+        $db->exec("INSERT INTO inscripcions(ID,IDPAG,TIPUS_INSC)
+                   VALUES (21,2147483648,'P'),(22,2147483648,'P'),
+                          (23,2147483649,'G'),(24,2147483649,'G')");
+        $service = new IdpagInspectionService(new IdpagInspectionRepository());
+        $first = $service->inspect($db, $db,
+            ['action' => 'search_idpag_candidates', 'after_idpag' => '2147483647', 'limit' => 1]);
+        Assert::same(2147483648, $first['next_after_idpag']);
+        $next = $service->inspect($db, $db,
+            ['action' => 'search_idpag_candidates', 'after_idpag' => (string) $first['next_after_idpag'], 'limit' => 1]);
+        Assert::same(null, $next['next_after_idpag']);
+        Assert::same(2147483649, (int) $next['candidates'][0]['IDPAG']);
+        $observed = $service->inspect($db, $db,
+            ['action' => 'inspect_idpag', 'idpag' => '2147483648']);
+        Assert::same(2147483648, $observed['idpag']);
+        Assert::same(2, count($observed['snapshot']['enrollments']));
+        Assert::same('18446744073709551615', $service->inspect($db, $db,
+            ['action' => 'inspect_idpag', 'idpag' => '18446744073709551615'])['idpag']);
     }
 
     public function testInspectorReportsTruncationRatherThanCompleteScope(): void

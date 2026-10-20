@@ -7,7 +7,7 @@ namespace Prisma\Sif\Repository;
 /** Reads independent WEB/SIF connections; no cross-database joins or writers. */
 final class IdpagInspectionRepository
 {
-    public function candidates(\PDO $web, int $after, int $limit): array
+    public function candidates(\PDO $web, int|string $after, int $limit): array
     {
         return $this->read($web,
             'SELECT IDPAG, COUNT(*) AS ENROLLMENT_COUNT FROM inscripcions
@@ -15,7 +15,7 @@ final class IdpagInspectionRepository
              ORDER BY IDPAG ASC LIMIT ' . ($limit + 1), [$after]);
     }
 
-    public function snapshot(\PDO $web, \PDO $sif, int $idpag): array
+    public function snapshot(\PDO $web, \PDO $sif, int|string $idpag): array
     {
         return [
             'enrollments' => $this->read($web,

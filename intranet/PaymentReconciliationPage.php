@@ -39,7 +39,7 @@ final class PaymentReconciliationPage
             } else {
                 echo '<p>Un IDPAG pot correspondre a diverses inscripcions o fraccions. Això no demostra un doble cobrament.</p>'
                     . '<input type="hidden" name="action" value="inspect_idpag">'
-                    . '<label>IDPAG <input name="idpag" inputmode="numeric" pattern="[1-9][0-9]{0,9}" required></label>'
+                    . '<label>IDPAG <input name="idpag" inputmode="numeric" pattern="[1-9][0-9]{0,19}" required></label>'
                     . '<button type="submit">Consultar evidències</button>'
                     . '<button type="button" id="search-candidates">Llistar identitats repetides</button>'
                     . '<button type="button" id="next-candidates" hidden>Següent pàgina</button>';

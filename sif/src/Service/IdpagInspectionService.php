@@ -15,20 +15,21 @@ final class IdpagInspectionService
     {
         $action = $input['action'] ?? null;
         if ($action === 'search_idpag_candidates') {
-            $after = $this->integer($input['after_idpag'] ?? 0, 0, 2147483647);
+            $after = $this->idpagIdentifier($input['after_idpag'] ?? 0, true);
             $limit = $this->integer($input['limit'] ?? 25, 1, 50);
             $rows = $this->repository->candidates($web, $after, $limit);
             $hasMore = count($rows) > $limit;
             $rows = array_slice($rows, 0, $limit);
             return [
                 'ok' => true, 'diagnostic_only' => true, 'candidates' => $rows,
-                'next_after_idpag' => $hasMore ? (int) end($rows)['IDPAG'] : null,
+                'next_after_idpag' => $hasMore
+                    ? $this->idpagIdentifier(end($rows)['IDPAG'] ?? null, false) : null,
                 'classification' => 'REPEATED_ENROLLMENT_IDENTITY_NOT_DUPLICATE_PAYMENT',
                 'creates_payments' => false, 'creates_invoices' => false,
             ];
         }
         if ($action !== 'inspect_idpag') throw SifException::validation('Unknown IDPAG inspection action');
-        $idpag = $this->integer($input['idpag'] ?? null, 1, 2147483647);
+        $idpag = $this->idpagIdentifier($input['idpag'] ?? null, false);
         $snapshot = $this->repository->snapshot($web, $sif, $idpag);
         $truncated = [];
         foreach ($snapshot as $source => &$rows) {
@@ -71,6 +72,30 @@ final class IdpagInspectionService
         }
         if ($snapshot['relations'] === []) $findings[] = 'SIF_RELATION_MISSING';
         return array_values(array_unique($findings));
+    }
+
+    /**
+     * WEB.idpag_sequence uses BIGINT UNSIGNED. Keep exact decimal identifiers
+     * and cursors above PHP_INT_MAX as strings, never floats or truncated ints.
+     */
+    private function idpagIdentifier(mixed $value, bool $allowZero): int|string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid IDPAG inspection identifier or page');
+        }
+        $text = (string) $value;
+        $max = '18446744073709551615';
+        if (preg_match('/^(0|[1-9][0-9]{0,19})$/D', $text) !== 1
+            || (!$allowZero && $text === '0')
+            || strlen($text) > strlen($max)
+            || (strlen($text) === strlen($max) && strcmp($text, $max) > 0)) {
+            throw SifException::validation('Invalid IDPAG inspection identifier or page');
+        }
+        return strlen($text) < strlen((string) PHP_INT_MAX)
+            || (strlen($text) === strlen((string) PHP_INT_MAX)
+                && strcmp($text, (string) PHP_INT_MAX) <= 0)
+            ? (int) $text
+            : $text;
     }
 
     private function integer(mixed $value, int $min, int $max): int

@@ -2,6 +2,8 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [IDPAG BIGINT i cursor exacte (20/10)](13-idpag-bigint-cursor-2026-10-20.md): consulta i paginació sense perdre precisió després del rang INT32.
+
 - [Aïllament d'actor del replay TPV (20/10)](12-aillament-actor-replay-2026-10-20.md): un diagnòstic d'un altre operador no es pot recuperar coneixent-ne la clau.
 
 - [Custòdia privada i permisos](11-custodia-tpv-permisos-2026-10-18.md): control de mode del fitxer i directori a cada reutilització.
