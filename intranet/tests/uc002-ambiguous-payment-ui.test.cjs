@@ -25,7 +25,7 @@ const cases = [
     ['gateway 502', {}, 502, true],
     ['gateway 504', {}, 504, true],
     ['server 500', {}, 500, true],
-    ['explicit release barrier 503', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: false, recovery_required: false}, 503, false],
+    ['explicit release barrier 503', {ok: false, status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: false, recovery_required: false}, 503, false],
     ['generic unavailable 503 stays ambiguous', {status: 'UNAVAILABLE'}, 503, true],
     ['incomplete 503 marker stays ambiguous', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503'}, 503, true],
     ['ambiguous 503 even with marker', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: null, recovery_required: true}, 503, true],
