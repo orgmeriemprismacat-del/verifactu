@@ -69,6 +69,18 @@ try {
     packFractionCheck(true, '2001st PACK enrollment is never silently excluded');
     packFractionReject([], '20.00', 'PACK_PAYMENT_NOT_AVAILABLE');
     packFractionCheck(true, 'missing PACK scope fails before any fiscal intent');
+    // LEFT JOIN curs retains every enrollment even if its course metadata is
+    // missing. A null title is a nonpayable orphan, never a dropped member.
+    $orphan = [
+        packFractionRow(701, 1, '10.00', '0.00', '0.00', '10.00', '0.00'),
+        packFractionRow(702, 2, '10.00', '0.00', '0.00', '10.00', '0.00'),
+    ];
+    $orphan[1]['NOM_CURS'] = null;
+    packFractionReject($orphan, '20.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'a missing course row cannot silently authorize a partial PACK');
+    $orphan[1]['NOM_CURS'] = '   ';
+    packFractionReject($orphan, '20.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'blank academic course metadata blocks the complete PACK');
     // A distinct discount line exists commercially: 60 - 10 = 50.
     $rows = [
         packFractionRow(701, 1, '60.00', '10.00', '16.67', '50.00', '20.00'),
