@@ -19,6 +19,7 @@ $paths = [
     'incident' => 'sif/src/Repository/IncidentRepository.php',
     'journal' => 'sif/src/Repository/IncidentActionRepository.php',
     'recovery_tests' => 'sif/tests/Integration/IncidentLifecycleRecoveryTest.php',
+    'recovery_model' => 'sif/tests/Support/Uc081MemoryPdo.php',
     'internal' => 'sif/public/api/incidents/manage.php',
     'panel' => 'sif/public/sif/incidencies/actions.php',
     'intranet_read' => 'intranet/ajax/sif/sifIncidents.php',
@@ -68,6 +69,33 @@ $checks = [
         'function openDetailedWithJournal(', '$db->beginTransaction()',
         '$db->commit()', '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
         "'action_type' => 'OPEN'",
+    ]),
+    'aeat_terminal_journal_matches_locked_header' => $has('incident', [
+        "SELECT ID, NEW_STATUS FROM sif_incident_action",
+        "Incident header and action journal diverged before AEAT reconciliation",
+        "\$lastAction['NEW_STATUS']",
+        "throw SifException::conflict(",
+    ]),
+    'aeat_terminal_journal_model_support' => $has('recovery_model', [
+        "SELECT ID, NEW_STATUS", "'NEW_STATUS'=>\$r['NEW_STATUS']",
+    ]),
+    'aeat_terminal_journal_recovery_cases' => $has('recovery_tests', [
+        "testAeatReconciliationRejectsUnjournaledProgressState",
+        "testAeatReconciliationRejectsHeaderReopenWithoutJournal",
+        "testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal",
+        "testAeatBatchJournalDriftRollsBackEarlierClosure",
+        "testAeatNestedJournalDriftPreservesCallerTransaction",
+    ]),
+    'aeat_literal_type_prefix_only' => $has('incident', [
+        "LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'",
+    ]) && !str_contains($sources['incident'], "TIPUS_INCIDENCIA LIKE 'AEAT_%'"),
+    'aeat_literal_type_regression' => $has('recovery_tests', [
+        'testAeatReconciliationRequiresLiteralIncidentTypePrefix',
+        "'AEATX_REVIEW'", "'AEAT-REVIEW'",
+    ]),
+    'aeat_model_exposes_prior_like_wildcard' => $has('recovery_model', [
+        "matchesAeatTypeFilter", "TIPUS_INCIDENCIA LIKE 'AEAT_%'",
+        "LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'",
     ]),
     'caller_open_savepoint_atomicity' => $has('incident', [
         "'uc081_open_' . bin2hex(random_bytes(8))",
