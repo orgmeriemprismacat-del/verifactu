@@ -274,6 +274,9 @@ else inspecció habilitada temporalment per QA autoritzada
   Inspection -> Policy : assertInternalFullReader(actor)
   Inspection -> SIF : SELECT document by ID
   Inspection -> SIF : SELECT factura by UUID
+  Inspection -> SIF : loadFrozen via InvoiceDocumentSnapshotRepository
+  SIF --> Inspection : ALTA immutable hash+snapshot validat
+  Inspection -> Inspection : comprova num_visible + billing.email congelat
   Inspection -> SIF : SELECT fact_rels
   Inspection -> Bytes : readVerified(path privat, hash)
   Bytes --> Inspection : bytes verificats o error
