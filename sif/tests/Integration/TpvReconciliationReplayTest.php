@@ -70,6 +70,36 @@ final class TpvReconciliationReplayTest
         )->fetchColumn());
     }
 
+    public function testReusedReviewIsScopedToOriginalActor(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new TpvReconciliationService(
+            new TransactionRunner($db),
+            new TpvReconciliationRepository(new UuidGenerator())
+        );
+        $hash = hash('sha256', 'synthetic-tpv-actor-boundary');
+        $key = 'uc025-review-actor-boundary';
+        $rows = [[
+            'ds_order' => '00025ACTOR',
+            'movement_type' => 'CHARGE',
+            'amount' => '12.34',
+            'source_line' => 2,
+            'movement_date' => '2026-10-18',
+        ]];
+
+        $created = $service->reconcile($hash, $key, 'operator-A', 'corr-A', $rows);
+        Assert::same(false, $created['idempotency_reused']);
+        Assert::throws(SifException::class, fn () => $service->reconcile(
+            $hash, $key, 'operator-B', 'corr-B', $rows
+        ), 409);
+        $recovered = $service->reconcile($hash, $key, 'operator-A', 'corr-A', $rows);
+        Assert::same(true, $recovered['idempotency_reused']);
+        Assert::same($created['uuid_run'], $recovered['uuid_run']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM reconciliation_run')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM reconciliation_item')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testIncompleteRunIsNotReturnedAsSuccessful(): void
     {
         $db = TestDatabase::fresh();

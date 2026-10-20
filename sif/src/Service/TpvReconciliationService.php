@@ -106,6 +106,9 @@ final class TpvReconciliationService
                     || ($existing['SOURCE_SYSTEM'] ?? '') !== 'REDSYS') {
                     throw SifException::conflict('Reconciliation key belongs to another source');
                 }
+                // A review key is scoped to the actor who originally started it.
+                // Matching hashes and rows cannot authorize cross-actor disclosure.
+                $this->assertReplayOwner($existing, $actorId);
                 if (!hash_equals(
                     strtolower((string) $existing['INPUT_HASH']),
                     $inputHash
@@ -595,6 +598,20 @@ final class TpvReconciliationService
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * Replay is recovery by the same authenticated actor, not a general
+     * lookup by an externally submitted idempotency key. Fail closed for
+     * historical runs without a trustworthy STARTED_BY.
+     */
+    private function assertReplayOwner(array $run, string $actorId): void
+    {
+        $startedBy = $run['STARTED_BY'] ?? null;
+        if (!is_string($startedBy) || $startedBy === ''
+            || !hash_equals($startedBy, $actorId)) {
+            throw SifException::conflict('TPV reconciliation review belongs to another actor');
+        }
     }
 
     /**

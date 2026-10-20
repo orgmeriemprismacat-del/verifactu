@@ -2,6 +2,8 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Aïllament d'actor del replay TPV (20/10)](12-aillament-actor-replay-2026-10-20.md): un diagnòstic d'un altre operador no es pot recuperar coneixent-ne la clau.
+
 - [Custòdia privada i permisos](11-custodia-tpv-permisos-2026-10-18.md): control de mode del fitxer i directori a cada reutilització.
 - [Validació de files al servei SIF](10-validacio-files-tpv-sif-2026-10-18.md): validació independent d'ordre, moviment i data a l'API signada.
 - [Intents i cua Redsys a UC-025a](09-intents-i-cua-redsys-idpag-2026-10-18.md): intents no liquidats, estats dels jobs i evidència signada vinculada al mateix IDPAG.
