@@ -41,4 +41,12 @@ foreach([
     array_replace($advanced,['operation'=>$op]),
 ] as $bad) denyUc111($bad);
 foreach(['','UNKNOWN','COMMITTED','0'] as $state)denyUc111($ok,$state);
+// Ensure the PAY/WEB UUIDv4 contract is not weakened to v1 or malformed UUIDs.
+foreach (['a981d09c-f820-1f54-93aa-e33a17ab2012',
+          'a981d09c-f820-4f5-93aa-e33a17ab2012',
+          'a981d09c-f820-4f543-93aa-e33a17ab2012',
+          'a981d09c-f820-4f54-73aa-e33a17ab2012'] as $badUuid) {
+    denyUc111(array_replace($ok, ['operation' => array_replace($op,
+        ['uuid_operation' => $badUuid])]));
+}
 echo "UC111 staging recovery assessment: $pass PASS / 0 FAIL (no DB/HTTP/state change).\n";
