@@ -1,4 +1,4 @@
-# UC-082 — cobertura econòmica per lots (18/10/2026)
+> **Continuació 20/10/2026 — SUPERADA PER acotada:** el gate ja no compara proofs amb l'inici de les captures d'identitat. Llegir [09 — posterioritat després de dues lectures finalitzades](09-posterioritat-economica-despres-captures-2026-10-20.md). La resta d'aquest dossier conserva el seu valor històric i les seves evidències originals.\n\n# UC-082 — cobertura econòmica per lots (18/10/2026)
 
 **IMPLEMENTAT EN BRANCA #1027 / PROVAT SINTÈTICAMENT / NO-GO GLOBAL.** No es crea un segon repartidor, inspector UC-053, motor UC-082, reparador fiscal ni mutador WEB. Cap merge, desplegament, FTP, DDL o activació de flags.
 

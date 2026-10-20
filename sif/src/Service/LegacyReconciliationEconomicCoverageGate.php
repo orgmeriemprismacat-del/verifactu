@@ -61,7 +61,7 @@ final class LegacyReconciliationEconomicCoverageGate
             || !array_key_exists('WEB', $sourceTimes)) {
             return self::review('UC082_ECONOMIC_SOURCE_EVIDENCE_MISSING');
         }
-        $latestIdentityCapture = null;
+        $latestIdentityFinish = null;
         foreach (['SIF', 'WEB'] as $name) {
             $data = $sourceTimes[$name];
             if (!is_array($data) || ($data['scope_complete_as_declared'] ?? null) !== true) {
@@ -69,8 +69,17 @@ final class LegacyReconciliationEconomicCoverageGate
             }
             $capturedAt = self::instant($data['captured_at'] ?? null);
             if ($capturedAt === null) return self::review('UC082_ECONOMIC_SOURCE_TIME_INVALID');
-            if ($latestIdentityCapture === null || $capturedAt > $latestIdentityCapture) {
-                $latestIdentityCapture = $capturedAt;
+            // read_finished_at comes from the immutable source bytes, linked by
+            // their frozen SHA-256 in #992. A start timestamp is not an end.
+            $finishedAt = self::instant($data['read_finished_at'] ?? null);
+            if ($finishedAt === null) {
+                return self::review('UC082_ECONOMIC_SOURCE_FINISH_MISSING_OR_INVALID');
+            }
+            if ($finishedAt < $capturedAt) {
+                return self::review('UC082_ECONOMIC_SOURCE_TIME_INVALID');
+            }
+            if ($latestIdentityFinish === null || $finishedAt > $latestIdentityFinish) {
+                $latestIdentityFinish = $finishedAt;
             }
         }
         if (!array_is_list($proofs) || $proofs === [] || count($proofs) > 1000) {
@@ -102,7 +111,7 @@ final class LegacyReconciliationEconomicCoverageGate
             $start = self::instant($proof['read_started_at'] ?? null);
             $finish = self::instant($proof['read_finished_at'] ?? null);
             if ($start === null || $finish === null || $finish < $start
-                || $start <= $latestIdentityCapture) {
+                || $start <= $latestIdentityFinish) {
                 return self::review('UC082_ECONOMIC_PROOF_NOT_POSTERIOR');
             }
             $rows = $proof['enrollments'] ?? null;

@@ -76,8 +76,10 @@ function frozenRun(array $ids): array
             'expected_items' => 1, 'scope_hash' => hash('sha256', $scopeKey),
             'source_evidence' => [
                 'SIF' => ['captured_at' => '2026-10-18T08:00:00.123456+00:00',
+                    'read_finished_at' => '2026-10-18T08:00:02.123456+00:00',
                     'scope_complete_as_declared' => true],
                 'WEB' => ['captured_at' => '2026-10-18T08:00:01.654321+00:00',
+                    'read_finished_at' => '2026-10-18T08:00:03.654321+00:00',
                     'scope_complete_as_declared' => true],
             ],
         ],
@@ -145,6 +147,34 @@ $tests = [
     'JSON object key reorder cannot invalidate correct frozen source evidence' => function () use ($run, $scope, $proof): void {
         $x = $run; $x['summary']['source_evidence'] = ['WEB' => $run['summary']['source_evidence']['WEB'], 'SIF' => $run['summary']['source_evidence']['SIF']];
         gateTest(true, 'UC082_ECONOMIC_ALL_SCOPED_IDS_HAVE_PREVIEW', $x, $scope, [$proof]);
+    },
+    'missing completion marker in an old identity run is advisory only' => function () use ($run, $scope, $proof): void {
+        $x = $run; unset($x['summary']['source_evidence']['WEB']['read_finished_at']);
+        gateTest(false, 'UC082_ECONOMIC_SOURCE_FINISH_MISSING_OR_INVALID', $x, $scope, [$proof]);
+    },
+    'invalid completion marker is rejected' => function () use ($run, $scope, $proof): void {
+        $x = $run; $x['summary']['source_evidence']['SIF']['read_finished_at'] = '2026-02-30T08:05:00Z';
+        gateTest(false, 'UC082_ECONOMIC_SOURCE_FINISH_MISSING_OR_INVALID', $x, $scope, [$proof]);
+    },
+    'completion preceding source start is rejected' => function () use ($run, $scope, $proof): void {
+        $x = $run; $x['summary']['source_evidence']['WEB']['read_finished_at'] = '2026-10-18T07:00:00Z';
+        gateTest(false, 'UC082_ECONOMIC_SOURCE_TIME_INVALID', $x, $scope, [$proof]);
+    },
+    'an economic read overlapping an unfinished WEB capture is not posterior' => function () use ($run, $scope, $proof): void {
+        $x = $run;
+        $x['summary']['source_evidence']['SIF']['read_finished_at'] = '2026-10-18T09:00:04Z';
+        $x['summary']['source_evidence']['WEB']['read_finished_at'] = '2026-10-18T09:00:05Z';
+        $p = $proof; $p['read_started_at'] = '2026-10-18T09:00:03Z';
+        $p['read_finished_at'] = '2026-10-18T09:00:06Z';
+        gateTest(false, 'UC082_ECONOMIC_PROOF_NOT_POSTERIOR', $x, $scope, [$p]);
+    },
+    'a read genuinely after both source endings keeps advisory positive status' => function () use ($run, $scope, $proof): void {
+        $x = $run;
+        $x['summary']['source_evidence']['SIF']['read_finished_at'] = '2026-10-18T09:00:04Z';
+        $x['summary']['source_evidence']['WEB']['read_finished_at'] = '2026-10-18T09:00:05Z';
+        $p = $proof; $p['read_started_at'] = '2026-10-18T09:01:00Z';
+        $p['read_finished_at'] = '2026-10-18T09:01:01Z';
+        gateTest(true, 'UC082_ECONOMIC_ALL_SCOPED_IDS_HAVE_PREVIEW', $x, $scope, [$p]);
     },
     'receipt preview predating identities cannot be used' => function () use ($run, $scope, $proof): void {
         $x = $proof; $x['read_started_at'] = '2026-10-18T07:59:59Z';
