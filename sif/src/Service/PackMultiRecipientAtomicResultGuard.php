@@ -44,7 +44,7 @@ final class PackMultiRecipientAtomicResultGuard
         foreach ($plan['new_invoice_partitions'] as $part) {
             if (!is_array($part)
                 || !is_string($part['invoice_idempotency_key'] ?? null)
-                || preg_match('/^SIF\\|PACK\\|MULTI\\|[a-f0-9]{64}$/D',
+                || preg_match('/^SIF\|PACK\|MULTI\|[a-f0-9]{64}$/D',
                     $part['invoice_idempotency_key']) !== 1
                 || !is_string($part['recipient_key'] ?? null)
                 || preg_match('/^NIF:[A-Z0-9]{9}$/D', $part['recipient_key']) !== 1
