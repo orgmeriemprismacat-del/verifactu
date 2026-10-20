@@ -45,6 +45,8 @@
 
 - [Estats PENDING i integritat econòmica de les files](2026-10-20-pending-payment-snapshot-integrity.md): un estat desconegut o una fila PENDING sense tipus/import no pot autoritzar un CHARGE; suite negativa ampliada, sense E2E.
 
+- [Imports monetaris exactes a la vista](2026-10-20-imports-exactes-a-la-vista.md): sense float ni arrodoniment; 19 casos de regressió Node, sense BD ni pagaments.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

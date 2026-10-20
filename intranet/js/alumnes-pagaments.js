@@ -73,8 +73,14 @@ function sifEscape(value) {
 }
 
 function sifMoney(value) {
-    const amount = Number(String(value === undefined ? '0' : value).replace(',', '.'));
-    return Number.isFinite(amount) ? amount.toFixed(2) + ' €' : '—';
+    // The SIF monetary contract is a decimal *string*. Never round an
+    // unknown/floating value in the browser and make it look confirmed.
+    if (typeof value !== 'string') return '—';
+    const match = /^(-?)([0-9]{1,15})(?:[.,]([0-9]{1,2}))?$/.exec(value.trim());
+    if (!match) return '—';
+    const whole = match[2].replace(/^0+(?=\d)/, '');
+    const fraction = (match[3] || '').padEnd(2, '0');
+    return match[1] + whole + '.' + fraction + ' €';
 }
 
 function sifTodayLocal() {

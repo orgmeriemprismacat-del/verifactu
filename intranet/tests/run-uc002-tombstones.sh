@@ -105,3 +105,8 @@ node "$root/tests/uc002-inflight-reopen.test.cjs"
 # Search results with has_more=true/malformed count are informational only.
 node --check "$root/tests/uc002-search-incomplete-ui.test.cjs"
 node "$root/tests/uc002-search-incomplete-ui.test.cjs"
+
+# SIF amounts in the browser must never be rounded or coerced from JSON arrays.
+node --check "$root/js/alumnes-pagaments.js"
+node --check "$root/tests/uc002-money-view-exact.test.cjs"
+node "$root/tests/uc002-money-view-exact.test.cjs"
