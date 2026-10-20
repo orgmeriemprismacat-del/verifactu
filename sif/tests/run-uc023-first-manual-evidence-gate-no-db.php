@@ -123,6 +123,7 @@ function uc023FirstFixture(): array
     $evidence = [
         'status'=>'CONFIRMED', 'provenance'=>'BANK_RECONCILIATION',
         'inscription_id'=>10,'idpag'=>15,'reference'=>$reference,
+        'uuid_operation'=>$uuid,
         'method'=>'TRANSFERENCIA','movement_date'=>'2026-10-17',
         'amount'=>'40.00','bank'=>'BANC',
         'evidence_sha256'=>hash('sha256', 'PRIVATE_SOURCE_BYTES'),
@@ -224,6 +225,8 @@ foreach ([
     'client origin not accepted'=>['provenance','BROWSER_FORM'],
     'foreign matrícula'=>['inscription_id',11],
     'different IDPAG'=>['idpag',16],
+    'foreign commercial operation'=>['uuid_operation','33333333-3333-4333-8333-333333333333'],
+    'missing commercial operation'=>['uuid_operation',null],
     'different reference'=>['reference','SOME-OTHER-RECEIPT'],
     'different amount'=>['amount','40.01'],
     'different bank'=>['bank','UNKNOWN'],
@@ -359,4 +362,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===37 ? 0 : 1);
+exit($failed===0 && $passed===39 ? 0 : 1);
