@@ -1060,11 +1060,6 @@ final class RedsysCoursePaymentIntentService
     }
 
     /**
-     * Require the original private proof of verified unpaid retirement and
-     * deny a NEW USOC Redsys order if a late bank receipt now exists.
-     * Called after the commercial operation + enrollment coordination locks.
-     */
-    /**
      * The public create() entrypoint does not run the PAY named-lock query.
      * Do not create a competing DS_ORDER while another CURS/USOC intent for
      * the same enrollment remains unnotified and not verified-retired.
