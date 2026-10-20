@@ -138,6 +138,32 @@ function probe() {
       && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
   const stager = content.CoursePaymentCommercialStager;
   const replayTest = read('sif/tests/run-uc112-course-staging-replay-fakepdo.php');
+  const apSource = content.PrismaStudentCourseCheckoutService;
+  const apTest = read('sif/tests/run-uc112-specialized-bank-reuse-no-db.php');
+  const apStart = apSource.indexOf('private function assertNoUnsettledIntent(');
+  const apEnd = apStart < 0 ? -1 : apSource.indexOf('private function enrollment(', apStart);
+  const apMethod = apStart < 0 || apEnd < 0 ? '' : apSource.slice(apStart, apEnd);
+  check('UC-112 AP rejects REVIEW or unverified CANCELLED prior to bank replay',
+    apMethod.includes("($intent['INTENT_STATUS'] ?? null) !== 'PENDING'")
+      && apMethod.indexOf("($intent['INTENT_STATUS'] ?? null) !== 'PENDING'")
+        < apMethod.indexOf("if ($sourceType === 'USOC_ALUMNE')"));
+  check('UC-112 AP settled fractions require literal signed DS_ORDER and matching payer',
+    ['BINARY p.DS_ORDER = BINARY i.DS_ORDER',
+      'BINARY n.DS_ORDER = BINARY i.DS_ORDER',
+      'n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID',
+      'n.IDPAG AS NOTIFICATION_IDPAG',
+      "in_array($intent['NOTIFICATION_SIGNATURE_VALID'] ?? null, [1, '1', true], true)",
+      '$notificationPayerMatches'].every(token => apMethod.includes(token)));
+  check('UC-112 AP native PDO regressions cover unsigned, wrong payer and review states',
+    ['same DS_ORDER with REVIEW status is denied',
+      'same DS_ORDER with unverified CANCELLED status is denied',
+      'older CURS REVIEW with confirmed CHARGE is still denied',
+      'older unverified CANCELLED with confirmed CHARGE is denied',
+      'old confirmed CURS charge with invalid callback signature is rejected',
+      'old confirmed CURS charge with missing callback signature is rejected',
+      'old confirmed CURS charge with different callback payer is rejected',
+      'old confirmed CURS charge with noncanonical callback payer is rejected'
+    ].every(token => apTest.includes(token)));
   check('CURS integrity replay requires MySQL native duplicate errno 1062',
     stager.includes('private function isDuplicateKeyViolation(\\PDOException $exception): bool')
       && stager.includes("(string) ($details[0] ?? '') === '23000'")
