@@ -69,6 +69,21 @@ final class Uc049AuditFakeDb extends PDO
     public ?array $document;
     public int $expectedDocumentId = 7;
     public int $failAuditAttempt = 0;
+    public bool $insideTransaction = false;
+    public int $errorMode = PDO::ERRMODE_EXCEPTION;
+
+    public function inTransaction(): bool
+    {
+        return $this->insideTransaction;
+    }
+
+    public function getAttribute(int $attribute): mixed
+    {
+        if ($attribute === PDO::ATTR_ERRMODE) {
+            return $this->errorMode;
+        }
+        throw new RuntimeException('Unexpected UC049 PDO attribute');
+    }
 
     public function __construct(?array $document)
     {
@@ -197,6 +212,26 @@ foreach ([
     $expect(409, static fn() => $gate->inspect($actor, 7), $case);
     $assert($db->events === [] && !$called, 'bad document identity blocks PDF/audit');
 }
+$db = new Uc049AuditFakeDb($document);
+$db->insideTransaction = true;
+$read = false;
+$gate = $service($db, static function () use (&$read): array {
+    $read = true;
+    return [];
+});
+$expect(409, static fn() => $gate->inspect($actor, 7), 'refuse non-durable outer transaction');
+$assert(!$read && $db->timeline === [], 'transactional audit rejects before SQL and private PDF');
+
+$db = new Uc049AuditFakeDb($document);
+$db->errorMode = PDO::ERRMODE_SILENT;
+$read = false;
+$gate = $service($db, static function () use (&$read): array {
+    $read = true;
+    return [];
+});
+$expect(503, static fn() => $gate->inspect($actor, 7), 'refuse silent PDO error mode');
+$assert(!$read && $db->timeline === [], 'silent DB errors rejected before any SQL');
+
 $db = new Uc049AuditFakeDb($document);
 $db->failAuditAttempt = 1;
 $called = false;
