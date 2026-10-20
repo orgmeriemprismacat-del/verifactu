@@ -53,6 +53,8 @@
 
 - [Lectura WEB sense falsos buits si falla `store_result()`](2026-10-20-web-store-result-fail-closed.md): noves comprovacions 502 per matrícula i regal, amb proves de buffer fallit i alliberament de connexió.
 
+- [Lectura WEB sense falsos positius quan falla el binding mysqli](2026-10-20-web-binding-fail-closed.md): 502 si `bind_param/bind_result` retorna `false` per DNI o regal; regressió offline 8/8, 503/410 intactes.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):
