@@ -755,6 +755,28 @@ $apCases = [
             'DS_ORDER' => '9999OLD', 'INTENT_STATUS' => 'CANCELLED',
         ]),
     ], 409],
+    // A same-order retry or an older paid fraction must never bypass
+    // administrative REVIEW or an unverified CANCELLED state.
+    ['same DS_ORDER with unverified CANCELLED status is denied', [
+        array_replace($apOrder, ['INTENT_STATUS' => 'CANCELLED']),
+    ], 409],
+    ['same DS_ORDER with REVIEW status is denied', [
+        array_replace($apOrder, ['INTENT_STATUS' => 'REVIEW']),
+    ], 409],
+    ['older CURS REVIEW with confirmed CHARGE is still denied', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'INTENT_STATUS' => 'REVIEW',
+            'NOTIFICATION_ID' => 21, 'NOTIFICATION_STATUS' => 'VALIDATED',
+            'CONFIRMED_RECEIPTS' => 1,
+        ]),
+    ], 409],
+    ['older unverified CANCELLED with confirmed CHARGE is denied', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'INTENT_STATUS' => 'CANCELLED',
+            'NOTIFICATION_ID' => 22, 'NOTIFICATION_STATUS' => 'VALIDATED',
+            'CONFIRMED_RECEIPTS' => 1,
+        ]),
+    ], 409],
     ['foreign payer bank attempt is blocked', [
         array_replace($apOrder, [
             'DS_ORDER' => '9999OLD', 'IDPAG' => 99,
