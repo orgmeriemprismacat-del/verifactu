@@ -59,5 +59,24 @@
   "no_deploy": true,
   "no_flags": true,
   "no_ddl": true,
-  "production_authorized": false
+  "production_authorized": false,
+  "preflight_revalidated_after_single_host_map": {
+    "path": "sif/scripts/preflight-pay-domain.php",
+    "blob_sha": "6dbae3c8e212458999ea476d449beaca667718e0",
+    "regression": "sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+    "regression_blob_sha": "03acbc8a2a8cefb0f587adc91598aac4e86a165a",
+    "exact_blob_hashes_locally_checked_with_git_hash_object": true,
+    "php_version": "8.4.24",
+    "test_command": "php sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+    "result": "PASS",
+    "assertions_passed": 138,
+    "assertions_failed": 0,
+    "dependencies": "Isolated copied checkout with reduced PayWebRouter and PayReleaseIntegrity fixture; no private checkout, no DB, no HTTP",
+    "limitations": "Not an entire-repository release preflight or GitHub Actions CI run",
+    "local_supplemental_preflight_checks": {
+      "assertions_passed": 60,
+      "failed": 0,
+      "notes": "Four environments; process and synthetic private INI configuration; negative host/callback/return; no runtime"
+    }
+  }
 }
