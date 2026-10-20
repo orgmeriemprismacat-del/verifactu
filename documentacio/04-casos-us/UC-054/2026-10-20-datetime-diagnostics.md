@@ -10,7 +10,7 @@ MySQL defineix els tres camps de cua i `aeat_worker_state.NEXT_SEND_AT` amb sem�
 
 ## Implementació (sense mutacions)
 
-En `sif/src/Repository/FiscalQueueMetricsRepository.php`, el validador privat `validMysqlDateTime(mixed)` exigeix `AAAA-MM-DD HH:MM:SS` amb fracció opcional de fins a sis dígits, `checkdate` i hora/minut/segon dins dels límits. No altera el fus horari, no converteix a timestamp Unix i manté vàlid el sentinel 9999.
+En `sif/src/Repository/FiscalQueueMetricsRepository.php`, el validador privat `validMysqlDateTime(mixed)` exigeix `AAAA-MM-DD HH:MM:SS` amb fracció opcional de fins a sis dígits, any dins del rang MySQL DATETIME (**1000–9999**), `checkdate` i hora/minut/segon dins dels límits. No altera el fus horari, no converteix a timestamp Unix i manté vàlid el sentinel 9999.
 
 - `head.next_retry_at` i `head.locked_at`: si no són NULL, han de ser dates vàlides.
 - `oldest_actionable_at`: NULL quan la consulta no retorna valor; sinó, cadena DATETIME vàlida.
@@ -20,11 +20,11 @@ En cas de valor incorrecte el repositori llança `UnexpectedValueException`; el 
 
 ## Proves i evidència
 
-`sif/tests/run-uc054-metrics-fail-closed-no-db.php` amplia el doble PDO sobre el repositori real. Preserva els 18 casos anteriors i incorpora 14 casos nous sobre dates amb zero, anys de traspàs, precisió, HOLD i `oldest_actionable_at`. El workflow UC-054 ja executa aquest mateix runner; no s'ha creat un workflow competidor.
+`sif/tests/run-uc054-metrics-fail-closed-no-db.php` amplia el doble PDO sobre el repositori real. Preserva els 18 casos anteriors i incorpora 16 casos nous sobre dates amb zero, anys de traspàs, precisió, HOLD i `oldest_actionable_at`. El workflow UC-054 ja executa aquest mateix runner; no s'ha creat un workflow competidor.
 
-**PASS executat en aquesta passada:** 14/14 casos sobre la funció pura de validació DATETIME reproduïda amb el mateix patró PHP del canvi preparat (`php -l` PASS); **aquesta és una prova aïllada de l'algorisme**, no el runner complet sobre el blob Git.
+**PASS executat en aquesta passada:** 16/16 casos sobre la funció pura de validació DATETIME reproduïda amb el mateix patró PHP del canvi preparat (`php -l` PASS); **aquesta és una prova aïllada de l'algorisme**, no el runner complet sobre el blob Git.
 
-**CODIFICAT / NO EXECUTAT en aquesta passada:** els 32 casos del runner PDO actualitzat, els 6 casos del runner `queue-head`, el runner dels contractes CLI/API, MySQL, concurrència i HTTP/AEAT. Les execucions anteriors tenen SHA propis i no es reutilitzen com a resultats d'aquest codi. [Evidència i SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json).
+**CODIFICAT / NO EXECUTAT en aquesta passada:** els 34 casos del runner PDO actualitzat, els 6 casos del runner `queue-head`, el runner dels contractes CLI/API, MySQL, concurrència i HTTP/AEAT. Les execucions anteriors tenen SHA propis i no es reutilitzen com a resultats d'aquest codi. [Evidència i SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json).
 
 ## Dependències i decisions no alterades
 

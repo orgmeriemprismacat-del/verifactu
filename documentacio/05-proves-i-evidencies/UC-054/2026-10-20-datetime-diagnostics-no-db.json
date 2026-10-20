@@ -16,8 +16,8 @@
     {
       "test": "Isolated PHP datetime-validator algorithm (14 local example cases)",
       "status": "PASS",
-      "passed": 14,
-      "total": 14,
+      "passed": 16,
+      "total": 16,
       "script": "/tmp/uc054-date-check.php",
       "source_type": "isolated prototype of same code pattern, not Git blob"
     },
@@ -30,7 +30,7 @@
   "written_not_run": [
     {
       "test": "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
-      "cases": 32
+      "cases": 34
     },
     {
       "test": "sif/tests/run-uc054-queue-head-no-db.php",
@@ -47,5 +47,13 @@
     "DDL/FTP/flags/merge/deployment"
   ],
   "no_decision_change": "PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending",
-  "status": "DRAFT_BRANCH_NO_GO"
+  "status": "DRAFT_BRANCH_NO_GO",
+  "additional_mysql_datetime_range": {
+    "minimum": "1000-01-01 00:00:00",
+    "maximum": "9999-12-31 23:59:59",
+    "new_cases": [
+      "reject 0999-12-31",
+      "accept 1000-01-01"
+    ]
+  }
 }

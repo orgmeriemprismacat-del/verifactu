@@ -143,7 +143,8 @@ final class FiscalQueueMetricsRepository
             return false;
         }
 
-        return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])
+        return (int) $matches[1] >= 1000
+            && checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])
             && (int) $matches[4] < 24
             && (int) $matches[5] < 60
             && (int) $matches[6] < 60;
