@@ -20,6 +20,9 @@ const started = service.indexOf("$this->append($event, 'REQUESTED', 'BEFORE_PRIV
 const read = service.indexOf('$this->inspector->inspect(');
 const finished = service.indexOf("$this->append($event, 'ALLOWED', 'REVIEW_ONLY_NO_SEND');");
 check('audit always precedes private read', started >= 0 && started < read);
+check('audit must not run within outer transaction', service.includes('$this->db->inTransaction()') && service.includes('audit requires autocommit boundary'));
+check('PDO silent write failures cannot masquerade as audit', service.includes('PDO::ATTR_ERRMODE') && service.includes('PDO::ERRMODE_EXCEPTION'));
+
 check('terminal audit after private read', read >= 0 && read < finished);
 check('failure audit remains in exception path', service.includes("$this->append($event, $result, $reason);") && service.includes('throw $error;'));
 check('audit result is distinct from SMTP delivery', service.includes("'action' => 'PREVIEW'") && !service.includes("'action' => 'SEND'"));
