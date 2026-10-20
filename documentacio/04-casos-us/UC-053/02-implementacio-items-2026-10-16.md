@@ -142,3 +142,9 @@ Un event terminal amb `item_state.version` internament vàlida podia contenir un
 **Correcció al front propietari #918:** `PdoLegacyDivergenceStore::item()` ancora `UUID_ITEM`, `UUID_RUN`, `scope`, `target` i `diagnostic` a les dades reconstruïdes d'UC-082 i valida el hash terminal. Es comparen hashes de JSON canònic per tolerar l'ordre de claus que MySQL pugui retornar; no es reescriuen bytes d'UC-082 ni s'autoritza cap operació WEB/fiscal. **SUPERADA PER** aquesta validació la suficiència del hash autoconsistent sense ancoratge a les identitats originals.
 
 Tres regressions de PDO dobles afegides a `sif/tests/run-uc053-pdo-boundaries-no-db.php`: canvi de `relation_type` amb versió recalculada, `scope` amb matrícula diferent i `after_hash` contradictori. Execució PHP/MySQL/CI d'aquests casos **PENDENT**; l'estat global continua parcial i sense deploy.
+
+### Execució focalitzada d'identitat congelada · 20/10/2026
+
+Comprovació local amb PHP 8.4.24 sobre **el fitxer de servei real i exacte**, verificat amb blob Git `00487b5714c7bbd791715fb6aef29b07acfc3c37`: **7 PASS / 0 FAIL**, `php -l` PASS. El harness temporal fa servir dobles mínims per al lector/inspector i executa per reflexió només `matching()` i `consistent()`: una identitat coherent, tipus de relació canviat, dos tipus pel mateix parell, origen aliè, línia de factura canviada, `checks_complete=false` i item desaparegut. [Evidència versionada](../../05-proves-i-evidencies/UC-053/2026-10-20-frozen-identity-isolated-php.txt).
+
+**No equival al runner `run-uc053-workflow-no-db.php` ni al `resolve()` complet**; aquests i els tests PDO/CLI continuen NO EXECUTATS en aquest increment. La prova confirma el comportament dels dos mètodes del codi publicat, no el GO global.

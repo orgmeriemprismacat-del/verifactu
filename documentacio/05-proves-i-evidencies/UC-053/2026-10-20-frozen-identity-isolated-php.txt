@@ -1,0 +1,36 @@
+UC-053 frozen relation identity - focused isolated PHP verification (20/10/2026)
+Candidate PR: #918, branch audit/uc-053-offline-identity-diagnostics-20261015
+Related code commit: 08a7ffb1f55c5798f9aaf514efa89b51b5f2fc57
+Source path: sif/src/Service/SifLegacyReconciliationService.php
+Git blob SHA: 00487b5714c7bbd791715fb6aef29b07acfc3c37
+Local copy SHA via 'git hash-object': 00487b5714c7bbd791715fb6aef29b07acfc3c37
+
+Runtime: PHP 8.4.24 CLI, isolated filesystem directory. Source copied
+exactly from the owner branch and verified by blob hash.
+The local test harness, not a repository file, provided minimal interfaces,
+an inspector stub returning synthetic items, and ReflectionMethod calls
+to the REAL private matching() and consistent() methods. It did NOT execute
+SifLegacyReconciliationService::resolve() or the repository/SQL layer.
+
+php -l sif/src/Service/SifLegacyReconciliationService.php:
+  No syntax errors detected
+php -l isolated reflection harness:
+  No syntax errors detected
+php isolated reflection harness:
+  PASS unique matching frozen identity
+  PASS relation type drift cannot resolve
+  PASS two relation types are ambiguous
+  PASS foreign source kind excluded
+  PASS invoice line drift cannot resolve
+  PASS incomplete read cannot resolve
+  PASS missing evidence cannot resolve
+  UC053_IDENTITY_REFLECTION: 7 PASS / 0 FAIL (isolated class with test doubles)
+  exit 0
+
+LIMITS: this is NOT a replay/run/finish integration test and not proof that
+run-uc053-workflow-no-db.php executes successfully. Real inspector behavior,
+SIF/WEB PDO transactions, MySQL locks, UC-082 production, recovery #946,
+roles/config, CI, deployments and E2E remain NOT EXECUTED here.
+Existing repository workflow runner contains broader scenarios including
+relation drift, duplicate relation type and blocked summary recovery.
+No DB, HTTP or financial/fiscal mutation, no merge, flags, FTP or deploy.

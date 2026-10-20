@@ -95,3 +95,5 @@ Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 
 **Evidència nova del 20/10:** classificador pur UC-047/UC-053 executat amb exactitud de blobs Git i PHP 8.4.24: **21 PASS / 0 FAIL** ([evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt)). No inclou lector PDO, workflow, ni MySQL; la resta NO EXECUTAT.
 
 **Regressió addicional (20/10):** test pur UC047-ITEM-PROOF amb `RESULT` booleà malformat; **22 PASS / 0 FAIL**, blobs exactes a [evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt). Sense ampliació de l'estat GO.
+
+**Evidència de comparació congelada (20/10):** servei real blob `00487b57...`, verificació PHP focalitzada **7 PASS / 0 FAIL** de `matching/consistent` amb dobles; [límits](../../05-proves-i-evidencies/UC-053/2026-10-20-frozen-identity-isolated-php.txt). No és workflow integral.
