@@ -17,6 +17,7 @@ on:
       - 'sif/tests/Unit/PrismaStudentDiscountPolicyTest.php'
       - 'sif/tests/run-uc020a-history-pdo-failclosed-offline.php'
       - 'sif/tests/run-uc020a-pdo-modes-offline.php'
+      - 'sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php'
       - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
       - 'sif/tests/run-uc020-discount-repo-failclosed-offline.php'
       - 'sif/tests/run-uc020-discount-sqlstate-offline.php'
@@ -61,6 +62,7 @@ jobs:
           php -l sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
           php -l sif/tests/run-uc020a-history-pdo-failclosed-offline.php
           php -l sif/tests/run-uc020a-pdo-modes-offline.php
+          php -l sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php
           php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
           php -l sif/tests/run-uc020-discount-repo-failclosed-offline.php
           php -l sif/tests/run-uc020-discount-sqlstate-offline.php
@@ -77,6 +79,8 @@ jobs:
         run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
       - name: Execute exact PHP modes and historical AP price smoke (32 cases)
         run: php sif/tests/run-uc020a-pdo-modes-offline.php
+      - name: Reject out-of-range historical AP tariff IDs before querying SQL
+        run: php sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php
       - name: Reject silent PDO failures on AP discount validation persistence
         run: php sif/tests/run-uc020-discount-repo-failclosed-offline.php
       - name: Distinguish legitimate no-row from unknown discount SQLSTATE

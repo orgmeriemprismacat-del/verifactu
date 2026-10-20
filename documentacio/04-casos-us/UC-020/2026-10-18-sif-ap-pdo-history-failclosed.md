@@ -123,3 +123,12 @@ El canvi no substitueix el servei propietari de #1060 ni prova operacions de BD 
 ## Tall postreproducció SQLSTATE — 18/10/2026
 
 La correcció final del lector `discount_validation` és `137fa459d1b941d248175d4ac183ea6815fef3b0` (PR #1162, commit `b462e7c24ec22161f054025d50c77aa7469bda59`). **SUPERADA PARCIALMENT** la versió intermèdia `eff5f15d...` quant a l'acceptació de `02000` com a absència legítima i el rebuig de SQLSTATE `null` com a indeterminat. La prova específica reprodueix quatre fallades originals (16/20 PASS), ara **20/20 PASS**; també es reexecuten els tests dels repositoris comercials (110/110) i de validació (24/24). Dossier d'evidències: [SQLSTATE i estat CI](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-sqlstate-20-pass.md). Ni el codi ni la prova han estat desplegats ni fusionats; falta l'orquestració propietària #1060 i les verificacions d'entorn ajornades.
+
+
+## Addenda 20/10/2026 — identificadors `ID_PREU` desbordats en reconstrucció històrica
+
+**Correcció tècnica additiva a #1162, encara NO INTEGRADA A `main`.** El mètode `LegacyPrismaStudentPriceSnapshotResolver::positiveInt()` anterior acceptava decimals textuals superiors a `PHP_INT_MAX` després de convertir-los a `(int)`, saturant-los a un ID diferent. La ruta especial USOC denegada també feia el cast independent. Ara la comparació dels dígits canònics amb `PHP_INT_MAX` es fa abans de consultar; **422 abans de qualsevol SQL** a les dues rutes, amb mateixa política de preu, instant històric i fiscalitat. L'ID `0005` vàlid continua significant tarifa 5.
+
+**SHA origen en aquesta PR:** `5a4fe6ad7cbd590bc73a72d1588b8fe683495047`; **SHA corregit:** `2eda2cef8e9e93d2de567f2accf1e2140abb29f1`. **Prova sobre la classe sencera byte-idèntica**, runner `6d198f6880269ec91d3975798ad36cbe1d9c85cd`, PHP CLI 8.4.24: baseline **16 PASS / 6 FAIL**, corregit **22/22 PASS**, `php -l` 3/3 PASS. [Dossier](2026-10-20-historical-tariff-id-bounds.md) i [matriu amb fonts i límits](../../05-proves-i-evidencies/UC-020/2026-10-20-ap-price-id-boundary-22-pass.md). No s'atribueix al test una execució MySQL ni el flux de factura. Cap merge, DDL, flags ni deploy.
+
+**SUPERADA PARCIALMENT** la revisió que considerava suficient comprovar només `ctype_digit` i `(int)>0`; es mantenen les decisions de negoci i els altres tests PDO i promocions.
