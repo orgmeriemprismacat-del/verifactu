@@ -51,3 +51,8 @@ Dependències canòniques de main utilitzades amb blobs exactes: `SifAuditEventR
 - **Integració de branques:** #929 i #903 no són main, encara hi ha #1022/#1145 auxiliars i fronts fiscals propis. Reconciliar les PR abans de considerar IMPLEMENTAT INTEGRAT.
 
 **SUPERADA PARCIALMENT PER aquest lot només en #929:** la manca d'una frontera tipada de COMMIT fiscal i la manca de verificació transaccional de la vinculació durable de l'atestació al CHARGE. **NO SUPERADA:** manca de font externa aprovada, escriptor fiscal MANUAL in-transaction, prova MySQL/E2E/AEAT i GO. Cap merge, FTP, DDL, flags, migració executada ni desplegament.
+
+## Gate CI incorporat (sense activar funcionalitat)
+
+S'ha incorporat un workflow **nou i exclusiu** per al contracte propi #929: `.github/workflows/uc023-first-manual-atomic-offline.yml`, blob `a2836bacfef24385c82b98ad5ac956afaa1ee328`. Només instal·la PHP 8.4 i executa `bash sif/tests/run-uc023-first-manual-atomic-offline.sh`, amb cap servei MySQL/SMTP/AEAT i cap secret. El fitxer YAML s'ha verificat amb un parser local i el runner shell s'ha executat amb **78 PASS / 0 FAIL** i exit 0. **CI de GitHub després de la publicació: NO ACREDITADA** fins a un run amb passos/logs visibles; no inferir green de l'existència del workflow.
+
