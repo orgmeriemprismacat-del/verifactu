@@ -63,6 +63,10 @@ La consulta estàtica del `sif/config/pay-domain-deployment.json@97af56ef41c3b03
 
 Per habilitar algun dia la ruta: validar primer servidor/dev, host/HTTPS, API HMAC i journal, rol humà revalidat, schema/migracions existents i dret documental, sense establir `SIF_UC049_PREVIEW_ENABLED=1` fins a autorització expressa. **Aquest lot no ha activat cap flag ni publicat codi al hosting**.
 
+## Deute de traça abans d'obrir la ruta
+
+El `claim` d'`internal_api_request` permet reconstruir qui va signar la petició i el seu hash, però **no equival a un registre de consulta del PDF per ID** a `fiscal_document_access`. El preflight nou llegeix bytes privats per verificar hash, sense entregar-los al client, i **encara no genera una fila de consulta documental**. Per tant la porta `SIF_UC049_PREVIEW_ENABLED` ha de continuar **OFF**, també a DEV, fins a acordar i provar la semàntica d'auditoria de `PREVIEW` (actor, document, resultat, raó, correlació, redacció de PII), sense confondre-la amb el `DOWNLOAD` fiscal ja implementat. Aquest punt no es resol inventant un INSERT ni declarant `READY` perquè existeixi la classe de lectura. **PENDENT DE DECISIÓ / IMPLEMENTACIÓ** del registre d'accés, separat del guard de destinatari.
+
 ## Decisions que no s'han inventat
 
 - Qui és el receptor fiscal autoritzat d'un enviament manual (factura d'empresa, responsable de GRUP, alumne, representant)? **PENDENT DE DECISIÓ**.
