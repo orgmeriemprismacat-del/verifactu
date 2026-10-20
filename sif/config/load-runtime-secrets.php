@@ -53,6 +53,25 @@ if (!is_file($runtimeSecretsFile)) {
     return false;
 }
 
+// The private INI is not allowed below the PAY DocumentRoot, even through a
+// symlink or a different spelling of a path. This checks physical filesystem
+// placement; Apache/proxy DocumentRoot still requires independent validation.
+$realSecretsFile = realpath($runtimeSecretsFile);
+$realPublicRoot = realpath($applicationRoot . '/public');
+if ($realSecretsFile === false || $realPublicRoot === false) {
+    throw new RuntimeException('SIF_RUNTIME_SECRETS_LOCATION_UNSAFE');
+}
+$normalizeRuntimePath = static function (string $path): string {
+    $normalized = rtrim(str_replace('\\', '/', $path), '/');
+    return DIRECTORY_SEPARATOR === '\\' ? strtolower($normalized) : $normalized;
+};
+$realSecretsPath = $normalizeRuntimePath($realSecretsFile);
+$publicPath = $normalizeRuntimePath($realPublicRoot);
+if ($realSecretsPath === $publicPath
+    || str_starts_with($realSecretsPath . '/', $publicPath . '/')) {
+    throw new RuntimeException('SIF_RUNTIME_SECRETS_LOCATION_UNSAFE');
+}
+
 if (!is_readable($runtimeSecretsFile)) {
     throw new RuntimeException('Private runtime secrets file is not readable.');
 }
