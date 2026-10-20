@@ -172,6 +172,9 @@ final class PHPMailer {
     }
     public function send(): bool {
         \Prisma\Sif\Tests\Uc058\event('SMTP_SEND');
+        if (getenv('UC058_FIXTURE_SMTP_FALSE') === '1') {
+            return false; // Simulates an ambiguous result after SMTP handoff.
+        }
         throw new \LogicException('Synthetic transport must never send');
     }
 }
@@ -215,6 +218,10 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_CLAIM_OK' => '0',
         'UC058_FIXTURE_POSTCLAIM_SIF_DRIFT' => '0',
         'UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => '',
+        'UC058_FIXTURE_SMTP_FALSE' => '0',
+        // This is an isolated, no-socket fixture. Real SMTP remains untested.
+        'SIF_NOTIFICATION_SMTP_ENABLED' => '1',
+        'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
     ], $extraEnvironment);
     $pipes = [];
     $process = proc_open(
@@ -313,6 +320,46 @@ try {
         $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'TEST send was not blocked');
         $expect($events === ['SIF_OPEN', 'SIF_SELECT'], 'TEST send reached WEB');
     });
+    $check('SMTP opt-in missing blocks before WEB and claim', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            ['SIF_NOTIFICATION_SMTP_ENABLED' => '0']);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR',
+            'Missing SMTP opt-in not denied');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT'],
+            'Missing SMTP opt-in reached WEB, claim or SMTP');
+    });
+    foreach (['preproduction', 'production'] as $environment) {
+        $check($environment . ' requires independent opt-in', static function () use (
+            $baseRow, $run, $expect, $uuid, $environment
+        ): void {
+            [$exit, $result, $events] = $run($baseRow, [$uuid], [
+                'UC058_FIXTURE_ENV' => $environment,
+                'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
+            ]);
+            $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR',
+                'Release opt-in absent yet SMTP permitted');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT'],
+                'PRE/PROD guard reached WEB or delivery');
+            [$exit, $result, $events] = $run($baseRow, [$uuid], [
+                'UC058_FIXTURE_ENV' => $environment,
+                'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '1',
+                'UC058_FIXTURE_STOP_AT_WEB' => '1',
+            ]);
+            $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR',
+                'Allowed mode did not reach safe WEB sentinel');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN'],
+                'Authorized mode changed route before WEB');
+        });
+    }
+    $check('malformed UUID rejected before database', static function () use (
+        $baseRow, $run, $expect
+    ): void {
+        [$exit, , $events] = $run($baseRow, ['------------------------------------']);
+        $expect($exit === 1 && $events === [],
+            'Malformed 36-character UUID reached database');
+    });
     $check('unknown CLI option rejected before DB', static function () use (
         $baseRow, $run, $expect
     ): void {
@@ -394,6 +441,19 @@ try {
             static fn(string $event): bool => $event === 'SMTP_SEND')) === 1,
             'Synthetic mailer was not invoked exactly once');
         $expect(!in_array('COMPLETE', $events, true), 'Ambiguous SMTP was completed');
+    });
+    $check('SMTP false after handoff stays SENDING ambiguous', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            $smtpFixture + ['UC058_FIXTURE_SMTP_FALSE' => '1']);
+        $expect($exit === 2 && ($result['status'] ?? '') === 'SENDING'
+            && ($result['reason'] ?? '') === 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'False SMTP result was treated as definitive failure');
+        $expect(count(array_filter($events, static fn(string $s): bool =>
+            $s === 'SMTP_SEND')) === 1, 'False result did not invoke one sentinel');
+        $expect(!in_array('COMPLETE', $events, true),
+            'False posthandoff must never complete as FAILED or SENT');
     });
     $check('empty batch is idle', static function () use ($run, $expect): void {
         [$exit, $result, $events] = $run(['batch_rows' => []], ['--dry-run']);
