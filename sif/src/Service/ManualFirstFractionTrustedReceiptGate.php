@@ -23,6 +23,8 @@ use Prisma\Sif\Repository\InvoiceRepository;
  */
 final class ManualFirstFractionTrustedReceiptGate
 {
+    private ?string $configuredSourceEnvironment = null;
+
     public function __construct(
         private readonly \Closure $loadLockedEvidence,
         private readonly ?ManualUncoveredInstallmentPreflight $preflight = null,
@@ -43,7 +45,26 @@ final class ManualFirstFractionTrustedReceiptGate
             $locked,
             $frozenOperation
         );
-        return new self($verified->asLoader());
+        $gate = new self($verified->asLoader());
+        $gate->configuredSourceEnvironment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        return $gate;
+    }
+
+    /**
+     * A generic injected Closure is intentionally sufficient for isolated
+     * policy tests, but never for the first-F1 fiscal writer. Only the
+     * independently verified, environment-qualified factory may be passed
+     * to the private atomic handoff.
+     */
+    public function assertConfiguredIndependentEvidenceSource(): void
+    {
+        $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        if ($this->configuredSourceEnvironment === null
+            || $this->configuredSourceEnvironment !== $env
+            || !in_array($env, ['development', 'test', 'preproduction'], true)
+            || getenv('SIF_UC023_MANUAL_ATTESTATION_READER_ENABLED') !== '1') {
+            throw SifException::unavailable('UC023 independent signed receipt source is not authorized');
+        }
     }
 
     /**
