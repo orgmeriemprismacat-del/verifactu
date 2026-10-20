@@ -28,5 +28,64 @@
     "MySQL, Redsys, E2E, AEAT, SMTP, DEV/PRE"
   ],
   "state": "Candidate updated, draft/no merge, UC-112 NO-GO E2E; user has not authorized deployment",
-  "limitations": "Does not change fiscal payer's separately established 150-character limit; only invoice-recipient name restored to 120."
+  "limitations": "Does not change fiscal payer's separately established 150-character limit; only invoice-recipient name restored to 120.",
+  "additional_main_parity": [
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "main_and_branch_blob": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "commit": "086978cfe9bb51538ee7e68271d951a48e9715f7"
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "main_and_branch_blob": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "commit": "f9c1ddffef408b2bfa897b8f4d251e213a78b118"
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "main_and_branch_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "commit": "b813aaba757c34c1c9337565f16eb4f8568cdc36"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "main_and_branch_blob": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "commit": "86c18b15e4340ef7d1b417bc19bb8585654b6907"
+    }
+  ],
+  "latest_gate": {
+    "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "blob": "bdcc321c3d20c126abf515115143cd5893f13a6a",
+    "commit": "92710e2cd3f1cc0fb10b7ee77ff32aea9a908cd3",
+    "source_checks_executed_in_isolation": {
+      "pass": 3,
+      "fail": 0,
+      "scope": "5 exact GitHub source files from signed WEB-SIF-AEAT path; not the whole multi-file gate"
+    },
+    "fixtures_original_js": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    },
+    "historical_150_mutation": "FAIL expected"
+  },
+  "native_pure_boundary": {
+    "runtime": "PHP 8.4.24",
+    "logic": "preg_match_all('/./us',$value) and exact 2..120 comparison from production fiscal preflight, not complete policy class",
+    "cases": [
+      {
+        "unicodeCharacters": 120,
+        "accepted": true
+      },
+      {
+        "unicodeCharacters": 121,
+        "accepted": false
+      },
+      {
+        "unicodeCharacters": 120,
+        "accentedAccepted": true
+      }
+    ],
+    "passed": 3,
+    "failed": 0
+  },
+  "warning": "Other user/fronts may update the PR; evidence verified on the listed exact blobs. No full PHP SIF checkout/AEAT run, no 60-case full JS gate execution, no migration, flags, merge or deployment."
 }
