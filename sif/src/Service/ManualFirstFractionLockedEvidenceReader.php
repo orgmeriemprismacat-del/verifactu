@@ -31,7 +31,7 @@ final class ManualFirstFractionLockedEvidenceReader
         }
         try {
             $stmt = $db->prepare(
-                'SELECT EVIDENCE_ID, VERSION, KEY_ID, STATUS, PROVENANCE,
+                'SELECT EVIDENCE_ID, VERSION, KEY_ID, ENVIRONMENT, STATUS, PROVENANCE,
                         UUID_OPERATION, ID_INSC, IDPAG, RECEIPT_REFERENCE,
                         METHOD, SOURCE_CHANNEL, AMOUNT, MOVEMENT_DATE, BANK_NAME,
                         EVIDENCE_SHA256, VERIFIED_BY, VERIFIED_AT, ATTESTATION_MAC
@@ -58,6 +58,7 @@ final class ManualFirstFractionLockedEvidenceReader
         return [
             'version' => $r['VERSION'] ?? null,
             'key_id' => $r['KEY_ID'] ?? null,
+            'environment' => $r['ENVIRONMENT'] ?? null,
             'status' => $r['STATUS'] ?? null,
             'provenance' => $r['PROVENANCE'] ?? null,
             'uuid_operation' => $r['UUID_OPERATION'] ?? null,
