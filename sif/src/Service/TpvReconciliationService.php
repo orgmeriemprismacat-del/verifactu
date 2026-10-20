@@ -87,6 +87,7 @@ final class TpvReconciliationService
             }
             $normalizedRows[] = $this->normalizeRow($row, $index);
         }
+        $this->assertSourceLineSequence($normalizedRows);
 
         return $this->transactions->run(function (\PDO $db) use (
             $inputHash,
@@ -194,6 +195,24 @@ final class TpvReconciliationService
             $operationCompleted = true;
             return $result;
         });
+    }
+
+    /**
+     * The canonical 13-column parser reads at most 5000 CSV records after
+     * the header. Ignored CSV records may leave gaps, but no source position
+     * can be repeated, reordered or fabricated beyond record 5001.
+     * Validate before any diagnostic write, including on replay requests.
+     */
+    private function assertSourceLineSequence(array $rows): void
+    {
+        $previous = 0;
+        foreach ($rows as $row) {
+            $line = $row['source_line'] ?? null;
+            if (!is_int($line) || $line <= $previous || $line > 5001) {
+                throw SifException::validation('Invalid TPV source record sequence');
+            }
+            $previous = $line;
+        }
     }
 
     private function reconcileRow(\PDO $db, array $row): array

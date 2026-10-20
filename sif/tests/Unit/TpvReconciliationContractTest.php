@@ -235,6 +235,20 @@ final class TpvReconciliationContractTest
         );
     }
 
+    public function testSourceLineSequenceRejectsForgedOrReorderedFileRecords(): void
+    {
+        $ok = static fn (int $line): array => ['source_line' => $line];
+        Assert::same(null, $this->invoke('assertSourceLineSequence',
+            [$ok(1), $ok(3), $ok(5001)]));
+        foreach ([
+            [$ok(2), $ok(2)], [$ok(4), $ok(3)], [$ok(5002)],
+            [$ok(1), $ok(5002)], [['source_line' => '2']], [$ok(0)]
+        ] as $bad) {
+            Assert::throws(SifException::class, fn () =>
+                $this->invoke('assertSourceLineSequence', $bad), 422);
+        }
+    }
+
     public function testInvalidBatchFailsBeforeOpeningTransaction(): void
     {
         $input = [str_repeat('a', 64), 'uc025-invalid-row', 'operator', 'corr'];

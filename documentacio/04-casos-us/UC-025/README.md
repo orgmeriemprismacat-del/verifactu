@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Seqüència de registres TPV (20/10)](15-sequencia-registres-signats-2026-10-20.md): número de registre no repetit, creixent i dins del màxim CSV abans de persistir.
 - [Identitat d'IDPAG en MATCHED (20/10)](14-coherencia-idpag-pagament-notificacio-2026-10-20.md): no considerar conciliat un cobrament d'una altra matrícula.
 - [IDPAG BIGINT i cursor exacte (20/10)](13-idpag-bigint-cursor-2026-10-20.md): consulta i paginació sense perdre precisió després del rang INT32.
 
