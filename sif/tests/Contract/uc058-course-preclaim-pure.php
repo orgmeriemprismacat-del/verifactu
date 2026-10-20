@@ -21,6 +21,8 @@ $markers = [
     'terminal_guard' => '    if (isset($terminalReasons[$status])) {',
     'version_guard' => 'COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED',
     'environment_guard' => 'COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED',
+    'smtp_opt_in' => 'COURSE_NOTIFICATION_SMTP_DISABLED',
+    'release_opt_in' => 'COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED',
     'legacy_setup' => '    $legacyDb = ConnectionFactory::makeLegacy($config);',
     'dry_run' => "    if (\$dryRun) {",
     'vendor_runtime' => "    \$mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';",
@@ -43,7 +45,9 @@ foreach ($markers as $label => $marker) {
 if (!($positions['notification_lookup'] < $positions['terminal_guard']
     && $positions['terminal_guard'] < $positions['version_guard']
     && $positions['version_guard'] < $positions['environment_guard']
-    && $positions['environment_guard'] < $positions['legacy_setup']
+    && $positions['environment_guard'] < $positions['smtp_opt_in']
+    && $positions['smtp_opt_in'] < $positions['release_opt_in']
+    && $positions['release_opt_in'] < $positions['legacy_setup']
     && $positions['legacy_setup'] < $positions['dry_run']
     && $positions['dry_run'] < $positions['dev_guard']
     && $positions['dev_guard'] < $positions['vendor_runtime']
@@ -85,6 +89,18 @@ if (strpos($source, "['development', 'preproduction', 'production']") === false
     || strpos($source, "strtolower(trim((string) (\$config['env'] ?? '')))") === false
 ) {
     fwrite(STDERR, "FAIL: missing normalized fail-closed SMTP environment guard\n");
+    exit(1);
+}
+
+// Reuse the two existing notification transport release gates. An SMTP
+// invocation cannot claim PENDING when the opt-ins have not been provided.
+if (strpos($source, "getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'") === false
+    || strpos($source, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'") === false
+    || strpos($source, "['preproduction', 'production']") === false
+    || strpos($source,
+        "preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', \$argument)") === false
+) {
+    fwrite(STDERR, "FAIL: missing delivery opt-in or canonical UUID guard\n");
     exit(1);
 }
 
@@ -163,4 +179,20 @@ if (strpos($guardBlock, '$delivery->complete(') === false
     fwrite(STDERR, "FAIL: postclaim drift was not reconciled before SMTP\n");
     exit(1);
 }
+// An SMTP call that returns false has already crossed the transport boundary;
+// it can never be recorded as a known pre-SMTP failure or a safe automatic retry.
+$falseStart = strpos($source, '    if ($accepted !== true) {');
+$falseEnd = strpos($source, '    $providerRef = ', $falseStart);
+$falseBody = $falseStart === false || $falseEnd === false ? ''
+    : substr($source, $falseStart, $falseEnd - $falseStart);
+if ($falseBody === ''
+    || strpos($falseBody, "'status' => 'SENDING'") === false
+    || strpos($falseBody, "'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW'") === false
+    || strpos($falseBody, '->complete(') !== false
+    || strpos($falseBody, "'SMTP_SEND_FAILED'") !== false
+) {
+    fwrite(STDERR, "FAIL: false result after SMTP handoff treated as definite failure\n");
+    exit(1);
+}
+
 echo "PASS: UC-058 COURSE static pre-claim contract\n";
