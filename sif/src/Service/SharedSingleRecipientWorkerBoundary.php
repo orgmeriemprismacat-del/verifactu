@@ -79,7 +79,9 @@ final class SharedSingleRecipientWorkerBoundary
             ]);
         }
 
-        if (isset($snapshot['items'])) {
+        // Present-but-null item lists are malformed. Omission remains
+        // supported for historical snapshots without a member list.
+        if (array_key_exists('items', $snapshot)) {
             if (!is_array($snapshot['items'])) {
                 throw SifException::validation('Invalid frozen shared receipt items');
             }
@@ -96,7 +98,9 @@ final class SharedSingleRecipientWorkerBoundary
                 // An explicit different fiscal recipient there cannot be
                 // collapsed to one confirmed_billing either.
                 $inscription = $item['inscription'] ?? null;
-                if ($inscription !== null) {
+                // An omitted wrapper is a valid historical shape, while an
+                // explicit null wrapper must fail closed before settlement.
+                if (array_key_exists('inscription', $item)) {
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
