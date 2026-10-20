@@ -226,7 +226,7 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
         }
     }
 
-    /** Both WEB projection tables and both SIF cursor/journal tables are one contract. */
+    /** UC-047 versioned contract: SIF revision plus full three-table journal; WEB state/history. */
     private function versionedSummaryAvailable(): bool
     {
         // UC-047 journal (projection + item + event) and revision are a single
