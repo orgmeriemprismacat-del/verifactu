@@ -166,6 +166,35 @@ $store->atomic(fn() => $store->requested($event));
 $store->atomic(fn() => $store->finish($next, $event));
 $check(count($events) === 2 && $events[0]['result'] === 'REQUESTED' && $events[1]['result'] === 'RESOLVED', 'actual repository writes intent and terminal audit');
 $check($store->item($u)['version'] === $next['version'], 'resolution state reloads from immutable audit event');
+// UC053-AUDIT-ANCHOR-01: a forged event may have an internally valid hash
+// but must never change the immutable UC-082 target on terminal replay.
+$forgedSource = static function(string $mode) use ($handler): Uc053Pdo {
+    return new Uc053Pdo(static function(string $q, array $a) use ($handler, $mode): array {
+        $rows = $handler($q, $a);
+        if (str_contains($q, 'SELECT CHANGESET_JSON') && str_contains($q, 'ORDER BY ID DESC') && $rows !== []) {
+            $e = json_decode($rows[0]['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
+            if ($mode === 'relation') {
+                $e['item_state']['target']['relation_type'] = 'OTHER';
+            } elseif ($mode === 'scope') {
+                $e['item_state']['scope']['enrollment_ids'] = ['6'];
+            }
+            if ($mode !== 'after_hash') {
+                unset($e['item_state']['version']);
+                $e['item_state']['version'] = C::hash($e['item_state']);
+                $e['after_hash'] = $e['item_state']['version'];
+            } else {
+                $e['after_hash'] = str_repeat('0', 64);
+            }
+            $rows[0]['CHANGESET_JSON'] = C::json($e);
+        }
+        return $rows;
+    });
+};
+foreach (['relation', 'scope', 'after_hash'] as $forgery) {
+    $badStore = new PdoLegacyDivergenceStore($forgedSource($forgery), 'test');
+    $reject(fn() => $badStore->item($u), 'replay rejects forged ' . $forgery . ' despite coherent state hash');
+}
+
 $mutations = array_values(array_filter($sql->log, static fn(array $q): bool => preg_match('/^\s*(INSERT INTO|UPDATE)\s+([a-z_]+)/i', $q[0]) === 1));
 foreach ($mutations as [$query]) {
     preg_match('/^\s*(INSERT INTO|UPDATE)\s+([a-z_]+)/i', $query, $m);

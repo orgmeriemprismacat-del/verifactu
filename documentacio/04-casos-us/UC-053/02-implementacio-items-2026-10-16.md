@@ -134,3 +134,11 @@ La revisió independent va detectar que `LegacyDivergenceSnapshotInspector::insp
 S'ha restringit la CLI privada perquè `--apply` es rebutgi per totes les accions de només lectura: `preview`, `inspect` i `preview_shared_economic`. Abans es rebutjava el flag amb la previsualització econòmica, però les altres dues lectures l'acceptaven silenciosament. És una precisió de contracte/operació; no habilita cap escriptura nova ni canvia la política d'autorització de `resolve`.
 
 **Proves noves:** `sif/tests/Contract/uc053_cli_contract_test.py` rebutja `preview --apply` i `inspect --apply` abans d'accedir a configuració; `sif/tests/run-uc053-pdo-boundaries-no-db.php` exigeix que el target de l'item UC-082 conservi `relation_type` de l'evidència congelada. **NO EXECUTADES encara en aquest increment**. **SUPERADA PER** aquest control únicament la permissivitat antiga de `--apply` en lectures; no la resta del contracte CLI. Sense desplegament ni activació.
+
+## Addenda 20/10/2026 — UC053-AUDIT-ANCHOR-01: replay ancorat a l'item UC-082
+
+Un event terminal amb `item_state.version` internament vàlida podia contenir un `scope` o `target` substituït respecte del congelat a `reconciliation_item.DIFFERENCE_JSON`; el lector antic només contrastava `base_evidence_hash`, `resolution_status` i la versió autoconsistent. També faltava contrastar `event.after_hash` amb la versió terminal.
+
+**Correcció al front propietari #918:** `PdoLegacyDivergenceStore::item()` ancora `UUID_ITEM`, `UUID_RUN`, `scope`, `target` i `diagnostic` a les dades reconstruïdes d'UC-082 i valida el hash terminal. Es comparen hashes de JSON canònic per tolerar l'ordre de claus que MySQL pugui retornar; no es reescriuen bytes d'UC-082 ni s'autoritza cap operació WEB/fiscal. **SUPERADA PER** aquesta validació la suficiència del hash autoconsistent sense ancoratge a les identitats originals.
+
+Tres regressions de PDO dobles afegides a `sif/tests/run-uc053-pdo-boundaries-no-db.php`: canvi de `relation_type` amb versió recalculada, `scope` amb matrícula diferent i `after_hash` contradictori. Execució PHP/MySQL/CI d'aquests casos **PENDENT**; l'estat global continua parcial i sense deploy.

@@ -99,7 +99,22 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
                 throw SifException::conflict('UC-053 resolution evidence differs from the original item');
             }
             $v = $state['version'] ?? ''; unset($state['version']);
-            if (!is_string($v) || !hash_equals($v, C::hash($state))) throw SifException::conflict('UC-053 resolution evidence corrupt');
+            if (!is_string($v) || !hash_equals($v, C::hash($state))
+                || ($event['after_hash'] ?? null) !== $v) {
+                throw SifException::conflict('UC-053 resolution evidence corrupt');
+            }
+            // A matching self-hash is not sufficient: tie each terminal state
+            // to the unchanged UC-082 scope, target and original diagnostic.
+            if (($state['uuid_item'] ?? null) !== $uuid
+                || ($state['uuid_run'] ?? null) !== $r['UUID_RUN']
+                || !is_array($state['scope'] ?? null)
+                || !is_array($state['target'] ?? null)
+                || !is_array($state['diagnostic'] ?? null)
+                || !hash_equals(C::hash($base['scope']), C::hash($state['scope']))
+                || !hash_equals(C::hash($base['target']), C::hash($state['target']))
+                || !hash_equals(C::hash($base['diagnostic']), C::hash($state['diagnostic']))) {
+                throw SifException::conflict('UC-053 stored resolution target differs from frozen UC-082 evidence');
+            }
             return $state + ['version' => $v];
         }
         $base['version'] = C::hash($base);
