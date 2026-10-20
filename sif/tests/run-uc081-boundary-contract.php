@@ -70,6 +70,20 @@ $checks = [
         '$db->commit()', '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
         "'action_type' => 'OPEN'",
     ]),
+    'aeat_terminal_journal_matches_locked_header' => $has('incident', [
+        "SELECT ID, NEW_STATUS FROM sif_incident_action",
+        "Incident header and action journal diverged before AEAT reconciliation",
+        "\$lastAction['NEW_STATUS']",
+        "throw SifException::conflict(",
+    ]),
+    'aeat_terminal_journal_model_support' => $has('recovery_model', [
+        "SELECT ID, NEW_STATUS", "'NEW_STATUS'=>\$r['NEW_STATUS']",
+    ]),
+    'aeat_terminal_journal_recovery_cases' => $has('recovery_tests', [
+        "testAeatReconciliationRejectsUnjournaledProgressState",
+        "testAeatReconciliationRejectsHeaderReopenWithoutJournal",
+        "testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal",
+    ]),
     'aeat_literal_type_prefix_only' => $has('incident', [
         "LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'",
     ]) && !str_contains($sources['incident'], "TIPUS_INCIDENCIA LIKE 'AEAT_%'"),
