@@ -138,23 +138,93 @@ foreach ([
         && $candidate['send_allowed'] === false, 'complex relations fail closed: ' . $name);
 }
 
-// The read-only integration adapter exercises concrete custody bytes, not DB.
-// PDO / repo fakes deliberately reject any opportunity to perform SQL.
-final class Uc049NoDriverPdo extends PDO {
-    public function __construct() {}
-    public function prepare(string $query, array $options = []): PDOStatement|false {
-        throw new RuntimeException('SQL is forbidden in isolated preview test');
+// Use the actual final repositories with an isolated PDO/PDOStatement emulator:
+// extending final DocumentAccessRepository/InvoiceReadRepository is illegal PHP.
+// This fixture rejects every write and binds the exact query parameters;
+// no PDO driver, schema, socket, transaction or external service is required.
+final class Uc049FixtureStatement extends PDOStatement {
+    private int $cursor = 0;
+    private ?array $expected = null;
+    public function __construct(
+        private array $rows,
+        private array $boundValues
+    ) {}
+    public function execute(?array $params = null): bool {
+        if ($params !== $this->boundValues) {
+            throw new RuntimeException('Unexpected bound parameter in UC049 read-only test');
+        }
+        $this->expected = $params;
+        return true;
+    }
+    public function fetch(
+        int $mode = PDO::FETCH_DEFAULT,
+        int $cursorOrientation = PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0
+    ): mixed {
+        if ($this->expected === null || $mode !== PDO::FETCH_ASSOC) {
+            throw new RuntimeException('Invalid UC049 fixture fetch');
+        }
+        return $this->rows[$this->cursor++] ?? false;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array {
+        if ($this->expected === null || $mode !== PDO::FETCH_ASSOC) {
+            throw new RuntimeException('Invalid UC049 fixture fetchAll');
+        }
+        return $this->rows;
     }
 }
-final class Uc049FixtureDocuments extends DocumentAccessRepository {
-    public function __construct(private ?array $record) {}
-    public function findById(PDO $db, int $documentId): ?array { return $this->record; }
+final class Uc049ReadOnlyFixturePdo extends PDO {
+    /** @var list<string> */
+    public array $queries = [];
+    public function __construct(
+        private ?array $document,
+        private ?array $invoice,
+        private array $relations
+    ) {}
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        if (preg_match('/\b(?:INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|CREATE)\b/i', $query)) {
+            throw new RuntimeException('Write query attempted during UC049 read-only inspection');
+        }
+        if (!str_contains($query, '?') || count($options) !== 0) {
+            throw new RuntimeException('Unbound UC049 repository query');
+        }
+        $this->queries[] = $query;
+        if (str_contains($query, 'FROM factura_documents')) {
+            return new Uc049FixtureStatement(
+                $this->document !== null ? [$this->document] : [],
+                [7]
+            );
+        }
+        if (str_contains($query, 'FROM factura WHERE')) {
+            return new Uc049FixtureStatement(
+                $this->invoice !== null ? [$this->invoice] : [],
+                ['11111111-2222-4333-8444-555555555555']
+            );
+        }
+        if (str_contains($query, 'FROM fact_rels')) {
+            return new Uc049FixtureStatement(
+                $this->relations,
+                ['11111111-2222-4333-8444-555555555555']
+            );
+        }
+        throw new RuntimeException('Unexpected UC049 repository query shape');
+    }
 }
-final class Uc049FixtureInvoices extends InvoiceReadRepository {
-    public function __construct(private ?array $invoice, private array $relations) {}
-    public function findByUuid(PDO $db, string $uuidFactura): ?array { return $this->invoice; }
-    public function findRelations(PDO $db, string $uuidFactura): array { return $this->relations; }
-}
+$fixtureService = static function (
+    Uc049ReadOnlyFixturePdo $db,
+    PrivateDocumentStore $store,
+    Uc049InvoiceEmailPreflight $policy,
+    Closure $frozenReader
+): Uc049InvoiceMailInspectionService {
+    return new Uc049InvoiceMailInspectionService(
+        $db,
+        new DocumentAccessRepository(),
+        new InvoiceReadRepository(),
+        $store,
+        $policy,
+        $frozenReader
+    );
+};
 $frozen = [
     'invoice' => ['uuid_factura' => $uuid, 'num_visible' => 'A-2026-0001'],
     'record' => ['record_type' => 'ALTA', 'hash' => str_repeat('a', 64)],
