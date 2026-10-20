@@ -1,0 +1,113 @@
+# UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
+
+**Tall:** 20/10/2026. **Main inicial:** 2e896a69ed75921cf65d157b1264f8590341eec5. **Estat:** implementació parcial a main + correcció de configuració en branca; **NO-GO operatiu**. No s'ha comprovat el hosting real.
+
+## Abast, regla vigent i decisions
+
+La UC-101 governa la identitat de domini, TLS, webroot, headers, gestió privada de secrets i aïllament DEV/TEST/PRE/PROD. **No és un cas d'emissió fiscal**, no genera factures ni modifica pagaments, inscripcions, outbox o AEAT. La fitxa estructurada històrica assigna genèricament events fiscals i registres de negoci a aquesta UC; no hi ha evidència d'aquest requisit per a una inspecció operativa de només lectura.
+
+Governança: [AGENTS.md](../../../AGENTS.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md), DEC-GOV-2026-10-11-01, DEC-BD-CREDENCIALS-2026-10-15-01, DEC-UC014-GO-CODI-DEV-2026-10-14-02 i DEC-UC014-REDSYS-EMAIL-WEB-2026-10-14-03. Aquesta correcció reforça la topologia acordada i **no aprova cap nova excepció ni modifica criteris fiscals**.
+
+| SIF_ENV | WEB | PAY | SIF BD |
+|---|---|---|---|
+| development | web-dev.prisma.cat | pay-dev.prisma.cat | sif_dev |
+| test | cap WEB TEST oficial | pay-test.prisma.cat | sif_test |
+| preproduction | web-pre.prisma.cat | pay-pre.prisma.cat | sif_pre |
+| production | www.prisma.cat | pay.prisma.cat | factures |
+
+A WEB PROD es conserva la BD gestio fins al cutover a web expressament autoritzat. En PAY-DEV, la topologia descriu DocumentRoot htdocs/public i runtime htdocs/private/checkout-release, però l'host real, els permisos i el certificat no s'han revalidat.
+
+## Recorregut real comprovat al codi
+
+1. El productor WEB obté l'origen PAY del mateix entorn amb **web/inc/PrismaPayUrls.php**. **web/.htaccess** redirigeix només GET/HEAD de compatibilitat WWW→PAY amb 302 i conserva query/path; no redirigeix POST ni callbacks. Els nous POST van directament a PAY.
+2. En PAY, **sif/public/.htaccess** accepta només FQDN PAY de l'allowlist, bloqueja POST per HTTP (400) i rutes privades (404), redirigeix GET/HEAD HTTP a HTTPS i emet capçaleres de privacitat. Aquesta allowlist accepta els quatre PAY FQDN: **no és per si mateixa una verificació que HTTP_HOST sigui el domini propi de SIF_ENV**. L'host/vhost/proxy efectiu s'ha de comprovar al servidor.
+3. Per a navegació i pagaments legacy en fase de tall, **sif/public/pay-web.php** i **sif/src/Http/PayWebRouter.php** resolen un conjunt explícit de rutes i mètodes des de **sif/config/pay-web-routes.php**, i carreguen el handler dins el runtime privat SIF_PAY_WEB_ROOT. Ruta absent: 404; mètode no admès: 405; falta runtime/dependència: 503, sense promesa d'operació.
+4. Les dues API internes **sif/public/api/factures/issue.php** i **sif/public/api/payments/register.php** exigeixen POST i fan servir **InternalApiAuthenticator**, que autentica HMAC del cos/mètode/ruta, identificador, actor/rol, timestamp i replay de request-id persistit. Les autoritzacions específiques s'executen abans dels serveis i escriptures. No és correcte dir que no hi ha autenticació en aquests fitxers actuals; tampoc inferir-ne l'ACL real d'Apache.
+5. **sif/public/api/redsys/callback.php** usa una frontera diferent: POST, sobre de signatura, intenció, evidència bancària i cua de callback. El worker, l'ACK i la reconciliació formen part dels fluxos Redsys propietaris d'altres UC. Cap retorn OK/KO o HTTP 200 sense condicions pot servir de prova de cobrament/factura.
+6. Els processos configuren **sif/config/load-runtime-secrets.php** amb secrets fora de public i **sif/config/SifDatabaseCredentialBoundary.php** imposa base de dades física i credencial pròpia per entorn. Les notificacions, correus, PDF i workers depenen dels seus circuits i no es dupliquen per la UC-101.
+
+### Errors, recuperació i garanties
+
+- Host no autoritzat, HTTP POST o fitxers secrets: bloqueig sense efecte de negoci; no degradar a HTTP ni convertir POST en GET.
+- Manca de runtime PAY: 503; no executar fitxers directament des de codi-drive/original ni habilitar vies retirades.
+- URL de callback o retorn Redsys d'un altre entorn: **preflight CLI NO-GO**. La correcció d'aquest lot contrasta SIF_REDSYS_EXPECTED_PAY_HOST, SIF_REDSYS_RETURN_BASE_URL i SIF_REDSYS_CALLBACK_URL amb SIF_ENV, també amb el runtime privat incomplet. No exposa secrets, consulta xarxa o obre BD.
+- Error TLS/cadena/SNI, proxy o secrets: solucionar el servidor en la finestra operativa, repetir gate i registrar evidència; no fer rollback fiscal, migració automàtica ni reobrir transaccions.
+- Error de callback: respectar reintents/registre d'evidència d'aquella UC, sense fer una segona escriptura fiscal; en rollback del domini mantenir PAY disponible per les ordres ja creades i drenar les callbacks legacy per DS_ORDER.
+
+## Matriu ORIGINAL / CODI-DRIVE / MAIN / CANDIDATA
+
+| Fitxers necessaris i blob Git de main | Comparació i estat | Acció UC-101 |
+|---|---|---|
+| web/.htaccess (26ea0d10) | codi-drive/web-actual/.htaccess (eafeb7b8) i original/web/.htaccess (53239f8f) històrics; **ja consolidat**, originals **substituïts** selectivament | Conservar redirects, no restaurar l'antic codi ni l'Apache 2.2 |
+| sif/public/.htaccess (a9f4142d) | sense equivalent PAY canònic al llegat; **ja consolidat** | Mantenir headers/denegacions; verificar host real |
+| sif/public/pay-web.php (6e902ab0), sif/src/Http/PayWebRouter.php (42669808) | transport PAY adaptat a handlers legacy, no equivalent executable directe; **ja consolidat** | Conservar runtime privat i allowlist |
+| web/inc/PrismaPayUrls.php (f430a9e5), sif/config/pay-web-routes.php (4e671f34) | topologia i rutes explícites; **ja consolidat** | No sobreescriure |
+| sif/config/SifDatabaseCredentialBoundary.php (605cd2bd), sif/config/load-runtime-secrets.php (b831ddb7) | model segregat actual; **ja consolidat** | Mantenir dades privades fora de HTTP |
+| sif/public/api/factures/issue.php (cc3d2cbb), sif/public/api/payments/register.php (0dad5dad) | HMAC i rols actuals; **ja consolidat** | No reimplementar API |
+| sif/public/api/redsys/callback.php (9f9f95b3) | signatura/cua actuals, antics callbacks no intercanviables; **ja consolidat** | Depèn dels propietaris Redsys |
+| sif/scripts/preflight-pay-domain.php (a862d60d) | preflight existent; **adaptat en branca, pendent de promoció** | Tres comprobacions host/origen SIF_ENV |
+| sif/tests/run-uc101-pay-domain-preflight-no-db.php | nou runner **pendent de promoció** | 138 assertions de regressió aïllada |
+| Configuració Apache/vhost, DNS, TLS i secrets del hosting | fora de Git; **pendent de determinar** | Proves per host i evidència de runtime |
+
+Un hash diferent d'original/codi-drive no implica defecte. No s'han editat aquestes còpies. Les millores de main es mantenen.
+
+**Solapaments i dependències:** #884 OPEN (runner PAY global) no es toca; els manifests de release PAY compartits per #1060/#1099 i altres fronts tampoc, per no crear una implementació competidora. Abans d'una futura release s'haurà de reconciliar que aquest preflight versionat es publiqui en l'artefacte adequat. #568 CLOSED/UNMERGED és font històrica, no evidència d'integració. UC-038/039/046/083, callbacks i workers queden fora del canvi funcional d'aquesta PR.
+
+## UML revalidat
+
+### Components ACTUAL
+
+~~~mermaid
+flowchart LR
+  W["WEB: URL per entorn + GET 302"] --> P["PAY Apache/.htaccess"]
+  P --> R["pay-web.php + PayWebRouter"]
+  R --> X["Runtime privat checkout"]
+  P --> A["API SIF POST"]
+  A --> H["HMAC, rol, request-id"]
+  H --> DB["BD SIF aïllada"]
+  P --> C["Redsys callback signat"]
+  C --> Q["Intent, evidència, cua"]
+  F["Preflight CLI només lectura"] -.-> P
+  F -.-> X
+  F -.-> E["Orígens segons SIF_ENV"]
+~~~
+
+### Seqüència FINAL del gate (sense efecte econòmic)
+
+~~~mermaid
+sequenceDiagram
+  actor T as Responsable tècnica
+  participant F as Preflight CLI
+  participant E as Configuració privada
+  participant H as DNS/TLS/Apache real
+  T->>F: Verificar host/entorn, URLs i runtime
+  F->>E: Llegir SIF_ENV i comparar orígens
+  alt Manca o discrepància
+    F-->>T: NO-GO, ok=false, exit 1
+  else Comprovacions locals correctes
+    F-->>T: Evidència local, NO és GO PROD
+    T->>H: Comprovar DNS, TLS, vhost, webroot, API, callbacks
+    alt Fallada o dada desconeguda
+      H-->>T: NO-GO; corregir i repetir
+    else Evidència real completa
+      H-->>T: Candidat a autorització formal separada
+    end
+  end
+~~~
+
+**SUPERADA PER aquest contrast només quant a l'absència d'autenticació dels endpoints PHP actuals:** [UML històric UC-101](../../../documentacio-pendent-validacio/07-uml-integrat/uc-101-domini-tls-separacio-entorns-pay-prisma.md). Es conserva la [fitxa estructurada històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-101.md) amb les seves limitacions; no es promociona en bloc ni es canvien decisions antigues.
+
+## Proves, evidències i postflight
+
+| Tipus | Prova/evidència | Resultat |
+|---|---|---|
+| Estàtica | main, AGENTS, decisions, rutes, permisos, fonts i PR | REVISAT amb SHAs |
+| Local PHP 8.4.24 | sintaxi del preflight i runner | **PASS**, sense errors |
+| Local PHP 8.4.24 | runner de prova host PAY, 4 entorns + negatives host/retorn/callback + absència de secrets | **138 PASS / 0 FAIL**, execució amb fixtures de dependències no rellevants, cap HTTP/BD |
+| GitHub Actions | nou workflow UC-101 | NO EXECUTAT fins a job amb passos acreditats |
+| Entorns | DNS/SNI/TLS vigent, HTTPS, Apache, headers 2xx/3xx/4xx/5xx, deny de private/config, tokens, API anònima, vhosts, BD i secrets | **NO EXECUTAT** |
+| E2E bancari/fiscal | Redsys sandbox, cues/workers, correu, AEAT, restauració i rollback real | **NO EXECUTAT**, dependències externes |
+
+**Gate pendent per entorn:** verificar certificats i renovació, host efectiu, IP/ACL i proxy fiable; no exposició de fitxers privats/SQL/backup; denegar POST anònim sense efectes; no filtrar URL/token/PII als logs; comparació exacta de segells/configuració i secrets diferents; crons per versió; callback signada només amb clau del mateix entorn; backup, procediment de rollback i evidència PRE. La verificació FTPS del dia 11/10 és històrica i no acredita el certificat servit avui.
+
+**Conclusió:** cap merge, desplegament, FTP, DDL, activació de flag o aprovació fiscal. La UC-101 **no es considera acabada** fins a evidència de l'entorn real i GO formal.
