@@ -1,5 +1,39 @@
 # UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
 
+> **ESTAT VIGENT UC-101, 20/10/2026 — CINQUÈ LOT.** La fotografia anterior del realpath de secrets continua com a històric; queda **SUPERADA PER aquest lot** respecte a la reobertura del symlink i als errors no estructurats del preflight. La PR #1187 continua DRAFT / NO-GO, sense merge ni desplegament.
+
+## Cinquè lot executiu — diagnòstic de secrets recuperable
+
+### Defecte reproduït i codi corregit en branca
+
+El loader anterior validava el path resolt del secrets INI però feia el parse del path original. Un enllaç simbòlic podia canviar entre les operacions. La nova versió utilitza **el path real ja validat** tant per comprovar permisos com per interpretar l'INI, i no deixa escapar warnings del parser. No hi ha evidència d'explotació real.
+
+El preflight de domini anterior podia acabar en excepció no estructurada quan detectava un INI insegur, ambigu o invàlid. Ara captura aquesta fallada al seu perímetre de càrrega i escriu JSON amb ok=false, production_authorized=false, checks.runtime_secrets_loadable=false, configuration_error_code de llista tancada i exit 1, sense imprimir rutes ni credencials. Els codis són SIF_RUNTIME_SECRETS_LOCATION_UNSAFE, SIF_RUNTIME_SECRETS_AMBIGUOUS, SIF_RUNTIME_SECRETS_UNREADABLE, SIF_RUNTIME_SECRETS_INVALID i SIF_RUNTIME_SECRETS_LOAD_FAILED.
+
+Un INI absent segueix permès en fixtures locals/TEST, però cap absència de credencials converteix DEV/PRE/PROD en GO. Les API natives, workers i política fiscal de cada UC es preserven.
+
+### Fitxers i SHA (només implementats en PR)
+
+| Font | Blob candidat Git | Acció |
+|---|---|---|
+| sif/config/load-runtime-secrets.php | d0a69a1d7916323239834d20136e3069ea100a1e | Adaptat, parser sobre realpath validat i warnings suprimits |
+| sif/scripts/preflight-pay-domain.php | 080217bedc8d169e1c3c8ee22fe238f9c0ce4f13 | Adaptat, error JSON fail-closed |
+| sif/tests/uc101_preflight_config_errors_no_db.py | 2c49c3559d31e91eee1955a89ffefc5d0c459e6b | Regressió de configuració sintètica nova |
+| sif/tests/run-uc101-pay-domain-preflight-no-db.php | 03acbc8a2a8cefb0f587adc91598aac4e86a165a | Test existent reutilitzat, sense canvis |
+
+**SUPERADA PER aquests SHA** la taula històrica del loader i preflight més avall. Original/ i codi-drive/ immutables, sense competir amb PR propietàries de cobrament, versions o AEAT.
+
+### Resultat de proves locals sense intervenció del hosting
+
+- **43 PASS / 0 FAIL:** nou Python/PHP 8.4.24 amb una còpia temporal, dependències de release reduïdes i casos INI privat, absent, sota public, symlink, invàlid i dues localitzacions simultànies.
+- **138 PASS / 0 FAIL:** runner PHP preexistent contra els blobs actuals i runtime PAY deliberadament incomplet; dependències alienes a l'objectiu substituïdes per fixtures.
+- Les suites anteriors s'han repetit amb el loader nou: **320** host/loader/router, **29** INI/symlink, **224** endpoints exactes amb configuració de negoci sintètica i **33** Apache/mod_php TLS local. Totes PASS; no hi ha BD ni xarxa externa.
+
+En aquest tall són **787 comprovacions PASS / 0 FAIL** distribuïdes entre sis execucions, amb solapaments. No són 787 escenaris E2E independents. [Evidència JSON del cinquè lot](../../05-proves-i-evidencies/UC-101/2026-10-20-config-preflight-json-local.json). L'històric queda preservat.
+
+**CI amb passos, PHP-FastCGI complet, DNS/TLS/SNI real, secrets físics, MySQL, Redsys, AEAT, SMTP, navegador, rollback i GO continuen NO EXECUTATS en aquest tall.** El certificat local sintètic no acredita el hosting. No s'ha fet merge, FTP, DDL, flags ni desplegament.
+
+
 > **TALL ACTUAL UC-101 (20/10/2026) — CORRECCIONS TÈCNIQUES + EVIDÈNCIA EXECUTADA.** El control d'ubicació física del fitxer privat supera la situació anterior en què la ruta de secrets només es donava per privada per convenció. S'ha afegit una barrera fail-closed contra INI reals o symlinks que resolen sota `public/`. Les proves locals han fet **606 PASS / 0 FAIL**, però amb transport i configuracions sintètiques. **La UC continua NO-GO de desplegament i validació d'infraestructura**.
 
 ## Quart lot executiu — secrets físicament fora de public i HTTP natiu verificat
