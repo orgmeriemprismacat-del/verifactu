@@ -359,7 +359,31 @@ function loadWorkspace(uuid, $target) {
     });
 }
 
+function sifUc002RequiresReconciliation(response, httpStatus) {
+    if (response && response.recovery_required === true) return true;
+    const status = Number(httpStatus);
+    // The explicit pre-dispatch 503 barrier never sent a payment command.
+    if (status === 503 && response && response.status === 'UNAVAILABLE') return false;
+    // No HTTP response or a server-side/transport error cannot establish rollback.
+    return status === 0 || (status >= 500 && status <= 599);
+}
+
+function sifUc002HoldUnknownPayment($form) {
+    $form.data('sif-recovery-required', true);
+    $form.find('input,select,button').prop('disabled', true);
+    const commandId = String($form.data('command') || '');
+    $form.siblings('.sif-payment-result').html(
+        '<div class="alert alert-warning" role="alert"><strong>Resultat del cobrament no confirmat.</strong> ' +
+        'No enviïs una altra ordre ni canviïs la referència. Revisa al SIF si el rebut ja existeix. ' +
+        'Identificador original de comanda: <code>' + sifEscape(commandId) + '</code>.</div>'
+    );
+}
+
 function registerWorkspacePayment($form) {
+    if ($form.data('sif-recovery-required') === true) {
+        sifShowError('Aquest cobrament necessita conciliació SIF abans de cap nou enviament.');
+        return $.Deferred().reject().promise();
+    }
     if ($form.attr('data-sif-read-integrity') !== 'true') {
         sifShowError('La lectura SIF és incompleta; cal rellegir la factura abans de cobrar.');
         return $.Deferred().reject().promise();
@@ -429,6 +453,10 @@ function registerWorkspacePayment($form) {
                 return;
             }
 
+            if (sifUc002RequiresReconciliation(response, 200)) {
+                sifUc002HoldUnknownPayment($form);
+                return;
+            }
             if (!response || response.ok !== true) {
                 $result.html('<div class="alert alert-danger">' +
                     sifEscape((response && response.error) || "El SIF no ha registrat el cobrament.") +
@@ -467,6 +495,10 @@ function registerWorkspacePayment($form) {
         })
         .fail(function (xhr) {
             const response = xhr.responseJSON || {};
+            if (sifUc002RequiresReconciliation(response, xhr.status)) {
+                sifUc002HoldUnknownPayment($form);
+                return;
+            }
             sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
         }).always(function () {
             $form.data('sif-sending', false);

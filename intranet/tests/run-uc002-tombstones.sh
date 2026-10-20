@@ -91,3 +91,7 @@ php "$root/tests/uc002-search-duplicate-consistency-test.php"
 # An issued invoice with initial payment needs BOTH fiscal and payment UUIDs.
 php -l "$root/tests/uc002-invoice-payment-ack-test.php" >/dev/null
 php "$root/tests/uc002-invoice-payment-ack-test.php"
+
+# No ambiguous CHARGE result may silently re-enable the payment form.
+node --check "$root/js/alumnes-pagaments.js"
+node "$root/tests/uc002-ambiguous-payment-ui.test.cjs"

@@ -27,6 +27,8 @@
 
 - [Acusament ISSUE_AND_PAY complet (UUID de factura + UUID de pagament)](2026-10-20-issue-and-pay-ack-contract.md): la resposta incompleta exigeix reconciliació i no consumeix l'esborrany; prova offline.
 
+- [Recuperació de resultat ambigu sense reintentar diners a la UI](2026-10-20-ambiguous-payment-ui-recovery.md): bloqueig de formulari i preservació del command_id, regressions Node sense navegador.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):
