@@ -70,6 +70,11 @@ php "$root/tests/uc002-search-and-channel-test.php"
 php "$root/tests/uc002-explicit-discount-test.php"
 php "$root/tests/uc002-access-runtime-test.php"
 
+# Read the ACL policy completely before any current-role grant.
+php -l "$root/Uc002PaymentAccess.php" >/dev/null
+php -l "$root/tests/uc002-access-query-fail-closed-test.php" >/dev/null
+php "$root/tests/uc002-access-query-fail-closed-test.php"
+
 # UC-002 no unknown browser operation may be reinterpreted as an ordinary CHARGE.
 php -l "$root/tests/uc002-operation-contract-test.php" >/dev/null
 php "$root/tests/uc002-operation-contract-test.php"
