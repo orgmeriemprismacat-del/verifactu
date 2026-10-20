@@ -19,3 +19,10 @@ La correcció envolta amb `try/catch (Throwable)` només el bootstrap local (aut
 - **SUPERADA PER aquesta correcció** la possibilitat d'una excepció no controlada de configuració durant el bootstrap del preflight CLI. L'històric funcional de la UC es conserva.
 - **Decisió pendent sense interpretar com a aprovada:** `PROP-UC054-QUEUE-HEAD-2026-10-18-01` sobre `DEAD_LETTER` fora del capçal.
 - Sense merge, FTP, DDL, flags, secrets nous, certificat, migracions, reenviament o desplegament. **NO-GO PRE/PROD.**
+
+
+## Captura dels avisos de lectura INI (endurança addicional)
+
+El bootstrap intercepta temporalment els avisos PHP per evitar que `parse_ini_file` o `require` publiquin rutes privades a stderr abans de la resposta JSON. Es restaura el gestor d'errors previ en sortir del bootstrap normal. La fixture **sintètica, sense cap secret**, `sif/tests/fixtures/uc054-malformed-runtime-secrets.ini`, activa un INI malformat. El runner ha de comprovar en aquest setè cas: exit 1, JSON redactat, `ready_to_send=false`, stderr buit i cap ruta privada en la resposta. Això no altera la configuració real ni crea un fitxer privat en cap hosting.
+
+**Estat:** prova escrita, no donar-la per executada només per publicar-la. Versions precedents del dossier i de la PR conserven la seva validesa històrica i els seus límits.

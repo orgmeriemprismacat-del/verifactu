@@ -16,6 +16,7 @@ on:
       - 'sif/tests/run-uc054-attempt-budget-gap-no-db.php'
       - 'sif/tests/run-uc054-retry-config-no-db.php'
       - 'sif/tests/run-uc054-config-preflight-bootstrap-no-db.php'
+      - 'sif/tests/fixtures/uc054-malformed-runtime-secrets.ini'
       - 'sif/config/sif.php'
       - 'sif/tests/run-uc054-queue-head-no-db.php'
       - 'sif/tests/run-uc054-metrics-fail-closed-no-db.php'

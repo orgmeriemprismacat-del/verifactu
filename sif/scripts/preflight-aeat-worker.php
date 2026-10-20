@@ -13,6 +13,13 @@ if (PHP_SAPI !== 'cli') {
 // Configuration is checked before any database connection. Malformed local
 // secrets/AEAT retry limits must produce a redacted machine-readable NO-GO,
 // not an uncaught PHP stack trace that may expose private runtime paths.
+// Convert PHP warnings from malformed runtime INI or required files into
+// redacted bootstrap errors; PHP's default warning handler may reveal paths.
+// Keep the handler scoped to the bootstrap, never the subsequent DB checks.
+set_error_handler(static function (int $severity): never {
+    throw new \ErrorException('AEAT preflight bootstrap failed.', 0, $severity);
+});
+
 try {
     require dirname(__DIR__) . '/src/autoload.php';
     require dirname(__DIR__) . '/config/load-runtime-secrets.php';
@@ -30,6 +37,8 @@ try {
         'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
+} finally {
+    restore_error_handler();
 }
 $result = [
     'ok' => false,

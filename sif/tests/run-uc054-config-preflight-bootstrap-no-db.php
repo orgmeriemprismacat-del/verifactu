@@ -18,6 +18,7 @@ $cases = [
     ['attempts_overflow', ['SIF_AEAT_MAX_ATTEMPTS' => '99999999999999999999999999']],
     ['backoff_zero', ['SIF_AEAT_BASE_RETRY_SECONDS' => '0']],
     ['inverted_backoff', ['SIF_AEAT_BASE_RETRY_SECONDS' => '120', 'SIF_AEAT_MAX_RETRY_SECONDS' => '60']],
+    ['malformed_private_ini', ['SIF_RUNTIME_SECRETS_FILE' => __DIR__ . '/fixtures/uc054-malformed-runtime-secrets.ini']],
 ];
 $failed = 0;
 foreach ($cases as [$name, $changes]) {
