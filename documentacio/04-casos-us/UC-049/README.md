@@ -41,8 +41,9 @@ Evidències: [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-
 
 1. **Autorització fiscal de destinatari/representant** per tipus de missatge (alumne, empresa, GRUP i contactes). No es dedueix de `BILLING_EMAIL` ni `VISIBLE_ALUMNE`: **PENDENT DE DECISIÓ**.
 2. **Plantilla, adjunt PDF vs URL segura, TTL i correu manual**: connectar productor/consumidor al motor UC-058 després d'aprovació; no crear un SMTP competidor.
-3. **GRUP:** revisió d'assignacions i prohibició de PDF de tercers propietat de la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) **OPEN/DRAFT, no integrada**.
-4. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/5 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
-5. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
+3. **Auditoria de consulta del PDF:** la nova API només registra el `request-id` HMAC; manca encara la política i el registre d'accés documental `PREVIEW` amb `fiscal_document_access`. **NO activar el flag** abans de definir-ho i provar-ho; [deute al dossier 05](05-api-privada-previsualitzacio-2026-10-20.md#deute-de-traça-abans-dobrir-la-ruta).
+4. **GRUP:** revisió d'assignacions i prohibició de PDF de tercers propietat de la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) **OPEN/DRAFT, no integrada**.
+5. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/5 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
+6. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
 
 **NO s'ha fet:** merge, FTP, migració de BD, SMTP, activació de flags, deploy, AEAT ni escriptures fiscals noves.
