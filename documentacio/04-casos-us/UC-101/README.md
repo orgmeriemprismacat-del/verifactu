@@ -4,6 +4,8 @@
 
 > **CONTINUACIÓ EXECUTIVA 20/10/2026 — SUPERADA PARCIALMENT la fotografia inicial.** A la PR #1187 s'han afegit el guard PHP d'host real per SIF_ENV, la comprovació de runtime privat sense avantpassats de public, 2 regressions executables, el contrast HTTP loopback i les proves de release adaptades. **NO-GO d'entorn.** Les observacions del primer lot i els SHAs d'origen es conserven a continuació com a històric.
 
+**Fonts de la continuació:** [Evidència JSON local exacta, 500 PASS i límits](../../05-proves-i-evidencies/UC-101/2026-10-20-pay-host-local.json) i [topologia/variables operatives a ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md). Tots dos són documents de codi candidat, **no** de desplegament real.
+
 ## Segon lot executable: Host PAY i runtime privat
 
 1. L'allowlist de PAY a Apache accepta tots quatre FQDN; no és una prova de coherència amb SIF_ENV del procés PHP. Sense afirmar exposició real, la nova barrera al principi de sif/public/pay-web.php rebutja amb **421 Misdirected Request** l'host discrepant abans de cap cookie, token o render. DNS sense sensibilitat a majúscules, però sense ports, sufixos estranys o X-Forwarded-Host com a autoritat.
