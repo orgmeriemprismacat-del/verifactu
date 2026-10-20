@@ -39,11 +39,22 @@ try {
     $check('410 paths independently checked', !in_array(false, $out['checks']['independent_410_tombstones'], true));
     $check('no production attestation', $out['production_verified'] === false);
     $check('canonical absent is blocker', in_array('CANONICAL_MODAL_NOT_PROMOTED', $out['blockers'], true));
+    $check('legacy fallback is never reported as loaded canonical JS',
+        $out['checks']['loaded_modal_javascript'] === false);
+    $check('legacy fallback also blocks the missing canonical script',
+        in_array('MODAL_JS_NOT_LINKED', $out['blockers'], true));
 
     $mk('intranet/alumnes-mostrar-alumne.php', '<script src="/js/alumnes-mostrar-alumne.js?ver=3"></script>');
     $mk('intranet/js/alumnes-mostrar-alumne.js', $oldJs);
     $out = auditUc002ModalCutover($root);
     $check('GET in promoted JS fails', $out['status'] === 'NO_GO');
+    $check('actual canonical page with asset is recognized', $out['checks']['loaded_modal_javascript'] === true);
+
+    unlink($root . '/intranet/js/alumnes-mostrar-alumne.js');
+    $out = auditUc002ModalCutover($root);
+    $check('canonical page with missing asset is not reported as loaded',
+        $out['checks']['loaded_modal_javascript'] === false && $out['status'] === 'NO_GO');
+    $mk('intranet/js/alumnes-mostrar-alumne.js', $oldJs);
 
     $mk('intranet/js/alumnes-mostrar-alumne.js', "function send() { return $.ajax({method: 'POST'}); }");
     $out = auditUc002ModalCutover($root);
