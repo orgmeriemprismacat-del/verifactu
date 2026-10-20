@@ -30,6 +30,16 @@
       "path": "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
       "sha": "34249090e19a449f8d1eb2ad4c81ba5e14c413f2",
       "note": "Legacy planner result is now required to pass assertOneRecipientSettlementPlan before this DEV preview repository can return it; no live caller/DB test"
+    },
+    {
+      "path": "sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php",
+      "sha": "6b23a1ba7c902f8f88cfe7d510e39d82d1a6f434",
+      "scope": "new static no-DB runner in integrator #1099"
+    },
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "sha": "e53d75ff5166689897724c36cb17ff891dafb4d6",
+      "scope": "new workflow verifying both policy and locked preview gate"
     }
   ],
   "local_executed": [
@@ -95,6 +105,14 @@
         "already covered zero-pending fiscal line not allocated"
       ],
       "executed": "PHP 8.4.24 real pure code"
+    },
+    {
+      "check": "source-level exact GitHub blob guard call positioning in PackMultiRecipientLockedCoverageRepository.php",
+      "status": "PASS_STATIC_READ",
+      "passed": 5,
+      "failed": 0,
+      "code_sha": "34249090e19a449f8d1eb2ad4c81ba5e14c413f2",
+      "notExecutedAsPHP": true
     }
   ],
   "examples": [
@@ -148,5 +166,5 @@
     "legacy_dev_multi_charge_preview": "FAIL_CLOSED_VIA_SETTLEMENT_PLAN_VALIDATOR (CODE ONLY; no DB test)"
   },
   "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes.",
-  "summary": "30/30 PHP 8.4.24 exact Git SHA pure assertions PASS. New deterministic per-line assignment in selection order of enrollment ID then line UUID; never routes zero-due lines. Two deliberate negative source mutations detected by tests. Legacy locked N-recipients/1-CHARGE preview blocked by new guard; its PDO path not executed. WEB/PAY/staging/settlement not wired; global UC-088 NO-GO."
+  "summary": "30/30 exact-source PHP 8.4.24 scope/allocation assertions PASS. 5/5 source-level GitHub code checks of legacy plan guard placement PASS. New standalone static PHP runner and workflow published but not executed by CI; previous GitHub Actions jobs blocked pre-runner. Checkout/PAY source capture, multi-owner SIF staging, transaction atomic per recipient, Redsys, MySQL E2E remain UNIMPLEMENTED/NOT VERIFIED."
 }
