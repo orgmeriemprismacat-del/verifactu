@@ -283,3 +283,34 @@ secrets ni pujar codi en aquesta auditoria.
 
 Proves de regressió: sif/tests/uc101_native_api_host_http_no_db.cjs, més el
 runner existent de checkout, i el dossier documentacio/04-casos-us/UC-101/.
+
+
+### UC-101 · Bloqueig físic del fitxer de secrets (candidat, no desplegat)
+
+A més de les regles d'ubicació privada anteriors, `config/load-runtime-secrets.php`
+ara comprova amb `realpath()` **abans de parse_ini_file** que el fitxer INI
+existent i la seva ruta resolta no siguin `public/` ni cap descendent de
+`public/`. També rebutja un enllaç simbòlic situat fora de `public/` si
+apunta realment a un fitxer de dins. El codi falla amb l'error fix
+`SIF_RUNTIME_SECRETS_LOCATION_UNSAFE`, sense posar ni imprimir valors privats
+en aquesta excepció. Un INI fora de `public/` (inclòs un alias que hi resolgui)
+continua permès. Si el fitxer no existeix, es manté el comportament de
+local/TEST sense secrets, amb el gate HTTP d'host sempre aplicat.
+
+La comprovació assumeix que el DocumentRoot previst és el directori `public/`
+del mateix arbre SIF; **no valida el DocumentRoot efectiu d'Apache o d'un
+reverse proxy del hosting**. Per tant, l'acceptació real de PAY requereix
+encara inspeccionar la configuració del servidor, fer peticions HTTP negatives,
+confirmar permisos de fitxers i efectuar el preflight específic d'entorn.
+
+Regressió executable: `node sif/tests/uc101_private_secrets_boundary_no_db.cjs`.
+Test Apache TLS sintètic optatiu (requereix Apache i mod_php disponibles,
+genera certificat temporal, no canvia serveis ni secrets):
+`python3 sif/tests/uc101_apache_tls_local.py`.
+Test PHP HTTP amb els controladors d'emissió i callback reals copiats a una
+carpeta temporal i SIF fictici sense BD:
+`python3 sif/tests/uc101_native_issue_callback_local.py`.
+
+Evidència i límits: `documentacio/05-proves-i-evidencies/UC-101/2026-10-20-uc101-runtime-secrets-and-apache-local.json`.
+Les proves del repositori i del servidor real són gates separats; no s'ha
+autoritzat FTP, desplegament, canvi de credencials, migracions ni flags.
