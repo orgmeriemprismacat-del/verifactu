@@ -33,6 +33,21 @@ function uc023PostFixture(): array
                 'exemption_reason' => 'E1', 'iva_pct' => '0.00',
                 'iva_import' => '0.00', 'total' => '40.00'
             ],
+            'lines' => [
+                [
+                    'source_type'=>'INSCRIPCIO','source_id'=>10,
+                    'concept'=>'Curs amb descompte','detail'=>'Exempció 20.Uno.9',
+                    'import_base'=>'44.44','discount_amount'=>'0.00',
+                    'taxable_base'=>'44.44','total'=>'44.44',
+                ],
+                [
+                    'source_type'=>null,'source_id'=>null,
+                    'concept'=>'Descompte aprovat','detail'=>'Descompte: PROMO',
+                    'discount_origin'=>'PROMO','discount_text'=>'Descompte aprovat',
+                    'import_base'=>'0.00','discount_amount'=>'4.44',
+                    'taxable_base'=>'-4.44','total'=>'-4.44',
+                ],
+            ],
             'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 10, 'idpag' => 15]],
             'payment' => [
                 'idempotency_key' => 'PAYMENT|'.UC023_KEY,
@@ -83,6 +98,28 @@ function uc023PostFixture(): array
             'UUID_FACTURA' => UC023_INVOICE, 'SOURCE_TYPE' => 'INSCRIPCIO',
             'SOURCE_ID' => '10',
         ]],
+        'all_lines' => [
+            [
+                'ORDRE'=>'1','UUID_FACTURA'=>UC023_INVOICE,
+                'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'10',
+                'CONCEPTE'=>'Curs amb descompte','DETALL'=>'Exempció 20.Uno.9',
+                'IMPORT_BASE'=>'44.44','DESC_IMPORT'=>'0.00',
+                'DESC_ORIGEN'=>null,'DESC_TEXT_VISIBLE'=>null,
+                'BASE_IMPOSABLE'=>'44.44','IVA_REGIM'=>'EXEMPT',
+                'IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00',
+                'CAUSA_EXEMPCIO_NO_SUBJECTA'=>'E1','TOTAL'=>'44.44',
+            ],
+            [
+                'ORDRE'=>'2','UUID_FACTURA'=>UC023_INVOICE,
+                'SOURCE_TYPE'=>null,'SOURCE_ID'=>null,
+                'CONCEPTE'=>'Descompte aprovat','DETALL'=>'Descompte: PROMO',
+                'IMPORT_BASE'=>'0.00','DESC_IMPORT'=>'4.44',
+                'DESC_ORIGEN'=>'PROMO','DESC_TEXT_VISIBLE'=>'Descompte aprovat',
+                'BASE_IMPOSABLE'=>'-4.44','IVA_REGIM'=>'EXEMPT',
+                'IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00',
+                'CAUSA_EXEMPCIO_NO_SUBJECTA'=>'E1','TOTAL'=>'-4.44',
+            ],
+        ],
         'relation' => [[
             'UUID_FACTURA' => UC023_INVOICE, 'SOURCE_TYPE' => 'INSCRIPCIO',
             'SOURCE_ID' => '10', 'RELATION_TYPE' => 'ORIGIN',
@@ -126,6 +163,7 @@ final class Uc023AtomicFakePdo extends PDO
             'payment' => 'FROM payment_transaction ',
             'allocation' => 'FROM payment_allocation ',
             'fund' => 'FROM enrollment_fund_movement ',
+            'all_lines' => 'FROM factura_linia WHERE UUID_FACTURA',
             'line' => 'FROM factura_linia ',
             'relation' => 'FROM fact_rels ',
             'coverage' => 'FROM commercial_course_invoice_coverage',
@@ -187,7 +225,7 @@ uc023AtomicCheck('a single complete fiscal F1, CHARGE, lot and receipt claim pas
     [$out, $pdo] = uc023AtomicRun();
     if ($out['postcondition'] !== 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION'
         || $out['durable_evidence_audit_verified'] !== true
-        || count($pdo->queries) !== 10
+        || count($pdo->queries) !== 11
         || $out['amount'] !== '40.00') {
         throw new RuntimeException('Incorrect claimed fiscal postcondition or audit readiness');
     }
@@ -204,6 +242,9 @@ foreach (array_keys(uc023PostFixture()[2]) as $table) {
 }
 $changes = [
     'wrong fiscal series' => ['invoice','TIPUS_SERIE','R'],
+    'wrong line order' => ['all_lines','ORDRE','3'],
+    'wrong product exemption' => ['all_lines','CAUSA_EXEMPCIO_NO_SUBJECTA','E2'],
+    'tampered gross on product line' => ['all_lines','IMPORT_BASE','44.45'],
     'wrong fiscal invoice total' => ['invoice','TOTAL','39.99'],
     'altered gross on persisted F1' => ['invoice','IMPORT_BASE','44.43'],
     'altered discount on persisted F1' => ['invoice','DESC_IMPORT','4.43'],
@@ -249,6 +290,36 @@ uc023AtomicCheck('forged evidence result does not prove durable fiscal settlemen
 uc023AtomicCheck('read-only replay cannot pass a new-issue assertion', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$i['idempotency_reused']=true;}));
 });
+uc023AtomicCheck('fiscal discount row cannot be attributed to a foreign enrollment', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $rows['all_lines'][1]['SOURCE_TYPE']='INSCRIPCIO';$rows['all_lines'][1]['SOURCE_ID']='99';
+    }));
+});
+uc023AtomicCheck('missing visible frozen discount identity is rejected', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $rows['all_lines'][1]['DESC_ORIGEN']='OTHER';
+    }));
+});
+uc023AtomicCheck('tampering with approved course fiscal text is rejected', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $rows['all_lines'][0]['DETALL']='Another unrelated fiscal basis';
+    }));
+});
+uc023AtomicCheck('a discount cannot be changed while header total is unchanged', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $rows['all_lines'][1]['TOTAL']='-4.43';
+    }));
+});
+uc023AtomicCheck('a negative discount without approved fiscal owner remains invalid', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $p['invoice_payload']['lines'][1]['source_type']='INSCRIPCIO';
+    }));
+});
+uc023AtomicCheck('fiscal discount quantity cannot be silently duplicated', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $rows['all_lines'][]=$rows['all_lines'][1];
+    }));
+});
 uc023AtomicCheck('fiscal approval cannot change E1 to a new tax regime before writing', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['iva_regim']='STANDARD';}));
 });
@@ -262,4 +333,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===57 ? 0 : 1);
+exit($failed===0 && $passed===68 ? 0 : 1);
