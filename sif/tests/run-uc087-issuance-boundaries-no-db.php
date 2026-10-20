@@ -8,11 +8,21 @@ use Prisma\Sif\Aeat\FiscalSnapshotFactory;
 use Prisma\Sif\Aeat\RegistrationSnapshot;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoicePayloadValidator;
+use Prisma\Sif\Service\InvoiceService;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\HashCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\InvoiceRepository;
 
 // Real production classes; only PDO is a tripwire, never a simulated success.
 final class Uc087NoDatabase extends PDO
 {
     public function __construct() {}
+    public function beginTransaction(): bool
+    {
+        throw new RuntimeException('UC087 issueInvoice reached PDO transaction before rejecting recipient');
+    }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         throw new RuntimeException('UC087 reached PDO before rejecting recipient');
@@ -65,6 +75,18 @@ try {
     $validator = new InvoicePayloadValidator();
     $factory = new FiscalSnapshotFactory();
     $date = new DateTimeImmutable('2026-10-16T12:00:00+02:00');
+    $db = new Uc087NoDatabase();
+    $registration = new RegistrationSnapshot();
+    // A full InvoiceService with real production collaborators but a strict
+    // PDO beginTransaction tripwire. The synthetic invalid payload must
+    // reach HTTP 422 validation BEFORE any attempt to start a transaction.
+    $service = new InvoiceService(
+        new TransactionRunner($db),
+        new InvoicePayloadValidator(),
+        new FiscalSequenceRepository(),
+        new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
+        documentGeneratorVersion: 'uc087-no-db-test-v1'
+    );
     $validated = $validator->validate($payload);
     uc087BoundaryPass('NIF abroad survives validator unchanged', $validated['billing'] === $billing);
     $snapshot = $factory->freeze($validated, 'A2026/000001', $date);
@@ -79,6 +101,65 @@ try {
     $spanishSnapshot = $factory->freeze($spanish, 'A2026/000003', $date);
     uc087BoundaryPass('ES nonblank province survives fiscal freeze',
         $spanishSnapshot['invoice']['billing']['province'] === 'Barcelona');
+
+    // UC087: these same postal errors should now fail at validator intake,
+    // before the ordinary issuance transaction/sequence allocation. Frozen
+    // and prebuilt invoice paths remain guarded separately below.
+    $postalIntakeFailures = [
+        'address missing' => ['address', null, true, false],
+        'postcode invisible' => ['cp', "\u{00A0}", false, false],
+        'city XML-invalid' => ['city', "Par\u{FFFE}is", false, false],
+        'country missing' => ['country', null, true, false],
+        'ES province missing' => ['province', null, true, true],
+        'ES province invisible' => ['province', "\u{00A0}", false, true],
+        'FR region XML-invalid' => ['province', "Par\u{FFFE}is", false, false],
+    ];
+    foreach ($postalIntakeFailures as $label => [$field, $invalidValue, $remove, $es]) {
+        $candidate = $es ? $spanish : $payload;
+        if ($remove) {
+            unset($candidate['billing'][$field]);
+        } else {
+            $candidate['billing'][$field] = $invalidValue;
+        }
+        uc087BoundaryReject('validator rejects mandatory postal data before transaction: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects mandatory postal data before beginTransaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
+    }
+    uc087BoundaryPass('valid ES postcode and province pass pre-transaction postal guard',
+        $validator->validate($spanish)['billing']['province'] === 'Barcelona');
+
+    // The WEB/PAY confirmation allows a recipient name up to 150 Unicode
+    // characters, but the final AEAT NombreRazon field allows only 120.
+    // Verify both ASCII and multibyte lengths in each no-DB issuance gate.
+    foreach ([
+        'ASCII over 120' => str_repeat('A', 121),
+        'multibyte over 120' => str_repeat('É', 121),
+    ] as $label => $tooLongName) {
+        $candidate = $spanish;
+        $candidate['billing']['name'] = $tooLongName;
+        uc087BoundaryReject('validator rejects oversized AEAT recipient: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects oversized AEAT recipient before beginTransaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('freeze rejects oversized AEAT recipient: ' . $label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000096', $date));
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing'] = $candidate['billing'];
+        uc087BoundaryReject('registration rejects oversized AEAT recipient before PDO: ' . $label, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+    foreach ([
+        'ASCII boundary 120' => str_repeat('A', 120),
+        'multibyte boundary 120' => str_repeat('É', 120),
+    ] as $label => $maxName) {
+        $candidate = $spanish;
+        $candidate['billing']['name'] = $maxName;
+        uc087BoundaryPass('AEAT recipient name at exactly 120 chars passes input guard: ' . $label,
+            $validator->validate($candidate)['billing']['name'] === $maxName);
+    }
 
     // The direct fiscal issuer must reject invisible data even if PAY was
     // bypassed. No non-ASCII real words are rejected by this presence check.
@@ -244,9 +325,127 @@ try {
             uc087BoundaryReject("validator {$type}: {$label}", $code,
                 static fn() => $validator->validate($candidate));
         }
+    } 
+    // The AEAT mapper is case-insensitive for the incoming document type,
+    // but the PDF compares immutable billing.id_type with the mapped choice
+    // exactly. A direct/manual or prebuilt fiscal snapshot must not persist
+    // a type that the later document worker would reject.
+    foreach (['nif', ' NIF', 'NIF ', 'nIf'] as $badType) {
+        $candidate = $payload;
+        $candidate['billing']['id_type'] = $badType;
+        uc087BoundaryReject('validator rejects noncanonical ID type before transaction: ' . $badType, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects noncanonical ID type before beginTransaction: ' . $badType, 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('freeze rejects noncanonical ID type: ' . $badType, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000099', $date));
+
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing']['id_type'] = $badType;
+        uc087BoundaryReject('registration rejects noncanonical ID type before PDO: ' . $badType, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
     }
-    $registration = new RegistrationSnapshot();
-    $db = new Uc087NoDatabase();
+
+    // IDOtro's AEAT mapping trims surrounding ASCII whitespace, while
+    // the PDF compares the original immutable document byte-for-byte.
+    // This 422 must win over the intentionally OFF issuance gate (409).
+    // No environment flag is turned on and PDO is a rejection tripwire.
+    foreach ([' pA-1234/7', 'pA-1234/7 ', "pA-1234/7\t"] as $badForeignDocument) {
+        $candidate = $payload;
+        $candidate['billing']['nif'] = $badForeignDocument;
+        $candidate['billing']['id_type'] = '03';
+        $candidate['billing']['id_country'] = 'FR';
+        uc087BoundaryReject('validator rejects IDOtro whitespace before transaction', 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('issueInvoice rejects IDOtro whitespace before beginTransaction', 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('freeze rejects IDOtro document with edge whitespace', 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000098', $date));
+
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing'] = $candidate['billing'];
+        uc087BoundaryReject('registration rejects IDOtro document whitespace before PDO', 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+
+    // Existing F2 compatibility is outside the explicit full-recipient
+    // classification. The new pre-transaction check must not widen it.
+    $simplifiedNonCanonical = $payload;
+    $simplifiedNonCanonical['type'] = 'F2';
+    $simplifiedNonCanonical['billing']['id_type'] = 'nif';
+    uc087BoundaryPass('F2 retains legacy type compatibility at validator',
+        $validator->validate($simplifiedNonCanonical)['billing']['id_type'] === 'nif');
+    $f2Retained = $factory->freeze($simplifiedNonCanonical, 'A2026/000097', $date);
+    uc087BoundaryPass('F2 retains legacy type compatibility at freeze',
+        $f2Retained['invoice']['billing']['id_type'] === 'nif');
+
+    // F2 must keep its no-postal/no-typed-identifier exception but its
+    // immutable AEAT mapper still limits a supplied NombreRazon to 120.
+    // This is distinct from requiring any additional F2 postal information.
+    foreach ([
+        'F2 ASCII >120' => str_repeat('A', 121),
+        'F2 Unicode >120' => str_repeat('É', 121),
+    ] as $label => $invalidF2Name) {
+        $candidate = $simplifiedNonCanonical;
+        $candidate['billing']['name'] = $invalidF2Name;
+        uc087BoundaryReject('F2 validator rejects excessive AEAT name: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+        uc087BoundaryReject('F2 issueInvoice rejects name before transaction: ' . $label, 422,
+            static fn() => $service->issueInvoice($candidate));
+        uc087BoundaryReject('F2 freeze rejects excessive AEAT name: ' . $label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000095', $date));
+        $recordCandidate = $f2Retained;
+        $recordCandidate['invoice']['billing']['name'] = $invalidF2Name;
+        uc087BoundaryReject('F2 registration rejects name before chain PDO: ' . $label, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+    foreach ([
+        'F2 ASCII =120' => str_repeat('A', 120),
+        'F2 Unicode =120' => str_repeat('É', 120),
+    ] as $label => $validF2Name) {
+        $candidate = $simplifiedNonCanonical;
+        $candidate['billing']['name'] = $validF2Name;
+        uc087BoundaryPass('F2 at 120 AEAT chars passes pretransaction validator: ' . $label,
+            $validator->validate($candidate)['billing']['name'] === $validF2Name);
+        $frozenF2 = $factory->freeze($candidate, 'A2026/000094', $date);
+        uc087BoundaryPass('F2 at 120 AEAT chars survives freeze: ' . $label,
+            $frozenF2['invoice']['billing']['name'] === $validF2Name);
+    }
+
+    // F2 permits a sparse recipient (no full Article 6 postal address).
+    // This positive compatibility must survive the AEAT 120-character name
+    // preflight. It is not permission to issue foreign IDOtro documents.
+    foreach ([
+        'F2 sparse ASCII' => 'A',
+        'F2 sparse Unicode' => 'É',
+    ] as $label => $letter) {
+        $sparseF2 = $payload;
+        $sparseF2['type'] = 'F2';
+        $sparseF2['billing'] = [
+            'name' => str_repeat($letter, 120),
+            'nif' => '12345678Z',
+        ];
+        uc087BoundaryPass($label . ' 120 Unicode passes validator without postal address',
+            $validator->validate($sparseF2)['billing']['name'] === $sparseF2['billing']['name']);
+        $sparseFrozen = $factory->freeze($sparseF2, 'A2026/000093', $date);
+        uc087BoundaryPass($label . ' 120 Unicode freezes without postal address',
+            $sparseFrozen['invoice']['billing'] === $sparseF2['billing']);
+
+        $sparseF2['billing']['name'] = str_repeat($letter, 121);
+        uc087BoundaryReject($label . ' 121 Unicode rejects at validator without postal address', 422,
+            static fn() => $validator->validate($sparseF2));
+        uc087BoundaryReject($label . ' 121 Unicode rejects before invoice transaction', 422,
+            static fn() => $service->issueInvoice($sparseF2));
+        uc087BoundaryReject($label . ' 121 Unicode rejects at fiscal freeze', 422,
+            static fn() => $factory->freeze($sparseF2, 'A2026/000092', $date));
+    }
+
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
     foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {

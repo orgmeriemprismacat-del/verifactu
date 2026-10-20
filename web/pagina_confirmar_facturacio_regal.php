@@ -151,7 +151,7 @@ p.info{padding:14px;background:#f2f4f7}
 <label for="bill-<?= giftBillingEscape($field) ?>"><?= giftBillingEscape($label) ?></label>
 <input id="bill-<?= giftBillingEscape($field) ?>" name="billing_<?= giftBillingEscape($field) ?>"
 <?= $field !== 'province' ? 'required' : '' ?> <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
-maxlength="<?= $field === 'country' ? '2' : '190' ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
+maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '190') ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
 <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades fiscals</button></p>
