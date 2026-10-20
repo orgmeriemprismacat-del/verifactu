@@ -1,0 +1,49 @@
+# UC-049 · Enviar factura, document o avís per correu
+
+**Tall revalidat 20/10/2026:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`; [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) **OPEN/DRAFT, no merge ni desplegament**.
+
+**Estat funcional de la UC: PARCIAL / NO-GO d'enviament general.** El codi publicat a #1188 **prepara i previsualitza** el document fiscal; no envia ni encola cap comunicació. La UC-049 defineix el **contingut i el destinatari** d'un missatge; la UC-058 és propietària de **SMTP, outbox, intents, reintents i conciliació**. La custòdia PDF/QR i lectura signada són responsabilitat de les UC-055/078/080.
+
+## Implementació comprovable a la branca
+
+- **Preflight PHP:** `sif/src/Service/Uc049InvoiceEmailPreflight.php`, `Uc049InvoiceMailInspectionService.php`, `InvoiceDocumentSnapshotRepository::loadFrozen` i `PrivateDocumentStore::readVerified`. Comproven actor `FULL`, factura `ISSUED`, registre immutable `ALTA`, email congelat, relacions, estat PDF i hash. Tot retorna **`REVIEW_REQUIRED`**, `recipient_authorization=NOT_PROVEN`, `send_allowed=false`, `outbox_queued=false`.
+- **CLI privat:** `sif/scripts/inspect-uc049-invoice-email.php`, només DEV/TEST, **OFF** per defecte, sense correu ni dades personals en la resposta.
+- **API signada NOVA:** `POST /api/notifications/uc049-preview.php`, amb HMAC i replay guard existents, rol de lectura completa, request-id i cos JSON acotat. **OFF** per defecte, rebutja PRE/PROD, GET, JSON invàlid i camps de destinatari o enviament introduïts pel client; no retorna PDF/email/token. **El claim de request-id d'HMAC pot escriure al journal de seguretat existent**, però la UC no escriu a factures, pagaments ni outbox.
+- **Cap productor/worker SMTP paral·lel.** No es toquen els fitxers compartits amb #1017 (GRUP), #969/#1020 (UC-058), #915 (Secretaria), #976 (composició/manifest) ni els originals de `codi-drive/`.
+
+## Documents canònics i història conservada
+
+- [01 · Auditoria, fitxa, SHA i matriu original / codi-drive / main / PR](01-auditoria-i-fitxa-vigent-2026-10-20.md).
+- [02 · UML, seqüències, activitats i estats actual / final](02-uml-actual-final-2026-10-20.md).
+- [03 · Preflight fiscal executable i els seus límits](03-prevalidacio-documental-executable-2026-10-20.md).
+- [04 · Correcció del runner i rectificació de l'evidència històrica](04-correccio-runner-i-evidencies-2026-10-20.md).
+- [05 · API signada privada DEV/TEST, contracte i proves](05-api-privada-previsualitzacio-2026-10-20.md).
+
+**SUPERADA PARCIALMENT per 03/04/05:** la fitxa històrica indicava «només disseny / sense worker ni custòdia»; aquestes dependències concretes ja existeixen al main, i #1188 introdueix previsualització funcional. **No queda superada** la manca d'autorització de destinataris i d'emissor manual. També queda **SUPERADA COM A PROVA** l'antiga afirmació de `64 PHP PASS / 17 Node PASS` d'un runner que intentava heretar de repositoris `final`; vegeu **04**, sense esborrar-la de l'històric.
+
+Fonts històriques preservades: [fitxa v1.1](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-049.md) i [UML original](../../../documentacio-pendent-validacio/07-uml-integrat/uc-049-enviar-factura-document-avis-correu.md). Governa `AGENTS.md`, protocol `DEC-GOV-2026-10-11-01` i format PDF amb QR `DEC-UC078-FORMATS-2026-10-16-01`; les decisions no aprovades continuen **PENDENT DE DECISIÓ**.
+
+## Verificació reproduïda (sense serveis externs)
+
+| Prova | Resultat executat |
+| --- | --- |
+| Proves pures del nou input `Uc049PreviewRequest` | **27 PASS / 0 FAIL**, PHP 8.4.24 |
+| HTTP fail-closed del nou endpoint, PHP en subprocessos | **17 PASS / 0 FAIL**, PHP 8.4.24 |
+| Contracte de frontera del nou endpoint, Node natiu | **20 PASS / 0 FAIL**, Node 22.16.0 |
+| Manifest PAY, amb fixtures sintètiques | 3 escenaris esperats: absent normal `0`+NO-GO, absent estricte `1`, complet estricte `0` |
+| Nucli existent de preflight, reconstrucció local | **41 PASS / 0 FAIL** PHP, 5 classes exactes i només 3 mètodes del lector de factura reproduïts |
+| CLI privat de preflight | **5 denegacions nadiues PASS** |
+| Suite **completa** del runner UC049, MySQL/SMTP/HTTP HMAC real i CI efectiva | **NO EXECUTAT** / entorn ajornat |
+
+Evidències: [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
+
+## Dependències i criteris de tancament
+
+1. **Autorització fiscal de destinatari/representant** per tipus de missatge (alumne, empresa, GRUP i contactes). No es dedueix de `BILLING_EMAIL` ni `VISIBLE_ALUMNE`: **PENDENT DE DECISIÓ**.
+2. **Plantilla, adjunt PDF vs URL segura, TTL i correu manual**: connectar productor/consumidor al motor UC-058 després d'aprovació; no crear un SMTP competidor.
+3. **Auditoria de consulta del PDF:** la nova API només registra el `request-id` HMAC; manca encara la política i el registre d'accés documental `PREVIEW` amb `fiscal_document_access`. **NO activar el flag** abans de definir-ho i provar-ho; [deute al dossier 05](05-api-privada-previsualitzacio-2026-10-20.md#deute-de-traça-abans-dobrir-la-ruta).
+4. **GRUP:** revisió d'assignacions i prohibició de PDF de tercers propietat de la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) **OPEN/DRAFT, no integrada**.
+5. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/5 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
+6. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
+
+**NO s'ha fet:** merge, FTP, migració de BD, SMTP, activació de flags, deploy, AEAT ni escriptures fiscals noves.
