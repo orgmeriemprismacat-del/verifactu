@@ -8,12 +8,12 @@
   "blobs": [
     {
       "path": "sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
-      "sha": "19371b5cf4393546ac8b4619d116a71c2a921899",
+      "sha": "7eb78181a1a96ab3e29c6c8effecc9eed1148d29",
       "source": "candidate branch"
     },
     {
       "path": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
-      "sha": "36efb9a189177e23355f19a9faf55098d3a64298",
+      "sha": "e9162fd800ed15bf28f3d5ac1dc1fd2f6d6b4e60",
       "source": "candidate branch"
     },
     {
@@ -25,6 +25,11 @@
       "path": "sif/src/Exception/SifException.php",
       "sha": "666b776e462322f5112b52908a178e9a026cc979",
       "source": "main"
+    },
+    {
+      "path": "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+      "sha": "34249090e19a449f8d1eb2ad4c81ba5e14c413f2",
+      "note": "Legacy planner result is now required to pass assertOneRecipientSettlementPlan before this DEV preview repository can return it; no live caller/DB test"
     }
   ],
   "local_executed": [
@@ -41,7 +46,7 @@
     {
       "check": "php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
       "status": "PASS",
-      "passed": 24,
+      "passed": 28,
       "failed": 0,
       "exit_code": 0
     },
@@ -65,6 +70,20 @@
       "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
       "original_sha_restored": "19371b5cf4393546ac8b4619d116a71c2a921899",
       "positive_after_restore": "24 PASS"
+    },
+    {
+      "check": "legacy mixed-recipient/one-CHARGE plan fail-closed contract",
+      "status": "PASS",
+      "details": "same-receiver multi-F1 plan accepted; mixed A/B plan rejects 409; missing sections reject 422; two charge-count reject 422",
+      "assertions": 4
+    },
+    {
+      "check": "negative control: mutate only plan's cross-recipient equality",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted legacy partition plan with distinct recipients cannot become one CHARGE",
+      "restored_sha": "7eb78181a1a96ab3e29c6c8effecc9eed1148d29",
+      "rerun": "28 PASS"
     }
   ],
   "examples": [
@@ -107,15 +126,16 @@
     }
   ],
   "status": {
-    "pure_contract": "IMPLEMENTED_IN_PR_1099",
+    "pure_contract": "IMPLEMENTED_IN_PR_1099__28_CASES_PASSED",
     "test": "PASSED_LOCAL",
     "web_checkout_selection": "NOT_CONNECTED",
     "sif_locked_adapter_for_multiple_per_enrollment_recipients": "MISSING",
     "intent_and_bank_payment_per_recipient": "NOT_CONNECTED",
     "actual_mysql_and_redsys": "NOT_EXECUTED",
     "environment": "NOT_DEPLOYED",
-    "uc088": "PARTIAL_NO_GO"
+    "uc088": "PARTIAL_NO_GO",
+    "legacy_dev_multi_charge_preview": "FAIL_CLOSED_VIA_SETTLEMENT_PLAN_VALIDATOR (CODE ONLY; no DB test)"
   },
   "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes.",
-  "summary": "24/24 actual PHP 8.4.24 no-DB assertions PASS on byte-verified source and test blobs. Negative control proved recipient cross-allocation test fails if guard removed. Scope contract remains unconnected to PAY/Redsys, no MySQL integration or checkout feature."
+  "summary": "28/28 PHP 8.4.24 pure assertions PASSED on exact Git blobs (class+test). Two negative controls verify removing per-enrollment or legacy-plan recipient guard causes expected runner failure. Additional locked repository call gate added but not executed with PDO/MySQL; web PAY/SIF staging per-recipient and Redsys still NOT WIRED. UC-088 global PARCIAL/NO-GO."
 }
