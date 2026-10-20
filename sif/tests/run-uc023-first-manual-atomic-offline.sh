@@ -24,4 +24,4 @@ php sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
 php sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
 php sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
 php sif/tests/run-uc023-first-manual-db-target-no-db.php
-echo 'UC023 atomic offline: expected 68 + 21 + 27 + 12 = 128 PASS; check each suite output above'
+echo 'UC023 atomic offline: expected 68 + 21 + 29 + 15 = 133 PASS; check each suite output above'
