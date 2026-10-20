@@ -91,3 +91,5 @@ Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 
 **Dependència que ha avançat durant aquest treball:** UC-082 #992 ara és a `8c516f92d4c0fbf96781a73789cd182d38999845` (dos commits de captures transaccionals des de `10faabfb`); s'ha revisat el pla d'items i continua sense fusionar. #1021 continua apilada sobre una versió anterior de #918; no s'ha rebasat ni editat. No atribuir aquestes dependències al HEAD d'aquesta branca.
 
 **Addenda UC053-UC047-ITEM-PROOF-01 (20/10, #918):** el mode versionat també verifica el resultat exacte de `sif_legacy_summary_projection_item` per `PROJECTION_KEY + INSCRIPCIO + SOURCE_ID`; un journal de capçalera VERIFIED sense checkpoint de la matrícula no tanca UC-053. [Regla, regresses i límits](04-resum-web-versionat-uc047-2026-10-18.md). Implementat només en branca, execució de proves pendent.
+
+**Evidència nova del 20/10:** classificador pur UC-047/UC-053 executat amb exactitud de blobs Git i PHP 8.4.24: **21 PASS / 0 FAIL** ([evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt)). No inclou lector PDO, workflow, ni MySQL; la resta NO EXECUTAT.
