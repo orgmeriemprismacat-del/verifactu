@@ -1,0 +1,23 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-18",
+  "main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "manifest_blob_sha": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+  "scope": "Inspector private CLI shipping into PAY release; read-only current manifest examination",
+  "actual_manifest": {
+    "src_Service_NotificationOutboxStatusInspector_php": 0,
+    "scripts_inspect_notification_outbox_php": 0,
+    "result": "FAIL_EXPECTED_RELEASE_BLOCKER"
+  },
+  "synthetic_added_paths": {
+    "result": "PASS",
+    "notes": "Both required exact entries occur once"
+  },
+  "test_added": "sif/tests/run-uc058-inspector-release-manifest-no-db.cjs",
+  "test_execution": "NOT_EXECUTED_NATIVE_NODE; contract includes six synthetic cases but they are only written",
+  "verification": "V8 structural inspection on actual GitHub manifest data",
+  "other_runtime_php_tests": "NOT_EXECUTED_BY_EXPRESS_DEFERRAL",
+  "issue_to_owner": "Manifest is concurrently edited by other PRs; do not create competing modifications",
+  "merged": false,
+  "deployed": false
+}
