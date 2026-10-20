@@ -1,0 +1,62 @@
+# UC-049 — Lot executable: prevalidació privada de correu documental
+
+**Data/tall:** 20/10/2026, `main@2e896a69ed75921cf65d157b1264f8590341eec5`; codi nou preparat a la [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) DRAFT. **No s'ha integrat a main ni desplegat.**
+
+## Resultat real, sense confondre prevalidació i enviament
+
+Aquest lot implementa **un servei PHP executiu de només lectura** que prepara una revisió d'un possible enviament de PDF fiscal **d'una factura que ja existeix**. No afegeix un servei SMTP, no encola notificacions, no ofereix un POST públic ni una UI, no modifica factures o cobraments i no fa accessible el document a cap persona nova.
+
+El servei verifica que:
+1. L'actor que el crida és un actor **resolt pel servidor** per `InternalInvoiceScopeResolver` amb `invoice_scope_source=INTERNAL_ROLE`, `projection=FULL`, rol inclòs a la identitat resolta i `actor_id` vàlid. Aquest array **mai** s'ha de construir a partir de camps lliures de navegador.
+2. El document es llegeix amb `DocumentAccessRepository::findById()` i correspon exactament a `InvoiceReadRepository::findByUuid()`. `ESTAT_FACTURA=ISSUED`, `TIPUS=PDF`, `ESTAT=READY/ARCHIVED`, ID enter positiu i `NUM_VISIBLE` apte per a assumpte, sense injecció CR/LF.
+3. Les relacions vénen de `fact_rels` autoritatiu. Sense relació, amb més d'una, amb tipus desconegut, ocultació a l'alumne o discrepància d'UUID → `COMPLEX_REVIEW_REQUIRED`. Encara que hi hagi una sola inscripció, és `SINGLE_ENROLLMENT_UNVERIFIED`, **mai autoritzat per defecte**.
+4. L'email llegit és `factura.BILLING_EMAIL`, validat i normalitzat. Un email sol·licitat diferent és `403`; el fet d'estar en aquesta columna **no acredita l'autorització per rebre el PDF**, especialment per a GRUP/empresa.
+5. `PrivateDocumentStore::readVerified()` comprova arrel privada, symlinks, ruta, mida i hash SHA-256. `Uc049InvoiceEmailPreflight` valida a més el format superficial PDF (`%PDF-`, `%%EOF`) i el mateix SHA abans de preparar cap text. **No copia bytes ni emet URLs/tokens al resultat**.
+6. El text preparat diu només que **la factura ha estat emesa**, mai «pagada», «liquidada» ni «correu lliurat». No conté NIF, import, dades d'alumne ni path físic. `status=REVIEW_REQUIRED`, `recipient_authorization=NOT_PROVEN`, `send_allowed=false`, `outbox_queued=false` en **totes** les respostes correctes.
+
+El mètode retorna metadades internes (UUID/document/hash/email hash i previsualització), **no s'ha d'exposar directament al navegador ni usar com a capacitat de lliurament**. Una futura comanda real haurà de comprovar de nou document, correu, permisos i estats immediatament abans de reclamar l'outbox: un resultat antic d'inspecció no és una prova durable de destinació fiscal.
+
+## Implementació i procedència
+
+| Fitxer nou a la PR #1188 | SHA de blob publicat / funció |
+| --- | --- |
+| `sif/src/Service/Uc049InvoiceEmailPreflight.php` | `dea73cbffcd19e5e4231973a407287048ef1d96b`: contracte pur i revisió conservadora |
+| `sif/src/Service/Uc049InvoiceMailInspectionService.php` | `508b7ca18041cb3887b65839093d0bfcd687b934`: consulta de factura, relacions i bytes privats sense escriptura |
+| `sif/scripts/inspect-uc049-invoice-email.php` | `dcdefa743e0343bb9b18f069baa0fcab13251d75`: CLI privat d'auditoria; `SIF_ENV=development/test` **i** `SIF_UC049_INSPECTOR_ENABLED=1`; per defecte OFF |
+| `sif/tests/run-uc049-invoice-mail-preflight-pure.php` | `17a5ede44b5a65eda05487cac03cbfe117f99b62`: suite PHP amb casos positius/negatius i fixture local de bytes |
+| `sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` | `277ebdc0e769c565dfa6817a291d893d2b5328ed`: contracte estructural de no SMTP/no outbox |
+| `.github/workflows/uc049-invoice-mail-offline.yml` | CI específica de lint + proves pures, sense serveis externs; no és evidència de CI fins a una execució reportada |
+
+**Dependències principals de `main` no modificades:** `PrivateDocumentStore.php@b07c8d0b7fc45966d037a384d6ce37fbcb5f462d`, `DocumentAccessRepository`, `InvoiceReadRepository`, `InternalInvoiceScopeResolver`, `SifException`. `codi-drive/` i `original/` queden intactes. Aquesta és una adaptació nova segura, no una promoció massiva de correus llegats.
+
+## CLI de QA restringit (com a exemple, NO executat contra un entorn real)
+
+```sh
+# Només a DEV/TEST, amb configuració real i permisos de lectura ja validats.
+SIF_UC049_INSPECTOR_ENABLED=1 php sif/scripts/inspect-uc049-invoice-email.php \
+  --document-id=123 --actor-id=operador-qa --actor-role=FACTURACIO
+```
+
+Aquest exemple **no significa que el flag s'hagi activat**. El rol s'ha de trobar en el mapa `invoice_query.full_read_roles` de la configuració real. Els arguments CLI d'actor són **etiquetes de traça declarades per un operador que ja té accés al shell**, no una autenticació de sessió HTTP. El CLI mai retorna identificadors fiscals, email en clar, hash d'email, bytes, rutes, credencials o URL privada; només `REVIEW_REQUIRED`, estat de PDF i motiu neutre.
+
+Amb el flag absent, `SIF_ENV=development` no obre BD ni custòdia: `UC049_INSPECTOR_DISABLED`, codi 2. A `production` el CLI sempre es denega, fins i tot si algú posa el flag; no s'ha habilitat PRE/PROD.
+
+## Proves locals executades, no confondre-les amb E2E
+
+**PHP 8.4.24 CLI natiu i Node 22.16.0, sense DB/socket ni credencials.**
+- `php -l` dels dos PHP de servei, CLI i test: **PASS**.
+- `php sif/tests/run-uc049-invoice-mail-preflight-pure.php` (còpia local **byte-idèntica** dels nous fitxers publicats) → **59 PASS / 0 FAIL**. El `PrivateDocumentStore` local també s'ha substituït per **exactament el blob de main** `b07c8d0...`. **Els repositoris SIF s'han substituït en prova per dobles PDO sense motor**, de manera que això no certifica les consultes MySQL ni els locks.
+- `node sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` → **15 PASS / 0 FAIL** sobre còpies byte-idèntiques dels fitxers nous.
+- CLI sense flag / producció fins i tot amb flag / arguments invàlids: tres denegacions esperades (`exit=2`) **PASS**. Cap connexió executada.
+- **NO EXECUTAT:** regressió PHP amb repositoris MySQL reals, CI de GitHub en el nou HEAD, cap SMTP, endpoint HTTP, sessió/ACL real, PDF de producció, contingut QR final, concurrència, proves de navegador, o manifest/hosting.
+
+## Límits i dependències NO-GO
+
+- **UC049-POL-01 (decisió de negoci/facturació encara no acreditada):** tipologia d'avís, qui pot aprovar el lliurament, destinatari fiscal/representant vs pagador/contacte, autorització de reenvio, adjunt vs enllaç temporal i caducitat. Un `BILLING_EMAIL` o `VISIBLE_ALUMNE=1` són **indicis insuficients**. Aquest lot no decideix ni activa una política nova.
+- **UC049-SEND-02:** manca encara el gateway autenticat de confirmació del destinatari, l'ordre idempotent explícita i el consumidor d'una plantilla UC-049 aprovada. Aquestes peces s'han de connectar a la **UC-058 existent**, no duplicar `NotificationOutboxDeliveryService` ni `NotificationPhpMailerTransport`.
+- **UC049-G1:** el compositor de GRUP té correcció i relectura al **front propietari #1017**; no editar `NotificationMailComposer.php` ni afirmar que sigui a main.
+- **Release:** els tres paths PHP nous de servei/CLI han d'entrar al manifest PAY **quan el front propietari del manifest ho autoritzi**. No s'ha tocat `sif/config/pay-domain-deployment.json`, ni s'ha construït/released cap paquet. Sense això **no és executable al hosting**.
+- **Dades:** confirmar estructura física `factura.BILLING_EMAIL`, `factura_documents.STORAGE_REF`, permisos de `fact_rels` i estat de les migracions, sense fer DDL ni tocar dades reals en aquest lot.
+- **Operació:** tot el circuit fiscal/de cobrament original és immutable. Ni PDF nou, ni reenviament a AEAT, ni CHARGE/REFUND, ni SMTP de prova real. Prova de revisió ≠ enviament ≠ factura electrònica lliurada.
+
+**Estats separats:** **IMPLEMENTAT EN BRANCA (preflight read-only)** / **PROVAT PARCIALMENT OFFLINE** / **VALIDAT EN HOSTING NO** / **NOTIFICACIÓ FUNCIONAL FINAL NO IMPLEMENTADA** / **DESPLEGAT NO**.
