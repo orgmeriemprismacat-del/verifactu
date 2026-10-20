@@ -144,10 +144,15 @@ function renderSearchResults(response) {
     }
 
     const results = Array.isArray(response.results) ? response.results : [];
+    // A truncated or malformed SIF search is informational, not a selector
+    // from which a payment workflow may be opened.
+    const searchComplete = response.has_more === false
+        && Number.isSafeInteger(response.count)
+        && response.count === results.length;
     if (results.length === 0) {
         $target.html(
             '<div class="alert alert-warning">' +
-            '<strong>' + (response.has_more === true ? 'Consulta incompleta: cal afinar la cerca.' : 'No s’ha trobat cap factura amb aquest criteri.') + '</strong><br>' +
+            '<strong>' + (!searchComplete ? 'Consulta incompleta: cal afinar la cerca.' : 'No s’ha trobat cap factura amb aquest criteri.') + '</strong><br>' +
             'No es pot registrar cap cobrament des d’aquesta pantalla fins que el flux d’origen ' +
             '(curs, grup, pack, regal, USOC, empresa/responsable o reclamació) prepari l’emissió fiscal. ' +
             'Quan correspongui emetre factura i cobrar alhora, el servidor haurà d’executar ' +
@@ -161,7 +166,7 @@ function renderSearchResults(response) {
         '<strong>Resultats SIF:</strong> ' + results.length +
         '</div>';
 
-    if (response.has_more === true) {
+    if (!searchComplete) {
         html += '<div class="alert alert-warning">' +
             'La consulta té més resultats dels mostrats. Afina el criteri de cerca abans de registrar cap cobrament.' +
             '</div>';
@@ -190,10 +195,12 @@ function renderSearchResults(response) {
             '<div class="mt-2"><strong>Total:</strong> ' +
             sifMoney(invoice.totals && invoice.totals.total) + '</div>' +
             '</div>' +
-            '<button type="button" class="btn btn-primary mt-3 mt-lg-0 sif-payment-open" ' +
-            'data-uuid="' + sifEscape(invoice.uuid_factura) + '">' +
-            'Obrir situació econòmica' +
-            '</button>' +
+            (searchComplete
+                ? '<button type="button" class="btn btn-primary mt-3 mt-lg-0 sif-payment-open" ' +
+                  'data-uuid="' + sifEscape(invoice.uuid_factura) + '">' +
+                  'Obrir situació econòmica</button>'
+                : '<span class="badge badge-warning mt-3 mt-lg-0">' +
+                  'Consulta incompleta: afina la cerca</span>') +
             '</div>' +
             '<div class="sif-payment-workspace mt-3" data-workspace="' +
             sifEscape(invoice.uuid_factura) + '"></div>' +
