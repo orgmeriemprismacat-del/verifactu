@@ -77,3 +77,15 @@ sequenceDiagram
 - **NO EXECUTAT en aquest tall:** `php -l` i runners del nou HEAD; MySQL/InnoDB, dos hosts i clocks reals, intents intercalats/locks, CLI nominal amb configuració, connexió de #992→#918→#946 i gate #1027, credencials, cas rectificatiu/lifecycle, servidor web, PRE/PROD i E2E. Les verificacions expressament ajornades continuen ajornades.
 
 **Criteri de tancament:** primer reconciliar els HEAD propietaris sense trepitjar canvis i reexecutar proves locals, després validar decisions i cobertura de dades; només amb autorització expressa fer migracions, flags, desplegaments i proves d'entorn. La completitud del desenvolupament acotat es diferencia de la verificació i del GO fiscal o operatiu. **No fer merge ni activar res per l'existència d'aquest README.**
+
+## Continuació de consolidació del 20/10/2026 — canvi de comportament (branca #918)
+
+Les regles següents són **implementades només a #918**, no a main ni a cap servidor:
+- `UC053-UC047-JOURNAL-SCHEMA-01` (commits `794780ae`, `3127f175`): preflight conjunt InnoDB de 4 taules SIF i 2 WEB abans d'activar la lectura estructurada UC-047; les migracions continuen a #946.
+- `UC053-IDENTITY-DRIFT-01` (`08a7ffb1`): identificació per `source_type` + UUID + ID, target amb `relation_type` congelat i **un únic** candidat compatible; drift o dos tipus per parell deixen PENDING, inclòs abans de recuperar resum.
+- `UC053-CLI-APPLY-01` (`9b5ef5d4`): `--apply` només amb `resolve`; `preview`, `inspect` i `preview_shared_economic` són estrictament lectures.
+- `UC053-AUDIT-ANCHOR-01` (`1c988cec`): replay d'un terminal verificat contra `UUID_ITEM`, `UUID_RUN`, `scope`, `target`, `diagnostic`, `base_evidence_hash` i `after_hash`, sense confiar només en un hash regenerat de l'event.
+
+Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 02](02-implementacio-items-2026-10-16.md) i el preflight a [04](04-resum-web-versionat-uc047-2026-10-18.md). **Proves noves no executades:** 2 esquemes incomplets, 3 drifts/ambigüitats de workflow, 2 intents `--apply` amb lectura, 1 target PDO i 3 replays forjats = 11 comprovacions/asserts nous. No considerar-les PASS fins a executar els runners al HEAD real. Els workflows GitHub consultats reporten `failure` sense passos accessibles i no acrediten proves de PHP.
+
+**Dependència que ha avançat durant aquest treball:** UC-082 #992 ara és a `8c516f92d4c0fbf96781a73789cd182d38999845` (dos commits de captures transaccionals des de `10faabfb`); s'ha revisat el pla d'items i continua sense fusionar. #1021 continua apilada sobre una versió anterior de #918; no s'ha rebasat ni editat. No atribuir aquestes dependències al HEAD d'aquesta branca.
