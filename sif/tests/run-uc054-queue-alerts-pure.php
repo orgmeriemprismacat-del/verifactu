@@ -59,6 +59,34 @@ $cases = [
     ['name' => 'processing_head_without_stale_lock', 'metrics' => array_replace($healthy, [
         'head' => $processingHead,
     ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'pending_head_exhausted_even_without_due', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 21, 'status' => 'PENDING', 'attempts' => 3,
+            'next_retry_at' => null, 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_HEAD_ATTEMPTS_EXHAUSTED']],
+    ['name' => 'retry_head_exhausted', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 22, 'status' => 'RETRY', 'attempts' => 4,
+            'next_retry_at' => '2026-10-20 12:00:00', 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_HEAD_ATTEMPTS_EXHAUSTED']],
+    ['name' => 'pending_head_below_budget', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 23, 'status' => 'PENDING', 'attempts' => 2,
+            'next_retry_at' => null, 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'retry_head_below_custom_budget', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 24, 'status' => 'RETRY', 'attempts' => 3,
+            'next_retry_at' => null, 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'max_attempts' => 4, 'expected' => []],
+    ['name' => 'retry_head_at_custom_budget', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 24, 'status' => 'RETRY', 'attempts' => 4,
+            'next_retry_at' => null, 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'max_attempts' => 4, 'expected' => ['AEAT_HEAD_ATTEMPTS_EXHAUSTED']],
+    ['name' => 'pending_head_at_one_attempt_budget', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 24, 'status' => 'PENDING', 'attempts' => '1',
+            'next_retry_at' => null, 'locked_at' => null],
+    ]), 'dead' => 1, 'due' => 100, 'max_attempts' => 1, 'expected' => ['AEAT_HEAD_ATTEMPTS_EXHAUSTED']],
+    ['name' => 'processing_head_at_budget_not_exhaustion_alert', 'metrics' => array_replace($healthy, [
+        'head' => ['queue_id' => 25, 'status' => 'PROCESSING', 'attempts' => 3,
+            'next_retry_at' => null, 'locked_at' => '2026-10-20 12:00:00'],
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
     ['name' => 'durable_flow_control_hold', 'metrics' => array_replace($healthy, [
         'flow_control_hold' => true,
     ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_FLOW_CONTROL_HOLD']],
@@ -104,7 +132,7 @@ foreach ($invalidThresholds as $case) {
     }
 }
 foreach ($cases as $case) {
-    $actual = $policy->evaluate($case['metrics'], $case['dead'], $case['due']);
+    $actual = $policy->evaluate($case['metrics'], $case['dead'], $case['due'], $case['max_attempts'] ?? 3);
     if ($actual !== $case['expected']) {
         fwrite(STDERR, '[FAIL] UC054 queue alerts ' . $case['name'] . PHP_EOL);
         $failed++;
@@ -134,6 +162,8 @@ unset($missingId['queue_id']);
 $invalid = [
     ['name' => 'counts_not_array', 'metrics' => array_replace($healthy, ['counts' => 'invalid']), 'dead' => 1, 'due' => 100],
     ['name' => 'invalid_due_threshold', 'metrics' => $healthy, 'dead' => 1, 'due' => 0],
+    ['name' => 'invalid_zero_attempt_budget', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'max_attempts' => 0],
+    ['name' => 'invalid_negative_attempt_budget', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'max_attempts' => -1],
     ['name' => 'invalid_negative_dead_letter_threshold', 'metrics' => $healthy, 'dead' => -1, 'due' => 100],
     ['name' => 'missing_pending_count', 'metrics' => $withoutStatus, 'dead' => 1, 'due' => 100],
     ['name' => 'missing_review_count', 'metrics' => $withoutReview, 'dead' => 1, 'due' => 100],
@@ -183,7 +213,7 @@ $invalid = [
 ];
 foreach ($invalid as $case) {
     try {
-        $policy->evaluate($case['metrics'], $case['dead'], $case['due']);
+        $policy->evaluate($case['metrics'], $case['dead'], $case['due'], $case['max_attempts'] ?? 3);
         fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ' accepted' . PHP_EOL);
         $failed++;
     } catch (InvalidArgumentException) {

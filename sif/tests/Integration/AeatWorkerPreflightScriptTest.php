@@ -17,7 +17,7 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('new AeatPreflight()', $source);
         Assert::stringContainsString('new FiscalQueueMetricsRepository()', $source);
         Assert::stringContainsString('new AeatQueueOperationalAlerts()', $source);
-        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold)', $source);
+        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)', $source);
         $alertsPolicy = file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatQueueOperationalAlerts.php');
         if (!is_string($alertsPolicy)) {
             Assert::fail('Could not inspect AEAT operational queue alert policy.');

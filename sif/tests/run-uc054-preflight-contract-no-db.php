@@ -14,6 +14,7 @@ $cases = [
     [new AeatOperationsPreflightContractTest(), 'testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering'],
     [new AeatOperationsPreflightContractTest(), 'testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold'],
     [new AeatOperationsPreflightContractTest(), 'testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi'],
+    [new AeatOperationsPreflightContractTest(), 'testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead'],
     [new AeatOperationsPreflightContractTest(), 'testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets'],
 ];
 

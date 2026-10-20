@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Service\AeatQueueOperationalAlerts;
 
 /**
  * Read-only source contract; real auth, DB, and UI tests must run in preproduction.
@@ -149,6 +150,38 @@ final class AeatOperationsPreflightContractTest
                 }
             }
         }
+    }
+
+    public function testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $cli = (string) file_get_contents($root . '/scripts/preflight-aeat-worker.php');
+        $api = (string) file_get_contents($root . '/public/api/aeat/operations.php');
+        $worker = (string) file_get_contents($root . '/scripts/run-aeat-worker.php');
+        $policy = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+
+        Assert::stringContainsString("\$aeat['max_attempts']", $worker);
+        Assert::stringContainsString('$maxAttempts = $config[\'aeat\'][\'max_attempts\'] ?? 3;', $cli);
+        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)', $cli);
+        Assert::stringContainsString("\$config['aeat']['max_attempts'] ?? 3", $api);
+        Assert::stringContainsString('AEAT_HEAD_ATTEMPTS_EXHAUSTED', $policy);
+
+        $snapshot = [
+            'counts' => [
+                'PENDING' => 1, 'PROCESSING' => 0, 'RETRY' => 0,
+                'REVIEW' => 0, 'SENT' => 0, 'DEAD_LETTER' => 0,
+            ],
+            'due' => 1,
+            'stale_locks' => 0,
+            'head' => [
+                'queue_id' => 1, 'status' => 'PENDING', 'attempts' => 3,
+                'next_retry_at' => null, 'locked_at' => null,
+            ],
+            'flow_control_hold' => false,
+        ];
+        $alerts = new AeatQueueOperationalAlerts();
+        Assert::same(['AEAT_HEAD_ATTEMPTS_EXHAUSTED'], $alerts->evaluate($snapshot, 1, 100, 3));
+        Assert::same([], $alerts->evaluate($snapshot, 1, 100, 4));
     }
 
     public function testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets(): void
