@@ -1,0 +1,106 @@
+{
+  "uc": "UC-088",
+  "decision": "DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01",
+  "decision_main_sha": "829ac867d93b27bafeba83ed4f626545774589dc",
+  "candidate_branch": "integration/uc016-consolidacio-selectiva-20261017",
+  "date": "2026-10-20",
+  "contract": "An IDPAG may contain N purchases, but one specific payment must cover only one frozen fiscal recipient. Different recipients require separate receipts. This policy is a pure validation on complete locked SIF lines, not yet wired to Redsys.",
+  "blobs": [
+    {
+      "path": "sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
+      "sha": "9fab51c12a67fe53fda8b6b0e10bb326545e21df",
+      "source": "candidate branch"
+    },
+    {
+      "path": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
+      "sha": "615855cb47d57daaceb446fe4a648a68a4f3a22b",
+      "source": "candidate branch"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "source": "main"
+    }
+  ],
+  "local_executed": [
+    {
+      "check": "Git blob identities of PHP class,test,autoload,exception",
+      "status": "PASS",
+      "checked": 4
+    },
+    {
+      "check": "php -l class and test",
+      "status": "PASS",
+      "php_version": "8.4"
+    },
+    {
+      "check": "php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
+      "status": "PASS",
+      "passed": 23,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "check": "negative control: disposable copy without selected-recipient equality condition",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
+      "after_restore": "Git blob 9fab51c12a67fe53fda8b6b0e10bb326545e21df, 23 PASS"
+    }
+  ],
+  "examples": [
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        11
+      ],
+      "receipt": "100.00",
+      "result": "PASS"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:B22222222",
+      "selected_enrollments": [
+        12
+      ],
+      "receipt": "100.00",
+      "result": "PASS as separate payment plan"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        11,
+        12
+      ],
+      "receipt": "200.00",
+      "result": "REJECT 409"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        13
+      ],
+      "receipt": "25.01",
+      "result": "PASS, remaining 24.99"
+    }
+  ],
+  "status": {
+    "pure_contract": "IMPLEMENTED_IN_PR_1099",
+    "test": "PASSED_LOCAL",
+    "web_checkout_selection": "NOT_CONNECTED",
+    "sif_locked_adapter_for_multiple_per_enrollment_recipients": "MISSING",
+    "intent_and_bank_payment_per_recipient": "NOT_CONNECTED",
+    "actual_mysql_and_redsys": "NOT_EXECUTED",
+    "environment": "NOT_DEPLOYED",
+    "uc088": "PARTIAL_NO_GO"
+  },
+  "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes."
+}
