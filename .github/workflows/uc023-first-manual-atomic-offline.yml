@@ -7,6 +7,9 @@ on:
       - 'sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php'
       - 'sif/src/Service/ManualFirstFractionRuntimeDatabaseGuard.php'
       - 'sif/src/Service/ManualFirstFractionTrustedReceiptGate.php'
+      - 'sif/src/Service/ManualFirstFractionSignedEvidenceSource.php'
+      - 'sif/src/Service/ManualFirstFractionLockedEvidenceReader.php'
+      - 'sif/tests/run-uc023-first-manual-source-factory-no-db.php'
       - 'sif/tests/run-uc023-first-manual-db-target-no-db.php'
       - 'sif/tests/run-uc023-first-manual-atomic-*.php'
       - 'sif/tests/run-uc023-first-manual-evidence-audit-no-db.php'
@@ -30,6 +33,12 @@ jobs:
           php-version: '8.4'
           coverage: none
       - name: UC-023 signed source entry lint (no database)
-        run: php -l sif/src/Service/ManualFirstFractionTrustedReceiptGate.php
+        run: |
+          php -l sif/src/Service/ManualFirstFractionTrustedReceiptGate.php
+          php -l sif/src/Service/ManualFirstFractionSignedEvidenceSource.php
+          php -l sif/src/Service/ManualFirstFractionLockedEvidenceReader.php
+          php -l sif/tests/run-uc023-first-manual-source-factory-no-db.php
+      - name: UC-023 source factory and fail-closed revocation
+        run: php sif/tests/run-uc023-first-manual-source-factory-no-db.php
       - name: UC-023 canonical atomic contract (no database)
         run: bash sif/tests/run-uc023-first-manual-atomic-offline.sh
