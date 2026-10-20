@@ -1,0 +1,47 @@
+# UC-087/22 — Reconciliació de main després de #1179 (20/10/2026)
+
+**Tall verificat:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` (GitHub, 20/10/2026); `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`. Protocol `PROTOCOL-DECISIONS-2026-10-11.md@cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da`, registre canònic i `DEC-UC087-DADES-FACTURACIO-2026-10-16-01` revisats. Aquest dossier **SUPERa PARCIALMENT**, només quant a *estat d'integració*, les capçaleres de `README.md` i UC-087/21 que deixaven #1179 en branca. No substitueix la seva traça, els blobs històrics ni les proves associades.
+
+## Estat real de la integració
+
+- **#1179 fusionada**: `ef588de92df445457fbe045758e20d40e88de737` → merge `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` (20/10 03:49:53 UTC). El commit integrat porta guards de `FiscalSnapshotFactory` i `InvoicePayloadValidator`, el runner central ampliat, cinc deltes CURS/GRUP/REGAL de #945, dos tests nous WEB/SIF i el workflow de verificació. **Ja no són implementació només en branca**.
+- Ja a `main`: nucli pur #1063, regles #1065, fiscal AEAT #1146, dossier #1149, UC069 bloquejada #1125, confirmació CURS/GRUP/REGAL #1160, manifest #1166, PDF/QR #1170, rectificació amb receptor original #1172 i lectura/descàrrega #1177.
+- **#942** tancada sense merge (fonts fiscals promocionades selectivament). **#945** oberta/DRAFT: només resta el seu lot no integrat; no substituir les millores de main. **#1006** oberta/DRAFT, propietària exclusiva de la pantalla, sessió/nonce i retorn PACK; al tall `head cde54dca58a8d6228811422c0f30f4f57b3b3e12`, `mergeable=true` segons GitHub, **NO fusionada**. **#856** oberta/DRAFT, propietària del multireceptor F-01; cap GO fiscal ni d'executor.
+- **UC-087 global: codi central integrat, cobertura operativa PARCIAL / NO-GO.** No afirmar configuració real, publicació de la release, verificació fiscal ni execució de tests ajornats.
+
+## Recorregut verificat per lectura de codi
+
+1. **Captura:** PAY `sif/public/pay-web.php` → `PayWebRouter` → `sif/config/pay-web-routes.php` → POST `confirmarFacturacioAuto`, `confirmarFacturacioGrup` i `confirmarFacturacioRegal`; WEB `CourseBillingConfirmation`, `GroupBillingConfirmation` i `GiftBillingConfirmation` comproven la confirmació de dades, CSRF, token, sessió i nonce per les rutes corresponents. `FiscalRecipientIdentification` WEB manté còpies pures per canal, no un `require` cross-host.
+2. **Traspàs / preflight:** policy SIF `CourseBillingConfirmationPolicy` revalida `billing`, pagador declarat separat, país de domicili diferent d'`id_type/id_country`. **Nom del receptor fiscal màxim 120 Unicode** a WEB, policy signada i HTML CURS/GRUP/REGAL; **pagador fins a 150** és un camp diferent. El valor inicial `ES` no infereix nacionalitat o tipus documental.
+3. **Emissió:** `InvoicePayloadValidator::validate` rebutja classificació no canònica i postal/Unicode defectuós abans del camí de transacció ordinari; `InvoiceService` → `InvoiceRepository::createInvoiceGraph` → `FiscalSnapshotFactory::freeze` → `RegistrationSnapshot::invoice` → `FiscalMapper`. La comprovació fiscal de registre precedeix `RegistrationSnapshot::previous(PDO)`; `factura`, `factura_linia`, `factura_registres`, `fiscal_chain_state` i `fiscal_queue` són escriptures del SIF, no SQL legacy recuperable de `codi-drive`.
+4. **Documents / recuperació:** `VerifactuFiscalPdfRenderer` contrasta identitat contra el snapshot AEAT, genera PDF/QR; `FiscalDocumentJobProcessor`, `document_job`, custòdia immutable i lector/descàrrega signats tenen tractament i reintents diferenciats. La rectificativa conserva receptor original o correcció expressa. Cua AEAT i notificacions són posteriors, **no** autoritzen modificar una factura ja emesa.
+5. **Errors:** dades editables invàlides `422` amb nova confirmació vàlida; receptor congelat divergent o `IDOtro` desactivat `409`, tractament/conciliació sense escriptura fiscal antiga; 7 entrades UC069 `503` i tombstone legacy `410` preservats. `F2` continua sense exigir domicili complet però un nom informat no supera 120; `F1/R1/R3/R4` tenen guàrdies completes. No s'han executat HTTP, concurrència o PDFs reals.
+
+## Matriu de procedència i acció
+
+| Fitxer / lot | Estat en aquest tall | Acció |
+| --- | --- | --- |
+| `sif/src/Service/FiscalRecipientIdentificationBoundary.php` ↔ `web/inc/uc087/FiscalRecipientIdentificationBoundary.php`, catàleg AEAT i `SifException` equivalents | **Ja consolidat**; blobs parells idèntics, no dependència entre servidors | Preservar |
+| `FiscalMapper.php@bbed967d`, `RegistrationSnapshot.php@add111be`, `sif/src/Service/FiscalTextXmlGuard.php@e909bb9` | **Adaptat / integrat** per #1146, amb UC069 intacte | No revertir des de #942 |
+| `FiscalSnapshotFactory.php@c70f29b`, `InvoicePayloadValidator.php@2cc4823` | **Adaptat / integrat** per #1179; guard pre-PDO i paritat AEAT/PDF | No duplicar |
+| `web/inc/CourseBillingConfirmation.php@b36e5a8`, `CourseBillingConfirmationPolicy.php@31f6d2c`, 3 pantalles | **Promocionat i integrat** per #1179 des de #945; límit 120 | Preservar límit pagador 150 |
+| `web/pagina_confirmar_facturacio_pack.php@4d517d6`, `web/inc/PackBillingConfirmation.php@ef5c78e` | **Pendent de promoció** des de #1006; codi antic `main` no té recuperació 422 ni transport documental complet | Només PR propietària #1006 |
+| `PackMultiRecipientFrozenRecipientGuard`, `PackMultiRecipientLockedCoverageRepository` | **En branca** #856; F-01 fa fail-closed | No activar, ni crear competidor |
+| `codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php@ac472b2` → `web/realitzaPagamentAutomatic.php@25dec43` i REGAL `@6277446` → `@d4dad40` | **Adaptat** per gates i compatibilitat; no equiparar diferència a defecte | No promocionar fiscalitat antiga |
+| GRUP `codi-drive/.../realitzaPagamentGrupAutomatic.php@1bf5776`, `original/web/...@4e78c6f` → `web/...@240bb67` | **Substituït** per verificació/revisió | No restaurar writers històrics |
+| `original/web/pagina_confirmacio_inscripcio_automatic.php@63dd6b3` → `web/...@8aeea6f` | **Adaptat** | Mantenir WEB actual |
+| Resta del legacy i possibles consumidors de `Service/AeatFiscalMapper` | **Pendent de determinar** fora de la ruta principal auditada | No fer eliminacions especulatives |
+
+Les classificacions són puntuals per rutes/SHAs revisats; cap promoció en bloc d'`original` ni `codi-drive`. La mateixa cadena fiscal no té equivalent canònic en aquests orígens.
+
+## Inspecció estàtica executada en aquesta passada
+
+Inspecció programàtica de fonts GitHub **al SHA fixat**, sense checkout PHP complet: **17/17 comprovacions estàtiques PASS**, separades en **13 invariants presents** (ordre validador/freeze/registre, excepció F2, 120/150, HTML, paritat) i **4 reproduccions de mancança PACK** (POST sense `billing_id_type/id_country`, normalització anterior a CSRF de la funció `confirm`, absència de `422` i `maxlength` general de 180). **PASS d'una reproducció de defecte no significa PASS funcional de PACK.** Les cinc mancances funcionals detallades a UC-087/19 continuen al codi PACK de `main`; el propietari treballa a #1006. Cap `FAIL` d'execució PHP perquè **no s'ha executat PHP**. Evidència estructurada: `documentacio/05-proves-i-evidencies/UC-087/2026-10-20-post1179-main-static.json`.
+
+**NO EXECUTAT / ajornat expressament:** runner SIF `run-uc087-issuance-boundaries-no-db.php`, tests PHP/Node `uc087_aeat_name_120_*`, suites completes de checkout, GitHub Actions amb passos reals, MySQL8 i rollback/idempotència, HTTP/TLS/CSRF/HMAC i host, Redsys/worker, fitxer PDF físic/QR/ACL, AEAT/XSD i SMTP. Resultats antics continuen essent evidència del seu SHA, no del nou main.
+
+## Decisions i límits de lliurament
+
+`DEC-UC087-DADES-FACTURACIO-2026-10-16-01` roman **ACORDADA PARCIALMENT**: país `ES` per defecte editable, receptor real separat de pagador, document i domicili independents. **PENDENT VALIDACIÓ FISCAL**: elegibilitat de `IDOtro`, tipus 07, NIF censal, CP no-ES i N receptors/1 CHARGE. `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` continua OFF; cap política nova. La geonormalització postal avançada d'UC128 i proves d'entorn ajornades es mantenen ajornades.
+
+**Seguiment:** [issue #1150](https://github.com/orgmeriemprismacat-del/verifactu/issues/1150), [PR propietària PACK #1006](https://github.com/orgmeriemprismacat-del/verifactu/pull/1006), [multireceptor #856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856). Aquesta passada només publica reconciliació i precisió documental; no exigeix ni autoritza merge, deploy, FTP, DDL, dades reals, activació de flags ni proves amb efectes.
