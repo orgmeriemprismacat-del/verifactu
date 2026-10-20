@@ -149,6 +149,13 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            // UC-112 cross-channel recovery: a historical USOC or CURS order
+            // may be retired yet receive a late signed callback or CHARGE.
+            // Reuse the canonical five-source check while the enrollment lock
+            // is still held, including direct internal AP callers.
+            $this->intents->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, (int) $enrollment['IDPAG'], $enrollmentId
+            );
             // UC116 documentary denial may now be TIPUS_DESC=1; recheck
             // its SIF and WEB provenance inside the AP/UC021 payment lock.
             (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
@@ -189,6 +196,18 @@ final class PrismaStudentCourseCheckoutService
             // notification: prevents concurrent oversubscription. The same
             // DS_ORDER is still accepted for the idempotent retry.
             $this->assertNoUnsettledIntent($sifDb, $enrollmentId, (int) $enrollment['IDPAG'], $dsOrder);
+            // When the same DS_ORDER is being retried, supply its immutable UUID
+            // for the narrow PENDING exception. All other CURS/USOC unnotified
+            // attempts must block before commercial staging or fiscal issuance.
+            $sameBankOrder = $this->intentRecords->findByDsOrder($sifDb, $dsOrder, true);
+            $sameIntentUuid = is_array($sameBankOrder)
+                && is_string($sameBankOrder['UUID_INTENT'] ?? null)
+                && $sameBankOrder['UUID_INTENT'] !== ''
+                ? $sameBankOrder['UUID_INTENT'] : null;
+            $this->intents->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, (int) $enrollment['IDPAG'], $enrollmentId,
+                'CURS', $sameIntentUuid
+            );
 
             $linkedIntent = '';
             $createdOperation = false;
@@ -438,8 +457,9 @@ final class PrismaStudentCourseCheckoutService
         \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
     ): void {
         $stmt = $db->prepare(
-            "SELECT i.DS_ORDER, i.IDPAG, n.STATUS AS NOTIFICATION_STATUS,
-                    n.ID AS NOTIFICATION_ID,
+            "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.STATUS AS INTENT_STATUS,
+                    n.STATUS AS NOTIFICATION_STATUS, n.ID AS NOTIFICATION_ID,
+                    r.UUID_INTENT AS VERIFIED_RETIRED_UUID,
                     (SELECT COUNT(*)
                        FROM payment_transaction p
                       WHERE p.DS_ORDER = i.DS_ORDER
@@ -449,7 +469,8 @@ final class PrismaStudentCourseCheckoutService
                         AND p.TIPUS_MOVIMENT = 'CHARGE') AS CONFIRMED_RECEIPTS
              FROM redsys_payment_intent i
              LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+             LEFT JOIN redsys_verified_intent_retirement r ON r.UUID_INTENT = i.UUID_INTENT
+             WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE') AND i.SOURCE_ID = ?
              ORDER BY i.DS_ORDER FOR UPDATE"
         );
         $stmt->execute([(string) $enrollmentId]);
@@ -460,6 +481,24 @@ final class PrismaStudentCourseCheckoutService
             $sameDsOrder = (string) $intent['DS_ORDER'] === $requestedDsOrder;
             $notificationId = $intent['NOTIFICATION_ID'] ?? null;
             $recorded = (int) $intent['CONFIRMED_RECEIPTS'];
+            $sourceType = (string) ($intent['SOURCE_TYPE'] ?? '');
+            // A verified-retired order was rechecked against the bank journal
+            // under the same enrollment lock above. A merely CANCELLED intent,
+            // or a previously notified USOC payment, is NOT clearance for AP.
+            if (($intent['INTENT_STATUS'] ?? null) === 'CANCELLED'
+                && is_string($intent['VERIFIED_RETIRED_UUID'] ?? null)
+                && $intent['VERIFIED_RETIRED_UUID'] !== ''
+                && $notificationId === null && $recorded === 0) {
+                continue;
+            }
+            if ($sourceType === 'USOC_ALUMNE') {
+                throw SifException::conflict(
+                    'Previous USOC bank operation requires reconciliation before Alumne PrisMa checkout'
+                );
+            }
+            if ($sourceType !== 'CURS') {
+                throw SifException::conflict('Unknown course bank origin requires reconciliation');
+            }
             if ($sameDsOrder && $notificationId === null && $recorded === 0) {
                 continue; // Idempotent retry of the same pending checkout.
             }

@@ -654,10 +654,12 @@ if (!is_string($source)) {
         $usocOutstandingAt !== false && $usocStageAt !== false
         && $usocReuseAt !== false && $usocStageAt < $usocOutstandingAt
         && $usocOutstandingAt < $usocReuseAt);
-    $scanStart = strpos($source, 'private function assertNoCompetingUnnotifiedCourseIntent(');
+    $genericSource = file_get_contents(__DIR__ . '/../src/Service/RedsysPaymentIntentService.php');
+    $scanStart = is_string($genericSource)
+        ? strpos($genericSource, 'public function assertNoCompetingUnnotifiedCourseIntent(') : false;
     $scanEnd = $scanStart === false ? false
-        : strpos($source, "\n    private function ", $scanStart + 1);
-    $scan = $scanStart === false ? '' : substr($source, $scanStart,
+        : strpos($genericSource, "\n    public function ", $scanStart + 1);
+    $scan = $scanStart === false ? '' : substr($genericSource, $scanStart,
         $scanEnd === false ? null : $scanEnd - $scanStart);
     $check('unnotified scope locks both source channels and excludes only verified retirements',
         substr_count($scan, '->findUnnotifiedBySource(') === 2
@@ -666,6 +668,35 @@ if (!is_string($source)) {
         && substr_count($scan, 'true, null, true') === 2
         && str_contains($scan, "($intent['STATUS'] ?? null) !== 'PENDING'"));
 }
+
+// AP's own transaction must share the checked CURS/USOC retirement guard.
+// This is a source-level wiring check; native fake-PDO checks above execute
+// the same generic methods through the CURS wrappers.
+$apSource = file_get_contents(__DIR__ . '/../src/Service/PrismaStudentCourseCheckoutService.php');
+$genericSource = file_get_contents(__DIR__ . '/../src/Service/RedsysPaymentIntentService.php');
+$apLockAt = is_string($apSource) ? strpos($apSource, '->lockInscription($sifDb, $enrollmentId)') : false;
+$apRetiredAt = is_string($apSource) ? strpos($apSource, '$this->intents->assertRetiredEnrollmentOrdersStillUnpaid(') : false;
+$apOutstandingAt = is_string($apSource) ? strpos($apSource, '$this->intents->assertNoCompetingUnnotifiedCourseIntent(') : false;
+$apFiscalWriteAt = is_string($apSource) ? strpos($apSource, '$this->operations->insert(') : false;
+$check('AP audits retired CURS/USOC bank orders inside the enrollment lock before staging',
+    $apLockAt !== false && $apRetiredAt !== false && $apFiscalWriteAt !== false
+    && $apLockAt < $apRetiredAt && $apRetiredAt < $apFiscalWriteAt);
+$check('AP checks unresolved cross-channel orders before staging',
+    $apOutstandingAt !== false && $apFiscalWriteAt !== false
+    && $apRetiredAt < $apOutstandingAt && $apOutstandingAt < $apFiscalWriteAt);
+$check('AP reconciles USOC notifications and terminal retired records under lock',
+    is_string($apSource)
+    && str_contains($apSource, "i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')")
+    && str_contains($apSource, 'LEFT JOIN redsys_verified_intent_retirement r')
+    && str_contains($apSource, "sourceType === 'USOC_ALUMNE'"));
+$check('canonical generic service owns the one shared immutable retirement guard',
+    is_string($genericSource)
+    && str_contains($genericSource, 'public function assertRetiredEnrollmentOrdersStillUnpaid(')
+    && str_contains($genericSource, 'public function assertVerifiedIndividualRetirementStillUnpaid(')
+    && str_contains($genericSource, 'public function assertNoCompetingUnnotifiedCourseIntent('));
+
+// End-to-end public checkout, real MySQL concurrency and real bank evidence
+// remain separately gated; no assertion below claims that coverage.
 
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);
