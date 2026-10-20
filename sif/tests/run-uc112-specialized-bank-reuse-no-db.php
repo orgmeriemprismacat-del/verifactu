@@ -642,6 +642,29 @@ if (!is_string($source)) {
     $usocStageAt = strpos($body, '$this->usocCommercialStager->stageStudent(');
     $check('USOC audits all retired enrollment orders before commercial staging',
         $usocEnrollmentAt !== false && $usocStageAt !== false && $usocEnrollmentAt < $usocStageAt);
+
+    $curOutstandingAt = strpos($courseBody, '$this->assertNoCompetingUnnotifiedCourseIntent(');
+    $curReuseAt = strpos($courseBody, "if ($staged['uuid_intent'] !== null)");
+    $check('direct CURS checks unnotified enrollment intent before reusing or creating DS_ORDER',
+        $curOutstandingAt !== false && $curStageAt !== false && $curReuseAt !== false
+        && $curStageAt < $curOutstandingAt && $curOutstandingAt < $curReuseAt);
+    $usocOutstandingAt = strpos($body, '$this->assertNoCompetingUnnotifiedCourseIntent(');
+    $usocReuseAt = strpos($body, '$existingIntentUuid !==');
+    $check('direct USOC checks unnotified enrollment intent before reusing or creating DS_ORDER',
+        $usocOutstandingAt !== false && $usocStageAt !== false
+        && $usocReuseAt !== false && $usocStageAt < $usocOutstandingAt
+        && $usocOutstandingAt < $usocReuseAt);
+    $scanStart = strpos($source, 'private function assertNoCompetingUnnotifiedCourseIntent(');
+    $scanEnd = $scanStart === false ? false
+        : strpos($source, "\n    private function ", $scanStart + 1);
+    $scan = $scanStart === false ? '' : substr($source, $scanStart,
+        $scanEnd === false ? null : $scanEnd - $scanStart);
+    $check('unnotified scope locks both source channels and excludes only verified retirements',
+        substr_count($scan, '->findUnnotifiedBySource(') === 2
+        && str_contains($scan, "'CURS'")
+        && str_contains($scan, "'USOC_ALUMNE'")
+        && substr_count($scan, 'true, null, true') === 2
+        && str_contains($scan, "($intent['STATUS'] ?? null) !== 'PENDING'"));
 }
 
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;
