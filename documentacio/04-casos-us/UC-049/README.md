@@ -1,4 +1,4 @@
-# UC-049 · Enviar factura, document o avís per correu
+> **Reconciliació de main (20/10/2026):** mentre es preparava la implementació, `main` ha passat de `2e896a69...` a `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`, amb 7 commits / 21 paths UC087/UC116 i **cap dels paths UC049 afectat**. El nostre HEAD es recompondrà sobre aquest main sense importar dependències fiscals ni sobreescriure fitxers dels altres fronts. L'evidència nativa del lot és [59 PHP + 15 Node PASS](../../05-proves-i-evidencies/UC-049/2026-10-20-preflight-offline.json); l'antic registre de 15 controls estructurals és [aquí](../../05-proves-i-evidencies/UC-049/2026-10-20-main-static.json). Ni el nou main ni els tests habiliten SMTP o resolen permisos de receptor.\n\n# UC-049 · Enviar factura, document o avís per correu
 
 **Estat al tall `main@2e896a69ed75921cf65d157b1264f8590341eec5` (20/10/2026): IMPLEMENTACIÓ PARCIAL; NO-GO funcional complet / NO VERIFICAT EN ENTORN / NO DESPLEGAT.**
 
