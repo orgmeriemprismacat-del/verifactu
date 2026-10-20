@@ -59,27 +59,45 @@ final class Uc111JasomStageRecoveryPreview
         ];
     }
 
-    /** @return array{status:string,ack:?string,claim:?string} */
+    /** @return array{status:string,ack:?string,claim:?string,digest:string,idpag:int,novice:int,attempts:int} */
     private static function readWebState(mysqli $db, int $id): array
     {
         $key = 'UC111|JASOM|INSCRIPCIO:' . $id;
+        // Verify the same committed academic origin as the staging worker.
+        // An outbox ACK by itself cannot prove a coherent JASOM enrollment.
         $stmt = $db->prepare(
-            'SELECT SOURCE_KIND,SOURCE_ID,EVENT_KIND,STATUS,ACK_RESOURCE_UUID,CLAIM_TOKEN ' .
-            'FROM web_sif_integration_outbox WHERE IDEMPOTENCY_KEY=? LIMIT 2'
+            'SELECT o.SOURCE_KIND,o.SOURCE_ID,o.EVENT_KIND,o.STATUS,o.ACK_RESOURCE_UUID,o.CLAIM_TOKEN,' .
+            'o.SNAPSHOT_SHA256,o.ATTEMPTS,i.CURS,i.IDPAG,r.VALIDAT,' .
+            'receipt.CHANNEL,receipt.STATUS,receipt.IDPAG ' .
+            'FROM web_sif_integration_outbox o ' .
+            'JOIN inscripcions i ON i.ID=? ' .
+            'JOIN recent_titulat r ON r.ID_INSC=i.ID ' .
+            'JOIN uc107_enrollment_receipt receipt ON receipt.ID_INSC=i.ID ' .
+            'WHERE o.IDEMPOTENCY_KEY=? ' .
+            'AND (SELECT COUNT(*) FROM information_schema.TABLES t ' .
+            'WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME IN ' .
+            "('inscripcions','recent_titulat','uc107_enrollment_receipt','web_sif_integration_outbox') " .
+            "AND UPPER(t.ENGINE)='INNODB')=4 LIMIT 2"
         );
         if ($stmt === false) {
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE', 503);
         }
         try {
-            if (!$stmt->bind_param('s', $key) || !$stmt->execute()
+            if (!$stmt->bind_param('is', $id, $key) || !$stmt->execute()
                 || !$stmt->store_result() || $stmt->num_rows !== 1
-                || !$stmt->bind_result($kind, $sourceId, $event, $status, $ack, $claim)
+                || !$stmt->bind_result($kind, $sourceId, $event, $status, $ack, $claim,
+                    $digest, $attempts, $course, $idpag, $novice,
+                    $receiptChannel, $receiptStatus, $receiptIdpag)
                 || $stmt->fetch() !== true) {
                 throw new RuntimeException('UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE', 503);
             }
-            return self::validateRow([
+            return self::validateEvidence([
                 'kind' => $kind, 'source_id' => $sourceId, 'event' => $event,
                 'status' => $status, 'ack' => $ack, 'claim' => $claim,
+                'digest' => $digest, 'attempts' => $attempts, 'course' => $course,
+                'idpag' => $idpag, 'novice' => $novice,
+                'receipt_channel' => $receiptChannel, 'receipt_status' => $receiptStatus,
+                'receipt_idpag' => $receiptIdpag,
             ], $id);
         } catch (Throwable $failure) {
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE', 503);
@@ -116,6 +134,55 @@ final class Uc111JasomStageRecoveryPreview
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_ROW_UNTRUSTED', 503);
         }
         return ['status' => $status, 'ack' => $ack, 'claim' => $claim];
+    }
+
+    /**
+     * Pure verification of the WEB academic origin and technical intent.
+     * It intentionally does NOT claim that this proves fiscal/person identity.
+     * @return array{status:string,ack:?string,claim:?string,digest:string,idpag:int,novice:int,attempts:int}
+     */
+    public static function validateEvidence(array $row, int $id): array
+    {
+        $state = self::validateRow($row, $id);
+        $idpag = self::positiveId($row['idpag'] ?? null);
+        $receiptIdpag = self::positiveId($row['receipt_idpag'] ?? null);
+        $attempts = self::attemptCount($row['attempts'] ?? null);
+        $novice = $row['novice'] ?? null;
+        $expected = hash('sha256', 'uc111:stage-intent:v1|' . $id . '|' . $idpag);
+        if (($row['course'] ?? null) !== 'JASOM'
+            || !in_array($novice, [0, 1, 2, '0', '1', '2'], true)
+            || ($row['receipt_channel'] ?? null) !== 'CURS'
+            || ($row['receipt_status'] ?? null) !== 'COMMITTED'
+            || $idpag !== $receiptIdpag
+            || !is_string($row['digest'] ?? null)
+            || !hash_equals($expected, $row['digest'])
+            || ($state['status'] === 'PROCESSING' && $attempts < 1)
+            || ($state['status'] === 'ACKNOWLEDGED' && $attempts < 1)) {
+            throw new RuntimeException('UC111_RECOVERY_PREVIEW_ORIGIN_UNTRUSTED', 503);
+        }
+        return $state + [
+            'digest' => $expected, 'idpag' => $idpag,
+            'novice' => (int) $novice, 'attempts' => $attempts,
+        ];
+    }
+
+    private static function positiveId(mixed $value): int
+    {
+        if (is_int($value) && $value > 0) return $value;
+        if (is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value) === 1) {
+            $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id !== false) return $id;
+        }
+        throw new RuntimeException('UC111_RECOVERY_PREVIEW_ORIGIN_UNTRUSTED', 503);
+    }
+
+    private static function attemptCount(mixed $value): int
+    {
+        if (is_int($value) && $value >= 0 && $value <= 5) return $value;
+        if (is_string($value) && preg_match('/^(0|[1-5])$/D', $value) === 1) {
+            return (int) $value;
+        }
+        throw new RuntimeException('UC111_RECOVERY_PREVIEW_ORIGIN_UNTRUSTED', 503);
     }
 
     private static function uuidV4(mixed $uuid): bool
