@@ -490,9 +490,22 @@ final class IncidentRepository
             $actions = new IncidentActionRepository();
             foreach ($incidents as $incident) {
                 $incidentId = (int) $incident['ID'];
-                $latest = $db->prepare('SELECT ID FROM sif_incident_action WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE');
+                $latest = $db->prepare(
+                    'SELECT ID, NEW_STATUS FROM sif_incident_action
+                     WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE'
+                );
                 $latest->execute([$incidentId]);
-                $previousActionId = (int) $latest->fetchColumn();
+                $lastAction = $latest->fetch(\PDO::FETCH_ASSOC);
+                // Legacy headers can be out of sync with an old journal
+                // (for example an unjournaled reopen after a RESOLVE).
+                // Do not append a second synthetic RESOLVE to conceal it.
+                if (is_array($lastAction)
+                    && (string) ($lastAction['NEW_STATUS'] ?? '') !== (string) $incident['ESTAT']) {
+                    throw SifException::conflict(
+                        'Incident header and action journal diverged before AEAT reconciliation'
+                    );
+                }
+                $previousActionId = is_array($lastAction) ? (int) $lastAction['ID'] : 0;
                 $notes = $incident['RESOLUTION_NOTES'] ?? 'AEAT queue reconciled without resend';
                 $criteria = 'AEAT review reconciled from terminal evidence by the calling service';
                 $actions->append($db, [
