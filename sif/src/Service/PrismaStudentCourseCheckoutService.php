@@ -491,6 +491,17 @@ final class PrismaStudentCourseCheckoutService
                 && $notificationId === null && $recorded === 0) {
                 continue;
             }
+            // A recorded charge cannot authorize another AP checkout when
+            // the bank intent was quarantined in REVIEW. A cancelled intent
+            // without its immutable verified-retirement proof is equally
+            // unresolved, even if DS_ORDER matches an idempotent retry.
+            // Settled older fractions remain eligible only in PENDING with
+            // a validated notification and one confirmed SIF CHARGE.
+            if (($intent['INTENT_STATUS'] ?? null) !== 'PENDING') {
+                throw SifException::conflict(
+                    'Previous course bank intent is not payable; reconcile its terminal or review state'
+                );
+            }
             if ($sourceType === 'USOC_ALUMNE') {
                 throw SifException::conflict(
                     'Previous USOC bank operation requires reconciliation before Alumne PrisMa checkout'
