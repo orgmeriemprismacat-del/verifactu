@@ -50,11 +50,22 @@ final class ManualFirstFractionAtomicHandoff
         if ($db->inTransaction()) {
             throw SifException::conflict('UC023 first-manual gateway must own its single transaction');
         }
-        if (!$db->beginTransaction()) {
+        try {
+            if (!$db->beginTransaction()) {
+                throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
+            }
+        } catch (\Throwable) {
             throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
         }
 
+        $commitAttempted = false;
         try {
+            // MySQL SAVEPOINT is bound to the physical transaction. It is
+            // destroyed by COMMIT; a canonical writer that commits and opens
+            // another transaction cannot masquerade as the original owner.
+            if ($db->exec('SAVEPOINT sif_uc023_atomic_owner') === false) {
+                throw SifException::conflict('UC023 cannot anchor its fiscal transaction');
+            }
             // This gate obtains independent attestation and checks receipt and
             // fiscal idempotency with FOR UPDATE in this exact transaction.
             $prepared = $gate->prepareApprovedFiscalFromFrozenScope(
@@ -70,10 +81,19 @@ final class ManualFirstFractionAtomicHandoff
             // The callback cannot be substituted by generic issueInvoice().
             // Owner must use its future dedicated canonical transaction method.
             $issued = $canonicalIssuer($db, $prepared['invoice_payload'], $prepared);
-            if (!$db->inTransaction()) {
-                // This may indicate an externally committed, ambiguous result.
-                // Do NOT retry with a new receipt identity.
-                throw SifException::conflict('UC023 fiscal writer escaped its caller-owned transaction');
+            // COMMIT destroys the owner SAVEPOINT, even if a callback starts
+            // another transaction on the same PDO. Failure here may mean
+            // economic money was ALREADY COMMITTED: never return a retryable
+            // ordinary validation conflict or expose private PDO diagnostics.
+            try {
+                if (!$db->inTransaction()
+                    || $db->exec('RELEASE SAVEPOINT sif_uc023_atomic_owner') === false) {
+                    throw new \RuntimeException('transaction lineage lost');
+                }
+            } catch (\Throwable) {
+                throw SifException::unavailable(
+                    'UC023 fiscal transaction lineage uncertain; reconcile original keys before any retry'
+                );
             }
             if (!is_array($issued)) {
                 throw SifException::conflict('UC023 fiscal writer returned no durable settlement result');
@@ -84,9 +104,22 @@ final class ManualFirstFractionAtomicHandoff
             if (($checked['durable_evidence_audit_verified'] ?? null) !== true) {
                 throw SifException::conflict('UC023 signed evidence is not durably linked before commit');
             }
-            if (!$db->commit()) {
-                // COMMIT may have occurred even without a positive ACK.
-                // The caller must reread by the SAME fiscal/receipt keys.
+            $commitAttempted = true;
+            try {
+                if (!$db->commit()) {
+                    throw new \RuntimeException('ambiguous commit acknowledgement');
+                }
+            } catch (\Throwable) {
+                // A PDO exception or false can conceal a successful COMMIT.
+                // Best-effort rollback only to close a still-open transaction;
+                // its success is NOT proof that money was not committed.
+                try {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                } catch (\Throwable) {
+                    // The caller must reconcile immutable fiscal/receipt keys.
+                }
                 throw SifException::unavailable('UC023 fiscal commit acknowledgement is ambiguous; reconcile without retry');
             }
 
@@ -95,14 +128,21 @@ final class ManualFirstFractionAtomicHandoff
                 'audit_evidence_verified' => true,
             ];
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
-                try {
-                    $db->rollBack();
-                } catch (\Throwable) {
-                    throw SifException::unavailable(
-                        'UC023 fiscal rollback uncertain; reconcile original keys before any retry'
-                    );
+            // Commit attempts are always ambiguous from the caller's side;
+            // never translate them back into a safe-to-retry validation error.
+            if ($commitAttempted) {
+                throw SifException::unavailable('UC023 fiscal commit acknowledgement is ambiguous; reconcile without retry');
+            }
+            try {
+                if ($db->inTransaction()) {
+                    if (!$db->rollBack()) {
+                        throw new \RuntimeException('rollback returned false');
+                    }
                 }
+            } catch (\Throwable) {
+                throw SifException::unavailable(
+                    'UC023 fiscal rollback uncertain; reconcile original keys before any retry'
+                );
             }
             throw $error;
         }
