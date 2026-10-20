@@ -1,0 +1,418 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "473fe00ffe28d553f3f4c17bdec158aded6d0e27",
+  "runtime": "PHP 8.3.6",
+  "php_cases": 148,
+  "template_assertions": 88,
+  "tests": [
+    {
+      "command": [
+        "php",
+        "web/tests/uc128_billing_minimum_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC128 PAY minimum fiscal address: 18/18 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc128-fiscal-address-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC128 SIF signed billing minimum: 20/20 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc014_billing_confirmation_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC014 billing confirmation: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-course-billing-confirmation-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC014 SIF billing policy: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc128-delegated-fiscal-address-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC128 delegated SIF policies: 48/48 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc014_group_billing_confirmation_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "Group billing contract: 11/11 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc015_pack_billing_confirmation_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC015 PACK billing confirmation: 10/10 checks PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc017_gift_billing_confirmation_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC017 gift billing confirmation 23 checks PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "web/tests/uc128_form_recovery_test.py"
+      ],
+      "exit_code": 0,
+      "stdout": "UC128 PHP template recovery: 88/88 PASS (DB/readers doubled; no HTTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "web/tests/uc128_billing_forms_csp_test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "UC128 PAY confirmation pages (CSP/fields/POST): 4/4 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "web/tests/uc128_billing_forms_csp_test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-course-billing-confirmation-pure.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc128-fiscal-address-pure.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/CourseCheckoutToken.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/GiftCheckoutToken.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/GroupCheckoutToken.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/PackCheckoutToken.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/GiftBillingConfirmation.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/GiftBillingScopeReader.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/inc/PackBillingScope.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_regal.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/uc014_billing_confirmation_test.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/uc014_group_billing_confirmation_test.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/uc017_gift_billing_confirmation_test.php",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/uc128_billing_minimum_test.php",
+      "exit_code": 0
+    }
+  ],
+  "local_blobs": [
+    {
+      "path": ".github/workflows/uc128-minimum-fiscal-address.yml",
+      "blob_sha": "1478cd339d0251972bbef583feb68cbbe6254861"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+      "blob_sha": "24e868ffc5fd98053bc38291204c3aa6400bdbd5"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/01-auditoria-limit-postal-2026-10-16.md",
+      "blob_sha": "f5a5f2b34a0b884c0b6af929833ec5c748b3e333"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/03-consolidacio-head-i-proves-2026-10-16.md",
+      "blob_sha": "8bf1283a0a2b6fdeb0e1173aa327084947043221"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "blob_sha": "2dc9ead86bc858822a8f07011152fadd80205ccf"
+    },
+    {
+      "path": "sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "blob_sha": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba"
+    },
+    {
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "blob_sha": "4f72bc340213c59d8e30752d934011b76a203d53"
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "blob_sha": "6dafe6755e24ff038c8bc0b8918f0033c7c91978"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/run-course-billing-confirmation-pure.php",
+      "blob_sha": "0691d2741c042de028c7efffeca704095a8f92b5"
+    },
+    {
+      "path": "sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "blob_sha": "3d7fce42cfa7e87cd8209ecb710f760e52c32993"
+    },
+    {
+      "path": "sif/tests/run-uc128-fiscal-address-pure.php",
+      "blob_sha": "4977cbb4992f0e7a3ba9431af6e595a9809091b5"
+    },
+    {
+      "path": "web/CourseCheckoutToken.php",
+      "blob_sha": "29e6da71b943837fe7c6d281931829a1bdcde12b"
+    },
+    {
+      "path": "web/GiftCheckoutToken.php",
+      "blob_sha": "6f585b1fd1900457c7f2f92169b698880160752d"
+    },
+    {
+      "path": "web/GroupCheckoutToken.php",
+      "blob_sha": "f721e0bebecc0c2d9e93e9271332b48363a46500"
+    },
+    {
+      "path": "web/PackCheckoutToken.php",
+      "blob_sha": "5a59f3bab1e3f325b950d902dab311ed635de0f5"
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "blob_sha": "47d0b5312cdab7ddce18e6df2f0c77157bdccd5c"
+    },
+    {
+      "path": "web/inc/GiftBillingConfirmation.php",
+      "blob_sha": "f9c0475a29dfd203602d1716ab735dd03f259436"
+    },
+    {
+      "path": "web/inc/GiftBillingScopeReader.php",
+      "blob_sha": "aca4dc6a2fa21fa9fac612e258661585cbba8ad3"
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "blob_sha": "81d17db2e4d627000ce5bb4f3bce73993359ce23"
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "blob_sha": "ef5c78eff7da1be465b5b87719a96388425f905a"
+    },
+    {
+      "path": "web/inc/PackBillingScope.php",
+      "blob_sha": "5dc207513bf83b78d6b68dbb44902f3127a3765d"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "blob_sha": "d4c84adf6def882907dc8ce7251eddd8c59733dd"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "blob_sha": "5e69ce47c99e58a1b5864bc6638738d7c75292f4"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "blob_sha": "231f40911fb0c3ac40843384f8ba07742ac43193"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_regal.php",
+      "blob_sha": "29d4bd4b95b8c17e17ce5b4a385711a4cdce9e2a"
+    },
+    {
+      "path": "web/tests/uc014_billing_confirmation_test.php",
+      "blob_sha": "a45503b746170f29cf2026635219e39d3056eef9"
+    },
+    {
+      "path": "web/tests/uc014_group_billing_confirmation_test.php",
+      "blob_sha": "9b1f8ebec63a4727efb74bf0331d2e1efd254e97"
+    },
+    {
+      "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+      "blob_sha": "b73313ae16c7c57262f6db4ca548b22b866f8320"
+    },
+    {
+      "path": "web/tests/uc017_gift_billing_confirmation_test.php",
+      "blob_sha": "50d0e8de3bee5c16cc7035e7415110267f10f0cb"
+    },
+    {
+      "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "blob_sha": "9b5ec46158f83d9a656f59949e4b8e467e7d10d4"
+    },
+    {
+      "path": "web/tests/uc128_billing_minimum_test.php",
+      "blob_sha": "d0da029bf5c0e54abdc53bb6d601c7cf3aada925"
+    },
+    {
+      "path": "web/tests/uc128_form_recovery_test.py",
+      "blob_sha": "c26fede88665d745c6e79473acca003e2606aa8a"
+    }
+  ],
+  "negative_controls": [
+    {
+      "command": [
+        "php",
+        "web/tests/uc128_billing_minimum_test.php"
+      ],
+      "exit_code": 255,
+      "stdout": "",
+      "stderr": "PHP Fatal error:  Uncaught RuntimeException: UC128 PAY accepted invalid data: Unicode-whitespace or malformed UTF-8 cannot identify an ES province in /workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_billing_minimum_test.php:35\nStack trace:\n#0 /workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_billing_minimum_test.php(60): uc128PayReject()\n#1 {main}\n  thrown in /workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_billing_minimum_test.php on line 35\n"
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc128-fiscal-address-pure.php"
+      ],
+      "exit_code": 255,
+      "stdout": "",
+      "stderr": "PHP Fatal error:  Uncaught RuntimeException: UC128 SIF accepted invalid data: Unicode-whitespace or malformed UTF-8 cannot identify an ES province in /workspace/scratch/67b6c1f001c6/unicode-negative/sif/tests/run-uc128-fiscal-address-pure.php:45\nStack trace:\n#0 /workspace/scratch/67b6c1f001c6/unicode-negative/sif/tests/run-uc128-fiscal-address-pure.php(67): uc128SifReject()\n#1 {main}\n  thrown in /workspace/scratch/67b6c1f001c6/unicode-negative/sif/tests/run-uc128-fiscal-address-pure.php on line 45\n"
+    },
+    {
+      "command": [
+        "python3",
+        "web/tests/uc128_form_recovery_test.py"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_form_recovery_test.py\", line 180, in <module>\n    run()\n  File \"/workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_form_recovery_test.py\", line 154, in run\n    check(invalid['status'] == 422 and not invalid_form.get(nonce_field)\n  File \"/workspace/scratch/67b6c1f001c6/unicode-negative/web/tests/uc128_form_recovery_test.py\", line 36, in check\n    raise AssertionError(label)\nAssertionError: automatic: Unicode whitespace cannot confirm a province\n"
+    }
+  ],
+  "dependencies": {
+    "operator_pr": 944,
+    "operator_head": "e98e248b72fad40668926d84f45f5465604be24d",
+    "signer_pr": 852,
+    "signer_head": "44cb3587f1f4a549317f51611f82d0e535c4e0fe",
+    "identification_pr": 942,
+    "identification_head": "6904acab761c5d378ad7c766a31d7da28de05f94"
+  },
+  "current_phase": "Minimum confirmed fiscal data: code implemented in coordinated branches; not merged, deployed or environment-verified",
+  "advanced_postal_normalization": "explicitly deferred; not implemented by this lot",
+  "actions": {
+    "merge": false,
+    "rebase": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "real_flags_changed": false
+  },
+  "not_executed": [
+    "PHP8.2/8.4 for this lot",
+    "remote test execution accredited",
+    "real MySQL/locks/nonce uniqueness",
+    "HTTP TLS session CSRF HMAC",
+    "browser CSP",
+    "Redsys callback/worker",
+    "PDF QR XML AEAT SMTP",
+    "full E2E and hosting"
+  ]
+}

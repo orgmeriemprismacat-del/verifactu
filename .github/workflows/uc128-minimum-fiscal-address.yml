@@ -1,0 +1,173 @@
+name: UC-128 PAY confirmation CSP and compatibility
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc128-minimum-fiscal-address.yml"
+      - "00-control/01-governanca/registre-decisions.md"
+      - "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md"
+      - "sif/scripts/check-uc128-decision-register.py"
+      - "sif/tests/test-uc128-decision-register.py"
+      - "web/inc/CourseBillingConfirmation.php"
+      - "web/inc/Uc019DeniedOfferConsentPolicy.php"
+      - "web/tests/uc019_denied_offer_consent_pure.php"
+      - "web/inc/FiscalRecipientIdentification.php"
+      - "web/inc/uc087/**"
+      - "web/tests/uc087_checkout_identity_test.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
+      - "web/CourseCheckoutToken.php"
+      - "web/tests/uc128_form_recovery_test.py"
+      - "web/tests/uc128_pay_session_smoke_no_db.php"
+      - "web/tests/uc014_group_billing_confirmation_test.php"
+      - "web/tests/uc015_pack_billing_confirmation_test.php"
+      - "web/tests/uc017_gift_billing_confirmation_test.php"
+      - "web/GroupCheckoutToken.php"
+      - "web/PackCheckoutToken.php"
+      - "web/GiftCheckoutToken.php"
+      - "web/inc/GroupBillingConfirmation.php"
+      - "web/inc/PackBillingConfirmation.php"
+      - "web/inc/GiftBillingConfirmation.php"
+      - "web/inc/PackBillingScope.php"
+      - "web/inc/GiftBillingScopeReader.php"
+      - "web/tests/uc014_billing_confirmation_test.php"
+      - "web/tests/uc128_billing_minimum_test.php"
+      - "web/tests/uc128_billing_forms_csp_test.cjs"
+      - "web/pagina_confirmar_facturacio_automatic.php"
+      - "web/pagina_confirmar_facturacio_grup.php"
+      - "web/pagina_confirmar_facturacio_pack.php"
+      - "web/pagina_confirmar_facturacio_regal.php"
+      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
+      - "sif/src/Service/GroupBillingConfirmationPolicy.php"
+      - "sif/src/Service/PackBillingConfirmationPolicy.php"
+      - "sif/src/Service/GiftBillingConfirmationPolicy.php"
+      - "sif/tests/run-uc128-delegated-fiscal-address-pure.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/run-uc128-fiscal-address-pure.php"
+      - "sif/tests/run-course-billing-confirmation-pure.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc128-minimum:
+    name: UC-128 PAY CSP and legacy confirmation (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@v4
+      - name: Preserve all canonical main decisions and single UC128 approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 sif/tests/test-uc128-decision-register.py
+          # Read the newest main in CI; do not merge or rebase it into this PR.
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:00-control/01-governanca/registre-decisions.md > "$RUNNER_TEMP/uc128-main-registry.md"
+          python3 sif/scripts/check-uc128-decision-register.py \
+            --main "$RUNNER_TEMP/uc128-main-registry.md" \
+            --candidate 00-control/01-governanca/registre-decisions.md
+          # These are dependencies already canonical in main, not new UC128
+          # implementations. A future main revision must be reconciled instead
+          # of shipping an outdated copy with this old-base PR.
+          for path in web/inc/Uc019DeniedOfferConsentPolicy.php web/tests/uc019_denied_offer_consent_pure.php; do
+            git show "FETCH_HEAD:$path" > "$RUNNER_TEMP/$(basename "$path")"
+            if ! cmp -s "$RUNNER_TEMP/$(basename "$path")" "$path"; then
+              echo "UC128 missing current canonical UC019 dependency: $path" >&2
+              exit 1
+            fi
+          done
+          # PAY hosts a deliberate, immutable copy of the UC087 pure boundary:
+          # WEB and SIF are separate deployments and must retain byte parity.
+          # A newer main boundary must never be silently shadowed by #945.
+          for pair in \
+            "sif/src/Exception/SifException.php|web/inc/uc087/SifException.php" \
+            "sif/src/Aeat/AeatRecipientCountryCatalog.php|web/inc/uc087/AeatRecipientCountryCatalog.php" \
+            "sif/src/Service/FiscalRecipientIdentificationBoundary.php|web/inc/uc087/FiscalRecipientIdentificationBoundary.php"; do
+            IFS='|' read -r sif_path web_path <<< "$pair"
+            expected="$RUNNER_TEMP/uc128-$(basename "$web_path")"
+            git show "FETCH_HEAD:$sif_path" > "$expected"
+            if ! cmp -s "$expected" "$web_path"; then
+              echo "UC128 PAY/SIF UC087 pure boundary parity changed: $sif_path != $web_path" >&2
+              exit 1
+            fi
+          done
+      - name: Configure PHP (no database extensions required)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint confirmed PAY/SIF boundaries and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            web/inc/CourseBillingConfirmation.php \
+            web/inc/Uc019DeniedOfferConsentPolicy.php \
+            web/tests/uc019_denied_offer_consent_pure.php \
+            web/CourseCheckoutToken.php \
+            web/tests/uc014_group_billing_confirmation_test.php \
+            web/tests/uc015_pack_billing_confirmation_test.php \
+            web/tests/uc017_gift_billing_confirmation_test.php \
+            web/GroupCheckoutToken.php \
+            web/PackCheckoutToken.php \
+            web/GiftCheckoutToken.php \
+            web/inc/GroupBillingConfirmation.php \
+            web/inc/PackBillingConfirmation.php \
+            web/inc/GiftBillingConfirmation.php \
+            web/inc/PackBillingScope.php \
+            web/inc/GiftBillingScopeReader.php \
+            web/tests/uc014_billing_confirmation_test.php \
+            web/tests/uc087_checkout_identity_test.php \
+            web/inc/uc087/FiscalRecipientIdentificationBoundary.php \
+            sif/src/Service/FiscalRecipientIdentificationBoundary.php \
+            web/pagina_confirmar_facturacio_automatic.php \
+            web/pagina_confirmar_facturacio_grup.php \
+            web/pagina_confirmar_facturacio_pack.php \
+            web/pagina_confirmar_facturacio_regal.php \
+            web/tests/uc128_billing_minimum_test.php \
+            web/tests/uc128_pay_session_smoke_no_db.php \
+            sif/src/Service/CourseBillingConfirmationPolicy.php \
+            sif/src/Service/GroupBillingConfirmationPolicy.php \
+            sif/src/Service/PackBillingConfirmationPolicy.php \
+            sif/src/Service/GiftBillingConfirmationPolicy.php \
+            sif/tests/run-uc128-delegated-fiscal-address-pure.php \
+            sif/src/Exception/SifException.php \
+            sif/tests/run-uc128-fiscal-address-pure.php \
+            sif/tests/run-course-billing-confirmation-pure.php; do
+            php -l "$file"
+          done
+      # These regressions exercise the ES province guard implemented on UC-128 PR #945.
+      # Keep them enabled on this PR; no MySQL/hosting/payment credentials needed.
+      - name: Keep main UC-019 denied-offer consent immutable inside fiscal confirmation
+        run: php web/tests/uc019_denied_offer_consent_pure.php
+      - name: UC-128 PAY minimum fiscal address contract
+        run: php web/tests/uc128_billing_minimum_test.php
+      - name: UC-128 real PAY session CSRF nonce smoke (synthetic token, no DB)
+        run: php web/tests/uc128_pay_session_smoke_no_db.php
+      - name: UC-087 classified recipient PAY to SIF and session contract
+        run: php web/tests/uc087_checkout_identity_test.php
+      - name: UC-128 signed SIF minimum fiscal address contract
+        run: php sif/tests/run-uc128-fiscal-address-pure.php
+      - name: UC-128 delegated GRUP PACK REGAL policies and frozen consent
+        run: php sif/tests/run-uc128-delegated-fiscal-address-pure.php
+      - name: Four PAY forms retain CSP and billing confirmation
+        run: node web/tests/uc128_billing_forms_csp_test.cjs
+      - name: Existing UC-014 PAY confirmation regression (isolated session)
+        run: php web/tests/uc014_billing_confirmation_test.php
+      - name: Existing UC-014 SIF confirmation regression (no DB)
+        run: php sif/tests/run-course-billing-confirmation-pure.php
+      - name: Existing GRUP PACK REGAL session confirmation regressions
+        run: |
+          php web/tests/uc014_group_billing_confirmation_test.php
+          php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc017_gift_billing_confirmation_test.php
+      - name: Recoverable fiscal input on exact PHP templates (readers doubled)
+        run: python3 web/tests/uc128_form_recovery_test.py

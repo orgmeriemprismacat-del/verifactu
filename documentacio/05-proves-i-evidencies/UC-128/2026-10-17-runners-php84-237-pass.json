@@ -1,0 +1,94 @@
+{
+  "uc": "UC-128",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 945,
+  "branch": "audit/uc-128-postal-boundary-20261016",
+  "kind": "Actual local PHP8.4.24 execution of exact GitHub sources and test runners, with declared auxiliary test doubles; NO DB/HTTP",
+  "results": [
+    {
+      "runner": "web/tests/uc128_billing_minimum_test.php",
+      "runner_blob": "0a8144f7fb5aaafcd78e9fba3636f614d9683deb",
+      "real_executable": "web/inc/CourseBillingConfirmation.php",
+      "exe_blob": "c91e490124bf0051c9eaaa41a951ab7ca28d73ec",
+      "result": "PASS",
+      "count": 43,
+      "output": "UC128 PAY minimum fiscal address: 43/43 PASS",
+      "dependency_doubles": [
+        "FiscalRecipientIdentification"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc128-fiscal-address-pure.php",
+      "runner_blob": "996be42d87c3efd15b57a209286279f8266d0fbb",
+      "real_executable": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "exe_blob": "27795cd91ae785bb4b99997005a4603337db45bb",
+      "result": "PASS",
+      "count": 49,
+      "output": "UC128 SIF signed billing minimum: 49/49 PASS",
+      "dependency_doubles": [
+        "test autoloader",
+        "SifException (422/409)",
+        "FiscalRecipientIdentificationBoundary"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "runner_blob": "024ddf949ddb21496bd5b37f8a9fd397b7b3d460",
+      "real_executables": {
+        "GroupBillingConfirmationPolicy.php": "4f72bc340213c59d8e30752d934011b76a203d53",
+        "PackBillingConfirmationPolicy.php": "6dafe6755e24ff038c8bc0b8918f0033c7c91978",
+        "GiftBillingConfirmationPolicy.php": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba",
+        "CourseBillingConfirmationPolicy.php": "27795cd91ae785bb4b99997005a4603337db45bb"
+      },
+      "result": "PASS",
+      "count": 135,
+      "output": "UC128 delegated SIF policies: 135/135 PASS",
+      "dependency_doubles": [
+        "test autoloader",
+        "SifException (422/409)",
+        "FiscalRecipientIdentificationBoundary"
+      ]
+    },
+    {
+      "runner": "web/tests/uc128_pay_session_smoke_no_db.php",
+      "runner_blob": "5c64e55980978f1491615f990ef07354da61d458",
+      "real_executable": "web/inc/CourseBillingConfirmation.php",
+      "exe_blob": "c91e490124bf0051c9eaaa41a951ab7ca28d73ec",
+      "result": "PASS",
+      "count": 10,
+      "output": "UC128 PAY session and CSRF smoke: 10/10 PASS (synthetic token; no HTTP)",
+      "dependency_doubles": [
+        "CourseCheckoutToken synthetic in runner",
+        "FiscalRecipientIdentification"
+      ]
+    }
+  ],
+  "total_pass": 237,
+  "exact_bytes": "For all 9 unique owner class+runner paths, git hash-object of locally materialized files equals connector GitHub blob SHA from owner PR. All PHP syntax checks pass.",
+  "limitations": [
+    "Class and runner exact, but not a complete checkout; UC087 identification helper and exception/autoload are replaced in test; this is NOT the full fiscal chain",
+    "No real HTTP, hosting, bank, DB, AEAT or notification tests"
+  ],
+  "workflow_updated": {
+    "path": ".github/workflows/uc128-minimum-fiscal-address.yml",
+    "blob": "0b26b094e409f0d49015297df153ad2e8b3c8e20",
+    "added": "Lint+execute UC128 PAY synthetic session smoke in PHP 8.2/8.4 matrix; GitHub Actions execution not accredited"
+  },
+  "still_no_exec": [
+    {
+      "runner": "web/tests/uc128_form_recovery_test.py",
+      "expected": 206
+    },
+    "real UC087 guard and catalogs in full checkout",
+    "Node CSP",
+    "MySQL/HTTP/CSRF browser/Redsys/worker/PDF/QR/XML/AEAT/SMTP"
+  ],
+  "outstanding": {
+    "pack_csrf": "web/inc/PackBillingConfirmation.php is still not corrected; #1003 closed without merge; source ownership not duplicated",
+    "integration": "#945 and #944/#852/#942/#856 owners not merged or integrated; main moving",
+    "postal_advanced": "DEFERRED BY EXPRESS DECISION"
+  },
+  "no_merges_or_deploys": true,
+  "status": "REAL PURE RUNNERS PASS 237/237 WITH DECLARED UC087 TEST DOUBLES; UC128 OVERALL PARCIAL / NO-GO"
+}
