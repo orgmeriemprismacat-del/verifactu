@@ -100,7 +100,11 @@ final class Uc081MemoryPdo extends \PDO
             else throw new \RuntimeException('Unsupported model query: '.$sql);
             if (str_contains($sql, "ACTION_TYPE <> 'ADD_EVIDENCE'")) $rows = array_values(array_filter($rows,fn($r)=>$r['ACTION_TYPE']!=='ADD_EVIDENCE'));
             if (str_contains($sql,'ORDER BY ID DESC')) { $rows=array_reverse($rows); $rows=array_slice($rows,0,1); }
-            if (str_starts_with($sql,'SELECT ID ')) $rows=array_map(fn($r)=>['ID'=>$r['ID']],$rows);
+            if (str_starts_with($sql,'SELECT ID, NEW_STATUS ')) {
+                $rows = array_map(fn($r)=>['ID'=>$r['ID'], 'NEW_STATUS'=>$r['NEW_STATUS']], $rows);
+            } elseif (str_starts_with($sql,'SELECT ID ')) {
+                $rows = array_map(fn($r)=>['ID'=>$r['ID']], $rows);
+            }
             return [$rows,count($rows)];
         }
         throw new \RuntimeException('Unsupported model SQL: '.$sql);
