@@ -1,0 +1,90 @@
+{
+  "uc": "UC-101",
+  "date": "2026-10-20",
+  "status": "PARTIAL_NO_GO",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "current_branch": "audit/uc101-pay-domain-host-preflight-20261020",
+  "change": {
+    "path": "sif/config/load-runtime-secrets.php",
+    "blob_sha": "5e358c9390d0df6e61d2ce393ae7b6a75b822660",
+    "purpose": "Native PAY HTTP host-to-SIF_ENV gate, after process/private INI resolution, and on missing INI; CLI exempt"
+  },
+  "test_run": {
+    "mode": "local isolated synthetic fixture",
+    "php_version": "8.4.24",
+    "transport": "PHP built-in HTTP server at 127.0.0.1:ephemeral",
+    "test_tool": "Python 3 http.client driver with private temporary fixtures",
+    "exact_source_verified": "Local loader matched Git blob SHA 5e358c9390d0df6e61d2ce393ae7b6a75b822660 using git hash-object",
+    "other_dependencies": "Stub PayWebRouter class containing the same expected-host comparison; not entire real router or SIF API",
+    "environments": [
+      "development",
+      "test",
+      "preproduction",
+      "production"
+    ],
+    "cases": [
+      "process SIF_ENV with missing secrets INI",
+      "SIF_ENV supplied only by private synthetic INI",
+      "uppercase valid PAY Host",
+      "wrong PAY environment",
+      "Host with explicit :443",
+      "Host evil DNS suffix",
+      "unrecognized Host",
+      "421 no redirect, Set-Cookie, or DB metadata",
+      "CLI accepts missing Host"
+    ],
+    "assertions_passed": 169,
+    "assertions_failed": 0,
+    "reproduces_actual_native_endpoints": false,
+    "database_calls": 0,
+    "network": "loopback only",
+    "tls": false
+  },
+  "regression_added": {
+    "path": "sif/tests/uc101_native_api_host_http_no_db.cjs",
+    "status": "PUBLISHED_NOT_EXECUTED_FULL_REPO",
+    "scope": "Real canonical PHP invoice POST, Redsys callback, loader after private INI, and static inventory of native API, panel and maintenance entrypoints",
+    "validation": "V8 parser PASS on current published code. Real endpoint HTTP suite with complete Git tree NOT EXECUTED",
+    "blob_sha": "e3cec00a862adf8370a13f323ed238c79b1c02c8",
+    "expanded_covered_examples": [
+      "Native invoice POST",
+      "Native Redsys callback POST",
+      "SIF version panel GET",
+      "SIF maintenance verifier GET",
+      "Static API/panel/maintenance config inventory"
+    ]
+  },
+  "existing_evidence": "documentacio/05-proves-i-evidencies/UC-101/2026-10-20-pay-host-local.json",
+  "missing": [
+    "full real repository suite for newly added Node test",
+    "Apache FastCGI TLS and SNI",
+    "host-vhost mismatch on live PAY",
+    "current server secrets and MySQL connectivity",
+    "Redsys bank callback sandbox, AEAT, SMTP, E2E",
+    "CI with nonempty steps"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_flags": true,
+  "no_ddl": true,
+  "production_authorized": false,
+  "preflight_revalidated_after_single_host_map": {
+    "path": "sif/scripts/preflight-pay-domain.php",
+    "blob_sha": "6dbae3c8e212458999ea476d449beaca667718e0",
+    "regression": "sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+    "regression_blob_sha": "03acbc8a2a8cefb0f587adc91598aac4e86a165a",
+    "exact_blob_hashes_locally_checked_with_git_hash_object": true,
+    "php_version": "8.4.24",
+    "test_command": "php sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+    "result": "PASS",
+    "assertions_passed": 138,
+    "assertions_failed": 0,
+    "dependencies": "Isolated copied checkout with reduced PayWebRouter and PayReleaseIntegrity fixture; no private checkout, no DB, no HTTP",
+    "limitations": "Not an entire-repository release preflight or GitHub Actions CI run",
+    "local_supplemental_preflight_checks": {
+      "assertions_passed": 60,
+      "failed": 0,
+      "notes": "Four environments; process and synthetic private INI configuration; negative host/callback/return; no runtime"
+    }
+  }
+}
