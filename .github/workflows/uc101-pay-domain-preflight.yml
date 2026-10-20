@@ -9,6 +9,7 @@ on:
       - "sif/src/Http/PayWebRouter.php"
       - "web/tests/pay_domain_release_test.cjs"
       - "web/tests/pay_domain_apache_test.cjs"
+      - "web/tests/uc101_pay_http_host_no_db.cjs"
       - ".github/workflows/uc101-pay-domain-preflight.yml"
   workflow_dispatch:
 jobs:
@@ -34,3 +35,6 @@ jobs:
         run: |
           node --check web/tests/pay_domain_release_test.cjs
           node --check web/tests/pay_domain_apache_test.cjs
+          node --check web/tests/uc101_pay_http_host_no_db.cjs
+      - name: PHP checkout Host vs SIF_ENV actual HTTP (loopback only)
+        run: node web/tests/uc101_pay_http_host_no_db.cjs
