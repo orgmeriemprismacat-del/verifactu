@@ -74,7 +74,17 @@ def check(main_text: str, candidate_text: str) -> list[str]:
                 end = i
                 break
         section = "\n".join(lines[start:end]).casefold()
-        if "normalització postal avançada" not in section or "ajornada" not in section:
+        # Keep deferral attached to its subject within one sentence.  Seeing
+        # "AJORNADA" elsewhere in the same UC128 section is not approval.
+        deferred = False
+        for match in re.finditer(
+            r"\bnormalització\s+postal\s+avançada\b([^\n.!?;]{0,160})\bajornada\b",
+            section,
+        ):
+            if not re.search(r"\b(?:no|mai|sense|activada|obligatòria)\b", match.group(1)):
+                deferred = True
+                break
+        if not deferred:
             errors.append("UC-128 approved decision must explicitly defer advanced postal normalization")
     return errors
 
