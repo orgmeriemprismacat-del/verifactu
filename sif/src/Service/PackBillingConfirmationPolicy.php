@@ -30,6 +30,14 @@ final class PackBillingConfirmationPolicy
             }
         }
         $confirmation = CourseBillingConfirmationPolicy::normalize($raw);
+        // The PAY editing form may accept a broader user name, but the
+        // immutable AEAT recipient NombreRazon must be <=120 Unicode scalars.
+        // The declared payer has an independent bound and is not truncated.
+        $recipientName = $confirmation['billing']['name'];
+        $recipientCharacters = preg_match_all('/./us', $recipientName);
+        if (!is_int($recipientCharacters) || $recipientCharacters > 120) {
+            throw SifException::validation('PACK fiscal recipient exceeds AEAT NombreRazon limit');
+        }
         if (!is_array($raw) || !is_array($raw['pack_scope'] ?? null)) {
             throw SifException::validation('PACK fiscal confirmation is required');
         }
