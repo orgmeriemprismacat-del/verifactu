@@ -14,8 +14,8 @@ declare(strict_types=1);
  *   php sif/tests/run-uc112-selective-offline.php --self-test-status
  *   php sif/tests/run-uc112-selective-offline.php --course-only
  *
- * --course-only runs 12 CURS/USOC-specific lint/test subprocesses.
- * The default runs 37 cross-channel subprocesses including bank-custody replay.
+ * --course-only runs 13 CURS/USOC/AP-specific lint/test subprocesses.
+ * The default runs 38 cross-channel subprocesses including bank-custody replay.
  *
  * Status is based on real process exit codes. A missing PHP executable,
  * source file or disabled process functions is NOT a PASS.
@@ -54,14 +54,14 @@ function uc112OfflineExitStatus(int $passed, int $failed, int $skipped, int $exp
 // Works with the single runner file; no checkout, PDO or external service.
 if (in_array('--self-test-status', $argv, true)) {
     $examples = [
-        ['all passed', 37, 0, 0, 37, 0],
-        ['one failed', 36, 1, 0, 37, 1],
-        ['one unavailable', 36, 0, 1, 37, 2],
-        ['failure and unavailable', 35, 1, 1, 37, 1],
-        ['incomplete accounting', 36, 0, 0, 37, 2],
+        ['all passed', 38, 0, 0, 38, 0],
+        ['one failed', 37, 1, 0, 38, 1],
+        ['one unavailable', 37, 0, 1, 38, 2],
+        ['failure and unavailable', 36, 1, 1, 38, 1],
+        ['incomplete accounting', 37, 0, 0, 38, 2],
         ['no checks configured', 0, 0, 0, 0, 2],
-        ['course-only all passed', 12, 0, 0, 12, 0],
-        ['course-only one unavailable', 11, 0, 1, 12, 2],
+        ['course-only all passed', 13, 0, 0, 13, 0],
+        ['course-only one unavailable', 12, 0, 1, 13, 2],
     ];
     $errors = 0;
     foreach ($examples as [$label, $passed, $failed, $skipped, $total, $expected]) {
@@ -103,6 +103,7 @@ $syntaxFiles = [
     'sif/src/Service/RedsysPackPaymentIntentService.php',
     'sif/src/Service/RedsysPaymentIntentService.php',
     'sif/src/Service/RedsysCoursePaymentIntentService.php',
+    'sif/src/Service/PrismaStudentCourseCheckoutService.php',
     'sif/src/Service/VerifiedIntentRetirementService.php',
     'sif/src/Service/CourseIntentSnapshotValidator.php',
     'sif/src/Service/CoursePaymentCommercialStager.php',
@@ -131,6 +132,7 @@ if ($courseOnly) {
         'sif/src/Service/CoursePaymentCommercialStager.php',
         'sif/src/Service/RedsysPaymentIntentService.php',
         'sif/src/Service/RedsysCoursePaymentIntentService.php',
+        'sif/src/Service/PrismaStudentCourseCheckoutService.php',
     ];
     $syntaxFiles = array_values(array_intersect($syntaxFiles, array_merge($courseSources, $courseTests)));
 }
@@ -175,7 +177,7 @@ foreach ($courseOnly ? [] : ['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone)
 
 // A silently shortened all-green subset must never look like the promised
 // executable gate. Updating a curated scope requires reviewing its contract.
-$expectedProcesses = $courseOnly ? 12 : 37;
+$expectedProcesses = $courseOnly ? 13 : 38;
 if (count($checks) !== $expectedProcesses) {
     fwrite(STDERR, sprintf(
         "[NOT EXECUTED] UC-112 %s expected %d processes; got %d. Review the test scope.\n",
