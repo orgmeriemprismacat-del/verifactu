@@ -50,12 +50,20 @@ namespace Prisma\Sif\Tests\Uc058 {
                 throw new \LogicException('Only fixture SELECT is allowed');
             }
             event($this->legacy ? 'WEB_SELECT' : 'SIF_SELECT');
-            return new FixtureStatement($this->legacy, str_contains($query, 'NEXT_ATTEMPT_AT'));
+            return new FixtureStatement(
+                $this->legacy,
+                str_contains($query, 'NEXT_ATTEMPT_AT'),
+                !$this->legacy && str_contains($query, 'FROM payment_transaction')
+            );
         }
     }
     final class FixtureStatement extends \PDOStatement {
         private ?string $uuid = null;
-        public function __construct(private bool $legacy, private bool $selector = false) {}
+        public function __construct(
+            private bool $legacy,
+            private bool $selector = false,
+            private bool $payment = false
+        ) {}
         public function execute(?array $params = null): bool {
             $this->uuid = isset($params[0]) ? (string) $params[0] : null;
             return true;
@@ -68,7 +76,8 @@ namespace Prisma\Sif\Tests\Uc058 {
             if (isset($fixture['batch_rows'])) {
                 $found = false;
                 foreach ($fixture['batch_rows'] as $row) {
-                    if ($row['UUID_NOTIFICATION'] === $this->uuid) {
+                    $key = $this->payment ? 'UUID_PAYMENT' : 'UUID_NOTIFICATION';
+                    if (($row[$key] ?? null) === $this->uuid) {
                         $fixture = $row;
                         $found = true;
                         break;
@@ -79,6 +88,25 @@ namespace Prisma\Sif\Tests\Uc058 {
             // A real claim commits SENDING before the worker's second SELECT.
             $events = file((string) getenv('UC058_FIXTURE_EVENTS'),
                 FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            if ($this->payment) {
+                if (getenv('UC058_FIXTURE_CHARGE_MISSING') === '1') {
+                    return false;
+                }
+                $payload = json_decode((string) $fixture['PAYLOAD_JSON'], true);
+                $chargeState = getenv('UC058_FIXTURE_CHARGE_STATE') ?: 'CONFIRMED';
+                $postclaim = (string) getenv('UC058_FIXTURE_POSTCLAIM_CHARGE_STATE');
+                if (in_array('CLAIM', $events, true) && $postclaim !== '') {
+                    $chargeState = $postclaim;
+                }
+                return [
+                    'TIPUS_MOVIMENT' => 'CHARGE',
+                    'ESTAT' => $chargeState,
+                    'DS_ORDER' => getenv('UC058_FIXTURE_CHARGE_ORDER') ?: '1234',
+                    'IDPAG' => (string) ($payload['idpag'] ?? 12),
+                    'IMPORT' => getenv('UC058_FIXTURE_CHARGE_AMOUNT') ?: '10.00',
+                    'METODE' => 'REDSYS',
+                ];
+            }
             if (in_array('CLAIM', $events, true)) {
                 $fixture['STATUS'] = 'SENDING';
                 if (getenv('UC058_FIXTURE_POSTCLAIM_SIF_DRIFT') === '1') {
@@ -193,7 +221,7 @@ $baseRow = [
     'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
     'STATUS' => 'PENDING',
     'PAYLOAD_JSON' => json_encode([
-        'inscription_id' => 34, 'idpag' => 12,
+        'inscription_id' => 34, 'idpag' => 12, 'ds_order' => '1234',
         'course_title' => 'Curs sintetic', 'payment_amount' => '10.00',
         'num_visible' => 'F1-TEST-1', 'payment_status' => 'PARTIALLY_PAID',
         'remaining_after' => '90.00',
@@ -219,6 +247,11 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_POSTCLAIM_SIF_DRIFT' => '0',
         'UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => '',
         'UC058_FIXTURE_SMTP_FALSE' => '0',
+        'UC058_FIXTURE_CHARGE_MISSING' => '0',
+        'UC058_FIXTURE_CHARGE_STATE' => 'CONFIRMED',
+        'UC058_FIXTURE_CHARGE_ORDER' => '1234',
+        'UC058_FIXTURE_CHARGE_AMOUNT' => '10.00',
+        'UC058_FIXTURE_POSTCLAIM_CHARGE_STATE' => '',
         // This is an isolated, no-socket fixture. Real SMTP remains untested.
         'SIF_NOTIFICATION_SMTP_ENABLED' => '1',
         'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
