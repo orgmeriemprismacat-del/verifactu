@@ -1,5 +1,48 @@
 # UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
 
+> **CONTINUACIÓ EXECUTIVA 20/10/2026 — SUPERADA PARCIALMENT la fotografia inicial.** A la PR #1187 s'han afegit el guard PHP d'host real per SIF_ENV, la comprovació de runtime privat sense avantpassats de public, 2 regressions executables, el contrast HTTP loopback i les proves de release adaptades. **NO-GO d'entorn.** Les observacions del primer lot i els SHAs d'origen es conserven a continuació com a històric.
+
+## Segon lot executable: Host PAY i runtime privat
+
+1. L'allowlist de PAY a Apache accepta tots quatre FQDN; no és una prova de coherència amb SIF_ENV del procés PHP. Sense afirmar exposició real, la nova barrera al principi de sif/public/pay-web.php rebutja amb **421 Misdirected Request** l'host discrepant abans de cap cookie, token o render. DNS sense sensibilitat a majúscules, però sense ports, sufixos estranys o X-Forwarded-Host com a autoritat.
+2. PayWebRouter::privateCheckoutRoot() s'usa a sif/public/pay-web.php i sif/scripts/preflight-pay-domain.php: només ruta absoluta, realpath de directoris, rebutja mateix public/, descendents, **avantpassats**, symlink dins public i fitxers no-directori. Admet checkout en directori privat separat. Això **no acredita** el DocumentRoot físic del hosting.
+3. Preflight manté tres gates estrictes de PAY per SIF_ENV: host esperat, URL base de retorn i callback directe Redsys. web/tests/pay_domain_release_test.cjs proporciona les tres variables a les fixtures de release i verifica els gates nous, evitant un fals FAIL. web/tests/pay_domain_apache_test.cjs afegeix la negativa 421 de PAY d'un altre entorn sobre Apache TLS **encara no executada**.
+4. No es toca PayBrowserPrivacy.php (candidata #1006/#1099), el runner global PAY (#884), el manifest de release compartit, original/, codi-drive/ ni les API de pagament/fiscalitat d'altres UC. El manifest main 97af56ef41c3b03c002fc9d0aed8d137c8bb585b ja conté els tres PHP de runtime editats.
+
+### Codi publicat només en branca, amb procedència verificable
+
+| Arxiu | Blob Git del segon lot |
+|---|---|
+| sif/src/Http/PayWebRouter.php | d529838ba972b9bf1e6d8d3ad96e85557b93d7e8 |
+| sif/public/pay-web.php | d14ea7c8b781a39635aabcac606e48bb8ba1d6a3 |
+| sif/scripts/preflight-pay-domain.php | 029d7f78287cbfdc66e63f47f3298836c09223d1 |
+| sif/tests/run-uc101-pay-domain-preflight-no-db.php | 03acbc8a2a8cefb0f587adc91598aac4e86a165a |
+| sif/tests/run-uc101-pay-runtime-boundary-no-db.php | 5e2833ad72e2473856c4c5e4affa56ab48c3f2bd |
+| web/tests/uc101_pay_http_host_no_db.cjs | 033e3da8c211759e602e8b57608375dae84e88f5 |
+
+Els SHA dels fitxers PHP de runtime, dels dos runners PHP i del runner HTTP Node coincideixen amb les còpies locals provades. Els fitxers de tests Apache/release i workflow estan actualitzats a la mateixa PR però no constitueixen una acceptació d'entorn.
+
+### Evidències executades en aquest tall
+
+| Ordre / escenari | Resultat i limitació |
+|---|---|
+| php -l (5 PHP del lot) | **PASS**, PHP 8.4.24 |
+| php sif/tests/run-uc101-pay-domain-preflight-no-db.php | **138 PASS / 0 FAIL**, dependències de release alienes substituïdes per fixtures, sense BD/HTTP |
+| php sif/tests/run-uc101-pay-runtime-boundary-no-db.php | **190 PASS / 0 FAIL**, router i entrada PHP exactes; fixtures de secrets/rutes/privacy, sense HTTP |
+| node web/tests/uc101_pay_http_host_no_db.cjs | **172 PASS / 0 FAIL**, PHP HTTP real local (127.0.0.1), Node 22.16.0 i fixtures de privacy/secrets; no Apache/TLS |
+| Test complet de release, Apache/TLS i E2E extern | **NO EXECUTAT**, falta runtime/hosting; no atribuir PASS |
+| GitHub Actions UC-101 (run 39366085369) | **failure amb job 118443142288 i steps=[]**: execució PHP de CI NO ACREDITADA |
+
+Els tests de loopback no tenen dades reals ni fan peticions externes, bancàries o fiscals. No han certificat configuració efectiva del servidor. **No fer merge, desplegament, DDL, FTP ni activar flags** per aquests resultats.
+
+### Pendents i límits específics
+
+- La barrera HTTP PHP 421 protegeix **sif/public/pay-web.php**; les API natives /api/ i els callbacks segueixen el seu propi codi d'autenticació/signatura. Cal acreditar vhost/proxy/host→SIF_ENV real per a tot public/, i no donar la UC per acabada pel fet que el checkout ja sigui fail-closed.
+- DNS i TLS servits, SNI/cadena i renovació, actualització de secrets/DB reals, vhosts, logs, treballadors i retorns bancaris exigeixen proves d'entorn autoritzades i evidència separada.
+- Les PR #1006/#1099 són propietàries d'altres canvis de privacy i manifest; #884 del runner PAY global. No s'ha creat una implementació competidora.
+- **SUPERADA PER aquesta continuació:** la indicació antiga de manca de comprovació de host al checkout i la manca de control d'avantpassats del DocumentRoot. No se supera ni la necessitat de verificació de les API natives ni el NO-GO d'entorn.
+
+
 **Tall:** 20/10/2026. **Main inicial:** 2e896a69ed75921cf65d157b1264f8590341eec5. **Estat:** implementació parcial a main + correcció de configuració en branca; **NO-GO operatiu**. No s'ha comprovat el hosting real.
 
 ## Abast, regla vigent i decisions
