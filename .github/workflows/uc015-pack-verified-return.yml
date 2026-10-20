@@ -45,6 +45,9 @@ on:
       - 'web/tests/uc015_pack_return_idempotency_no_db.php'
       - 'sif/scripts/check-uc015-pack-release.cjs'
       - 'sif/tests/run-uc015-pack-release-no-db.cjs'
+      - 'sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs'
+      - 'sif/tests/run-uc087-pack-signed-boundary-no-db.php'
+      - 'web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs'
       - 'web/tests/uc015_pack_return_browser_test.cjs'
       - 'web/tests/uc015_pack_canonical_seam_static_test.cjs'
       - '.github/workflows/uc015-pack-verified-return.yml'
@@ -130,6 +133,15 @@ jobs:
         run: php web/tests/uc015_pack_return_idempotency_no_db.php
       - name: Pure PAY/SIF release manifest gate contract
         run: node sif/tests/run-uc015-pack-release-no-db.cjs
+      - name: PACK fiscal 120/121 Unicode and owner runtime source parity (no DB)
+        run: |
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+          php -l sif/tests/run-uc087-pack-signed-boundary-no-db.php
+          php sif/tests/run-uc087-pack-signed-boundary-no-db.php
+          node --check web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+          node web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+          node --check sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs
+          node sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs
       - name: Report release status (non-authorizing)
         run: node sif/scripts/check-uc015-pack-release.cjs
       - name: Browser PACK read-only return (synthetic)
