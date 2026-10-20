@@ -91,5 +91,28 @@
       "all_channels": 38
     },
     "note": "Isolated method executions and local php -l, not full class or native repository runner."
+  },
+  "supersession_current_ap": {
+    "old_method_blob": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+    "old_extracted_passes": 15,
+    "new_method_blob": "7e077fd139c2ba7e28eb51c907b7107105a71223",
+    "new_method_length": 4934,
+    "new_method_fnv1a32": 2062082814,
+    "new_is_exact_source": true,
+    "php_8_4_24_extracted_cases": 23,
+    "passed": 23,
+    "failed": 0,
+    "new_cases": "signed callback, IDPAG canonical, REVIEW/CANCELLED, legitimate confirmed installment",
+    "scope": "Method extracted verbatim; dependencies synthetic; full PHP checkout/runner NOT EXECUTED",
+    "current_total_extracted_focal_pass": 65,
+    "other_unchanged_method_cases": 42,
+    "explicit_no_go": [
+      "full native runner 13/38",
+      "MySQL/transactions",
+      "Redsys/HMAC HTTP",
+      "worker/CHARGE/F1",
+      "capacity UC-115 PAUSADA",
+      "fiscal validation/DEV/PRE/deploy"
+    ]
   }
 }
