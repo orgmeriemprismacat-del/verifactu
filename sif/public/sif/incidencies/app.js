@@ -100,41 +100,48 @@
         hideAlert();
         const operation = String(payload.action) + '|' + String(payload.incident_id);
         try {
-            const signature = JSON.stringify(payload);
-            let attempt = uncertainMutations.get(operation);
-            if (!attempt || attempt.signature !== signature) {
-                const operationId = uid();
-                attempt = {
-                    signature,
-                    correlation_id: operationId,
-                    idempotency_key: 'PANEL|' + String(payload.action).toUpperCase() +
-                        '|' + payload.incident_id + '|' + operationId
-                };
-            }
-            uncertainMutations.set(operation, attempt);
-            await call({
-                ...payload,
-                correlation_id: attempt.correlation_id,
-                idempotency_key: attempt.idempotency_key
-            });
-            uncertainMutations.delete(operation);
-        } catch (error) {
-            // The backend explicitly rejected the command: a later corrected
-            // payload is a new attempt. Preserve keys on unknown outcomes.
-            if ([401, 403, 404, 409, 422].includes(Number(error?.status))) {
+            try {
+                const signature = JSON.stringify(payload);
+                let attempt = uncertainMutations.get(operation);
+                if (!attempt || attempt.signature !== signature) {
+                    const operationId = uid();
+                    attempt = {
+                        signature,
+                        correlation_id: operationId,
+                        idempotency_key: 'PANEL|' + String(payload.action).toUpperCase() +
+                            '|' + payload.incident_id + '|' + operationId
+                    };
+                }
+                uncertainMutations.set(operation, attempt);
+                await call({
+                    ...payload,
+                    correlation_id: attempt.correlation_id,
+                    idempotency_key: attempt.idempotency_key
+                });
                 uncertainMutations.delete(operation);
+            } catch (error) {
+                // A definite backend 4xx rejection has not committed an action.
+                // Unknown outcomes retain the same key for an identical manual
+                // retry, preventing duplicate journal writes.
+                if ([401, 403, 404, 409, 422].includes(Number(error?.status))) {
+                    uncertainMutations.delete(operation);
+                }
+                const message = error instanceof Error ? error.message : 'Operació SIF fallida.';
+                showAlert([401, 403, 404, 409, 422].includes(Number(error?.status))
+                    ? message
+                    : message + ' No es pot confirmar el resultat; consulteu l’expedient abans de reintentar.');
+                return;
             }
-            showAlert(error instanceof Error ? error.message : 'Operació SIF fallida.');
-            return;
-        } finally {
-            mutationInFlight = false;
-        }
 
-        if (resetForm) resetForm.reset();
-        if (await refreshAll()) {
-            showAlert(successMessage, 'success');
-        } else {
-            showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+            if (resetForm) resetForm.reset();
+            if (await refreshAll()) {
+                showAlert(successMessage, 'success');
+            } else {
+                showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+            }
+        } finally {
+            // Hold the UI mutation lock through the post-write refresh too.
+            mutationInFlight = false;
         }
     }
 
