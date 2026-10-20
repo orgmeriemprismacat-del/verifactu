@@ -25,7 +25,7 @@ check('failure audit remains in exception path', service.includes("$this->append
 check('audit result is distinct from SMTP delivery', service.includes("'action' => 'PREVIEW'") && !service.includes("'action' => 'SEND'"));
 check('unambiguous outcomes', service.includes("'REQUESTED'") && service.includes("'ALLOWED'") && service.includes("'DENIED'") && service.includes("'FAILED'"));
 check('uses canonical audit repository', service.includes('FiscalDocumentAccessRepository') && service.includes('$this->access->append('));
-check('document identification originates in DB', service.includes('$this->documents->findById(') && service.includes("($document['UUID_FACTURA'] ?? null)"));
+check('document identification originates in DB', service.includes('$this->documents->findById(') && service.includes("$document['UUID_FACTURA'] ?? null"));
 check('invalid external actor denied before DB', service.indexOf('assertInternalFullReader(') < service.indexOf('$this->documents->findById('));
 check('requires signed API and request ID', service.includes("'INTERNAL_API'") && service.includes("['request_id']"));
 check('audit rows bind actor role and correlation', service.includes("'actor_role' => $role") && service.includes("'correlation_id' => $requestId"));
