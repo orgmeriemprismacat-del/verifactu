@@ -67,7 +67,7 @@ $deny(fn () => Scope::plan(71, $a, '1.001', [11], $all), 422, 'subcent money');
 $deny(fn () => Scope::plan(71, $a, '0.00', [11], $all), 422, 'zero payment');
 $bad = $all; $bad[1]['uuid_line'] = strtoupper($u1);
 $deny(fn () => Scope::plan(71, $a, '100.00', [11], $bad), 409, 'duplicated locked UUID case-insensitive');
-$bad = $all; $bad[2]['id_insc'] = 11;
+$bad = $all; $bad[2]['id_insc'] = 12;
 $deny(fn () => Scope::plan(71, $a, '100.00', [11], $bad), 409, 'one inscription has conflicting fiscal recipients');
 $bad = $all; $bad[0]['pending_amount'] = '1e2';
 $deny(fn () => Scope::plan(71, $a, '1.00', [11], $bad), 422, 'scientific SIF pending balance');
