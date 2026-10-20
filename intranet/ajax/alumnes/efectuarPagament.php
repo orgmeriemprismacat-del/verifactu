@@ -22,6 +22,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
+require_once $root . '/Uc002PaymentActionPolicy.php';
 require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
@@ -37,8 +38,8 @@ try {
     IntranetMutationCsrf::assertValid(Uc002PaymentAccess::CSRF_SCOPE, $_SERVER);
     $input = Uc002PaymentAccess::readJson((string) file_get_contents('php://input', false, null, 0, 16385), (string) ($_SERVER['CONTENT_TYPE'] ?? ''));
 
+    $action = Uc002PaymentActionPolicy::normalize($input);
     $client = new SifInternalApiClient();
-    $action = strtoupper(trim((string) ($input['action'] ?? 'REGISTER_PAYMENT')));
 
     if ($action === 'ISSUE_AND_PAY') {
         $draftId = strtolower(trim((string) ($input['draft_id'] ?? '')));

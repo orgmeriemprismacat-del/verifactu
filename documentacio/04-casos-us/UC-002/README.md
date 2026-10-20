@@ -19,6 +19,8 @@
 
 - [Operacions del workspace en llista tancada i regressió negativa](2026-10-20-operacions-workspace-fail-closed.md): `PAY`/UC-105 únicament; REFUND, CLAIM i operacions desconegudes no poden passar com a CHARGE. Prova sense BD; 503/410 intactes.
 
+- [Validació de l'acció de cobrament abans del client SIF](2026-10-20-action-allowlist.md): dues comandes admeses, 422 fail-closed per a la resta; prova PHP de la política i guard de ruta, sense activació del 503.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

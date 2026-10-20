@@ -73,3 +73,8 @@ php "$root/tests/uc002-access-runtime-test.php"
 # UC-002 no unknown browser operation may be reinterpreted as an ordinary CHARGE.
 php -l "$root/tests/uc002-operation-contract-test.php" >/dev/null
 php "$root/tests/uc002-operation-contract-test.php"
+
+# Explicit command actions must never become a generic CHARGE by fallback.
+php -l "$root/Uc002PaymentActionPolicy.php" >/dev/null
+php -l "$root/tests/uc002-action-policy-test.php" >/dev/null
+php "$root/tests/uc002-action-policy-test.php"
