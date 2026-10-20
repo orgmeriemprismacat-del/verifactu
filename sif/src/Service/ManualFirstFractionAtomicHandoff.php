@@ -55,6 +55,16 @@ final class ManualFirstFractionAtomicHandoff
                 throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
             }
         } catch (\Throwable) {
+            // A connection failure during BEGIN can leave its outcome unclear.
+            // No writer was called, but never return the PDO with a known open
+            // transaction that a later request could accidentally commit.
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Still unavailable; the connection must be discarded.
+            }
             throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
         }
 
@@ -63,8 +73,12 @@ final class ManualFirstFractionAtomicHandoff
             // MySQL SAVEPOINT is bound to the physical transaction. It is
             // destroyed by COMMIT; a canonical writer that commits and opens
             // another transaction cannot masquerade as the original owner.
-            if ($db->exec('SAVEPOINT sif_uc023_atomic_owner') === false) {
-                throw SifException::conflict('UC023 cannot anchor its fiscal transaction');
+            try {
+                if ($db->exec('SAVEPOINT sif_uc023_atomic_owner') === false) {
+                    throw new \RuntimeException('no transaction savepoint');
+                }
+            } catch (\Throwable) {
+                throw SifException::unavailable('UC023 cannot anchor its fiscal transaction');
             }
             // This gate obtains independent attestation and checks receipt and
             // fiscal idempotency with FOR UPDATE in this exact transaction.
