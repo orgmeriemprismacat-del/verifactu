@@ -231,7 +231,12 @@ final class LegacyGroupInvoicePayloadBuilder
 
         $facturaRelacionada = $this->optional($inscription, ['FACTURA_RELACIONADA', 'factura_relacionada']);
         if ($facturaRelacionada !== null && $facturaRelacionada !== '') {
-            $relation['factura_relacionada'] = (int) $facturaRelacionada;
+            // Legacy invoice identity must not be changed by PHP's integer
+            // coercion. A malformed prior link requires reconciliation.
+            $relation['factura_relacionada'] = $this->positiveId(
+                $facturaRelacionada,
+                'inscription.FACTURA_RELACIONADA'
+            );
         }
 
         return $relation;
