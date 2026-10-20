@@ -34,7 +34,8 @@ for (const [name, change] of Object.entries({
     'recovery required': {recovery_required: true},
     'false ok': {ok: false}
 })) {
-    const reply = change === null ? null : {...acknowledged, ...change};
+    // An isolated ok=true fixture must not inherit receipt/confirmation fields.
+    const reply = change === null ? null : (name === 'mere ok=true' ? {ok: true} : {...acknowledged, ...change});
     check(name + ' cannot claim confirmed money', valid(reply) === false);
 }
 const start = src.indexOf('function registerWorkspacePayment($form) {');

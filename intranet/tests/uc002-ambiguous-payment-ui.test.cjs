@@ -38,7 +38,7 @@ const fnEnd = source.indexOf('\nfunction renderReconciliation', fnStart);
 check('payment form handler exists', fnStart >= 0 && fnEnd > fnStart);
 const handler = source.slice(fnStart, fnEnd);
 check('recovery mode blocks repeated submits', handler.includes("data('sif-recovery-required') === true"));
-check('ambiguous DONE path holds the form', handler.includes('sifUc002RequiresReconciliation(response, 200)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
+check('untyped DONE acknowledgement holds the form', handler.includes('!sifUc002HasConfirmedPaymentAck(response)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
 check('ambiguous FAIL path holds the form', handler.includes('sifUc002RequiresReconciliation(response, xhr.status)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
 const holdStart = source.indexOf('function sifUc002HoldUnknownPayment($form) {');
 const holdEnd = source.indexOf('\nfunction registerWorkspacePayment', holdStart);
