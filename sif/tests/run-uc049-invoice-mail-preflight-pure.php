@@ -236,20 +236,29 @@ mkdir($root, 0700);
 try {
     file_put_contents($root . '/invoice.pdf', $pdf);
     $store = new PrivateDocumentStore($root);
-    $service = new Uc049InvoiceMailInspectionService(
-        new Uc049NoDriverPdo(),
-        new Uc049FixtureDocuments($document),
-        new Uc049FixtureInvoices($invoice, $relations),
-        $store,
-        $policy,
-        $frozenReader
-    );
+    $db = new Uc049ReadOnlyFixturePdo($document, $invoice, $relations);
+    $service = $fixtureService($db, $store, $policy, $frozenReader);
     $fromStore = $service->inspect($actor, 7);
     $assert($fromStore['document_sha256'] === $document['HASH_FITXER']
         && $fromStore['send_allowed'] === false, 'real private storage read, still not sendable');
+    $assert(count($db->queries) === 3
+        && str_contains($db->queries[0], 'factura_documents')
+        && str_contains($db->queries[1], 'FROM factura WHERE')
+        && str_contains($db->queries[2], 'fact_rels'),
+        'real final repositories perform exactly three parameterized reads');
+    $beforeDenied = count($db->queries);
     $expect(403, static fn() => $service->inspect(array_replace($actor, ['roles' => []]), 7), 'actor rejected before private file read');
+    $assert(count($db->queries) === $beforeDenied, 'denied actor executes zero new SQL statements');
     $expect(422, static fn() => $service->inspect($actor, 0), 'document ID zero rejected');
     $expect(403, static fn() => $service->inspect($actor, 7, 'elsewhere@example.org'), 'service rejects recipient mismatch');
+    $expect(404, static fn() => $fixtureService(
+        new Uc049ReadOnlyFixturePdo(null, $invoice, $relations),
+        $store, $policy, $frozenReader
+    )->inspect($actor, 7), 'missing document produces 404 without SMTP');
+    $expect(404, static fn() => $fixtureService(
+        new Uc049ReadOnlyFixturePdo($document, null, $relations),
+        $store, $policy, $frozenReader
+    )->inspect($actor, 7), 'missing invoice produces 404 without SMTP');
     foreach ([
         'wrong frozen UUID' => ['invoice' => ['uuid_factura' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'num_visible' => 'A-2026-0001']],
         'wrong frozen number' => ['invoice' => ['uuid_factura' => $uuid, 'num_visible' => 'A-2026-9999']],
@@ -258,10 +267,9 @@ try {
         'different frozen email' => ['payload' => ['billing' => ['email' => 'else@example.org']]],
     ] as $name => $change) {
         $changedFrozen = array_replace($frozen, $change);
-        $failedFrozen = new Uc049InvoiceMailInspectionService(
-            new Uc049NoDriverPdo(), new Uc049FixtureDocuments($document),
-            new Uc049FixtureInvoices($invoice, $relations), $store, $policy,
-            static fn(PDO $db, string $invoiceUuid): array => $changedFrozen
+        $failedFrozen = $fixtureService(
+            new Uc049ReadOnlyFixturePdo($document, $invoice, $relations), $store,
+            $policy, static fn(PDO $db, string $invoiceUuid): array => $changedFrozen
         );
         $expect(409, static fn() => $failedFrozen->inspect($actor, 7), 'frozen fiscal evidence ' . $name);
     }
@@ -271,10 +279,9 @@ try {
     if (DIRECTORY_SEPARATOR !== '\\') {
         symlink('invoice.pdf', $root . '/alias.pdf');
         $alias = array_replace($document, ['STORAGE_REF' => 'alias.pdf']);
-        $aliasService = new Uc049InvoiceMailInspectionService(
-            new Uc049NoDriverPdo(), new Uc049FixtureDocuments($alias),
-            new Uc049FixtureInvoices($invoice, $relations), $store, $policy,
-            $frozenReader
+        $aliasService = $fixtureService(
+            new Uc049ReadOnlyFixturePdo($alias, $invoice, $relations),
+            $store, $policy, $frozenReader
         );
         $expect(403, static fn() => $aliasService->inspect($actor, 7), 'symlink storage alias rejected');
         unlink($root . '/alias.pdf');
