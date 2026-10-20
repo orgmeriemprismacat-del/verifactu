@@ -1,0 +1,61 @@
+UC-002 / SAVE_SEND · Outbox read-only inspector · 2026-10-18
+Repo: orgmeriemprismacat-del/verifactu
+Branch: fix/uc002-legacy-modal-readonly-bridge-20261018, PR #1167 DRAFT
+Runtime: PHP CLI 8.4, synthetic PDO; NO WEB/MySQL/SMTP connection
+
+Exact source Git blobs checked against the local execution via git hash-object:
+  intranet/Uc002LegacyNoteHeldOutboxInspector.php
+    f3d7dae852ff89159be0847ea6bc270c054ab5c3
+  intranet/tests/uc002-legacy-note-held-inspector-offline.php
+    4d9dcee9c4b03e909dea0b433636d67aeaed53e1
+
+Commands executed:
+  php -l intranet/Uc002LegacyNoteHeldOutboxInspector.php
+    No syntax errors detected
+  php -l intranet/tests/uc002-legacy-note-held-inspector-offline.php
+    No syntax errors detected
+  php intranet/tests/uc002-legacy-note-held-inspector-offline.php
+    [PASS] valid policy HOLD remains undeliverable and exposes no note content
+    [PASS] cancelled historical intent is terminal
+    [PASS] note changed by independent writer requires review
+    [PASS] duplicate active HOLD is not arbitrarily selected
+    [PASS] missing linked note command fails closed
+    [PASS] foreign enrollment in command never inherits another role or notes
+    [PASS] outbox hash must match immutable recorded post-write hash
+    [PASS] outbox with other status is not deliverable
+    [PASS] no enrollment source never means empty safe content
+    [PASS] no outbox row means no sending
+    [PASS] noncanonical command UUID rejected before SQL
+    [PASS] caller transaction cannot silently become outbox inspector transaction
+    [PASS] inconsistent outbox enrollment cannot be inspected under wrong lock
+    [PASS] command must be SEND and never SAVE
+    [PASS] ambiguous command SQL read fails closed
+    [PASS] corrupt actor identity hash refuses even valid held notes
+    [PASS] unconfirmed inspection commit rolls back, never claims deliverable
+    UC002 held note inspector: 17/17
+  Exit: 0.
+
+Verified API statuses:
+  HOLD_POLICY: source/command/outbox hashes match, BUT delivery_allowed=false
+  CANCELLED: terminal; delivery_allowed=false
+  REVIEW_STALE_NOTES: immutable note version != current WEB; delivery_allowed=false
+  REVIEW_DUPLICATE_HOLD: >1 hold or missing unique hold; delivery_allowed=false
+  Corruption/identity/transaction failure: 409/422/503/LogicException
+No SQL write executed by the inspector.
+
+Additional changes still not executed as a full PHP runner:
+  intranet/Uc002LegacyPaymentNoteRepository.php Git blob
+    4b860289cba0d77bd0f9357ba6ce36731a39ff9b
+  intranet/tests/uc002-legacy-note-repository-offline.php Git blob
+    420b869198885beb1e9e3eb5eb59bb24c42f2356
+  25 repo PDO test cases are defined (21 previous + 4 new);
+  no claim that they passed in this turn. The new writer changes bind
+  expected_notes_sha256 into INTENT_SHA256 (strict immutable replay)
+  and reread saved WEB notes before the command/outbox COMMIT.
+
+Critical limitations:
+  NOT EXECUTED: 25-case writer runner with full sources; real MySQL8,
+  concurrency/deadlocks, migrations/GRANT, session/ACL/CSRF after 503,
+  browser, recipient/template policy, SMTP, DEV/PRE/PROD or F1 issuance.
+  There is no caller wired to SMTP. HOLD_POLICY is not queue-to-send.
+  410 legacy GET tombstones remain intact; HTTP writer remains 503.
