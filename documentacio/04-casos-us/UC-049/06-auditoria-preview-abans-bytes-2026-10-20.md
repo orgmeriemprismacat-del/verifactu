@@ -32,7 +32,7 @@ POST signat (HMAC + request_id) -> rol FULL
 - `actor_id`, rol, `request_id`, `correlation_id`, `document_id` i UUID de factura són els de l'actor signat i la fila canònica de document. **No provenen d'un formulari de destinatari**.
 - Si no hi ha document/correspondència FK vàlida, l'intent queda reflectit només al journal HMAC `internal_api_request` (ja existia): `fiscal_document_access` no accepta un document/invoice FK inventat.
 - No s'insereix cap `notification_outbox`, `notification_delivery_attempt`, `factura`, `payment_transaction`, `factura_registres` ni registre AEAT; tampoc s'envia cap correu. La inserció d'auditoria PREVIEW **és un efecte local nou i explícit de la futura invocació habilitada** i no s'ha executat sobre bases del projecte en aquesta PR.
-- El PDO canònic del SIF s'obre amb `PDO::ERRMODE_EXCEPTION`; si falla la persistència d'auditoria, `Uc049PreviewAuditService` falla tancat. No usar `PDO::ERRMODE_SILENT` per a aquesta operació.
+- El PDO canònic del SIF s'obre amb `PDO::ERRMODE_EXCEPTION`; `Uc049PreviewAuditService` **exigeix activament** aquesta opció i `!inTransaction()` per garantir autocommit abans de llegir els bytes. Rebutja qualsevol transacció exterior o mode d'errors silenciós abans de SQL. Si falla la persistència, falla tancat. No usar `PDO::ERRMODE_SILENT` per a aquesta operació.
 - El servei `Uc049InvoiceMailInspectionService` continua purament de lectura i consumible pel CLI local; l'auditoria és una capa de l'**endpoint HTTP signat** i no duplica el motor SMTP.
 
 ## Fitxers i propietat
@@ -50,10 +50,14 @@ POST signat (HMAC + request_id) -> rol FULL
 
 ## Proves executades i limitacions reals
 
-- **PHP 8.4.24 natiu en local**, amb el blob de `Uc049PreviewAuditService.php` **exacte segons `git hash-object` i GitHub**, i blobs canònics exactes de `FiscalDocumentAccessRepository.php`, `DocumentAccessRepository.php`, `UuidGenerator.php` i `SifException.php`: **42 PASS / 0 FAIL** en una prova audit-only sobre `PDO/PDOStatement` sense driver. El preflight i inspector es van substituir en aquest smoke per sentinelles locals; **no és un test del recorregut fiscal complet** ni una execució del runner versionat exactament.
-- **17 comprovacions estructurals** avaluades contra els blobs exactes GitHub de servei, endpoint i runner, **17 PASS / 0 FAIL**. No s'ha executat el runner Node natiu de la branca.
+- **PHP 8.4.24 natiu en local**, amb el blob de `Uc049PreviewAuditService.php` **exacte segons `git hash-object` i GitHub**, i blobs canònics exactes de `FiscalDocumentAccessRepository.php`, `DocumentAccessRepository.php`, `UuidGenerator.php` i `SifException.php`: **46 PASS / 0 FAIL** en una prova audit-only sobre `PDO/PDOStatement` sense driver. El preflight i inspector es van substituir en aquest smoke per sentinelles locals; **no és un test del recorregut fiscal complet** ni una execució del runner versionat exactament.
+- **19 comprovacions estructurals** avaluades contra els blobs exactes GitHub de servei, endpoint i runner, **19 PASS / 0 FAIL**. No s'ha executat el runner Node natiu de la branca. Les quatre proves addicionals del smoke PHP comproven transacció exterior i PDO silenciós rebutjats **abans de qualsevol consulta SQL**.
 - `php -l` del servei d'auditoria reconstruït amb SHA exacte **PASS**. La suite PHP `run-uc049-preview-audit-no-db.php` continua pendent d'execució **exacta** sobre un checkout íntegre.
 - **NO EXECUTAT**: MySQL 8 de `fiscal_document_access`, FKs, doble procés, transaccions i crash real, HMAC end-to-end, cookies/sessió d'Intranet, documents/PDF reals, SMTP, proves de proveïdor i CI amb passos de runner.
+
+## Diagnòstic operatiu sense canvis de dades
+
+S'ha versionat `sif/database/diagnostics/2026_10_20_uc049_preview_audit_readonly.sql`, amb tres SELECTs: parelles REQUESTED/terminal, registres irregulars i REQUESTED antics sense terminal. **No s'ha executat** contra cap BD; mai no reconciliï automàticament un intent ambigu ni desencadeni SMTP.
 
 ## Bloquejos mantinguts / NO-GO
 
