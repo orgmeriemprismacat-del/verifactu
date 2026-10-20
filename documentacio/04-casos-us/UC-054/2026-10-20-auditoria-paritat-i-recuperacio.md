@@ -60,3 +60,7 @@ Amb capçal `PENDING` o `RETRY`, `ATTEMPTS=3`, `due=1`, cap REVIEW/DEAD_LETTER/H
 - **Estat independent:** DOCUMENTAT = sí en #1147; DESENVOLUPAT = parcial en main, consolidat candidat en #1147; PROVAT = només els offline atribuïts a SHA; VERIFICAT ENTORN = no; DESPLEGAT = no. **NO-GO PRE/PROD**. No merge, FTP, migracions, flags, secrets o SOAP executats.
 
 **Evidència d'aquesta passada:** [manifest JSON 20/10](../../05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json). El dossier anterior i les proves del 18/10 es conserven com a història, amb els seus SHA particulars.
+
+## Superació posterior del defecte d'intents — 20/10/2026
+
+La caracterització de `KNOWN_GAP` descrita en aquesta fotografia és **SUPERADA PER** [`2026-10-20-correccio-pressupost-intents.md`](2026-10-20-correccio-pressupost-intents.md), que corregeix el preflight CLI/API a **#1147** i conserva el codi fiscal serial. El runner `sif/tests/run-uc054-attempt-budget-gap-no-db.php` s'ha convertit en regressió positiva (9/9 PASS), no és un permís d'enviament. L'històric queda intacte.

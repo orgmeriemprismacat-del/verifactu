@@ -326,3 +326,11 @@ La regressió de MySQL amb fus horari PHP diferent s'ha fet robusta davant retar
 **SUPERADA PARCIALMENT** la fotografia intermèdia d'una integradora #1147 sense el parser/SQL de #924: al tall `#1147@384c722423a8ed010c1704bd5fe3fd680086b57d` ja s'han verificat **20/20 rutes i blobs idèntics** de #924, incloent `positiveThreshold`, consulta de capçal/HOLD i stale locks amb el rellotge MySQL. L'estat de main continua pendent de merge.
 
 Nova [reauditoria amb matriu, recorregut i errors](2026-10-20-auditoria-paritat-i-recuperacio.md) i [evidència de tests offline](../../05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json). S'ha codificat una prova de **caracterització, no de solució**, d'una possible discrepància entre preflight i pressupost d'intents del worker, sense tocar codi que tenen #1147/#924. **NO-GO PRE/PROD**; ratificació operativa i proves d'entorn pendents.
+
+## Continuació de desenvolupament — 20/10/2026 · pressupost d'intents esgotat
+
+**SUPERADA PER [correcció de pressupost d'intents](2026-10-20-correccio-pressupost-intents.md)** la troballa `KNOWN_GAP` del dossier del 20/10: el head `PENDING` o `RETRY` amb `ATTEMPTS >= SIF_AEAT_MAX_ATTEMPTS` genera ara `AEAT_HEAD_ATTEMPTS_EXHAUSTED` als preflight CLI/API, i `ready=false` sense cap escriptura ni segon SOAP. Aquesta correcció és **codi en la PR integradora #1147, no a main**. No canvia el worker, la política `REVIEW` ni la decisió pendent sobre DEAD_LETTER posterior al capçal.
+
+**Evidència offline exact-blob:** PHP 8.4.24 **54/54** política + **9/9** regressió límit + **6/6** PDO capçal/HOLD, Node 22.16.0 **5/5** manifest fixtures, **total 74/74 PASS**. Fonts contrastades amb `git hash-object`; veja [manifest del 20/10](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json). CI de UC-054 run `39365292879` figura FAILURE amb `steps=null` i `logs_url=null`: **no acredita execució de tests ni FAIL funcional**.
+
+**NO EXECUTAT:** runner PHP de 9 contractes sobre checkout íntegre, comprovació real de manifest en paquet PAY, MySQL/locks, HTTP/HMAC/RBAC/CSRF, AEAT TEST, navegadors, SMTP i PRE/PROD. HTTP 503 d'intranet intacte. **NO-GO PRE/PROD**; sense merge, migració, flags o desplegament.

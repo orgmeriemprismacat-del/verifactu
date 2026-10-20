@@ -280,3 +280,26 @@ sequenceDiagram
 **Pendent de l'altre front:** `FiscalQueueProcessor::recoverStaleLocks()` encara usa el llindar temporal de PHP; pot divergir de les mètriques quan els fusos no són equivalents. Veure [incidència i proposta de prova UC-077](https://github.com/orgmeriemprismacat-del/verifactu/pull/922#issuecomment-6252773379). Preservar `REVIEW`, fencing i ledger, sense canviar-los dins d'UC-054.
 
 **Prova real:** runner PDO read-only PHP 8.4.24 **6/6 PASS**, blobs Git exactes. **NO EXECUTAT:** test MySQL de boundary 901/899 segons, concurrència, recuperació i AEAT. [Evidència](../../05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json).
+
+## 10. Addenda 20/10/2026 — Gate de capçal per pressupost d'intents
+
+**SUPERADA PER aquesta addenda** l'absència del control `ATTEMPTS >= maxAttempts` en el preflight anterior. Implementat **només a #1147**, no a `main`. El mateix valor de `$config['aeat']['max_attempts']` arriba al worker serial i al preflight CLI/API.
+
+```mermaid
+flowchart TD
+  P["Preflight CLI o API HMAC/READ"] --> M["FiscalQueueMetricsRepository: SELECT counts, due, head, HOLD"]
+  M --> VALID{"Mètriques i maxAttempts vàlids?"}
+  VALID -- No --> FAIL["Fail closed, sense dades sensibles"]
+  VALID -- Sí --> H{"Capçal PENDING o RETRY?"}
+  H -- Sí --> MAX{"head.attempts >= maxAttempts?"}
+  MAX -- Sí --> ALERT["AEAT_HEAD_ATTEMPTS_EXHAUSTED"]
+  ALERT --> NOTREADY["queue_operationally_ready=false, ready=false"]
+  MAX -- No --> REST["Altres alertes REVIEW / DEAD_LETTER / HOLD / DUE / STALE"]
+  H -- No --> REST
+  REST --> RESULT["Diagnòstic, mai ordre de SOAP"]
+  NOTREADY --> RESULT
+```
+
+**Contrast amb la màquina real:** `SerialWorker::runOnce()` converteix el capçal esgotat a `DEAD_LETTER` amb incidència i sense enviar SOAP. La comprovació de preflight és només SELECT i pot veure una fotografia canviant; el claim amb `GET_LOCK` i `FOR UPDATE` continua essent l'autoritat de transport. `PROCESSING` no pren l'alerta d'esgotament (és un altre circuit de lock); `REVIEW` no es reintenta. El JS de #1147 ja representa llista genèrica de `queue_alerts`, però pàgina i bridge continuen amb HTTP 503.
+
+La proposta `PROP-UC054-QUEUE-HEAD-2026-10-18-01` per DEAD_LETTER fora de capçal continua sense ratificació. Veure [regla, proves i evidència](2026-10-20-correccio-pressupost-intents.md).
