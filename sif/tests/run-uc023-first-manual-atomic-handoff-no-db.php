@@ -23,6 +23,13 @@ namespace Prisma\Sif\Service {
     }
     final class ManualFirstFractionEvidenceAuditRecorder {
         public bool $fail = false;
+        public function requireAuthorizedActor(array $actor, string $env): array {
+            if (($actor['authenticated_internal'] ?? false) !== true
+                || ($actor['actor_id'] ?? '') === '') {
+                throw \Prisma\Sif\Exception\SifException::forbidden('Unauthenticated fiscal caller');
+            }
+            return ['actor_id'=>$actor['actor_id'], 'environment'=>$env];
+        }
         public function append(\PDO $db, array $prepared, array $issued, array $actor, string $env): string {
             $db->log[] = 'audit';
             if ($this->fail) throw new \RuntimeException('fiscal audit not durable');
@@ -124,7 +131,8 @@ namespace {
             return ['ok'=>true,'uuid_payment'=>'22222222-2222-4222-8222-222222222222'];
         };
         $gateway = new ManualFirstFractionAtomicHandoff($audit,$postcondition);
-        return [$gateway->execute($db,$gate,[],[],[],[],$writer),$db];
+        return [$gateway->execute($db,$gate,[],[],[],
+            ['authenticated_internal'=>true,'actor_id'=>'sif-test-internal'],$writer),$db];
     }
     function uc023HandoffReject(callable $fn): void {
         try { $fn(); } catch (\Throwable $error) { return; }
@@ -278,6 +286,18 @@ namespace {
             catch (SifException $e) { if ($e->getCode()===503) return; throw $e; }
             throw new \RuntimeException('Failed rollback misreported');
         });
+        uc023HandoffCheck('untrusted actor is rejected before any transaction or writer', static function():void {
+            $parts=uc023HandoffFixture();
+            $gateway=new ManualFirstFractionAtomicHandoff($parts[2],$parts[3]);
+            try { $gateway->execute($parts[0],$parts[1],[],[],[],
+                ['authenticated_internal'=>false,'actor_id'=>'unauthorized'],
+                static function(\PDO $db):array {$db->log[]='writer';return ['ok'=>true];}); }
+            catch (SifException $e) {
+                if ($e->getCode()!==403 || $parts[0]->log!==[]) throw new \RuntimeException('Untrusted actor reached fiscal writer');
+                return;
+            }
+            throw new \RuntimeException('Untrusted actor was accepted');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -297,5 +317,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===21 ? 0 : 1);
+    exit($fail===0 && $pass===22 ? 0 : 1);
 }
