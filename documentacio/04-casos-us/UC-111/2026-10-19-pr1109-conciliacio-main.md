@@ -28,3 +28,38 @@ La diferència des de `main@ae658a01e82964281ab362dd01c89dd441b589c4` fins al no
 **Proves executades al perímetre local**: PHP CLI 8.4.24 `php -n -l` als dos fitxers nous **2/2 PASS** i `php -n web/tests/uc111_jasom_recovery_preview_fake_mysqli.php` **60 PASS / 0 FAIL**. Els dos fitxers nous locals coincideixen byte a byte amb els blobs publicats (git hash-object); per executar el runner local es va usar una còpia de treball del classificador existent `Uc111JasomStageRecoveryAssessment` de la #1109, no se n'ha acreditat identitat de blob en la còpia local. El checkout GitHub fa `require_once` del fitxer canònic preexistent. **NO EXECUTAT:** client cURL/HMAC real de #1018, MySQL, dues connexions, proveïdor persona/preu #1173, operativa privada, E2E, CI acreditada o hosting.
 
 **Abast pendent:** aquesta peça és *preview de recuperació*, no un CLI operatiu i no resol el reconeixement manual d'una operació existent després d'un timeout, que requereix autoritat de persona/preu i un procediment separat abans de qualsevol ACK. El processament batch nou continua OFF; no activem flags ni fem merge, DDL, FTP o desplegament. La UC-111 completa és **PARCIAL/NO-GO**. Els antecedents d'estat de la reconciliació conservats més amunt són una fotografia anterior a aquest increment.
+
+## 20/10/2026 — Correcció real de l'UUID i demostració de procedència abans de consultar PAY
+
+**Main de contrast:** `2e896a69ed75921cf65d157b1264f8590341eec5`; **PR propietària #1109**, encara DRAFT/sense merge. Decisions de negoci i fiscalitat sense canvis; la font autoritativa de persona/snapshot fiscal continua pendent a [#1173](https://github.com/orgmeriemprismacat-del/verifactu/issues/1173). Aquest increment només afecta **recuperació de staging**, no atorgament de saldo, cobrament ni facturació.
+
+### 1. Defecte de codi reproduït i corregit
+
+`Uc111JasomStageRecoveryAssessment::uuid()` (blob anterior `757aae0e404283ec7b715d636790a485f75a1cb5`) exigia erròniament **tres** caràcters al tercer grup de l'UUID. Un UUIDv4 real com `a981d09c-f820-4f54-93aa-e33a17ab2012` no hi entrava i una resposta PAY correcta es rebutjava abans de classificar-la. **Corregit** a tercer grup `4[0-9a-f]{3}`, coherent amb el client de #1018 i la validació de `Uc111JasomStageRecoveryPreview`. Blob nou `543e29595194ccf69d9883431f8480402995ac00`. Proves afegides al runner `web/tests/uc111_jasom_stage_recovery_assessment_offline.php`, blob `f0e6d6a91f8359b20b84e71c0b8c89e24fbb9548`: UUIDv4 acceptat; UUIDv1, tercer grup curt/llarg i variant no vàlida rebutjats.
+
+### 2. Defecte de seguretat/coherència corregit a la vista read-only
+
+Abans, `Uc111JasomStageRecoveryPreview::readWebState()` consultava exclusivament sis camps de `web_sif_integration_outbox`; podia retornar `ALREADY_ACKNOWLEDGED_NO_ACTION` davant de fila amb UUID PAY idèntic però **sense acreditació del vincle amb la matrícula i el rebut acadèmic**. No autoritzava una escriptura, però era una classificació d'estat amb procedència insuficient.
+
+El servei, ara blob `132a7338a68a936b0ccdf0e88740935bfc276be0`, consulta per `ID_INSC` i clau d'idempotència amb JOIN **`inscripcions` + `recent_titulat` + `uc107_enrollment_receipt`**, comprova les quatre taules InnoDB i exigeix **una única fila**. `validateEvidence()` verifica:
+- `SOURCE_KIND=INSCRIPCIO`, `SOURCE_ID` canònic, `EVENT_KIND=NOVICE_JASOM_STAGE_REQUESTED`, estat i consistència ACK/claim;
+- matrícula `CURS=JASOM`, `recent_titulat.VALIDAT` cru i canònic 0/1/2 (permet consulta de recuperació després que Secretaria hagi decidit, sense tornar-la a decidir);
+- rebut UC-107 `CHANNEL=CURS`, `STATUS=COMMITTED`, mateix `IDPAG` enter positiu i canònic;
+- `SNAPSHOT_SHA256=SHA256('uc111:stage-intent:v1|' + ID_INSC + '|' + IDPAG)` com a **petjada d'intent**, **mai** com a snapshot fiscal autoritzat; `ATTEMPTS` canònic 0–5, amb mínim 1 per `PROCESSING`/`ACKNOWLEDGED`.
+- repeteix el JOIN després de l'únic lookup signat PAY i compara també fingerprint, IDPAG, estat docent i nombre d'intents. Qualsevol anomalia impedeix classificació favorable, amb errors genèrics, **sense un segon POST, ACK, canvi de cua, SMTP o moviment de saldo**.
+
+**Front #1018:** `SifNoviceEnrollmentStageClient::lookupCommitted()` continua en PR DRAFT independent; aquest lector només exigeix la classe real per injecció de tipus. No s'ha copiat o fusionat cap component d'aquesta PR. La lectura de la procedència WEB **no certifica identitat personal global ni dades fiscals**; tampoc estableix una transacció distribuïda entre dues BD: queden les carreres entre lectures i les comprovacions de PAY/MySQL/E2E.
+
+### 3. Regressions publicades i execució nativa delimitada
+
+| Font exacta a #1109 | SHA blob | Execució |
+|---|---|---|
+| `web/inc/Uc111JasomStageRecoveryAssessment.php` | `543e29595194ccf69d9883431f8480402995ac00` | PHP lint PASS |
+| `web/tests/uc111_jasom_stage_recovery_assessment_offline.php` | `f0e6d6a91f8359b20b84e71c0b8c89e24fbb9548` | **36 PASS / 0 FAIL** |
+| `web/inc/Uc111JasomStageRecoveryPreview.php` | `132a7338a68a936b0ccdf0e88740935bfc276be0` | PHP lint PASS |
+| `web/tests/uc111_jasom_recovery_preview_fake_mysqli.php` | `66de251d588203eb11fa19a306f8e4f8c8bc68e4` | **60 PASS / 0 FAIL** |
+| `web/tests/uc111_jasom_recovery_origin_fake_mysqli.php` | `f8fba9dcaa0c424999f027e8e7ae99376186a816` | **69 PASS / 0 FAIL** |
+
+**PHP CLI 8.4.24 `php -n`**, execució dels tres runners exactes, 165/165 comprovacions offline PASS, 5/5 lints PASS. `git hash-object` de les cinc fonts executades = mateix SHA que els blobs de GitHub; no es reinterpreten PASS històrics. En el test integrat **`mysqli` és un simulador determinista i PAY és un stub**, no cURL/HMAC/HTTP ni MySQL real. Prova nova: remesa incoherent, matrícula no JASOM, validació docent corrupta, rebut UC107 absent/amb IDPAG divergent, petjada esbiaixada, intents invàlids, canvi de decisió/intents després de PAY, lectures duplicades, errors SQL i falta de xarxa; prova antiga de 60 casos preservada i adaptada als 14 camps del JOIN.
+
+**NO EXECUTAT / NO ACREDITAT:** suites globals, CI amb passos realment executats, MySQL8 dues sessions i nivell d'aïllament real, HTTPS/HMAC de #1018, retenció, entorns WEB/PAY, dades personals, flux Secretaria→concessió, DDL, desplegament. No s'ha activat cap flag, fet merge, FTP, SMTP, Redsys ni AEAT. Estat: **IMPLEMENTAT en PR #1109; PROVAT offline dins l'abast; VERIFICAT E2E NO; DESPLEGAT NO; UC-111 global PARCIAL / NO-GO**. Aquest increment **SUPERa PARCIALMENT** el contracte anterior de lectura només de la cua, sense eliminar-ne l'històric.
