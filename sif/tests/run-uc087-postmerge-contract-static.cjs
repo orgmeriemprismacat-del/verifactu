@@ -26,6 +26,14 @@ function before(source, earlier, later) {
   return first >= 0 && last >= 0 && first < last;
 }
 
+// Isolate issue-entry methods: a validation call in one entry must not
+// hide a missing validation in another entry sharing the same source file.
+function between(source, start, end) {
+  const first = source.indexOf(start);
+  const last = first < 0 ? -1 : source.indexOf(end, first + start.length);
+  return first < 0 || last < 0 ? '' : source.slice(first, last);
+}
+
 const validator = read('sif/src/Service/InvoicePayloadValidator.php');
 const invoiceService = read('sif/src/Service/InvoiceService.php');
 const factory = read('sif/src/Aeat/FiscalSnapshotFactory.php');
@@ -49,9 +57,23 @@ check('WEB/SIF exception contract stays byte-identical',
 check('validator protects canonical identifier before readiness gate',
   before(validator, 'FiscalSnapshotFactory::assertCanonicalRecipientForDocument($payload)',
     'FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload[\'billing\'])'));
+const ordinaryIssue = between(invoiceService,
+  'public function issueInvoice(', 'public function issueCourseInstallmentInvoice(');
+const installmentIssue = between(invoiceService,
+  'public function issueCourseInstallmentInvoice(',
+  'public function settleSharedConfirmedReceipt(');
+const sharedSettlement = between(invoiceService,
+  'public function settleSharedConfirmedReceipt(',
+  'private function sharedReceiptRelations(');
 check('ordinary issuer validates before transaction',
-  before(invoiceService, '$payload = $this->validator->validate($payload);',
+  before(ordinaryIssue, '$payload = $this->validator->validate($payload);',
     'return $this->createOrReuseInvoice($payload, $beforeCommit);'));
+check('course installment validates before its fiscal transaction',
+  before(installmentIssue, '$payload = $this->validator->validate($payload);',
+    'return $this->createOrReuseInvoice($payload, $beforeCommit, true);'));
+check('shared settlement validates before fiscal sequence and graph',
+  before(sharedSettlement, '$payload = $this->validator->validate($payload);',
+    '$seq = $this->sequences->next('));
 check('factory validates recipient before frozen invoice snapshot',
   before(factory, 'self::assertCompleteRecipientBeforeRegistration($payload);',
     "'invoice' => ["));
@@ -81,4 +103,4 @@ check('PDF refuses a different mutable recipient versus fiscal snapshot',
   && pdf.includes('PDF recipient differs from immutable fiscal snapshot')
   && pdf.includes('PDF requires one immutable AEAT recipient'));
 
-console.log('UC-087 postmerge static contract: ' + passed + '/15 PASS; PHP/DB/HTTP/AEAT not executed.');
+console.log('UC-087 postmerge static contract: ' + passed + '/17 PASS; PHP/DB/HTTP/AEAT not executed.');

@@ -175,10 +175,24 @@ const mutants = [
     before: "preg_match('/\\p{Cf}/u', $value) !== 1",
     after: "preg_match('/\\p{Cf}/u', $value) === 1",
     error: 'XML 1.0 guard still excludes invisible format controls'
+  },
+  {
+    title: 'COURSE installment validates payload before transaction',
+    file: 'sif/src/Service/InvoiceService.php',
+    before: "$payload = $this->validator->validate($payload);\n        $payment = $payload['payment'] ?? null;",
+    after: "$payload = $payload; /* UC087 synthetic installment skip */\n        $payment = $payload['payment'] ?? null;",
+    error: 'course installment validates before its fiscal transaction'
+  },
+  {
+    title: 'shared settlement validates before fiscal sequence',
+    file: 'sif/src/Service/InvoiceService.php',
+    before: "$payload = $this->validator->validate($payload);\n                (new SharedInstallmentFiscalLinkPolicy())->validate($payload);",
+    after: "$payload = $payload; /* UC087 synthetic shared skip */\n                (new SharedInstallmentFiscalLinkPolicy())->validate($payload);",
+    error: 'shared settlement validates before fiscal sequence and graph'
   }
 ];
 
-assert.equal(mutants.length, 15, 'UC-087 must mutation-test all 15 static invariants');
+assert.equal(mutants.length, 17, 'UC-087 must mutation-test all 17 static invariants');
 assert.equal(new Set(mutants.map(test => test.error)).size, mutants.length,
   'UC-087 every mutant must target a distinct invariant');
 
@@ -201,4 +215,4 @@ for (const test of mutants) {
   console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
 }
 
-console.log('UC-087 postmerge contract selftest: ' + passed + '/16 PASS (baseline + 15 isolated mutants; no PHP/DB/HTTP).');
+console.log('UC-087 postmerge contract selftest: ' + passed + '/18 PASS (baseline + 17 isolated mutants; no PHP/DB/HTTP).');
