@@ -84,6 +84,7 @@ const packPartitionPlanner = sourceFile('sif/src/Service/PackMultiRecipientRecei
 const packChargeGuard = sourceFile('sif/src/Service/PackMultiRecipientAtomicResultGuard.php');
 const packMultirecipientRunner = sourceFile('sif/tests/run-pack-multi-recipient-no-db.php');
 const packSingleRecipientBoundary = sourceFile('sif/src/Service/SharedSingleRecipientWorkerBoundary.php');
+const historicPackWorkerRunner = sourceFile('sif/tests/run-uc015-historical-pack-worker-denial-no-db.php');
 const packFrozenGuard = sourceFile('sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php');
 const packStaging = sourceFile('sif/src/Service/RedsysPackPaymentIntentService.php');
 const packStagingShapeRunner = sourceFile('sif/tests/run-uc015-pack-sif-input-shape-no-db.php');
@@ -298,6 +299,14 @@ yes(packWebConfirmation.includes("unset($_SESSION[self::SESSION_KEY]['entries'][
     packBillingPage.includes("require_once __DIR__ . '/inc/FiscalRecipientIdentification.php'") &&
     packBillingPage.includes("($field === 'name' ? '120' : '180')"),
   'PACK browser edit enforces recipient 120 after authentic CSRF nonce revocation; payer remains independent');
+yes(packSingleRecipientBoundary.includes("if ($sourceType === 'PACK')") &&
+    packSingleRecipientBoundary.includes("'billing_by_inscription', 'recipient_by_inscription'") &&
+    packSingleRecipientBoundary.includes("'billing', 'recipient', 'recipients'") &&
+    packSingleRecipientBoundary.includes("foreach ($itemFiscalFields as $key)") &&
+    historicPackWorkerRunner.includes("Boundary::assertSupported($snapshot, 'PACK')") &&
+    historicPackWorkerRunner.includes("['confirmed_pack_scope'][$field]") &&
+    historicPackWorkerRunner.includes("['items'][1]['inscription'][$field]"),
+  'historical PACK recipient maps are rejected at worker even if PAY admission predates guards');
 yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor') &&
     sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
       .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
