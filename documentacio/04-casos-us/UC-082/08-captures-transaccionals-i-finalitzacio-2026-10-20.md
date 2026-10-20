@@ -1,4 +1,4 @@
-# UC-082 — Captures transaccionals i finalització verificable (20/10/2026)
+> **Increment de replay immutable:** el repositori de runs compara també abast, entorn, versió, inventari i descriptors/hores de finalització congelats amb el pla; el mateix INPUT_HASH amb SUMMARY_JSON alterat és conflicte. L'ordre de claus JSON no és semàntic. Prova PDO simulada afegida; execució encara pendent.\n\n# UC-082 — Captures transaccionals i finalització verificable (20/10/2026)
 
 **Estat:** modificacions publicades en la branca propietària #992; NO INTEGRAT A MAIN / NO-GO GLOBAL. Font: main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54 i #992@10faabfb7f7b1ceba3eec88c7a118fe99959545e.
 

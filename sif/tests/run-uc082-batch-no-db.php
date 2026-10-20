@@ -193,6 +193,13 @@ check082($again['uuid_run']===$run && count($db->items)===3,'completed replay id
 check082(count($db->incidents)===1 && $again['summary']['incident_id']===1,'completed replay preserves original incident reference');
 $db->incidents[1]['ESTAT']='RESOLVED';$service->run($m,$s,$w,$actor);
 check082($db->incidents[1]['ESTAT']==='RESOLVED','replay never reopens a closed UC081 incident');
+$unchangedSummary=$db->runs[$run]['SUMMARY_JSON'];
+$alteredSummary=json_decode($unchangedSummary,true,64,JSON_THROW_ON_ERROR);
+$alteredSummary['source_evidence']['SIF']['read_finished_at']='2026-10-16T10:00:03.123456+00:00';
+$db->runs[$run]['SUMMARY_JSON']=json_encode($alteredSummary,JSON_THROW_ON_ERROR);
+rejects082(fn()=>$service->run($m,$s,$w,$actor),
+    'replay rejects modified frozen source end time with unchanged input hash');
+$db->runs[$run]['SUMMARY_JSON']=$unchangedSummary;
 $status=$service->status($run,$actor);
 check082(count($status['items'])===3 && isset($status['items'][0]['evidence']), 'authorized status includes evidence for UC053 handoff');
 check082(!$again['financially_verified'] && !$again['uc082_complete'] && !$again['can_resolve_items'],'completion never asserts economic resolution');
@@ -313,6 +320,7 @@ rejects082(fn()=>$service->revalidate($run,$overlapManifest,$overlap['SIF'],$ove
     'recheck cannot start before the previous capture has finished');
 // SIF may start after old SIF ends, yet before old WEB ends:
 // this must be blocked by the cross-source completion maximum.
+$priorSummaryBeforeOverlap=$db->runs[$run]['SUMMARY_JSON'];
 $db->runs[$run]['SUMMARY_JSON'] = (static function (string $summary): string {
     $value=json_decode($summary,true,64,JSON_THROW_ON_ERROR);
     $value['source_evidence']['WEB']['read_finished_at']='2026-10-16T10:00:04.123456+00:00';
@@ -332,6 +340,7 @@ foreach (['SIF','WEB'] as $name) {
 }
 rejects082(fn()=>$service->revalidate($run,$crossManifest,$cross['SIF'],$cross['WEB'],$actor),
     'new SIF capture cannot overlap previous WEB completion');
+$db->runs[$run]['SUMMARY_JSON']=$priorSummaryBeforeOverlap;
 $db->runs[$run]['STATUS']='RUNNING';
 $existingRechecks=count($db->rechecks);
 rejects082(fn()=>$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor),

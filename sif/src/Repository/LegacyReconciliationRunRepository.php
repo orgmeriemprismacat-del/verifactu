@@ -103,6 +103,18 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
             || $row['IDEMPOTENCY_KEY'] !== $plan['key']
             || !hash_equals((string) $row['INPUT_HASH'], $plan['input_hash'])
             || !is_array($meta) || ($meta['plan_hash'] ?? '') !== $plan['plan_hash']
+            || ($meta['scope_hash'] ?? null) !== $plan['scope_hash']
+            || ($meta['environment'] ?? null) !== $plan['environment']
+            || ($meta['rule_version'] ?? null) !== $plan['rule_version']
+            || ($meta['inventory_mode'] ?? null) !== $plan['inventory_mode']
+            || ($meta['coverage'] ?? null) !== 'IDENTITY_ONLY'
+            || ($meta['financially_verified'] ?? null) !== false
+            || ($meta['uc082_complete'] ?? null) !== false
+            || !is_array($meta['source_evidence'] ?? null)
+            // The object key order can vary in MySQL JSON. Evidence values
+            // and read end clocks, however, must match the frozen plan.
+            || self::canonicalJson(self::json($meta['source_evidence']))
+                !== self::canonicalJson(self::json($plan['source_evidence']))
             || !is_int($meta['incident_id'] ?? null) || $meta['incident_id'] <= 0
             || ($meta['expected_items'] ?? null) !== count($plan['items'])
             || !in_array($row['STATUS'], ['RUNNING','COMPLETED'], true)) {
