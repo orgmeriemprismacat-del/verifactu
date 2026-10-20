@@ -1,5 +1,9 @@
 # UC-128 · Fitxa funcional i UML del recorregut integrat (19/10/2026)
 
+> **ADDENDA DE VIGÈNCIA (20/10/2026):** el defecte de **120 Unicode receptor / 150 en `main`** descrit a l'apartat 2 **JA ESTÀ CORREGIT EN LA BRANCA #945**, no a main: `CourseBillingConfirmation.php@b36e5a8...`, `CourseBillingConfirmationPolicy.php@31f6d2c...`, tres formularis CURS/GRUP/REGAL i test `uc087_checkout_identity_test.php@b3aca31...`; veure [05 — matriu per SHA](05-reconciliacio-owner-945-main-2026-10-20.md). La frase posterior «pendent al front propietari» és **SUPERADA PARCIALMENT** només quant a codi candidat. La #1006 ha estat reconciliada amb main però també roman DRAFT, PACK no està a main; #856/#1099 multireceptor sense executor fiscal autoritzat. **Cap UML, PHP/Node/E2E d'aquest nou HEAD s'ha executat aquí**; la fase postal avançada continua AJORNADA, IDOtro OFF.
+
+
+
 > **BASE VERIFICADA:** `main@2e896a69ed75921cf65d157b1264f8590341eec5`. **ESTAT:** captura i confirmació de **CURS / GRUP / REGAL** integrades per #1160 i dependències de release per #1166; **PACK només parcial a main**, candidat #1006; cap E2E/hosting certificat. Aquesta fitxa substitueix **parcialment la fotografia de codi** de `documentacio-pendent-validacio/06-fitxes-funcionals/uc-128.md` i de l'UML `07-uml-integrat/uc-128-normalitzar-adreca-cp-poblacio-abans-factura.md`; **no** els esborra ni promou la normalització geogràfica proposada. **DEC-UC128-MINIM-2026-10-16-01** és l'únic acord postal de la fase actual. **Revisió de codi/documentació; UML no executat ni verificat al navegador.**
 
 ## 1. Actors, objecte i autoritat
