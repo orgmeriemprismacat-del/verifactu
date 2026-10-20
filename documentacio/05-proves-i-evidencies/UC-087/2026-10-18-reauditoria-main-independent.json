@@ -667,6 +667,16 @@
       "sif_confirmation_blob": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
       "pack_signed_limit_120": "in owner PACK policy, no flags enabled"
     },
-    "remaining": "All native PHP/Node tests including 77 prepared fiscal assertions are NOT EXECUTED in this session; XSD/E2E/AEAT/MySQL/hosting also pending. IDOtro OFF; multirecipient #856 not merged."
+    "remaining": "All native PHP/Node tests including 77 prepared fiscal assertions are NOT EXECUTED in this session; XSD/E2E/AEAT/MySQL/hosting also pending. IDOtro OFF; multirecipient #856 not merged.",
+    "additional_no_db_tests": {
+      "web/tests/uc087_aeat_name_120_web_sif_no_db.php": "PHP direct against actual WEB and signed SIF policies, 8 assertions prepared: 120 ASCII/É accepted with payer 150, 121 rejected WEB correctable and SIF 422",
+      "web/tests/uc087_aeat_name_120_three_checkouts_static.cjs": "Six Node static source-contract checks prepared; not executed",
+      "workflow": ".github/workflows/uc087-uc128-webpay-capture-no-db.yml@fe7259bfe6ed23b293d4e00761372ebef5476749",
+      "execution_status": "NOT EXECUTED — CI runs reported failure with empty steps; runner availability unverified. No false PASS."
+    },
+    "web_sif_php_no_db_assertions_prepared": 8,
+    "node_static_checks_prepared": 6,
+    "sif_core_runner_assertions_prepared": 77,
+    "backend_status": "code complete for currently authorized national NIF scope in PR; no decision to turn on IDOtro / multi-recipient"
   }
 }
