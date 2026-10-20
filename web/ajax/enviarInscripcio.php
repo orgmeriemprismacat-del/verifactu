@@ -372,6 +372,9 @@ try {
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
 					'COURSE_CARNET_JOVE_RESPONSE_INVALID',
+					'COURSE_BASE_PRICE_QUERY_FAILED',
+					'COURSE_DISCOUNT_QUERY_FAILED',
+					'COURSE_DISCOUNT_HISTORY_QUERY_FAILED',
 				], true);
 			error_log('UC020A COURSE_PRICE_REJECTED ' .
 				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));

@@ -174,21 +174,25 @@ final class CourseRegistrationPriceGuard
             throw new RuntimeException('COURSE_PRICE_CONTEXT_INVALID');
         }
 
-        $stmt = $db->prepare('SELECT IMPORT, DATAI, DATAF FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
-        if (!$stmt) {
-            throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
-        }
+        $stmt = null;
         try {
-            $stmt->bind_param('i', $idPrice);
-            $stmt->execute();
-            $stmt->store_result();
+            $stmt = $db->prepare('SELECT IMPORT, DATAI, DATAF FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
+            if ($stmt === false || !$stmt->bind_param('i', $idPrice)
+                || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED', 503);
+            }
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_BASE_PRICE_NOT_UNIQUE');
             }
-            $stmt->bind_result($baseValue, $baseStarts, $baseEnds);
-            $stmt->fetch();
+            if (!$stmt->bind_result($baseValue, $baseStarts, $baseEnds) || !$stmt->fetch()) {
+                throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED', 503);
+            }
+        } catch (mysqli_sql_exception $sqlError) {
+            throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED', 503, $sqlError);
         } finally {
-            $stmt->close();
+            if ($stmt instanceof mysqli_stmt) {
+                $stmt->close();
+            }
         }
         $baseCents = self::cents((string) $baseValue);
         if ($baseCents <= 0) {
@@ -236,25 +240,30 @@ final class CourseRegistrationPriceGuard
             if ($type === 0) {
                 $netCents = $baseCents;
             } else {
-                $stmt = $db->prepare("SELECT PREU FROM descomptes
-                    WHERE ID_PREU = ? AND TIPUS = ?
-                    AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
-                    AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
-                    AND (MES = 'TOTS' OR MES = ?)");
-                if (!$stmt) {
-                    throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
-                }
+                $stmt = null;
                 try {
-                    $stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition);
-                    $stmt->execute();
-                    $stmt->store_result();
+                    $stmt = $db->prepare("SELECT PREU FROM descomptes
+                        WHERE ID_PREU = ? AND TIPUS = ?
+                        AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                        AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
+                        AND (MES = 'TOTS' OR MES = ?)");
+                    if ($stmt === false
+                        || !$stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition)
+                        || !$stmt->execute() || !$stmt->store_result()) {
+                        throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED', 503);
+                    }
                     if ($stmt->num_rows !== 1) {
                         throw new RuntimeException('COURSE_DISCOUNT_NOT_UNIQUE');
                     }
-                    $stmt->bind_result($discountValue);
-                    $stmt->fetch();
+                    if (!$stmt->bind_result($discountValue) || !$stmt->fetch()) {
+                        throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED', 503);
+                    }
+                } catch (mysqli_sql_exception $sqlError) {
+                    throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED', 503, $sqlError);
                 } finally {
-                    $stmt->close();
+                    if ($stmt instanceof mysqli_stmt) {
+                        $stmt->close();
+                    }
                 }
                 $netCents = self::cents((string) $discountValue);
                 if ($netCents > $baseCents
@@ -397,24 +406,30 @@ final class CourseRegistrationPriceGuard
                     OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%'))
                     AND UPPER(`INSC CURS`) != 'D' LIMIT 1";
             }
-            $stmt = $db->prepare($sql);
-            if (!$stmt) {
-                throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED');
-            }
+            $stmt = null;
             try {
+                $stmt = $db->prepare($sql);
+                if ($stmt === false) {
+                    throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED', 503);
+                }
                 if ($type === 1) {
-                    $stmt->bind_param('s', $document);
+                    $bound = $stmt->bind_param('s', $document);
                 } else {
                     $pattern = $courseCode . '%0%';
-                    $stmt->bind_param('ss', $pattern, $document);
+                    $bound = $stmt->bind_param('ss', $pattern, $document);
                 }
-                $stmt->execute();
-                $stmt->store_result();
+                if (!$bound || !$stmt->execute() || !$stmt->store_result()) {
+                    throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED', 503);
+                }
                 if ($stmt->num_rows < 1) {
                     throw new RuntimeException('COURSE_DISCOUNT_NOT_ELIGIBLE');
                 }
+            } catch (mysqli_sql_exception $sqlError) {
+                throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED', 503, $sqlError);
             } finally {
-                $stmt->close();
+                if ($stmt instanceof mysqli_stmt) {
+                    $stmt->close();
+                }
             }
         }
         if ($type === 2) {
