@@ -32,6 +32,21 @@ final class ManualFirstFractionTrustedReceiptGate
     }
 
     /**
+     * Explicit private composition point for a future approved fiscal issuer.
+     * The environment gate is OFF, and its separate attestation table is not
+     * created or populated by this PR. No browser or secret-bearing input.
+     */
+    public static function withConfiguredIndependentEvidenceSource(string $frozenOperation): self
+    {
+        $locked = (new ManualFirstFractionLockedEvidenceReader())->asLoader();
+        $verified = ManualFirstFractionSignedEvidenceSource::fromEnvironment(
+            $locked,
+            $frozenOperation
+        );
+        return new self($verified->asLoader());
+    }
+
+    /**
      * Stage the FIRST fiscal draft from SIF-frozen amounts and discount
      * components. The independent evidence reader and both canonical
      * idempotency lookups are still mandatory in prepare().
