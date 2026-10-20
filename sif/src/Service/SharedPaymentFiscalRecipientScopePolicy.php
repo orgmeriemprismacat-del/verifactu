@@ -76,7 +76,7 @@ final class SharedPaymentFiscalRecipientScopePolicy
             $recipientById[$id] = $owner;
             $pending = self::cents($line['pending_amount'] ?? null);
             $pendingById[$id] = ($pendingById[$id] ?? 0) + $pending;
-            if (isset($selected[$id])) {
+            if (isset($selected[$id]) && $pending > 0) {
                 $selectedLines[$uuid] = true;
             }
         }
