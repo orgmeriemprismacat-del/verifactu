@@ -9,6 +9,7 @@ on:
       - "sif/src/Http/PayWebRouter.php"
       - "sif/config/load-runtime-secrets.php"
       - "sif/tests/uc101_native_api_host_http_no_db.cjs"
+      - "sif/tests/uc101_private_secrets_boundary_no_db.cjs"
       - "web/tests/pay_domain_release_test.cjs"
       - "web/tests/pay_domain_apache_test.cjs"
       - "web/tests/uc101_pay_http_host_no_db.cjs"
@@ -43,7 +44,10 @@ jobs:
           node --check web/tests/pay_domain_apache_test.cjs
           node --check web/tests/uc101_pay_http_host_no_db.cjs
           node --check sif/tests/uc101_native_api_host_http_no_db.cjs
+          node --check sif/tests/uc101_private_secrets_boundary_no_db.cjs
       - name: PHP checkout Host vs SIF_ENV actual HTTP (loopback only)
         run: node web/tests/uc101_pay_http_host_no_db.cjs
       - name: UC-101 native SIF APIs and Redsys callbacks Host isolation (loopback only)
         run: node sif/tests/uc101_native_api_host_http_no_db.cjs
+      - name: UC-101 private secrets realpath and symlink isolation (no DB/HTTP)
+        run: node sif/tests/uc101_private_secrets_boundary_no_db.cjs
