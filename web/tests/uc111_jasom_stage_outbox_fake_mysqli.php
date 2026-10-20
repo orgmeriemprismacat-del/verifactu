@@ -154,35 +154,116 @@ foreach ([['affected'=>0],['affected'=>2],['execute_ok'=>false],['bind_ok'=>fals
     uc111Throws(static fn()=>Uc111JasomStageOutbox::enqueue($db,22,42), 'UC111_STAGE_OUTBOX_WRITE_FAILED');
     if ($db->statements !== []) uc111Check($db->statements[0]->closed,'failure closed');
 }
-$baseRow = ['SOURCE_KIND'=>'INSCRIPCIO','SOURCE_ID'=>'34','EVENT_KIND'=>'NOVICE_JASOM_STAGE_REQUESTED','STATUS'=>'PENDING','ACK_RESOURCE_UUID'=>null];
-foreach (['PENDING','PROCESSING'] as $state) {
-    Uc111JasomStageOutbox::assertReplayRow(array_replace($baseRow,['STATUS'=>$state]),34);$passed++;
-}
+// Replay: a UC107 receipt can only be reused if the same JASOM academic
+// origin, technical intent and complete processing state still coexist.
+$replayDigest = hash('sha256', 'uc111:stage-intent:v1|34|90');
 $uuid='a981d09c-f820-4f54-93aa-e33a17ab2012';
-Uc111JasomStageOutbox::assertReplayRow(array_replace($baseRow,['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>$uuid]),34);$passed++;
-foreach ([
-    ['SOURCE_KIND'=>'OTHER'],['SOURCE_ID'=>34],['SOURCE_ID'=>'35'],['EVENT_KIND'=>'OTHER'],
+$claimToken='b981d09c-f820-4f54-93aa-e33a17ab2014';
+$baseRow = [
+    'SOURCE_KIND'=>'INSCRIPCIO',
+    'SOURCE_ID'=>'34',
+    'EVENT_KIND'=>'NOVICE_JASOM_STAGE_REQUESTED',
+    'STATUS'=>'PENDING',
+    'ACK_RESOURCE_UUID'=>null,
+    'CLAIM_TOKEN'=>null,
+    'ATTEMPTS'=>0,
+    'SNAPSHOT_SHA256'=>$replayDigest,
+    'COURSE'=>'JASOM',
+    'IDPAG'=>90,
+    'ENROLLMENT_STATUS'=>'0',
+    'NOVICE_STATUS'=>'0',
+    'RECEIPT_CHANNEL'=>'CURS',
+    'RECEIPT_STATUS'=>'COMMITTED',
+    'RECEIPT_IDPAG'=>90,
+];
+$replayColumns = array_keys($baseRow);
+$replaySelectRow = static function (array $row) use ($replayColumns): array {
+    return array_map(static fn(string $name): mixed => $row[$name], $replayColumns);
+};
+$validStates=[
+    ['STATUS'=>'PENDING','ACK_RESOURCE_UUID'=>null,'CLAIM_TOKEN'=>null,'ATTEMPTS'=>0],
+    ['STATUS'=>'PENDING','ACK_RESOURCE_UUID'=>null,'CLAIM_TOKEN'=>null,'ATTEMPTS'=>'3'],
+    ['STATUS'=>'PROCESSING','ACK_RESOURCE_UUID'=>null,'CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>'1'],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>$uuid,'CLAIM_TOKEN'=>null,'ATTEMPTS'=>5],
+];
+foreach($validStates as $case) {
+    Uc111JasomStageOutbox::assertReplayRow(array_replace($baseRow,$case),34);
+    ++$passed;
+}
+// A previous secretary decision (0 -> 1/2) doesn't retroactively invalidate
+// an academic UC107 receipt; it is not an authority to grant promotional value.
+foreach ([0,1,2,'0','1','2'] as $novice) {
+    Uc111JasomStageOutbox::assertReplayRow(array_replace(
+        $baseRow,['NOVICE_STATUS'=>$novice]),34);
+    ++$passed;
+}
+$invalidStates=[
+    ['SOURCE_KIND'=>'OTHER'],
+    ['SOURCE_ID'=>34],['SOURCE_ID'=>'35'],
+    ['EVENT_KIND'=>'OTHER'],['COURSE'=>'OTHER'],
+    ['ENROLLMENT_STATUS'=>2],['ENROLLMENT_STATUS'=>'2'],
+    ['NOVICE_STATUS'=>'1junk'],['NOVICE_STATUS'=>true],['NOVICE_STATUS'=>3],
+    ['NOVICE_STATUS'=>null],
+    ['RECEIPT_CHANNEL'=>'TALLER'],['RECEIPT_STATUS'=>'STARTED'],
+    ['IDPAG'=>0],['IDPAG'=>'090'],['IDPAG'=>'90.0'],['IDPAG'=>90.0],
+    ['RECEIPT_IDPAG'=>91],['RECEIPT_IDPAG'=>'090'],
+    ['SNAPSHOT_SHA256'=>str_repeat('a',64)],
+    ['SNAPSHOT_SHA256'=>null],
     ['STATUS'=>'FAILED'],['STATUS'=>'REVIEW_REQUIRED'],['STATUS'=>'UNKNOWN'],
     ['STATUS'=>'PENDING','ACK_RESOURCE_UUID'=>$uuid],
-    ['STATUS'=>'PROCESSING','ACK_RESOURCE_UUID'=>$uuid],
-    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>null],
-    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>'not-a-uuid'],
-] as $different) {
-    uc111Throws(static fn()=>Uc111JasomStageOutbox::assertReplayRow(array_replace($baseRow,$different),34),'UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+    ['STATUS'=>'PENDING','CLAIM_TOKEN'=>$claimToken],
+    ['STATUS'=>'PENDING','ATTEMPTS'=>5],
+    ['STATUS'=>'PENDING','ATTEMPTS'=>-1],
+    ['STATUS'=>'PENDING','ATTEMPTS'=>'1junk'],
+    ['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>null,'ATTEMPTS'=>1],
+    ['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>'not-a-token','ATTEMPTS'=>1],
+    ['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>0],
+    ['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>6],
+    ['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>1,'ACK_RESOURCE_UUID'=>$uuid],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>null,'ATTEMPTS'=>1],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>'not-a-uuid','ATTEMPTS'=>1],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>$uuid,'CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>1],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>$uuid,'ATTEMPTS'=>0],
+    ['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>'a981d09c-f820-1f54-93aa-e33a17ab2012','ATTEMPTS'=>1],
+];
+foreach ($invalidStates as $delta) {
+    uc111Throws(
+        static fn() => Uc111JasomStageOutbox::assertReplayRow(array_replace($baseRow,$delta),34),
+        'UC111_STAGE_OUTBOX_REVIEW_REQUIRED'
+    );
 }
-foreach ([['rows'=>[['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','PENDING',null]]],
-          ['rows'=>[['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','ACKNOWLEDGED',$uuid]]]] as $fixture) {
-    $db=new mysqli([$fixture]);
+foreach ([$baseRow,
+          array_replace($baseRow,['STATUS'=>'PROCESSING','CLAIM_TOKEN'=>$claimToken,'ATTEMPTS'=>1]),
+          array_replace($baseRow,['STATUS'=>'ACKNOWLEDGED','ACK_RESOURCE_UUID'=>$uuid,'ATTEMPTS'=>1]),
+         ] as $row) {
+    $db=new mysqli([['rows'=>[$replaySelectRow($row)]]]);
     Uc111JasomStageOutbox::assertReplayQueued($db,34);
-    uc111Check($db->statements[0]->closed,'replay closed');
-    uc111Check($db->statements[0]->inputs['types']==='s','replay key typed');
-    uc111Check($db->statements[0]->inputs['values']===['UC111|JASOM|INSCRIPCIO:34'],'replay key stable');
+    uc111Check($db->statements[0]->closed,'replay closes statement');
+    uc111Check($db->statements[0]->inputs['types']==='is','replay bind ID and key');
+    uc111Check($db->statements[0]->inputs['values'] === [34,'UC111|JASOM|INSCRIPCIO:34'],
+        'replay params verified');
+    uc111Check(str_contains($db->sql[0],'JOIN inscripcions i'), 'replay has academic source');
+    uc111Check(str_contains($db->sql[0],'JOIN recent_titulat r'), 'replay has novice state');
+    uc111Check(str_contains($db->sql[0],'uc107_enrollment_receipt'), 'replay has committed receipt');
+    uc111Check(str_contains($db->sql[0],"UPPER(t.ENGINE)='INNODB'"), 'replay requires InnoDB');
 }
-foreach ([[],[['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','PENDING',null],['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','PENDING',null]],
-          [['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','REVIEW_REQUIRED',null]]] as $rows) {
-    uc111Throws(static fn()=>Uc111JasomStageOutbox::assertReplayQueued(new mysqli([['rows'=>$rows]]),34),'UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+foreach ([[],
+          [$replaySelectRow($baseRow),$replaySelectRow($baseRow)],
+          [$replaySelectRow(array_replace($baseRow,['NOVICE_STATUS'=>'1junk']))],
+          [$replaySelectRow(array_replace($baseRow,['RECEIPT_IDPAG'=>91]))],
+          [$replaySelectRow(array_replace($baseRow,['SNAPSHOT_SHA256'=>str_repeat('b',64)]))],
+         ] as $rows) {
+    uc111Throws(
+        static fn()=>Uc111JasomStageOutbox::assertReplayQueued(new mysqli([['rows'=>$rows]]),34),
+        'UC111_STAGE_OUTBOX_REVIEW_REQUIRED'
+    );
 }
-foreach ([['prepare_ok'=>false],['bind_ok'=>false],['execute_ok'=>false],['store_ok'=>false],['bind_result_ok'=>false]] as $fault) {
-    uc111Throws(static fn()=>Uc111JasomStageOutbox::assertReplayQueued(new mysqli([$fault+['rows'=>[['INSCRIPCIO','34','NOVICE_JASOM_STAGE_REQUESTED','PENDING',null]]]]),34),'UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+foreach ([['prepare_ok'=>false],['bind_ok'=>false],['execute_ok'=>false],
+          ['store_ok'=>false],['bind_result_ok'=>false],['fetch_error'=>true]] as $fault) {
+    uc111Throws(
+        static fn()=>Uc111JasomStageOutbox::assertReplayQueued(
+            new mysqli([$fault+['rows'=>[$replaySelectRow($baseRow)]]]),34),
+        'UC111_STAGE_OUTBOX_REVIEW_REQUIRED'
+    );
 }
 echo "UC111 staging outbox fake mysqli: {$passed} PASS / 0 FAIL (no DB, HTTP or SMTP).\n";
