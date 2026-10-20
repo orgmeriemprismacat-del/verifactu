@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /** No SQL connection: a mysqli_stmt test double exercises failed parameter/result bindings. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
-require_once __DIR__ . '/Uc002PaymentWebLookup.php';
+require_once dirname(__DIR__) . '/Uc002PaymentWebLookup.php';
 
 final class Uc002BindGuardStmt
 {
