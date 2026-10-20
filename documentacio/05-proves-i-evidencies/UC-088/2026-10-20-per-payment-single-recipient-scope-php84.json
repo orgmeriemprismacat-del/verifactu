@@ -8,12 +8,12 @@
   "blobs": [
     {
       "path": "sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
-      "sha": "9fab51c12a67fe53fda8b6b0e10bb326545e21df",
+      "sha": "19371b5cf4393546ac8b4619d116a71c2a921899",
       "source": "candidate branch"
     },
     {
       "path": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
-      "sha": "615855cb47d57daaceb446fe4a648a68a4f3a22b",
+      "sha": "36efb9a189177e23355f19a9faf55098d3a64298",
       "source": "candidate branch"
     },
     {
@@ -41,7 +41,7 @@
     {
       "check": "php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
       "status": "PASS",
-      "passed": 23,
+      "passed": 24,
       "failed": 0,
       "exit_code": 0
     },
@@ -51,6 +51,20 @@
       "exit_code": 255,
       "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
       "after_restore": "Git blob 9fab51c12a67fe53fda8b6b0e10bb326545e21df, 23 PASS"
+    },
+    {
+      "check": "fully covered fiscal line omitted from selectable positive pending lines",
+      "status": "PASS",
+      "scenario": "Same enrollment has an additional zero-pending fiscal line",
+      "selected_line_uuids": "only the outstanding line"
+    },
+    {
+      "check": "negative control: remove the selected-recipient equality comparison from disposable copy",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
+      "original_sha_restored": "19371b5cf4393546ac8b4619d116a71c2a921899",
+      "positive_after_restore": "24 PASS"
     }
   ],
   "examples": [
@@ -102,5 +116,6 @@
     "environment": "NOT_DEPLOYED",
     "uc088": "PARTIAL_NO_GO"
   },
-  "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes."
+  "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes.",
+  "summary": "24/24 actual PHP 8.4.24 no-DB assertions PASS on byte-verified source and test blobs. Negative control proved recipient cross-allocation test fails if guard removed. Scope contract remains unconnected to PAY/Redsys, no MySQL integration or checkout feature."
 }
