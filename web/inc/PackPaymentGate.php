@@ -53,7 +53,7 @@ final class PackPaymentGate
                     i.CORREU, i.ADRECA, i.Codi_Postal, i.Poblacio, i.A_PAGAR,
                     i.PAGAMENT, i.FRACCIONAT, i.OBSERVACIONS, c.NOM_CURS
              FROM inscripcions i
-             INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+             LEFT JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
              WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
                AND i.`INSC CURS` IN ('0','1','M') LIMIT 2001"
         );
