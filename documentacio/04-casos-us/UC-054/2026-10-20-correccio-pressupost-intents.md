@@ -53,3 +53,8 @@ El runner `php sif/tests/run-uc054-preflight-contract-no-db.php` s'ha executat d
 **Main actual consultat:** `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` contra l'anterior `2e896a69ed75921cf65d157b1264f8590341eec5`: GitHub retorna **7 commits posteriors i 21 rutes canviades**. Cap ruta coincideix amb les 14 rutes modificades per la continuació UC-054 des de `#1147@d82658eb439f32f3c10e728c76ae10a5f027f2e0`. Les rutes noves inclouen `sif/src/Aeat/FiscalSnapshotFactory.php`, `InvoicePayloadValidator.php` i WEB/UC-087, que són **dependències de l'emissió fiscal**, no codi per substituir des de UC-054. **No s'han rebasat ni fusionat les branques**.
 
 La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada provada sobre el nou main. Aquesta prova offline de 83/83 continua vàlida només als blobs de #1147 documentats; cal reconciliar el HEAD conjunt abans del merge autoritzat. Les rutes d'UC-054 de main no s'han donat per integrades per haver avançat main.
+
+
+## Sanejament addicional de configuració del worker — 20/10/2026
+
+L'aplicació comuna de `SIF_AEAT_MAX_ATTEMPTS`, `SIF_AEAT_BASE_RETRY_SECONDS` i `SIF_AEAT_MAX_RETRY_SECONDS` ja no pot convertir valors explícits invàlids en defaults silenciosos. Vegeu [validació de configuració de reintents](2026-10-20-validacio-configuracio-reintents.md), el runner offline i el workflow UC-054. És codi en la integradora #1147, no integrat a main ni activat en cap entorn. Proves noves i GO separats.

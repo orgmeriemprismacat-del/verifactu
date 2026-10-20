@@ -15,6 +15,8 @@ on:
       - 'sif/tests/run-uc054-worker-config-no-db.php'
       - 'sif/tests/Unit/AeatPreflightTest.php'
       - 'sif/tests/run-uc054-attempt-budget-gap-no-db.php'
+      - 'sif/tests/run-uc054-retry-config-no-db.php'
+      - 'sif/config/sif.php'
       - 'sif/tests/run-uc054-queue-head-no-db.php'
       - 'sif/tests/run-uc054-preflight-contract-no-db.php'
       - 'sif/tests/run-uc054-release-manifest-no-db.cjs'
@@ -54,6 +56,8 @@ jobs:
           php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
           php -l sif/tests/run-uc054-queue-alerts-pure.php
           php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php -l sif/tests/run-uc054-retry-config-no-db.php
+          php -l sif/config/sif.php
           php -l sif/tests/run-uc054-queue-head-no-db.php
           php -l sif/tests/run-uc054-preflight-contract-no-db.php
       - name: Queue alert policy (no DB)
@@ -62,6 +66,8 @@ jobs:
         run: php sif/tests/run-uc054-worker-config-no-db.php
       - name: Attempt budget matches serial worker (no DB)
         run: php sif/tests/run-uc054-attempt-budget-gap-no-db.php
+      - name: Retry configuration is fail-closed (no DB)
+        run: php sif/tests/run-uc054-retry-config-no-db.php
       - name: Queue-head and AEAT HOLD PDO doubles (no DB)
         run: php sif/tests/run-uc054-queue-head-no-db.php
       - name: CLI and API source contracts (no DB)

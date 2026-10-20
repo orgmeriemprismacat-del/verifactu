@@ -350,3 +350,6 @@ La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada
 - [Evidència offline per SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json): **19/19** config + **9/9** regressió intents **PASS**, llibreria PHP 8.4.24, quatre lint PHP PASS; control estàtic preflight → guard → transport PASS; tests MySQL/HTTP/AEAT i runner PHP complet **NO EXECUTATS**.
 - La lògica d'emissió i `sif/config/sif.php` romanen sense canvis; directes `SerialWorker` sense preflight són dependència de l'altre front UC-009, no s'infereix una porta universal.
 - **NO-GO PRE/PROD**, sense merge/desplegament. `PROP-UC054-QUEUE-HEAD-2026-10-18-01` continua pendent de ratificació.
+
+
+**UC-054 — configuració estricta d'intents i backoff (20/10/2026):** [contracte, prova offline i límits](2026-10-20-validacio-configuracio-reintents.md). Evita defaults silenciosos per a valors AEAT de reintent explícits invàlids. Candidat #1147, no main; no altera enviament fiscal ni implica GO d'entorn.
