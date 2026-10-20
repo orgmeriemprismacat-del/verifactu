@@ -77,6 +77,8 @@ const groupStatusClient = sourceFile('web/inc/PayGroupStatusClient.php');
 const groupStatusApi = sourceFile('sif/public/api/redsys/group-status.php');
 const groupStatusService = sourceFile('sif/src/Service/RedsysGroupPaymentStatusService.php');
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
+const packWebConfirmation = sourceFile('web/inc/PackBillingConfirmation.php');
+const packBillingPage = sourceFile('web/pagina_confirmar_facturacio_pack.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
 const packPartitionPlanner = sourceFile('sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php');
 const packChargeGuard = sourceFile('sif/src/Service/PackMultiRecipientAtomicResultGuard.php');
@@ -272,6 +274,18 @@ yes(packStagingShapeRunner.includes("getMethod('assertNoUntrustedFiscalRecipient
     packStaging.includes("!is_string($createdByInput)"),
   'PACK SIF ingress validates top-level JSON types and nested fiscal selector fields');
 
+yes(packConfirmation.includes("foreach (['recipients', 'pack_recipients', 'fiscal_recipients',") &&
+    packConfirmation.includes("'confirmed_pack_recipients'") &&
+    packConfirmation.includes("$recipientCharacters > 120") &&
+    packConfirmation.includes("SifException::validation('PACK fiscal recipient exceeds AEAT NombreRazon limit')"),
+  'PACK signed SIF issuer preserves F-01 fail closed and AEAT 120 Unicode recipient limit');
+yes(packWebConfirmation.includes("unset($_SESSION[self::SESSION_KEY]['entries'][self::scopeSlot($scope)]['confirmed'])") &&
+    packWebConfirmation.includes("CourseBillingConfirmation::normalize($billing)") &&
+    packWebConfirmation.includes("$nameCharacters > 120") &&
+    packWebConfirmation.includes("BILLING_FIELD_INVALID_name") &&
+    packBillingPage.includes("require_once __DIR__ . '/inc/FiscalRecipientIdentification.php'") &&
+    packBillingPage.includes("($field === 'name' ? '120' : '180')"),
+  'PACK browser edit enforces recipient 120 after authentic CSRF nonce revocation; payer remains independent');
 yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor') &&
     sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
       .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
