@@ -95,6 +95,12 @@ final class ManualFirstFractionAtomicPostcondition
             throw SifException::conflict('UC023 persisted fiscal F1 does not match its approved invoice');
         }
 
+        // The gross course line and explicit negative discounts must exist
+        // exactly as in the validated fiscal payload. Matching only the F1
+        // TOTAL could conceal an altered visible price, discount provenance
+        // or a second funded enrollment despite an unchanged net amount.
+        $this->assertFiscalLines($db, $invoice, $inscription, $payload['lines'] ?? null, $totals);
+
         $reg = $this->exactlyOne($db, 'SELECT TIPUS_REGISTRE, FISCAL_ORDER, HASH_FACT
                 FROM factura_registres WHERE UUID_FACTURA = ? LIMIT 2 FOR UPDATE', [$invoice]);
         if (($reg['TIPUS_REGISTRE'] ?? null) !== 'ALTA'
@@ -225,6 +231,91 @@ final class ManualFirstFractionAtomicPostcondition
             'postcondition' => 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION',
             'durable_evidence_audit_verified' => true,
         ];
+    }
+
+    private function assertFiscalLines(
+        PDO $db, string $invoice, int $inscription, mixed $expected, array $totals
+    ): void {
+        if (!is_array($expected) || !array_is_list($expected)
+            || $expected === [] || count($expected) > 21) {
+            throw SifException::conflict('UC023 F1 has no bounded approved fiscal lines');
+        }
+        $stmt = $db->prepare('SELECT ORDRE, UUID_FACTURA, SOURCE_TYPE, SOURCE_ID,
+                CONCEPTE, DETALL, IMPORT_BASE, DESC_IMPORT, DESC_ORIGEN,
+                DESC_TEXT_VISIBLE, BASE_IMPOSABLE, IVA_REGIM, IVA_PCT,
+                IVA_IMPORT, CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL
+                FROM factura_linia WHERE UUID_FACTURA = ?
+                ORDER BY ORDRE LIMIT 22 FOR UPDATE');
+        if (!$stmt || !$stmt->execute([$invoice])) {
+            throw SifException::conflict('UC023 cannot read materialized invoice line details');
+        }
+        $actual = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($actual) || count($actual) !== count($expected)) {
+            throw SifException::conflict('UC023 course F1 does not have its complete fiscal line set');
+        }
+        $total = $base = $discount = 0;
+        foreach ($expected as $index => $line) {
+            $row = $actual[$index] ?? null;
+            if (!is_array($line) || !is_array($row)) {
+                throw SifException::conflict('UC023 invoice contains an invalid frozen fiscal line');
+            }
+            $type = $line['source_type'] ?? null;
+            $sourceId = $line['source_id'] ?? null;
+            if ($index === 0) {
+                if ($type !== 'INSCRIPCIO' || $sourceId !== $inscription) {
+                    throw SifException::conflict('UC023 F1 has no unique positive course origin');
+                }
+            } elseif ($type !== null || $sourceId !== null
+                || $this->signedCents($line['total'] ?? null) >= 0) {
+                throw SifException::conflict('UC023 discount line carries foreign funds or a positive charge');
+            }
+            $rowSource = $row['SOURCE_ID'] ?? null;
+            if ($this->id($row['ORDRE'] ?? null) !== $index + 1
+                || ($row['UUID_FACTURA'] ?? null) !== $invoice
+                || ($row['SOURCE_TYPE'] ?? null) !== $type
+                || ($sourceId === null ? $rowSource !== null : $this->id($rowSource) !== $sourceId)
+                || ($row['CONCEPTE'] ?? null) !== ($line['concept'] ?? null)
+                || ($row['DETALL'] ?? null) !== ($line['detail'] ?? null)
+                || ($row['DESC_ORIGEN'] ?? null) !== ($line['discount_origin'] ?? null)
+                || ($row['DESC_TEXT_VISIBLE'] ?? null) !== ($line['discount_text'] ?? null)
+                || ($row['IVA_REGIM'] ?? null) !== 'EXEMPT'
+                || ($row['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null) !== 'E1'
+                || $this->cents($row['IVA_PCT'] ?? null) !== 0
+                || $this->cents($row['IVA_IMPORT'] ?? null) !== 0
+                || $this->signedCents($row['IMPORT_BASE'] ?? null)
+                    !== $this->signedCents($line['import_base'] ?? null)
+                || $this->cents($row['DESC_IMPORT'] ?? null)
+                    !== $this->cents($line['discount_amount'] ?? '0.00')
+                || $this->signedCents($row['BASE_IMPOSABLE'] ?? null)
+                    !== $this->signedCents($line['taxable_base'] ?? null)
+                || $this->signedCents($row['TOTAL'] ?? null)
+                    !== $this->signedCents($line['total'] ?? null)) {
+                throw SifException::conflict('UC023 persisted fiscal line differs from the approved course/discount split');
+            }
+            $base += $this->signedCents($row['IMPORT_BASE']);
+            $discount += $this->cents($row['DESC_IMPORT']);
+            $total += $this->signedCents($row['TOTAL']);
+        }
+        if ($total !== $this->cents($totals['total'] ?? null)
+            || $base !== $this->cents($totals['import_base'] ?? null)
+            || $discount !== $this->cents($totals['discount'] ?? null)) {
+            throw SifException::conflict('UC023 course F1 line sums differ from immutable fiscal header');
+        }
+    }
+
+    private function signedCents(mixed $value): int
+    {
+        if (!is_string($value)) {
+            throw SifException::conflict('UC023 requires an exact signed fiscal line amount');
+        }
+        if (str_starts_with($value, '-')) {
+            $value = substr($value, 1);
+            if ($value === '' || $this->cents($value) === 0) {
+                throw SifException::conflict('UC023 cannot accept negative zero fiscal lines');
+            }
+            return -$this->cents($value);
+        }
+        return $this->cents($value);
     }
 
     private function exactlyOne(PDO $db, string $sql, array $args): array
