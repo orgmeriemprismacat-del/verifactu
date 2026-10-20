@@ -38,3 +38,11 @@
 - `#1018` client HMAC i receptor PAY encara en DRAFT (codi separat); sense cutover.
 - `#915` Secretaria i journal, `#1046` concessió postpagament, `#878` quarantena, `#965/#1044` custòdia i upload privat també segueixen en PRs. No duplicar ni atribuir-los com a integrats.
 - Sense fusió, activació de flags, migració, FTP, correus ni desplegament. Aquest dossier substitueix només les referències a `main` antic i l'estat concret del replay; conserva el contingut històric dels dossiers anteriors.
+
+## Diagnòstic SQL read-only del replay — increment 20/10
+
+La prova del contracte de replay amb dados reals **encara no ha estat executada**. Per preparar la inspecció segura s'ha ampliat, sense DDL ni efectes, la font propietària `web/database/diagnostics/2026_10_17_uc111_stage_outbox_readonly.sql`, ara blob `44096f7dae11281a596f11bbc0fffd44a105aed2`.
+
+Les noves consultes `SELECT` agrupades en comptadors detecten (a) cua `PENDING/PROCESSING/ACKNOWLEDGED` amb tokens, ACK o límits d'intents incompatibles; (b) manca o contradicció de matrícula JASOM, `VALIDAT`, rebut UC107 `COMMITTED`, IDPAG i petjada tècnica; (c) JOINs no únics entre matrícula, `recent_titulat` i rebut, que l'executor rebutja amb `LIMIT 2`; (d) totals de casos `REVIEW_REQUIRED/FAILED`, que només un operador autoritzat pot classificar. Cap query retorna NIF, alumnat, IDPAG, tokens ni UUID. Executar-les únicament després de confirmar físicament les taules al destí WEB: no s'ha assumit que el bootstrap greenfield s'hagi importat a DEV/PRE/PROD.
+
+**Evidència d'aquest addendum:** fitxer SQL versionat i revisió estàtica; **NO executat contra MySQL** i sense cap recompte real. Els PASS PHP anteriors no es transfereixen al nou HEAD, i el runner del replay reescrit continua pendent d'execució nativa del checkout nou. La situació funcional segueix `IMPLEMENTAT EN PR`, `PROVAT EN AQUEST NOU PERÍMETRE=NO`, `VERIFICAT/DEPLOY=NO`, `UC-111=PARCIAL/NO-GO`. Cap merge, migració ni flags.
