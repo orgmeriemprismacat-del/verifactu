@@ -47,6 +47,9 @@ final class ManualFirstFractionAtomicHandoff
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1') {
             throw SifException::unavailable('UC023 first-manual fiscal atomic issuer has not been approved');
         }
+        // Prevent an unauthenticated caller from reaching even the fiscal
+        // callback. Appending an audit afterwards is too late for side effects.
+        $this->audit->requireAuthorizedActor($authenticatedActor, $environment);
         if ($db->inTransaction()) {
             throw SifException::conflict('UC023 first-manual gateway must own its single transaction');
         }
