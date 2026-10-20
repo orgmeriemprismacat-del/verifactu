@@ -83,7 +83,7 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
         if ($scope === []) throw SifException::conflict('UC-082 scope sentinel requires its individual identity items');
         $base = ['contract' => C::VERSION, 'uuid_item' => $uuid, 'uuid_run' => $r['UUID_RUN'],
             'base_evidence_hash' => $frozenHash, 'scope' => C::scope($scope),
-            'target' => array_intersect_key($d, array_flip(['source_type', 'source_id', 'uuid_factura', 'line_id', 'factura_relacionada'])),
+            'target' => array_intersect_key($d, array_flip(['source_type', 'source_id', 'uuid_factura', 'relation_type', 'line_id', 'factura_relacionada'])),
             'diagnostic' => $d, 'sequence' => 0, 'result' => 'NOT_VERIFIED',
             'resolution_status' => $r['RESOLUTION_STATUS']];
         if (($d['source_type'] ?? '') !== 'INSCRIPCIO') unset($base['target']['source_id']);

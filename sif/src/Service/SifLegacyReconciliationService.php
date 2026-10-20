@@ -61,14 +61,15 @@ final class SifLegacyReconciliationService
             $repair = null;
             if ($action === 'RECOVER_SUMMARY') {
                 $repairOk = false;
-                if (count($before) === 1 && in_array(($before[0]['comparison_codes'] ?? []),
+                if (count($before) === 1 && $this->sameTarget($before[0], $item['target'])
+                    && in_array(($before[0]['comparison_codes'] ?? []),
                     [['SUMMARY_MARKER_MISSING'], ['SUMMARY_VERSIONED_MISSING']], true)
                     && $this->recoverSummary !== null) {
                     try {
                         $repair = ($this->recoverSummary)($before[0], $actor);
                         $repairOk = ($repair['status'] ?? null) === 'VERIFIED';
                     } catch (\Throwable) { $repair = ['status' => 'PENDING', 'code' => 'SUMMARY_RECOVERY_FAILED']; }
-                } elseif ($this->consistent($before)) {
+                } elseif ($this->consistent($before, $item['target'])) {
                     // A previous attempt may have committed WEB before its ack.
                     // No second repair is needed; two new reads remain required.
                     $repairOk = true;
@@ -81,7 +82,7 @@ final class SifLegacyReconciliationService
             $after2 = $this->read($item['scope']);
             $fresh = $this->matching($after2, $item['target']);
             $stable = hash_equals($after1['state_hash'], $after2['state_hash']);
-            $resolved = $repairOk && $stable && $this->consistent($fresh);
+            $resolved = $repairOk && $stable && $this->consistent($fresh, $item['target']);
             $next = $item;
             $next['sequence']++;
             $next['state_hash'] = $after2['state_hash'];
@@ -103,21 +104,37 @@ final class SifLegacyReconciliationService
         });
     }
 
+    /**
+     * Select candidates by frozen UC-082 source identity, not just UUID.
+     * Keep every relation type for this source pair: two live relations are
+     * ambiguous, even if one still equals the originally recorded type.
+     */
     private function matching(array $read, array $target): array
     {
-        return array_values(array_filter($this->inspector->inspect($read['snapshot'])['items'], static function (array $d) use ($target): bool {
-            foreach (['uuid_factura', 'source_id', 'line_id', 'factura_relacionada'] as $key) {
-                if (($target[$key] ?? null) !== null && (string) ($target[$key] ?? '') !== (string) ($d[$key] ?? '')) return false;
-            }
-            return true;
-        }));
+        return array_values(array_filter($this->inspector->inspect($read['snapshot'])['items'],
+            static function (array $d) use ($target): bool {
+                foreach (['source_type', 'uuid_factura', 'source_id'] as $key) {
+                    if (array_key_exists($key, $target)
+                        && (string) $target[$key] !== (string) ($d[$key] ?? null)) return false;
+                }
+                return true;
+            }));
     }
 
-    private function consistent(array $items): bool
+    /** Refuse a recheck or WEB repair after a frozen relation/line has drifted. */
+    private function sameTarget(array $candidate, array $target): bool
     {
-        if ($items === []) return false; // Disappearing evidence never closes a case.
-        foreach ($items as $item) if (($item['checks_complete'] ?? false) !== true) return false;
+        foreach (['relation_type', 'line_id', 'factura_relacionada'] as $key) {
+            if (array_key_exists($key, $target)
+                && (string) $target[$key] !== (string) ($candidate[$key] ?? null)) return false;
+        }
         return true;
+    }
+
+    private function consistent(array $items, array $target): bool
+    {
+        return count($items) === 1 && $this->sameTarget($items[0], $target)
+            && ($items[0]['checks_complete'] ?? false) === true;
     }
 
     private function read(array $scope): array

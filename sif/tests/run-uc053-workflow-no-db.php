@@ -82,7 +82,7 @@ $seed = static function (Uc053MemoryStore $store, Uc053FakeSource $source, array
     $d = (new LegacyDivergenceSnapshotInspector())->inspect($source->snapshot)['items'][0];
     $item = ['contract' => C::VERSION, 'uuid_item' => C::stableUuid('fixture-item'), 'uuid_run' => C::stableUuid('fixture-run'),
         'base_evidence_hash' => C::hash(['uc082_original' => $d]), 'scope' => $scope,
-        'target' => array_intersect_key($d, array_flip(['source_type', 'source_id', 'uuid_factura', 'line_id', 'factura_relacionada'])),
+        'target' => array_intersect_key($d, array_flip(['source_type', 'source_id', 'uuid_factura', 'relation_type', 'line_id', 'factura_relacionada'])),
         'diagnostic' => $d, 'sequence' => 0, 'result' => 'NOT_VERIFIED', 'resolution_status' => 'PENDING'];
     $item['version'] = C::hash($item);
     $store->items[$item['uuid_item']] = $item;
@@ -182,4 +182,39 @@ $throws(fn() => $inspector->inspect($invalid), 0, 'floating monetary input rejec
 $throws(fn() => C::scope(['enrollment_ids' => ['05']]), 422, 'ambiguous enrollment ID rejected');
 $throws(fn() => C::scope([]), 422, 'unbounded scan rejected');
 $throws(fn() => C::scope(['invoice_uuids' => [$uuid], 'extra' => 1]), 422, 'unknown scope rejected');
+
+// UC053-IDENTITY-DRIFT-01: a clean numeric/payment snapshot is not sufficient
+// when the UC-082 frozen relation identity changed under the same UUID/ID.
+[$svc, $src, $db] = $factory(); $item = $seed($db, $src, $scope);
+$src->snapshot['sif_relations'][0]['relation_type'] = 'OTHER';
+$wrongRelation = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'IDENTITY_DRIFT', $actor);
+$assert($wrongRelation['resolution_status'] === 'PENDING'
+    && $wrongRelation['comparison'] !== [],
+    'relation type drift cannot turn frozen UC-082 item into RESOLVED');
+
+// Two legitimate-looking relation types with the same source pair are not a
+// unique item identity, even if each individually passes monetary checks.
+[$svc, $src, $db] = $factory(); $item = $seed($db, $src, $scope);
+$extraRelation = $src->snapshot['sif_relations'][0];
+$extraRelation['relation_type'] = 'SECONDARY';
+$src->snapshot['sif_relations'][] = $extraRelation;
+$ambiguous = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'AMBIGUOUS_PAIR', $actor);
+$assert($ambiguous['resolution_status'] === 'PENDING'
+    && count($ambiguous['comparison']) === 2,
+    'two distinct relation types for the same SIF/WEB pair require review');
+
+// No summary-recovery callback may run for a drifted relation, even when the
+// only diagnostic code from the current source is a missing summary marker.
+$driftedMissing = $missingSummary;
+$driftedMissing['sif_relations'][0]['relation_type'] = 'OTHER';
+[$svc, $src, $db] = $factory($driftedMissing); $calls = 0;
+$repair = static function () use (&$calls): array { $calls++; return ['status' => 'VERIFIED']; };
+$svc = new SifLegacyReconciliationService($src, $db, ['TECH'], ['TECH'], $repair);
+$src->snapshot = $base;
+$item = $seed($db, $src, $scope);
+$src->snapshot = $driftedMissing;
+$driftedRepair = $svc->resolve($item['uuid_item'], $item['version'], 'RECOVER_SUMMARY', 'DRIFT', $actor);
+$assert($driftedRepair['resolution_status'] === 'PENDING' && $calls === 0,
+    'changed relation identity cannot trigger UC-047 summary projection');
+
 echo "UC-053 workflow: {$pass} PASS / 0 FAIL (in-memory store, synthetic two-source adapter).\n";
