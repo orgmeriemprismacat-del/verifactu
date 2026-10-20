@@ -1,0 +1,32 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "pr": 1181,
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "change": {
+    "file": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+    "before": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+    "after": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+    "commit": "f226a49afe75e064bfa66f948afac71c29ef7705",
+    "method": "Byte-for-byte restore current main source; difference was only billing name max characters 150->120.",
+    "scope": "Signed PAY-to-SIF invoice recipient preflight, not the separate payer name allowed 150."
+  },
+  "source_contract": {
+    "file": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "sha": "9681024621225c09ad6ab0e6d86860ec16ad2cce",
+    "commit": "2b27283dacf1e099588ff823e3d1b3b6a8f17d7f",
+    "valid_original": true,
+    "invalid_historical_mutant": false,
+    "fixtures_pass": 6,
+    "fixtures_fail": 0,
+    "fixture_exit": 0,
+    "method": "Original JavaScript self-test in V8; new isolated source predicate tested against exact GitHub blob and synthetic old bound. NOT full 58-case Node source gate."
+  },
+  "not_executed": [
+    "Complete gate on all current source files",
+    "Original PHP policy normalize() end-to-end with FiscalRecipientIdentificationBoundary and PAY",
+    "MySQL, Redsys, E2E, AEAT, SMTP, DEV/PRE"
+  ],
+  "state": "Candidate updated, draft/no merge, UC-112 NO-GO E2E; user has not authorized deployment",
+  "limitations": "Does not change fiscal payer's separately established 150-character limit; only invoice-recipient name restored to 120."
+}
