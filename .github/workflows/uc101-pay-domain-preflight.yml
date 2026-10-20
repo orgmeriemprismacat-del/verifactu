@@ -4,6 +4,11 @@ on:
     paths:
       - "sif/scripts/preflight-pay-domain.php"
       - "sif/tests/run-uc101-pay-domain-preflight-no-db.php"
+      - "sif/tests/run-uc101-pay-runtime-boundary-no-db.php"
+      - "sif/public/pay-web.php"
+      - "sif/src/Http/PayWebRouter.php"
+      - "web/tests/pay_domain_release_test.cjs"
+      - "web/tests/pay_domain_apache_test.cjs"
       - ".github/workflows/uc101-pay-domain-preflight.yml"
   workflow_dispatch:
 jobs:
@@ -18,5 +23,14 @@ jobs:
         run: |
           php -l sif/scripts/preflight-pay-domain.php
           php -l sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php -l sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+          php -l sif/src/Http/PayWebRouter.php
+          php -l sif/public/pay-web.php
       - name: UC-101 host isolation regression (no DB/HTTP)
-        run: php sif/tests/run-uc101-pay-domain-preflight-no-db.php
+        run: |
+          php sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+      - name: Validate PAY test files syntax
+        run: |
+          node --check web/tests/pay_domain_release_test.cjs
+          node --check web/tests/pay_domain_apache_test.cjs
