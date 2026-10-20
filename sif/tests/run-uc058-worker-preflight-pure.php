@@ -413,6 +413,37 @@ try {
         $expect(($result['results'][1]['status'] ?? '') === 'DRY_RUN_READY', 'Second row was blocked');
         $expect(!in_array('CLAIM', $events, true) && !in_array('WRITE_SQL', $events, true), 'Batch changed delivery state');
     });
+    foreach ([
+        'CHARGE absent' => ['UC058_FIXTURE_CHARGE_MISSING' => '1'],
+        'CHARGE not confirmed' => ['UC058_FIXTURE_CHARGE_STATE' => 'PENDING'],
+        'CHARGE other order' => ['UC058_FIXTURE_CHARGE_ORDER' => '9999'],
+        'CHARGE other amount' => ['UC058_FIXTURE_CHARGE_AMOUNT' => '10.01'],
+    ] as $name => $invalidCharge) {
+        $check('preclaim rejects ' . $name, static function () use (
+            $baseRow, $run, $expect, $uuid, $invalidCharge
+        ): void {
+            [$exit, $result, $events] = $run($baseRow, [$uuid], $invalidCharge);
+            $expect($exit === 1 && ($result['reason'] ?? '') === 'PRECLAIM_FAILED',
+                'Invalid SIF receipt was not blocked before claim');
+            $expect(count(array_filter($events, static fn(string $s): bool =>
+                $s === 'SIF_SELECT')) === 2, 'Expected outbox + CHARGE SELECT');
+            $expect(!in_array('CLAIM', $events, true)
+                && !in_array('SMTP_SEND', $events, true)
+                && !in_array('WRITE_SQL', $events, true),
+                'Invalid CHARGE caused delivery side effects');
+        });
+    }
+    $check('dry-run deliberately does not certify the SIF CHARGE', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid, '--dry-run'],
+            ['UC058_FIXTURE_CHARGE_MISSING' => '1']);
+        $expect($exit === 0 && ($result['status'] ?? '') === 'DRY_RUN_READY'
+            && ($result['readiness_scope'] ?? '') === 'TEMPLATE_AND_RECIPIENT_ONLY',
+            'Dry-run misleadingly checks monetary delivery');
+        $expect(count(array_filter($events, static fn(string $s): bool =>
+            $s === 'SIF_SELECT')) === 1, 'Dry-run unexpectedly queried money');
+    });
     $check('failure at claim stops before second message', static function () use (
         $baseRow, $run, $expect
     ): void {
@@ -442,6 +473,22 @@ try {
         'SIF_SMTP_FROM_EMAIL' => 'qa@example.test',
         'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
     ];
+    $check('postclaim CHARGE drift completes FAILED before SMTP', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            $smtpFixture + ['UC058_FIXTURE_POSTCLAIM_CHARGE_STATE' => 'PENDING']);
+        $expect($exit === 1 && ($result['reason'] ?? '') === 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'Stale SIF CHARGE was not rejected postclaim');
+        $expect(in_array('CLAIM', $events, true)
+            && in_array('COMPLETE', $events, true),
+            'Known pre-SMTP CHARGE drift not recorded as failure');
+        $expect(count(array_filter($events, static fn(string $s): bool =>
+            $s === 'SIF_SELECT')) === 4,
+            'Missing preclaim/postclaim reads of outbox and payment');
+        $expect(!in_array('SMTP_SEND', $events, true),
+            'CHARGE drift reached SMTP');
+    });
     $check('postclaim SIF drift completes FAILED before SMTP', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
     ): void {
@@ -474,6 +521,9 @@ try {
             static fn(string $event): bool => $event === 'SMTP_SEND')) === 1,
             'Synthetic mailer was not invoked exactly once');
         $expect(!in_array('COMPLETE', $events, true), 'Ambiguous SMTP was completed');
+        $expect(count(array_filter($events, static fn(string $s): bool =>
+            $s === 'SIF_SELECT')) === 4,
+            'Successful SMTP fixture must inspect outbox and CHARGE twice');
     });
     $check('SMTP false after handoff stays SENDING ambiguous', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
