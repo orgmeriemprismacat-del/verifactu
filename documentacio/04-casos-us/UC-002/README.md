@@ -41,6 +41,8 @@
 
 - [Cerca incompleta: resultats només de lectura fins a afinar el criteri](2026-10-20-incomplete-search-readonly.md): la UI no mostra el botó de cobrament amb has_more/count absent o inconsistent; proves Node sense xarxa.
 
+- [Snapshot SIF: col·leccions amb format de llista obligatori](2026-10-20-sif-row-list-integrity.md): pagaments, línies i relacions no poden presentar-se com a mapes/arrays dispersos; regressions negatives, sense BD ni activació.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

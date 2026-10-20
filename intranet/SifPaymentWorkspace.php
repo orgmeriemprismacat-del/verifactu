@@ -14,11 +14,18 @@ final class SifPaymentWorkspace
         // A missing/partial query result must never be interpreted as an
         // invoice with no previous money. Keep a readable chronology but mark
         // it untrusted for every financial mutation.
+        // These four fields are JSON arrays of rows. An associative map,
+        // sparse numeric keys or an object-shaped JSON value is not a complete
+        // SIF snapshot even when foreach() can read its values.
         $readIntegrity = is_array($view['payments'] ?? null)
+            && array_is_list($view['payments'])
             && is_array($view['lines'] ?? null)
+            && array_is_list($view['lines'])
             && is_array($view['relations'] ?? null)
+            && array_is_list($view['relations'])
             && (!array_key_exists('resolved_relations', $view)
-                || is_array($view['resolved_relations']))
+                || (is_array($view['resolved_relations'])
+                    && array_is_list($view['resolved_relations'])))
             && is_array($invoice['totals'] ?? null)
             && array_key_exists('total', $invoice['totals']);
         $payments = is_array($view['payments'] ?? null) ? $view['payments'] : [];

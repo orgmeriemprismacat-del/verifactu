@@ -92,6 +92,27 @@ $brokenViews = [
     'missing relations' => function (array &$v): void { unset($v['relations']); },
     'malformed relations' => function (array &$v): void { $v['relations'] = 'not-a-list'; },
     'malformed resolved relations' => function (array &$v): void { $v['resolved_relations'] = 'not-a-list'; },
+    // A JSON object or sparse array is not a list of SIF rows; it cannot
+    // authorize a new payment merely because PHP foreach() accepts it.
+    'associative payment collection' => function (array &$v): void {
+        $v['payments'] = ['receipt_1' => [
+            'ESTAT'=>'CONFIRMED', 'TIPUS_MOVIMENT'=>'CHARGE', 'IMPORT_ASSIGNAT'=>'20.00',
+        ]];
+    },
+    'sparse payment collection' => function (array &$v): void {
+        $v['payments'] = [1 => [
+            'ESTAT'=>'PENDING', 'TIPUS_MOVIMENT'=>'CHARGE', 'IMPORT_ASSIGNAT'=>'20.00',
+        ]];
+    },
+    'associative invoice lines' => function (array &$v): void {
+        $v['lines'] = ['line_1' => $v['lines'][0]];
+    },
+    'sparse direct relations' => function (array &$v): void {
+        $v['relations'] = [2 => $v['relations'][0]];
+    },
+    'associative resolved relations' => function (array &$v): void {
+        $v['resolved_relations'] = ['origin' => $v['relations'][0]];
+    },
     'missing invoice total' => function (array &$v): void { unset($v['invoice']['totals']['total']); },
     'missing totals structure' => function (array &$v): void { unset($v['invoice']['totals']); },
     'payment row is not an array' => function (array &$v): void { $v['payments'] = [null]; },
