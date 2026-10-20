@@ -208,6 +208,30 @@
       "result": "PASS",
       "meaning": "existing main regression",
       "code_sha_verified": true
+    },
+    {
+      "type": "negative control on disposable copy of actual fiscal projection source",
+      "status": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "original_source_blob": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+      "mutation": "Temporarily remove only $sum !== $expectedCents from the pure projection guard",
+      "first_failure": "UC-088 multi-issued projection FAIL: accepted receipt amount differs from sum",
+      "source_restored": true,
+      "sha_after_restore": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+      "rerun_after_restore": "23 PASS, 0 FAIL"
+    },
+    {
+      "type": "php -l",
+      "status": "PASS",
+      "count": 6,
+      "files": [
+        "sif/src/Domain/DecimalAmount.php",
+        "sif/src/Service/SharedReceiptFiscalDocuments.php",
+        "sif/src/Service/SharedReceiptFiscalDocumentReader.php",
+        "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php",
+        "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+        "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
+      ]
     }
   ],
   "not_executed": [
@@ -221,7 +245,7 @@
   "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
   "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
   "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
-  "summary": "Exact source PHP 8.4.24 success: earlier 13 routing + 14 static worker wiring + 8 mixed receipt, plus 23 new preissued-invoice projection + 10 existing precommit PDO stub + 21 existing projection regression = 89 PASS across six pure/simulated suites. Main full fiscal multiconcept validator runner remains NOT EXECUTED; Github Actions prior two attempts had zero steps. No MySQL/Redsys/AEAT/SMTP/E2E.",
+  "summary": "Exactly sourced PHP 8.4.24: 89 positive pure/simulated assertions (35 previous routing/wiring + 23 new multi-issued projection + 10 precommit fake PDO + 21 canonical fiscal docs regression), 6 new lint PASS, and a negative control that catches missing receipt-to-allocation reconciliation (restored SHA). Entire fiscal-validator multiconcept runner and MySQL/Redsys/AEAT E2E remain NOT EXECUTED; Actions previously had zero steps.",
   "github_actions": {
     "workflow": "UC-088 multiconcept pure contract",
     "run_id": 39397010419,
