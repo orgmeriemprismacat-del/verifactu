@@ -37,6 +37,8 @@
 
 - [Revalidació de proves ACK i resposta ambigua](2026-10-20-evidencia-ack-ambiguitat-tests.md): correcció de dues fixtures obsoletes, 23/23 i 18/18 comprovacions aïllades del JS actual, sense HTTP ni DB.
 
+- [Recuperació: només no-mutació tipificada desbloqueja la comanda](2026-10-20-recovery-typed-no-mutation.md): els HTTP 403/422 no tipificats no acrediten rollback; es conserva el command_id i el 503 predispatch.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

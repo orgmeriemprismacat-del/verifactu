@@ -413,17 +413,23 @@ function loadWorkspace(uuid, $target) {
     });
 }
 
-function sifUc002RequiresReconciliation(response, httpStatus) {
-    if (response && response.recovery_required === true) return true;
+// A status code alone is not proof of rollback once the command was sent.
+function sifUc002DefinitiveNoMutation(response, httpStatus) {
+    if (!response || response.ok !== false || response.mutation_performed !== false
+        || response.recovery_required === true || response.command_confirmed === true) return false;
     const status = Number(httpStatus);
-    // A generic 503/UNAVAILABLE is NOT proof of rollback after dispatch.
-    // Only the exact local pre-dispatch guard may release the provisional lock.
-    if (status === 503 && response && response.status === 'UNAVAILABLE'
-        && response.boundary === 'UC002_PRE_DISPATCH_503'
-        && response.mutation_performed === false
-        && response.recovery_required === false) return false;
-    // No HTTP response or a server-side/transport error cannot establish rollback.
-    return status === 0 || (status >= 500 && status <= 599);
+    if (status === 503) {
+        // The exact local release barrier runs before session, SIF and writers.
+        return response.status === 'UNAVAILABLE'
+            && response.boundary === 'UC002_PRE_DISPATCH_503'
+            && response.recovery_required === false;
+    }
+    return status >= 200 && status < 500;
+}
+
+function sifUc002RequiresReconciliation(response, httpStatus) {
+    // An untyped 403/409/422 could be returned after dispatch: keep the key.
+    return !sifUc002DefinitiveNoMutation(response, httpStatus);
 }
 
 function sifUc002HasConfirmedPaymentAck(response) {
@@ -513,7 +519,8 @@ function registerWorkspacePayment($form) {
         .done(function (response) {
             const $result = $form.siblings('.sif-payment-result');
 
-            if (response && response.ok !== true && response.mutation_performed === false) {
+            if (response && response.ok !== true && response.mutation_performed === false
+                && sifUc002DefinitiveNoMutation(response, 200)) {
                 sifUc002ClearKnown(uuid, sentCommand);
                 let text = '<div class="alert alert-warning"><strong>' +
                     sifEscape(response.route || response.resolution || 'Revisió requerida') +
