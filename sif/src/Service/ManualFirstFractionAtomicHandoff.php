@@ -21,10 +21,12 @@ final class ManualFirstFractionAtomicHandoff
 {
     public function __construct(
         private ?ManualFirstFractionEvidenceAuditRecorder $audit = null,
-        private ?ManualFirstFractionAtomicPostcondition $postcondition = null
+        private ?ManualFirstFractionAtomicPostcondition $postcondition = null,
+        private ?ManualFirstFractionRuntimeDatabaseGuard $databaseTarget = null
     ) {
         $this->audit ??= new ManualFirstFractionEvidenceAuditRecorder();
         $this->postcondition ??= new ManualFirstFractionAtomicPostcondition();
+        $this->databaseTarget ??= new ManualFirstFractionRuntimeDatabaseGuard();
     }
 
     /**
@@ -56,6 +58,9 @@ final class ManualFirstFractionAtomicHandoff
         if ($db->inTransaction()) {
             throw SifException::conflict('UC023 first-manual gateway must own its single transaction');
         }
+        // SIF_ENV is not an authority to pick a DB. Confirm that the actual
+        // PDO connects to the matching isolated SIF schema before BEGIN.
+        $this->databaseTarget->assertSafeTarget($db, $environment);
         try {
             if (!$db->beginTransaction()) {
                 throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
