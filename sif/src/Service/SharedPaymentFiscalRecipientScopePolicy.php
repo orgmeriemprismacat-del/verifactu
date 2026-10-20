@@ -109,6 +109,48 @@ final class SharedPaymentFiscalRecipientScopePolicy
         ];
     }
 
+    /**
+     * Safety boundary for legacy N-recipient/one-CHARGE partition previews.
+     * Keep historical planners auditable, but never expose their mixed-receiver
+     * output as an executable single bank receipt after DEC-UC088 20/10/2026.
+     */
+    public static function assertOneRecipientSettlementPlan(array $plan): void
+    {
+        if (($plan['required_charge_count'] ?? null) !== 1) {
+            throw SifException::validation('UC-088 payment plan must have exactly one CHARGE');
+        }
+        $sections = [
+            $plan['existing_invoice_allocations'] ?? null,
+            $plan['new_invoice_partitions'] ?? null,
+            $plan['enrollment_allocations'] ?? null,
+        ];
+        foreach ($sections as $section) {
+            if (!is_array($section)) {
+                throw SifException::validation('UC-088 payment plan lacks complete fiscal partitions');
+            }
+        }
+        $single = null;
+        $count = 0;
+        foreach ($sections as $section) {
+            foreach ($section as $part) {
+                if (!is_array($part) || !is_string($part['recipient_key'] ?? null)
+                    || !self::recipient($part['recipient_key'])) {
+                    throw SifException::validation('UC-088 fiscal payment partition has no canonical recipient');
+                }
+                if ($single !== null && $single !== $part['recipient_key']) {
+                    throw SifException::conflict(
+                        'UC-088 mixed fiscal recipients must be paid as separate bank receipts'
+                    );
+                }
+                $single = $part['recipient_key'];
+                ++$count;
+            }
+        }
+        if ($single === null || $count === 0) {
+            throw SifException::validation('UC-088 payment plan has no fiscal recipient');
+        }
+    }
+
     private static function recipient(string $value): bool
     {
         return preg_match('/^NIF:[A-Z0-9]{9}$/D', $value) === 1;
