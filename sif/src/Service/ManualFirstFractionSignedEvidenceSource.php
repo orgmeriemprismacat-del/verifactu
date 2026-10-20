@@ -75,6 +75,10 @@ final class ManualFirstFractionSignedEvidenceSource
         }
         try {
             $row = ($this->readLockedSource)($db, $inscriptionId, $reference);
+        } catch (SifException $error) {
+            // An absent, ambiguous or differently owned source is a REVIEW
+            // conflict, not a transient unavailable bank integration.
+            throw $error;
         } catch (\Throwable) {
             // No SQL, bank details or private-source diagnostics escape via HTTP.
             throw SifException::unavailable('Independent manual receipt attestation source unavailable');
@@ -85,6 +89,11 @@ final class ManualFirstFractionSignedEvidenceSource
             || $row['uuid_operation'] !== $this->expectedOperation) {
             throw SifException::conflict('Manual receipt lacks approved independent attestation');
         }
+        // PDO may hydrate SQL integer columns as digit strings. The signer
+        // canonicalizes these two IDs as integers; normalize ONLY after the
+        // exact positive-integer checks in valid(), before verifying its MAC.
+        $row['inscription_id'] = self::id($row['inscription_id']);
+        $row['idpag'] = self::id($row['idpag']);
         $signature = $row['mac'] ?? null;
         $expected = hash_hmac('sha256', self::canonicalMessage($row), $this->binaryKey);
         if (!is_string($signature) || preg_match('/^[a-f0-9]{64}$/D', $signature) !== 1
