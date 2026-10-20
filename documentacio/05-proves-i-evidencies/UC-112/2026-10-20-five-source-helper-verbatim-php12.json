@@ -1,0 +1,56 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "ref_head_at_review": "3f49778014d16541a021cef03ad342ff0695d2f1",
+  "production_method": {
+    "path": "sif/src/Service/RedsysPaymentIntentService.php",
+    "git_blob": "eb87465b0e1dd666bc0e830b1acf7372bbcfc555",
+    "name": "assertBankEvidenceSourceEmpty",
+    "verbatim_characters": 1131,
+    "fnv1a32": 1087826537,
+    "matched_local": true
+  },
+  "isolated_php": {
+    "version": "8.4.24",
+    "syntax": "PASS",
+    "passed": 12,
+    "failed": 0,
+    "scope": "verbatim method copied into minimal PHP harness with synthetic PDO, NOT full class and NOT native original repo runner",
+    "cases": [
+      "prepare_false 503",
+      "prepare_throw 503",
+      "execute_false 503",
+      "execute_throw 503",
+      "fetch_throw 503",
+      "fetch_false_sql_error 503",
+      "errorcode_throw 503",
+      "fetch_null 503",
+      "row_present 409",
+      "empty_success_00000 permitted",
+      "empty_success_02000 permitted",
+      "empty_missing_sqlstate 503"
+    ]
+  },
+  "versioned_tests": {
+    "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+    "case_dimensions": {
+      "sources": 5,
+      "phases": 9,
+      "channels": 2
+    },
+    "new_negative_assertions": 90,
+    "clean_recovery_cases": 2,
+    "execution": "NO EXECUTAT"
+  },
+  "deferred": {
+    "full_repo_php_lint": "NO EXECUTAT",
+    "native_runner": "NO EXECUTAT",
+    "offline_gate_16_41": "NO EXECUTAT",
+    "mysql_concurrency": "NO EXECUTAT",
+    "redsys_hmac": "NO EXECUTAT",
+    "fiscal_e2e": "NO EXECUTAT",
+    "dev_pre": "NO EXECUTAT"
+  },
+  "merge": false,
+  "deploy": false
+}

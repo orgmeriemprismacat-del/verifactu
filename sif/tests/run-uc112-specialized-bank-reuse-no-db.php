@@ -223,7 +223,10 @@ final class Uc112BankProofStmt extends PDOStatement
     public function fetchColumn(int $column = 0): mixed
     {
         if ($this->bankReadFaultApplies()) {
-            if ($this->db->bankReadFailurePhase === 'fetch_false') return false;
+            if ($this->db->bankReadFailurePhase === 'fetch_false'
+                || $this->db->bankReadFailurePhase === 'fetch_missing_state'
+                || $this->db->bankReadFailurePhase === 'errorcode_throw') return false;
+            if ($this->db->bankReadFailurePhase === 'fetch_null') return null;
             if ($this->db->bankReadFailurePhase === 'fetch_throw') {
                 throw new PDOException('Synthetic signed-bank fetch failure');
             }
@@ -236,9 +239,16 @@ final class Uc112BankProofStmt extends PDOStatement
     // needs an explicit successful SQLSTATE when fetch() returns false.
     public function errorCode(): ?string
     {
-        if ($this->bankReadFaultApplies()
-            && $this->db->bankReadFailurePhase === 'fetch_false') {
-            return 'HY000';
+        if ($this->bankReadFaultApplies()) {
+            if ($this->db->bankReadFailurePhase === 'errorcode_throw') {
+                throw new PDOException('Synthetic SQLSTATE reader failed');
+            }
+            if ($this->db->bankReadFailurePhase === 'fetch_missing_state') {
+                return null;
+            }
+            if ($this->db->bankReadFailurePhase === 'fetch_false') {
+                return 'HY000';
+            }
         }
         return '00000';
     }
@@ -318,7 +328,8 @@ foreach (['CURS', 'USOC_ALUMNE'] as $sourceType) {
         foreach ([
             'prepare_false', 'prepare_throw',
             'execute_false', 'execute_throw',
-            'fetch_false', 'fetch_throw',
+            'fetch_false', 'fetch_throw', 'fetch_null',
+            'fetch_missing_state', 'errorcode_throw',
         ] as $phase) {
             $pdo->bankReadFailureSource = $table;
             $pdo->bankReadFailurePhase = $phase;
