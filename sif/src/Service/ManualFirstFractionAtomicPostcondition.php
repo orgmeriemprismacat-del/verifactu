@@ -55,8 +55,27 @@ final class ManualFirstFractionAtomicPostcondition
             throw SifException::conflict('UC023 receipt, fiscal payload or authenticated evidence changed during issuance');
         }
 
+        // The canonical assembler currently approves only explicit E1 for
+        // this course route. The precommit guard must catch an issuer that
+        // wrote a different IVA regime or moved cents between gross, discount
+        // and taxable base while preserving the same final TOTAL.
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($totals)
+            || ($totals['iva_regim'] ?? null) !== 'EXEMPT'
+            || ($totals['exemption_reason'] ?? null) !== 'E1'
+            || $this->cents($totals['iva_pct'] ?? null) !== 0
+            || $this->cents($totals['iva_import'] ?? null) !== 0
+            || $this->cents($totals['import_base'] ?? null)
+                - $this->cents($totals['discount'] ?? null)
+                !== $this->cents($totals['taxable_base'] ?? null)
+            || $this->cents($totals['taxable_base'] ?? null) !== $total) {
+            throw SifException::conflict('UC023 fiscal E1/gross/discount/net snapshot is not approved');
+        }
+
         $f = $this->exactlyOne($db, 'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE,
-                TIPUS_FACTURA, ESTAT_FACTURA, SOURCE_CHANNEL, TOTAL, BILLING_NIF_CIF
+                TIPUS_FACTURA, ESTAT_FACTURA, SOURCE_CHANNEL, TOTAL, BILLING_NIF_CIF,
+                IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM,
+                IVA_PCT, IVA_IMPORT, CAUSA_EXEMPCIO_NO_SUBJECTA
                 FROM factura WHERE UUID_FACTURA = ? FOR UPDATE', [$invoice]);
         if ((string) $f['UUID_FACTURA'] !== $invoice
             || (string) $f['IDEMPOTENCY_KEY'] !== $key
@@ -65,7 +84,14 @@ final class ManualFirstFractionAtomicPostcondition
             || ($f['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
             || ($f['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
             || $this->cents($f['TOTAL'] ?? null) !== $total
-            || ($f['BILLING_NIF_CIF'] ?? null) !== ($payload['billing']['nif'] ?? null)) {
+            || ($f['BILLING_NIF_CIF'] ?? null) !== ($payload['billing']['nif'] ?? null)
+            || $this->cents($f['IMPORT_BASE'] ?? null) !== $this->cents($totals['import_base'])
+            || $this->cents($f['DESC_IMPORT'] ?? null) !== $this->cents($totals['discount'])
+            || $this->cents($f['BASE_IMPOSABLE'] ?? null) !== $total
+            || ($f['IVA_REGIM'] ?? null) !== 'EXEMPT'
+            || $this->cents($f['IVA_PCT'] ?? null) !== 0
+            || $this->cents($f['IVA_IMPORT'] ?? null) !== 0
+            || ($f['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null) !== 'E1') {
             throw SifException::conflict('UC023 persisted fiscal F1 does not match its approved invoice');
         }
 
