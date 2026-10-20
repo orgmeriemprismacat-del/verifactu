@@ -20,6 +20,8 @@ final class Uc112BankProofPdo extends PDO
     public array $retirements = [];
     /** Unnotified, not verified-retired rows exposed by the enrollment query. */
     public array $unnotifiedBySource = [];
+    /** AP cross-channel bank rows from the joined, enrollment-locked query. */
+    public array $apBankRows = [];
     public array $historicalIntents = [];
     public string $retiredOperationUuid = 'usoc-operation';
     public ?string $presentSource = null;
@@ -48,6 +50,18 @@ final class Uc112BankProofStmt extends PDOStatement
         $params ??= [];
         $query = strtoupper(preg_replace('/\s+/', ' ', trim($this->sql)));
         $this->rows = [];
+        if (str_starts_with($query, 'SELECT I.DS_ORDER, I.IDPAG, I.SOURCE_TYPE, I.STATUS AS INTENT_STATUS')
+            && str_contains($query, "I.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')")
+            && str_contains($query, 'LEFT JOIN REDSYS_VERIFIED_INTENT_RETIREMENT R')) {
+            if (in_array($this->db->sqlErrorSource, [
+                'redsys_payment_intent', 'redsys_verified_intent_retirement',
+                'redsys_notifications', 'payment_transaction',
+            ], true)) {
+                throw new PDOException('Synthetic AP course bank scope query failed');
+            }
+            $this->rows = $this->db->apBankRows;
+            return true;
+        }
         if (str_starts_with($query, 'SELECT I.* FROM REDSYS_PAYMENT_INTENT I')
             && str_contains($query, 'LEFT JOIN REDSYS_NOTIFICATIONS N')) {
             if ($this->db->sqlErrorSource === 'redsys_payment_intent'
@@ -668,6 +682,116 @@ if (!is_string($source)) {
         && substr_count($scan, 'true, null, true') === 2
         && str_contains($scan, "($intent['STATUS'] ?? null) !== 'PENDING'"));
 }
+
+// Real AP private-query method, with only the PDO connection replaced.
+// It must not treat absence of callback/number of invoices as bank clearance.
+$apClass = new ReflectionClass(\Prisma\Sif\Service\PrismaStudentCourseCheckoutService::class);
+$apService = $apClass->newInstanceWithoutConstructor();
+$apBankGate = new ReflectionMethod(
+    \Prisma\Sif\Service\PrismaStudentCourseCheckoutService::class,
+    'assertNoUnsettledIntent'
+);
+$apOrder = [
+    'DS_ORDER' => '1234ABCD', 'IDPAG' => 42, 'SOURCE_TYPE' => 'CURS',
+    'INTENT_STATUS' => 'PENDING', 'NOTIFICATION_STATUS' => null,
+    'NOTIFICATION_ID' => null, 'CONFIRMED_RECEIPTS' => 0,
+    'VERIFIED_RETIRED_UUID' => null,
+];
+$apCases = [
+    ['first AP checkout with no previous order', [], null],
+    ['matching CURS PENDING retry', [$apOrder], null],
+    ['different CURS PENDING requires reconciliation', [
+        $apOrder + []
+    ], 409, '9999DIFFERENT'],
+    ['previous CURS confirmed receipt allows next installment', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 10,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+        ]),
+    ], null],
+    ['USOC pending blocks AP', [
+        array_replace($apOrder, ['SOURCE_TYPE' => 'USOC_ALUMNE']),
+    ], 409],
+    ['USOC validated but invoice REVIEW blocks AP', [
+        array_replace($apOrder, [
+            'SOURCE_TYPE' => 'USOC_ALUMNE',
+            'NOTIFICATION_ID' => 11, 'NOTIFICATION_STATUS' => 'VALIDATED',
+            'CONFIRMED_RECEIPTS' => 1,
+        ]),
+    ], 409],
+    ['unverified cancelled USOC blocks AP', [
+        array_replace($apOrder, [
+            'SOURCE_TYPE' => 'USOC_ALUMNE', 'INTENT_STATUS' => 'CANCELLED',
+        ]),
+    ], 409],
+    ['verified cancelled USOC with no later bank evidence permits AP preflight', [
+        array_replace($apOrder, [
+            'SOURCE_TYPE' => 'USOC_ALUMNE', 'INTENT_STATUS' => 'CANCELLED',
+            'VERIFIED_RETIRED_UUID' => 'old-usoc-intent',
+        ]),
+    ], null],
+    ['verified cancelled USOC with late notification still blocks AP', [
+        array_replace($apOrder, [
+            'SOURCE_TYPE' => 'USOC_ALUMNE', 'INTENT_STATUS' => 'CANCELLED',
+            'VERIFIED_RETIRED_UUID' => 'old-usoc-intent',
+            'NOTIFICATION_ID' => 19,
+        ]),
+    ], 409],
+    ['verified cancelled USOC with late CHARGE still blocks AP', [
+        array_replace($apOrder, [
+            'SOURCE_TYPE' => 'USOC_ALUMNE', 'INTENT_STATUS' => 'CANCELLED',
+            'VERIFIED_RETIRED_UUID' => 'old-usoc-intent',
+            'CONFIRMED_RECEIPTS' => 1,
+        ]),
+    ], 409],
+    ['verified cancelled CURS is distinguished from unverified', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'INTENT_STATUS' => 'CANCELLED',
+            'VERIFIED_RETIRED_UUID' => 'old-course-intent',
+        ]),
+    ], null],
+    ['cancelled unverified CURS blocks a different bank order', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'INTENT_STATUS' => 'CANCELLED',
+        ]),
+    ], 409],
+    ['foreign payer bank attempt is blocked', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'IDPAG' => 99,
+        ]),
+    ], 409],
+    ['unknown bank source fails closed', [
+        array_replace($apOrder, ['SOURCE_TYPE' => 'UNKNOWN']),
+    ], 409],
+];
+$pdo->sqlErrorSource = null;
+$pdo->tx = true;
+foreach ($apCases as $case) {
+    [$label, $rows, $expected] = $case;
+    $requestedOverride = $case[3] ?? '1234ABCD';
+    $pdo->apBankRows = $rows;
+    $actual = null;
+    try {
+        $apBankGate->invoke($apService, $pdo, 7, 42, $requestedOverride ?? '1234ABCD');
+    } catch (SifException $e) {
+        $actual = $e->getCode();
+    } catch (Throwable $e) {
+        $actual = 'unexpected:' . get_class($e);
+    }
+    $check('AP native method ' . $label, $actual === $expected);
+}
+$pdo->apBankRows = [];
+$pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
+$actual = null;
+try {
+    $apBankGate->invoke($apService, $pdo, 7, 42, '1234ABCD');
+} catch (PDOException $e) {
+    $actual = 'PDOException';
+} catch (Throwable $e) {
+    $actual = 'unexpected:' . get_class($e);
+}
+$check('AP bank scope SQL failure must not mean empty ledger', $actual === 'PDOException');
+$pdo->sqlErrorSource = null;
 
 // AP's own transaction must share the checked CURS/USOC retirement guard.
 // This is a source-level wiring check; native fake-PDO checks above execute
