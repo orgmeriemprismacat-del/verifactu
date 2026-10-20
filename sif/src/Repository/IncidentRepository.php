@@ -464,6 +464,8 @@ final class IncidentRepository
         }
         // The caller owns the AEAT terminal-evidence decision. This method only
         // closes the matching incident and its journal, never sends to AEAT.
+        // The literal AEAT_ prefix is mandatory: LIKE 'AEAT_%' would treat
+        // '_' as a wildcard and can accidentally close AEATX_* incidents.
         $ownsTransaction = !$db->inTransaction();
         $savepoint = null;
         if ($ownsTransaction) {
@@ -479,7 +481,7 @@ final class IncidentRepository
                 "SELECT * FROM errors_verifactu
                  WHERE UUID_FACTURA = ?
                    AND ESTAT IN ('OPEN', 'IN_PROGRESS')
-                   AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                   AND LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'
                    AND DETAILS LIKE ?
                  ORDER BY ID ASC FOR UPDATE"
             );
@@ -488,9 +490,22 @@ final class IncidentRepository
             $actions = new IncidentActionRepository();
             foreach ($incidents as $incident) {
                 $incidentId = (int) $incident['ID'];
-                $latest = $db->prepare('SELECT ID FROM sif_incident_action WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE');
+                $latest = $db->prepare(
+                    'SELECT ID, NEW_STATUS FROM sif_incident_action
+                     WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE'
+                );
                 $latest->execute([$incidentId]);
-                $previousActionId = (int) $latest->fetchColumn();
+                $lastAction = $latest->fetch(\PDO::FETCH_ASSOC);
+                // Legacy headers can be out of sync with an old journal
+                // (for example an unjournaled reopen after a RESOLVE).
+                // Do not append a second synthetic RESOLVE to conceal it.
+                if (is_array($lastAction)
+                    && (string) ($lastAction['NEW_STATUS'] ?? '') !== (string) $incident['ESTAT']) {
+                    throw SifException::conflict(
+                        'Incident header and action journal diverged before AEAT reconciliation'
+                    );
+                }
+                $previousActionId = is_array($lastAction) ? (int) $lastAction['ID'] : 0;
                 $notes = $incident['RESOLUTION_NOTES'] ?? 'AEAT queue reconciled without resend';
                 $criteria = 'AEAT review reconciled from terminal evidence by the calling service';
                 $actions->append($db, [
