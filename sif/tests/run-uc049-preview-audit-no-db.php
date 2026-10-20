@@ -116,11 +116,11 @@ $actor = [
     'source_channel' => 'INTERNAL_API',
     'request_id' => '22222222-3333-4333-8444-555555555555',
 ];
-$document = ['ID' => 7, 'UUID_FACTURA' => $uuid];
+$document = ['ID' => 7, 'UUID_FACTURA' => $uuid, 'HASH_FITXER' => str_repeat('a', 64)];
 $review = [
     'ok' => true, 'status' => 'REVIEW_REQUIRED', 'recipient_authorization' => 'NOT_PROVEN',
     'send_allowed' => false, 'outbox_queued' => false, 'document_id' => 7,
-    'invoice_uuid' => $uuid,
+    'invoice_uuid' => $uuid, 'document_sha256' => str_repeat('a', 64),
 ];
 $passed = 0;
 $failed = 0;
@@ -254,6 +254,7 @@ foreach ([
     'fail closed on recipient permission' => [...$review, 'recipient_authorization' => 'PROVEN'],
     'fail closed on changed invoice' => [...$review, 'invoice_uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     'fail closed on wrong document ID' => [...$review, 'document_id' => 9],
+    'fail closed on changed PDF hash' => [...$review, 'document_sha256' => str_repeat('b', 64)],
 ] as $case => $badResult) {
     $db = new Uc049AuditFakeDb($document);
     $gate = $service($db, static fn() => $badResult);
@@ -263,6 +264,11 @@ foreach ([
         && $db->events[1][4] === 'FAILED'
         && $db->events[1][12] === 'DOCUMENT_CONFLICT', 'refused review durably audited');
 }
+$db = new Uc049AuditFakeDb(array_replace($document, ['HASH_FITXER' => 'not-a-hash']));
+$gate = $service($db, static fn() => $review);
+$expect(409, static fn() => $gate->inspect($actor, 7), 'initial document has invalid SHA-256');
+$assert(count($db->events) === 2 && $db->events[1][4] === 'FAILED', 'invalid metadata audited as FAILED');
+
 foreach ([403 => 'DENIED', 409 => 'FAILED', 503 => 'FAILED'] as $code => $result) {
     $db = new Uc049AuditFakeDb($document);
     $gate = $service($db, static fn(): never => throw new SifException('Synthetic private failure', $code));
