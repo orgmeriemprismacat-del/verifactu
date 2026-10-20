@@ -36,8 +36,14 @@ El preflight no és una promesa de processament immediat; `RETRY` encara pot esp
 
 ## Proves, CI i entorn
 
-**Executades realment en arbre aïllat, byte-exact amb `git hash-object`:** PHP 8.4.24 política 54/54 PASS, pressupost 9/9 PASS, PDO sintètic 6/6 PASS; Node 22.16.0 manifest fixtures 5/5 PASS. **Total 74/74, exit 0.** PHP lint política/runner pur/runner pressupost/repositori mètriques/runner PDO i sintaxi Node PASS; cap accés a BD o API. [Evidència amb SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json).
+**Executades realment en arbre aïllat, byte-exact amb `git hash-object`:** PHP 8.4.24 política 54/54 PASS, pressupost 9/9 PASS, PDO sintètic 6/6 PASS; Node 22.16.0 manifest fixtures 5/5 PASS. **Total 83/83, exit 0** (inclou nou runner de 9 contractes PHP CLI/API). PHP lint de **14/14** fonts i runners PHP reconstruïts amb hash exacte, i sintaxi Node PASS; cap accés a BD o API. [Evidència amb SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json).
 
-**NO EXECUTAT en aquesta passada:** contracte CLI/API complet de 9 mètodes PHP sobre checkout íntegre, `--check-current` amb fitxer físic manifest complet, MySQL 8/concurrència/locks reals, HTTP/HMAC/CSRF/RBAC, SMTP, AEAT TEST/PROD, release real, PRE/PROD i navegador. GitHub Actions UC-054 run `39365292879` figura `failure`, però job `118440640281` té `steps=null` i `logs_url=null`, així que cap assert de codi acreditat des d'Actions.
+**PASS executat en subconjunt byte-exact:** `php sif/tests/run-uc054-preflight-contract-no-db.php` **9/9 PASS**, amb fonts reconstituïdes i contrastades amb SHA Git.
+
+**NO EXECUTAT en aquesta passada:** checkout íntegre de tot el repositori, `--check-current` amb fitxer físic manifest complet, MySQL 8/concurrència/locks reals, HTTP/HMAC/CSRF/RBAC, SMTP, AEAT TEST/PROD, release real, PRE/PROD i navegador. GitHub Actions UC-054 run `39365292879` figura `failure`, però job `118440640281` té `steps=null` i `logs_url=null`, així que cap assert de codi acreditat des d'Actions.
 
 **Estats separats:** documentat i codificat en #1147; proving = offline 74 casos; verificació d'entorn = no; merge = no; desplegament = no. **NO-GO PRE/PROD**. Sense FTP, DDL, flags, certificat, secrets, enviament, notificacions reals ni alteracions fiscals.
+
+### Revalidació addicional de contractes sense BD — 20/10/2026
+
+El runner `php sif/tests/run-uc054-preflight-contract-no-db.php` s'ha executat després, reconstruint tots els fitxers llegits com a **blobs Git byte-exact**: **9/9 PASS (exit 0)**. Total consolidat offline de cinc runners: **83/83 PASS**. `php -l` **14/14 PASS** i `node --check` PASS. La nota inicial `NO EXECUTAT runner de 9 contractes` és **SUPERADA PER aquesta execució**. No és un checkout complet, ni CI funcional, ni prova HTTP/BD/AEAT. [Evidència actualitzada](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json).
