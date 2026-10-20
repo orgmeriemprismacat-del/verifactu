@@ -31,4 +31,16 @@ $reject([['ID_EVENT_ORIGEN' => $uuid1, 'UUID_INCIDENCIA_SIF' => $uuid1, 'EMAIL' 
 $reject([['ID_EVENT_ORIGEN' => '', 'UUID_INCIDENCIA_SIF' => $uuid1]], 'INVALID_ORIGIN');
 $reject([$canonical], 'TOO_MANY_OR_UNBOUNDED_ROWS', true);
 $reject(array_fill(0, 1001, $canonical), 'TOO_MANY_OR_UNBOUNDED_ROWS');
-echo "PASS {$passed} UC-081 projection-origin pure assertions; no MySQL/SMTP/flags/writers\n";
+
+// Structural integration contract: no production writer is enabled by this PR.
+$app = file_get_contents(dirname(__DIR__) . '/SifIncidentSyncApplication.php');
+$guard = file_get_contents(dirname(__DIR__) . '/SifIncidentNotificationOriginGuard.php');
+if (!is_string($app) || !is_string($guard)) throw new RuntimeException('Integration source missing');
+$guardCall = strpos($app, 'SifIncidentNotificationOriginGuard::assertCompatible($db)');
+$check($guardCall !== false, 'Guard wired into canonical runner');
+$check(strpos($app, "INTRA_NOTIFICACIONS_SYNC_ENABLED") < $guardCall, 'Disabled-by-default gate retained');
+$check(strpos($app, "'intra_dev'") < $guardCall, 'DEV-only DB gate precedes origin guard');
+$check($guardCall < strpos($app, 'SifIncidentSyncRunner::run('), 'Guard before any canonical projection');
+$check(str_contains($guard, 'SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF'), 'Minimal read-only projection');
+$check(!preg_match('/\b(?:INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM|REPLACE\s+INTO)\b/i', $guard), 'Guard contains no DML');
+echo "PASS {$passed} UC-081 projection-origin assertions including canonical-writer fail-closed contract\n";
