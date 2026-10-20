@@ -39,3 +39,11 @@ La prova local d'equivalència de signatures de PDO és **limitada**: verifica q
 ## Altres bloquejos de la UC-049
 
 El circuit de previsualització read-only continua implementat en branca i sempre retorna `send_allowed=false`. Falten decisió/evidència per al destinatari fiscal, autorització de reenviament, URL vs adjunt, consumidor del cas manual i el manifest PAY; la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) manté el risc GRUP sota propietat d'un altre front. **No hi ha cap correu enviat ni escrit a l'outbox per aquesta PR.**
+
+## Addenda d'execució posterior: 41 PASS PHP natius de nucli
+
+S'ha reconstruït **un smoke local aïllat** amb els **blobs Git byte-idèntics** de `Uc049InvoiceEmailPreflight` (`c32e37d7...`), `Uc049InvoiceMailInspectionService` (`4ec333e4...`), `PrivateDocumentStore` (`b07c8d0...`), `DocumentAccessRepository` (`e9e95814...`) i `SifException` (`666b776e...`). Comprovats els SHAs amb `git hash-object`. Només s'han reproduït els **tres mètodes de lectura** del `InvoiceReadRepository` canònic, no la totalitat del seu blob; s'ha mantingut la classe `final`. PDOStatement/SQL utilitzen files sintètiques i no hi ha cap driver PDO, ni MySQL ni xarxa.
+
+**RESULTAT REAL:** PHP 8.4.24: `php -l` dels serveis nous i custòdia **PASS**; 41 comprovacions natives de contracte i custòdia **41 PASS / 0 FAIL**. Inclou tipus de dades malformats, actor FULL i actor denegat, `BILLING_EMAIL` no prova d'autorització, document `READY`, hash, PDF truncat/alterat, grup/empresa, tres SELECTs parametrizats, absència de document/factura, `ALTA` frozen inconsistent i symlink. La versió completa del runner `run-uc049-invoice-mail-preflight-pure.php` **continua NO EXECUTADA sobre un checkout complet**: aquesta reconstrucció no és un PASS d'aquell runner, d'un SQL MySQL real o del verificador fiscal complet del snapshot.
+
+[Evidència i hash dels blobs emprats](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json). Aquestes **41 execucions reals** substitueixen el recompte anterior d'assaigs que no podien haver passat en la versió de PHP amb herència `final`; no es restaura ni es compta el 64 anterior.
