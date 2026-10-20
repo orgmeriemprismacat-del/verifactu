@@ -12,14 +12,17 @@ final class UsocSecretaryDenialOffer
     {
         // These are conservative read-only checks, not reconciliation or deletion.
         // Pending validation must remain unpayable in all checkout producers.
+        if ($idInsc <= 0 || $idpag <= 0) {
+            throw SifException::validation('Invalid USOC denial economic scope');
+        }
         foreach ([
             ["SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG = ? LIMIT 1", [$idpag]],
             ["SELECT UUID_CASE FROM usoc_financing_case WHERE ID_INSC = ? LIMIT 1", [$idInsc]],
             ["SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_ID = ? AND SOURCE_TYPE IN ('CURS', 'INSCRIPCIO', 'USOC_ALUMNE', 'USOC_ENTITAT') LIMIT 1", [(string) $idInsc]],
             ["SELECT UUID_FACTURA FROM factura_linia WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? LIMIT 1", [(string) $idInsc]],
         ] as [$sql, $params]) {
-            $stmt = $sif->prepare($sql);$stmt->execute($params);
-            if ($stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
+            $stmt = $this->readRequired($sif, $sql, $params);
+            if ($this->oneRequired($stmt) !== null) {
                 throw SifException::conflict('USOC denial with SIF financial effects requires reconciliation');
             }
         }
@@ -33,35 +36,43 @@ final class UsocSecretaryDenialOffer
             || (int) ($row['GENERAT'] ?? 0) !== 0) {
             throw SifException::conflict('USOC denial with previous financial effects requires reconciliation');
         }
-        $course = $web->prepare('SELECT ID_PREU, HORES FROM curs WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2');
-        $course->execute([$row['ANY'], $row['MES'], $row['CURS']]);
-        $courses = $course->fetchAll(\PDO::FETCH_ASSOC);
+        $courses = $this->rowsRequired($this->readRequired(
+            $web,
+            'SELECT ID_PREU, HORES FROM curs WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2',
+            [$row['ANY'], $row['MES'], $row['CURS']]
+        ));
         if (count($courses) !== 1 || (int) ($courses[0]['ID_PREU'] ?? 0) < 1) {
             throw SifException::conflict('USOC denial course tariff missing or ambiguous');
         }
         $idPreu = (int) $courses[0]['ID_PREU'];
-        $baseStmt = $web->prepare('SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
-            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2');
-        $baseStmt->execute([$idPreu]);
-        $baseRows = $baseStmt->fetchAll(\PDO::FETCH_ASSOC);
+        $baseRows = $this->rowsRequired($this->readRequired(
+            $web,
+            'SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
+                . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+            [$idPreu]
+        ));
         if (count($baseRows) !== 1) throw SifException::conflict('USOC denial base tariff missing or ambiguous');
         $base = self::cents($baseRows[0]['IMPORT']);
         // Original AP rule, with the canonical GENERAT proof and excluding self.
         // SQL failure is never interpreted as ineligibility or an ordinary offer.
-        $eligibility = $web->prepare("SELECT ID FROM inscripcions WHERE DNI = ? AND ID <> ? AND "
-            . "((A_PAGAR > 0 AND PAGAMENT > 0) OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR GENERAT = 1) "
-            . "AND UPPER(`INSC CURS`) NOT IN ('D', 'M') LIMIT 1");
         $dni = trim((string) ($row['DNI'] ?? ''));
         if ($dni === '') throw SifException::conflict('Missing identity for AP eligibility');
-        $eligibility->execute([$dni, $row['ID']]);
-        $ap = $eligibility->fetch(\PDO::FETCH_ASSOC) !== false;
+        $ap = $this->oneRequired($this->readRequired(
+            $web,
+            "SELECT ID FROM inscripcions WHERE DNI = ? AND ID <> ? AND "
+                . "((A_PAGAR > 0 AND PAGAMENT > 0) OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR GENERAT = 1) "
+                . "AND UPPER(`INSC CURS`) NOT IN ('D', 'M') LIMIT 1",
+            [$dni, $row['ID']]
+        )) !== null;
         $net = $base;
         if ($ap) {
-            $tariff = $web->prepare("SELECT PREU FROM descomptes WHERE ID_PREU = ? AND TIPUS = 1 "
-                . "AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) "
-                . "AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?) AND (MES = 'TOTS' OR MES = ?) LIMIT 2");
-            $tariff->execute([$idPreu, $row['CURS'], $courses[0]['HORES'], $row['MES']]);
-            $tariffs = $tariff->fetchAll(\PDO::FETCH_ASSOC);
+            $tariffs = $this->rowsRequired($this->readRequired(
+                $web,
+                "SELECT PREU FROM descomptes WHERE ID_PREU = ? AND TIPUS = 1 "
+                    . "AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) "
+                    . "AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?) AND (MES = 'TOTS' OR MES = ?) LIMIT 2",
+                [$idPreu, $row['CURS'], $courses[0]['HORES'], $row['MES']]
+            ));
             if (count($tariffs) !== 1) throw SifException::conflict('USOC denial AP tariff missing or ambiguous');
             $net = self::cents($tariffs[0]['PREU']);
         }
@@ -78,19 +89,25 @@ final class UsocSecretaryDenialOffer
         if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId)) {
             throw SifException::validation('Invalid USOC denial offer request');
         }
+        // Keep duplicate-key PDOException available to the owning secretary
+        // transaction, while never treating a silent execute=false as stored.
         $stmt = $web->prepare('INSERT INTO usoc_secretary_denial_offer '
             . '(ID_INSC, IDPAG, REQUEST_ID, ORIGINAL_MODEL, ORIGINAL_AMOUNT, COURSE_YEAR, COURSE_MONTH, COURSE_CODE, '
             . 'ID_PREU, TARGET_TYPE, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-        $stmt->execute([$row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],
+        if ($stmt === false || $stmt->execute([
+            $row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],
             DecimalAmount::format(self::cents($row['A_PAGAR'])), $row['ANY'], $row['MES'], $row['CURS'],
-            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount']]);
+            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount'],
+        ]) !== true) {
+            throw SifException::unavailable('USOC denial offer insert unavailable');
+        }
     }
 
     public function validate(\PDO $web, array $row, ?string $requestId = null): array
     {
-        $stmt = $web->prepare('SELECT * FROM usoc_secretary_denial_offer WHERE ID_INSC = ? LIMIT 2');
-        $stmt->execute([$row['ID']]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $this->rowsRequired($this->readRequired(
+            $web, 'SELECT * FROM usoc_secretary_denial_offer WHERE ID_INSC = ? LIMIT 2', [$row['ID']]
+        ));
         if (count($rows) !== 1) throw SifException::conflict('USOC denial offer missing or ambiguous');
         $saved = $rows[0];
         foreach (['ID_INSC' => 'ID', 'IDPAG' => 'IDPAG', 'COURSE_YEAR' => 'ANY',
@@ -127,5 +144,51 @@ final class UsocSecretaryDenialOffer
     {
         try { return DecimalAmount::cents($amount); }
         catch (\Throwable $error) { throw SifException::conflict('USOC denial requires exact authoritative money'); }
+    }
+
+    /** A failed economic/source SELECT is not an empty SIF ledger. */
+    private function readRequired(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('USOC denial source query unavailable');
+            }
+            return $stmt;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC denial source query unavailable');
+        }
+    }
+
+    private function rowsRequired(\PDOStatement $stmt): array
+    {
+        try {
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('USOC denial source rows unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC denial source rows unavailable');
+        }
+    }
+
+    private function oneRequired(\PDOStatement $stmt): ?array
+    {
+        try {
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('USOC denial source row unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('USOC denial source row unavailable');
+            }
+            return $row;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC denial source row unavailable');
+        }
     }
 }

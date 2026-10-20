@@ -1,0 +1,32 @@
+name: UC-020 USOC denied offer PDO fail-closed (offline)
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/UsocSecretaryDenialOffer.php'
+      - 'sif/tests/run-uc020a-usoc-denial-offer-pdo-offline.php'
+      - '.github/workflows/uc020-usoc-denial-offer-pdo-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  usoc-offer-pdo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo
+      - name: Syntax check the exact SIF source, dependencies, and offline fixture
+        run: |
+          set -eu
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Domain/DecimalAmount.php
+          php -l sif/src/Service/UsocSecretaryDenialOffer.php
+          php -l sif/tests/run-uc020a-usoc-denial-offer-pdo-offline.php
+      - name: Verify fail-closed SIF financial effects and immutable USOC/AP denial offers
+        run: php sif/tests/run-uc020a-usoc-denial-offer-pdo-offline.php
