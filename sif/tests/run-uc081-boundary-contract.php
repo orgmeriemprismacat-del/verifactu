@@ -83,6 +83,8 @@ $checks = [
         "testAeatReconciliationRejectsUnjournaledProgressState",
         "testAeatReconciliationRejectsHeaderReopenWithoutJournal",
         "testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal",
+        "testAeatBatchJournalDriftRollsBackEarlierClosure",
+        "testAeatNestedJournalDriftPreservesCallerTransaction",
     ]),
     'aeat_literal_type_prefix_only' => $has('incident', [
         "LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'",
