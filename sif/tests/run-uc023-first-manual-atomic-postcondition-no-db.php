@@ -86,6 +86,18 @@ function uc023PostFixture(): array
             'UUID_PAYMENT' => UC023_PAYMENT,
             'RECEIPT_TYPE' => 'BANK_REFERENCE', 'RECEIPT_VALUE' => UC023_REFERENCE,
         ]],
+        'audit' => [[
+            'ACTION' => 'CREATE', 'RESULT' => 'SUCCEEDED',
+            'RESOURCE_TYPE' => 'PAYMENT', 'RESOURCE_ID' => UC023_PAYMENT,
+            'SOURCE_CHANNEL' => 'INTRANET', 'REASON_CODE' => 'UC023_FIRST_MANUAL_F1',
+            'CHANGESET_JSON' => json_encode([
+                'uuid_factura' => UC023_INVOICE, 'uuid_payment' => UC023_PAYMENT,
+                'uuid_operation' => UC023_OPERATION, 'inscription_id' => 10,
+                'evidence_id' => UC023_EVIDENCE, 'evidence_sha256' => $digest,
+                'receipt_reference_hash' => hash('sha256', UC023_REFERENCE),
+                'amount' => '40.00',
+            ], JSON_THROW_ON_ERROR),
+        ]],
     ];
     return [$prepared, $issued, $tables];
 }
@@ -109,6 +121,7 @@ final class Uc023AtomicFakePdo extends PDO
             'relation' => 'FROM fact_rels ',
             'coverage' => 'FROM commercial_course_invoice_coverage',
             'claim' => 'FROM payment_external_receipt_claim',
+            'audit' => 'FROM sif_audit_event',
         ];
         foreach ($names as $table => $needle) {
             if (str_contains($query, $needle)) return new Uc023AtomicFakeStatement($this, $table, $query);
@@ -123,7 +136,7 @@ final class Uc023AtomicFakeStatement extends PDOStatement
     public function execute(?array $params = null): bool
     {
         $params ??= [];
-        $first = $this->table === 'payment' || $this->table === 'allocation' || $this->table === 'fund'
+        $first = $this->table === 'payment' || $this->table === 'allocation' || $this->table === 'fund' || $this->table === 'audit'
             ? UC023_PAYMENT : UC023_INVOICE;
         if ($this->table === 'line') $first = 1001;
         if ($this->table === 'claim') $first = 'BANK_REFERENCE|'.UC023_REFERENCE;
@@ -164,8 +177,8 @@ function uc023AtomicRun(?callable $mutate = null, bool $active = true): array
 uc023AtomicCheck('a single complete fiscal F1, CHARGE, lot and receipt claim passes', static function(): void {
     [$out, $pdo] = uc023AtomicRun();
     if ($out['postcondition'] !== 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION'
-        || $out['durable_evidence_audit_verified'] !== false
-        || count($pdo->queries) !== 9
+        || $out['durable_evidence_audit_verified'] !== true
+        || count($pdo->queries) !== 10
         || $out['amount'] !== '40.00') {
         throw new RuntimeException('Incorrect claimed fiscal postcondition or audit readiness');
     }
@@ -199,6 +212,15 @@ $changes = [
     'foreign operation coverage' => ['coverage','UUID_OPERATION','99999999-9999-4999-8999-999999999999'],
     'unreconciled fiscal coverage' => ['coverage','COVERED_AMOUNT','30.00'],
     'receipt not claimed' => ['claim','UUID_PAYMENT','99999999-9999-4999-8999-999999999999'],
+    'terminal audit not successful' => ['audit','RESULT','FAILED'],
+    'terminal audit wrong actor channel' => ['audit','SOURCE_CHANNEL','REDSYS'],
+    'terminal audit corrupt JSON' => ['audit','CHANGESET_JSON','{invalid'],
+    'terminal audit evidence mismatch' => ['audit','CHANGESET_JSON',json_encode([
+        'uuid_factura'=>UC023_INVOICE, 'uuid_payment'=>UC023_PAYMENT,
+        'uuid_operation'=>UC023_OPERATION, 'inscription_id'=>10,
+        'evidence_id'=>UC023_EVIDENCE, 'evidence_sha256'=>str_repeat('f',64),
+        'receipt_reference_hash'=>hash('sha256', UC023_REFERENCE), 'amount'=>'40.00',
+    ], JSON_THROW_ON_ERROR)],
 ];
 foreach ($changes as $name => [$table, $field, $value]) {
     uc023AtomicCheck('reject '.$name, static function() use ($table,$field,$value):void {
@@ -215,4 +237,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===41 ? 0 : 1);
+exit($failed===0 && $passed===47 ? 0 : 1);
