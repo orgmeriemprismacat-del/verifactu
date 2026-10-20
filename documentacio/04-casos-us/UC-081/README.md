@@ -50,3 +50,14 @@ Classe `IncidentLifecycleRecoveryTest`: **30 escenaris preparats** (26 anteriors
 [Addenda funcional i evidència](2026-10-16-implementacio-recuperacio.md#addenda-20102026--filtre-aeat-literal-i-prevenció-de-tancaments-aliens): el tancament automàtic d'incidències per evidència terminal de la cua AEAT ja no utilitza `LIKE 'AEAT_%'` (on `_` és comodí), sinó un prefix literal `AEAT_`. La candidata #920 corregeix el repositori, fa que el model de test reprodueixi la semàntica SQL anterior i incorpora el test d'exclusió de `AEATX_REVIEW` / `AEAT-REVIEW` / `AEATX` sense alterar la resta dels predicats de la cua ni de la decisió del caller.
 
 La prova SQL local (SQLite, cinc registres sintètics) mostra **4 coincidències abans contra 1 després**. El nou escenari d'integració és **preparat, NO EXECUTAT en PHP/MySQL**; la classe ja té **31 tests preparats**. Cap acceptació de PRE, reenviament AEAT, DDL, flags o deploy. No confondre implementació en branca amb integració a `main` ni declarar UC-081 acabada.
+
+
+### 20/10/2026 — conciliació AEAT amb coherència capçalera/journal i rollback
+
+La candidata de nucli **#920** comprova, sota el lock de la capçalera, que `NEW_STATUS` de l'última acció coincideix amb `ESTAT` abans de registrar automàticament un `RESOLVE SYSTEM`. En una inconsistència fa **409 i rollback** sense inventar una nova acció. Els registres històrics sense cap acció `OPEN` no reben una obertura retrospectiva. El filtre literal de `AEAT_` i les comprovacions d'evidència terminal del caller es mantenen.
+
+**Implementació en branca:** tres regressions de coherència i històric, dues de lot i transacció del caller, model de consulta ampliat, contracte estàtic i [dossier de recuperació i proves](2026-10-16-implementacio-recuperacio.md). El conjunt de `IncidentLifecycleRecoveryTest` suma ara **36 mètodes preparats**, no 36 PASS.
+
+**Proves executades en aquesta continuació:** 15/15 invariants sobre blobs GitHub publicats PASS; PHP 8.4.24 `php -l` PASS i **8/8 escenaris PASS** d'una extracció exacta del mètode de reconciliació amb dobles PDO. Control negatiu del mètode precedent: **3 PASS / 5 FAIL**; això demostra el defecte que resol el guard. No s'ha executat el runner complet de 36 casos ni MySQL 8/concurrència, HTTP, AEAT real, SMTP o E2E.
+
+**Límit:** perímetre del codi de nucli desenvolupat en #920; cal revisió i verificació d'integració abans de declarar-lo provat. #864 és propietària de la UI, #819 de notificacions, #1023 del preflight, #733 de deltes transversals. No fusionat a `main`, no desplegat, sense flags, DDL, FTP o reenviaments. **UC global PARCIAL / NO-GO**.
