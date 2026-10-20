@@ -19,10 +19,11 @@ $checks['redsys_return_origin_matches_environment'] = $payHost !== null
 $checks['redsys_callback_origin_matches_environment'] = $payHost !== null
     && trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) === 'https://' . $payHost . '/api/redsys/callback.php';
 $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
-$runtime = $configured === '' ? false : realpath($configured);
-$public = realpath(dirname(__DIR__) . '/public');
-$checks['private_runtime'] = $runtime !== false && $runtime !== $public
-    && !str_starts_with(str_replace('\\', '/', $runtime) . '/', str_replace('\\', '/', $public) . '/');
+require_once dirname(__DIR__) . '/src/autoload.php';
+$runtime = \Prisma\Sif\Http\PayWebRouter::privateCheckoutRoot(
+    $configured, dirname(__DIR__) . '/public'
+);
+$checks['private_runtime'] = $runtime !== false;
 $routes = require dirname(__DIR__) . '/config/pay-web-routes.php';
 $missing = [];
 $missingDependencies = [];
