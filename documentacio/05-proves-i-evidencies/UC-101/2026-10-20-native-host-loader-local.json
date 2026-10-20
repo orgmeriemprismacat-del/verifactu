@@ -44,7 +44,15 @@
     "path": "sif/tests/uc101_native_api_host_http_no_db.cjs",
     "status": "PUBLISHED_NOT_EXECUTED_FULL_REPO",
     "scope": "Real canonical PHP invoice POST, Redsys callback, loader after private INI, and static inventory of native API, panel and maintenance entrypoints",
-    "validation": "Node.js 22 V8 source parsing PASS through model-side V8 tool; functional full checkout not yet executed"
+    "validation": "V8 parser PASS on current published code. Real endpoint HTTP suite with complete Git tree NOT EXECUTED",
+    "blob_sha": "e3cec00a862adf8370a13f323ed238c79b1c02c8",
+    "expanded_covered_examples": [
+      "Native invoice POST",
+      "Native Redsys callback POST",
+      "SIF version panel GET",
+      "SIF maintenance verifier GET",
+      "Static API/panel/maintenance config inventory"
+    ]
   },
   "existing_evidence": "documentacio/05-proves-i-evidencies/UC-101/2026-10-20-pay-host-local.json",
   "missing": [
