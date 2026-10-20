@@ -17,6 +17,8 @@ $methods = [
     'testRejectsOverpaidParticipantEvenWhenOtherMembersHaveDebt',
     'testRejectsMalformedParticipantMoneyBeforeFiscalIdentityRead',
     'testGroupCourseGtafMustStillBeAvailableAtSifSnapshot',
+    'testAmbiguousCourseEditionIsRejectedBeforeFiscalSnapshot',
+    'testMalformedCourseAcademicYearRejectedWithoutCourseSelect',
     'testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent',
     'testMissingResponsibleStillRejectsWithoutCourseQuery',
 ];

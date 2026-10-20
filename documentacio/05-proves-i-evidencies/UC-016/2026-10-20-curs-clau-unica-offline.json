@@ -1,0 +1,54 @@
+{
+  "id": "UC016-COURSE-EDITION-UNIQUE-2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "source": {
+    "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+    "sha": "24bd57703f21971dc90acb8e16094463e3b3aef1"
+  },
+  "unit_test": {
+    "path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+    "sha": "11b4735dadbdd423775bf5fbcc84b28b79374a66"
+  },
+  "runner": {
+    "path": "sif/tests/run-uc016-group-responsible-cardinality-no-db.php",
+    "sha": "3e5dbf3b2ee20c2f4f50fff144c2ccf8ba2b2123"
+  },
+  "changed_behaviour": [
+    "reject duplicated ANY/MES/CURS course lookup instead of taking arbitrary row",
+    "literal positive academic year before SQL",
+    "retain GTAF eligibility and exclude GTAF from snapshot"
+  ],
+  "native_isolated": {
+    "php": "8.4.24",
+    "file": "/tmp/uc016_course_unique_probe.php",
+    "commands": [
+      "php -l /tmp/uc016_course_unique_probe.php",
+      "php /tmp/uc016_course_unique_probe.php",
+      "php -n -d extension=pdo.so /tmp/uc016_course_unique_probe.php"
+    ],
+    "lint": "PASS",
+    "normal": {
+      "passed": 19,
+      "failed": 0
+    },
+    "php_n": {
+      "passed": 19,
+      "failed": 0
+    },
+    "whole_production_class": false
+  },
+  "not_executed": [
+    "complete native unit-runner",
+    "real MySQL uniqueness/indices and data",
+    "Redsys/worker",
+    "SMTP, AEAT/PDF",
+    "release builder and deployment"
+  ],
+  "status": "IMPLEMENTED_OWNER_BRANCH_NO_GO",
+  "no_merge": true,
+  "no_migration": true,
+  "no_flags": true
+}

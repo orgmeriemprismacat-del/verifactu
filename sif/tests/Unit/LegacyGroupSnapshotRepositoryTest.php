@@ -57,6 +57,7 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::same(false, str_contains($db->preparedSql[0], "AND TIPUS_INSC = 'G'"));
         Assert::stringContainsString('respGrups', $db->preparedSql[1]);
         Assert::stringContainsString('FROM curs', $db->preparedSql[2]);
+        Assert::stringContainsString('LIMIT 2', $db->preparedSql[2]);
     }
 
     public function testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent(): void
@@ -169,6 +170,46 @@ final class LegacyGroupSnapshotRepositoryTest
             }, 409);
             Assert::same(3, count($db->preparedSql));
             Assert::stringContainsString('HORES, GTAF', $db->preparedSql[2]);
+        }
+    }
+
+    public function testAmbiguousCourseEditionIsRejectedBeforeFiscalSnapshot(): void
+    {
+        $course = [
+            'NOM_CURS' => 'Curs de prova', 'DATAI' => '2026-06-10',
+            'DATAF' => '2026-06-20', 'HORES' => '12', 'GTAF' => 'ACTIU',
+        ];
+        $db = new LegacyGroupSpyPdo([
+            [$this->inscription(801, 'Anna', 'Participant', '80.00', 9101)],
+            [
+                'NOM' => 'Responsable', 'COGNOMS' => 'Grup',
+                'DNI' => '44444444G', 'CORREU' => 'resp@example.test',
+            ],
+            [$course, array_replace($course, ['NOM_CURS' => 'Un altre curs'])],
+        ]);
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+        }, 409);
+        Assert::same(3, count($db->preparedSql));
+        Assert::stringContainsString('CURS = ? LIMIT 2', $db->preparedSql[2]);
+    }
+
+    public function testMalformedCourseAcademicYearRejectedWithoutCourseSelect(): void
+    {
+        foreach (['02026', '2026.0', '2.026e3', '-2026', '9223372036854775808', 2026.0, true] as $year) {
+            $member = $this->inscription(801, 'Anna', 'Participant', '80.00', 9101);
+            $member['ANY'] = $year;
+            $db = new LegacyGroupSpyPdo([
+                [$member],
+                [
+                    'NOM' => 'Responsable', 'COGNOMS' => 'Grup',
+                    'DNI' => '44444444G', 'CORREU' => 'resp@example.test',
+                ],
+            ]);
+            Assert::throws(SifException::class, function () use ($db): void {
+                (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+            }, 422);
+            Assert::same(2, count($db->preparedSql));
         }
     }
 

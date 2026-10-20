@@ -132,6 +132,11 @@ yes(groupSnapshotRepo.includes('HORES, GTAF')
     && groupSnapshotRepo.includes("unset($row['GTAF'])")
     && groupSnapshotRepo.includes("Group course has no active GTAF payment scope"),
   'GRUP SIF rechecks WEB GTAF course eligibility without altering frozen intent JSON');
+yes(groupSnapshotRepo.includes('CURS = ? LIMIT 2')
+    && groupSnapshotRepo.includes('Group course edition key is not unique')
+    && groupSnapshotRepo.includes('Invalid group course academic year')
+    && groupSnapshotRepo.includes("unset($row['GTAF']);"),
+  'GRUP SIF rejects ambiguous course editions and keeps GTAF out of frozen intent');
 yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
     && groupSnapshotRepo.includes('count($rows) > 2000')
     && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),
