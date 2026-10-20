@@ -1,0 +1,25 @@
+name: UC-016 GRUP declared payer UI (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "web/js1619773569/mostrarPagamentGrupAutomatic.min.js"
+      - "web/tests/uc016_group_declared_payer_document_ui_no_db.cjs"
+      - ".github/workflows/uc016-group-declared-payer-ui-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  group-payer-ui-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check browser JavaScript syntax
+        run: node --check web/js1619773569/mostrarPagamentGrupAutomatic.min.js
+      - name: Verify document type and declared payer without database
+        run: node --test web/tests/uc016_group_declared_payer_document_ui_no_db.cjs

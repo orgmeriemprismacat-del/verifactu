@@ -1,0 +1,74 @@
+{
+  "id": "UC015-SIF-WORKER-TERMINAL-SCALAR-CONSISTENCY-20261017",
+  "date": "2026-10-17",
+  "owner_pr": 1006,
+  "review_main": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "source": {
+    "previous_guard": "d4f9b4a8ca47309e53f6483f966252d006610d98",
+    "new_guard": "6af182f937298d57a0655eb4fd9960b10ccccecf",
+    "test_66": "a9d2539dd0d973354662ad13e094304a6ccac167",
+    "test_23": "0fb697600f10094b2c1829d7d3f7ffd1da1567b4",
+    "actual_shared_writer": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+    "actual_decimal": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "actual_exception": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "executed": [
+    {
+      "command": "php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+      "environment": "PHP 8.4.24",
+      "result": "PASS",
+      "original_blobs_identical": true
+    },
+    {
+      "command": "php sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "environment": "PHP 8.4.24; synthetic allocations",
+      "assertions": 66,
+      "failed": 0,
+      "result": "PASS",
+      "original_blobs_identical": true
+    },
+    {
+      "command": "php -l sif/tests/run-uc015-pack-worker-producer-return-no-db.php",
+      "environment": "PHP 8.4.24",
+      "result": "PASS",
+      "original_blobs_identical": true
+    },
+    {
+      "command": "php sif/tests/run-uc015-pack-worker-producer-return-no-db.php",
+      "environment": "PHP 8.4.24; real Git-exact writer and reader; fake fiscal rows only",
+      "assertions": 23,
+      "failed": 0,
+      "result": "PASS",
+      "original_blobs_identical": true
+    }
+  ],
+  "old_native_negative_examples": {
+    "source_blob": "d4f9b4a8ca47309e53f6483f966252d006610d98",
+    "behavior": "ACCEPT despite status=INCIDENT, wrong scalar num_visible and contradictory single fiscal_status",
+    "new_behavior": "REVIEW in all three cases, with historical format without fiscal_documents still readable"
+  },
+  "added_not_executed": [
+    "Seven full-classifier end-to-end fixture cases in sif/tests/run-uc015-pack-return-no-db.php",
+    "Whole project GitHub Actions on current head",
+    "Complete PHP integration and MySQL 8 concurrency"
+  ],
+  "deferred": [
+    "signed Redsys callbacks",
+    "real MySQL transactions",
+    "outbox SMTP",
+    "browser cookies",
+    "AEAT PDF QR",
+    "deployment and PRE/PROD E2E"
+  ],
+  "release": "DRAFT_NO_GO",
+  "forbidden_operations_not_performed": [
+    "merge",
+    "DDL",
+    "database migration",
+    "flag activation",
+    "FTP",
+    "live payment",
+    "deployment"
+  ]
+}

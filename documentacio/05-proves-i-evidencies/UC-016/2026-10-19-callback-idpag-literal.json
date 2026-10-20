@@ -1,0 +1,43 @@
+{
+  "id": "UC016-CALLBACK-IDPAG-LITERAL-2026-10-19",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "main_reference": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source_path": "sif/src/Service/RedsysGroupInvoiceService.php",
+  "source_blob": "576eb6c23750bc32e7447b2508fe264aa2f7b84e",
+  "runner_path": "sif/tests/run-uc016-group-callback-exact-money-no-db.php",
+  "runner_blob": "2c83e2c05c33157450c99be0c1b0902650f9bfb3",
+  "tests_native_isolated": {
+    "php_version": "8.4.24",
+    "run_path": "/tmp/uc016_callback_idpag_probe_20261019.php",
+    "php_lint": "PASS",
+    "php": "PASS 38/38",
+    "php_n": "PASS 38/38",
+    "scope": "Exact private-method body reproduction; NOT complete class or real MySQL"
+  },
+  "planned_original_runner": {
+    "monetary": 12,
+    "valid_ids": 8,
+    "invalid_ids": 30,
+    "static_wiring": 1,
+    "total": 51,
+    "executed_with_full_repo": false
+  },
+  "checks": {
+    "positive_php_integer": true,
+    "positive_literal_decimal_string": true,
+    "zero_negative_float_boolean_exponent_leading_zero_overflow_denied": true,
+    "main_school_payer_guard_preserved": true
+  },
+  "not_executed": [
+    "full PHP runner from git checkout",
+    "real MySQL, shared receipt transaction",
+    "Redsys HMAC callback",
+    "SMTP/PDF/AEAT",
+    "test/pre/prod"
+  ],
+  "merge": false,
+  "flags": false,
+  "deployed": false,
+  "state": "PARTIAL_NO_GO"
+}

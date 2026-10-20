@@ -1,0 +1,78 @@
+{
+  "id": "UC015-STATUS-INGRESS-HTTP-BOUND-20261017",
+  "date": "2026-10-17",
+  "owner_pr": 1006,
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "endpoint_blob": "5df44ac3fee0e994501ec6789f08f04407ea6150",
+  "test_blob": "b326ff5b3c60fb930ea7c68da5d98cf1e9895958",
+  "scope": "POST internal HMAC status route, bounded unauthenticated HTTP input (maximum 4096 bytes), no business writes",
+  "executed": [
+    {
+      "test": "php -l actual pack-status.php",
+      "status": "PASS",
+      "version": "PHP 8.4.24",
+      "exact_blob": true
+    },
+    {
+      "test": "local HTTP boundary harness",
+      "status": "PASS",
+      "checks": 6,
+      "cases": [
+        "GET 405",
+        "PUT 405",
+        "POST 4097 bytes 413",
+        "POST 1 MiB 413",
+        "POST 4096 bytes not size-rejected (stub 503)",
+        "POST chunked 4097 bytes 413"
+      ],
+      "environment": "PHP builtin server, loopback, JsonResponse stub; no DB/auth"
+    },
+    {
+      "test": "node --check sif/tests/run-uc015-pack-status-ingress-http.cjs",
+      "status": "PASS",
+      "version": "Node 22.16.0",
+      "exact_blob": true
+    },
+    {
+      "test": "node sif/tests/run-uc015-pack-status-ingress-http.cjs",
+      "status": "PASS",
+      "assertions": 21,
+      "failed": 0,
+      "version": "Node 22.16.0",
+      "environment": "PHP builtin server loopback, class stub, early reject only, no DB"
+    }
+  ],
+  "unexecuted": [
+    "GitHub Actions on changed head",
+    "authenticated HMAC with real config",
+    "MySQL8",
+    "Redsys",
+    "worker",
+    "SMTP",
+    "AEAT",
+    "PRE/PROD E2E"
+  ],
+  "constraints": [
+    "no merge",
+    "no DDL",
+    "no FTP",
+    "no flags",
+    "no live payments"
+  ],
+  "status": "OWNER_PR_DRAFT_NO_GO",
+  "real_response_revalidation": {
+    "command": "node sif/tests/run-uc015-pack-status-ingress-http.cjs",
+    "result": "PASS",
+    "assertions": 21,
+    "failed": 0,
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "exact_source_blobs": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "sif/public/api/redsys/pack-status.php": "5df44ac3fee0e994501ec6789f08f04407ea6150",
+      "sif/tests/run-uc015-pack-status-ingress-http.cjs": "b326ff5b3c60fb930ea7c68da5d98cf1e9895958"
+    },
+    "notes": "Reexecuted using real Git-exact SIF autoload and JsonResponse, no mock response; no credentials, MySQL or bank."
+  }
+}

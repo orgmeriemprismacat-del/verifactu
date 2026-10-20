@@ -1,5 +1,58 @@
 # UC-016 — Fitxa funcional i matriu de traçabilitat contrastada
 
+**Revisió de vigència:** 2026-10-14. **Abast:** reconciliació documental de la regla general de factura única per GRUP; no és una nova decisió fiscal ni una reauditoria del runtime.
+
+## Regla vigent — cobertura fiscal, no factura única per IDPAG
+
+**Font vinculant:** [DEC-INT-PACK-GRUP-2026-10-12-01 — Cobertura fiscal de packs i grups](../../../00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md#decisió), acordada per Meriem el 12/10/2026 com a extensió de [DEC-FRAC-2026-10-11-01..06](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md). La decisió declara expressament: **«La regla de factura única de la PR #240 queda SUPERADA com a model general del grup.»**
+
+La mateixa inscripció o `IDPAG` pot quedar vinculada a diverses factures i cobraments. El nombre de factures no es dedueix del nombre de grups, rebuts, participants o pagadors, sinó de la cobertura fiscal vàlida i dels destinataris fiscals que corresponguin.
+
+- **Cobertura fiscal prèvia suficient:** el cobrament s'assigna al saldo pendent de les factures vàlidament emeses; no s'emet una altra factura pel mateix import.
+- **Sense cobertura:** un cobrament realment confirmat dona lloc a facturació només per l'import cobrat encara no cobert, quan correspon emetre-la. No s'emet automàticament el total del grup en cobrar la primera fracció.
+- **Rebut mixt:** s'imputa la part coberta a les factures existents i només es factura el romanent cobrat descobert. La liquidació ha de ser atòmica; no s'accepta un resultat parcial presentat com a cobrament complet.
+- **Un únic `CHARGE` per rebut confirmat**, amb les `payment_allocation` que corresponguin i atribucions traçables per factura, línia, inscripció i titular dels fons. Diversos rebuts reals poden generar diversos `CHARGE`; un replay del mateix rebut no en crea un altre.
+- **Factura comuna possible, no obligatòria:** es manté com a variant amb cobertura legítima i un únic destinatari fiscal real. Si el mateix rebut inclou diversos destinataris fiscals, cal particionar els documents segons la cobertura de cadascun. Mentre no existeixi un connector segur i acreditat per a aquesta variant, el recorregut ha de fallar tancat a `REVIEW`; aquest límit tècnic no aprova una prohibició comercial general dels grups multi-receptor.
+- **Identitats separades:** pagador declarat, destinatari fiscal, responsable del grup, participant i titular dels diners no s'equiparen automàticament. Es conserva el detall identificable per inscripció, el preu original i els descomptes separats, sense perdre ni duplicar cèntims.
+
+Les factures emeses continuen sent immutables. Una nova fracció legítima no s'ha de bloquejar només perquè existeixi `UUID_FACTURA`, però tampoc autoritza a refacturar imports ja coberts. Les incompatibilitats de destinatari, obligacions de facturació prèvia i dades històriques no conciliades mantenen els controls i la **PENDENT VALIDACIÓ FISCAL** que recull la decisió.
+
+Aquest criteri és de **GRUP ordinari**. No es confon amb l'assumpció posterior del deute/pagador per una escola, ni amb altes o baixes de participants d'UC-016A/B. Els pendents d'aquests processos no invaliden automàticament tota compra ordinària de GRUP.
+
+## Antecedent i substitució expressa
+
+**Regla anterior conservada:** «una factura per obligació encara que arribin diversos cobraments Redsys», emissió de la factura completa en el primer callback vàlid i postcondició «una sola `commercial_operation` i `UUID_FACTURA` per IDPAG».
+
+**Estat: SUPERADA PER [DEC-INT-PACK-GRUP-2026-10-12-01](../../../00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md#decisió), sobre la base de DEC-FRAC-2026-10-11-01.** Motiu: la regla general antiga impedeix fraccions amb nova cobertura legítima, rebuts mixtos i partició per destinatari fiscal; confon obligació comercial, cobrament i document fiscal.
+
+La substitució afecta l'abast, el pas P06, les excepcions que rebutjaven tota cobertura parcial/múltiple, les postcondicions i l'acceptació fiscal del tall antic reproduït més avall. **No elimina** els requisits compatibles d'immutabilitat, autorització, validació servidor, idempotència, traçabilitat per participant, conservació de fons i recuperació després del commit. L'exemple de dos cobraments sobre una factura prèvia completa continua sent una variant vàlida, no la regla de tots els grups.
+
+L'antecedent complet es conserva al bloc desplegable, amb la data, el SHA base, les rutes, les taules i els resultats originals. Les mencions «a main», «ABSENT MAIN», «NO MAIN», PR candidates i proves no executades **descriuen exclusivament el tall del 09/10/2026**; no constitueixen un inventari actualitzat al 14/10/2026.
+
+## Criteris d'acceptació reconciliats — escenaris, no proves executades
+
+| Variant | Resultat exigible |
+|---|---|
+| Factura prèvia completa de 200 EUR; cobraments posteriors de 80 i 120 EUR | Es reutilitza la cobertura existent: dos rebuts reals, dos `CHARGE`, cap factura nova pels mateixos imports. |
+| Sense factura prèvia; fraccions confirmades de 50 i 40 EUR | Es pot generar cobertura nova de 50 i 40 EUR respectivament, sense facturar per defecte tot el grup ni bloquejar la segona fracció per l'existència de la primera factura. Subjecte a elegibilitat fiscal. |
+| Factura de 50 EUR amb 20 EUR cobrats; rebut nou de 50 EUR | 30 EUR a la factura existent i 20 EUR de cobertura nova; un únic `CHARGE` pel nou rebut i quadratura de totes les assignacions. |
+| Rebut amb diversos destinataris fiscals | Documents particionats segons destinatari i cobertura; mai una factura global imposada. Sense connector segur acreditat: `REVIEW`, no una venda declarada completada ni una exclusió comercial aprovada. |
+| Replay o concurrència del mateix rebut | Es reutilitzen el resultat i tots els vincles compatibles; cap factura, `CHARGE` o atribució duplicada. Les discrepàncies es detecten com a conflicte. |
+| Fallada de projecció WEB després del commit SIF | Recuperació/reintent de la projecció a partir dels UUIDs persistits, sense repetir el cobrament ni crear una segona factura. |
+
+Per tots els escenaris, les sumes han de quadrar en cèntims exactes entre rebut, factures, `payment_allocation` i atribucions per inscripció; es preserven la procedència dels fons, les línies de preu/descompte i els permisos sobre documents compartits. No hi ha un criteri general d'«exactament un `UUID_FACTURA` per IDPAG».
+
+## Estat i traçabilitat d'aquesta revisió
+
+**DOCUMENTAT:** regla vigent, antecedent superat i acceptació reconciliats en aquesta fitxa. **IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT:** no requalificats per aquesta correcció documental; no s'han modificat codi, dades, migracions ni flags, ni s'han executat proves PHP/MySQL, Redsys o E2E. Cap GO a PRE/PROD ni aprovació fiscal nova.
+
+Per a l'estat tècnic separat per variant, consultar la [matriu canònica P1 WEB–PAY–SIF del 14/10/2026](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). La [continuació de cobrament mixt PACK/GRUP](../UC-015-016/2026-10-12-ordered-mixed-receipt-sif.md) aporta la traça de la liquidació; els seus estats també s'han de llegir amb la data corresponent, no com a acceptació integral de totes les variants.
+
+## Antecedent íntegre — tall del 09/10/2026
+
+<details>
+<summary>Mostrar la fitxa i la matriu originals. Regla general de factura única SUPERADA PER DEC-INT-PACK-GRUP-2026-10-12-01.</summary>
+
 **Versió:** 2026-10-09 · **Font base:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860` · **Estat:** DOCUMENTAT PARCIAL / IMPLEMENTAT PARCIAL / PROVAT NO ACREDITAT / PROD NO VERIFICAT.
 
 ## 1. Identitat i abast funcional
@@ -98,3 +151,5 @@
 - `sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php` blob `eee9d9614f17680e3bfd7f3f4c87ad2f20589821`: replay del worker, fixtures/simulacions PDO; no substitueix prova Redsys real.
 
 **Execució en aquest tall:** comprovacions estàtiques de símbols sobre blobs de GitHub (rol/cutover, reús d'intent, reús factura, projecció legacy i retirada 410). No és execució PHP/MySQL ni prova de seguretat final. Totes les proves d'integració continuen **NO PROVADES aquí**. 
+
+</details>

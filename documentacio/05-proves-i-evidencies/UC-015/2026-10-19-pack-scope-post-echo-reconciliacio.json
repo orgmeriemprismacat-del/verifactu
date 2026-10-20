@@ -1,0 +1,133 @@
+{
+  "uc": "UC-015",
+  "scope": "WEB/PAY PACK bounded member read, fiscal POST type and SIF intent response",
+  "date": "2026-10-19",
+  "baseline_main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_pr": 1099,
+  "candidate_sha_at_evidence": "693f5085286837e898f77ead9360289340b38e7c",
+  "status": "DRAFT_NO_MERGE_NO_DEPLOY",
+  "native_php_execution": {
+    "runner": "PHP 8.4.24 CLI, isolated local repository-subset; no database, HMAC server, Redsys, SMTP or AEAT",
+    "result": "PASS",
+    "tests": 2,
+    "assertions": 94,
+    "passed": 94,
+    "failed": 0,
+    "file_integrity_verified_with_git_hash_object": true,
+    "php_lint_passed": 4,
+    "blobs": [
+      {
+        "path": "web/inc/PackPaymentConfirmationPost.php",
+        "sha": "853f7db488e13302d6d529c91c25794c876fb55b",
+        "lint": "PASS"
+      },
+      {
+        "path": "web/tests/uc015_pack_confirmation_post_no_db.php",
+        "sha": "8b01f260ec9568bf297b444e1e9b20d831f241",
+        "lint": "PASS",
+        "assertions": 20
+      },
+      {
+        "path": "web/inc/PackIntentResponseGuard.php",
+        "sha": "f65c591d7c63a5c878452317f7ac3e6559ce5e15",
+        "lint": "PASS"
+      },
+      {
+        "path": "web/tests/uc015_pack_intent_echo_no_db.php",
+        "sha": "1da09ef84cf4fe97d7fb99b04737e652e36fc33b",
+        "lint": "PASS",
+        "assertions": 74
+      }
+    ]
+  },
+  "static_review": {
+    "result": "PASS",
+    "checks": 32,
+    "passed": 32,
+    "failed": 0,
+    "covers": [
+      "original PACK and PAY owner boundaries present",
+      "MAX 2000 enrollment and 2001 SQL sentinel",
+      "failed/short MYSQL fetch rejected before commercial authorization",
+      "typed confirmation before detailed PACK SELECT and before SIF intent",
+      "strict SIF identity/UUID/amount/terminal/status response before bank form",
+      "PAY private dependencies listed once in release manifests",
+      "fake mysqli uses extension_loaded rather than predeclared class_exists"
+    ]
+  },
+  "real_git_tree_inventory": {
+    "result": "PASS_STATIC",
+    "candidate_sha_at_check": "0051a455bda9e0f70b2f9890b56715a97ccf09e9",
+    "git_tree_not_truncated": true,
+    "manifests": [
+      {
+        "scope": "sifFiles",
+        "expected": 969,
+        "found": 969,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "scope": "webFiles",
+        "expected": 124,
+        "found": 124,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "scope": "webRuntimeFiles",
+        "expected": 683,
+        "found": 683,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "scope": "payWebDependencies",
+        "expected": 84,
+        "found": 84,
+        "missing": 0,
+        "duplicates": 0
+      }
+    ],
+    "sif_manifest_blob": "98ce98420f731f0efadf0a096e47bc0d413fe22f",
+    "pay_dependencies_blob": "0cf84fbb293dddacdcb8aa50c91283525277609d"
+  },
+  "regressions_added_but_not_run_with_complete_checkout": [
+    {
+      "path": "web/tests/uc015_pack_fraction_checkout_test.php",
+      "sha": "82edccd77e1cc98857b8a3938cb9f5b7566576d3",
+      "cases": "exact 2000, denied 2001, empty scope"
+    },
+    {
+      "path": "web/tests/uc015_pack_bounded_scope_no_db.php",
+      "sha": "08bec56d0497efb8140ac8062466f23f0bf10ae5",
+      "cases": "mysqli fake under php -n, no partial/failed fetch"
+    },
+    {
+      "path": "web/tests/uc015_pack_origin_before_intent_no_db.php",
+      "sha": "7b02b559f7d8a5ec4da6db6dc47c18480195b478",
+      "source": "owner PR #1006 exact byte copy, fixes PHP class_exists fake self-detection"
+    }
+  ],
+  "not_executed": [
+    "PHP full PACK gate mysqli fake and 2000/2001 member regression",
+    "Full Node contract suite on whole repository",
+    "MySQL8 two-connection and replay tests",
+    "WEB→PAY real cookie/HMAC checkout",
+    "Redsys TEST signed callback and worker",
+    "SMTP and durable notification outbox",
+    "PDF/QR AEAT and PRE/PROD"
+  ],
+  "multi_recipient": "NO_GO: current SharedReceiptWorkerBridge rejects N-recipient fiscal snapshot; legitimate N F1 one CHARGE executor absent.",
+  "prohibited_actions_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "DDL/DML migrations",
+    "flags",
+    "bank charge",
+    "real SMTP",
+    "AEAT submission"
+  ],
+  "notes": "Source-of-truth is GitHub PR source. Native pure tests do not validate HTTP, HMAC transport or settlement."
+}

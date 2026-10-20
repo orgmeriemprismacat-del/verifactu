@@ -1,0 +1,49 @@
+{
+  "id": "UC016-PER-MEMBER-BALANCE-2026-10-19",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_baseline": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "source": {
+    "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+    "sha": "844513e6dc8c1f415f0b3eae72eddfae275d9053"
+  },
+  "test": {
+    "path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+    "sha": "e65bf03ea210fce4449f87abe720ce61da0610c3"
+  },
+  "runner": {
+    "path": "sif/tests/run-uc016-group-responsible-cardinality-no-db.php",
+    "sha": "fba9418e73b25cc9c16ada29eee0379d1d9bafa2",
+    "unit_methods": 8,
+    "native_full_execution": false
+  },
+  "native_isolated": {
+    "php": "8.4.24",
+    "probe": "/tmp/uc016_memberbalance_probe.php",
+    "commands": [
+      "php -l /tmp/uc016_memberbalance_probe.php",
+      "php /tmp/uc016_memberbalance_probe.php",
+      "php -n /tmp/uc016_memberbalance_probe.php"
+    ],
+    "normal_pass": 15,
+    "php_n_pass": 15,
+    "fail": 0,
+    "scope": "exact method-body reproduction and DecimalAmount semantics, not full class or database"
+  },
+  "policy": "0 <= PAGAMENT <= A_PAGAR per active G member, cents exact, no aggregate masking",
+  "no_merge": true,
+  "no_deploy": true,
+  "no_sql_migration": true,
+  "no_flags": true,
+  "go": "NO_GO",
+  "not_executed": [
+    "full runner in repo",
+    "real MySQL DB/locks",
+    "Redsys callback",
+    "outbox SMTP",
+    "AEAT/PDF/QR",
+    "host DEV/TEST/PRE"
+  ]
+}

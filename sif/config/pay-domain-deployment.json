@@ -743,6 +743,7 @@
     "src/Service/PackEnrollmentFundAllocationService.php",
     "src/Service/PackMultiRecipientAtomicResultGuard.php",
     "src/Service/PackMultiRecipientLockedPreflightService.php",
+    "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
     "src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
     "src/Service/PackPaymentCommercialStager.php",
     "src/Service/PackPaymentNotificationService.php",
@@ -964,7 +965,12 @@
     "src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
     "src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
     "src/Service/InvoiceBeforePaymentProvinceInput.php",
-    "src/Service/InvoiceBeforePaymentRecipientInput.php"
+    "src/Service/InvoiceBeforePaymentRecipientInput.php",
+    "public/api/redsys/pack-status.php",
+    "src/Service/PackReturnFiscalProjectionPolicy.php",
+    "src/Service/PackReturnReceiptStatusPolicy.php",
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "src/Service/GroupReceiptMailPolicy.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1299,6 +1305,8 @@
     "inc/PackBillingConfirmation.php",
     "inc/PackBillingScope.php",
     "inc/PackConfirmationToken.php",
+    "inc/PackPaymentConfirmationPost.php",
+    "inc/PackIntentResponseGuard.php",
     "inc/PackPaymentGate.php",
     "inc/PersonalPromotionPreview.php",
     "inc/PublicAccreditationDetailPage.php",
@@ -1768,7 +1776,12 @@
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
     "vendor/phpmailer/src/SMTP.php",
-    "uc116-acceptar-oferta.php"
+    "uc116-acceptar-oferta.php",
+    "inc/PrismaPayUrls.php",
+    "inc/GroupBillingHandoffPolicy.php",
+    "inc/PackEnrollmentMoneyAllocator.php",
+    "inc/PackEnrollmentPostCommitMailer.php",
+    "inc/PackEnrollmentRequestFingerprint.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

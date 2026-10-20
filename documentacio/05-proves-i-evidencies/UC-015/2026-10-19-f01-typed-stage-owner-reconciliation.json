@@ -1,0 +1,147 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-19",
+  "change": "F-01 frozen consent and SIF PACK staging inputs",
+  "source": "GitHub",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_pr": 1099,
+  "candidate_sha_at_review": "28c4aa55bb60bc5e1821f8447211f3ab1413e2e9",
+  "owner_pr": 856,
+  "owner_sha_at_copy": "6bc4ecc9826863bbc1528294a1b203e209190b8b",
+  "state": "DEVELOPED_IN_DRAFT_BRANCH_ONLY_NO_MERGE",
+  "owner_blob_parity": [
+    {
+      "path": "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+      "sha": "9112991ab1ac0d28edd49dafe4a5a97190c25a74",
+      "owner": 856
+    },
+    {
+      "path": "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php",
+      "sha": "298b51e32f49360559eeaf7c68ace476684864fd",
+      "owner": 856
+    },
+    {
+      "path": "sif/tests/run-uc087-f01-nif-shape-no-db.php",
+      "sha": "d88cc6b755c444bc52331dde0a167654cce9723e",
+      "owner": 856
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "8633a2ad8c127f9eff2bfdf8786e2ad19346aceb",
+      "owner": 856
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-sif-input-shape-no-db.php",
+      "sha": "bfbe94b2d43ebc1a9ade2e946be336dab5e44207",
+      "owner": 856
+    },
+    {
+      "path": ".github/workflows/uc015-pack-multi-recipient-preflight.yml",
+      "sha": "30256b2ce31b60f45d33a8c0fa51699886251346",
+      "owner": 856
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/47-sif-pack-id-import-tipats-2026-10-19.md",
+      "sha": "f011d29e5a6fb37c64a1864d1de057b6bb02be17",
+      "owner": 856
+    }
+  ],
+  "executed": [
+    {
+      "kind": "NATIVE_PHP",
+      "result": "PASS",
+      "checks": 55,
+      "failed": 0,
+      "runner": "sif/tests/run-uc087-f01-nif-shape-no-db.php",
+      "php_version": "8.4.24",
+      "source_exact_sha": true,
+      "guards_exact_sha": true,
+      "service_connections": 0
+    },
+    {
+      "kind": "PHP_LINT_NATIVE",
+      "result": "PASS",
+      "count": 2,
+      "paths": [
+        "sif/tests/run-uc087-f01-nif-shape-no-db.php",
+        "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php"
+      ],
+      "sha_verified_by_git_hash_object": true
+    },
+    {
+      "kind": "PHP_ISOLATED_MIRROR",
+      "result": "PASS",
+      "checks": 45,
+      "failed": 0,
+      "path": "/tmp/uc015_pack_input_numeric_smoke.php",
+      "scope": "Only private numeric helper transcription and existing SifException, not the original 659-line service or the new reflection runner",
+      "php_version": "8.4.24"
+    },
+    {
+      "kind": "STATIC_SOURCE_CONTRACT",
+      "result": "PASS",
+      "checks": 10,
+      "failed": 0,
+      "scope": "Actual GitHub source blobs for locked F01 read, immutable ID guards, typed SIF staging, runner wiring and retained worker NO-GO"
+    },
+    {
+      "kind": "STATIC_GIT_TREE",
+      "result": "PASS",
+      "candidate_sha": "28c4aa55bb60bc5e1821f8447211f3ab1413e2e9",
+      "inventories": [
+        {
+          "name": "sifFiles",
+          "present": 970,
+          "declared": 970,
+          "missing": 0,
+          "duplicates": 0
+        },
+        {
+          "name": "webFiles",
+          "present": 124,
+          "declared": 124,
+          "missing": 0,
+          "duplicates": 0
+        },
+        {
+          "name": "webRuntimeFiles",
+          "present": 683,
+          "declared": 683,
+          "missing": 0,
+          "duplicates": 0
+        },
+        {
+          "name": "payWebDependencies",
+          "present": 84,
+          "declared": 84,
+          "missing": 0,
+          "duplicates": 0
+        }
+      ],
+      "trees_not_truncated": true
+    }
+  ],
+  "not_executed": [
+    "Native reflection runner sif/tests/run-uc015-pack-sif-input-shape-no-db.php with the complete actual RedsysPackPaymentIntentService class",
+    "Native full F-01 unit and MySQL integration tests",
+    "Dual-connection MySQL8 transactional locks, rollback and replay",
+    "Redsys TEST callback, shared worker, persistent settlement",
+    "PDF/QR, AEAT and SMTP deliverability",
+    "WEB-DEV/PAY-DEV and PRE E2E"
+  ],
+  "no_go_reasons": [
+    "SharedReceiptWorkerBridge still calls SharedSingleRecipientWorkerBoundary::assertSupported",
+    "No audited transactional N-F1 / one-CHARGE fiscal issuer",
+    "Fiscal cases with multiple recipients, international documents, exemption and rectification require explicit validation"
+  ],
+  "restrictions_observed": [
+    "no merge",
+    "no deployment",
+    "no FTP",
+    "no database migrations",
+    "no flag activation",
+    "no real charge",
+    "no SMTP/AEAT submission"
+  ],
+  "note": "A successful static inventory or pure test does not establish production readiness. PR owner #856 remains open/draft and all copied files are only in candidate #1099."
+}
