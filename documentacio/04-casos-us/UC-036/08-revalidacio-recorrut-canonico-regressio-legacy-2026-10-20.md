@@ -98,3 +98,17 @@ sequenceDiagram
 - **Dependència immediata:** revisar i integrar #1183 només amb autorització després de checks; coordinar #1184 per proves postmerge. Documentar defectes de fitxers propietaris en aquestes PR, no obrir branques competidores. Aquesta PR només protegeix la via 410 i registra la traça funcional revalidada.
 
 **Estat de la UC-036:** codi productiu principal **integrat**, regressió legacy **publicada en branca**, UI encara **en branca #1183**, verificació de flux real i entorn **no acreditada**. **No completada / NO-GO d'activació**. Sense merge, FTP, desplegament, dades, secrets, DDL ni activacions.
+
+## 6. Continuació executable de branca (20/10/2026, sense merge)
+
+**Reconciliació abans d'ampliar:** comparació de `main@2e896a69ed75921cf65d157b1264f8590341eec5` amb `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`: +7 commits, fitxers de UC-087/UC-116 i dependències WEB/PAY, **cap col·lisió** als fitxers d'aquesta PR (els dos inicials). No s'ha executat cap merge o rebase. Cal repetir la comparació just abans de qualsevol integració autoritzada.
+
+**Fitxers nous en la mateixa #1190 (sense tocar #1183):**
+
+- `intranet/tests/run-uc036-document-disabled-gates-pure.php` (Git blob `a4888045ceb8dfac4ef55b66c3249af69fca5a45`): tests sense BD ni HTTP dels punts d'entrada reals de consulta UC-007 i descàrrega UC-080, mentre les variables de disponibilitat NO són `'1'`. Comprova que l'OFF precedeixi els `require_once`, que UC-080 retorni 503 i `ok=false`, que UC-007 retorni 200 amb `FEATURE_DISABLED/results=[]`, i que no hi hagi bytes PDF. Quatre valors desactivats (unset/0/false/true), dos punts d'entrada, més guard de mètode GET: 11 comprovacions. Ni l'execució d'aquests tests ni el workflow habiliten flags.
+- `.github/workflows/uc036-intranet-entrypoint-gates.yml`: lint PHP dels endpoints i runners, execució dels dos scripts purs. Separat del workflow del SIF i del workflow UI en branca #1183; no crea un altre renderer/client.
+- [Evidència amb modes separats](../../05-proves-i-evidencies/UC-036/2026-10-20-intranet-off-legacy-regression.json).
+
+**Reexecució real local sobre PHP 8.4.24:** `run-uc036-document-id-pure.php` **27/27 PASS**, tres fitxers PHP byte-exactes de `main` comprovats per Git blob SHA i lint; `run-uc036-retired-legacy-download-pure.php` **2/2 PASS**, runner i endpoint legacy byte-exactes de GitHub i lint. Nou test de flags OFF: `php -l` **PASS** i Git blob del runner local coincideix amb publicat; `11/11 PASS` només en **mirall local dels prefixos OFF**, deliberadament més curt que els endpoints canònics. Aquesta darrera execució **NO acredita** 11/11 en checkout Git complet. La suite publicada s'ha de tornar a executar com a runner natiu complet/CI. Aquest matís és obligatori abans d'etiquetar tests de la branca com a PASS integral.
+
+**Cap funcionalitat pendent a promocionar dins l'àmbit propi d'aquesta branca de proves/documentació** després d'aquest canvi, però això **NO declara implementada/verificada la UC-036**: UI #1183 continua DRAFT; #1184 porta altres regressions del SIF; queden explícitament sense fer les proves de navegador, sessions, HTTP/HMAC/anti-replay reals, MySQL/concurrència, PDF/QR òptic, permisos de custòdia i validadors DEV/PRE. Crash PDF #696 expressament ajornat. No es fan merge, FTP, deploy, SQL/DDL ni activacions de flags.
