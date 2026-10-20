@@ -1,0 +1,30 @@
+name: UC-020 USOC secretary writer PDO fail-closed (offline)
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/UsocSecretaryLegacyWriter.php'
+      - 'sif/tests/run-uc020-usoc-writer-pdo-offline.php'
+      - '.github/workflows/uc020-usoc-writer-pdo-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  secretary-writer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo
+          coverage: none
+      - name: Lint executable writer, exceptions and regression
+        run: |
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Service/UsocSecretaryLegacyWriter.php
+          php -l sif/tests/run-uc020-usoc-writer-pdo-offline.php
+      - name: Check fail-closed secretary queue, engine, transaction, CAS and rollback
+        run: php sif/tests/run-uc020-usoc-writer-pdo-offline.php

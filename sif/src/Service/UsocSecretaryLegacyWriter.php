@@ -18,14 +18,17 @@ final class UsocSecretaryLegacyWriter
         if ($afterId < 0) {
             throw SifException::validation('Invalid USOC queue cursor');
         }
-        $stmt = $webDb->prepare('SELECT ID, NOM, COGNOMS, CURS, MES, USOC_PAYMENT_MODEL '
-            . 'FROM inscripcions WHERE ID > ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
-            . "AND (USOC_PAYMENT_MODEL = 'AFFILIATE_DISCOUNT' OR "
-            . "(USOC_PAYMENT_MODEL = 'ENTITY_FINANCING' AND UPPER(TRIM(ENTITAT)) = 'USOC')) "
-            . "AND `INSC CURS` IN ('0', '1', 'M') AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T') "
-            . 'ORDER BY ID LIMIT 26');
-        $stmt->execute([$afterId]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $stmt = $this->runRequired(
+            $webDb,
+            'SELECT ID, NOM, COGNOMS, CURS, MES, USOC_PAYMENT_MODEL '
+                . 'FROM inscripcions WHERE ID > ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
+                . "AND (USOC_PAYMENT_MODEL = 'AFFILIATE_DISCOUNT' OR "
+                . "(USOC_PAYMENT_MODEL = 'ENTITY_FINANCING' AND UPPER(TRIM(ENTITAT)) = 'USOC')) "
+                . "AND `INSC CURS` IN ('0', '1', 'M') AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T') "
+                . 'ORDER BY ID LIMIT 26',
+            [$afterId]
+        );
+        $rows = $this->rowsRequired($stmt);
         $more = count($rows) > 25;
         $entries = [];
         foreach (array_slice($rows, 0, 25) as $row) {
@@ -50,15 +53,7 @@ final class UsocSecretaryLegacyWriter
     public function assertTransactionalWeb(\PDO $webDb): void
     {
         // Validate physical engine before creating a SIF journal record.
-        try {
-            $stmt = $webDb->query(
-                "SELECT ENGINE FROM information_schema.TABLES "
-                . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'"
-            );
-            $engine = $stmt === false ? null : $stmt->fetchColumn();
-        } catch (\PDOException $exception) {
-            throw SifException::unavailable('WEB enrollment engine preflight is unavailable');
-        }
+        $engine = $this->tableEngine($webDb, 'inscripcions');
         if (strtoupper((string) $engine) !== 'INNODB') {
             throw SifException::conflict('WEB inscripcions requires InnoDB for secretary mutations');
         }
@@ -73,7 +68,7 @@ final class UsocSecretaryLegacyWriter
             throw SifException::conflict('Unexpected open WEB transaction for secretary decision');
         }
         $this->assertTransactionalWeb($webDb);
-        $webDb->beginTransaction();
+        $this->beginRequired($webDb);
         try {
             $current = $this->read($webDb, $idInsc, true);
             $before = $current['valid_desc'];
@@ -82,39 +77,43 @@ final class UsocSecretaryLegacyWriter
                 (new UsocSecretaryDenialOffer())->validate($webDb, $row, $requestId);
             }
             if ($before === $desiredValidDesc) {
-                $webDb->commit();
+                $this->commitRequired($webDb);
                 return $current;
             }
             if ($before !== 0) {
                 throw SifException::conflict('The WEB enrollment already has a different validation decision');
             }
             if ($desiredValidDesc === 2) {
-                $engine = $webDb->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usoc_secretary_denial_offer'")->fetchColumn();
+                $engine = $this->tableEngine($webDb, 'usoc_secretary_denial_offer');
                 if (strtoupper((string) $engine) !== 'INNODB') throw SifException::conflict('USOC denial offer requires InnoDB');
                 $row = $this->sourceRow($webDb, $idInsc, true);
                 $offers = new UsocSecretaryDenialOffer();
                 $offer = $offers->prepare($webDb, $row);
                 $offers->store($webDb, $row, $offer, $requestId);
-                $stmt = $webDb->prepare('UPDATE inscripcions SET VALID_DESC = 2, TIPUS_DESC = ?, A_PAGAR = ?, USOC_PAYMENT_MODEL = NULL, ENTITAT = NULL '
-                    . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 AND USOC_PAYMENT_MODEL = ?');
-                $stmt->execute([$offer['target_type'], $offer['net_amount'], $idInsc, $current['payment_model']]);
-            } else {
-                $stmt = $webDb->prepare(
-                    'UPDATE inscripcions SET VALID_DESC = ? '
-                    . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
-                    . 'AND USOC_PAYMENT_MODEL = ?'
+                $stmt = $this->runRequired(
+                    $webDb,
+                    'UPDATE inscripcions SET VALID_DESC = 2, TIPUS_DESC = ?, A_PAGAR = ?, USOC_PAYMENT_MODEL = NULL, ENTITAT = NULL '
+                        . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 AND USOC_PAYMENT_MODEL = ?',
+                    [$offer['target_type'], $offer['net_amount'], $idInsc, $current['payment_model']]
                 );
-                $stmt->execute([$desiredValidDesc, $idInsc, $current['payment_model']]);
+            } else {
+                $stmt = $this->runRequired(
+                    $webDb,
+                    'UPDATE inscripcions SET VALID_DESC = ? '
+                        . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
+                        . 'AND USOC_PAYMENT_MODEL = ?',
+                    [$desiredValidDesc, $idInsc, $current['payment_model']]
+                );
             }
-            if ($stmt->rowCount() !== 1) {
+            if ($this->affectedRequired($stmt) !== 1) {
                 throw SifException::conflict('USOC validation changed concurrently; reconcile before retry');
             }
             $updated = $this->read($webDb, $idInsc, false);
-            $webDb->commit();
+            $this->commitRequired($webDb);
             return $updated;
         } catch (\Throwable $error) {
             if ($webDb->inTransaction()) {
-                $webDb->rollBack();
+                $this->rollBackRequired($webDb);
             }
             throw $error;
         }
@@ -164,13 +163,110 @@ final class UsocSecretaryLegacyWriter
         if ($forUpdate) {
             $sql .= ' FOR UPDATE';
         }
-        $stmt = $webDb->prepare($sql);
-        $stmt->execute([$idInsc]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $this->rowsRequired($this->runRequired($webDb, $sql, [$idInsc]));
         if (count($rows) !== 1 || !is_array($rows[0])) {
             throw SifException::conflict('USOC enrollment missing or ambiguous in WEB');
         }
         $row = $rows[0];
         return $row;
+    }
+
+    /** Never classify a failed read as an empty secretary queue or enrollment. */
+    private function runRequired(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('USOC secretary WEB query unavailable');
+            }
+            return $stmt;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary WEB query unavailable');
+        }
+    }
+
+    private function rowsRequired(\PDOStatement $stmt): array
+    {
+        try {
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('USOC secretary WEB result unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary WEB result unavailable');
+        }
+    }
+
+    private function tableEngine(\PDO $db, string $table): mixed
+    {
+        // The table names are internal constants, never browser parameters.
+        if (!in_array($table, ['inscripcions', 'usoc_secretary_denial_offer'], true)) {
+            throw new \LogicException('Unexpected WEB table engine');
+        }
+        try {
+            $stmt = $db->query(
+                "SELECT ENGINE FROM information_schema.TABLES "
+                . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $table . "'"
+            );
+            if ($stmt === false) {
+                throw SifException::unavailable('USOC secretary WEB engine lookup unavailable');
+            }
+            $value = $stmt->fetchColumn();
+            if ($value === false
+                && !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw SifException::unavailable('USOC secretary WEB engine lookup unavailable');
+            }
+            return $value;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary WEB engine lookup unavailable');
+        }
+    }
+
+    private function affectedRequired(\PDOStatement $stmt): int
+    {
+        try {
+            $count = $stmt->rowCount();
+            if ($count < 0) {
+                throw SifException::unavailable('USOC secretary conditional update unavailable');
+            }
+            return $count;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary conditional update unavailable');
+        }
+    }
+
+    private function beginRequired(\PDO $db): void
+    {
+        try {
+            if ($db->beginTransaction() !== true) {
+                throw SifException::unavailable('USOC secretary transaction could not begin');
+            }
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary transaction could not begin');
+        }
+    }
+
+    private function commitRequired(\PDO $db): void
+    {
+        try {
+            if ($db->commit() !== true) {
+                // A commit returning false is ambiguous, not an accepted decision.
+                throw SifException::unavailable('USOC secretary commit requires reconciliation');
+            }
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary commit requires reconciliation');
+        }
+    }
+
+    private function rollBackRequired(\PDO $db): void
+    {
+        try {
+            if ($db->rollBack() !== true) {
+                throw SifException::unavailable('USOC secretary rollback requires reconciliation');
+            }
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('USOC secretary rollback requires reconciliation');
+        }
     }
 }
