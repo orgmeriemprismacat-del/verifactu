@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/PackCheckoutToken.php';
 require_once __DIR__ . '/inc/PackBillingScope.php';
 require_once __DIR__ . '/inc/PackPaymentGate.php';
+require_once __DIR__ . '/inc/FiscalRecipientIdentification.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
 require_once __DIR__ . '/inc/PackBillingConfirmation.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
@@ -213,7 +214,7 @@ foreach ($labels as $field => $label):
 <input id="billing-<?= packBillingEscape($field) ?>" name="billing_<?= packBillingEscape($field) ?>"
 <?= $field !== 'province' ? 'required' : '' ?>
 <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
-maxlength="<?= $field === 'country' ? '2' : '180' ?>"
+maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '180') ?>"
 value="<?= packBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
 <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
