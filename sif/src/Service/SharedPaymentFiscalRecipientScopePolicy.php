@@ -22,7 +22,7 @@ final class SharedPaymentFiscalRecipientScopePolicy
     /**
      * @param list<int> $selectedInscriptionIds Explicitly chosen for this payment
      * @param list<array{id_insc:int,uuid_line:string,recipient_key:string,pending_amount:string}> $lockedLines
-     * @return array{idpag:int,recipient_key:string,receipt_amount:string,selected_inscription_ids:list<int>,selected_line_uuids:list<string>,available_amount:string,remaining_selected_after:string}
+     * @return array{idpag:int,recipient_key:string,receipt_amount:string,selected_inscription_ids:list<int>,selected_line_uuids:list<string>,line_allocations:list<array{uuid_line:string,id_insc:int,amount:string}>,available_amount:string,remaining_selected_after:string}
      */
     public static function plan(
         int $idpag,
@@ -77,7 +77,7 @@ final class SharedPaymentFiscalRecipientScopePolicy
             $pending = self::cents($line['pending_amount'] ?? null);
             $pendingById[$id] = ($pendingById[$id] ?? 0) + $pending;
             if (isset($selected[$id]) && $pending > 0) {
-                $selectedLines[$uuid] = true;
+                $selectedLines[$uuid] = ['uuid_line' => $uuid, 'id_insc' => $id, 'pending_cents' => $pending];
             }
         }
 
@@ -98,12 +98,34 @@ final class SharedPaymentFiscalRecipientScopePolicy
         sort($ids, SORT_NUMERIC);
         $uuids = array_keys($selectedLines);
         sort($uuids, SORT_STRING);
+        // Deterministic oldest-enrollment/UUID order: never use browser or
+        // unordered SQL rows to decide how a partial receipt is allocated.
+        $ordered = array_values($selectedLines);
+        usort($ordered, static fn (array $a, array $b): int =>
+            ($a['id_insc'] <=> $b['id_insc']) ?: strcmp($a['uuid_line'], $b['uuid_line']));
+        $unassigned = $receiptCents;
+        $lineAllocations = [];
+        foreach ($ordered as $line) {
+            if ($unassigned === 0) break;
+            $take = min($line['pending_cents'], $unassigned);
+            if ($take === 0) continue;
+            $lineAllocations[] = [
+                'uuid_line' => $line['uuid_line'],
+                'id_insc' => $line['id_insc'],
+                'amount' => self::money($take),
+            ];
+            $unassigned -= $take;
+        }
+        if ($unassigned !== 0) {
+            throw SifException::conflict('UC-088 selected fiscal lines do not cover exact receipt');
+        }
         return [
             'idpag' => $idpag,
             'recipient_key' => $recipientKey,
             'receipt_amount' => self::money($receiptCents),
             'selected_inscription_ids' => $ids,
             'selected_line_uuids' => $uuids,
+            'line_allocations' => $lineAllocations,
             'available_amount' => self::money($available),
             'remaining_selected_after' => self::money($available - $receiptCents),
         ];
