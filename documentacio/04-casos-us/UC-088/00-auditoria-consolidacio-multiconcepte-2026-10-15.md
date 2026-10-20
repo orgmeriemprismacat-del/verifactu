@@ -1,5 +1,32 @@
 # UC-088 — Auditoria i consolidació del recorregut multiconcepte (15/10/2026)
 
+
+## Addenda d'implementació de la branca · 20/10/2026 (VIGENT)
+
+**Base revalidada:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`. Abast d'aquest increment: només proves pures i documentació de la UC-088, **cap fitxer de runtime de #1099**.
+
+### Incidència al runner anterior
+
+La prova de factura amb dues línies a `sif/tests/run-uc088-multiconcept-contract-no-db.php` tenia una F1 sintètica amb `billing.name` i `billing.nif`, però no domicili. Ara `InvoicePayloadValidator::validate()` a main (blob `2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83`) crida `FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration()` (blob `c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5`) **abans** de comprovar els totals; exigeix nom, adreça, CP, població, país i, per domicili ES, província. **Aquest antic fixture ja no compleix les precondicions actuals.** No és un defecte a corregir relaxant el validador fiscal.
+
+**Correcció a la mateixa branca de proves:** F1 sintètica amb `address=Carrer de Prova 1`, `cp=08001`, `city=Barcelona`, `province=Barcelona`, `country=ES` i la identitat de prova preexistent. Afegides **dues regressions negatives** (província absent i adreça buida, `422`) mentre es mantenen les proves monetàries, fraccionament, cobertura anterior i denegació multireceptor. Runner nou blob `816119e6c94dc9cb7c733cce3f82949319d157dc`.
+
+### Recuperació selectiva de prova no competidora
+
+Promogut a aquesta branca el test estàtic `sif/tests/run-uc088-worker-boundary-wiring-static.php` des de l'arxiu de la **PR #1144 tancada sense merge**, amb el mateix Git blob `57d55da836336543cbef5cdad3b0f2adbbee7a22`. Només es recupera **la prova**, no `SharedSingleRecipientWorkerBoundary.php` que és propietat del front integrador #1099. El runner comprova la lectura de l'intent, descodificació del snapshot, guard del receptor abans de la liquidació, única invocació de settlement i validació de tots els documents dins del callback transaccional. El workflow `.github/workflows/uc088-multiconcept-pure.yml` el llança juntament amb la prova F1; el guard de runtime actual continua denegant el multireceptor.
+
+### Proves separades, sense atribucions indegudes
+
+- **EXECUTAT, PHP 8.4.24:** lint de runner fiscal, runner de cablejat i bridge real, sobre bytes verificats per Git SHA; tots PASS. `php sif/tests/run-uc088-worker-boundary-wiring-static.php`: **14/14 PASS** contra `SharedReceiptWorkerBridge.php@372d83d28ca4d642f71b93898dc75a066ced5b85`. Control negatiu real sobre una còpia del bridge sense hook: **FAIL esperat**, restaurada la font exacta.
+- **PASS només REVISIÓ ESTÀTICA contra fonts GitHub:** 7/7 verificacions de camps, regressions i contracte fiscal. **NO EXECUTAT** el runner complet `run-uc088-multiconcept-contract-no-db.php` amb totes les classes reals ni cap MySQL, Redsys, AEAT, PDF/QR, SMTP, HTTP o entorn; el lint PASS **no substitueix** la suite funcional.
+- [Evidència estructurada amb SHA i estat precís](../../../05-proves-i-evidencies/UC-088/2026-10-20-f1-fixture-and-worker-wiring.json).
+
+### Límit de desenvolupament — sense competir
+
+La decisió `DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01` està **ACORDADA FUNCIONALMENT** a main (1 CHARGE/N factures legítimes), però **COM TRIAR I CONFIRMAR EL RECEPTOR FISCAL PER INSCRIPCIÓ** segueix pendent de decisió de producte i l'elegibilitat de cada emissor/receptor/règim, **PENDENT VALIDACIÓ FISCAL**. #1099 és propietari de `SharedSingleRecipientWorkerBoundary`, consentiment i runtime PACK/GRUP; no se'n promou cap implementació paral·lela. #1144, #1164 i #1174 són procedència històrica tancada sense merge, amb les defenses de #1164/#1174 ja copiades selectivament a #1099. La manca de **l'executor transaccional N F1 noves/1 CHARGE** continua sent **PENDENT DE CODI AL FRONT PROPIETARI**, no un pendent de proves; una suite verda no el converteix en desenvolupat. Amics (#948) aparcat; llibres d'altra societat històrics, fora del circuit actual.
+
+**Estat d'aquest lot #932:** codi de prova i documentació consolidats en branca, verificacions disponibles separades, sense merge. **UC-088 global: NO-GO**, cap desplegament, FTP, DDL, secret, flag o escriptura fiscal.
+
 > **ACTUALITZACIÓ DE PROPIETAT I NO-SOLAPAMENT (20/10/2026 · VIGENT):** la PR #1144 ha quedat **TANCADA SENSE MERGE** perquè #1099@30fb112ae7b93ad27c3da09e822980688d232770 ja és propietària de `sif/src/Service/SharedSingleRecipientWorkerBoundary.php`. El blob propietari `441af643f3fb78c0615cee60d1497c89588fa754` NO és idèntic al blob més restrictiu `4ad5a0d5d8c81117d559cb15e72971ac31a4100f` de la PR arxivada. No s'ha traslladat aquest guard de forma competidora, perquè #1099 conserva explícitament un tractament GRUP històric diferent de PACK. **Prova reproduïda sobre el blob exacte #1099, PHP8.4.24:** `items:null` i `items[*].inscription:null` són acceptats; `items:string` retorna 422; un `billing` injectat a PACK retorna 409; el mateix camp a GRUP és acceptat intencionadament segons el contracte històric pendent de contrast. El defecte de nul·litat, fitxer, escenaris i dependència s'han registrat al [comentari del front propietari #1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6286328281). Els **195 PASS** del guard independent #1144 són únicament sobre aquell blob arxivat, **NO** sobre #1099. `#932`/`#961` continuen **DRAFT**, el multireceptor N factures noves/1 CHARGE no és executable i la decisió de com confirmar el receptor per matrícula segueix **PENDENT DE DECISIÓ**, amb **PENDENT VALIDACIÓ FISCAL** per als supòsits. **SUPERADA PARCIALMENT** qualsevol indicació anterior que #1144 pogués promocionar-se directament. Cap merge, flags, DDL, FTP ni desplegament.
 
 
