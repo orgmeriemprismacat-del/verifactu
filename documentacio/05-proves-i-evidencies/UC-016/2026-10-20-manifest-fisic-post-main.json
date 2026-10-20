@@ -1,0 +1,54 @@
+{
+  "id": "UC016-RELEASE-PHYSICAL-PARITY-2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "verified_head": "d7c3919a745df077bd3060133aad18b5a386d51a",
+  "main_baseline": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "git_tree_sha": "efeb75a8879c5d54c326977ec3a3aa44b802d746",
+  "tree_truncated": false,
+  "tracked_blob_count": 20104,
+  "manifest_blob": "c698e0719121a42fc68a0000ee26103b09346862",
+  "private_dependencies_blob": "0cf84fbb293dddacdcb8aa50c91283525277609d",
+  "declared": {
+    "sif": 970,
+    "web": 124,
+    "web_runtime": 683,
+    "pay_private": 84
+  },
+  "physical_missing": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": [],
+    "payPrivate": []
+  },
+  "main_paths_lost": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": []
+  },
+  "duplicate_entries": {
+    "sifFiles": 0,
+    "webFiles": 0,
+    "webRuntimeFiles": 0,
+    "payPrivate": 0
+  },
+  "static_result": "PASS",
+  "ci_observation": {
+    "run": 39382161644,
+    "job": 118493499343,
+    "reported": "failure",
+    "steps_executed": 0,
+    "interpretation": "Neither a PHP/Node test PASS nor a code assertion FAIL can be inferred from an unstarted job"
+  },
+  "not_executed": [
+    "builder --require-complete",
+    "PHP full repo unit runners",
+    "MySQL8 locks and atomic shared settlement",
+    "Redsys sandbox HMAC/callback",
+    "SMTP/PDF/AEAT",
+    "DEV/PRE/PROD"
+  ],
+  "no_merge": true,
+  "no_ddl": true,
+  "no_flags": true,
+  "uc_status": "PARTIAL_NO_GO"
+}
