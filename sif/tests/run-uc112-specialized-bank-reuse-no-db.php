@@ -539,7 +539,7 @@ foreach ([
     $pdo->presentSource = null;
 }
 $pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
-$renew('retirement ledger SQL failure propagates', 'PDOException');
+$renew('retirement ledger SQL failure is 503', 503);
 $pdo->sqlErrorSource = 'payment_transaction';
 $renew('historical bank payment read SQL failure propagates', 'PDOException');
 $pdo->sqlErrorSource = null;
@@ -656,7 +656,7 @@ $pdo->presentSource = null;
 $pdo->retirements = [$curProof, $curProof];
 $scope('multiple retirement records for same operation still safe', null);
 $pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
-$scope('retirement scope SQL failure never means no previous attempt', 'PDOException');
+$scope('retirement scope SQL failure is 503', 503);
 $pdo->sqlErrorSource = null;
 $pdo->tx = false;
 $scope('retirement source scan requires enrollment transaction', 409);
