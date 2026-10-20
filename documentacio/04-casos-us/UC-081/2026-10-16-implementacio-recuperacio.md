@@ -231,3 +231,31 @@ Quatre tests nous preparats a la classe d'integració:
 **PENDENT / NO EXECUTAT:** lint dels fitxers productius complets del HEAD, `php sif/tests/run-uc081-recovery-no-db.php` (30 escenaris), MySQL aïllat/locks/dos clients/rollback real, CI funcional, HTTP/HMAC/sessió/CSRF, navegador, navegació Intranet, notificacions/SMTP, AEAT, DEV/PRE i E2E. L'entorn de contenidor actual disposa de PHP 8.4.24 però no de `pdo_mysql`; no hi ha checkout autenticat de GitHub accessible per la consola. Les proves d'entorn ajornades expressament no s'han executat.
 
 **Estat:** implementat i publicat **únicament en #920**; evidència estàtica i predicats aïllats PASS, validació de servei/DB pendent, cap merge/desplegament. La UC global continua **PARCIAL / NO-GO**, amb #864 UI, #819 feed/projectors, #1023 preflight i #733 seguiment. Sense FTP, DDL/DML, secrets, flags, backfill ni reprocessament.
+
+
+## Addenda 20/10/2026 — filtre AEAT literal i prevenció de tancaments aliens
+
+**Estat:** canvi implementat exclusivament a la **mateixa PR #920, OPEN/DRAFT**, sense merge. Tall `main@2e896a69ed75921cf65d157b1264f8590341eec5`; `AGENTS.md`, registre, DEC-GOV-2026-10-11-01, contracte UC-008/081 i decisions d'entorn respectats. No es crea nova política fiscal; es corregeix el predicat literal existent `AEAT_`.
+
+### Defecte reproduït
+
+La reconciliació del servei caller (només després d'evidència terminal acreditada) delega el tancament de la incidència al mètode `IncidentRepository::resolveAeatQueueReview`. Aquesta consulta usava `TIPUS_INCIDENCIA LIKE 'AEAT_%'`. En SQL, el guió baix de LIKE representa **qualsevol caràcter**, no el literal `_`; per tant també seleccionava incidències `AEATX_REVIEW`, `AEAT-REVIEW` o `AEATX` si coincidien factura, estat i el text de cua. L'acció que segueix podia afegir RESOLVE SYSTEM i canviar ESTAT a RESOLVED sobre una incidència amb prefix **no AEAT_**.
+
+**Prova SQL real local (SQLite en memòria, sense dades de projecte i sense DML sobre cap BD d'entorn):** fixture de 5 files sintètiques amb UUID de factura i text `Queue ID 42:`. La consulta anterior va seleccionar 4 files, incloses 3 de prefix indegut; la consulta amb el prefix literal va seleccionar només l'AEAT_REVIEW correcte. SQLite documenta el mateix significat del comodí `_` en `LIKE`. **No** és una prova de MySQL, índexs ni transaccions InnoDB.
+
+### Codi corregit i abast
+
+1. `sif/src/Repository/IncidentRepository.php`: `AND LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'` en lloc del `LIKE` permissiu. Els altres filtres de factura, estats `OPEN/IN_PROGRESS`, text de `Queue ID`, ordre de locks i decisió d'evidència del caller **no canvien**. Ni HTTP AEAT, ni transport, ni XML, ni registre fiscal ni reintents.
+2. `sif/tests/Support/Uc081MemoryPdo.php`: l'antic model falsificava la semàntica de `LIKE`, ja que tractava el prefix com si fos literal. Ara el model distingeix explícitament SQL antic (comodí) de SQL corregit (prefix literal) i rebutja predicats que no reconeix. No es presenta el model com a MySQL real.
+3. `sif/tests/Integration/IncidentLifecycleRecoveryTest.php`: nou escenari `testAeatReconciliationRequiresLiteralIncidentTypePrefix`, amb una incidència `AEAT_REVIEW` i tres distractors `AEATX_REVIEW`, `AEAT-REVIEW`, `AEATX` sobre la mateixa factura/cua, a més d'una altra cua AEAT. Espera 1 resolució + journal, els altres OPEN sense journal nou, i replay sense canvis. El runner offline i la suite MySQL han de descobrir aquest escenari aïlladament.
+4. `sif/tests/run-uc081-boundary-contract.php`: invariants del predicat exacte, del test i del model de comodí, sense canviar fronteres o flags.
+
+**Regla SUPERADA PER aquesta addenda, només respecte del filtre de tipus de tancament automàtic AEAT:** considerar `LIKE 'AEAT_%'` equivalent a prefix literal. No supera històrics, polítiques de reobertura, criteris fiscals ni prova terminal del caller. `original/`, `codi-drive/`, UI #864, projectors #819, migracions i configuracions intactes.
+
+### Evidència real i pendents
+
+- **Prova SQL local executada, amb SQLite:** selecció antiga `[1,2,3,4]`, selecció corregida `[1]` (**PASS semàntic del filtre**).
+- **Codi i proves publicats a #920:** quatre fitxers modificats i blobs reconsultats. La classe incorpora ara **31 mètodes de test preparats**, no 31 PASS.
+- **NO EXECUTAT:** `php -l` dels fitxers complets, `php sif/tests/run-uc081-recovery-no-db.php`, el nou test sobre el model PDO real de la suite, el mateix test en MySQL, els dos callers AEAT integrats, concorrència/locks, HTTP/HMAC, sessió/CSRF, navegador, SMTP, DEV/PRE, dades històriques i E2E. PHP local té PDO bàsic però no `pdo_mysql`; el repo privat no és clonable per DNS des del terminal. No marcar GitHub Actions PASS si els jobs continuen sense passos.
+
+**Documentat i implementat en branca, prova SQL semàntica executada; verificació de codi complet i entorn pendent.** UC-081 continua PARCIAL / NO-GO; #733, #864, #819 i #1023 es mantenen amb els seus propis blocs. Sense merge, desplegament, FTP, migracions, actualitzacions de BD d'entorn, flags, secrets o reenviament AEAT.
