@@ -168,8 +168,8 @@ for (const action of mutations) {
         await f.submit(action);
         const requests = f.mutationCalls();
         assert.equal(requests.length, 2);
-        assert.equal(requests[0].idempotency_key, requests[1].idempotency_key);
-        assert.equal(requests[0].correlation_id, requests[1].correlation_id);
+        assert.equal(requests[0].payload.idempotency_key, requests[1].payload.idempotency_key);
+        assert.equal(requests[0].payload.correlation_id, requests[1].payload.correlation_id);
         assert.match(f.el('alert').textContent, /No es pot confirmar/);
     });
 }
@@ -179,7 +179,7 @@ test('HTTP 500 preserves same idempotency key on manual retry', async () => {
     await f.submit('evidence');
     const requests = f.mutationCalls();
     assert.equal(requests.length, 2);
-    assert.equal(requests[0].idempotency_key, requests[1].idempotency_key);
+    assert.equal(requests[0].payload.idempotency_key, requests[1].payload.idempotency_key);
 });
 test('HTTP 409 definitive conflict uses new identity on a future attempt', async () => {
     const f = await fixture({status: 409});
@@ -187,7 +187,7 @@ test('HTTP 409 definitive conflict uses new identity on a future attempt', async
     await f.submit('evidence');
     const requests = f.mutationCalls();
     assert.equal(requests.length, 2);
-    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+    assert.notEqual(requests[0].payload.idempotency_key, requests[1].payload.idempotency_key);
 });
 test('changed evidence after uncertain error is a new command', async () => {
     const f = await fixture({networkError: true});
@@ -195,7 +195,7 @@ test('changed evidence after uncertain error is a new command', async () => {
     await f.submit('evidence', {evidence_ref: 'different-evidence'});
     const requests = f.mutationCalls();
     assert.equal(requests.length, 2);
-    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+    assert.notEqual(requests[0].payload.idempotency_key, requests[1].payload.idempotency_key);
 });
 test('confirmed first operation and explicit second operation use distinct identities', async () => {
     const f = await fixture();
@@ -203,7 +203,7 @@ test('confirmed first operation and explicit second operation use distinct ident
     await f.submit('evidence');
     const requests = f.mutationCalls();
     assert.equal(requests.length, 2);
-    assert.notEqual(requests[0].idempotency_key, requests[1].idempotency_key);
+    assert.notEqual(requests[0].payload.idempotency_key, requests[1].payload.idempotency_key);
 });
 test('in-flight double submit sends exactly one mutation', async () => {
     const f = await fixture({holdMutation: true});
