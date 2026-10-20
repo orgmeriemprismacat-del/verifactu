@@ -104,6 +104,36 @@ if (strpos($source, "getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'") === false
     exit(1);
 }
 
+// A real CURS email must be tied to a confirmed SIF CHARGE, not merely
+// an outbox payload and WEB address. Both guards are SELECT-only and the
+// second one must precede the first SMTP handoff.
+$firstCharge = strpos($source,
+    '    assertConfirmedCourseReceipt($sifDb, $row, $payload);');
+$secondCharge = strpos($source,
+    '        assertConfirmedCourseReceipt($sifDb, $afterClaim, $latestPayload);');
+$dryRunPosition = strpos($source, "    if (\$dryRun) {");
+$chargeFunction = strpos($source, 'function assertConfirmedCourseReceipt(');
+$chargeEnd = strpos($source, 'function buildMailer(): PHPMailer', $chargeFunction);
+$chargeBody = $chargeFunction === false || $chargeEnd === false
+    ? '' : substr($source, $chargeFunction, $chargeEnd - $chargeFunction);
+if ($firstCharge === false || $secondCharge === false
+    || !($dryRunPosition < $firstCharge && $firstCharge < $positions['dev_guard']
+        && $positions['claim'] < $secondCharge && $secondCharge < $positions['send'])
+    || $chargeBody === ''
+    || strpos($chargeBody, 'FROM payment_transaction WHERE UUID_PAYMENT = ?') === false
+    || strpos($chargeBody, "!== 'CHARGE'") === false
+    || strpos($chargeBody, "!== 'CONFIRMED'") === false
+    || strpos($chargeBody, "!== 'REDSYS'") === false
+    || strpos($chargeBody, "['IMPORT'] ?? null") === false
+    || strpos($chargeBody, "['IDPAG'] ?? ''") === false
+    || strpos($chargeBody, "['CORRELATION_ID'] ?? null") === false
+    || strpos($chargeBody, '->execute([$uuidPayment]);') === false
+    || preg_match('/\b(?:UPDATE|INSERT|DELETE|FOR\s+UPDATE)\b/i', $chargeBody)
+) {
+    fwrite(STDERR, "FAIL: COURSE delivery does not prove matching CHARGE twice\n");
+    exit(1);
+}
+
 // Batch selection and locked claim must compare NEXT_ATTEMPT_AT in the
 // same Europe/Madrid clock domain, not in the DB session's assumed timezone.
 if (strpos($source, "NEXT_ATTEMPT_AT <= ?") === false
