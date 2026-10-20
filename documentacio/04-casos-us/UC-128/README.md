@@ -1,5 +1,9 @@
 # UC-128 · Dades fiscals mínimes i verificació postal diferenciada
 
+> **RECONCILIACIÓ DE LA BRANCA #1182 (20/10/2026):** [07 · reconstruit selectivament sobre `main@0e2d556e` sense merge](07-reconciliacio-selectiva-pr1182-main-0e2d-2026-10-20.md). **12 blobs** propis preservats, nou commit `90557d254a01489e34e38c316ef9114aeea391d0` amb un sol pare; **1 ahead / 0 behind** al tall; antic HEAD arxivat a `archive/uc128-pr1182-before-main-0e2d-20261020`. La #1099 conserva en el seu arbre dues còpies `CourseBillingConfirmation` de 150 Unicode, mentre el main nou és 120: **risc de regressió només si es promociona l'arbre obsolet**; [avís al propietari](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6283030131). Governança **20/20 PASS local**, proves natives/entorns ajornades. **PR #1182 DRAFT / NO-GO**, cap merge/desplegament/DDL/flags.
+
+
+
 > **TALL POSTPROMOCIÓ DE MAIN (20/10/2026, SUPERADA PARCIALMENT LA NOTA INFERIOR):** [06 · revalidació Git de `main@0e2d556e`](06-revalidacio-main-post-limits-2026-10-20.md). Les cinc peces PHP de CURS/GRUP/REGAL que limitaven el receptor fiscal a **120 Unicode** són ara **JA A MAIN** mitjançant [commit `0e2d556e`](https://github.com/orgmeriemprismacat-del/verifactu/commit/0e2d556e8c12c67d9f3e128f37069dbf1ea2de54), blobs exactes de la font #945; el pagador 150 no canvia. La fotografia «només a #945» de sota queda superada quant a aquests cinc blobs, **no** quant a proves, PACK, IDOtro o fiscalitat multireceptor. Hi ha dos nous tests 120 al main, **NO EXECUTATS en aquesta represa**. La governança pura #1182 segueix **20/20 PASS** amb els seus dos blobs nous. **No és GO de release**: altres fronts i proves d'entorn ajornades, sense merge/desplegament/flags en aquest xat.
 
 
