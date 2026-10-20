@@ -22,17 +22,25 @@ Aquesta candidata **no resol la decisió d'identitat**: només afegeix un contro
 
 **Sense canvis** a `intranet/scripts/sync-sif-incidents.php`, que conserva `exit(2)` abans de dependències o connexions. No es toquen `SifIncidentNotificationProjection.php`, `SifIncidentNotificationBridge.php`, BD, fluxos AEAT, `original/`, `codi-drive/`, permisos ni flags.
 
+## Reconciliació de categories (20/10/2026)
+
+En comprovar l'escriptor canònic s'ha detectat que `NotificacionsService::fromSifIncident()` desa `CATEGORIA='SIF_INCIDENCIA'`, mentre que `SifIncidentNotificationProjection` de la font alternativa utilitza `CATEGORIA='SIF_INCIDENT'`. Un preflight que només llegís `SIF_INCIDENT` seria insuficient i podria ometre conflictes del consumidor que ja existeix a `main`.
+
+**Correcció publicada en aquesta mateixa candidata:** el SELECT inclou **ambdues** categories per a `ORIGEN_SISTEMA='SIF'`, i el test comprova el contracte de tots dos escriptors per impedir futures regressions silencioses. Si l'esquema/dades canvien, es continua fallant tancat. Aquest ampliament és **només de lectura**, no implementa cap reconciliació, no reinterpreta `SIF_INCIDENCIA` com `SIF_INCIDENT` ni habilita cap writer.
+
+La consulta preflight està fora del lock de sincronització; sense validar l'ordre real de concurrència/activacions d'entorn, un PASS d'inventari no garanteix una instantània immutable. Es manté el **NO-GO** i la decisió oberta #819.
+
 ## Contracte efectiu
 
 1. `SifIncidentSyncApplication` exigeix encara `INTRA_NOTIFICACIONS_SYNC_ENABLED`, `INTRA_NOTIFICACIONS_EXPECTED_DB=intra_dev`, origen DEV, endpoint HTTPS/host/signature path exacte i actor/rols configurats.
-2. Després de validar host/entorn, `assertCompatible(mysqli)` executa només `SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF FROM notificacions WHERE ORIGEN_SISTEMA='SIF' AND CATEGORIA='SIF_INCIDENT' ORDER BY ID ASC LIMIT 1001`.
+2. Després de validar host/entorn, `assertCompatible(mysqli)` executa només `SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF FROM notificacions WHERE ORIGEN_SISTEMA='SIF' AND CATEGORIA IN ('SIF_INCIDENCIA', 'SIF_INCIDENT') ORDER BY ID ASC LIMIT 1001`.
 3. Un inventari de més de 1000 files, `INCIDENT:<ID>`, origen desconegut, UUID invàlid/absent, col·lisió d'origen/UUID, camps imprevistos o desajust origine↔UUID és **REVIEW_REQUIRED** i provoca una excepció sense exposar les identitats consultades; no fa migracions.
 4. Una base buida o només amb UUID coherents supera **aquest preflight** però no autoritza la sincronització o el desplegament: `activation_authorized=false` fins i tot en `inspect()` satisfactori. Els gates de configuració, rols, permisos i entorn continuen sent obligatoris.
 5. La política de paginació completa/relectura i el bloqueig de només un escriptor del runner canònic no es modifiquen.
 
 ## Evidència reproduïble i limitacions
 
-- Tres blobs publicats llegits exactament: helper `bbadda86505b6cfa8158201d74ad4fc3e127227b`, app `881984cf6b566b34e3c8730a3847f983ae09bbac`, test `d71abc284688db9a74bbfd41c8f6bed8aa314915`.
+- Tres blobs publicats llegits exactament: helper `44dd324e1ffe3e37904b37f8237ce0d36fd2bb9c`, app `881984cf6b566b34e3c8730a3847f983ae09bbac`, test `5e24dd9455992eaa866e208f2d3529f8d99d2a21`.
 - **PHP 8.4.24 local:** `php -l` PASS del helper i test inicial; 36 comprovacions pures `inspect()` PASS en mostra sintètica. Sis comprovacions addicionals del punt d'integració han estat afegides a la versió definitiva del test. La classe canònica i els fitxers remots s'han examinat de manera estructural: **13/13 comprovacions estàtiques PASS** sobre els blobs actuals. Les sis proves afegides no acrediten `mysqli` real.
 - **No executat:** connexió `mysqli`/MySQL en `intra_dev`, SELECT sobre files reals, tests PHP complets en checkout autenticat amb dependències, sincronització HMAC, notificador/outbox/SMTP, ACL/rôls de hosting, navegador, PR conjunta #1176, CI funcional, PRE i PROD. Cap inserció/actualització de notificacions.
 
