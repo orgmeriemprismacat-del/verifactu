@@ -4,10 +4,10 @@
 
 Aquesta carpeta és la **revalidació del codi i dels límits observables** del UC-049, no una promoció de l'esborrany històric ni una autorització per enviar correus. Separa el **contingut, tipus i destinatari de la comunicació** (UC-049), el **motor d'outbox, claim, SMTP i intents** (UC-058), els **documents fiscals PDF/QR i la seva custòdia** (UC-055/078), l'**autorització de lectura** (UC-080) i la resta de casos productors (CURS, PACK, GRUP, REGAL, USOC, etc.).
 
-## Entrades vigents d'aquest dossier
+> **Continuació executable (20/10/2026, PR #1188, EN BRANCA):** implementat preflight de factura PDF de només lectura amb actor FULL, `factura` + `factura_documents` + `fact_rels` + bytes de custòdia SHA-256; CLI DEV/TEST OFF per defecte i regressions PHP 59 PASS / Node 15 PASS offline. **No és un emissor SMTP ni encola cap missatge:** `send_allowed=false` sempre, `REVIEW_REQUIRED`. Dependències de polítiques de destinatari i PR #1017 intactes. [Dossier nou](03-prevalidacio-documental-executable-2026-10-20.md). El text històric inferior «5 fitxers / només doc» és **SUPERAT PARCIALMENT** per aquest lot; no per integració a main. Cap merge/deploy/flags/DDL.\n\n## Entrades vigents d'aquest dossier
 
 - [01 · Auditoria, fitxa, recorregut, matriu de fitxers i dependències](01-auditoria-i-fitxa-vigent-2026-10-20.md).
-- [02 · UML de casos, seqüència, classes, estats i activitats per superfície](02-uml-actual-final-2026-10-20.md).
+- [02 · UML de casos, seqüència, classes, estats i activitats per superfície](02-uml-actual-final-2026-10-20.md).\n- [03 · Implementació read-only, proves i dependències de release](03-prevalidacio-documental-executable-2026-10-20.md).
 - [Regressió estàtica executable (sense DB ni xarxa)](../../../sif/tests/Contract/uc049-mail-boundary-no-db.cjs): el mode normal verifica límits observables; `--strict` també exigeix el guard de GRUP propietat de #1017. Un resultat PASS **no** acredita l'ACL real ni l'entrega SMTP.
 - [Evidència estructural i SHAs del tall](../../05-proves-i-evidencies/UC-049/2026-10-20-main-static.json).
 
