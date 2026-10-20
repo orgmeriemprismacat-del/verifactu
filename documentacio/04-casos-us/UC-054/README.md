@@ -340,3 +340,13 @@ Nova [reauditoria amb matriu, recorregut i errors](2026-10-20-auditoria-paritat-
 **Main actual consultat:** `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` contra l'anterior `2e896a69ed75921cf65d157b1264f8590341eec5`: GitHub retorna **7 commits posteriors i 21 rutes canviades**. Cap ruta coincideix amb les 14 rutes modificades per la continuació UC-054 des de `#1147@d82658eb439f32f3c10e728c76ae10a5f027f2e0`. Les rutes noves inclouen `sif/src/Aeat/FiscalSnapshotFactory.php`, `InvoicePayloadValidator.php` i WEB/UC-087, que són **dependències de l'emissió fiscal**, no codi per substituir des de UC-054. **No s'han rebasat ni fusionat les branques**.
 
 La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada provada sobre el nou main. Aquesta prova offline de 83/83 continua vàlida només als blobs de #1147 documentats; cal reconciliar el HEAD conjunt abans del merge autoritzat. Les rutes d'UC-054 de main no s'han donat per integrades per haver avançat main.
+
+
+## Continuació 20/10/2026 — Gate de límits explícits AEAT
+
+**SUPERADA PARCIALMENT** la descripció anterior dels límits de worker com a «validats» únicament pel valor int ja construït: el `getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3` existent podia silenciar un `'0'` explícit. Ara `AeatPreflight::check` incorpora un check obligatori `aeat_worker_limits_valid`, que compara els valors crus dels tres paràmetres AEAT amb el config efectiu. Els entrypoints CLI d'enviament i el preflight CLI/API el consumeixen sense canviar la cua ni afegir SOAP.
+
+- [Regla, escenaris, dependències i límits](2026-10-20-guard-config-raw-worker.md).
+- [Evidència offline per SHA](../../05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json): **19/19** config + **9/9** regressió intents **PASS**, llibreria PHP 8.4.24, quatre lint PHP PASS; control estàtic preflight → guard → transport PASS; tests MySQL/HTTP/AEAT i runner PHP complet **NO EXECUTATS**.
+- La lògica d'emissió i `sif/config/sif.php` romanen sense canvis; directes `SerialWorker` sense preflight són dependència de l'altre front UC-009, no s'infereix una porta universal.
+- **NO-GO PRE/PROD**, sense merge/desplegament. `PROP-UC054-QUEUE-HEAD-2026-10-18-01` continua pendent de ratificació.

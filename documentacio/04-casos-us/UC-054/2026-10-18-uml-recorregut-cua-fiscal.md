@@ -303,3 +303,34 @@ flowchart TD
 **Contrast amb la màquina real:** `SerialWorker::runOnce()` converteix el capçal esgotat a `DEAD_LETTER` amb incidència i sense enviar SOAP. La comprovació de preflight és només SELECT i pot veure una fotografia canviant; el claim amb `GET_LOCK` i `FOR UPDATE` continua essent l'autoritat de transport. `PROCESSING` no pren l'alerta d'esgotament (és un altre circuit de lock); `REVIEW` no es reintenta. El JS de #1147 ja representa llista genèrica de `queue_alerts`, però pàgina i bridge continuen amb HTTP 503.
 
 La proposta `PROP-UC054-QUEUE-HEAD-2026-10-18-01` per DEAD_LETTER fora de capçal continua sense ratificació. Veure [regla, proves i evidència](2026-10-20-correccio-pressupost-intents.md).
+
+
+## 11. Gate d'operació: valors crus del worker AEAT (20/10/2026)
+
+Aquest diagrama **afegeix** una comprovació obligatòria al `AeatPreflight` de la candidata #1147. No altera els diagrames històrics de claim, transport i conciliació.
+
+```mermaid
+sequenceDiagram
+    actor O as Cron / procés autoritzat
+    participant S as run-aeat-worker.php
+    participant C as config/sif.php
+    participant P as AeatPreflight
+    participant L as AeatQueueOperationalAlerts
+    participant T as SoapTransport
+    O->>S: CLI --send-test / --send-production
+    S->>C: llegir configuració (amb fallback legacy)
+    S->>P: check(aeat)
+    P->>L: configuredWorkerLimitsValid(aeat) + getenv cru
+    alt 0 explícit, buit, decimal, desbordament o retards invertits
+        L-->>P: false
+        P-->>S: ready=false i aeat_worker_limits_valid=false
+        S-->>O: bloqueig sense credencials ni SOAP
+    else límits coherents
+        L-->>P: true
+        P-->>S: altres checks i gates pendents
+        Note over S,T: Només després de tots els checks i gates
+        S->>T: construir transport (no autoritzat per aquest diagrama)
+    end
+```
+
+Els valors per defecte són 3 intents, 60 segons de retry base i 3600 segons de retry màxim. Cap resultat d'aquest nou check és un permís de reenviar un resultat `UNCERTAIN`, saltar `REVIEW` o reobrir un `DEAD_LETTER`. Els tests de runtime executats es documenten a [l'evidència offline](../../05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json). `AeatPreflightTest` complet, HTTP, BD i AEAT **NO EXECUTATS**.

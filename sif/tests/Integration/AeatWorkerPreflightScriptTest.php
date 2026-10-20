@@ -26,6 +26,9 @@ final class AeatWorkerPreflightScriptTest
             Assert::stringContainsString($alert, $alertsPolicy);
         }
         Assert::stringContainsString('production_release_gate_ready', $source);
+        $preflightSource = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatPreflight.php');
+        Assert::stringContainsString("'aeat_worker_limits_valid'", $preflightSource);
+        Assert::stringContainsString('AeatQueueOperationalAlerts::configuredWorkerLimitsValid($config)', $preflightSource);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
@@ -71,5 +74,13 @@ final class AeatWorkerPreflightScriptTest
         if (str_contains($source, "getenv('SIF_ENV') !== 'preproduction'")) {
             Assert::fail('AEAT test sending must not require the application environment to be preproduction');
         }
+
+        // This is the only authorized CLI transport route: the mandatory
+        // AeatPreflight gate (including raw retry settings) must run before SOAP.
+        $preflight = strpos($source, '(new AeatPreflight())->check($aeat)');
+        $gate = strpos($source, "if ((\$preflight['ready'] ?? false) !== true)");
+        $transport = strpos($source, 'new SoapTransport(');
+        Assert::same(true, $preflight !== false && $gate !== false && $transport !== false);
+        Assert::same(true, $preflight < $gate && $gate < $transport);
     }
 }

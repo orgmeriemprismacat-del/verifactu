@@ -30,6 +30,41 @@ final class AeatQueueOperationalAlerts
         return (int) $digits;
     }
 
+    /**
+     * Verify the effective worker limits and the *raw* explicit overrides.
+     * sif/config/sif.php still uses getenv() ?: fallback; it turns "0" into
+     * a default. Detect that before either an AEAT worker or API is ready.
+     * This is diagnostic only and does not change retry/claim policy.
+     */
+    public static function configuredWorkerLimitsValid(array $config): bool
+    {
+        $settings = [
+            'max_attempts' => ['SIF_AEAT_MAX_ATTEMPTS', 3],
+            'base_retry_seconds' => ['SIF_AEAT_BASE_RETRY_SECONDS', 60],
+            'max_retry_seconds' => ['SIF_AEAT_MAX_RETRY_SECONDS', 3600],
+        ];
+        $effective = [];
+        foreach ($settings as $name => [$envName, $default]) {
+            $value = $config[$name] ?? $default;
+            if (!is_int($value) || $value < 1) {
+                return false;
+            }
+            $raw = getenv($envName);
+            if ($raw !== false) {
+                try {
+                    if (self::positiveThreshold($raw, $default) !== $value) {
+                        return false;
+                    }
+                } catch (\InvalidArgumentException) {
+                    return false;
+                }
+            }
+            $effective[$name] = $value;
+        }
+
+        return $effective['max_retry_seconds'] >= $effective['base_retry_seconds'];
+    }
+
     public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3): array
     {
         if ($deadLetterThreshold < 1 || $dueThreshold < 1 || $maxAttempts < 1) {

@@ -41,6 +41,9 @@ final class AeatPreflight
                 || ($mode === 'production' && $endpoint === SoapTransport::PRODUCTION_ENDPOINT),
         ];
 
+        // Explicit bad worker settings (including "0" silently defaulted in
+        // config/sif.php) are a required fail-closed condition before SOAP.
+        $checks['aeat_worker_limits_valid'] = AeatQueueOperationalAlerts::configuredWorkerLimitsValid($config);
         $checks['system_id_xsd_length'] = is_string($config['system_id'] ?? null)
             && preg_match('/^[A-Z0-9]{2}$/D', $config['system_id']) === 1;
         $checks['certificate_usable'] = false;
