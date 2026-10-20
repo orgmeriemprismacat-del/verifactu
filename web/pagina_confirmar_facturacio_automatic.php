@@ -208,7 +208,7 @@ try {
     </label>
 <?php endif; ?>
     <label for="bill-name">Nom i cognoms o raó social</label>
-    <input required id="bill-name" maxlength="150" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
+    <input required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
     <label for="bill-nif">NIF/CIF o document fiscal</label>
     <input required id="bill-nif" maxlength="20" name="billing_nif" value="<?= billingEscape($billing['nif']) ?>">
     <label for="bill-address">Adreça fiscal</label>
