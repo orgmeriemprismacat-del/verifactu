@@ -464,6 +464,8 @@ final class IncidentRepository
         }
         // The caller owns the AEAT terminal-evidence decision. This method only
         // closes the matching incident and its journal, never sends to AEAT.
+        // The literal AEAT_ prefix is mandatory: LIKE 'AEAT_%' would treat
+        // '_' as a wildcard and can accidentally close AEATX_* incidents.
         $ownsTransaction = !$db->inTransaction();
         $savepoint = null;
         if ($ownsTransaction) {
@@ -479,7 +481,7 @@ final class IncidentRepository
                 "SELECT * FROM errors_verifactu
                  WHERE UUID_FACTURA = ?
                    AND ESTAT IN ('OPEN', 'IN_PROGRESS')
-                   AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                   AND LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'
                    AND DETAILS LIKE ?
                  ORDER BY ID ASC FOR UPDATE"
             );
