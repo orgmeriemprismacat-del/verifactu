@@ -25,7 +25,7 @@ foreach (array_slice($argv, 1) as $argument) {
         $dryRun = true;
         continue;
     }
-    if ($uuidRequested === '' && preg_match('/^[a-f0-9-]{36}$/iD', $argument)) {
+    if ($uuidRequested === '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $argument)) {
         $uuidRequested = $argument;
         continue;
     }
@@ -142,6 +142,16 @@ function processCourseNotification(
     $deliveryEnv = strtolower(trim((string) ($config['env'] ?? '')));
     if (!$dryRun && !in_array($deliveryEnv, ['development', 'preproduction', 'production'], true)) {
         throw new RuntimeException('COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED');
+    }
+    // Reuse the notification transport opt-in already enforced by the PAY
+    // supplemental worker. A CLI invocation is not a release authorization.
+    // Reject BEFORE opening WEB, loading PHPMailer or claiming PENDING.
+    if (!$dryRun && getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_SMTP_DISABLED');
+    }
+    if (!$dryRun && in_array($deliveryEnv, ['preproduction', 'production'], true)
+        && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED');
     }
 
     // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
@@ -301,15 +311,16 @@ function processCourseNotification(
     }
 
     if ($accepted !== true) {
-        $completed = $delivery->complete(
-            $sifDb,
-            $uuid,
-            (string) $claim['uuid_delivery_attempt'],
-            false,
-            null,
-            'SMTP_SEND_FAILED'
-        );
-        return ['exit_code' => 1, 'result' => ['ok' => false] + $completed];
+        // SMTP handoff was attempted: false is NOT proof that the provider
+        // rejected the message before accepting DATA. Treat it exactly as an
+        // exception/timeout. No complete(FAILED), no automatic resend.
+        error_log('COURSE_NOTIFICATION_SMTP_FALSE_AMBIGUOUS_REQUIRES_REVIEW');
+        return ['exit_code' => 2, 'result' => [
+            'ok' => false,
+            'status' => 'SENDING',
+            'reason' => 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'uuid_notification' => $uuid,
+        ]];
     }
 
     $providerRef = trim((string) $mail->getLastMessageID());
