@@ -51,6 +51,25 @@ $check($twoInvoices['new_invoice_amount'] === null
         ['uuid_factura' => $uuid1, 'amount' => '20.00'],
         ['uuid_factura' => $uuid2, 'amount' => '30.00'],
     ], 'one receipt routes to two existing fiscal documents (pure plan, not a CHARGE)');
+$mixed = $routing->plan('80.00', '0.00', '50.00', [
+    ['uuid_factura' => $uuid1, 'issue_order' => 1,
+        'covered_amount' => '30.00', 'allocated_before' => '0.00'],
+], 71, 'receipt-mixed');
+$check($mixed['invoice_allocations'] === [
+    ['uuid_factura' => $uuid1, 'amount' => '30.00'],
+] && $mixed['new_invoice_amount'] === '20.00'
+    && $mixed['fiscal_action'] === 'ALLOCATE_AND_ISSUE_UNBILLED_REMAINDER',
+    'mixed receipt uses prior F1 and exactly one proposed new F1');
+$check($mixed['pending_payment_after'] === '30.00'
+    && $mixed['unbilled_contract_after'] === '30.00',
+    'mixed receipt preserves pending economic and fiscal balance');
+$replayMixed = $routing->plan('80.00', '0.00', '50.00', [
+    ['uuid_factura' => $uuid1, 'issue_order' => 1,
+        'covered_amount' => '30.00', 'allocated_before' => '0.00'],
+], 71, 'receipt-mixed');
+$check($replayMixed === $mixed && is_string($mixed['invoice_idempotency_key']),
+    'mixed replay returns the same immutable fiscal plan/key');
+
 $reject(fn () => $routing->plan('90.00', '0.00', '50.00', [], 71, 'r', 'PREINVOICE_REQUIRED'), 409, 'missing mandatory preinvoice');
 $reject(fn () => $routing->plan('90.00', '10.00', '50.00', [], 71, 'r'), 409, 'unreconciled past payment');
 $reject(fn () => $routing->plan('90.00', '0.00', '1e1', [], 71, 'r'), 422, 'scientific receipt amount');
