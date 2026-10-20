@@ -1,5 +1,8 @@
 # UC-087 · Identificació del receptor fiscal (NIF/IDOtro)
 
+> **PROMOCIÓ SELECTIVA DEL RECEPTOR 120 · 20/10/2026 (BRANCA #1179):** els límits AEAT ja preparats a #945 s'han incorporat sense duplicar lògica a `web/inc/CourseBillingConfirmation.php`, `sif/src/Service/CourseBillingConfirmationPolicy.php` i a les pantalles CURS/GRUP/REGAL; les cinc còpies són byte-idèntiques a #945. Només el **receptor fiscal** passa de 150 a 120 Unicode; `payer_name` roman independent a 150. #1006 també ha alineat els dos confirmadors amb els mateixos blobs, sense copiar els guards SIF propis de #1179. [Dossier 21 i SHA exactes](21-promocio-limits-receptor-web-pay-2026-10-20.md). Nova prova JS estàtica preparada, **NO EXECUTADA**; inspecció del codi 10/10 PASS. **Aquesta millora encara no és MAIN ni prova PHP/E2E.**
+
+
 > **RECONCILIACIÓ GIT REAL — #1006 · 19/10/2026:** el `main@2e896a6` s'ha fusionat **dins la branca PACK** amb commit `abd48e838c49b8e3c1e22fa552e9a7cbea0862f3`. S'han preservat 111/111 deltes del propietari; 0 commits behind, PR `mergeable=true`, 90 fitxers residuals. **NO ÉS MERGE A MAIN.** Els checks automàtics observats consten com a `failure` però amb `steps=[]` i sense runner assignat; no acrediten execució de PHP/Node. #1006 es manté DRAFT/NO-GO de merge final fins a proves natives i fiscals permeses. [Dossier de contrast](19-auditoria-recorregut-main-2026-10-18.md) · [evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). La #1179 continua un front diferent, no fusionat.
 
 
