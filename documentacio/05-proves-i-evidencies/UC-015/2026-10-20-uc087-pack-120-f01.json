@@ -53,6 +53,21 @@
       "result": "PASS",
       "checks": 1,
       "scope": "256 candidate changed-file blobs promoted onto latest main, zero touched main paths, previous head backup"
+    },
+    {
+      "mode": "NATIVE_ORIGINAL_SIF_POLICY_WITH_FAKE_DEPENDENCY",
+      "result": "PASS",
+      "php_version": "8.4.24",
+      "tests": 34,
+      "passed": 34,
+      "failed": 0,
+      "git_blob_sha": "19e896b84898a1e8ea00f2238f0cddbbba7f7b99",
+      "git_hash_object_local": "19e896b84898a1e8ea00f2238f0cddbbba7f7b99",
+      "php_lint": "PASS",
+      "command": "php /mnt/data/uc015-native-f01/sif/tests/pack_original_policy_smoke.php",
+      "source": "Actual unchanged GitHub SIF PackBillingConfirmationPolicy.php under test, with isolated fake CourseBillingConfirmationPolicy and SifException-compatible class; no MySQL, bank, mail or network",
+      "checks": "120/121 ASCII, accented, emoji; malformed UTF-8; top/billing/payer fiscal map denial; strictly typed PACK_ID/IDPAG scope; canonical text ids",
+      "limits": "Does NOT exercise real CourseBillingConfirmationPolicy, PDF/QR, AEAT, PAY browser session or the complete versioned SIF runner."
     }
   ],
   "not_executed": [
