@@ -8,20 +8,43 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\ManualFirstFractionEvidenceAuditRecorder;
 
-final class Uc023AuditSpyRepository extends SifAuditEventRepository
-{
-    public array $events = [];
-    public function __construct() {}
-    public function append(PDO $db, array $event): string
-    {
-        $this->events[] = $event;
-        return 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-    }
-}
 final class Uc023AuditFakePdo extends PDO
 {
+    public array $events = [];
     public function __construct(private bool $active = true) {}
     public function inTransaction(): bool { return $this->active; }
+    public function prepare(string $sql, array $options = []): PDOStatement|false
+    {
+        if (!str_contains($sql, 'INSERT INTO sif_audit_event')) {
+            throw new RuntimeException('Wrong audit writer called');
+        }
+        return new Uc023AuditFakeStatement($this);
+    }
+}
+final class Uc023AuditFakeStatement extends PDOStatement
+{
+    public function __construct(private Uc023AuditFakePdo $db) {}
+    public function execute(?array $params = null): bool
+    {
+        if (!is_array($params) || count($params) !== 19) {
+            throw new RuntimeException('Invalid canonical SIF audit schema');
+        }
+        $this->db->events[] = [
+            'UUID_EVENT' => $params[0],
+            'ACTION' => $params[4],
+            'RESULT' => $params[5],
+            'RESOURCE_TYPE' => $params[6],
+            'RESOURCE_ID' => $params[7],
+            'SOURCE_ENVIRONMENT' => $params[8],
+            'SOURCE_CHANNEL' => $params[9],
+            'ACTOR_TYPE' => $params[10],
+            'ACTOR_ID' => $params[11],
+            'ACTOR_ROLE' => $params[12],
+            'REASON_CODE' => $params[13],
+            'CHANGESET_JSON' => $params[16],
+        ];
+        return true;
+    }
 }
 
 function auditFixture(): array
@@ -68,11 +91,11 @@ function auditRun(?callable $mutate = null, bool $active = true): array
 {
     [$prepared,$issued,$actor] = auditFixture();
     if ($mutate !== null) $mutate($prepared,$issued,$actor);
-    $repo = new Uc023AuditSpyRepository();
-    $id = (new ManualFirstFractionEvidenceAuditRecorder($repo))->append(
-        new Uc023AuditFakePdo($active), $prepared, $issued, $actor, 'test'
+    $db = new Uc023AuditFakePdo($active);
+    $id = (new ManualFirstFractionEvidenceAuditRecorder())->append(
+        $db, $prepared, $issued, $actor, 'test'
     );
-    return [$repo->events,$id];
+    return [$db->events,$id];
 }
 function auditReject(callable $fn): void
 {
@@ -91,12 +114,13 @@ function auditCheck(string $title,callable $fn):void
 }
 auditCheck('one canonical fiscal audit event binds signed receipt to payment',static function():void {
     [$events,$id]=auditRun();
-    if(count($events)!==1||$id!=='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')throw new RuntimeException('No durable event');
-    $event=$events[0];$c=$event['changeset'];
-    if($event['reason_code']!=='UC023_FIRST_MANUAL_F1'
-        ||$event['result']!=='SUCCEEDED'
-        ||$event['source_environment']!=='TEST'
-        ||$event['resource_id']!=='22222222-2222-4222-8222-222222222222'
+    if(count($events)!==1||$events[0]['UUID_EVENT']!==$id
+        ||preg_match('/^[0-9a-f-]{36}$/D',$id)!==1)throw new RuntimeException('No canonical audit event');
+    $event=$events[0];$c=json_decode($event['CHANGESET_JSON'],true,512,JSON_THROW_ON_ERROR);
+    if($event['REASON_CODE']!=='UC023_FIRST_MANUAL_F1'
+        ||$event['RESULT']!=='SUCCEEDED'
+        ||$event['SOURCE_ENVIRONMENT']!=='TEST'
+        ||$event['RESOURCE_ID']!=='22222222-2222-4222-8222-222222222222'
         ||$c['amount']!=='40.00'||$c['inscription_id']!==10
         ||$c['uuid_operation']!=='33333333-3333-4333-8333-333333333333'
         ||$c['receipt_reference_hash']!==hash('sha256','BANK-UC023-100')
@@ -127,10 +151,10 @@ foreach($mutations as $title=>$change){
 }
 auditCheck('production cannot append a first-manual audit',static function():void{
     [$p,$i,$a]=auditFixture();
-    $spy=new Uc023AuditSpyRepository();
-    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder($spy))
-        ->append(new Uc023AuditFakePdo(),$p,$i,$a,'production'));
-    if($spy->events!==[])throw new RuntimeException('Audit was appended in PROD');
+    $db=new Uc023AuditFakePdo();
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())
+        ->append($db,$p,$i,$a,'production'));
+    if($db->events!==[])throw new RuntimeException('Audit was appended in PROD');
 });
 printf("UC023 first manual immutable evidence audit: %d PASS / %d FAIL\n",$passed,$failed);
 exit($failed===0 && $passed===18 ? 0 : 1);
