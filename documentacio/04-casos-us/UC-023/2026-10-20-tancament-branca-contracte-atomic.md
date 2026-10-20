@@ -1,0 +1,51 @@
+# UC-023 — Tancament de codi propi de la branca: contracte atòmic de primera F1 manual
+
+**Data:** 20/10/2026. **Branca propietària:** `audit/uc023-id-insc-exact-20261015` / PR #929. **Estat:** codi propi d'integració i control transaccional preparat i provat offline. **NO és una primera emissió F1 manual operativa**, perquè falta l'implementador del writer fiscal canònic i la font independent aprovada del rebut. **NO-GO** de merge operatiu, desplegament i activació.
+
+## Base i governança
+
+Main inicial revisat: `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` (abans de la continuació). Consultats AGENTS.md, el protocol de decisions i registre, DEC-FRAC-2026-10-11-01..06, #929, #903, #1145, #1022 i fronts fiscals #1083/#1067. DEC-INT-FRAC-2026-10-11-01 continua PROPOSADA / PENDENT VALIDACIÓ FISCAL. No inventar homologació bancària, E1 automàtic o DS_ORDER fictici.
+
+La mateixa branca ja incorporava `ManualFirstFractionTrustedReceiptGate`, `ManualFirstFractionFiscalDraftBuilder`, `ManualFirstFractionFiscalPayloadAssembler` i lectura HMAC privada de la font atestada. Requereix una taula/registrador extern real encara no provisionat. El connector existent `InvoiceService::issueCourseInstallmentInvoice` + `CommercialCourseInvoiceCoverageRepository` segueix exigint Redsys validat i és **propietat fiscal compartida**; no s'ha copiat ni modificat aquí.
+
+## Contracte executable implementat en #929
+
+1. **Postcondició de registre — `ManualFirstFractionAtomicPostcondition`:** s'executa amb el PDO de l'emissor sota una transacció InnoDB activa, **abans de COMMIT**. Verifica F1 `ISSUED`, clau fiscal, import, receptor, registre fiscal `ALTA` i hash de cadena, CHARGE `CONFIRMED` sense DS_ORDER i amb idempotència pròpia, una `payment_allocation` `INSTALLMENT_PAYMENT`, un lot `EXTERNAL_ALLOCATION` EUR a la mateixa línia i inscripció, relació `fact_rels.ORIGIN`, una fila de `commercial_course_invoice_coverage` exacta i claim global `BANK_REFERENCE` a aquell únic pagament. Tot és **SELECT ... FOR UPDATE**, no escriptures substitutives. Una peça absent, duplicada o divergent genera 409 i obliga a rollback.
+2. **Auditoria durable — `ManualFirstFractionEvidenceAuditRecorder`:** crida **`SifAuditEventRepository` de main**, no un repositori paral·lel. Dins la transacció del writer fiscal, exigeix un actor intern autenticat, petició UUIDv4, canal INTRANET, mètode MANUAL/TRANSFERENCIA, identitat fiscal i pagament concordants i prova `evidence_id`/`evidence_sha256`. Escriu l'esdeveniment `CREATE/SUCCEEDED`, `UC023_FIRST_MANUAL_F1`, vinculat a `UUID_PAYMENT` amb UUID de F1/operació, ID_INSC, import i **SHA de la referència sense valor bancari en clar** a `sif_audit_event.CHANGESET_JSON`.
+3. **Vinculació de l'auditoria:** la postcondició només retorna `durable_evidence_audit_verified=true` si troba **exactament un** esdeveniment terminal real a `sif_audit_event` amb tipus, actor/canal, identificadors, hash d'evidència, referència i import concordants. Un objecte de resposta que afirmi haver auditat no és suficient. El registre positiu exigeix dades precommit persistides.
+4. **Orquestració privada — `ManualFirstFractionAtomicHandoff`:** controla una única transacció del PDO, gate d'evidència/fiscalitat, callback tipat a l'emissor canònic **dins del mateix PDO sense TransactionRunner ni COMMIT nested**, auditoria i postcondició abans del COMMIT únic. Una excepció abans del COMMIT fa rollback; un commit o rollback ambigu **no autoritza repetir l'operació** amb nova clau. Rebutja transacció prèvia, entorn production, flag OFF i retorn no validat. El callback és un **punt d'integració requerit**, no un segon emissor de factures.
+
+Aquesta orquestració no té rutes HTTP/CLI ni s'invoca des del workspace. El flag privat `SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED` segueix OFF en entorns reals (només es modifica efímerament durant el test CLI). Sense l'emissor i la font aprovada, la branca **no pot** emetre una primera F1 de forma legítima.
+
+## Fitxers nous i blobs exactes verificats
+
+| Codi/prova | Git blob |
+| --- | --- |
+| `sif/src/Service/ManualFirstFractionAtomicPostcondition.php` | `c8b801b8a8afcf29ddb0d92e488d3de683f1cbd8` |
+| `sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php` | `9a330cc98f0cc983b8247943905a6369d83b13ee` |
+| `sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php` | `f439b1e2c23a67b066fda723a19541f8d2432d50` |
+| `sif/tests/run-uc023-first-manual-evidence-audit-no-db.php` | `7ae04fd376fbf73d97a89d126599b660ef44dd6d` |
+| `sif/src/Service/ManualFirstFractionAtomicHandoff.php` | `045730e76f0bd80e395e51662bf2338ba60711c3` |
+| `sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php` | `3ddfc805c27b33b2d7bc642e2042ab24461ea12b` |
+
+Dependències canòniques de main utilitzades amb blobs exactes: `SifAuditEventRepository@413ec87f`, `UuidGenerator@7576a021`, `SifException@666b776e`, autoload `90a70691`. No s'han editat.
+
+## Evidència real i limits
+
+**Executat amb PHP CLI 8.4.24 i bytes iguals als blobs de GitHub:**
+- `php sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php`: **47 PASS / 0 FAIL**; un fitxer de test amb dos patrons SQL multilinea mal reconeguts fou corregit i es repetiren tots.
+- `php sif/tests/run-uc023-first-manual-evidence-audit-no-db.php`: **18 PASS / 0 FAIL**, fent servir el repositori d'auditoria **real, final** sobre PDO INSERT simulat.
+- `php sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php`: **13 PASS / 0 FAIL**; gate, writer, audit i postcondició substituïts explícitament per dobles, per provar transacció i recuperació, no el camí fiscal real.
+- **Total: 78 PASS / 0 FAIL; 6 `php -l` PASS.** Proves/outputs/SHA fixats a [log del contracte atòmic](../../05-proves-i-evidencies/UC-023/2026-10-20-first-manual-atomic-contract-php84.log).
+
+**NO EXECUTAT:** suite completa del checkout, MySQL 8/InnoDB de dues connexions, compatibilitat real amb `InvoiceService`, lector bancari independent, comandes HMAC/CSRF, PRE/PROD, numeració/cadena/XML/PDF/QR/AEAT, WEB/SMTP i cap migració real. Resultats CI remots sense passos no demostren tests de codi.
+
+## Pendents que no es poden simular o duplicar
+
+- **Font d'evidència privada:** registrar i aprovar qui certifica banc/comptabilitat, estructura i claus immutable, fonts de conciliació, seguretat, rotació, verificació de dades i grants. El `ManualFirstFractionLockedEvidenceReader` de #929 és només SELECT per una font **encara absent**. Un MAC signat no és prova bancària per si sol.
+- **Emissor canònic MANUAL in-transaction (#1083/#1067 i propietaris de InvoiceService):** exposar mètode especialitzat sobre el **mateix PDO** que el handoff de #929, sense viar per `issueInvoice` genèric ni falsificar Redsys. Ha de fer F1+ALTA+CHARGE+payment_allocation+lot+coverage+auditoria en un únic COMMIT. El handoff ja en pot comprovar postcondicions però **NO és ell l'emissor**. Els errors de concurrència requereixen 2 sessions MySQL i claus/cadenes verificades.
+- **#903:** entrada, 503, projecció WEB i notificació; el POST genèric continua bloquejant primera F1 i replay especial; no s'ha tocat.
+- **#702:** nous cobraments després de canvi/baixa/rectificativa/crèdit/devolució; no el resoldrà una F1 de primera fracció. El camí ordinari amb factura total emesa continua separat.
+- **Integració de branques:** #929 i #903 no són main, encara hi ha #1022/#1145 auxiliars i fronts fiscals propis. Reconciliar les PR abans de considerar IMPLEMENTAT INTEGRAT.
+
+**SUPERADA PARCIALMENT PER aquest lot només en #929:** la manca d'una frontera tipada de COMMIT fiscal i la manca de verificació transaccional de la vinculació durable de l'atestació al CHARGE. **NO SUPERADA:** manca de font externa aprovada, escriptor fiscal MANUAL in-transaction, prova MySQL/E2E/AEAT i GO. Cap merge, FTP, DDL, flags, migració executada ni desplegament.
