@@ -122,46 +122,122 @@ final class Uc111JasomStageOutbox
         } finally { $stmt->close(); }
     }
 
-    /** Reject old receipts with missing/double/incoherent staging intent. */
+    /**
+     * A UC107 replay is not evidence of a valid SIF handoff. Verify the
+     * committed academic source, its original IDPAG and the durable outbox
+     * together before returning the old enrollment receipt. Do not resend PAY.
+     */
     public static function assertReplayQueued(mysqli $db, int $idInsc): void
     {
         $key = self::idempotencyKey($idInsc);
         $stmt = $db->prepare(
-            'SELECT SOURCE_KIND,SOURCE_ID,EVENT_KIND,STATUS,ACK_RESOURCE_UUID ' .
-            'FROM web_sif_integration_outbox WHERE IDEMPOTENCY_KEY=? LIMIT 2'
+            'SELECT o.SOURCE_KIND,o.SOURCE_ID,o.EVENT_KIND,o.STATUS,' .
+            'o.ACK_RESOURCE_UUID,o.CLAIM_TOKEN,o.ATTEMPTS,o.SNAPSHOT_SHA256,' .
+            'i.CURS,i.IDPAG,i.`INSC CURS`,r.VALIDAT,' .
+            'receipt.CHANNEL,receipt.STATUS,receipt.IDPAG ' .
+            'FROM web_sif_integration_outbox o ' .
+            'JOIN inscripcions i ON i.ID=? ' .
+            'JOIN recent_titulat r ON r.ID_INSC=i.ID ' .
+            'JOIN uc107_enrollment_receipt receipt ON receipt.ID_INSC=i.ID ' .
+            'WHERE o.IDEMPOTENCY_KEY=? ' .
+            'AND (SELECT COUNT(*) FROM information_schema.TABLES t ' .
+            'WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME IN ' .
+            "('inscripcions','recent_titulat','uc107_enrollment_receipt','web_sif_integration_outbox') " .
+            "AND UPPER(t.ENGINE)='INNODB')=4 LIMIT 2"
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
         try {
-            if (!$stmt->bind_param('s', $key) || !$stmt->execute() || !$stmt->store_result()
+            if (!$stmt->bind_param('is', $idInsc, $key)
+                || !$stmt->execute() || !$stmt->store_result()
                 || $stmt->num_rows !== 1
-                || !$stmt->bind_result($sourceKind, $sourceId, $event, $status, $ack)
+                || !$stmt->bind_result($sourceKind, $sourceId, $event, $status,
+                    $ack, $claim, $attempts, $digest, $course, $idpag,
+                    $enrollmentState, $noviceState, $receiptChannel,
+                    $receiptState, $receiptIdpag)
                 || $stmt->fetch() !== true) {
                 throw new RuntimeException('UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
             }
             self::assertReplayRow([
                 'SOURCE_KIND'=>$sourceKind, 'SOURCE_ID'=>$sourceId,
                 'EVENT_KIND'=>$event, 'STATUS'=>$status, 'ACK_RESOURCE_UUID'=>$ack,
+                'CLAIM_TOKEN'=>$claim, 'ATTEMPTS'=>$attempts,
+                'SNAPSHOT_SHA256'=>$digest, 'COURSE'=>$course, 'IDPAG'=>$idpag,
+                'ENROLLMENT_STATUS'=>$enrollmentState, 'NOVICE_STATUS'=>$noviceState,
+                'RECEIPT_CHANNEL'=>$receiptChannel, 'RECEIPT_STATUS'=>$receiptState,
+                'RECEIPT_IDPAG'=>$receiptIdpag,
             ], $idInsc);
         } finally { $stmt->close(); }
     }
 
-    /** @param array<string,mixed> $row */
+    /**
+     * Pure check of a single committed WEB/UC107 source and its queue state.
+     * Pending, claimed and acknowledged records have distinct token/ACK rules.
+     * A validated or denied novice decision is allowed on an old receipt,
+     * but it must not mutate PAY or turn a decision into a balance grant.
+     * @param array<string,mixed> $row
+     */
     public static function assertReplayRow(array $row, int $idInsc): void
     {
+        $refuse = static function (): never {
+            throw new RuntimeException('UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+        };
         if ($idInsc <= 0 || ($row['SOURCE_KIND'] ?? null) !== self::SOURCE_KIND
             || ($row['SOURCE_ID'] ?? null) !== (string)$idInsc
-            || ($row['EVENT_KIND'] ?? null) !== self::EVENT_KIND) {
-            throw new RuntimeException('UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+            || ($row['EVENT_KIND'] ?? null) !== self::EVENT_KIND
+            || ($row['COURSE'] ?? null) !== 'JASOM'
+            || !in_array($row['ENROLLMENT_STATUS'] ?? null, [0,1,'0','1'], true)
+            || !in_array($row['NOVICE_STATUS'] ?? null, [0,1,2,'0','1','2'], true)
+            || ($row['RECEIPT_CHANNEL'] ?? null) !== 'CURS'
+            || ($row['RECEIPT_STATUS'] ?? null) !== 'COMMITTED') {
+            $refuse();
         }
+        $idpag = self::canonicalReplayId($row['IDPAG'] ?? null);
+        if ($idpag !== self::canonicalReplayId($row['RECEIPT_IDPAG'] ?? null)
+            || !is_string($row['SNAPSHOT_SHA256'] ?? null)
+            || !hash_equals(
+                hash('sha256', 'uc111:stage-intent:v1|' . $idInsc . '|' . $idpag),
+                $row['SNAPSHOT_SHA256']
+            )) {
+            $refuse();
+        }
+        $attempts = $row['ATTEMPTS'] ?? null;
+        if (!is_int($attempts)
+            && !(is_string($attempts) && preg_match('/^(0|[1-5])$/D', $attempts) === 1)) {
+            $refuse();
+        }
+        $attempts = (int)$attempts;
+        if ($attempts < 0 || $attempts > 5) $refuse();
         $status = $row['STATUS'] ?? null;
         $ack = $row['ACK_RESOURCE_UUID'] ?? null;
-        if ($status === 'PENDING' || $status === 'PROCESSING') {
-            if ($ack === null) return;
-        } elseif ($status === 'ACKNOWLEDGED' && is_string($ack)
-            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $ack) === 1) {
+        $claim = $row['CLAIM_TOKEN'] ?? null;
+        if ($status === 'PENDING' && $ack === null && $claim === null && $attempts < 5) {
             return;
         }
+        if ($status === 'PROCESSING' && $ack === null && $attempts >= 1
+            && self::validReplayUuid($claim)) {
+            return;
+        }
+        if ($status === 'ACKNOWLEDGED' && $claim === null && $attempts >= 1
+            && self::validReplayUuid($ack)) {
+            return;
+        }
+        $refuse();
+    }
+
+    private static function canonicalReplayId(mixed $value): int
+    {
+        if (is_int($value) && $value > 0) return $value;
+        if (is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value) === 1) {
+            $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+            if ($parsed !== false) return $parsed;
+        }
         throw new RuntimeException('UC111_STAGE_OUTBOX_REVIEW_REQUIRED');
+    }
+
+    private static function validReplayUuid(mixed $uuid): bool
+    {
+        return is_string($uuid)
+            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $uuid) === 1;
     }
 
     private static function uuidV4(): string
