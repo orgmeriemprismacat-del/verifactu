@@ -155,6 +155,12 @@ final class Uc049FixtureInvoices extends InvoiceReadRepository {
     public function findByUuid(PDO $db, string $uuidFactura): ?array { return $this->invoice; }
     public function findRelations(PDO $db, string $uuidFactura): array { return $this->relations; }
 }
+$frozen = [
+    'invoice' => ['uuid_factura' => $uuid, 'num_visible' => 'A-2026-0001'],
+    'record' => ['record_type' => 'ALTA', 'hash' => str_repeat('a', 64)],
+    'payload' => ['billing' => ['email' => 'Factura.Exemple@example.org']],
+];
+$frozenReader = static fn(PDO $db, string $requestedUuid): array => $frozen;
 $root = sys_get_temp_dir() . '/uc049-preview-' . bin2hex(random_bytes(6));
 mkdir($root, 0700);
 try {
@@ -165,7 +171,8 @@ try {
         new Uc049FixtureDocuments($document),
         new Uc049FixtureInvoices($invoice, $relations),
         $store,
-        $policy
+        $policy,
+        $frozenReader
     );
     $fromStore = $service->inspect($actor, 7);
     $assert($fromStore['document_sha256'] === $document['HASH_FITXER']
@@ -173,6 +180,21 @@ try {
     $expect(403, static fn() => $service->inspect(array_replace($actor, ['roles' => []]), 7), 'actor rejected before private file read');
     $expect(422, static fn() => $service->inspect($actor, 0), 'document ID zero rejected');
     $expect(403, static fn() => $service->inspect($actor, 7, 'elsewhere@example.org'), 'service rejects recipient mismatch');
+    foreach ([
+        'wrong frozen UUID' => ['invoice' => ['uuid_factura' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'num_visible' => 'A-2026-0001']],
+        'wrong frozen number' => ['invoice' => ['uuid_factura' => $uuid, 'num_visible' => 'A-2026-9999']],
+        'missing ALTA' => ['record' => ['record_type' => 'OTHER', 'hash' => str_repeat('a', 64)]],
+        'invalid ALTA hash' => ['record' => ['record_type' => 'ALTA', 'hash' => 'bad']],
+        'different frozen email' => ['payload' => ['billing' => ['email' => 'else@example.org']]],
+    ] as $name => $change) {
+        $changedFrozen = array_replace($frozen, $change);
+        $failedFrozen = new Uc049InvoiceMailInspectionService(
+            new Uc049NoDriverPdo(), new Uc049FixtureDocuments($document),
+            new Uc049FixtureInvoices($invoice, $relations), $store, $policy,
+            static fn(PDO $db, string $invoiceUuid): array => $changedFrozen
+        );
+        $expect(409, static fn() => $failedFrozen->inspect($actor, 7), 'frozen fiscal evidence ' . $name);
+    }
     file_put_contents($root . '/invoice.pdf', "%PDF-1.4\ntampered\n%%EOF\n");
     $expect(409, static fn() => $service->inspect($actor, 7), 'tampered stored bytes not accepted');
     file_put_contents($root . '/invoice.pdf', $pdf);
@@ -181,7 +203,8 @@ try {
         $alias = array_replace($document, ['STORAGE_REF' => 'alias.pdf']);
         $aliasService = new Uc049InvoiceMailInspectionService(
             new Uc049NoDriverPdo(), new Uc049FixtureDocuments($alias),
-            new Uc049FixtureInvoices($invoice, $relations), $store, $policy
+            new Uc049FixtureInvoices($invoice, $relations), $store, $policy,
+            $frozenReader
         );
         $expect(403, static fn() => $aliasService->inspect($actor, 7), 'symlink storage alias rejected');
         unlink($root . '/alias.pdf');
