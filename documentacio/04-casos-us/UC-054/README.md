@@ -320,3 +320,9 @@ Els dos blobs s'han contrastat amb `git hash-object`; s'ha restaurat la versió 
 La regressió de MySQL amb fus horari PHP diferent s'ha fet robusta davant retards de CI: `LOCKED_AT` s'inicialitza amb 3.600 s d'antiguitat (stale) i 60 s (fresh), llindar 900 s; test `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTimezone` blob `f87ffe80d8958e0796dd054d4050e93241f46b11`. **CODIFICADA, NO EXECUTADA** amb MySQL. El contracte estàtic CLI/API també exigeix ara SQL amb rellotge DB i prohibeix el cutoff PHP (blob `a9e2d706f45a76c78fa6c50e92ba43fcbedb5fb0`), però el seu runner de vuit mètodes continua NO EXECUTAT sobre el HEAD final.
 
 **Requisit d'entorn:** verificar també que les connexions MySQL que escriuen i consulten `LOCKED_AT` utilitzen una zona horària coherent. La discrepància de la recuperació real del worker és responsabilitat UC-077 i no s'ha duplicat dins aquest lot.
+
+## Reauditoria del 20/10/2026 — paritat #924/#1147 i prova d'intents esgotats
+
+**SUPERADA PARCIALMENT** la fotografia intermèdia d'una integradora #1147 sense el parser/SQL de #924: al tall `#1147@384c722423a8ed010c1704bd5fe3fd680086b57d` ja s'han verificat **20/20 rutes i blobs idèntics** de #924, incloent `positiveThreshold`, consulta de capçal/HOLD i stale locks amb el rellotge MySQL. L'estat de main continua pendent de merge.
+
+Nova [reauditoria amb matriu, recorregut i errors](2026-10-20-auditoria-paritat-i-recuperacio.md) i [evidència de tests offline](../../05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json). S'ha codificat una prova de **caracterització, no de solució**, d'una possible discrepància entre preflight i pressupost d'intents del worker, sense tocar codi que tenen #1147/#924. **NO-GO PRE/PROD**; ratificació operativa i proves d'entorn pendents.
