@@ -27,6 +27,8 @@ final class Uc112BankProofPdo extends PDO
     public ?string $presentSource = null;
     public ?string $presentOnOrder = null;
     public ?string $sqlErrorSource = null;
+    // Simulate PDO::ERRMODE_SILENT and throwing modes for the AP bank query.
+    public ?string $apReadFailurePhase = null;
     public bool $tx = true;
     public array $queries = [];
     public function __construct() {}
@@ -36,6 +38,12 @@ final class Uc112BankProofPdo extends PDO
         $this->queries[] = $query;
         if (!$this->tx) {
             throw new LogicException('Bank evidence SQL was reached outside a transaction');
+        }
+        if (str_contains($query, 'SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE')) {
+            if ($this->apReadFailurePhase === 'prepare_false') return false;
+            if ($this->apReadFailurePhase === 'prepare_throw') {
+                throw new PDOException('Synthetic AP prepare exception');
+            }
         }
         return new Uc112BankProofStmt($this, $query);
     }
@@ -53,6 +61,10 @@ final class Uc112BankProofStmt extends PDOStatement
         if (str_starts_with($query, 'SELECT I.DS_ORDER, I.IDPAG, I.SOURCE_TYPE, I.STATUS AS INTENT_STATUS')
             && str_contains($query, "I.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')")
             && str_contains($query, 'LEFT JOIN REDSYS_VERIFIED_INTENT_RETIREMENT R')) {
+            if ($this->db->apReadFailurePhase === 'execute_false') return false;
+            if ($this->db->apReadFailurePhase === 'execute_throw') {
+                throw new PDOException('Synthetic AP execute exception');
+            }
             if (in_array($this->db->sqlErrorSource, [
                 'redsys_payment_intent', 'redsys_verified_intent_retirement',
                 'redsys_notifications', 'payment_transaction',
@@ -154,8 +166,14 @@ final class Uc112BankProofStmt extends PDOStatement
     {
         return array_shift($this->rows) ?: false;
     }
-    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    // Real PDOStatement::fetchAll() can report false under silent SQL errors.
+    #[\ReturnTypeWillChange]
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args)
     {
+        if ($this->db->apReadFailurePhase === 'fetch_false') return false;
+        if ($this->db->apReadFailurePhase === 'fetch_throw') {
+            throw new PDOException('Synthetic AP fetch exception');
+        }
         $rows = $this->rows;
         $this->rows = [];
         return $rows;
@@ -849,8 +867,29 @@ try {
 } catch (Throwable $e) {
     $actual = 'unexpected:' . get_class($e);
 }
-$check('AP bank scope SQL failure must not mean empty ledger', $actual === 'PDOException');
+$check('AP bank scope SQL failure must not mean empty ledger', $actual === 503);
 $pdo->sqlErrorSource = null;
+
+// PDO::ERRMODE_SILENT: false at prepare/execute/fetchAll can no longer
+// masquerade as an empty bank ledger and authorize a second DS_ORDER.
+// Thrown PDOExceptions follow the same 503 contract, without SQL leakage.
+$pdo->apBankRows = [];
+foreach ([
+    'prepare_false', 'execute_false', 'fetch_false',
+    'prepare_throw', 'execute_throw', 'fetch_throw',
+] as $phase) {
+    $pdo->apReadFailurePhase = $phase;
+    $actual = null;
+    try {
+        $apBankGate->invoke($apService, $pdo, 7, 42, '1234ABCD');
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (\Throwable $error) {
+        $actual = get_class($error);
+    }
+    $check('AP bank scope ' . $phase . ' fails closed as 503', $actual === 503);
+}
+$pdo->apReadFailurePhase = null;
 
 // AP's own transaction must share the checked CURS/USOC retirement guard.
 // This is a source-level wiring check; native fake-PDO checks above execute
