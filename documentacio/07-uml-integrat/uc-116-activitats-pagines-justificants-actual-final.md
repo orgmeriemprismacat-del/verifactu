@@ -1,5 +1,7 @@
 # UC-116 · Activitats per pàgina i apartat — ACTUAL main / FINAL objectiu
 
+> **Actualització d'estat 20/10/2026:** [revalidació de rutes i dependències](../04-casos-us/UC-116/23-revalidacio-documental-main-gates-2026-10-20.md). P04 consulta segura acotada ja és a main via #1122, però el modal general/editor continua fora de main (#1130/#1167); ACTUAL no vol dir PROD.
+
 **Revisió:** 17/10/2026 · **baseline `main@f76463b7fedddbd566518c9fcb2b9967f3ba12f6`**.  
 **ACTUAL MAIN** = recorregut que es pot inferir del codi **integrat**, no funcionament comprovat en producció. **FINAL** = condicions perquè el recorregut sigui desplegable/validable; pot incloure decisions i proves encara pendents. **LEGACY SETEMBRE** = fotografia conservada [aquí](../../documentacio-pendent-validacio/07-uml-integrat/uc-116-activitats-pagines-justificants-actual-final.md), basada en `main@e71958b3026549bde09fb4b25f2ec3ba370937ec`.
 
