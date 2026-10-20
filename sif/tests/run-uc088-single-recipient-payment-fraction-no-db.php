@@ -52,6 +52,13 @@ $check($twoSame['selected_inscription_ids'] === [11, 13]
     && $twoSame['available_amount'] === '150.00'
     && $twoSame['remaining_selected_after'] === '30.00',
     'same recipient may cover several purchases without changing IDPAG');
+$check($twoSame['line_allocations'] === [
+    ['uuid_line' => $u1, 'id_insc' => 11, 'amount' => '100.00'],
+    ['uuid_line' => $u3, 'id_insc' => 13, 'amount' => '20.00'],
+], 'one shared recipient fraction routes exactly 100+20 without rounding');
+$check($partial['line_allocations'] === [
+    ['uuid_line' => $u3, 'id_insc' => 13, 'amount' => '25.01'],
+], 'partial fraction creates exact per-line allocation');
 $check(Scope::plan(71, $a, '120.00', [11, 13], array_reverse($all)) === $twoSame,
     'stable result independent of source row order');
 $partlyInvoiced = $all;
