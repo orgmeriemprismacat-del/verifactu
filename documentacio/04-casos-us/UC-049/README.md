@@ -35,11 +35,11 @@ Fonts històriques preservades: [fitxa v1.1](../../../documentacio-pendent-valid
 | Manifest PAY, amb fixtures sintètiques | 3 escenaris esperats: absent normal `0`+NO-GO, absent estricte `1`, complet estricte `0` |
 | Nucli existent de preflight, reconstrucció local | **41 PASS / 0 FAIL** PHP, 5 classes exactes i només 3 mètodes del lector de factura reproduïts |
 | CLI privat de preflight | **5 denegacions nadiues PASS** |
-| PREVIEW auditat (nou), PHP 8.4 amb PDO fake | **42 PASS / 0 FAIL** sobre servei i repositoris exactes; preflight/inspector simulats |
-| Contracte d'auditoria (nou), revisió estructural sobre blobs GitHub | **17 PASS / 0 FAIL**, no runner Node natiu |
+| PREVIEW auditat (nou), PHP 8.4 amb PDO fake | **46 PASS / 0 FAIL** sobre servei i repositoris exactes; preflight/inspector simulats |
+| Contracte d'auditoria (nou), revisió estructural sobre blobs GitHub | **19 PASS / 0 FAIL**, no runner Node natiu |
 | Suite **completa** del runner UC049, MySQL/SMTP/HTTP HMAC real i CI efectiva | **NO EXECUTAT** / entorn ajornat |
 
-Evidències: [auditoria PREVIEW 42 PHP/17 estructurals](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-audit-offline.json), [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
+Evidències: [auditoria PREVIEW 46 PHP/19 estructurals](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-audit-offline.json), [endpoint/input 27+17+20](../../05-proves-i-evidencies/UC-049/2026-10-20-preview-api-offline.json), [nucli i CLI](../../05-proves-i-evidencies/UC-049/2026-10-20-native-core-smoke.json), [correcció del runner](04-correccio-runner-i-evidencies-2026-10-20.md). No inventar PASS d'una CI de GitHub amb `steps=[]`.
 
 ## Dependències i criteris de tancament
 
@@ -48,6 +48,6 @@ Evidències: [auditoria PREVIEW 42 PHP/17 estructurals](../../05-proves-i-eviden
 3. **Auditoria de consulta del PDF:** **implementada en la PR #1188, NO a main**, amb `PREVIEW/REQUESTED` abans dels bytes i terminal `ALLOWED/DENIED/FAILED` en la taula existent `fiscal_document_access`; el `request-id` HMAC es conserva separadament. **PENDENT D'APROVACIÓ funcional** de la semàntica, MySQL i recuperació abans de cap flag. El diagnòstic anterior «sense audit PREVIEW» queda **SUPERAT PARCIALMENT PEL DOSSIER 06** només a nivell de codi en branca.
 4. **GRUP:** revisió d'assignacions i prohibició de PDF de tercers propietat de la [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) **OPEN/DRAFT, no integrada**.
 5. **Manifest PAY:** `sif/config/pay-domain-deployment.json@97af56ef41c3b03c002fc9d0aed8d137c8bb585b` encara **0/6 paths runtime UC049**. Front de manifest compartit, inclosa #976, no duplicar; el nou test `uc049-preview-manifest-readonly.cjs` informa del NO-GO sense canviar res.
-6. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
+6. **Reconciliació de PREVIEW:** diagnòstic SQL **read-only** a `sif/database/diagnostics/2026_10_20_uc049_preview_audit_readonly.sql` per localitzar REQUESTED sense terminal. No executar-lo fins a disposar d'una BD/rol de lectura autoritzats; no activar retries ni SMTP a partir de l'estat.\n7. **Abans de qualsevol activació:** proves MySQL, sessió/HMAC, PDF final i QR llegible, rols i dades reals de DEV/TEST, timeout SMTP/conciliació, manifest/hosting i autorització formal.
 
 **NO s'ha fet:** merge, FTP, migració de BD, SMTP, activació de flags, deploy, AEAT ni escriptures fiscals noves.
