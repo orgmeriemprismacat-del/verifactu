@@ -413,6 +413,54 @@ final class IncidentLifecycleRecoveryTest
         Assert::same(false, $db->inTransaction());
     }
 
+    public function testAeatBatchJournalDriftRollsBackEarlierClosure(): void
+    {
+        $db = $this->db(); $first = $this->aeatIncident($db, 'batch-first', 42);
+        $second = $this->aeatIncident($db, 'batch-second', 42);
+        $repository = new IncidentRepository();
+        // Only the second header drifts; the first would otherwise close.
+        $repository->updateLifecycle(
+            $db, $second, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        Assert::throws(
+            SifException::class,
+            fn() => $repository->resolveAeatQueueReview(
+                $db, '11111111-1111-4111-8111-111111111111', 42
+            ),
+            409
+        );
+        $this->assertState($db, $first, 'OPEN', 1);
+        $this->assertState($db, $second, 'IN_PROGRESS', 1);
+        Assert::same(false, $db->inTransaction());
+    }
+
+    public function testAeatNestedJournalDriftPreservesCallerTransaction(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db, 'nested-drift', 42);
+        $repository = new IncidentRepository();
+        $repository->updateLifecycle(
+            $db, $id, 'IN_PROGRESS', 'MEDIUM', null, null, null, null
+        );
+        $db->beginTransaction();
+        try {
+            $unrelated = $this->openInCallerTransaction($db);
+            Assert::throws(
+                SifException::class,
+                fn() => $repository->resolveAeatQueueReview(
+                    $db, '11111111-1111-4111-8111-111111111111', 42
+                ),
+                409
+            );
+            Assert::same(true, $db->inTransaction());
+            $this->assertState($db, $id, 'IN_PROGRESS', 1);
+            $this->assertState($db, $unrelated, 'OPEN', 1);
+            $db->commit();
+            $this->assertState($db, $unrelated, 'OPEN', 1);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
     public function testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal(): void
     {
         $db = $this->db(); $repository = new IncidentRepository();
