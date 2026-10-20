@@ -190,11 +190,33 @@ const mutants = [
     after: "$payload = $payload; /* UC087 synthetic shared skip */\n                (new SharedInstallmentFiscalLinkPolicy())->validate($payload);",
     error: 'shared settlement validates before fiscal sequence and graph'
   }
-];
+  ,
+  {
+    title: 'commented ordinary issue guard cannot pass source check',
+    file: 'sif/src/Service/InvoiceService.php',
+    before: '        $payload = $this->validator->validate($payload);\n\n        if ($this->requiresBeforePaymentCoverage',
+    after: '        // $payload = $this->validator->validate($payload);\n\n        if ($this->requiresBeforePaymentCoverage',
+    error: 'ordinary issuer validates before transaction'
+  },
+  {
+    title: 'commented F2 name guard cannot pass source check',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: '                self::assertAeatRecipientNameLength($simplifiedName);',
+    after: '                /* self::assertAeatRecipientNameLength($simplifiedName); */',
+    error: 'F2 postal exception retains AEAT name-length guard'
+  },
+  {
+    title: 'commented XML Cf guard cannot pass source check',
+    file: 'sif/src/Service/FiscalTextXmlGuard.php',
+    before: "preg_match('/\\p{Cf}/u', $value) !== 1",
+    after: "/* preg_match('/\\p{Cf}/u', $value) !== 1 */",
+    error: 'XML 1.0 guard still excludes invisible format controls'
+  }
+ ];
 
-assert.equal(mutants.length, 17, 'UC-087 must mutation-test all 17 static invariants');
-assert.equal(new Set(mutants.map(test => test.error)).size, mutants.length,
-  'UC-087 every mutant must target a distinct invariant');
+assert.equal(mutants.length, 20, 'UC-087 17 primary + 3 comment-bypass mutants required');
+assert.equal(new Set(mutants.slice(0, 17).map(test => test.error)).size, 17,
+  'UC-087 primary mutants must target distinct invariants');
 
 for (const test of mutants) {
   const changed = mutate(test.file, test.before, test.after);
@@ -215,4 +237,4 @@ for (const test of mutants) {
   console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
 }
 
-console.log('UC-087 postmerge contract selftest: ' + passed + '/18 PASS (baseline + 17 isolated mutants; no PHP/DB/HTTP).');
+console.log('UC-087 postmerge contract selftest: ' + passed + '/21 PASS (baseline + 20 isolated mutants; no PHP/DB/HTTP).');

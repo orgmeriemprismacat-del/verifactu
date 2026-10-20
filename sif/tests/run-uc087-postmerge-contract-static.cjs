@@ -14,6 +14,41 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '../..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+
+// Read active PHP rather than treating disabled/commented guards as executable.
+// Strings are preserved (including regexes, diagnostic messages and URLs).
+// Lexical source check only: never a substitute for PHP execution.
+function activePhp(source) {
+  let output = '';
+  let quote = '';
+  let state = 'code';
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i], next = source[i + 1];
+    if (state === 'line') {
+      if (ch === '\n') { state = 'code'; output += '\n'; }
+      else output += ' ';
+      continue;
+    }
+    if (state === 'block') {
+      if (ch === '*' && next === '/') { output += '  '; i++; state = 'code'; }
+      else output += ch === '\n' ? '\n' : ' ';
+      continue;
+    }
+    if (quote) {
+      output += ch;
+      if (ch === '\\' && i + 1 < source.length) output += source[++i];
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; output += ch; continue; }
+    if (ch === '/' && next === '/') { output += '  '; i++; state = 'line'; continue; }
+    if (ch === '#') { output += ' '; state = 'line'; continue; }
+    if (ch === '/' && next === '*') { output += '  '; i++; state = 'block'; continue; }
+    output += ch;
+  }
+  return output;
+}
+const php = (relative) => activePhp(read(relative));
 let passed = 0;
 function check(label, predicate) {
   assert.ok(predicate, 'UC-087 contract violated: ' + label);
@@ -34,22 +69,22 @@ function between(source, start, end) {
   return first < 0 || last < 0 ? '' : source.slice(first, last);
 }
 
-const validator = read('sif/src/Service/InvoicePayloadValidator.php');
-const invoiceService = read('sif/src/Service/InvoiceService.php');
-const factory = read('sif/src/Aeat/FiscalSnapshotFactory.php');
-const registration = read('sif/src/Aeat/RegistrationSnapshot.php');
-const mapper = read('sif/src/Aeat/FiscalMapper.php');
-const boundary = read('sif/src/Service/FiscalRecipientIdentificationBoundary.php');
-const xml = read('sif/src/Service/FiscalTextXmlGuard.php');
-const pdf = read('sif/src/Service/VerifactuFiscalPdfRenderer.php');
-const web = read('web/inc/CourseBillingConfirmation.php');
-const signed = read('sif/src/Service/CourseBillingConfirmationPolicy.php');
+const validator = php('sif/src/Service/InvoicePayloadValidator.php');
+const invoiceService = php('sif/src/Service/InvoiceService.php');
+const factory = php('sif/src/Aeat/FiscalSnapshotFactory.php');
+const registration = php('sif/src/Aeat/RegistrationSnapshot.php');
+const mapper = php('sif/src/Aeat/FiscalMapper.php');
+const boundary = php('sif/src/Service/FiscalRecipientIdentificationBoundary.php');
+const xml = php('sif/src/Service/FiscalTextXmlGuard.php');
+const pdf = php('sif/src/Service/VerifactuFiscalPdfRenderer.php');
+const web = php('web/inc/CourseBillingConfirmation.php');
+const signed = php('sif/src/Service/CourseBillingConfirmationPolicy.php');
 const course = read('web/pagina_confirmar_facturacio_automatic.php');
 const group = read('web/pagina_confirmar_facturacio_grup.php');
 const gift = read('web/pagina_confirmar_facturacio_regal.php');
 
 check('WEB/SIF identification pure code stays byte-identical',
-  boundary === read('web/inc/uc087/FiscalRecipientIdentificationBoundary.php'));
+  read('sif/src/Service/FiscalRecipientIdentificationBoundary.php') === read('web/inc/uc087/FiscalRecipientIdentificationBoundary.php'));
 check('WEB/SIF country catalogue stays byte-identical',
   read('sif/src/Aeat/AeatRecipientCountryCatalog.php') === read('web/inc/uc087/AeatRecipientCountryCatalog.php'));
 check('WEB/SIF exception contract stays byte-identical',
