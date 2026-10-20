@@ -1,0 +1,23 @@
+# UC-049 · Enviar factura, document o avís per correu
+
+**Estat al tall `main@2e896a69ed75921cf65d157b1264f8590341eec5` (20/10/2026): IMPLEMENTACIÓ PARCIAL; NO-GO funcional complet / NO VERIFICAT EN ENTORN / NO DESPLEGAT.**
+
+Aquesta carpeta és la **revalidació del codi i dels límits observables** del UC-049, no una promoció de l'esborrany històric ni una autorització per enviar correus. Separa el **contingut, tipus i destinatari de la comunicació** (UC-049), el **motor d'outbox, claim, SMTP i intents** (UC-058), els **documents fiscals PDF/QR i la seva custòdia** (UC-055/078), l'**autorització de lectura** (UC-080) i la resta de casos productors (CURS, PACK, GRUP, REGAL, USOC, etc.).
+
+## Entrades vigents d'aquest dossier
+
+- [01 · Auditoria, fitxa, recorregut, matriu de fitxers i dependències](01-auditoria-i-fitxa-vigent-2026-10-20.md).
+- [02 · UML de casos, seqüència, classes, estats i activitats per superfície](02-uml-actual-final-2026-10-20.md).
+- [Regressió estàtica executable (sense DB ni xarxa)](../../../../sif/tests/Contract/uc049-mail-boundary-no-db.cjs): el mode normal verifica límits observables; `--strict` també exigeix el guard de GRUP propietat de #1017. Un resultat PASS **no** acredita l'ACL real ni l'entrega SMTP.
+- [Evidència estructural i SHAs del tall](../../05-proves-i-evidencies/UC-049/2026-10-20-main-static.json).
+
+## Històric no promogut automàticament
+
+- [Fitxa funcional UC-049 v1.1](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-049.md), `7a5ecb06ab0c9143d5d642ad171ac8ba8dbf79ee`.
+- [UML UC-049 històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-049-enviar-factura-document-avis-correu.md), `aef2d34e2e2012fbbb0d3688d6524a37d983f7d9`.
+
+**SUPERADA PARCIALMENT** la qualificació històrica «només disseny / cap worker o custòdia implementats»: les peces concretes detallades al dossier **ja existeixen a `main`**. No queda superat el dèficit de selecció/autorització d'un **enviament manual general** ni les proves reals de destinatari, document, SMTP i entorn. Conservar íntegrament la font històrica.
+
+**Regles de governança:** `AGENTS.md`, `00-control/01-governanca/registre-decisions.md`, `PROTOCOL-DECISIONS-2026-10-11.md` i la decisió acordada `DEC-UC078-FORMATS-2026-10-16-01` (PDF amb QR per destinatari; XML només AEAT). La política de variants genèriques d'UC-049 no es declara aprovada pel fet d'existir aquest dossier.
+
+No s'ha fet merge, desplegament, FTP, migració de BD, activació de flags ni enviament SMTP.
