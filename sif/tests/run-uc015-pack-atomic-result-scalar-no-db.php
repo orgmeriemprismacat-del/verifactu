@@ -112,4 +112,52 @@ foreach ([[], 'not-a-uuid', null] as $index => $value) {
     $reject($plan, $payment, $badReal, 422, 'persisted UUID line ' . $index);
 }
 
+
+// New F1 evidence must be tied to the unique frozen operation, DS_ORDER and
+// recipient, not merely a syntactically plausible 64-char digest.
+$newKey = 'SIF|PACK|MULTI|' . hash('sha256',
+    $plan['uuid_operation'] . '|' . $plan['ds_order'] . '|NIF:B12345678');
+$newPlan = $plan;
+$newPlan['existing_invoice_allocations'] = [$plan['existing_invoice_allocations'][0]];
+$newPlan['new_invoice_partitions'] = [[
+    'recipient_key' => 'NIF:B12345678',
+    'invoice_idempotency_key' => $newKey,
+    'inscription_ids' => [702],
+    'amount' => '0.01',
+    'line_allocations' => [
+        ['uuid_line' => $lineB, 'id_insc' => 702, 'amount' => '0.01'],
+    ],
+]];
+$newPlan['enrollment_allocations'][1]['invoice_uuid'] = null;
+$newEvidence = [[
+    'uuid_factura' => $f1b, 'recipient_key' => 'NIF:B12345678',
+    'invoice_idempotency_key' => $newKey, 'amount' => '0.01',
+    'invoice_status' => 'ISSUED_F1_UNRECTIFIED',
+]];
+Guard::assertMatches($newPlan, $newEvidence, $payment, $lots);
+++$passed;
+foreach ([
+    'foreign hash' => 'SIF|PACK|MULTI|' . str_repeat('a', 64),
+    'uppercase digest' => strtoupper($newKey),
+    'invalid format' => 'SIF|PACK|MULTI|bad',
+] as $why => $foreignKey) {
+    $forged = $newPlan;
+    $forged['new_invoice_partitions'][0]['invoice_idempotency_key'] = $foreignKey;
+    try {
+        Guard::assertMatches($forged, $newEvidence, $payment, $lots);
+    } catch (SifException $error) {
+        if ($error->getCode() !== 422) throw $error;
+        ++$passed;
+        continue;
+    }
+    throw new RuntimeException('Accepted ' . $why);
+}
+$otherOperation = $newPlan;
+$otherOperation['uuid_operation'] = '99999999-9999-4999-8999-999999999999';
+try {
+    Guard::assertMatches($otherOperation, $newEvidence, $payment, $lots);
+} catch (SifException $error) {
+    if ($error->getCode() !== 422) throw $error;
+    ++$passed;
+}
 echo "UC015 proposed PACK atomic scalar boundary: {$passed}/{$passed} PASS (no DB)\n";
