@@ -1,3 +1,5 @@
+> **ADDENDA VIGENT, MATEIX DIA (SUPERADA PARCIALMENT l'omissió d'auditoria):** la PR #1188 ara incorpora [Uc049PreviewAuditService i registre documental PREVIEW](06-auditoria-preview-abans-bytes-2026-10-20.md). Es registren `REQUESTED` abans dels bytes i `ALLOWED/DENIED/FAILED` després; no és una descàrrega ni prova d'enviament. El text inferior «manca encara l'auditoria per document» és **SUPERAT PER aquesta addenda únicament en codi en branca**, no en main ni en entorn. L'acció PREVIEW continua **PENDENT D'APROVACIÓ** i de proves MySQL; flag OFF / NO-GO. Test local amb servei exacte i PDO sintètic: 42 PASS PHP; 17 checks estructurals GitHub PASS. Manifest PAY actual: **0/6** paths nous, no 0/5.
+
 # UC-049 · API privada signada de previsualització, sense SMTP (20/10/2026)
 
 **Fonts i SHA:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` i PR [#1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) **DRAFT / no fusionada**. Aquest increment és només UC-049 i dependències de lectura HMAC/PDF. No modifica cap front de notificacions de CURS, GRUP, USOC, Secretaria o documents.
