@@ -27,7 +27,12 @@ function uc023PostFixture(): array
             'idempotency_key' => UC023_KEY,
             'uuid_operation' => UC023_OPERATION,
             'billing' => ['nif' => 'B12345678'],
-            'totals' => ['total' => '40.00'],
+            'totals' => [
+                'import_base' => '44.44', 'discount' => '4.44',
+                'taxable_base' => '40.00', 'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1', 'iva_pct' => '0.00',
+                'iva_import' => '0.00', 'total' => '40.00'
+            ],
             'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 10, 'idpag' => 15]],
             'payment' => [
                 'idempotency_key' => 'PAYMENT|'.UC023_KEY,
@@ -49,6 +54,10 @@ function uc023PostFixture(): array
             'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1',
             'ESTAT_FACTURA' => 'ISSUED', 'SOURCE_CHANNEL' => 'INTRANET',
             'TOTAL' => '40.00', 'BILLING_NIF_CIF' => 'B12345678',
+            'IMPORT_BASE' => '44.44', 'DESC_IMPORT' => '4.44',
+            'BASE_IMPOSABLE' => '40.00', 'IVA_REGIM' => 'EXEMPT',
+            'IVA_PCT' => '0.00', 'IVA_IMPORT' => '0.00',
+            'CAUSA_EXEMPCIO_NO_SUBJECTA' => 'E1',
         ]],
         'register' => [[
             'TIPUS_REGISTRE' => 'ALTA', 'FISCAL_ORDER' => '1',
@@ -196,6 +205,13 @@ foreach (array_keys(uc023PostFixture()[2]) as $table) {
 $changes = [
     'wrong fiscal series' => ['invoice','TIPUS_SERIE','R'],
     'wrong fiscal invoice total' => ['invoice','TOTAL','39.99'],
+    'altered gross on persisted F1' => ['invoice','IMPORT_BASE','44.43'],
+    'altered discount on persisted F1' => ['invoice','DESC_IMPORT','4.43'],
+    'altered taxable base on F1' => ['invoice','BASE_IMPOSABLE','39.99'],
+    'altered fiscal regime' => ['invoice','IVA_REGIM','STANDARD'],
+    'altered IVA percentage' => ['invoice','IVA_PCT','21.00'],
+    'altered IVA amount' => ['invoice','IVA_IMPORT','1.00'],
+    'altered exemption legal reason' => ['invoice','CAUSA_EXEMPCIO_NO_SUBJECTA','E2'],
     'unissued fiscal invoice' => ['invoice','ESTAT_FACTURA','CANCELLED'],
     'no fiscal ALTA order' => ['register','FISCAL_ORDER','0'],
     'missing chain hash' => ['register','HASH_FACT',''],
@@ -233,8 +249,17 @@ uc023AtomicCheck('forged evidence result does not prove durable fiscal settlemen
 uc023AtomicCheck('read-only replay cannot pass a new-issue assertion', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$i['idempotency_reused']=true;}));
 });
+uc023AtomicCheck('fiscal approval cannot change E1 to a new tax regime before writing', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['iva_regim']='STANDARD';}));
+});
+uc023AtomicCheck('approved discount may not change without changing total', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['discount']='3.00';}));
+});
+uc023AtomicCheck('fiscal E1 reason is mandatory in prepared snapshot', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){unset($p['invoice_payload']['totals']['exemption_reason']);}));
+});
 uc023AtomicCheck('subcent amount in payload fails closed', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===47 ? 0 : 1);
+exit($failed===0 && $passed===57 ? 0 : 1);
