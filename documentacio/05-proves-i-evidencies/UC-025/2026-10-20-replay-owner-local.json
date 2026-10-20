@@ -1,0 +1,55 @@
+{
+  "uc": "UC-025",
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha_reviewed": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "branch": "audit/uc-025-025a-reconciliation-2026-10-15",
+  "code_commit_sha": "c53340553cdee8f840f1a049399202bb967f0088",
+  "target": "TpvReconciliationService::assertReplayOwner",
+  "execution_mode": "isolated-method, copied to minimal class; NOT full production class checkout",
+  "php_version": "8.4.24",
+  "runner": {
+    "path": "sif/tests/run-uc025-replay-owner-no-db.php",
+    "github_blob_sha": "854f87f1c841fd446ae82f8c135e95fb6d45249d",
+    "local_git_hash_object_sha": "854f87f1c841fd446ae82f8c135e95fb6d45249d",
+    "matched": true
+  },
+  "exception": {
+    "path": "sif/src/Exception/SifException.php",
+    "github_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "local_git_hash_object_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "matched": true
+  },
+  "results": {
+    "actor_replay_cases": {
+      "pass": 8,
+      "fail": 0
+    },
+    "php_lint_local": {
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "non_executed": [
+    "Complete TpvReconciliationService production file",
+    "PHP SQLite integration runner",
+    "PHP full contract suite",
+    "MySQL concurrency/locks",
+    "HTTP/HMAC/session",
+    "real CSV and bank confirmation",
+    "browser and hosting E2E"
+  ],
+  "environment_limit": "PHP CLI missing mbstring and PDO SQLite; no private repository checkout available locally",
+  "ci": {
+    "commit_sha": "c53340553cdee8f840f1a049399202bb967f0088",
+    "workflows_conclusion": "failure",
+    "inspected_jobs": [
+      "SIF checks",
+      "SIF PHP MySQL tests",
+      "Developed channels checks"
+    ],
+    "steps": "null / no executed step evidence",
+    "not_counted_as_test_failure": true
+  },
+  "permissions": "No merge, DB migration, FTP, flag activation, bank action or deployment."
+}
