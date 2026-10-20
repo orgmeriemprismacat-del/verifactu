@@ -6,6 +6,7 @@ on:
       - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
       - 'sif/src/Service/SharedReceiptWorkerBridge.php'
       - 'sif/tests/run-uc015-historical-pack-worker-denial-no-db.php'
+      - 'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php'
       - '.github/workflows/uc015-historical-pack-worker-failclosed.yml'
   workflow_dispatch:
 
@@ -22,5 +23,8 @@ jobs:
         run: |
           php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
           php -l sif/tests/run-uc015-historical-pack-worker-denial-no-db.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
       - name: Historic PACK recipient map denial (pure, no database)
         run: php sif/tests/run-uc015-historical-pack-worker-denial-no-db.php
+      - name: Shared PACK/GRUP null-scope and legacy compatibility (pure)
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
