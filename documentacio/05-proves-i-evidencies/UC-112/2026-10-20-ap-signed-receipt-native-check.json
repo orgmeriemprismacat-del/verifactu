@@ -142,5 +142,41 @@
     "deployment",
     "real payment",
     "real emails"
-  ]
+  ],
+  "related_shared_course_bank_validation": {
+    "component": "RedsysPaymentIntentService::assertNoCompetingUnnotifiedCourseIntent",
+    "source_blob": "0ebf89678cdcd29866acf2025b1debfc327a13c3",
+    "method_chars": 1763,
+    "method_fnv1a32": "07ff4108",
+    "byte_exact_source_verified_against_github": true,
+    "native_php": "PHP 8.4.24, entire method body executed in isolated local class using fake intent repository and PDO subclass, not full original class/runtime/MySQL",
+    "fixture_count": 17,
+    "passed": 17,
+    "failed": 0,
+    "exit_code": 0,
+    "stdout_sha256": "7859c284b18016a74ded771775e37494c1520641c0fc3dd538931bbfe6f0f686",
+    "mutants": [
+      {
+        "kind": "ignore existing UUID",
+        "exit_code": 1,
+        "fail": 1
+      },
+      {
+        "kind": "ignore PENDING status",
+        "exit_code": 1,
+        "fail": 2
+      },
+      {
+        "kind": "ignore transaction",
+        "exit_code": 1,
+        "fail": 1
+      }
+    ],
+    "restoration": {
+      "passed": 17,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "scope": "No real bank/DB; does not replace the 37-process original full runner"
+  }
 }
