@@ -299,3 +299,54 @@ end note
 ```
 
 **Estat de classes i proves:** `Uc049InvoiceEmailPreflight` i `Uc049InvoiceMailInspectionService` són nous i **no substitueixen** `NotificationMailComposer` ni `NotificationOutboxDeliveryService`; [proves i SHA](03-prevalidacio-documental-executable-2026-10-20.md). El procés de confirmació/encolat/relliurament manual continua sense implementació funcional aprovable.
+
+## 8. Recurs HTTP nou de previsualització signada (branca #1188, NO activat)
+
+Aquesta és la seqüència **implementada en branca** a `sif/public/api/notifications/uc049-preview.php`, no una ordre per enviar emails. **L'escriptura del journal d'HMAC és preexistent i transversal**; no correspon a un cobrament/factura/outbox nou. El client Intranet encara no està connectat.
+
+```plantuml
+@startuml
+title UC-049 · POST preview intern signat (NO enviament)
+actor "Client intern futur" as Client
+participant "Endpoint UC049 PREVIEW" as API
+participant "Uc049PreviewRequest" as Input
+participant "InternalApiAuthenticator" as HMAC
+database "internal_api_request" as Replay
+participant "InternalInvoiceScopeResolver" as Scope
+participant "Uc049InvoiceMailInspectionService" as Read
+participant "InvoiceDocumentSnapshotRepository" as Frozen
+participant "PrivateDocumentStore" as PDF
+participant "Uc049InvoiceEmailPreflight" as Policy
+Client -> API : POST + body document_id + HMAC actor/roles
+alt DEV/TEST flag OFF o PRE/PROD
+  API --> Client : 503 UNAVAILABLE, sense SQL
+else incorrecte method / tipus / mida / JSON
+  API --> Client : 405 / 415 / 413 / 422, sense SQL
+else petició canònica
+  API -> Input : documentId({document_id})
+  Input --> API : ID verificat, sense recipient override
+  API -> HMAC : validate method,path,bodyHash,actor,roles,request_id
+  HMAC -> Replay : claim anti-replay HMAC existent
+  HMAC --> API : actor autenticat
+  API -> Scope : resolve(actor) FULL / INTERNAL_ROLE
+  alt actor no FULL
+    Scope --> API : 403
+    API --> Client : REVIEW_UNAVAILABLE
+  else actor full
+    API -> Read : inspect(actor,documentId)
+    Read -> Frozen : loadFrozen(ALTA,hash,billing congelat)
+    Read -> PDF : readVerified(root,path,hash)
+    Read -> Policy : inspect(factura,relacions,PDF)
+    Policy --> API : REVIEW_REQUIRED; send_allowed=false
+    API --> Client : status, text neutre, sense bytes/email/UUID/hash
+  end
+end
+note right of API
+ Cap NotificationOutboxRepository.enqueue,
+ cap NotificationOutboxDeliveryService.claim,
+ cap SMTP ni pagament, factura o AEAT.
+end note
+@enduml
+```
+
+**Per provar la superfície sense entorns:** `php sif/tests/run-uc049-preview-api-no-db.php` comprova 17 fronteres pre-DB; `php sif/tests/run-uc049-preview-input-pure.php` 27 casos; `node sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs` 20 invariants de font. El camí HMAC/MySQL/PDF físic després del flag està expressament **NO EXECUTAT**. [Dossier 05](05-api-privada-previsualitzacio-2026-10-20.md).
