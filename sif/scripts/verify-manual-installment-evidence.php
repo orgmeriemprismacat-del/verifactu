@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\Uc023InstallmentEvidenceInspector;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -24,6 +25,12 @@ if ($selector === null) {
 
 try {
     $db = ConnectionFactory::make($config);
+    // Consistent, read-only MySQL snapshot: every evidence table is observed
+    // at one point in time, without acquiring economic locks or mutating rows.
+    $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+    if (!$db->beginTransaction()) {
+        throw new \RuntimeException('UC023 read-only evidence snapshot unavailable');
+    }
     $payment = loadPayment($db, $selector);
     if ($payment === null) {
         throw SifException::validation('UC-023 payment not found');
@@ -32,7 +39,11 @@ try {
     $allocStmt = $db->prepare(
         'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
                 f.NUM_VISIBLE, f.TOTAL, f.ESTAT_COBRAMENT, f.ESTAT_FACTURA, f.ESTAT_AEAT,
-                (SELECT COUNT(*) FROM factura_registres fr WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS FISCAL_REGISTER_COUNT
+                f.TIPUS_FACTURA, f.TIPUS_SERIE,
+                (SELECT COUNT(*) FROM factura_registres fr WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS FISCAL_REGISTER_COUNT,
+                (SELECT COUNT(*) FROM factura_rectificacio rect
+                 WHERE rect.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA
+                    OR rect.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA) AS RECTIFICATION_LINK_COUNT
          FROM payment_allocation pa
          INNER JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
          WHERE pa.UUID_PAYMENT = ?
@@ -40,6 +51,41 @@ try {
     );
     $allocStmt->execute([$payment['UUID_PAYMENT']]);
     $allocations = $allocStmt->fetchAll(\PDO::FETCH_ASSOC);
+
+    // Diagnostic observation only; no lock or historical fund reconstruction.
+    // A historic confirmed CHARGE without a fund lot is REVIEW_REQUIRED.
+    $fundStmt = $db->prepare(
+        "SELECT m.UUID_MOVEMENT, m.UUID_PAYMENT, m.UUID_FACTURA,
+                m.ID_FACTURA_LINIA, m.ID_INSC_DESTI, m.IMPORT,
+                m.CURRENCY, m.MOVEMENT_TYPE,
+                fl.UUID_FACTURA AS LINE_UUID_FACTURA,
+                fl.SOURCE_TYPE AS LINE_SOURCE_TYPE,
+                fl.SOURCE_ID AS LINE_SOURCE_ID,
+                fl.TOTAL AS LINE_TOTAL,
+                (SELECT COUNT(*) FROM enrollment_fund_movement reversal
+                 WHERE reversal.MOVEMENT_TYPE = 'REVERSAL'
+                   AND reversal.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT) AS REVERSAL_COUNT,
+                EXISTS (
+                    SELECT 1 FROM fact_rels fr
+                    WHERE fr.UUID_FACTURA = m.UUID_FACTURA
+                      AND fr.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA
+                      AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND fr.SOURCE_ID = m.ID_INSC_DESTI
+                ) AS HAS_LINE_ENROLLMENT_LINK
+         FROM enrollment_fund_movement m
+         LEFT JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+         WHERE m.UUID_PAYMENT = ?
+           AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+         ORDER BY m.ID"
+    );
+    $fundStmt->execute([$payment['UUID_PAYMENT']]);
+    $funds = $fundStmt->fetchAll(\PDO::FETCH_ASSOC);
+    $invoiceSeries = trim((string) ($config['series']['invoice'] ?? ''));
+    if ($invoiceSeries === '') {
+        throw new \RuntimeException('UC023 invoice series is not configured');
+    }
+    $inspector = new Uc023InstallmentEvidenceInspector();
+    $fundIntegrity = $inspector->inspect($payment, $allocations, $funds, $invoiceSeries);
 
     $terminalStmt = $db->prepare(
         "SELECT CORRELATION_ID
@@ -96,22 +142,30 @@ try {
         static fn (array $row): string => (string) ($row['RESULT'] ?? ''),
         $paymentEvents
     );
+    // A shared correlation identifier must not certify a different UUID.
+    $hasMatchingTerminal = $inspector->hasMatchingTerminalEvent($payment, $paymentEvents);
+    $hasMatchingOperational = $inspector->hasMatchingOperationalEvent($payment, $fundIntegrity, $operationalEvents);
+    $hasMatchingSifAudit = $inspector->hasMatchingSifAuditEvent($payment, $auditEvents);
 
     $checks = [
         'single_payment_match' => true,
         'has_allocation' => count($allocations) > 0,
         'has_correlation' => $correlationId !== '',
         'has_requested_payment_event' => in_array('REQUESTED', $paymentResults, true),
-        'has_terminal_payment_event' =>
-            in_array('SUCCEEDED', $paymentResults, true)
-            || in_array('REUSED', $paymentResults, true),
-        'has_operational_event' => count($operationalEvents) > 0,
-        'has_sif_audit_event' => count($auditEvents) > 0,
+        'has_terminal_payment_event' => $hasMatchingTerminal,
+        'has_operational_event' => $hasMatchingOperational,
+        'has_sif_audit_event' => $hasMatchingSifAudit,
         'fiscal_register_count_is_observation_only' => true,
     ];
 
+    $checks = array_merge($checks, $fundIntegrity['checks']);
+    $allValid = !in_array(false, $checks, true);
     $output = [
-        'ok' => !in_array(false, $checks, true),
+        'ok' => $allValid,
+        'status' => $allValid ? 'CONSISTENT' : 'REVIEW_REQUIRED',
+        'review_required' => !$allValid,
+        'fund_integrity' => $fundIntegrity,
+        'snapshot_consistency' => 'REPEATABLE_READ_READ_ONLY',
         'evidence_type' => 'UC023_INSTALLMENT_PAYMENT',
         'env' => $env,
         'payment' => [
@@ -137,6 +191,8 @@ try {
                 'invoice_total' => $row['TOTAL'],
                 'invoice_payment_status' => $row['ESTAT_COBRAMENT'],
                 'invoice_status' => $row['ESTAT_FACTURA'],
+                'invoice_type' => $row['TIPUS_FACTURA'],
+                'invoice_series' => $row['TIPUS_SERIE'],
                 'invoice_aeat_status' => $row['ESTAT_AEAT'],
                 'fiscal_register_count' => (int) $row['FISCAL_REGISTER_COUNT'],
             ],
@@ -195,18 +251,41 @@ try {
             ],
             $auditEvents
         ),
+        'fund_lots' => array_map(
+            static fn (array $row): array => [
+                'uuid_movement' => $row['UUID_MOVEMENT'],
+                'uuid_factura' => $row['UUID_FACTURA'],
+                'id_factura_linia' => $row['ID_FACTURA_LINIA'],
+                'id_insc_desti' => $row['ID_INSC_DESTI'],
+                'amount' => $row['IMPORT'],
+                'currency' => $row['CURRENCY'],
+                'line_source_type' => $row['LINE_SOURCE_TYPE'],
+                'line_source_id' => $row['LINE_SOURCE_ID'],
+                'line_total' => $row['LINE_TOTAL'],
+                'reversal_count' => (int) $row['REVERSAL_COUNT'],
+                'has_line_enrollment_link' => (int) $row['HAS_LINE_ENROLLMENT_LINK'] === 1,
+            ],
+            $funds
+        ),
         'checks' => $checks,
     ];
 
+    if (!$db->commit()) {
+        throw new \RuntimeException('UC023 evidence read-only snapshot could not close');
+    }
     echo json_encode(
         $output,
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     ), PHP_EOL;
-    exit(0);
+    exit($allValid ? 0 : 1);
 } catch (\Throwable $exception) {
+    if (isset($db) && $db instanceof \PDO && $db->inTransaction()) {
+        $db->rollBack();
+    }
     echo json_encode([
         'ok' => false,
         'evidence_type' => 'UC023_INSTALLMENT_PAYMENT',
+        'status' => 'ERROR',
         'error' => $exception->getMessage(),
         'code' => $exception->getCode(),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
