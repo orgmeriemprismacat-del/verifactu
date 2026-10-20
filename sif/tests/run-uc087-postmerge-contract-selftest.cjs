@@ -140,7 +140,8 @@ for (const test of mutants) {
   }
   assert.throws(
     () => execute(changed),
-    (error) => error instanceof Error && error.message.includes(test.error),
+    (error) => error != null && typeof error.message === 'string'
+      && error.message.includes(test.error),
     'UC-087 mutant escaped detection: ' + test.title
   );
   passed++;
