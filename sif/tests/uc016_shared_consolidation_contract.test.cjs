@@ -82,6 +82,8 @@ const packBillingPage = sourceFile('web/pagina_confirmar_facturacio_pack.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
 const packPartitionPlanner = sourceFile('sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php');
 const packChargeGuard = sourceFile('sif/src/Service/PackMultiRecipientAtomicResultGuard.php');
+const packAtomicScalarRunner = sourceFile('sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php');
+const packAtomicWorkflow = sourceFile('.github/workflows/uc015-pack-multi-recipient-preflight.yml');
 const packMultirecipientRunner = sourceFile('sif/tests/run-pack-multi-recipient-no-db.php');
 const packSingleRecipientBoundary = sourceFile('sif/src/Service/SharedSingleRecipientWorkerBoundary.php');
 const historicPackWorkerRunner = sourceFile('sif/tests/run-uc015-historical-pack-worker-denial-no-db.php');
@@ -236,6 +238,20 @@ yes(packPartitionPlanner.includes("preg_match('/^NIF:[A-Z0-9]{9}$/D'") &&
 yes(packChargeGuard.includes("self::uuid($allocation['uuid_payment'] ?? null) !== $uuidPayment") &&
     packChargeGuard.includes("self::uuid($lot['uuid_payment'] ?? null) !== $uuidPayment"),
   'all fiscal allocations and enrollment lots belong to identical UUID_PAYMENT');
+yes(packChargeGuard.includes("($plan['required_charge_count'] ?? null) !== 1") &&
+    packChargeGuard.includes("($payment['idpag'] ?? null) !== (string) $idpag") &&
+    packChargeGuard.includes("($plan['currency'] ?? null) !== 'EUR'") &&
+    packChargeGuard.includes("self::uuid($plan['uuid_operation'] ?? null)") &&
+    packChargeGuard.includes("hash_equals($expectedKey, $part['invoice_idempotency_key'])") &&
+    packChargeGuard.includes("self::uuid($lot['uuid_line'] ?? null)") &&
+    packChargeGuard.includes("PACK CHARGE invoice allocation must be positive") &&
+    packChargeGuard.includes("Persisted PACK fund lot must be positive"),
+  'new-F1 key and 1-CHARGE/PACK cents identity cannot be coerced at fiscal result boundary');
+yes(packAtomicScalarRunner.includes('Guard::assertMatches($p, [], $payment, $lots)') &&
+    packAtomicScalarRunner.includes("'required_charge_count'") &&
+    packAtomicScalarRunner.includes("'existing_invoice_allocations'") &&
+    packAtomicWorkflow.includes('php sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php'),
+  'standalone real multi-recipient atomic guard smoke is declared in offline CI');
 yes(packMultirecipientRunner.includes('PackMultiRecipientReceiptPartitionPlannerTest::class') &&
     packMultirecipientRunner.includes('PackMultiRecipientAtomicResultGuardTest::class'),
   'no-DB pure owner tests remain wired');
