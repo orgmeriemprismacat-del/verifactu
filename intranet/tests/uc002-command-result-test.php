@@ -25,6 +25,12 @@ foreach ([
     'invalid receipt' => ['uuid_payment' => 'not-a-uuid'],
     'missing reuse status' => ['idempotency_reused' => null],
     'string reuse status' => ['idempotency_reused' => 'false'],
+    'explicit unconfirmed receipt' => ['command_confirmed' => false],
+    'nonboolean confirmed receipt' => ['command_confirmed' => 1],
+    'explicit recovery required' => ['recovery_required' => true],
+    'nonboolean recovery bit' => ['recovery_required' => 'false'],
+    'new receipt but no mutation declared' => ['mutation_performed' => false],
+    'nonboolean mutation bit' => ['mutation_performed' => 1],
 ] as $label => $changes) {
     $reads = 0;
     $calls = 0;
@@ -57,6 +63,29 @@ foreach ([false, true] as $reused) {
         && $result['uuid_payment'] === $receipt['uuid_payment']
         && $result['mutation_performed'] === !$reused && $result['recovery_required'] === false);
 }
+foreach ([false, true] as $reused) {
+    $ack = array_replace($receipt, [
+        'idempotency_reused' => $reused,
+        'command_confirmed' => true,
+        'recovery_required' => false,
+        'mutation_performed' => !$reused,
+    ]);
+    $result = SifPaymentCommandResult::execute(static fn (): array => $ack);
+    $check('consistent optional SIF verdict flags remain accepted: reused=' . ($reused ? 'yes' : 'no'),
+        $result['ok'] === true && $result['command_confirmed'] === true
+        && $result['mutation_performed'] === !$reused && $result['recovery_required'] === false);
+}
+foreach ([false, true] as $reused) {
+    $invalid = array_replace($receipt, [
+        'idempotency_reused' => $reused,
+        'mutation_performed' => $reused,
+    ]);
+    $result = SifPaymentCommandResult::execute(static fn (): array => $invalid);
+    $check('inconsistent mutation status remains uncertain: reused=' . ($reused ? 'yes' : 'no'),
+        $result['ok'] === false && $result['command_confirmed'] === false
+        && $result['mutation_performed'] === null && $result['recovery_required'] === true);
+}
+
 foreach (['throw', 'null', 'untrusted', 'valid'] as $mode) {
     $commands = 0;
     $result = SifPaymentCommandResult::execute(
