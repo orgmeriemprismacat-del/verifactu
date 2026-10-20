@@ -17,26 +17,96 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 
-$uuidRequested = trim((string) ($argv[1] ?? ''));
-$limit = 1;
-if ($uuidRequested !== '' && !preg_match('/^[a-f0-9-]{36}$/iD', $uuidRequested)) {
-    fwrite(STDERR, "Invalid notification UUID.\n");
+// Keep legacy invocation [UUID] valid. Dry-run is explicit and never claims.
+$uuidRequested = '';
+$dryRun = false;
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--dry-run' && !$dryRun) {
+        $dryRun = true;
+        continue;
+    }
+    if ($uuidRequested === '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $argument)) {
+        $uuidRequested = $argument;
+        continue;
+    }
+    fwrite(STDERR, "Usage: process-course-notification-outbox.php [UUID] [--dry-run]\n");
     exit(1);
 }
 
 try {
     $sifDb = ConnectionFactory::make($config);
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
-
-    $uuid = $uuidRequested !== ''
-        ? $uuidRequested
-        : nextCourseNotification($sifDb);
-
-    if ($uuid === '') {
+    $uuids = $uuidRequested !== '' ? [$uuidRequested] : pendingCourseNotifications($sifDb);
+    if ($uuids === []) {
         echo json_encode(['ok' => true, 'status' => 'IDLE'], JSON_UNESCAPED_SLASHES), PHP_EOL;
         exit(0);
     }
 
+    $results = [];
+    $exitCode = 0;
+    $failed = 0;
+    $stopped = false;
+    foreach ($uuids as $uuid) {
+        $claimAttempted = false;
+        try {
+            $outcome = processCourseNotification($sifDb, $delivery, $config, $uuid, $dryRun, $claimAttempted);
+        } catch (\Throwable $error) {
+            error_log('COURSE_NOTIFICATION_WORKER_FAILED ' . get_class($error));
+            $outcome = ['exit_code' => 1, 'result' => [
+                'ok' => false,
+                'status' => 'ERROR',
+                'error_code' => 'COURSE_NOTIFICATION_WORKER_FAILED',
+                'uuid_notification' => $uuid,
+                'reason' => $claimAttempted
+                    ? 'DELIVERY_OUTCOME_REQUIRES_REVIEW'
+                    : 'PRECLAIM_FAILED',
+            ]];
+        }
+        $results[] = $outcome['result'];
+        $exitCode = max($exitCode, $outcome['exit_code']);
+        if ($outcome['exit_code'] !== 0) {
+            $failed++;
+            if ($claimAttempted) {
+                $stopped = true;
+                break;
+            }
+        }
+        // A preclaim failure only affects this in-memory batch result.
+        // Never change PENDING, NEXT_ATTEMPT_AT or create a delivery attempt.
+    }
+
+    if ($uuidRequested !== '') {
+        echo json_encode($results[0], JSON_UNESCAPED_SLASHES), PHP_EOL;
+    } else {
+        echo json_encode([
+            'ok' => $failed === 0,
+            'status' => $stopped ? 'BATCH_STOPPED' : 'BATCH_COMPLETED',
+            'batch_limit' => 20,
+            'selected' => count($uuids),
+            'processed' => count($results),
+            'failed' => $failed,
+            'results' => $results,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+    }
+    exit($exitCode);
+} catch (\Throwable $error) {
+    error_log('COURSE_NOTIFICATION_WORKER_FAILED ' . get_class($error));
+    echo json_encode([
+        'ok' => false,
+        'status' => 'ERROR',
+        'error_code' => 'COURSE_NOTIFICATION_WORKER_FAILED',
+    ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+}
+
+function processCourseNotification(
+    \PDO $sifDb,
+    NotificationOutboxDeliveryService $delivery,
+    array $config,
+    string $uuid,
+    bool $dryRun,
+    bool &$claimAttempted
+): array {
     $row = loadCourseNotification($sifDb, $uuid);
     $status = strtoupper(trim((string) ($row['STATUS'] ?? '')));
     // A CLI status query for an already terminal message is read-only.
@@ -49,16 +119,39 @@ try {
         'CANCELLED' => 'CANCELLED_OBSOLETE',
     ];
     if (isset($terminalReasons[$status])) {
-        echo json_encode([
+        return ['exit_code' => 0, 'result' => [
             'ok' => true,
             'status' => $status,
             'reason' => $terminalReasons[$status],
             'uuid_notification' => $uuid,
-        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-        exit(0);
+        ]];
     }
     if ($status !== 'PENDING') {
         throw SifException::conflict('Course notification is not in a sendable state');
+    }
+
+    // A persisted template version is part of the immutable message contract.
+    // Terminal observations remain read-only, even for historical versions.
+    if (($row['TEMPLATE_VERSION'] ?? null) !== 'v1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED');
+    }
+
+    // Only terminal status lookup or explicit dry-run is allowed in local/test.
+    // Normalize environment before applying the DEV QA-recipient rule so that
+    // mixed-case DEVELOPMENT can never bypass redirection to the QA inbox.
+    $deliveryEnv = strtolower(trim((string) ($config['env'] ?? '')));
+    if (!$dryRun && !in_array($deliveryEnv, ['development', 'preproduction', 'production'], true)) {
+        throw new RuntimeException('COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED');
+    }
+    // Reuse the notification transport opt-in already enforced by the PAY
+    // supplemental worker. A CLI invocation is not a release authorization.
+    // Reject BEFORE opening WEB, loading PHPMailer or claiming PENDING.
+    if (!$dryRun && getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_SMTP_DISABLED');
+    }
+    if (!$dryRun && in_array($deliveryEnv, ['preproduction', 'production'], true)
+        && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED');
     }
 
     // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
@@ -70,10 +163,30 @@ try {
 
     $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
 
+    // Read-only inspection: validate the existing renderers but do not load
+    // PHPMailer, require SMTP credentials, claim, complete or contact SMTP.
+    // This observes one snapshot; it is not a locked delivery authorisation.
+    if ($dryRun) {
+        renderCoursePaymentHtml($payload, $recipient['name']);
+        renderCoursePaymentText($payload, $recipient['name']);
+        return ['exit_code' => 0, 'result' => [
+            'ok' => true,
+            'status' => 'DRY_RUN_READY',
+            'uuid_notification' => $uuid,
+            'template_code' => 'COURSE_PAYMENT_CONFIRMED',
+            'template_version' => 'v1',
+            'readiness_scope' => 'TEMPLATE_AND_RECIPIENT_ONLY',
+            'transport_verified' => false,
+            'smtp_attempted' => false,
+            'delivery_attempt_created' => false,
+            'document_attached' => false,
+        ]];
+    }
+
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
     $devRecipient = null;
-    if (getenv('SIF_ENV') === 'development') {
+    if ($deliveryEnv === 'development') {
         $devRecipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
         if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
             || strpbrk($devRecipient, "\r\n") !== false) {
@@ -114,15 +227,72 @@ try {
     }
 
 
+    // From this boundary onward, a failure stops the batch conservatively.
+    $claimAttempted = true;
     $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
     if (($claim['should_send'] ?? false) !== true) {
-        echo json_encode([
+        return ['exit_code' => 0, 'result' => [
             'ok' => true,
             'status' => (string) ($claim['status'] ?? 'UNKNOWN'),
             'reason' => (string) ($claim['reason'] ?? ''),
             'uuid_notification' => $uuid,
-        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-        exit(0);
+        ]];
+    }
+
+    // The preparation snapshot belongs to a PENDING row. The locked claim
+    // has now committed SENDING; re-read SIF and the actual WEB contact before
+    // handing anything to SMTP. A modified outbox or recipient must not
+    // result in sending a stale/unauthorized email.
+    //
+    // This is a second optimistic validation, not a cross-DB transaction:
+    // it narrows the drift window but cannot make WEB changes atomic with SMTP.
+    // A definite pre-transport mismatch is terminal FAILED for manual review;
+    // if completion itself fails, the ambiguous SENDING is left untouched.
+    try {
+        $afterClaim = loadCourseNotification($sifDb, $uuid);
+        if (($afterClaim['STATUS'] ?? '') !== 'SENDING') {
+            throw SifException::conflict('Claimed course notification status changed');
+        }
+        foreach ([
+            'UUID_NOTIFICATION', 'IDEMPOTENCY_KEY', 'CORRELATION_ID',
+            'TEMPLATE_CODE', 'TEMPLATE_VERSION', 'RECIPIENT_TYPE',
+            'RECIPIENT_HASH', 'PAYLOAD_JSON', 'UUID_FACTURA', 'UUID_PAYMENT',
+        ] as $field) {
+            if ((string) ($row[$field] ?? '') !== (string) ($afterClaim[$field] ?? '')) {
+                throw SifException::conflict('Course notification changed after preparation');
+            }
+        }
+        $latestPayload = json_decode((string) $afterClaim['PAYLOAD_JSON'], true);
+        if (!is_array($latestPayload)) {
+            throw SifException::conflict('Claimed course notification payload is invalid');
+        }
+        $latestRecipient = resolveRecipient(
+            $legacyDb,
+            $latestPayload,
+            (string) $afterClaim['RECIPIENT_HASH']
+        );
+        if ($recipient['email'] !== $latestRecipient['email']
+            || $recipient['name'] !== $latestRecipient['name']) {
+            throw SifException::conflict('Course notification recipient changed before SMTP');
+        }
+    } catch (\Throwable $preSendFailure) {
+        error_log('COURSE_NOTIFICATION_POSTCLAIM_PRE_SEND_FAILED ' . get_class($preSendFailure));
+        // SMTP has NOT been invoked. Reconcile the claimed delivery attempt
+        // as definitively failed; no automatic retry or second send.
+        $completed = $delivery->complete(
+            $sifDb,
+            $uuid,
+            (string) $claim['uuid_delivery_attempt'],
+            false,
+            null,
+            'PRE_SEND_CONFLICT'
+        );
+        return ['exit_code' => 1, 'result' => [
+            'ok' => false,
+            'status' => (string) $completed['status'],
+            'reason' => 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'uuid_notification' => $uuid,
+        ]];
     }
 
     try {
@@ -132,26 +302,25 @@ try {
         // prove whether the provider accepted the message. Automatic resend
         // could duplicate an already accepted email.
         error_log('COURSE_NOTIFICATION_SMTP_AMBIGUOUS ' . get_class($smtpFailure));
-        echo json_encode([
+        return ['exit_code' => 2, 'result' => [
             'ok' => false,
             'status' => 'SENDING',
             'reason' => 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
             'uuid_notification' => $uuid,
-        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-        exit(2);
+        ]];
     }
 
     if ($accepted !== true) {
-        $completed = $delivery->complete(
-            $sifDb,
-            $uuid,
-            (string) $claim['uuid_delivery_attempt'],
-            false,
-            null,
-            'SMTP_SEND_FAILED'
-        );
-        echo json_encode(['ok' => false] + $completed, JSON_UNESCAPED_SLASHES), PHP_EOL;
-        exit(1);
+        // SMTP handoff was attempted: false is NOT proof that the provider
+        // rejected the message before accepting DATA. Treat it exactly as an
+        // exception/timeout. No complete(FAILED), no automatic resend.
+        error_log('COURSE_NOTIFICATION_SMTP_FALSE_AMBIGUOUS_REQUIRES_REVIEW');
+        return ['exit_code' => 2, 'result' => [
+            'ok' => false,
+            'status' => 'SENDING',
+            'reason' => 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'uuid_notification' => $uuid,
+        ]];
     }
 
     $providerRef = trim((string) $mail->getLastMessageID());
@@ -163,43 +332,45 @@ try {
         $providerRef !== '' ? $providerRef : null
     );
 
-    echo json_encode([
+    return ['exit_code' => 0, 'result' => [
         'ok' => true,
         'uuid_notification' => $uuid,
         'status' => (string) $completed['status'],
         'template_code' => 'COURSE_PAYMENT_CONFIRMED',
-    ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(0);
-} catch (\Throwable $error) {
-    error_log('COURSE_NOTIFICATION_WORKER_FAILED ' . get_class($error));
-    echo json_encode([
-        'ok' => false,
-        'status' => 'ERROR',
-        'error_code' => 'COURSE_NOTIFICATION_WORKER_FAILED',
-    ], JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(1);
+    ]];
 }
 
-function nextCourseNotification(\PDO $db): string
+function pendingCourseNotifications(\PDO $db): array
 {
-    $stmt = $db->query(
+    // Match NotificationOutboxDeliveryService::claim()'s due-date clock.
+    // The MySQL connection may use UTC while the SIF claim gate uses Madrid.
+    $nowMadrid = (new \DateTimeImmutable(
+        'now', new \DateTimeZone('Europe/Madrid')
+    ))->format('Y-m-d H:i:s.u');
+    $stmt = $db->prepare(
         "SELECT UUID_NOTIFICATION
          FROM notification_outbox
          WHERE STATUS = 'PENDING'
            AND TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
-           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
+           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
          ORDER BY CREATED_AT, ID
-         LIMIT 1"
+         LIMIT 20"
     );
-    $value = $stmt === false ? false : $stmt->fetchColumn();
+    $stmt->execute([$nowMadrid]);
 
-    return is_string($value) ? trim($value) : '';
+    // Fixed bounded snapshot: a bad first PENDING cannot be selected again
+    // within this invocation, and no SQL state is changed merely to skip it.
+    return array_map(
+        static fn ($uuid): string => (string) $uuid,
+        $stmt->fetchAll(\PDO::FETCH_COLUMN)
+    );
 }
 
 function loadCourseNotification(\PDO $db, string $uuid): array
 {
     $stmt = $db->prepare(
-        "SELECT UUID_NOTIFICATION, TEMPLATE_CODE, TEMPLATE_VERSION,
+        "SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, CORRELATION_ID,
+                TEMPLATE_CODE, TEMPLATE_VERSION,
                 RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON,
                 UUID_FACTURA, UUID_PAYMENT, STATUS
          FROM notification_outbox
@@ -300,14 +471,15 @@ function renderCoursePaymentHtml(array $payload, string $recipientName): string
     }
 
     $balance = $status === 'PAID'
-        ? '<p>El curs consta com a pagat íntegrament.</p>'
-        : '<p>Import pendent després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>';
+        ? '<p>Just després d’aquest cobrament, el curs constava com a pagat íntegrament.</p>'
+        : '<p>Import pendent just després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>';
 
     return '<p>Hola ' . $name . ',</p>'
         . '<p>Hem registrat correctament el pagament de <strong>' . $amount
         . ' €</strong> corresponent al curs <strong>' . $course . '</strong>.</p>'
         . '<p>Factura associada: <strong>' . $visible . '</strong>.</p>'
         . $balance
+        . '<p>Aquest rebut descriu la situació després d’aquest cobrament; pot no reflectir el saldo actual.</p>'
         . '<p>Atentament,<br>Secretaria PrisMa</p>';
 }
 
@@ -315,15 +487,16 @@ function renderCoursePaymentText(array $payload, string $recipientName): string
 {
     $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
     $tail = $status === 'PAID'
-        ? 'El curs consta com a pagat íntegrament.'
-        : 'Import pendent: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.';
+        ? 'Just després d’aquest cobrament, el curs constava com a pagat íntegrament.'
+        : 'Import pendent just després d’aquest cobrament: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.';
 
     return 'Hola ' . $recipientName . ",\n\n"
         . 'Hem registrat correctament el pagament de '
         . (string) ($payload['payment_amount'] ?? '') . ' € del curs '
         . (string) ($payload['course_title'] ?? '') . ".\n"
         . 'Factura associada: ' . (string) ($payload['num_visible'] ?? '') . ".\n"
-        . $tail . "\n\nSecretaria PrisMa";
+        . $tail . "\nAquest rebut descriu la situació després d’aquest cobrament; pot no reflectir el saldo actual."
+        . "\n\nSecretaria PrisMa";
 }
 
 function e(string $value): string
