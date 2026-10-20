@@ -31,6 +31,16 @@ final class Uc049PreviewAuditService
     public function inspect(array $actor, int $documentId): array
     {
         Uc049InvoiceEmailPreflight::assertInternalFullReader($actor);
+        // REQUESTED must be committed independently before custody bytes are
+        // read; an outer fiscal transaction could otherwise roll it back.
+        if ($this->db->inTransaction()) {
+            throw SifException::conflict('UC049 preview audit requires autocommit boundary');
+        }
+        if ($this->db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            // Canonical ConnectionFactory uses ERRMODE_EXCEPTION. A silent
+            // failed INSERT cannot be counted as a durable audit event.
+            throw SifException::unavailable('UC049 preview audit requires PDO exception mode');
+        }
         if ($documentId <= 0 || $documentId > 2147483647) {
             throw SifException::validation('UC049 preview document id is invalid');
         }
