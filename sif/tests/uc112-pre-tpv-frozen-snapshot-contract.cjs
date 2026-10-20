@@ -164,6 +164,21 @@ function probe() {
       'old confirmed CURS charge with different callback payer is rejected',
       'old confirmed CURS charge with noncanonical callback payer is rejected'
     ].every(token => apTest.includes(token)));
+  check('UC-112 AP bank-ledger read fails closed on silent PDO errors',
+    apMethod.includes("if ($stmt === false || $stmt->execute([(string) $enrollmentId]) !== true)")
+      && apMethod.includes("$intents = $stmt->fetchAll(\\PDO::FETCH_ASSOC)")
+      && apMethod.includes('if (!is_array($intents))')
+      && apMethod.includes('} catch (\\PDOException $error) {')
+      && apMethod.includes('SifException::unavailable(')
+      && apMethod.indexOf('foreach ($intents as $intent)')
+        > apMethod.indexOf('if (!is_array($intents))'));
+  check('UC-112 AP fake PDO covers all six silent and throwing read failures',
+    ['prepare_false', 'execute_false', 'fetch_false',
+      'prepare_throw', 'execute_throw', 'fetch_throw',
+      "'AP bank scope ' . $phase . ' fails closed as 503'",
+      'public ?string $apReadFailurePhase = null',
+      '#[\\ReturnTypeWillChange]']
+      .every(token => apTest.includes(token)));
   check('CURS integrity replay requires MySQL native duplicate errno 1062',
     stager.includes('private function isDuplicateKeyViolation(\\PDOException $exception): bool')
       && stager.includes("(string) ($details[0] ?? '') === '23000'")
