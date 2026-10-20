@@ -53,13 +53,40 @@ namespace {
     final class Uc023HandoffFakePdo extends \PDO {
         public bool $tx = false;
         public bool $failCommit = false;
+        public bool $throwCommit = false;
+        public bool $failBegin = false;
+        public bool $throwBegin = false;
         public bool $failRollback = false;
+        public bool $savepoint = false;
         public array $log = [];
         public function __construct() {}
         public function inTransaction(): bool { return $this->tx; }
-        public function beginTransaction(): bool { $this->log[]='begin'; $this->tx=true; return true; }
+        public function beginTransaction(): bool {
+            $this->log[]='begin';
+            if ($this->throwBegin) throw new \PDOException('private connection details');
+            if ($this->failBegin) return false;
+            $this->tx=true;
+            return true;
+        }
+        public function exec(string $statement): int|false {
+            if ($statement === 'SAVEPOINT sif_uc023_atomic_owner') {
+                $this->log[]='savepoint';
+                if (!$this->tx) throw new \PDOException('no transaction');
+                $this->savepoint=true;
+                return 0;
+            }
+            if ($statement === 'RELEASE SAVEPOINT sif_uc023_atomic_owner') {
+                $this->log[]='release';
+                if (!$this->tx || !$this->savepoint) throw new \PDOException('unknown savepoint');
+                $this->savepoint=false;
+                return 0;
+            }
+            throw new \RuntimeException('Unexpected transaction statement');
+        }
         public function commit(): bool {
             $this->log[]='commit';
+            $this->savepoint=false;
+            if ($this->throwCommit) throw new \PDOException('private commit transport error');
             if ($this->failCommit) { $this->tx=false; return false; }
             $this->tx=false;
             return true;
@@ -106,26 +133,26 @@ namespace {
         putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=1');
         uc023HandoffCheck('single issuer, audit, read-only postcondition and COMMIT',static function():void {
             [$out,$db]=uc023HandoffRun(uc023HandoffFixture());
-            if($db->log!==['begin','gate','writer','audit','verify','commit']
+            if($db->log!==['begin','savepoint','gate','writer','release','audit','verify','commit']
                 ||$out['audit_evidence_verified']!==true
                 ||$out['atomic_fiscal_postcondition']!=='FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION')throw new \RuntimeException('Invalid atomic sequence');
         });
         uc023HandoffCheck('gate exception causes one rollback',static function():void {
             $parts=uc023HandoffFixture();$parts[1]->fail=true;
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts));
-            if($parts[0]->log!==['begin','gate','rollback'])throw new \RuntimeException('Broken evidence rollback');
+            if($parts[0]->log!==['begin','savepoint','gate','rollback'])throw new \RuntimeException('Broken evidence rollback');
         });
         uc023HandoffCheck('unapproved gate cannot reach writer',static function():void {
             $parts=uc023HandoffFixture();$parts[1]->bad=true;
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts));
-            if($parts[0]->log!==['begin','gate','rollback'])throw new \RuntimeException('Unapproved fiscal gate escaped');
+            if($parts[0]->log!==['begin','savepoint','gate','rollback'])throw new \RuntimeException('Unapproved fiscal gate escaped');
         });
         uc023HandoffCheck('canonical fiscal writer failure rolls back',static function():void {
             $parts=uc023HandoffFixture();
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts,static function(\PDO $db):array {
                 $db->log[]='writer';throw new \RuntimeException('fiscal writer failed');
             }));
-            if($parts[0]->log!==['begin','gate','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
+            if($parts[0]->log!==['begin','savepoint','gate','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
         });
         uc023HandoffCheck('audit failure rolls back ledger',static function():void {
             $parts=uc023HandoffFixture();$parts[2]->fail=true;
@@ -165,6 +192,47 @@ namespace {
             catch(SifException $e) { if($e->getCode()===503) return; throw $e; }
             throw new \RuntimeException('Uncertain rollback was hidden');
         });
+        uc023HandoffCheck('callback COMMIT followed by new transaction is detected by vanished savepoint', static function(): void {
+            $parts=uc023HandoffFixture();
+            try {
+                uc023HandoffRun($parts, static function(\PDO $db):array {
+                    $db->log[]='writer'; $db->commit(); $db->beginTransaction(); return ['ok'=>true];
+                });
+            } catch (SifException $e) {
+                if ($e->getCode() !== 503) throw $e;
+                if (in_array('audit',$parts[0]->log,true)) throw new \RuntimeException('Audited after callback committed');
+                return;
+            }
+            throw new \RuntimeException('Unexpectedly accepted writer transaction replacement');
+        });
+        uc023HandoffCheck('commit exception is sanitized as ambiguous and never retried', static function(): void {
+            $parts=uc023HandoffFixture(); $parts[0]->throwCommit=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || str_contains($e->getMessage(),'private')) throw $e;
+                if (count(array_filter($parts[0]->log,fn($x)=>$x==='writer'))!==1) throw new \RuntimeException('Duplicated financial writer');
+                return;
+            }
+            throw new \RuntimeException('Commit error did not require reconciliation');
+        });
+        uc023HandoffCheck('begin transaction exception is sanitized before any writer', static function(): void {
+            $parts=uc023HandoffFixture(); $parts[0]->throwBegin=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || in_array('writer',$parts[0]->log,true)) throw $e;
+                return;
+            }
+            throw new \RuntimeException('Begin failed open');
+        });
+        uc023HandoffCheck('begin transaction false is unavailable and writes nothing', static function(): void {
+            $parts=uc023HandoffFixture(); $parts[0]->failBegin=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || $parts[0]->log!==['begin']) throw $e;
+                return;
+            }
+            throw new \RuntimeException('Begin false accepted');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -184,5 +252,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===13 ? 0 : 1);
+    exit($fail===0 && $pass===17 ? 0 : 1);
 }
