@@ -105,6 +105,37 @@ final class AeatOperationsPreflightContractTest
         }
     }
 
+    public function testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode(): void
+    {
+        // Check the real integration-test source without opening MySQL.
+        // A previous escaped "\\n" inside a // comment swallowed the saved
+        // timezone assignment, so php -l alone could not catch the defect.
+        $source = (string) file_get_contents(__DIR__ . '/FiscalQueueMetricsRepositoryTest.php');
+        Assert::same(false, str_contains($source, "clock\\n"), 'Escaped newline must not swallow the timezone initializer.');
+
+        $executable = '';
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $executable .= is_array($token) ? $token[1] : $token;
+        }
+        foreach ([
+            '$previousTimezone = date_default_timezone_get();',
+            "date_default_timezone_set('Pacific/Honolulu');",
+            'date_default_timezone_set($previousTimezone);',
+            'LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND)',
+            'testStaleLocksUseDatabaseClockAcrossPhpTimezone'
+        ] as $required) {
+            Assert::stringContainsString($required, $executable);
+        }
+        Assert::same(true,
+            strpos($executable, '$previousTimezone = date_default_timezone_get();')
+                < strpos($executable, "date_default_timezone_set('Pacific/Honolulu');"));
+        Assert::stringContainsString('finally {', $executable);
+        Assert::stringContainsString('->snapshot($db, 900)', $executable);
+    }
+
     public function testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatQueueOperationalAlerts.php');

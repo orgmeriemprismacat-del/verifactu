@@ -338,3 +338,7 @@ Els valors per defecte són 3 intents, 60 segons de retry base i 3600 segons de 
 ## 12. SUPERADA PER — parseig canònic de la configuració de reintents
 
 La seqüència de l'apartat 11 que crida `AeatQueueOperationalAlerts::configuredWorkerLimitsValid` és **històrica i SUPERADA PER** el parseig fail-closed implementat a `sif/config/sif.php` dins de #1147. La comprovació estricta ara ocorre quan l'entrypoint construeix el `$config`, abans d'invocar `AeatPreflight` i abans de construir `SoapTransport`. En cas de `0` explícit, buit, decimal, negatiu, overflow o backoff invertit, el carregador llença `InvalidArgumentException` sense enviar SOAP ni obrir BD. La resta del diagrama original de cua/REVIEW/HOLD continua vàlid. [Document canònic](2026-10-20-validacio-configuracio-reintents.md).
+
+## 13. Correcció de test, no del worker — 20/10/2026
+
+A `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTimezone` s'ha substituït el text literal `\\n` dins d'un comentari per salts reals, recuperant `$previousTimezone = date_default_timezone_get()` com a codi executable abans de canviar a `Pacific/Honolulu`. `finally` conserva la restauració. Un contracte PHP sense BD verifica el text fora de comentaris. **El test MySQL continua NO EXECUTAT**; no atribuir cap prova al host ni a AEAT. El defecte del rellotge de recuperació del worker real està separat a UC-077.

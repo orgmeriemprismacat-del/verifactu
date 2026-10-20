@@ -363,3 +363,11 @@ El runner real `sif/tests/run-uc054-retry-config-no-db.php` del front integrador
 ## Traçabilitat de reconciliació de fronts i proves reexecutades (20/10/2026)
 
 L'estat canònic de configuració de retry és [parser únic i revalidació offline](2026-10-20-consolidacio-parser-unic.md), amb [evidències delimitades](../../05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json). El guard alternatiu de preflight està **SUPERAT I RETIRAT DEL CODI ACTUAL**; el parser vigent és `sif/config/sif.php` de la PR #1147. La prova real del carregador de 16 escenaris continua **NO EXECUTADA** en aquesta passada; la prova de 16 escenaris sobre la funció exacta aïllada és una verificació parcial, no una acreditació d'entorn. Es mantenen el 503 d'intranet, les dependències UC-077 i la proposta fiscal pendent. **NO-GO PRE/PROD**.
+
+## Continuació 20/10/2026 — Recuperació de la prova MySQL del rellotge (sense execució BD)
+
+**Defecte corregit a la candidata #1147:** `sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php::testStaleLocksUseDatabaseClockAcrossPhpTimezone` contenia els caràcters literals `\\n` en una línia comentada, en lloc de salts reals. El comentari engolia l'assignació `$previousTimezone = date_default_timezone_get();`; el `finally` posterior intentava restaurar una variable no inicialitzada. La prova ja està reparada textualment perquè guardi el fus horari abans de posar `Pacific/Honolulu`, i el restauri sempre. **No s'ha executat MySQL**.
+
+**Protecció nova:** el contracte sense BD `testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode` examina els tokens PHP *fora de comentaris* i exigeix la inicialització, canvi i restauració en l'ordre correcte, així com `DATE_SUB(NOW(), INTERVAL ? SECOND)` en la prova de BD. S'ha incorporat al runner `run-uc054-preflight-contract-no-db.php`; el workflow UC054 existent ja executa aquest runner. L'evidència d'execució local i els SHA de Git s'anoten a [la regressió de rellotge](../../05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json).
+
+**Estat:** prova de BD CODIFICADA/CORREGIDA, NO EXECUTADA. Panell 503, AEAT/SMTP/hosting/DDL/flags no tocats. La recuperació activa `FiscalQueueProcessor::recoverStaleLocks()` continua sota UC-077/#922; aquest canvi no corregeix ni substitueix aquell worker.

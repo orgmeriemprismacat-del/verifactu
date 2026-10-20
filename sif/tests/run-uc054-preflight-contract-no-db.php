@@ -12,6 +12,7 @@ $cases = [
     [new AeatOperationsPreflightContractTest(), 'testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3'],
     [new AeatOperationsPreflightContractTest(), 'testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy'],
     [new AeatOperationsPreflightContractTest(), 'testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering'],
+    [new AeatOperationsPreflightContractTest(), 'testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode'],
     [new AeatOperationsPreflightContractTest(), 'testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold'],
     [new AeatOperationsPreflightContractTest(), 'testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi'],
     [new AeatOperationsPreflightContractTest(), 'testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead'],
