@@ -9,6 +9,7 @@ Aquest lot implementa **un servei PHP executiu de només lectura** que prepara u
 El servei verifica que:
 1. L'actor que el crida és un actor **resolt pel servidor** per `InternalInvoiceScopeResolver` amb `invoice_scope_source=INTERNAL_ROLE`, `projection=FULL`, rol inclòs a la identitat resolta i `actor_id` vàlid. Aquest array **mai** s'ha de construir a partir de camps lliures de navegador.
 2. El document es llegeix amb `DocumentAccessRepository::findById()` i correspon exactament a `InvoiceReadRepository::findByUuid()`. `ESTAT_FACTURA=ISSUED`, `TIPUS=PDF`, `ESTAT=READY/ARCHIVED`, ID enter positiu i `NUM_VISIBLE` apte per a assumpte, sense injecció CR/LF.
+2bis. **Abans de consultar bytes privats**, `InvoiceDocumentSnapshotRepository::loadFrozen()` verifica l'`ALTA` fiscal immutable (hash i payload), la identitat de factura, la coherència de les dades de facturació i els enllaços de rectificació. El servei exigeix a més que `payload.billing.email` congelat coincideixi amb `factura.BILLING_EMAIL`, sense deduir-ne permisos d'enviament. La injecció de lector per als tests usa un doble sense PDO, **mai en el CLI productiu**.
 3. Les relacions vénen de `fact_rels` autoritatiu. Sense relació, amb més d'una, amb tipus desconegut, ocultació a l'alumne o discrepància d'UUID → `COMPLEX_REVIEW_REQUIRED`. Encara que hi hagi una sola inscripció, és `SINGLE_ENROLLMENT_UNVERIFIED`, **mai autoritzat per defecte**.
 4. L'email llegit és `factura.BILLING_EMAIL`, validat i normalitzat. Un email sol·licitat diferent és `403`; el fet d'estar en aquesta columna **no acredita l'autorització per rebre el PDF**, especialment per a GRUP/empresa.
 5. `PrivateDocumentStore::readVerified()` comprova arrel privada, symlinks, ruta, mida i hash SHA-256. `Uc049InvoiceEmailPreflight` valida a més el format superficial PDF (`%PDF-`, `%%EOF`) i el mateix SHA abans de preparar cap text. **No copia bytes ni emet URLs/tokens al resultat**.
@@ -21,10 +22,10 @@ El mètode retorna metadades internes (UUID/document/hash/email hash i previsual
 | Fitxer nou a la PR #1188 | SHA de blob publicat / funció |
 | --- | --- |
 | `sif/src/Service/Uc049InvoiceEmailPreflight.php` | `dea73cbffcd19e5e4231973a407287048ef1d96b`: contracte pur i revisió conservadora |
-| `sif/src/Service/Uc049InvoiceMailInspectionService.php` | `508b7ca18041cb3887b65839093d0bfcd687b934`: consulta de factura, relacions i bytes privats sense escriptura |
+| `sif/src/Service/Uc049InvoiceMailInspectionService.php` | `4ec333e4f5e68dcb570ad296e7860fb7318bb528`: consulta de factura, relacions i bytes privats sense escriptura |
 | `sif/scripts/inspect-uc049-invoice-email.php` | `dcdefa743e0343bb9b18f069baa0fcab13251d75`: CLI privat d'auditoria; `SIF_ENV=development/test` **i** `SIF_UC049_INSPECTOR_ENABLED=1`; per defecte OFF |
-| `sif/tests/run-uc049-invoice-mail-preflight-pure.php` | `17a5ede44b5a65eda05487cac03cbfe117f99b62`: suite PHP amb casos positius/negatius i fixture local de bytes |
-| `sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` | `277ebdc0e769c565dfa6817a291d893d2b5328ed`: contracte estructural de no SMTP/no outbox |
+| `sif/tests/run-uc049-invoice-mail-preflight-pure.php` | `ef11f39c130502b9a1c266108704d0f267271888`: suite PHP amb casos positius/negatius i fixture local de bytes |
+| `sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` | `097d2be5d8f006c5083b2ba0a688576af463e059`: contracte estructural de no SMTP/no outbox |
 | `.github/workflows/uc049-invoice-mail-offline.yml` | CI específica de lint + proves pures, sense serveis externs; no és evidència de CI fins a una execució reportada |
 
 **Dependències principals de `main` no modificades:** `PrivateDocumentStore.php@b07c8d0b7fc45966d037a384d6ce37fbcb5f462d`, `DocumentAccessRepository`, `InvoiceReadRepository`, `InternalInvoiceScopeResolver`, `SifException`. `codi-drive/` i `original/` queden intactes. Aquesta és una adaptació nova segura, no una promoció massiva de correus llegats.
@@ -45,8 +46,8 @@ Amb el flag absent, `SIF_ENV=development` no obre BD ni custòdia: `UC049_INSPEC
 
 **PHP 8.4.24 CLI natiu i Node 22.16.0, sense DB/socket ni credencials.**
 - `php -l` dels dos PHP de servei, CLI i test: **PASS**.
-- `php sif/tests/run-uc049-invoice-mail-preflight-pure.php` (còpia local **byte-idèntica** dels nous fitxers publicats) → **59 PASS / 0 FAIL**. El `PrivateDocumentStore` local també s'ha substituït per **exactament el blob de main** `b07c8d0...`. **Els repositoris SIF s'han substituït en prova per dobles PDO sense motor**, de manera que això no certifica les consultes MySQL ni els locks.
-- `node sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` → **15 PASS / 0 FAIL** sobre còpies byte-idèntiques dels fitxers nous.
+- `php sif/tests/run-uc049-invoice-mail-preflight-pure.php` (còpia local **byte-idèntica** dels nous fitxers publicats) → **64 PASS / 0 FAIL**. El `PrivateDocumentStore` local també s'ha substituït per **exactament el blob de main** `b07c8d0...`. **Els repositoris SIF s'han substituït en prova per dobles PDO sense motor**, de manera que això no certifica les consultes MySQL ni els locks.
+- `node sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs` → **17 PASS / 0 FAIL** sobre còpies byte-idèntiques dels fitxers nous.
 - CLI sense flag / producció fins i tot amb flag / arguments invàlids: tres denegacions esperades (`exit=2`) **PASS**. Cap connexió executada.
 - **NO EXECUTAT:** regressió PHP amb repositoris MySQL reals, CI de GitHub en el nou HEAD, cap SMTP, endpoint HTTP, sessió/ACL real, PDF de producció, contingut QR final, concurrència, proves de navegador, o manifest/hosting.
 
@@ -65,6 +66,6 @@ Amb el flag absent, `SIF_ENV=development` no obre BD ni custòdia: `UC049_INSPEC
 
 **Branca reconciliada selectivament sobre** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`: els 7 commits / 21 fitxers nous del main intervenen en UC-087/116 i **no** en els 13 paths UC-049. Els fitxers UC-049 s'han conservat exactes al recompondre la branca, sense substituir les millores del main. Històric anterior `archive/uc049-pr1188-before-main-reconcile-db7b56cb-20261020@db7b56cb612b3b0aae1af6d0052c38ccb751a286`. **Cap merge a main.**
 
-**CI no superada:** workflow `UC-049 fiscal invoice email preview (no DB or SMTP)`, run **39366798208**, `conclusion=failure`. La consulta GitHub Jobs retorna **1 job fallit, `runner_name` buit i `steps=[]`**. Altres workflows del mateix SHA, inclòs `SIF PHP MySQL tests` (39366798134) i `SIF checks` (39366798222), també han fallat amb **zero passos executats**. Això és un bloqueig d'execució/infraestructura **sense evidència que cap assertion PHP/Node hagi fallat**; no declarar CI PASS ni inferir una causa tècnica concreta sense logs. La suite PHP 59/0 i Node 15/0 sí es van executar localment sobre blobs exactes segons l'evidència.
+**CI no superada:** workflow `UC-049 fiscal invoice email preview (no DB or SMTP)`, run **39366798208**, `conclusion=failure`. La consulta GitHub Jobs retorna **1 job fallit, `runner_name` buit i `steps=[]`**. Altres workflows del mateix SHA, inclòs `SIF PHP MySQL tests` (39366798134) i `SIF checks` (39366798222), també han fallat amb **zero passos executats**. Això és un bloqueig d'execució/infraestructura **sense evidència que cap assertion PHP/Node hagi fallat**; no declarar CI PASS ni inferir una causa tècnica concreta sense logs. La suite PHP 64/0 i Node 17/0 sí es van executar localment sobre blobs exactes segons l'evidència.
 
 **Manifest PAY reconsultat** a `main@0e2d556...`, blob `97af56ef41c3b03c002fc9d0aed8d137c8bb585b`: **0/3** paths PHP nous de la UC-049. Aquest és un **bloqueig de packaging**, propietat transversal del front de manifest; no s'ha modificat ni generat un paquet competidor. Continuem sense hosting, DDL, flags ni SMTP.
