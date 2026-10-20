@@ -259,3 +259,29 @@ La reconciliació del servei caller (només després d'evidència terminal acred
 - **NO EXECUTAT:** `php -l` dels fitxers complets, `php sif/tests/run-uc081-recovery-no-db.php`, el nou test sobre el model PDO real de la suite, el mateix test en MySQL, els dos callers AEAT integrats, concorrència/locks, HTTP/HMAC, sessió/CSRF, navegador, SMTP, DEV/PRE, dades històriques i E2E. PHP local té PDO bàsic però no `pdo_mysql`; el repo privat no és clonable per DNS des del terminal. No marcar GitHub Actions PASS si els jobs continuen sense passos.
 
 **Documentat i implementat en branca, prova SQL semàntica executada; verificació de codi complet i entorn pendent.** UC-081 continua PARCIAL / NO-GO; #733, #864, #819 i #1023 es mantenen amb els seus propis blocs. Sense merge, desplegament, FTP, migracions, actualitzacions de BD d'entorn, flags, secrets o reenviament AEAT.
+
+
+## Addenda 20/10/2026 — coherència capçalera/journal abans de tancament AEAT
+
+**Abast:** només `IncidentRepository::resolveAeatQueueReview`, el model PDO de recuperació UC081 i tres regressions dins de la mateixa PR #920. Tall inicial: `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`. Les correccions de #864 (JS), issue #819 (projectors), #1023 (inventari menú) i #733 (resta de deltes) continuen amb propietat independent. Cap regla fiscal modificada ni reenviament AEAT.
+
+### Anomalia detectada i tractament fail-closed
+
+Després de seleccionar les incidències AEAT per factura, cua, estat pendent i prefix literal `AEAT_`, el tancament automàtic només llegia l'ID de l'última acció del journal. Una capçalera que un escriptor antic hagués canviat a `OPEN` o `IN_PROGRESS` sense enregistrar `REOPEN`/`ASSIGN` podia ser tancada automàticament, afegint un segon `RESOLVE SYSTEM` i amagant la discrepància històrica.
+
+**Correcció a la mateixa candidata:** `SELECT ID, NEW_STATUS FROM sif_incident_action WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE`. Sota el lock ja pres de `errors_verifactu`, el repositori exigeix `NEW_STATUS` igual a `ESTAT`. Si hi ha divergència, retorna **409**, fa rollback de la seva transacció/savepoint i no crea un nou journal ni rectifica la capçalera. El caller conserva l'obligació de validar l'evidència terminal; no es relaxa l'AEAT, els registres fiscals ni els filtres de tipologia/cua.
+
+**Compatibilitat històrica preservada:** si no existeix cap acció de journal (`fetch() === false`), no es fabrica `OPEN` retrospectiu; el circuit pot afegir el `RESOLVE SYSTEM` actual quan el servei caller ja ha acreditat evidència terminal. Això conserva el comportament preexistent i deixa qualsevol diagnòstic o backfill històric sota autorització separada. Un `RESOLVE` històric amb capçalera tornada a `OPEN` sense un REOPEN acreditat **es bloqueja**.
+
+### Implementació, procedència i proves
+
+- `sif/src/Repository/IncidentRepository.php`: lock de l'última acció i comprovació d'igualtat `NEW_STATUS`/`ESTAT`, amb error de conflicte 409. Els savepoints únics, ordre de bloqueig i journal atòmic precedents es conserven.
+- `sif/tests/Support/Uc081MemoryPdo.php`: suporta estrictament el SELECT `ID, NEW_STATUS` sobre l'última acció en el model sintètic, sense afirmar SQL MySQL.
+- `sif/tests/Integration/IncidentLifecycleRecoveryTest.php`: regressions d'assignació no enregistrada, reobertura històrica sense journal i tancament d'una incidència antiga sense OPEN. **34 mètodes `test*` preparats** en aquesta classe (31 previs + 3 nous), sense atribuir PASS a cap que no s'hagi executat.
+- `sif/tests/run-uc081-boundary-contract.php`: tres nous controls estructurals que preserven el lock, el filtre AEAT literal i el model.
+
+**Revisió estàtica real de quatre blobs GitHub publicats:** **15/15 invariants PASS**, sense errors estructurals detectats. Això **no** prova sintaxi PHP, interacció completa dels serveis o InnoDB.
+
+**NO EXECUTAT en aquesta passada:** `php -l` del codi íntegre publicat, `php sif/tests/run-uc081-recovery-no-db.php` amb 34 proves, MySQL/concurrència/callers AEAT, `php sif/tests/run-tests.php`, HMAC/CSRF/sessió, SMTP, navegador, DEV/PRE i E2E. El terminal PHP disponible no té `pdo_mysql` ni DNS funcional a GitHub; els mètodes estan versionats, però no substituïm una suite real per inspecció textual. Verificacions d'entorn ajornades continuen ajornades.
+
+**Estat de desenvolupament:** defecte reproduïble per la incoherència del codi anterior detectat en revisió de fonts i guard implementat a la branca. Nucli UC081 candidat, **integració funcional i acceptació NO-GO** fins a proves reals. Cap merge, migració, FTP, flags, ALTER/DML, desplegament, actuació sobre registres reals ni AEAT.
