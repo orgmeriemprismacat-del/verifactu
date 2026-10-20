@@ -1,5 +1,7 @@
 # UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
 
+> **RECONCILIACIÓ MAIN 20/10/2026 (sense merge):** el primer baseline 2e896a69ed75921cf65d157b1264f8590341eec5 es conserva com a fotografia històrica i queda **SUPERADA PER** el nou base 0e2d556e8c12c67d9f3e128f37069dbf1ea2de54 per a l'estat d'integració actual. Els canvis que han entrat a main són d'UC-087/116 i dependències, **sense cap dels 10 paths d'UC-101**. La candidata s'ha reconstruït en un únic commit sobre aquest main, amb **els 10 blobs Git de la candidata anterior exactament preservats** i comparació inicial 1 ahead/0 behind. HEAD anterior fee2a12c35b9dbd79852023214be4d327e6706c9 conservat a la branca archive/uc101-pr1187-before-main-sync-fee2a12-20261020. Aquesta reconciliació NO ha executat tests nous, NO ha fet merge a main, desplegament, FTP, DDL ni flags. Si main torna a avançar, cal revalidar abans de promocionar.
+
 > **CONTINUACIÓ EXECUTIVA 20/10/2026 — SUPERADA PARCIALMENT la fotografia inicial.** A la PR #1187 s'han afegit el guard PHP d'host real per SIF_ENV, la comprovació de runtime privat sense avantpassats de public, 2 regressions executables, el contrast HTTP loopback i les proves de release adaptades. **NO-GO d'entorn.** Les observacions del primer lot i els SHAs d'origen es conserven a continuació com a històric.
 
 ## Segon lot executable: Host PAY i runtime privat
