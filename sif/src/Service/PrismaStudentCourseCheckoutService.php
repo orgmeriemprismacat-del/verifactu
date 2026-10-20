@@ -456,7 +456,10 @@ final class PrismaStudentCourseCheckoutService
     private function assertNoUnsettledIntent(
         \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
     ): void {
-        $stmt = $db->prepare(
+        // PDO::ERRMODE_SILENT may return false without raising an exception.
+        // Never treat a failed bank-evidence read as an empty enrollment ledger.
+        try {
+            $stmt = $db->prepare(
             "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.STATUS AS INTENT_STATUS,
                     n.STATUS AS NOTIFICATION_STATUS, n.ID AS NOTIFICATION_ID,
                     n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID,
@@ -477,9 +480,20 @@ final class PrismaStudentCourseCheckoutService
              LEFT JOIN redsys_verified_intent_retirement r ON r.UUID_INTENT = i.UUID_INTENT
              WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE') AND i.SOURCE_ID = ?
              ORDER BY i.DS_ORDER FOR UPDATE"
-        );
-        $stmt->execute([(string) $enrollmentId]);
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $intent) {
+            );
+            if ($stmt === false || $stmt->execute([(string) $enrollmentId]) !== true) {
+                throw SifException::unavailable('Course bank ledger query did not complete');
+            }
+            $intents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($intents)) {
+                throw SifException::unavailable('Course bank ledger result is unavailable');
+            }
+        } catch (\PDOException $error) {
+            // No raw SQL/credentials in a public API error; the caller's
+            // transaction is rolled back before another DS_ORDER can exist.
+            throw SifException::unavailable('Course bank ledger cannot be verified');
+        }
+        foreach ($intents as $intent) {
             if ((int) $intent['IDPAG'] !== $idpag) {
                 throw SifException::conflict('Redsys intent IDPAG differs from enrollment');
             }
