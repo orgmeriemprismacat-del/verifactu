@@ -350,3 +350,53 @@ end note
 ```
 
 **Per provar la superfície sense entorns:** `php sif/tests/run-uc049-preview-api-no-db.php` comprova 17 fronteres pre-DB; `php sif/tests/run-uc049-preview-input-pure.php` 27 casos; `node sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs` 20 invariants de font. El camí HMAC/MySQL/PDF físic després del flag està expressament **NO EXECUTAT**. [Dossier 05](05-api-privada-previsualitzacio-2026-10-20.md).
+
+## 9. Auditoria durable de PREVIEW (nova en branca, no integrada)
+
+```plantuml
+@startuml
+title UC-049 · audit PREVIEW before private PDF bytes (branch #1188)
+participant "UC049 signed endpoint" as H
+participant "Uc049PreviewAuditService" as A
+database "factura_documents" as D
+database "fiscal_document_access" as L
+participant "Uc049InvoiceMailInspectionService" as R
+participant "PrivateDocumentStore" as F
+
+H -> A : inspect(signed FULL actor, documentId)
+A -> D : SELECT by document_id
+alt missing or inconsistent document FK
+  A --> H : 404 / 409, no private PDF accessed
+else valid document identity
+  A -> L : APPEND PREVIEW REQUESTED + request_id
+  alt initial audit fails
+    L --> A : INSERT failure
+    A --> H : 503, no private read
+  else REQUESTED persisted
+    A -> R : inspect(actor, documentId)
+    R -> R : check frozen ALTA and fiscal recipient snapshot
+    R -> F : readVerified(private path, SHA-256)
+    alt private preview invalid or reader fails
+      R --> A : exception
+      A -> L : APPEND PREVIEW DENIED/FAILED
+      A --> H : error sanitized
+    else technical REVIEW_REQUIRED
+      R --> A : no SEND, no OUTBOX, recipient NOT_PROVEN
+      A -> L : APPEND PREVIEW ALLOWED (technical only)
+      alt terminal audit fails
+        A --> H : 503; previous REQUESTED remains ambiguous
+      else terminal audit persisted
+        A --> H : safe text/status, no PDF/email/token
+      end
+    end
+  end
+end
+note right of L
+Append-only; NOT SMTP SENT,
+not a fiscal document delivered.
+No automatic retry of ambiguous PREVIEW.
+end note
+@enduml
+```
+
+**Decisió i release:** acció `PREVIEW` encara pendent d'aprovació i MySQL/HTTP reals; cap activació. [Dossier nou](06-auditoria-preview-abans-bytes-2026-10-20.md). L'antic diagrama 8 que llegia bytes sense audit queda **SUPERAT PARCIALMENT** per aquesta seqüència en branca, no pel codi de main.
