@@ -74,3 +74,10 @@ Workflow added, not claiming remote CI execution:
 a2836bacfef24385c82b98ad5ac956afaa1ee328  .github/workflows/uc023-first-manual-atomic-offline.yml
 Local YAML parser: PASS; shell bash -n PASS; offline runner reexecuted with exit 0.
 Remote GitHub Actions on latest HEAD: NOT ACCREDITED until jobs expose steps.
+
+Remote CI check after workflow publication (not a code-test attribution):
+GitHub Actions "UC-023 first manual F1 atomic offline" run 39384903560
+returned conclusion=failure, job "atomic-no-db" with steps=null.
+The workflow did not expose any executed PHP step in the available job data.
+Treat as CI FAIL / test execution NOT ACCREDITED, distinct from the 78 PASS
+reproduced locally on exact SHA file content.
