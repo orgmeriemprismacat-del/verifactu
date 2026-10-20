@@ -29,6 +29,7 @@ final class Uc112BankProofPdo extends PDO
     public ?string $sqlErrorSource = null;
     // Simulate PDO::ERRMODE_SILENT and throwing modes for the AP bank query.
     public ?string $apReadFailurePhase = null;
+    public ?string $retirementReadFailurePhase = null;
     public bool $tx = true;
     public array $queries = [];
     public function __construct() {}
@@ -45,6 +46,13 @@ final class Uc112BankProofPdo extends PDO
                 throw new PDOException('Synthetic AP prepare exception');
             }
         }
+        if ($this->retirementReadFailurePhase !== null
+            && stripos($query, 'redsys_verified_intent_retirement') !== false) {
+            if ($this->retirementReadFailurePhase === 'prepare_false') return false;
+            if ($this->retirementReadFailurePhase === 'prepare_throw') {
+                throw new PDOException('Synthetic retirement prepare failure');
+            }
+        }
         return new Uc112BankProofStmt($this, $query);
     }
 }
@@ -58,6 +66,13 @@ final class Uc112BankProofStmt extends PDOStatement
         $params ??= [];
         $query = strtoupper(preg_replace('/\s+/', ' ', trim($this->sql)));
         $this->rows = [];
+        if ($this->db->retirementReadFailurePhase !== null
+            && str_contains($query, 'REDSYS_VERIFIED_INTENT_RETIREMENT')) {
+            if ($this->db->retirementReadFailurePhase === 'execute_false') return false;
+            if ($this->db->retirementReadFailurePhase === 'execute_throw') {
+                throw new PDOException('Synthetic retirement execute failure');
+            }
+        }
         if (str_starts_with($query, 'SELECT I.DS_ORDER, I.IDPAG, I.SOURCE_TYPE, I.STATUS AS INTENT_STATUS')
             && str_contains($query, "I.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')")
             && str_contains($query, 'LEFT JOIN REDSYS_VERIFIED_INTENT_RETIREMENT R')) {
@@ -170,6 +185,13 @@ final class Uc112BankProofStmt extends PDOStatement
     #[\ReturnTypeWillChange]
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args)
     {
+        if ($this->db->retirementReadFailurePhase !== null
+            && stripos($this->sql, 'redsys_verified_intent_retirement') !== false) {
+            if ($this->db->retirementReadFailurePhase === 'fetch_false') return false;
+            if ($this->db->retirementReadFailurePhase === 'fetch_throw') {
+                throw new PDOException('Synthetic retirement fetch failure');
+            }
+        }
         if ($this->db->apReadFailurePhase === 'fetch_false') return false;
         if ($this->db->apReadFailurePhase === 'fetch_throw') {
             throw new PDOException('Synthetic AP fetch exception');
@@ -639,6 +661,26 @@ $pdo->sqlErrorSource = null;
 $pdo->tx = false;
 $scope('retirement source scan requires enrollment transaction', 409);
 $pdo->tx = true;
+
+// Both immutable retirement queries must return 503 rather than treating a
+// silent or throwing SQL failure as zero historical attempts. No new bank order
+// or fiscal payment may be authorized by an empty result after SQL failure.
+$pdo->sqlErrorSource = null;
+$pdo->presentSource = null;
+$pdo->retirements = [$ledgerProof];
+$pdo->historicalIntents[$historical['UUID_INTENT']] = $historical;
+$pdo->intent = $historical;
+foreach ([
+    'prepare_false', 'execute_false', 'fetch_false',
+    'prepare_throw', 'execute_throw', 'fetch_throw',
+] as $phase) {
+    $pdo->retirementReadFailurePhase = $phase;
+    $scope('retirement enrollment ' . $phase . ' fails closed as 503', 503);
+    $renew('retirement proof ' . $phase . ' fails closed as 503', 503);
+}
+$pdo->retirementReadFailurePhase = null;
+$scope('retirement enrollment clean after SQL failure recovery', null);
+$renew('retirement proof clean after SQL failure recovery', null);
 
 $source = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
 if (!is_string($source)) {

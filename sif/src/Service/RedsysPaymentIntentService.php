@@ -126,6 +126,35 @@ final class RedsysPaymentIntentService
     }
 
 
+    /**
+     * Keep silent PDO failures from turning bank evidence into an empty ledger.
+     * The caller already owns the canonical enrollment SIF transaction/lock.
+     *
+     * @param array<int, string> $parameters
+     * @return array<int, array<string, mixed>>
+     */
+    private function readVerifiedRetirementRows(\PDO $db, string $sql, array $parameters): array
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Verified bank retirement read requires enrollment transaction');
+        }
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Verified bank retirement ledger unavailable');
+            }
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Verified bank retirement ledger unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            // A database exception is never evidence that an order was unpaid.
+            // No SQL text, credential or customer data is exposed by the API.
+            throw SifException::unavailable('Verified bank retirement ledger unavailable');
+        }
+    }
+
     public function assertRetiredEnrollmentOrdersStillUnpaid(
         \PDO $db,
         int $idpag,
@@ -136,7 +165,8 @@ final class RedsysPaymentIntentService
                 'Retired course bank scope requires a locked enrollment transaction'
             );
         }
-        $stmt = $db->prepare(
+        $retired = $this->readVerifiedRetirementRows(
+            $db,
             "SELECT r.UUID_OPERATION, r.SOURCE_TYPE,
                     i.SOURCE_TYPE AS INTENT_SOURCE_TYPE
              FROM redsys_payment_intent i
@@ -144,13 +174,9 @@ final class RedsysPaymentIntentService
                  ON r.UUID_INTENT = i.UUID_INTENT
              WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
                AND i.SOURCE_ID = ?
-             ORDER BY r.UUID_OPERATION, r.UUID_INTENT FOR UPDATE"
+             ORDER BY r.UUID_OPERATION, r.UUID_INTENT FOR UPDATE",
+            [(string) $inscriptionId]
         );
-        $stmt->execute([(string) $inscriptionId]);
-        $retired = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($retired)) {
-            throw SifException::conflict('Retired course bank ledger could not be read');
-        }
         $checked = [];
         foreach ($retired as $item) {
             $operationUuid = $item['UUID_OPERATION'] ?? null;
@@ -191,17 +217,17 @@ final class RedsysPaymentIntentService
         if ($operationUuid === '' || $idpag <= 0 || $inscriptionId <= 0) {
             throw SifException::conflict('USOC renewal has no verified commercial identity');
         }
-        $stmt = $db->prepare(
+        $retired = $this->readVerifiedRetirementRows(
+            $db,
             "SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE,
                     SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256,
                     BANK_VERIFIED_AT, VERIFIED_BY
              FROM redsys_verified_intent_retirement
              WHERE UUID_OPERATION = ? AND SOURCE_TYPE = ?
-             ORDER BY UUID_INTENT FOR UPDATE"
+             ORDER BY UUID_INTENT FOR UPDATE",
+            [$operationUuid, $sourceType]
         );
-        $stmt->execute([$operationUuid, $sourceType]);
-        $retired = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($retired) || $retired === []) {
+        if ($retired === []) {
             throw SifException::conflict(
                 'Individual READY_FOR_PAYMENT requires verified unpaid bank retirement'
             );
