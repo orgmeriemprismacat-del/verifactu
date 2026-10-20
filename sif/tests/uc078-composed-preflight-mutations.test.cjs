@@ -55,12 +55,12 @@ function runPreflight(overrides = new Map()) {
 
 const baseline = runPreflight();
 if (baseline.exitCode !== 0
-    || baseline.logs.filter(line => line.startsWith('[PASS] ')).length !== 39
+    || baseline.logs.filter(line => line.startsWith('[PASS] ')).length !== 40
     || baseline.errors.length !== 0) {
   throw new Error('The exact composed preflight does not pass unmodified: '
     + JSON.stringify(baseline));
 }
-console.log('[PASS] unmodified preflight (39 checks)');
+console.log('[PASS] unmodified preflight (40 checks)');
 
 const manifestName = 'sif/config/pay-domain-deployment.json';
 const manifest = JSON.parse(original(manifestName));

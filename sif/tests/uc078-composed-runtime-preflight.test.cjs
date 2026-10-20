@@ -142,5 +142,9 @@ check('all eleven runtime dependencies trigger the offline workflow', () =>
 check('offline workflow cannot invoke destructive project commands', () =>
   !/(?:sif\/tests\/run-tests\.php|--apply\b|\b(?:mysql|mysqldump|migrate|ftp)\s)/i.test(offlineWorkflow));
 
+check('preflight negative controls remain scheduled', () =>
+  exists('sif/tests/uc078-composed-preflight-mutations.test.cjs')
+  && offlineWorkflow.includes('run: node sif/tests/uc078-composed-preflight-mutations.test.cjs'));
+
 console.log(`UC-078 composed static preflight: ${passed} PASS, ${failed} FAIL`);
-process.exit(failed === 0 && passed === 39 ? 0 : 1);
+process.exit(failed === 0 && passed === 40 ? 0 : 1);

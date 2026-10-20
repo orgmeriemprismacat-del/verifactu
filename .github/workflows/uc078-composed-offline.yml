@@ -27,6 +27,7 @@ on:
       - 'sif/tests/run-uc087-pdf-*.php'
       - 'sif/tests/uc036-manifest-coverage.test.cjs'
       - 'sif/tests/uc078-composed-runtime-preflight.test.cjs'
+      - 'sif/tests/uc078-composed-preflight-mutations.test.cjs'
       - '.github/workflows/uc078-composed-offline.yml'
   workflow_dispatch:
 
@@ -46,10 +47,13 @@ jobs:
         run: |
           node --check sif/tests/uc078-composed-runtime-preflight.test.cjs
           node --check sif/tests/uc036-manifest-coverage.test.cjs
+          node --check sif/tests/uc078-composed-preflight-mutations.test.cjs
       - name: Composition, manifest, trust-boundary contract (no DB)
         run: node sif/tests/uc078-composed-runtime-preflight.test.cjs
       - name: Existing PAY manifest closure (no DB)
         run: node sif/tests/uc036-manifest-coverage.test.cjs
+      - name: Static release gate rejects five in-memory mutations (no DB)
+        run: node sif/tests/uc078-composed-preflight-mutations.test.cjs
 
   php-offline-contracts:
     runs-on: ubuntu-latest
