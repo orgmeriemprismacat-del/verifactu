@@ -312,4 +312,6 @@ try {
 }
 
 echo "UC-112 generic bank custody (real create + PDO fake): {$passed} PASS / {$failed} FAIL" . PHP_EOL;
-exit($failed === 0 && $passed === 29 ? 0 : 1);
+// Keep strict accounting: the original 29 checks plus the six additional
+// normal/1062 replay PDO failure scenarios added by UC-112.
+exit($failed === 0 && $passed === 35 ? 0 : 1);
