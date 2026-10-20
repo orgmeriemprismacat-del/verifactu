@@ -10,6 +10,7 @@ namespace Prisma\Sif\Service {
         public bool $bad = false;
         public bool $commitAndRestart = false;
         public bool $configuredSource = true;
+        public ?string $databaseDuringGate = null;
         public function assertConfiguredIndependentEvidenceSource(): void {
             if (!$this->configuredSource) {
                 throw \Prisma\Sif\Exception\SifException::unavailable('No independent receipt verifier');
@@ -19,6 +20,9 @@ namespace Prisma\Sif\Service {
             \PDO $db, array $scope, array $receipt, array $fiscal
         ): array {
             $db->log[] = 'gate';
+            if ($this->databaseDuringGate !== null) {
+                $db->databaseName = $this->databaseDuringGate;
+            }
             if ($this->commitAndRestart) {
                 $db->commit();
                 $db->beginTransaction();
@@ -371,6 +375,28 @@ namespace {
             }
             throw new \RuntimeException('Unreadable database target accepted');
         });
+        uc023HandoffCheck('evidence reader changing selected SIF database is refused prewriter', static function():void {
+            $parts=uc023HandoffFixture();$parts[1]->databaseDuringGate='factures';
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==409 || in_array('writer',$parts[0]->log,true)
+                    || end($parts[0]->log)!=='rollback') throw new \RuntimeException('Wrong database reached fiscal issuer');
+                return;
+            }
+            throw new \RuntimeException('Evidence reader changed SIF database');
+        });
+        uc023HandoffCheck('canonical writer changing selected SIF database is rolled back', static function():void {
+            $parts=uc023HandoffFixture();
+            try { uc023HandoffRun($parts, static function(\PDO $db):array {
+                $db->log[]='writer'; $db->databaseName='factures'; return ['ok'=>true];
+            }); }
+            catch (SifException $e) {
+                if ($e->getCode()!==409 || in_array('audit',$parts[0]->log,true)
+                    || end($parts[0]->log)!=='rollback') throw new \RuntimeException('Wrong database committed');
+                return;
+            }
+            throw new \RuntimeException('Writer switched fiscal database silently');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -390,5 +416,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===27 ? 0 : 1);
+    exit($fail===0 && $pass===29 ? 0 : 1);
 }
