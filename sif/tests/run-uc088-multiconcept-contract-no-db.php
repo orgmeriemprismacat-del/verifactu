@@ -70,7 +70,13 @@ $reject(fn () => $shared->route('PACK', 71, 'receipt-6', '90.00', '0.00', '90.00
 $payload = [
     'idempotency_key' => 'UC088|MULTICONCEPT|REGRESSION',
     'series' => 'A', 'type' => 'F1', 'source_channel' => 'INTRANET',
-    'billing' => ['name' => 'Receptor de prova', 'nif' => 'A11111111'],
+    // Full F1 fiscal recipient: main's canonical invoice boundary requires
+    // postal fields and ES province BEFORE line/header reconciliation.
+    'billing' => [
+        'name' => 'Receptor de prova', 'nif' => 'A11111111',
+        'address' => 'Carrer de Prova 1', 'cp' => '08001',
+        'city' => 'Barcelona', 'province' => 'Barcelona', 'country' => 'ES',
+    ],
     'totals' => [
         'import_base' => '90.00', 'discount' => '10.00', 'taxable_base' => '80.00',
         'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1',
@@ -102,5 +108,14 @@ $reject(fn () => $validator->validate($changed), 422, 'line monetary value was c
 $changed = $payload;
 $changed['lines'][0]['exemption_reason'] = '';
 $reject(fn () => $validator->validate($changed), 422, 'EXEMPT without reason');
+
+$changed = $payload;
+unset($changed['billing']['province']);
+$reject(fn () => $validator->validate($changed), 422,
+    'full ES F1 recipient without mandatory province');
+$changed = $payload;
+$changed['billing']['address'] = '';
+$reject(fn () => $validator->validate($changed), 422,
+    'full F1 recipient without real postal address');
 
 fwrite(STDOUT, sprintf("UC-088 pure contracts: %d PASS, 0 FAIL\n", $count));
