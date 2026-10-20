@@ -17,7 +17,7 @@ final class Uc002PaymentWebLookup
             $stmt = $db->prepare('SELECT ID FROM inscripcions WHERE DNI = ? ORDER BY ID DESC LIMIT 201');
             $stmt->bind_param('s', $document);
             if (!$stmt->execute()) throw new RuntimeException('Consulta WEB fallida', 502);
-            $stmt->store_result();
+            if ($stmt->store_result() !== true) throw new RuntimeException('No es pot completar la consulta WEB', 502);
             if ($stmt->num_rows > 200) throw new InvalidArgumentException('Massa inscripcions; afina la cerca', 422);
             $stmt->bind_result($id);
             $ids = [];
@@ -35,7 +35,7 @@ final class Uc002PaymentWebLookup
             $stmt = $db->prepare('SELECT ID, FACT_REL FROM regal WHERE CODI = ? LIMIT 2');
             $stmt->bind_param('s', $code);
             if (!$stmt->execute()) throw new RuntimeException('Consulta regal fallida', 502);
-            $stmt->store_result();
+            if ($stmt->store_result() !== true) throw new RuntimeException('No es pot completar la consulta regal', 502);
             if ($stmt->num_rows > 1) throw new RuntimeException('Codi regal ambigu', 409);
             if ($stmt->num_rows === 0) return ['id' => null, 'factura_relacionada' => null];
             $stmt->bind_result($id, $related);

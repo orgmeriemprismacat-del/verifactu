@@ -51,6 +51,8 @@
 
 - [CSRF absent sense ordre reservada ni POST](2026-10-20-csrf-predispatch-sense-reserva.md): el navegador rebutja localment abans de marcar un CHARGE IN_FLIGHT i respecta l'estat UNKNOWN preexistent.
 
+- [Lectura WEB sense falsos buits si falla `store_result()`](2026-10-20-web-store-result-fail-closed.md): noves comprovacions 502 per matrícula i regal, amb proves de buffer fallit i alliberament de connexió.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

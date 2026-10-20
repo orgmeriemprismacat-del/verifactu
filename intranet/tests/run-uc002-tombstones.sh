@@ -119,3 +119,8 @@ node "$root/tests/uc002-business-date-zone.test.cjs"
 # A locally missing CSRF token must not reserve a CHARGE as UNKNOWN.
 node --check "$root/tests/uc002-missing-csrf-preflight.test.cjs"
 node "$root/tests/uc002-missing-csrf-preflight.test.cjs"
+
+# WEB result buffering must never turn a failed SQL read into a false empty result.
+php -l "$root/Uc002PaymentWebLookup.php" >/dev/null
+php -l "$root/tests/uc002-web-buffer-guard-test.php" >/dev/null
+php "$root/tests/uc002-web-buffer-guard-test.php"

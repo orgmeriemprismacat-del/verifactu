@@ -75,10 +75,10 @@ searchCheck('WEB outage cannot become zero SIF invoices', function (): void {
 class SearchTestStatement {
     public int $num_rows;
     private array $refs = [];
-    public function __construct(private array $rows) { $this->num_rows = count($rows); }
+    public function __construct(private array $rows, private bool $storeOk = true) { $this->num_rows = count($rows); }
     public function bind_param($types, &...$values): void {}
     public function execute(): bool { return true; }
-    public function store_result(): void {}
+    public function store_result(): bool { return $this->storeOk; }
     public function bind_result(&...$values): void { $this->refs = &$values; }
     public function fetch(): ?bool {
         if ($this->rows === []) return null;
@@ -90,9 +90,9 @@ class SearchTestStatement {
 class SearchTestConnection {
     public bool $closed = false;
     public string $sql = '';
-    public function __construct(private array $rows) {}
+    public function __construct(private array $rows, private bool $storeOk = true) {}
     public function connectarBD(): void {}
-    public function prepare(string $sql): SearchTestStatement { $this->sql = $sql; return new SearchTestStatement($this->rows); }
+    public function prepare(string $sql): SearchTestStatement { $this->sql = $sql; return new SearchTestStatement($this->rows, $this->storeOk); }
     public function desconectarBD(): void { $this->closed = true; }
 }
 searchCheck('WEB enrollments use bounded parameterized SELECT and close resource', function (): void {
@@ -109,6 +109,13 @@ searchCheck('gift lookup preserves unrelated-invoice null', function (): void {
     $db = new SearchTestConnection([['4', '0']]);
     searchAssert((new Uc002PaymentWebLookup(fn () => $db))->gift('G') === ['id' => 4, 'factura_relacionada' => null] && $db->closed);
 });
+foreach (['enrollments', 'gift'] as $method) {
+    searchCheck('failed WEB store_result cannot become an empty ' . $method, function () use ($method): void {
+        $db = new SearchTestConnection([], false);
+        searchReject(fn () => (new Uc002PaymentWebLookup(fn () => $db))->$method('X'), 502);
+        searchAssert($db->closed);
+    });
+}
 searchCheck('duplicate gift code is a conflict, never first-match guess', function (): void {
     $db = new SearchTestConnection([[4, 9], [5, 10]]);
     searchReject(fn () => (new Uc002PaymentWebLookup(fn () => $db))->gift('G'), 409);
