@@ -24,6 +24,26 @@
       "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
       "sha": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
       "branch": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-routing-corners-no-db.php",
+      "sha": "55730538b9c9993780a725d94a3d980edbff9704",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php",
+      "sha": "71525c2c8c6508de45353a4d9f9cbf7589af0017",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "branch": "main"
     }
   ],
   "executed": [
@@ -75,6 +95,30 @@
         "ordre de guard/soldament",
         "paritat del runner"
       ]
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 exact-main routing policy pure tests",
+      "command": "php sif/tests/run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "checks_passed": 13,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "source_git_blobs_exact": true
+    },
+    {
+      "type": "routing test negative control",
+      "result": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "mutation": "Remove duplicate immutable issue-order branch in disposable copy of main routing policy",
+      "first_failure": "UC-088 routing FAIL: accepted duplicate immutable issue order",
+      "reverted": true,
+      "restored_git_blob": "71525c2c8c6508de45353a4d9f9cbf7589af0017"
     }
   ],
   "not_executed": [
@@ -87,5 +131,6 @@
   "why_fixture_revalidated": "main InvoicePayloadValidator ara exigeix FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration abans de la validació monetària; l'antic F1 de prova només contenia nom i NIF.",
   "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
   "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
-  "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals."
+  "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
+  "summary": "Exact-blob executed PHP: 13/13 routing checks + 14/14 worker wiring checks, plus syntax checks, separate static verification 7/7. Complete multiconcept validator runner NOT EXECUTED."
 }
