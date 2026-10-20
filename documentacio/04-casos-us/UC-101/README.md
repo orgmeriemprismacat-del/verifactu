@@ -1,5 +1,51 @@
 # UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
 
+> **ESTAT VIGENT DE CODI · 20/10/2026, tercer lot:** la limitació anterior «guard HTTP 421 només al checkout» queda **SUPERADA PER aquest lot** quant als endpoints SIF que carreguen la configuració canònica. La barrera de Host/SIF_ENV s'ha afegit a config/load-runtime-secrets.php per a HTTP, inclosa absència d'INI, sense tocar config/sif.php (front #915), l'API d'emissió, les signatures Redsys ni cap escriptura. **NO-GO per a la infraestructura**; no s'ha certificat el vhost/hosting.
+
+## Tercer lot: frontera HTTP comuna de les API natives
+
+### Fonts i execució real
+
+La revisió estàtica de main identifica **47 fitxers PHP sota sif/public/api/**: la majoria utilitzen el contracte config/sif.php, que carrega config/load-runtime-secrets.php, abans de PDO i de l'acció de negoci. L'endpoint temporal **api/dev-course-preflight.php** té guard propi DEV/host/token abans de delegar a un script que carrega la configuració. També es troben 4 entrades del panell sota sif/public/sif/ i 2 de manteniment, que carreguen configuració protegida. L'inventari està incorporat a la nova regressió per detectar futures API que ometin el contracte.
+
+**El canvi executable** a sif/config/load-runtime-secrets.php resol la configuració privada de manera habitual; després de les variables SIF_* del procés o de runtime-secrets.ini comprova HTTP_HOST contra l'host PAY autoritzat per SIF_ENV via la classe canònica PayWebRouter::isExpectedPayHost(). Si manca INI, igualment aplica el control abans de retornar false. En HTTP amb host desconegut, port, sufix o altre entorn, retorna **421 sense resposta amb dades, cookies ni redirect**. No es modifica la política de signatura bancària, HMAC, rols ni les cadenes fiscals. En CLI/phpdbg no hi ha cap control HTTP; els workers i les migracions continuen amb les seves regles vigents.
+
+L'entrada d'emissió POST i el callback Redsys es revisen explícitament perquè arriben al carregador abans de PDO en el recorregut sintàcticament admissible. Un GET incorrecte o sobre malformat rebutjat per un endpoint **abans** de carregar configuració pot continuar rebent el 405/400/422 propi de l'endpoint, sense executar cap operació. No s'afirma que tots els errors HTTP siguin 421. Tampoc es declara que aquest gate substitueixi el host del vhost Apache ni validi TLS.
+
+**Fitxer adaptat:** sif/config/load-runtime-secrets.php, base main b831ddb7c221eba40179f2da6cedc5dd00ee47d6 → blob candidat **5e358c9390d0df6e61d2ce393ae7b6a75b822660**. Classificació: *adaptat en PR, pendent d'integració*, no substitució de codi-drive. El manifest PAY de main (blob 97af56ef41c3b03c002fc9d0aed8d137c8bb585b) ja inclou config/load-runtime-secrets.php i PayWebRouter.php: **no cal cap modificació competidora** sobre el manifest propietari d'altres PR.
+
+### Evidència nova i límits
+
+| Comprovació | Resultat |
+|---|---|
+| PHP 8.4.24: php -l del loader amb blob Git exacte | **PASS** |
+| PHP HTTP 127.0.0.1, quatre entorns, SIF_ENV de procés / INI privat sintètic, hosts creuats, resposta 421, CLI exempt | **169 PASS / 0 FAIL** (loader exacte amb router reduït de fixture, **no** les API completes) |
+| Node 22: parsing V8 del runner nou sif/tests/uc101_native_api_host_http_no_db.cjs | **PASS estàtic** |
+| Test versionat de l'API real d'emissió POST, Redsys callback i inventari de 47 endpoints / panells / manteniment | **PUBLICAT EN BRANCA / NO EXECUTAT** amb repo complet |
+| CI GitHub, Apache/TLS real, preproducció/producció, MySQL, Redsys, AEAT, SMTP, FTP | **NO EXECUTAT / NO-GO** |
+
+[**Registre JSON de la prova limitada amb loader exacte**](../../05-proves-i-evidencies/UC-101/2026-10-20-native-host-loader-local.json).
+El nombre 169 és evidència del carregador i del transport sintètic, **no** 169 proves E2E de la UC ni una execució verificada dels endpoints fiscals. La regressió més profunda inclou peticions sintètiques reals a issue.php i callback.php, però no es declararà PASS fins que pugui executar-se i s'hagin inspeccionat els resultats.
+
+### UML d'activitats ampliat per al control transversal
+
+~~~mermaid
+flowchart TD
+  H[HTTP arriba a PAY] --> M{Mètode i payload admès pel controlador?}
+  M -->|No| R[Error HTTP específic sense efecte]
+  M -->|Sí| S[Carrega configuració SIF i secrets privats]
+  S --> E{Host coincideix amb SIF_ENV?}
+  E -->|No| Q[421, sense PDO/cookie/redirect]
+  E -->|Sí| A[Autenticació pròpia: HMAC/rol o signatura Redsys]
+  A -->|No| D[4xx sense operació autoritzada]
+  A -->|Sí| B[Servei de la UC propietària i persistència]
+  C[Worker/CLI] --> K[Sense comprovació HTTP Host]
+  K --> V[Guards CLI d'entorn, permisos i dades vigents]
+~~~
+
+**SUPERADA PER la protecció comuna** la reserva de l'anàlisi anterior que els endpoints /api/ no tenen cap control de host a nivell PHP; es preserva com a advertiment vigent que **la protecció del proxy/vhost és una condició addicional independent**. L'operativa de DNS/TLS/DocumentRoot i els certificats i secrets físics dels quatre hosts segueixen pendents de prova amb permisos del hosting.
+
+
 > **RECONCILIACIÓ MAIN 20/10/2026 (sense merge):** el primer baseline 2e896a69ed75921cf65d157b1264f8590341eec5 es conserva com a fotografia històrica i queda **SUPERADA PER** el nou base 0e2d556e8c12c67d9f3e128f37069dbf1ea2de54 per a l'estat d'integració actual. Els canvis que han entrat a main són d'UC-087/116 i dependències, **sense cap dels 10 paths d'UC-101**. La candidata s'ha reconstruït en un únic commit sobre aquest main, amb **els 10 blobs Git de la candidata anterior exactament preservats** i comparació inicial 1 ahead/0 behind. HEAD anterior fee2a12c35b9dbd79852023214be4d327e6706c9 conservat a la branca archive/uc101-pr1187-before-main-sync-fee2a12-20261020. Aquesta reconciliació NO ha executat tests nous, NO ha fet merge a main, desplegament, FTP, DDL ni flags. Si main torna a avançar, cal revalidar abans de promocionar.
 
 > **CONTINUACIÓ EXECUTIVA 20/10/2026 — SUPERADA PARCIALMENT la fotografia inicial.** A la PR #1187 s'han afegit el guard PHP d'host real per SIF_ENV, la comprovació de runtime privat sense avantpassats de public, 2 regressions executables, el contrast HTTP loopback i les proves de release adaptades. **NO-GO d'entorn.** Les observacions del primer lot i els SHAs d'origen es conserven a continuació com a històric.
