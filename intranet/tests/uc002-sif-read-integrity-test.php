@@ -122,6 +122,24 @@ $brokenViews = [
     'payment status is empty' => function (array &$v): void {
         $v['payments'] = [['ESTAT'=>'','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'20.00']];
     },
+    'unknown nonconfirmed payment state' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'UNKNOWN','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'20.00']];
+    },
+    'near-confirmed payment state' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'CONFIRMEDX','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'20.00']];
+    },
+    'pending payment missing type' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'PENDING','IMPORT_ASSIGNAT'=>'20.00']];
+    },
+    'pending payment missing amount' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'PENDING','TIPUS_MOVIMENT'=>'CHARGE']];
+    },
+    'pending payment invalid amount' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'PENDING','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'invalid']];
+    },
+    'pending payment unknown movement type' => function (array &$v): void {
+        $v['payments'] = [['ESTAT'=>'PENDING','TIPUS_MOVIMENT'=>'UNKNOWN','IMPORT_ASSIGNAT'=>'20.00']];
+    },
     'confirmed charge missing allocation' => function (array &$v): void {
         $v['payments'] = [['ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE']];
     },

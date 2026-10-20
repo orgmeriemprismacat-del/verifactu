@@ -43,6 +43,8 @@
 
 - [Snapshot SIF: col·leccions amb format de llista obligatori](2026-10-20-sif-row-list-integrity.md): pagaments, línies i relacions no poden presentar-se com a mapes/arrays dispersos; regressions negatives, sense BD ni activació.
 
+- [Estats PENDING i integritat econòmica de les files](2026-10-20-pending-payment-snapshot-integrity.md): un estat desconegut o una fila PENDING sense tipus/import no pot autoritzar un CHARGE; suite negativa ampliada, sense E2E.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

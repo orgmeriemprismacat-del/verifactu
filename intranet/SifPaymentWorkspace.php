@@ -49,7 +49,12 @@ final class SifPaymentWorkspace
                 $readIntegrity = false;
                 continue;
             }
-            if (strtoupper(trim($status)) !== 'CONFIRMED') {
+            $status = strtoupper(trim($status));
+            // VARCHAR(30) in the current SIF schema is not an ENUM.
+            // An unknown payment state must never look like a harmless
+            // non-confirmed movement that permits another CHARGE.
+            if (!in_array($status, ['CONFIRMED', 'PENDING'], true)) {
+                $readIntegrity = false;
                 continue;
             }
             $type = strtoupper(trim((string) ($payment['TIPUS_MOVIMENT'] ?? '')));
@@ -59,9 +64,19 @@ final class SifPaymentWorkspace
                 $readIntegrity = false;
                 continue;
             }
-            $amount = self::cents(self::money($payment['IMPORT_ASSIGNAT']));
+            // Even a pending entry needs a recognizable amount/type to count
+            // as a complete read. It never contributes to the paid balance.
+            try {
+                $amount = self::cents(self::money($payment['IMPORT_ASSIGNAT']));
+            } catch (InvalidArgumentException) {
+                $readIntegrity = false;
+                continue;
+            }
             if ($amount <= 0) {
                 $readIntegrity = false;
+                continue;
+            }
+            if ($status !== 'CONFIRMED') {
                 continue;
             }
             if (in_array($type, ['CHARGE', 'COMPENSATION'], true)) {
