@@ -25,6 +25,7 @@ check('PDO silent write failures cannot masquerade as audit', service.includes('
 
 check('terminal audit after private read', read >= 0 && read < finished);
 check('failure audit remains in exception path', service.includes("$this->append($event, $result, $reason);") && service.includes('throw $error;'));
+check('audit pins same SHA across metadata and private read', service.includes("$document['HASH_FITXER'] ?? ''") && service.includes("($review['document_sha256'] ?? null)") && service.includes('hash_equals($expectedHash,'));
 check('audit result is distinct from SMTP delivery', service.includes("'action' => 'PREVIEW'") && !service.includes("'action' => 'SEND'"));
 check('unambiguous outcomes', service.includes("'REQUESTED'") && service.includes("'ALLOWED'") && service.includes("'DENIED'") && service.includes("'FAILED'"));
 check('uses canonical audit repository', service.includes('FiscalDocumentAccessRepository') && service.includes('$this->access->append('));
