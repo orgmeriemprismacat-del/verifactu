@@ -1,0 +1,63 @@
+{
+  "uc": "UC-101",
+  "date": "2026-10-20",
+  "status": "PARTIAL_NO_GO",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "current_branch": "audit/uc101-pay-domain-host-preflight-20261020",
+  "change": {
+    "path": "sif/config/load-runtime-secrets.php",
+    "blob_sha": "5e358c9390d0df6e61d2ce393ae7b6a75b822660",
+    "purpose": "Native PAY HTTP host-to-SIF_ENV gate, after process/private INI resolution, and on missing INI; CLI exempt"
+  },
+  "test_run": {
+    "mode": "local isolated synthetic fixture",
+    "php_version": "8.4.24",
+    "transport": "PHP built-in HTTP server at 127.0.0.1:ephemeral",
+    "test_tool": "Python 3 http.client driver with private temporary fixtures",
+    "exact_source_verified": "Local loader matched Git blob SHA 5e358c9390d0df6e61d2ce393ae7b6a75b822660 using git hash-object",
+    "other_dependencies": "Stub PayWebRouter class containing the same expected-host comparison; not entire real router or SIF API",
+    "environments": [
+      "development",
+      "test",
+      "preproduction",
+      "production"
+    ],
+    "cases": [
+      "process SIF_ENV with missing secrets INI",
+      "SIF_ENV supplied only by private synthetic INI",
+      "uppercase valid PAY Host",
+      "wrong PAY environment",
+      "Host with explicit :443",
+      "Host evil DNS suffix",
+      "unrecognized Host",
+      "421 no redirect, Set-Cookie, or DB metadata",
+      "CLI accepts missing Host"
+    ],
+    "assertions_passed": 169,
+    "assertions_failed": 0,
+    "reproduces_actual_native_endpoints": false,
+    "database_calls": 0,
+    "network": "loopback only",
+    "tls": false
+  },
+  "regression_added": {
+    "path": "sif/tests/uc101_native_api_host_http_no_db.cjs",
+    "status": "PUBLISHED_NOT_EXECUTED_FULL_REPO",
+    "scope": "Real canonical PHP invoice POST, Redsys callback, loader after private INI, and static inventory of native API, panel and maintenance entrypoints",
+    "validation": "Node.js 22 V8 source parsing PASS through model-side V8 tool; functional full checkout not yet executed"
+  },
+  "existing_evidence": "documentacio/05-proves-i-evidencies/UC-101/2026-10-20-pay-host-local.json",
+  "missing": [
+    "full real repository suite for newly added Node test",
+    "Apache FastCGI TLS and SNI",
+    "host-vhost mismatch on live PAY",
+    "current server secrets and MySQL connectivity",
+    "Redsys bank callback sandbox, AEAT, SMTP, E2E",
+    "CI with nonempty steps"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_flags": true,
+  "no_ddl": true,
+  "production_authorized": false
+}
