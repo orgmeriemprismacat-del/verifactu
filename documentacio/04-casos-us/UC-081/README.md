@@ -46,3 +46,12 @@ Quatre nous tests d'integració preparats; **PHP i MySQL del HEAD actual NO EXEC
 [Implementació i quatre regressions noves](2026-10-16-implementacio-recuperacio.md#addenda-19102026--coherència-material-de-replay-assignreopen): la candidata #920 rebutja un replay que conservi `ESTAT` correcte però mostri gravetat divergent, responsable indegut o camps de resolució encara emplenats sense journal. El replay equivalent només es valida contra la capçalera vigent sota lock. El nucli continua en **branca**, no integrat a `main`.
 
 Classe `IncidentLifecycleRecoveryTest`: **30 escenaris preparats** (26 anteriors + 4). **Executat ara:** 15/15 invariants estàtiques sobre blobs GitHub i 13/13 comprovacions PHP 8.4.24 de predicats aïllats, amb `php -l` del harness PASS; el predicat antic deixava passar vuit estats incoherents. **No executat:** runner de 30 escenaris complet, lints del HEAD complet, MySQL, dues connexions, HTTP/sessió/CSRF, navegació, SMTP, AEAT real i E2E. Sense nova regla fiscal, migració, flags, FTP ni desplegament. #864, #819, #1023 i #733 mantenen responsabilitats separades. UC global PARCIAL / NO-GO.
+
+
+### 20/10/2026 — conciliació final selectiva amb #920 (integradora #1176)
+
+La integradora [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/1176) conserva el `IncidentLifecycleService` ja idèntic a la #920, i ha incorporat els últims canvis AEAT del repositori: prefix **literal** `AEAT_`, comparació `ESTAT`/últim `NEW_STATUS` sota lock i rollback de lots davant divergències. La lectura de claus idempotents de `IncidentRepository` manté el `hash_equals` byte-exacte propi de #1176; `IncidentActionRepository` manté el mateix guard integrador. **No s'ha sobreescrit ni afeblit aquest control**.
+
+El model PDO, la classe de recuperació i el contracte estàtic són els blobs exactes de la font #920, amb **36 regressions preparades**. [Dossier #920 concatenat sense perdre històric i addenda d'integració](2026-10-16-implementacio-recuperacio.md). Els PASS PHP aïllats de la font no equivalen a una prova MySQL/HTTP de #1176.
+
+El panell de #1176 fa custòdia de marques pre-POST i exigeix confirmació de journal per recuperar accions incertes. No s'ha copiat el retry manual en memòria de la #864, que seria menys restrictiu en sessions/recàrregues. Encara resten el ledger durable pre-submit interdispositiu, el menú/lector PRE aprovat i el projector de #819; no existeix decisió per activar-los. **Implementat en candidata conjunta, NO integrat a `main`, NO-GO d'activació.**
