@@ -459,16 +459,21 @@ final class PrismaStudentCourseCheckoutService
         $stmt = $db->prepare(
             "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.STATUS AS INTENT_STATUS,
                     n.STATUS AS NOTIFICATION_STATUS, n.ID AS NOTIFICATION_ID,
+                    n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID,
+                    n.IDPAG AS NOTIFICATION_IDPAG,
                     r.UUID_INTENT AS VERIFIED_RETIRED_UUID,
                     (SELECT COUNT(*)
                        FROM payment_transaction p
                       WHERE p.DS_ORDER = i.DS_ORDER
+                        AND BINARY p.DS_ORDER = BINARY i.DS_ORDER
                         AND p.IDPAG = i.IDPAG
                         AND p.METODE = 'REDSYS'
                         AND p.ESTAT = 'CONFIRMED'
                         AND p.TIPUS_MOVIMENT = 'CHARGE') AS CONFIRMED_RECEIPTS
              FROM redsys_payment_intent i
-             LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             LEFT JOIN redsys_notifications n
+                    ON n.DS_ORDER = i.DS_ORDER
+                   AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
              LEFT JOIN redsys_verified_intent_retirement r ON r.UUID_INTENT = i.UUID_INTENT
              WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE') AND i.SOURCE_ID = ?
              ORDER BY i.DS_ORDER FOR UPDATE"
@@ -513,10 +518,21 @@ final class PrismaStudentCourseCheckoutService
             if ($sameDsOrder && $notificationId === null && $recorded === 0) {
                 continue; // Idempotent retry of the same pending checkout.
             }
+            // A validated label alone is not proof of a signed bank receipt.
+            // Mirror the UC-063 status reader: a legacy signed callback may
+            // have NULL IDPAG; an explicit payer must be canonical and exact.
+            $notificationIdpag = $intent['NOTIFICATION_IDPAG'] ?? null;
+            $notificationPayerMatches = $notificationIdpag === null
+                || ((is_int($notificationIdpag) && $notificationIdpag > 0)
+                    || (is_string($notificationIdpag)
+                        && preg_match('/^[1-9][0-9]*$/D', $notificationIdpag) === 1))
+                    && (string) $notificationIdpag === (string) $idpag;
             if (!$sameDsOrder && $notificationId !== null
                 && (string) $intent['NOTIFICATION_STATUS'] === 'VALIDATED'
+                && in_array($intent['NOTIFICATION_SIGNATURE_VALID'] ?? null, [1, '1', true], true)
+                && $notificationPayerMatches
                 && $recorded === 1) {
-                continue; // An earlier installment was settled in SIF.
+                continue; // Earlier signed installment settled in SIF.
             }
             throw SifException::conflict(
                 'Existing course bank intent is not reconciled; no new fiscal checkout allowed'
