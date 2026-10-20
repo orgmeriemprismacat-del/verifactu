@@ -39,15 +39,44 @@ final class SharedSingleRecipientWorkerBoundary
         $scopeKey = $sourceType === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
         $scope = $snapshot[$scopeKey] ?? null;
         if (is_array($scope)) {
-            foreach ([
+            // Keep GRUP's historical billing shape unchanged. PACK
+            // must reject extra maps hidden within confirmed_pack_scope.
+            $scopeFields = [
                 'recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map',
                 'confirmed_pack_recipients', 'confirmed_group_recipients',
                 'confirmed_fiscal_recipients',
-            ] as $key) {
+            ];
+            if ($sourceType === 'PACK') {
+                $scopeFields = array_merge($scopeFields, [
+                    'fiscal_recipients', 'billing_by_inscription',
+                    'recipient_by_inscription', 'recipient_key',
+                ]);
+            }
+            foreach ($scopeFields as $key) {
                 if (array_key_exists($key, $scope)) {
                     self::unsupported();
                 }
             }
+        }
+
+        // Historical PACK intents may predate the hardened PAY ingress.
+        // Reject the same fiscal selector fields here before issuing one F1.
+        $itemFiscalFields = ['billing_recipient', 'fiscal_recipient', 'recipient_key'];
+        if ($sourceType === 'PACK') {
+            foreach ([
+                'recipients', 'fiscal_recipients', 'billing_by_inscription',
+                'recipient_by_inscription',
+            ] as $key) {
+                if (array_key_exists($key, $snapshot)) {
+                    self::unsupported();
+                }
+            }
+            $itemFiscalFields = array_merge($itemFiscalFields, [
+                'billing', 'recipient', 'recipients',
+                'fiscal_recipients', 'billing_recipients',
+                'billing_by_inscription', 'recipient_by_inscription',
+                'recipient_map', 'recipient_partitions',
+            ]);
         }
 
         if (isset($snapshot['items'])) {
@@ -58,7 +87,7 @@ final class SharedSingleRecipientWorkerBoundary
                 if (!is_array($item)) {
                     throw SifException::validation('Invalid frozen shared receipt item');
                 }
-                foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                foreach ($itemFiscalFields as $key) {
                     if (array_key_exists($key, $item)) {
                         self::unsupported();
                     }
@@ -71,7 +100,7 @@ final class SharedSingleRecipientWorkerBoundary
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
-                    foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                    foreach ($itemFiscalFields as $key) {
                         if (array_key_exists($key, $inscription)) {
                             self::unsupported();
                         }
