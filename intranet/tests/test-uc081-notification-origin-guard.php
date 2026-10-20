@@ -42,5 +42,13 @@ $check(strpos($app, "INTRA_NOTIFICACIONS_SYNC_ENABLED") < $guardCall, 'Disabled-
 $check(strpos($app, "'intra_dev'") < $guardCall, 'DEV-only DB gate precedes origin guard');
 $check($guardCall < strpos($app, 'SifIncidentSyncRunner::run('), 'Guard before any canonical projection');
 $check(str_contains($guard, 'SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF'), 'Minimal read-only projection');
+$check(str_contains($guard, "CATEGORIA IN ('SIF_INCIDENCIA', 'SIF_INCIDENT')"),
+    'Both canonical and alternative SIF incident categories must be scanned');
+$canonical = file_get_contents(dirname(__DIR__) . '/NotificacionsService.php');
+$alternative = file_get_contents(dirname(__DIR__) . '/SifIncidentNotificationProjection.php');
+$check(is_string($canonical) && str_contains($canonical, "'category' => 'SIF_INCIDENCIA'"),
+    'Canonical notification category must remain covered');
+$check(is_string($alternative) && str_contains($alternative, "'SIF_INCIDENT'"),
+    'Alternative historical category must remain covered');
 $check(!preg_match('/\b(?:INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM|REPLACE\s+INTO)\b/i', $guard), 'Guard contains no DML');
 echo "PASS {$passed} UC-081 projection-origin assertions including canonical-writer fail-closed contract\n";
