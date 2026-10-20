@@ -49,7 +49,8 @@ final class Uc049InvoiceEmailPreflight
         ?string $requestedRecipient = null
     ): array {
         self::assertInternalFullReader($actor);
-        $uuid = strtolower(trim((string) ($invoice['UUID_FACTURA'] ?? '')));
+        $uuidRaw = $invoice['UUID_FACTURA'] ?? null;
+        $uuid = is_string($uuidRaw) ? strtolower(trim($uuidRaw)) : '';
         if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1
             || strtolower(trim((string) ($document['UUID_FACTURA'] ?? ''))) !== $uuid
         ) {
@@ -59,7 +60,8 @@ final class Uc049InvoiceEmailPreflight
         if ($invoiceStatus !== 'ISSUED') {
             throw SifException::conflict('UC049 cannot claim an invoice is issued from this status');
         }
-        $number = trim((string) ($invoice['NUM_VISIBLE'] ?? ''));
+        $numberRaw = $invoice['NUM_VISIBLE'] ?? null;
+        $number = is_string($numberRaw) ? trim($numberRaw) : '';
         if (preg_match('~^[A-Za-z0-9._/-]{1,40}$~D', $number) !== 1) {
             throw SifException::conflict('UC049 invoice number is not safe for a mail subject');
         }
@@ -84,7 +86,8 @@ final class Uc049InvoiceEmailPreflight
         ) {
             throw SifException::conflict('UC049 PDF bytes or checksum are not valid');
         }
-        $email = strtolower(trim((string) ($invoice['BILLING_EMAIL'] ?? '')));
+        $emailRaw = $invoice['BILLING_EMAIL'] ?? null;
+        $email = is_string($emailRaw) ? strtolower(trim($emailRaw)) : '';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strpbrk($email, "\r\n") !== false
             || strlen($email) > 180
         ) {
