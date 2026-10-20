@@ -189,7 +189,7 @@ foreach ($labels as $field => $label):
 <input id="billing-<?= groupBillingEscape($field) ?>" name="billing_<?= groupBillingEscape($field) ?>"
 <?= $field !== 'province' ? 'required' : '' ?>
 <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
-maxlength="<?= $field === 'country' ? '2' : '180' ?>"
+maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '180') ?>"
 value="<?= groupBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
 <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
