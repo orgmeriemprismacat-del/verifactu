@@ -60,3 +60,12 @@ No changes to secrets, migrations, hosting, flags, production, original or
 codi-drive. The final feature remains OFF. The fiscal owner #1083/#1067
 still must implement the canonical in-transaction MANUAL issuer and approve
 the evidence source. No operational GO or claim of UC-023 global completion.
+
+One-command reproduction (new exact GitHub blob):
+c78e8d2df3328ec20d28194ded54a3dd70607965  sif/tests/run-uc023-first-manual-atomic-offline.sh
+  bash -n sif/tests/run-uc023-first-manual-atomic-offline.sh
+  bash sif/tests/run-uc023-first-manual-atomic-offline.sh
+  => 6 lint PASS; 47 + 18 + 13 = 78 PASS, 0 FAIL, exit 0
+Both the shell script and the source files were hash-checked byte-for-byte
+against the published PR #929 tree. Shell runner does not enable flags in
+hosting, alter a database or access any external service.
