@@ -56,5 +56,54 @@
     "no writes to production",
     "no changes to other PR owned files"
   ],
-  "owner_ui_pr": 1183
+  "owner_ui_pr": 1183,
+  "implementation_continuation": {
+    "new_http_test": {
+      "path": "intranet/tests/run-uc036-entrypoints-http-offline.php",
+      "git_blob": "2f75e4f9449897313a4d9ff33c981abed1d01d10",
+      "commit": "24adc678f5bb025769fcf0409ca4d21b21fef080",
+      "php_lint": "PASS on byte-identical published runner, PHP 8.4.24 CLI",
+      "run_mode": "Real PHP built-in loopback HTTP; sterile child environment with SIF_UC080_DOCUMENT_ENABLED=0, SIF_UC007_QUERY_ENABLED=0, SIF_ENV=local; no DB, HMAC, creds or external network",
+      "endpoint_fidelity": "The two OFF guards were reconstructed as exact prefix snippets of main endpoints but NOT full source files; the retired legacy endpoint is byte-identical to main (Git blob a5c495f433b250f890861d8ebc919e6dff6da100). Do not claim native full-checkout HTTP E2E.",
+      "execution": {
+        "php_version": "8.4.24",
+        "passed": 6,
+        "failed": 0,
+        "scope": [
+          "document GET 503",
+          "query GET 200 FEATURE_DISABLED",
+          "legacy GET 405",
+          "document POST 503",
+          "query POST 200 FEATURE_DISABLED",
+          "legacy POST 410"
+        ]
+      },
+      "source_static_guards": {
+        "loopback_only": "PASS",
+        "flags_explicit_off": "PASS",
+        "no_parent_credentials": "PASS",
+        "process_cleanup": "PASS",
+        "workflow_wires_test": "PASS"
+      }
+    },
+    "workflow": {
+      "path": ".github/workflows/uc036-intranet-entrypoint-gates.yml",
+      "git_blob": "16a07db0d713b358e02bfb9ac82c6466dfe4fa7f",
+      "commit": "a19fa882aeb0bbb738a9042e06eabc8d6261376a"
+    },
+    "ci": {
+      "run_id": 39388693272,
+      "job_id": 118514691604,
+      "conclusion": "failure",
+      "steps": [],
+      "interpretation": "No executed runner steps evidenced; CI PASS/FAIL of PHP code cannot be concluded"
+    },
+    "main_at_publication": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "omitted": [
+      "No full-checkout native execution of new test",
+      "No real HTTP with enabled flags",
+      "No production/preproduction host or DB",
+      "No crash #696 per explicit deferral"
+    ]
+  }
 }
