@@ -214,3 +214,34 @@ PROD
 ```
 
 PRE no és un lloc de desenvolupament continu: ha de representar el candidat que es vol promoure a producció.
+
+
+## UC-101 · Gate PAY d'origen i runtime privat (candidata no desplegada, 20/10/2026)
+
+A més del mapa de BD anterior, el codi de checkout candidat de la PR #1187
+ha d'exigir que HTTP_HOST correspongui a SIF_ENV **a cada petició que passi per
+public/pay-web.php**. Host PAY creuat, port, sufix no esperat o entorn desconegut:
+421 sense cookie ni redirect, abans de recuperar cap token. La verificació DNS/TLS
+i la configuració real del reverse proxy no estan acreditades pel guard PHP.
+
+El DocumentRoot HTTP ha de continuar sent public/ i SIF_PAY_WEB_ROOT ha de
+ser un directori privat existent i **absolut, ni igual, ni descendent, ni
+avantpassat** de public/. El codi compara paths reals (també symlinks); si falla,
+checkout 503 i preflight NO-GO. En PAY-DEV pla, el checkout ha d'estar a
+htdocs/private/checkout-release/, germà de public/, mai a htdocs/ ni public/.
+
+El preflight CLI de release compara amb SIF_ENV aquestes tres variables privades:
+SIF_REDSYS_EXPECTED_PAY_HOST (nom PAY exacte), SIF_REDSYS_RETURN_BASE_URL
+(https://HOST sense slash final) i SIF_REDSYS_CALLBACK_URL
+(https://HOST/api/redsys/callback.php sense query). Si no coincideixen:
+ok=false i exit 1, fins i tot sense checkout muntat. No imprimeix claus reals.
+
+**Limitació estricta:** aquest guard PHP opera al checkout, no a totes les API
+natives /api/ o als callbacks Redsys. Aquestes mantenen HMAC/signatura/rol propis;
+cal verificar vhost, TLS, Apache/proxy i SIF_ENV per a **tota** l'arrel pública,
+no només el router de checkout. Els tests HTTP sintètics de la PR #1187, encara
+que siguin verds, no acrediten aquestes proves de hosting ni autoritzen DEV/PRE/PROD.
+
+Dossier i evidència: documentacio/04-casos-us/UC-101/README.md.
+No aplicar plantilles directament al hosting ni modificar secrets, flags o DDL
+sense el procediment i l'autorització de desplegament.
