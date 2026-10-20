@@ -285,3 +285,24 @@ Després de seleccionar les incidències AEAT per factura, cua, estat pendent i 
 **NO EXECUTAT en aquesta passada:** `php -l` del codi íntegre publicat, `php sif/tests/run-uc081-recovery-no-db.php` amb 34 proves, MySQL/concurrència/callers AEAT, `php sif/tests/run-tests.php`, HMAC/CSRF/sessió, SMTP, navegador, DEV/PRE i E2E. El terminal PHP disponible no té `pdo_mysql` ni DNS funcional a GitHub; els mètodes estan versionats, però no substituïm una suite real per inspecció textual. Verificacions d'entorn ajornades continuen ajornades.
 
 **Estat de desenvolupament:** defecte reproduïble per la incoherència del codi anterior detectat en revisió de fonts i guard implementat a la branca. Nucli UC081 candidat, **integració funcional i acceptació NO-GO** fins a proves reals. Cap merge, migració, FTP, flags, ALTER/DML, desplegament, actuació sobre registres reals ni AEAT.
+
+
+## Addenda 20/10/2026 — proves PHP reals de la rutina AEAT i rollback de lots
+
+**Codi candidat:** `IncidentRepository::resolveAeatQueueReview()` exacte del blob GitHub `e8f48b5804304bd30a1ab9ba7e98dd30d0620bc6` (mètode de 4.861 bytes). La còpia local del mètode provat i el fragment del blob publicat tenen el mateix **FNV-1a/32 `13c67f95` i la mateixa longitud de bytes**; la còpia provada no és una reimplementació lliure de les condicions, sinó el cos real de la funció de la candidata en un harness aïllat. `IncidentActionRepository`, `PDO::prepare`/resultsets i `updateLifecycle` s'han substituït per dobles locals explícits; la classe completa no s'ha executat.
+
+**PHP CLI 8.4.24 local — EXECUTAT:** `php -l` PASS i **8/8 proves dirigides PASS** (exit 0) sobre aquest mètode i el model PDO:
+1. OPEN coherent amb journal OPEN → RESOLVE SYSTEM i cap segon tancament en replay;
+2. header `IN_PROGRESS` i journal OPEN → 409, rollback i cap acció nova;
+3. header reobert sense REOPEN i últim RESOLVE → 409, sense journal nou;
+4. incident històric sense `OPEN` → es registra només el RESOLVE actual, sense fabricar l'OPEN;
+5. tipus `AEATX_REVIEW` → no seleccionat ni tancat;
+6. col·lisió amb el savepoint del caller → el checkpoint del caller segueix accessible després del conflicte;
+7. lot de dues incidències, segona divergent → rollback atòmic del tancament de la primera i del seu journal;
+8. error nested sota transacció del caller → conserva el treball previ del caller i permet el COMMIT legítim sense tancament fals.
+
+**Limitació estricta:** aquest harness no és `php sif/tests/run-uc081-recovery-no-db.php` sobre un checkout complet. No prova el SQL exacte a MySQL, el control de FK/locks/aislament, la classe real de repositori/action, concurrència o un caller AEAT. Les dues darreres regressions s'han **afegit també** a `IncidentLifecycleRecoveryTest.php` com a `testAeatBatchJournalDriftRollsBackEarlierClosure` i `testAeatNestedJournalDriftPreservesCallerTransaction`, amb el model SQL/reader existent i els casos previstos per a `TestDatabase::fresh()` MySQL. Ara hi ha **36 mètodes test preparats**, no 36 PASS. El contracte estàtic exigeix les cinc regressions de coherència i històric.
+
+**Per completar la validació del HEAD:** executar el runner PHP offline real, el `php -l` de tots els fitxers, proves MySQL 8 a `sif_test*` únicament si s'autoritza el muntatge de test, proves dels dos serveis callers AEAT, concurrència i E2E PAY/Intranet. No executar migracions ni probes d'entorn sense autorització; els dies d'evidència anteriors no acrediten aquest nou SHA.
+
+**Conclusió del lot propi:** la protecció de coherència journal/capçalera, idempotència, savepoints i rollback de lots està implementada en la mateixa #920 amb proves del mètode executades de manera aïllada. La **UC-081 global** continua PARCIAL/NO-GO pels fronts #864/#819/#1023/#733 i per les proves d'entorn no fetes. Cap merge, FTP, DDL, flags, enviament AEAT, backfill ni desplegament.
