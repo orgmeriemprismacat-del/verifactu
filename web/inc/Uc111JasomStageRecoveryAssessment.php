@@ -62,6 +62,6 @@ final class Uc111JasomStageRecoveryAssessment
     private static function uuid(mixed $id): bool
     {
         return is_string($id)
-            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$id)===1;
+            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$id)===1;
     }
 }
