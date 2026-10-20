@@ -198,6 +198,24 @@ final class PackMultiRecipientAtomicResultGuardTest
             $plan, $invoices, $asText, $lots
         );
 
+        $invalidCurrency = $plan;
+        $invalidCurrency['currency'] = 'USD';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $invalidCurrency, $invoices, $payment, $lots
+            ), 422);
+        $invalidOperation = $plan;
+        $invalidOperation['uuid_operation'] = ['forged'];
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $invalidOperation, $invoices, $payment, $lots
+            ), 422);
+        $foreignOperation = $plan;
+        $foreignOperation['uuid_operation'] = '99999999-9999-4999-8999-999999999999';
+        Assert::throws(SifException::class, fn() =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $foreignOperation, $invoices, $payment, $lots
+            ), 422);
         $invalidOrder = $plan;
         $invalidOrder['ds_order'] = '123456789012junk';
         Assert::throws(SifException::class, fn() =>
@@ -249,7 +267,8 @@ final class PackMultiRecipientAtomicResultGuardTest
     {
         [$plan, $invoices, $payment, $lots] = $this->scenario();
         foreach (['SIF|PACK|MULTI|junk', 'SIF|PACK|MULTI|'
-            . str_repeat('G', 64), '', true, ['SIF']] as $badKey) {
+            . str_repeat('G', 64), 'SIF|PACK|MULTI|' . str_repeat('a', 64),
+            '', true, ['SIF']] as $badKey) {
             $bad = $plan;
             $bad['new_invoice_partitions'][0]['invoice_idempotency_key'] = $badKey;
             Assert::throws(SifException::class, fn() =>
