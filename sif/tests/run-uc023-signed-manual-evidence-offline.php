@@ -19,6 +19,7 @@ function uc023SignedFixture(): array {
     return [
         'version' => 'UC023-MANUAL-RECEIPT-v1',
         'key_id' => UC023_SIGNED_KEY_ID,
+        'environment' => 'test',
         'status' => 'CONFIRMED',
         'provenance' => 'BANK_RECONCILIATION',
         'uuid_operation' => '11111111-1111-4111-8111-111111111111',
@@ -42,7 +43,7 @@ function uc023SignedRead(array $row, bool $active = true, int $id = 10, string $
         return $row;
     };
     $service = new ManualFirstFractionSignedEvidenceSource($reader, UC023_SIGNED_KEY_ID, UC023_SIGNED_KEY,
-        '11111111-1111-4111-8111-111111111111');
+        '11111111-1111-4111-8111-111111111111', 'test');
     return $service->asLoader()(new Uc023LockedEvidencePdo($active), $id, $reference);
 }
 function uc023MustReject(callable $fn): void {
@@ -95,6 +96,7 @@ $changes = [
     'missing verification authority' => ['verified_by',''],
     'impossible verifier date' => ['verified_at','2026-13-32 01:02:03'],
     'wrong key rotation ID' => ['key_id','another-key'],
+    'different signed environment' => ['environment','preproduction'],
     'wrong attestation version' => ['version','UC023-v0'],
 ];
 foreach($changes as $name=>[$field,$value]){
@@ -107,7 +109,7 @@ uc023CheckEvidence('source SQL failure is sanitized and cannot authorize F1',sta
     $service=new ManualFirstFractionSignedEvidenceSource(
         static function(): array { throw new RuntimeException('private SQL and bank details'); },
         UC023_SIGNED_KEY_ID, UC023_SIGNED_KEY,
-        '11111111-1111-4111-8111-111111111111'
+        '11111111-1111-4111-8111-111111111111', 'test'
     );
     try { $service->loadLocked(new Uc023LockedEvidencePdo(),10,'BANK-RECEIPT-0001'); }
     catch(SifException $e) {
@@ -117,7 +119,7 @@ uc023CheckEvidence('source SQL failure is sanitized and cannot authorize F1',sta
     throw new RuntimeException('Unsafe source error escape');
 });
 uc023CheckEvidence('bad verification key configuration never falls back',static function():void {
-    try{new ManualFirstFractionSignedEvidenceSource(static fn()=>[],UC023_SIGNED_KEY_ID,'weak','11111111-1111-4111-8111-111111111111');throw new RuntimeException('accepted weak key');}
+    try{new ManualFirstFractionSignedEvidenceSource(static fn()=>[],UC023_SIGNED_KEY_ID,'weak','11111111-1111-4111-8111-111111111111','test');throw new RuntimeException('accepted weak key');}
     catch(InvalidArgumentException){}
 });
 uc023CheckEvidence('environment factory remains OFF without opt-in',static function():void {
@@ -131,4 +133,4 @@ uc023CheckEvidence('environment factory remains OFF without opt-in',static funct
     }
 });
 printf("UC023 signed attestation source: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===33 ? 0 : 1);
+exit($failed===0 && $passed===34 ? 0 : 1);
