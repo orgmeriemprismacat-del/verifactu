@@ -8,7 +8,7 @@ Aquesta carpeta és la **revalidació del codi i dels límits observables** del 
 
 - [01 · Auditoria, fitxa, recorregut, matriu de fitxers i dependències](01-auditoria-i-fitxa-vigent-2026-10-20.md).
 - [02 · UML de casos, seqüència, classes, estats i activitats per superfície](02-uml-actual-final-2026-10-20.md).
-- [Regressió estàtica executable (sense DB ni xarxa)](../../../../sif/tests/Contract/uc049-mail-boundary-no-db.cjs): el mode normal verifica límits observables; `--strict` també exigeix el guard de GRUP propietat de #1017. Un resultat PASS **no** acredita l'ACL real ni l'entrega SMTP.
+- [Regressió estàtica executable (sense DB ni xarxa)](../../../sif/tests/Contract/uc049-mail-boundary-no-db.cjs): el mode normal verifica límits observables; `--strict` també exigeix el guard de GRUP propietat de #1017. Un resultat PASS **no** acredita l'ACL real ni l'entrega SMTP.
 - [Evidència estructural i SHAs del tall](../../05-proves-i-evidencies/UC-049/2026-10-20-main-static.json).
 
 ## Històric no promogut automàticament
