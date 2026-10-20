@@ -1,0 +1,136 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-20",
+  "scope": "Non-competing audit branch #932: F1 fiscal fixture and worker wiring",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "source_blobs": [
+    {
+      "path": "sif/tests/run-uc088-multiconcept-contract-no-db.php",
+      "sha": "816119e6c94dc9cb7c733cce3f82949319d157dc",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "sha": "57d55da836336543cbef5cdad3b0f2adbbee7a22",
+      "origin": "archive/uc088-1144-before-owner-overlap-20261020-e4cd5e1d",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sha": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "branch": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-routing-corners-no-db.php",
+      "sha": "55730538b9c9993780a725d94a3d980edbff9704",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php",
+      "sha": "71525c2c8c6508de45353a4d9f9cbf7589af0017",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "branch": "main"
+    }
+  ],
+  "executed": [
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-multiconcept-contract-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-worker-boundary-wiring-static.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "SharedReceiptWorkerBridge.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 static runner",
+      "command": "php sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "result": "PASS",
+      "checks_passed": 14,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "files_byte_exact": true
+    },
+    {
+      "type": "control negatiu de la prova estàtica",
+      "case": "eliminar temporalment SharedSingleRecipientWorkerBoundary::assertSupported del bridge en còpia descartable",
+      "result": "FAIL_ESPERAT",
+      "exit_code": 255,
+      "restored": true
+    },
+    {
+      "type": "revisió estàtica de fonts reals GitHub",
+      "result": "PASS",
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "areas": [
+        "fixture complet ES",
+        "província negativa",
+        "adreça negativa",
+        "guard postal canònic",
+        "província ES obligatòria",
+        "ordre de guard/soldament",
+        "paritat del runner"
+      ]
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 exact-main routing policy pure tests",
+      "command": "php sif/tests/run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "checks_passed": 13,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "source_git_blobs_exact": true
+    },
+    {
+      "type": "routing test negative control",
+      "result": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "mutation": "Remove duplicate immutable issue-order branch in disposable copy of main routing policy",
+      "first_failure": "UC-088 routing FAIL: accepted duplicate immutable issue order",
+      "reverted": true,
+      "restored_git_blob": "71525c2c8c6508de45353a4d9f9cbf7589af0017"
+    }
+  ],
+  "not_executed": [
+    "php sif/tests/run-uc088-multiconcept-contract-no-db.php amb tot l'arbre autoload/dependències reals",
+    "regressions completes del repositori",
+    "MySQL 8 / locks / rollback / concurrència",
+    "Redsys sandbox / callbacks i cues reals",
+    "AEAT/XML, PDF/QR, SMTP/outbox, HTTP i entorns DEV/PRE/PROD"
+  ],
+  "why_fixture_revalidated": "main InvoicePayloadValidator ara exigeix FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration abans de la validació monetària; l'antic F1 de prova només contenia nom i NIF.",
+  "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
+  "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
+  "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
+  "summary": "Exact-blob executed PHP: 13/13 routing checks + 14/14 worker wiring checks, plus syntax checks, separate static verification 7/7. Complete multiconcept validator runner NOT EXECUTED."
+}
