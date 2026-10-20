@@ -21,7 +21,9 @@ class mysqli
     {
         ++$this->statements;
         if (!str_contains($sql, "i.TIPUS_INSC='P'")
-            || !str_contains($sql, 'LIMIT 2001')) {
+            || !str_contains($sql, 'LIMIT 2001')
+            || !str_contains($sql, 'LEFT JOIN curs c ON')
+            || str_contains($sql, 'INNER JOIN curs c ON')) {
             throw new RuntimeException('UNBOUNDED_OR_FOREIGN_PACK_SELECT');
         }
         $this->last = new Uc015PackCountStatement($this->rowsToReturn, $this->fetchMode);
