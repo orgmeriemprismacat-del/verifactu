@@ -1,0 +1,62 @@
+UC-023 — first MANUAL F1 atomic integration contract / local PHP evidence
+2026-10-20 | PHP CLI 8.4.24 | PR #929 DRAFT | no external service or BD writes
+
+Source files executed with Git blob hashes identical to HEAD:
+c8b801b8a8afcf29ddb0d92e488d3de683f1cbd8  sif/src/Service/ManualFirstFractionAtomicPostcondition.php
+9a330cc98f0cc983b8247943905a6369d83b13ee  sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
+f439b1e2c23a67b066fda723a19541f8d2432d50  sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php
+7ae04fd376fbf73d97a89d126599b660ef44dd6d  sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
+045730e76f0bd80e395e51662bf2338ba60711c3  sif/src/Service/ManualFirstFractionAtomicHandoff.php
+3ddfc805c27b33b2d7bc642e2042ab24461ea12b  sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
+
+Verified unchanged main dependencies:
+90a706911186688d3f4e81cdcd3ef137dddadbd8  sif/src/autoload.php
+666b776e462322f5112b52908a178e9a026cc979  sif/src/Exception/SifException.php
+7576a02193023ac92b6385964a7a40986fac3d23  sif/src/Domain/UuidGenerator.php
+413ec87fa534d139ed7a7ad024f9032e510c7ba2  sif/src/Repository/SifAuditEventRepository.php
+
+Commands, from repository root in a selective mirrored tree:
+  php -l sif/src/Service/ManualFirstFractionAtomicPostcondition.php
+  php -l sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php
+  php -l sif/src/Service/ManualFirstFractionAtomicHandoff.php
+  php -l sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
+  php -l sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
+  php -l sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
+  -> ALL SIX LINTS PASS
+
+  php sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
+  UC023 atomic postcondition: 47 PASS / 0 FAIL
+
+  php sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
+  UC023 first manual immutable evidence audit: 18 PASS / 0 FAIL
+
+  php sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
+  UC023 first manual atomic owner handoff: 13 PASS / 0 FAIL
+
+TOTAL 78 PASS / 0 FAIL (local, non-DB), full exit status zero.
+
+Postcondition test uses PDO SELECT doubles for 10 tables/records (including
+sif_audit_event) and verifies missing/duplicated/altered fiscal, payment,
+allocation, fund, original line, commercial coverage, external receipt claim
+and terminal evidence audit. The initial test harness did not recognize two
+multiline SELECTs; ONLY the harness was fixed and all 47 cases reexecuted.
+
+Evidence audit test invokes the actual FINAL SifAuditEventRepository and
+UuidGenerator from main, with a fake PDO capture of the canonical SQL INSERT.
+An initial subclass attempt was invalid because the repository is final;
+the corrected version passes all 18 scenarios.
+
+Handoff test explicitly substitutes the evidence gate, audit recorder,
+postcondition and issuer with stubs. It verifies transaction ordering,
+fail-closed feature, rollback and ambiguous COMMIT; it is NOT a test of the
+real independent bank source or actual fiscal ledger writes.
+
+NO EXECUTAT: complete checkout runner/suites, real MySQL8 and two sessions,
+fiscal core integration with InvoiceService, bank attestor, authorized
+independent receipt schema/importer, HMAC/nonce HTTP, AEAT/XML/PDF/QR,
+WEB projection, SMTP, permissions, PRE/PROD or deployment.
+
+No changes to secrets, migrations, hosting, flags, production, original or
+codi-drive. The final feature remains OFF. The fiscal owner #1083/#1067
+still must implement the canonical in-transaction MANUAL issuer and approve
+the evidence source. No operational GO or claim of UC-023 global completion.
