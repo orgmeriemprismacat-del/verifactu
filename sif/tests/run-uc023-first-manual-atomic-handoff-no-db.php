@@ -80,9 +80,21 @@ namespace {
         public bool $failRollback = false;
         public bool $returnFalseRollback = false;
         public bool $savepoint = false;
+        public string $driver = 'mysql';
+        public string $databaseName = 'sif_test';
+        public bool $unreadableTarget = false;
         public array $log = [];
         public function __construct() {}
         public function inTransaction(): bool { return $this->tx; }
+        public function getAttribute(int $attribute): mixed {
+            if ($attribute !== \PDO::ATTR_DRIVER_NAME) throw new \RuntimeException('Unexpected PDO attribute');
+            return $this->driver;
+        }
+        public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false {
+            if ($this->unreadableTarget) throw new \PDOException('private DB details');
+            if ($query !== 'SELECT DATABASE()') throw new \RuntimeException('Unexpected fiscal database lookup');
+            return new Uc023DbNameStatement($this->databaseName);
+        }
         public function beginTransaction(): bool {
             $this->log[]='begin';
             if ($this->throwBegin) {
@@ -125,6 +137,10 @@ namespace {
             $this->tx=false;
             return true;
         }
+    }
+    final class Uc023DbNameStatement extends \PDOStatement {
+        public function __construct(private string $databaseName) {}
+        public function fetchColumn(int $column = 0): mixed { return $this->databaseName; }
     }
     function uc023HandoffFixture(): array {
         return [
@@ -328,6 +344,33 @@ namespace {
             }
             throw new \RuntimeException('Gate transaction restart was not detected');
         });
+        uc023HandoffCheck('wrong SIF database target blocks fiscal transaction', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->databaseName='factures';
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==409 || $parts[0]->log!==[]) throw $e;
+                return;
+            }
+            throw new \RuntimeException('Production SIF database accepted by test environment');
+        });
+        uc023HandoffCheck('non-MySQL driver is refused before any transaction', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->driver='sqlite';
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==409 || $parts[0]->log!==[]) throw $e;
+                return;
+            }
+            throw new \RuntimeException('Non-MySQL writer accepted');
+        });
+        uc023HandoffCheck('database lookup exception is sanitized', static function():void {
+            $parts=uc023HandoffFixture();$parts[0]->unreadableTarget=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || str_contains($e->getMessage(),'private') || $parts[0]->log!==[]) throw $e;
+                return;
+            }
+            throw new \RuntimeException('Unreadable database target accepted');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -347,5 +390,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===24 ? 0 : 1);
+    exit($fail===0 && $pass===27 ? 0 : 1);
 }
