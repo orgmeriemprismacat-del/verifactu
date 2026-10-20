@@ -1,0 +1,124 @@
+{
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "scope": "UC-128, no owner-runtime patch, no host/db tests",
+  "reviewed": {
+    "main_commit": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "owner_pr": 945,
+    "owner_head": "b015068327b19a1a1f7dab1ed946dbbddf67fcfc",
+    "consolidation_pr": 1182,
+    "consolidation_branch": "audit/uc128-main-registry-consolidacio-20261019",
+    "owner_status": "OPEN DRAFT, not merged",
+    "owner_git_compare": "ahead 218 / behind 0; 55 net changed files",
+    "owner_pr_metadata_changed_files": 1498,
+    "metadata_discrepancy": "PR metadata/file-list returns 1498 but SHA-pinned compare returns 55; do not infer 1498 actual net deltas"
+  },
+  "owner_diff_categories": {
+    "changed_PHP_runtime_120_unicode": 5,
+    "changed_PHP_regression": 1,
+    "python_governance_overlap": 2,
+    "source_tests_with_pack_dependency": 2,
+    "owner_workflow": 1,
+    "owner_historical_docs_and_evidence": 44,
+    "total": 55
+  },
+  "code_blob_comparison": {
+    "web/inc/CourseBillingConfirmation.php": {
+      "main": "536cd1d63a32a5682fde8887bd900735866190a7",
+      "owner": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21"
+    },
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": {
+      "main": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+      "owner": "31f6d2ce7978003b9a6e4850e804476eb39d844d"
+    },
+    "web/pagina_confirmar_facturacio_automatic.php": {
+      "main": "dd357c035195973d24e41de06a8f1deec77da3c1",
+      "owner": "bca17f93bb419ea92252dc09b9c80bbd35c57860"
+    },
+    "web/pagina_confirmar_facturacio_grup.php": {
+      "main": "d7d092b54bea506e795841ad4b454651d04e6fde",
+      "owner": "e585d47a71389c8eef70e2b154aff588b71dff57"
+    },
+    "web/pagina_confirmar_facturacio_regal.php": {
+      "main": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55",
+      "owner": "f67143a4bc48f2f36da92d9681c939aaf65e107e"
+    },
+    "web/tests/uc087_checkout_identity_test.php": {
+      "main": "5115172d9625477fa25cf7fcca61a51e6dbd799d",
+      "owner": "b3aca31fc0c04899176370f4a348a24e21145e9f"
+    }
+  },
+  "interpreted_delta": "Owner #945 implements 120 Unicode fiscal recipient name cap before PAY/SIF intent, preserving independent payer max 150. Not merged into main. Native PHP/Node tests intentionally NOT EXECUTED; staged assertions do not imply pass.",
+  "exact_local_execution": {
+    "tool": "isolated local container",
+    "python_version": "3.13.5",
+    "source_files": [
+      {
+        "path": "sif/scripts/check-uc128-decision-register.py",
+        "git_blob": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+        "verified": "git hash-object local == blob GitHub #1182"
+      },
+      {
+        "path": "sif/tests/test-uc128-decision-register.py",
+        "git_blob": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+        "verified": "git hash-object local == blob GitHub #1182"
+      }
+    ],
+    "command": "python3 sif/tests/test-uc128-decision-register.py",
+    "stdout": "UC128 governance checker synthetic tests: 20/20 PASS",
+    "status": "PASS",
+    "syntax_command": "python3 -m py_compile sif/scripts/check-uc128-decision-register.py sif/tests/test-uc128-decision-register.py",
+    "syntax_status": "PASS",
+    "limits": "Pure governance tests only: no WEB/PAY/SIF runtime, no database, no HTTP or payment",
+    "previous_revision": {
+      "script_blob": "e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1",
+      "test_blob": "84c4934766a9f9980fc22ac33cd42b137e13ecd0",
+      "result": "16/16 PASS; SUPERAT PARCIALMENT per nova revisió local 20/20"
+    },
+    "additional_regressions": [
+      "Reject 'ACTIVADA. Una altra tasca AJORNADA' in same UC-128 section",
+      "Reject 'NO AJORNADA' negating postal postponement",
+      "Reject postponement appearing in a different clause separated by semicolon",
+      "Accept Markdown emphasis around an affirmative deferral in UC-128 section"
+    ]
+  },
+  "preserved_historical_inventory": "documentacio/04-casos-us/UC-128/04-inventari-75-paths-pr945-main-2026-10-19.md",
+  "canonical_current_inventory": "documentacio/04-casos-us/UC-128/05-reconciliacio-owner-945-main-2026-10-20.md",
+  "owner_dependencies": [
+    {
+      "pr": 1006,
+      "status": "DRAFT; PACK code owner and branch reconciled, not main"
+    },
+    {
+      "pr": 1099,
+      "status": "DRAFT; shared PACK/GRUP integrator"
+    },
+    {
+      "pr": 856,
+      "status": "DRAFT; multirecipient F-01, no approved N invoices/1 CHARGE executor"
+    },
+    {
+      "pr": 1179,
+      "status": "DRAFT; fiscal pretransaction guard, not main"
+    }
+  ],
+  "test_status_summary": {
+    "static": "PASS for defined SHA/diff checks",
+    "governance_python": "PASS 20/20 exact Git blobs locally",
+    "governance_python_syntax": "PASS",
+    "owner_native_php_node": "NO EXECUTAT / AJORNAT",
+    "hosting_e2e_db_redsys_aeat_pdf_smtp": "NO EXECUTAT / AJORNAT"
+  },
+  "unchanged_constraints": [
+    "IDOtro OFF",
+    "advanced postal normalization expressly postponed",
+    "no merge",
+    "no deploy",
+    "no FTP",
+    "no DDL/migrations",
+    "no live financial operations",
+    "no feature flags activated"
+  ],
+  "global_uc128_status": "PARCIAL / NO-GO",
+  "checker_protection": "The active approved UC128 section must affirmatively defer 'normalització postal avançada' in the same clause; not just another unrelated AJORNADA or a negated deferral. Never changes policy."
+}

@@ -1,0 +1,71 @@
+{
+  "review_date": "2026-10-20",
+  "scope": "UC-128; post-promotion to canonical main; no host access",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "previous_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "current_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "external_main_commit": "https://github.com/orgmeriemprismacat-del/verifactu/commit/0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "advanced_commits": 7,
+  "reviewed_source_pr_945_head": "b015068327b19a1a1f7dab1ed946dbbddf67fcfc",
+  "main_owner_equal_code_blobs": {
+    "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+    "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+    "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+    "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e"
+  },
+  "additional_main_code": [
+    "sif/src/Aeat/FiscalSnapshotFactory.php",
+    "sif/src/Service/InvoicePayloadValidator.php",
+    "sif/tests/run-uc087-issuance-boundaries-no-db.php"
+  ],
+  "new_main_tests": [
+    {
+      "path": "web/tests/uc087_aeat_name_120_three_checkouts_static.cjs",
+      "blob": "25af6200e38d58bee56084268946d45734d2e207"
+    },
+    {
+      "path": "web/tests/uc087_aeat_name_120_web_sif_no_db.php",
+      "blob": "0dcf6101e80998383c436ac4ee9c8c5073c063ca"
+    }
+  ],
+  "old_source_test_unmerged": {
+    "path": "web/tests/uc087_checkout_identity_test.php",
+    "main_blob": "5115172d9625477fa25cf7fcca61a51e6dbd799d",
+    "owner_blob": "b3aca31fc0c04899176370f4a348a24e21145e9f"
+  },
+  "test_status": {
+    "main_owner_blob_parity": "STATIC PASS for five PHP files",
+    "main_new_native_tests": "NO EXECUTAT, deferred",
+    "owner_php_node_e2e": "NO EXECUTAT, deferred",
+    "local_uc128_governance": {
+      "script_sha": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+      "test_sha": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+      "result": "20/20 PASS, py_compile PASS, exact Git SHA checked locally"
+    }
+  },
+  "supersedes": [
+    "doc 05 previously said 120 code only in #945, now integrated for five PHP blobs",
+    "PR945 original 55-delta snapshot compared to prior main, not current net change"
+  ],
+  "open_dependencies": [
+    "PACK #1006/#1099 not in main",
+    "F-01 #856 no fiscal GO",
+    "Full UC087/128 PHP/Node/HTTP/MySQL/Redsys/AEAT/PDF/SMTP and PRE/PROD tests deferred",
+    "IDOtro OFF",
+    "Advanced postal normalization postponed"
+  ],
+  "actions_performed": [
+    "read-only GitHub inspection and documentation in draft #1182"
+  ],
+  "actions_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "DDL",
+    "migration",
+    "flags",
+    "live payment or AEAT call"
+  ],
+  "global_status": "PARCIAL / NO-GO"
+}

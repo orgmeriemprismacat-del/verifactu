@@ -1,0 +1,157 @@
+{
+  "date": "2026-10-19",
+  "scope": "UC-128 governance-only selective consolidation",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha_reviewed": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "main_registry_blob": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712",
+  "source_pr": 945,
+  "source_pr_head": "23902df5ad53ba7a24cdbb60f2a638305459caaf",
+  "promoted_files": [
+    {
+      "path": "sif/scripts/check-uc128-decision-register.py",
+      "source_blob": "b74507cde597899067dd5a362aabf263231af883",
+      "candidate_blob": "e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1",
+      "status": "ADAPTED_FROM_EXACT_OWNER",
+      "delta": "Deferral only valid inside DEC-UC128 section"
+    },
+    {
+      "path": "sif/tests/test-uc128-decision-register.py",
+      "source_blob": "903c54ba98d73322e3a8695debc5fbf2e0b85950",
+      "candidate_blob": "84c4934766a9f9980fc22ac33cd42b137e13ecd0",
+      "status": "ADAPTED_FROM_EXACT_OWNER",
+      "delta": "Four regression vectors for own decision section"
+    }
+  ],
+  "integrated_prs": [
+    1125,
+    1146,
+    1160,
+    1166,
+    1168,
+    1170,
+    1172,
+    1177
+  ],
+  "open_dependencies": [
+    945,
+    1006,
+    856,
+    1099,
+    1179
+  ],
+  "code_and_registry_static": {
+    "status": "PASS",
+    "performed": [
+      "GitHub main/owner matched 6 core PAY/SIF blobs",
+      "WEB copied pure recipient files equal to SIF blobs",
+      "Main decision register has one UC128 approved header and three canonical decision references",
+      "PACK main confirm normalizes billing before session/CSRF, source reviewed only; fix owned by PR1006",
+      "Legacy codi-drive/original samples compared by Git blob SHA; originals left untouched",
+      "75/75 paths in PR945 classified against main and owner blobs (not 75 runtime tests)",
+      "UC128 postal postponement now checked within approved section, not any other decision",
+      "Named gap between 150-char checkout and 120-char AEAT recipient; no owner-runtime patch"
+    ],
+    "guarantee": "SHA/structural comparison, not runtime checkout or E2E"
+  },
+  "executed_tests": [
+    {
+      "status": "PASS",
+      "environment": "Local isolated checkout of only 2 Python files, Python 3.13.5, no GitHub/HTTP/DB/payment credentials",
+      "command": "python3 /tmp/uc128-revalidation/sif/tests/test-uc128-decision-register.py",
+      "result": "16/16 PASS",
+      "kind": "pure synthetic regressions",
+      "provenance": "git hash-object of locally executed scripts matches candidate Git blobs e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1 and 84c4934766a9f9980fc22ac33cd42b137e13ecd0"
+    },
+    {
+      "status": "PASS",
+      "environment": "Local isolated Python 3.13.5",
+      "command": "python3 -m py_compile /tmp/uc128-revalidation/sif/scripts/check-uc128-decision-register.py /tmp/uc128-revalidation/sif/tests/test-uc128-decision-register.py",
+      "result": "PASS",
+      "kind": "syntax compilation",
+      "provenance": "same Git blob hashes"
+    }
+  ],
+  "tests_deferred": [
+    "PHP/Node full UC128 WEB/PAY/SIF suites on complete checkout",
+    "browser HTTP/CSP/session/HMAC/CSRF with deployed hosts",
+    "MySQL8 and concurrency/rollback/real snapshots",
+    "Redsys worker/callback/ledger",
+    "AEAT XSD/XML, PDF/QR, SMTP, DEV/PRE/PROD"
+  ],
+  "remote_actions_status": {
+    "classification": "NO EXECUTAT",
+    "reported_conclusion": "failure",
+    "workflow": "UC-128 decision preservation (offline)",
+    "run_id": 39212832841,
+    "run_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39212832841",
+    "job_id": 117929850711,
+    "job_conclusion": "failure",
+    "job_steps_executed": 0,
+    "verification": "GitHub fetch_workflow_run_jobs + fetch_workflow_job_steps; steps=[]",
+    "interpretation": "No PHP/Python execution evidence; CI infrastructure/pre-step failure not treated as functional regression or PASS",
+    "new_head_after_update": "Not used to attest any new run: obtain latest run steps before claiming CI verification"
+  },
+  "functional_status": "PARCIAL_NO_GO",
+  "decisions_unchanged": true,
+  "advanced_postal_normalization": "AJORNADA",
+  "idotro_flag": "OFF",
+  "multirecipient": "NOT_APPROVED",
+  "actions_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "migrations",
+    "DDL",
+    "real DB changes",
+    "feature flag activation"
+  ],
+  "followup": "Issue #1150; obtain separate owner approval before post-upload environment runs.",
+  "owner_inventory": {
+    "source_pr": 945,
+    "source_head": "23902df5ad53ba7a24cdbb60f2a638305459caaf",
+    "changed_paths_total": 75,
+    "exact_main": 22,
+    "adapted_main_docs": 3,
+    "adapted_in_pr1182": 2,
+    "pending_pack_owner": 1,
+    "pending_form_tests": 2,
+    "superseded_workflow": 1,
+    "historic_docs_evidence_not_promoted": 44,
+    "unknown": 0,
+    "matrix": "documentacio/04-casos-us/UC-128/04-inventari-75-paths-pr945-main-2026-10-19.md",
+    "note": "GitHub SHA comparison is static; 75 paths classified, not 75 executed tests"
+  },
+  "new_functional_findings": [
+    {
+      "severity": "P1 blocking subset",
+      "path": "web/inc/CourseBillingConfirmation.php, sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "main_status": "accepts billing.name <=150 Unicode codepoints",
+      "downstream": "sif/src/Aeat/FiscalMapper.php requires NombreRazon <=120",
+      "owner_prs": [
+        945,
+        1179,
+        1006
+      ],
+      "test": "120 Unicode recipient name allowed / 121 denied before creating Redsys intent, declared payer retains independent 150 limit",
+      "action": "Documented and assigned to existing owners; NO competing patch"
+    },
+    {
+      "severity": "P1 PACK",
+      "path": "web/pagina_confirmar_facturacio_pack.php and web/inc/PackBillingConfirmation.php",
+      "main_status": "missing recoverable 422/document controls; normalization before valid CSRF",
+      "owner_prs": [
+        1006,
+        1099
+      ],
+      "candidate_paths_shas": [
+        "7509c012d0391acb295c96a947b8bbd811f8158d",
+        "7ae552373cf04f981f6d4a3782d21846d178e9d5"
+      ],
+      "action": "Owner candidate inspected; NO competing patch"
+    }
+  ],
+  "documentation_added": [
+    "documentacio/04-casos-us/UC-128/03-fitxa-i-uml-canonics-2026-10-19.md",
+    "documentacio/04-casos-us/UC-128/04-inventari-75-paths-pr945-main-2026-10-19.md"
+  ]
+}
