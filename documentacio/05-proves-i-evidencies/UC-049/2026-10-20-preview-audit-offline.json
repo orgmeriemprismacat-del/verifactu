@@ -6,35 +6,35 @@
   "scope": "UC049 signed DEV/TEST preview; append-only per-document fiscal_document_access log, never an SMTP/mail authorization",
   "status": "IN_BRANCH_NOT_MERGED",
   "exact_published_blobs": {
-    "sif/src/Service/Uc049PreviewAuditService.php": "339f13a68f91132a8e3f49856dd372e38a8bdae4",
+    "sif/src/Service/Uc049PreviewAuditService.php": "2d1b403f6b183d01994da1508f06774063e3ac63",
     "sif/src/Repository/FiscalDocumentAccessRepository.php": "63e0f4e1bfad37b70fb2dfa41d80b34af449c030",
     "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
     "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
     "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
     "sif/public/api/notifications/uc049-preview.php": "732038e01f15d4bfeb0dc16511d2e7f2119b0ffb",
-    "sif/tests/run-uc049-preview-audit-no-db.php": "98c529da9de596f33bba60f88d261c7195bdb08b",
-    "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs": "a2afa3a6fe9141084add1453a7b00bcc429d4943"
+    "sif/tests/run-uc049-preview-audit-no-db.php": "93c2cb35c259906ce180208b58c02c5a3823a025",
+    "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs": "d7967aa15c87d0075002b84d06c0dda7943e3ff1"
   },
   "executed": [
     {
       "tool": "PHP CLI 8.4.24",
       "kind": "native_php_smoke",
       "result": "PASS",
-      "passed": 42,
+      "passed": 46,
       "failed": 0,
-      "scope": "Exact Uc049PreviewAuditService and exact four canonical dependency repos/exception, fake PDO/PDOStatement; stub Uc049InvoiceEmailPreflight and Uc049InvoiceMailInspectionService. Simulates id, actor, log ordering, first/second INSERT failure, denied/failed, review scope tampering."
+      "scope": "Exact Uc049PreviewAuditService and exact four canonical dependency repos/exception, fake PDO/PDOStatement; stub Uc049InvoiceEmailPreflight and Uc049InvoiceMailInspectionService. Simulates id, actor, log ordering, first/second INSERT failure, denied/failed, review scope tampering. Plus 4 autocommit/ERRMODE negative assertions with a native isolated smoke."
     },
     {
       "tool": "PHP CLI 8.4.24",
       "kind": "php_lint",
       "result": "PASS",
-      "scope": "Exact Uc049PreviewAuditService Git SHA 339f13a68f91132a8e3f49856dd372e38a8bdae4"
+      "scope": "Exact Uc049PreviewAuditService SHA 2d1b403f6b183d01994da1508f06774063e3ac63"
     },
     {
       "tool": "JavaScript in-session source checks",
       "kind": "structural",
       "result": "PASS",
-      "passed": 17,
+      "passed": 19,
       "failed": 0,
       "scope": "Source-level markers checked on exact GitHub blobs; NOT native Node runner"
     }
@@ -54,12 +54,14 @@
     "Read not invoked when first audit INSERT fails; summary not returned when terminal audit INSERT fails",
     "Ambiguous single REQUESTED persists after terminal failure or crash",
     "No new outbox/fiscal issuance/payment/AEAT write",
-    "HTTP endpoint still default-off except explicitly gated DEV/TEST"
+    "HTTP endpoint still default-off except explicitly gated DEV/TEST",
+    "Service refuses outer PDO transaction and ERRMODE_SILENT before document lookup"
   ],
   "pending_decisions": [
     "Approve PREVIEW audit semantics and retention/access review before activation",
     "Authorize actual fiscal recipient and document transmission rules",
     "Owner-manifest additions and environment E2E",
     "Owner PR1017 GROUP PDF recipient policy"
-  ]
+  ],
+  "readonly_diagnostics": "sif/database/diagnostics/2026_10_20_uc049_preview_audit_readonly.sql; versioned but NOT EXECUTED"
 }
