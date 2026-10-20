@@ -8,10 +8,21 @@ namespace Prisma\Sif\Service {
     final class ManualFirstFractionTrustedReceiptGate {
         public bool $fail = false;
         public bool $bad = false;
+        public bool $commitAndRestart = false;
+        public bool $configuredSource = true;
+        public function assertConfiguredIndependentEvidenceSource(): void {
+            if (!$this->configuredSource) {
+                throw \Prisma\Sif\Exception\SifException::unavailable('No independent receipt verifier');
+            }
+        }
         public function prepareApprovedFiscalFromFrozenScope(
             \PDO $db, array $scope, array $receipt, array $fiscal
         ): array {
             $db->log[] = 'gate';
+            if ($this->commitAndRestart) {
+                $db->commit();
+                $db->beginTransaction();
+            }
             if ($this->fail) throw new \RuntimeException('source attestation unavailable');
             return [
                 'status' => $this->bad ? 'NOT_APPROVED' : 'VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED',
@@ -151,7 +162,7 @@ namespace {
         putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=1');
         uc023HandoffCheck('single issuer, audit, read-only postcondition and COMMIT',static function():void {
             [$out,$db]=uc023HandoffRun(uc023HandoffFixture());
-            if($db->log!==['begin','savepoint','gate','writer','release','audit','verify','commit']
+            if($db->log!==['begin','savepoint','gate','release','savepoint','writer','release','audit','verify','commit']
                 ||$out['audit_evidence_verified']!==true
                 ||$out['atomic_fiscal_postcondition']!=='FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION')throw new \RuntimeException('Invalid atomic sequence');
         });
@@ -170,7 +181,7 @@ namespace {
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts,static function(\PDO $db):array {
                 $db->log[]='writer';throw new \RuntimeException('fiscal writer failed');
             }));
-            if($parts[0]->log!==['begin','savepoint','gate','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
+            if($parts[0]->log!==['begin','savepoint','gate','release','savepoint','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
         });
         uc023HandoffCheck('audit failure rolls back ledger',static function():void {
             $parts=uc023HandoffFixture();$parts[2]->fail=true;
@@ -298,6 +309,25 @@ namespace {
             }
             throw new \RuntimeException('Untrusted actor was accepted');
         });
+        uc023HandoffCheck('unconfigured independent source never opens fiscal transaction', static function():void {
+            $parts=uc023HandoffFixture();$parts[1]->configuredSource=false;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || $parts[0]->log!==[]) throw new \RuntimeException('Injected evidence reader reached writer');
+                return;
+            }
+            throw new \RuntimeException('Unconfigured evidence reader accepted');
+        });
+        uc023HandoffCheck('evidence gate COMMIT/restart is rejected before invoking writer', static function():void {
+            $parts=uc023HandoffFixture();$parts[1]->commitAndRestart=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503 || in_array('writer',$parts[0]->log,true)
+                    || in_array('audit',$parts[0]->log,true)) throw new \RuntimeException('Writer called after evidence transaction restart');
+                return;
+            }
+            throw new \RuntimeException('Gate transaction restart was not detected');
+        });
         uc023HandoffCheck('private atomic feature OFF refuses even opening transaction',static function():void {
             putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');
             $parts=uc023HandoffFixture();
@@ -317,5 +347,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===22 ? 0 : 1);
+    exit($fail===0 && $pass===24 ? 0 : 1);
 }
