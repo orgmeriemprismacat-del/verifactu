@@ -33,6 +33,8 @@
 
 - [Bloqueig en reobrir el workspace amb un cobrament pendent](2026-10-20-bloqueig-reobertura-comanda.md): guarda efímera per factura del mateix `command_id`, evita segon POST durant l'espera/ambigüitat; tests Node i límits d'entorn.
 
+- [503 sense confondre barrera predispatch amb resultat ambigu](2026-10-20-503-predispatch-contracte.md): només un marcador servidor explícit `UC002_PRE_DISPATCH_503` i dos booleans estrictes permeten alliberar la reserva UI; 503 genèric obliga a recuperar el rebut.
+
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):

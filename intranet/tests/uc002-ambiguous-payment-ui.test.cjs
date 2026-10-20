@@ -20,7 +20,11 @@ const cases = [
     ['gateway 502', {}, 502, true],
     ['gateway 504', {}, 504, true],
     ['server 500', {}, 500, true],
-    ['explicit release barrier 503', {status: 'UNAVAILABLE'}, 503, false],
+    ['explicit release barrier 503', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: false, recovery_required: false}, 503, false],
+    ['generic unavailable 503 stays ambiguous', {status: 'UNAVAILABLE'}, 503, true],
+    ['incomplete 503 marker stays ambiguous', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503'}, 503, true],
+    ['ambiguous 503 even with marker', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: null, recovery_required: true}, 503, true],
+    ['invalid 503 no-mutation type stays ambiguous', {status: 'UNAVAILABLE', boundary: 'UC002_PRE_DISPATCH_503', mutation_performed: 'false', recovery_required: false}, 503, true],
     ['normal validation 422', {ok: false}, 422, false],
     ['permission 403', {ok: false}, 403, false],
     ['reconciliation 200 false', {ok: false, mutation_performed: false}, 200, false],
@@ -42,4 +46,14 @@ const hold = source.slice(holdStart, holdEnd);
 check('recovery holds original command and disables inputs', hold.includes("data('command')") &&
       hold.includes("data('sif-recovery-required', true)") && hold.includes("prop('disabled', true)"));
 check('recovery does not dispatch or create a new command', !hold.includes('sifAjaxJson(') && !hold.includes('sifUuidV4('));
+const preDispatch = fs.readFileSync(path.join(__dirname, '..', 'ajax', 'alumnes', 'efectuarPagament.php'), 'utf8');
+const stop = preDispatch.indexOf('http_response_code(503);');
+const marker = preDispatch.indexOf('"boundary"=>"UC002_PRE_DISPATCH_503"');
+const returnAt = preDispatch.indexOf('return;', stop);
+const controllerBoot = preDispatch.indexOf("require_once $root . '/Uc002PaymentActionPolicy.php';");
+check('local 503 marker is before return and any controller execution',
+    stop >= 0 && marker > stop && returnAt > marker && controllerBoot > returnAt);
+check('local 503 has typed no-mutation and no-recovery',
+    preDispatch.slice(stop, returnAt).includes('"mutation_performed"=>false') &&
+    preDispatch.slice(stop, returnAt).includes('"recovery_required"=>false'));
 process.stdout.write('UC002 ambiguous UI: ' + passed + ' PASS / 0 FAIL\n');

@@ -23,7 +23,7 @@ Només el JS canònic `intranet/js/alumnes-pagaments.js`: registre efímer en me
 - Adaptats: `intranet/tests/run-uc002-tombstones.sh`, `documentacio/04-casos-us/UC-002/README.md` i aquest dossier.
 - Cap canvi a `original/`, `codi-drive/`, #929 (fraccions/emissor), #1167/#1130 (modal), #969 (SMTP) o #946 (journal); barreres 503/410 intactes.
 
-**Prova versionada:** 29 comprovacions pures/estàtiques previstes amb Node sobre la font exacta, incloent dues factures, segona comanda, reobertura, alliberament només per id, i ubicació del bloqueig abans del POST. **No atribuir PASS** sense executar el test sobre el HEAD publicat; `node --check`/execució local i CI són evidències separades. No MySQL/HTTP HMAC/navegador real, inter-tab, SMTP/AEAT, flags, migracions, entorns ni desplegament.
+**Prova versionada:** 30 comprovacions pures/estàtiques executades en V8 aïllat sobre el blob exacte publicat (amb substituts de `fs/path/vm`, no Node natiu); amb Node sobre la font exacta, incloent dues factures, segona comanda, reobertura, alliberament només per id, i ubicació del bloqueig abans del POST. **No atribuir PASS** sense executar el test sobre el HEAD publicat; `node --check`/execució local i CI són evidències separades. No MySQL/HTTP HMAC/navegador real, inter-tab, SMTP/AEAT, flags, migracions, entorns ni desplegament.
 
 ```bash
 node --check intranet/js/alumnes-pagaments.js

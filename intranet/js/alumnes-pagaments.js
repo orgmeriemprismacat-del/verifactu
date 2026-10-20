@@ -416,8 +416,12 @@ function loadWorkspace(uuid, $target) {
 function sifUc002RequiresReconciliation(response, httpStatus) {
     if (response && response.recovery_required === true) return true;
     const status = Number(httpStatus);
-    // The explicit pre-dispatch 503 barrier never sent a payment command.
-    if (status === 503 && response && response.status === 'UNAVAILABLE') return false;
+    // A generic 503/UNAVAILABLE is NOT proof of rollback after dispatch.
+    // Only the exact local pre-dispatch guard may release the provisional lock.
+    if (status === 503 && response && response.status === 'UNAVAILABLE'
+        && response.boundary === 'UC002_PRE_DISPATCH_503'
+        && response.mutation_performed === false
+        && response.recovery_required === false) return false;
     // No HTTP response or a server-side/transport error cannot establish rollback.
     return status === 0 || (status >= 500 && status <= 599);
 }
