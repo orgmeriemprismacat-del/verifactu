@@ -47,6 +47,13 @@ jobs:
           php -l sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
           php -l sif/tests/run-uc088-fiscal-document-reader-no-db.php
           php -l sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+          php -l sif/src/Service/SharedReceiptFiscalDocuments.php
+          php -l sif/src/Service/SharedReceiptFiscalDocumentReader.php
+          php -l sif/src/Domain/DecimalAmount.php
+          php -l sif/src/Service/InvoicePayloadValidator.php
+          php -l sif/src/Aeat/FiscalSnapshotFactory.php
+          php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+          php -l sif/src/Service/SharedReceiptDistributionCoordinator.php
       - name: UC-088 current pure routing and invoice lines
         run: |
           php sif/tests/run-uc088-multiconcept-contract-no-db.php
