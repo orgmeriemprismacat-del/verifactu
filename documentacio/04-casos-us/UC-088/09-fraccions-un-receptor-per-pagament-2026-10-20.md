@@ -1,5 +1,8 @@
 # UC-088 — Integració de fraccions per receptor fiscal, un pagament per destinatari
 
+> **ACTUALITZACIÓ EXECUTABLE VIGENT — 20/10/2026.** `SharedPaymentFiscalRecipientScopePolicy.php@1ea7468dece3e2108b4a2500b0b51dbf8bf9e4b0`, `run-uc088-single-recipient-payment-fraction-no-db.php@37d972330630536729ba51fa2dc16cedfe830fdf`: **30/30 PASS PHP 8.4.24 local**, SHA exacte i lint PASS. A més de seleccionar un receptor per pagament sota el mateix `IDPAG`, la política retorna assignacions deterministes per línia fiscal: 120 € per un receptor amb 100 € + 50 € pendents → 100 € + 20 € assignats; els 30 € restants no es cobren; les línies antigues amb pendent zero no es tornen a imputar. **Protecció connectada al repositori read-only històric**: `PackMultiRecipientLockedCoverageRepository.php@34249090e19a449f8d1eb2ad4c81ba5e14c413f2` ara exigeix `assertOneRecipientSettlementPlan()` abans de retornar qualsevol pla d'un únic CHARGE. El planificador històric pot seguir auditat, però una proposta amb receptors A+B per al mateix CHARGE és refusada. **Sense execució PDO d'aquesta ruta**, ni staging/checkout/REDSYS nous: UC-088 continua PARCIAL/NO-GO i la resta de seccions són fotografia inicial superada quant als SHA/compte de proves.
+
+
 **Decisió integrada a main:** `DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01`, `main@829ac867d93b27bafeba83ed4f626545774589dc`.  
 **Front propietari:** [PR #1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099), OPEN/DRAFT.  
 **Estat global:** **PARCIAL / NO-GO**; el contracte pur d'abast de cada pagament és IMPLEMENTAT/PROVAT LOCALMENT, el recorregut WEB→PAY→Redsys→SIF no està connectat ni validat en entorn.
