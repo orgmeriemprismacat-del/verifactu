@@ -76,10 +76,10 @@ class SearchTestStatement {
     public int $num_rows;
     private array $refs = [];
     public function __construct(private array $rows, private bool $storeOk = true) { $this->num_rows = count($rows); }
-    public function bind_param($types, &...$values): void {}
+    public function bind_param($types, &...$values): bool { return true; }
     public function execute(): bool { return true; }
     public function store_result(): bool { return $this->storeOk; }
-    public function bind_result(&...$values): void { $this->refs = &$values; }
+    public function bind_result(&...$values): bool { $this->refs = &$values; return true; }
     public function fetch(): ?bool {
         if ($this->rows === []) return null;
         $row = array_shift($this->rows);
