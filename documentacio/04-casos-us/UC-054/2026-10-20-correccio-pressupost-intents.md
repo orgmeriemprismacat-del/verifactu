@@ -47,3 +47,9 @@ El preflight no és una promesa de processament immediat; `RETRY` encara pot esp
 ### Revalidació addicional de contractes sense BD — 20/10/2026
 
 El runner `php sif/tests/run-uc054-preflight-contract-no-db.php` s'ha executat després, reconstruint tots els fitxers llegits com a **blobs Git byte-exact**: **9/9 PASS (exit 0)**. Total consolidat offline de cinc runners: **83/83 PASS**. `php -l` **14/14 PASS** i `node --check` PASS. La nota inicial `NO EXECUTAT runner de 9 contractes` és **SUPERADA PER aquesta execució**. No és un checkout complet, ni CI funcional, ni prova HTTP/BD/AEAT. [Evidència actualitzada](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json).
+
+## Reconciliació read-only del nou main — 20/10/2026
+
+**Main actual consultat:** `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` contra l'anterior `2e896a69ed75921cf65d157b1264f8590341eec5`: GitHub retorna **7 commits posteriors i 21 rutes canviades**. Cap ruta coincideix amb les 14 rutes modificades per la continuació UC-054 des de `#1147@d82658eb439f32f3c10e728c76ae10a5f027f2e0`. Les rutes noves inclouen `sif/src/Aeat/FiscalSnapshotFactory.php`, `InvoicePayloadValidator.php` i WEB/UC-087, que són **dependències de l'emissió fiscal**, no codi per substituir des de UC-054. **No s'han rebasat ni fusionat les branques**.
+
+La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada provada sobre el nou main. Aquesta prova offline de 83/83 continua vàlida només als blobs de #1147 documentats; cal reconciliar el HEAD conjunt abans del merge autoritzat. Les rutes d'UC-054 de main no s'han donat per integrades per haver avançat main.

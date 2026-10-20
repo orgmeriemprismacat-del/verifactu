@@ -334,3 +334,9 @@ Nova [reauditoria amb matriu, recorregut i errors](2026-10-20-auditoria-paritat-
 **Evidència offline exact-blob:** PHP 8.4.24 **54/54** política + **9/9** regressió límit + **6/6** PDO capçal/HOLD, Node 22.16.0 **5/5** manifest fixtures, **total 83/83 PASS** (inclou 9/9 contractes de font CLI/API). Fonts contrastades amb `git hash-object`; veja [manifest del 20/10](../../05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json). CI de UC-054 run `39365292879` figura FAILURE amb `steps=null` i `logs_url=null`: **no acredita execució de tests ni FAIL funcional**.
 
 **NO EXECUTAT:** checkout íntegre complet (els 9 contractes CLI/API s'han executat en subconjunt reconstruït exact-blob), comprovació real de manifest en paquet PAY, MySQL/locks, HTTP/HMAC/RBAC/CSRF, AEAT TEST, navegadors, SMTP i PRE/PROD. HTTP 503 d'intranet intacte. **NO-GO PRE/PROD**; sense merge, migració, flags o desplegament.
+
+## Reconciliació read-only del nou main — 20/10/2026
+
+**Main actual consultat:** `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` contra l'anterior `2e896a69ed75921cf65d157b1264f8590341eec5`: GitHub retorna **7 commits posteriors i 21 rutes canviades**. Cap ruta coincideix amb les 14 rutes modificades per la continuació UC-054 des de `#1147@d82658eb439f32f3c10e728c76ae10a5f027f2e0`. Les rutes noves inclouen `sif/src/Aeat/FiscalSnapshotFactory.php`, `InvoicePayloadValidator.php` i WEB/UC-087, que són **dependències de l'emissió fiscal**, no codi per substituir des de UC-054. **No s'han rebasat ni fusionat les branques**.
+
+La desconnexió de paths és **revisió estàtica**, no compatibilitat integrada provada sobre el nou main. Aquesta prova offline de 83/83 continua vàlida només als blobs de #1147 documentats; cal reconciliar el HEAD conjunt abans del merge autoritzat. Les rutes d'UC-054 de main no s'han donat per integrades per haver avançat main.

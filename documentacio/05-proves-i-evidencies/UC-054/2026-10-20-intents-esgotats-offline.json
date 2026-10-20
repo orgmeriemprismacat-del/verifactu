@@ -95,5 +95,17 @@
     "DDL, FTP, flags, secrets, deployment"
   ],
   "no_mutation_statement": "No SOAP, DB writes, DDL, FTP, flags, cert, secret, migration, merge, or deployment executed.",
-  "retest_note": "Executed the 9 source-contract methods in a reconstructed exact Git-blob dependency subtree; this is not a full checkout or HTTP/E2E test. CI still failed before steps."
+  "retest_note": "Executed the 9 source-contract methods in a reconstructed exact Git-blob dependency subtree; this is not a full checkout or HTTP/E2E test. CI still failed before steps.",
+  "rechecked_main": {
+    "sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "ahead_by": 7,
+    "files_changed": 21,
+    "uc054_changed_files_overlap": 0,
+    "related_dependency_changed": [
+      "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sif/src/Service/InvoicePayloadValidator.php"
+    ],
+    "interpretation": "Static diff only; not a merge/rebase or combined-source integration test"
+  }
 }
