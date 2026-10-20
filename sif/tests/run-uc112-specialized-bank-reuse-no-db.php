@@ -695,6 +695,7 @@ $apOrder = [
     'DS_ORDER' => '1234ABCD', 'IDPAG' => 42, 'SOURCE_TYPE' => 'CURS',
     'INTENT_STATUS' => 'PENDING', 'NOTIFICATION_STATUS' => null,
     'NOTIFICATION_ID' => null, 'CONFIRMED_RECEIPTS' => 0,
+    'NOTIFICATION_SIGNATURE_VALID' => null, 'NOTIFICATION_IDPAG' => null,
     'VERIFIED_RETIRED_UUID' => null,
 ];
 $apCases = [
@@ -707,6 +708,7 @@ $apCases = [
         array_replace($apOrder, [
             'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 10,
             'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_SIGNATURE_VALID' => 1, 'NOTIFICATION_IDPAG' => 42,
         ]),
     ], null],
     ['USOC pending blocks AP', [
@@ -777,6 +779,41 @@ $apCases = [
             'CONFIRMED_RECEIPTS' => 1,
         ]),
     ], 409],
+    ['old confirmed signed CURS charge with NULL legacy notification IDPAG is allowed', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 20,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_SIGNATURE_VALID' => '1', 'NOTIFICATION_IDPAG' => null,
+        ]),
+    ], null],
+    ['old confirmed CURS charge with invalid callback signature is rejected', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 23,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_SIGNATURE_VALID' => 0, 'NOTIFICATION_IDPAG' => 42,
+        ]),
+    ], 409],
+    ['old confirmed CURS charge with missing callback signature is rejected', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 24,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_IDPAG' => 42,
+        ]),
+    ], 409],
+    ['old confirmed CURS charge with different callback payer is rejected', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 25,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_SIGNATURE_VALID' => 1, 'NOTIFICATION_IDPAG' => 99,
+        ]),
+    ], 409],
+    ['old confirmed CURS charge with noncanonical callback payer is rejected', [
+        array_replace($apOrder, [
+            'DS_ORDER' => '9999OLD', 'NOTIFICATION_ID' => 26,
+            'NOTIFICATION_STATUS' => 'VALIDATED', 'CONFIRMED_RECEIPTS' => 1,
+            'NOTIFICATION_SIGNATURE_VALID' => 1, 'NOTIFICATION_IDPAG' => '042',
+        ]),
+    ], 409],
     ['foreign payer bank attempt is blocked', [
         array_replace($apOrder, [
             'DS_ORDER' => '9999OLD', 'IDPAG' => 99,
@@ -835,6 +872,14 @@ $check('AP reconciles USOC notifications and terminal retired records under lock
     && str_contains($apSource, "i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')")
     && str_contains($apSource, 'LEFT JOIN redsys_verified_intent_retirement r')
     && str_contains($apSource, "sourceType === 'USOC_ALUMNE'"));
+$check('AP only accepts signed byte-exact bank identity and canonical payer on settled fraction',
+    is_string($apSource)
+    && str_contains($apSource, 'BINARY n.DS_ORDER = BINARY i.DS_ORDER')
+    && str_contains($apSource, 'BINARY p.DS_ORDER = BINARY i.DS_ORDER')
+    && str_contains($apSource, 'n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID')
+    && str_contains($apSource, 'n.IDPAG AS NOTIFICATION_IDPAG')
+    && str_contains($apSource, '&& $notificationPayerMatches')
+    && str_contains($apSource, "($intent['INTENT_STATUS'] ?? null) !== 'PENDING'"));
 $check('canonical generic service owns the one shared immutable retirement guard',
     is_string($genericSource)
     && str_contains($genericSource, 'public function assertRetiredEnrollmentOrdersStillUnpaid(')
