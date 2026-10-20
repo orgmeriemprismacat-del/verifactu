@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "sif/tests/run-uc088-multiconcept-contract-no-db.php"
+      - "sif/tests/run-uc088-all-pure-no-db.php"
       - "sif/tests/run-uc088-worker-boundary-wiring-static.php"
       - "sif/tests/run-uc088-routing-corners-no-db.php"
       - "sif/tests/run-uc088-mixed-receipt-no-db.php"
@@ -41,6 +42,7 @@ jobs:
       - name: PHP syntax
         run: |
           php -l sif/tests/run-uc088-multiconcept-contract-no-db.php
+          php -l sif/tests/run-uc088-all-pure-no-db.php
           php -l sif/tests/run-uc088-worker-boundary-wiring-static.php
           php -l sif/tests/run-uc088-routing-corners-no-db.php
           php -l sif/tests/run-uc088-mixed-receipt-no-db.php
@@ -56,10 +58,4 @@ jobs:
           php -l sif/src/Service/SharedReceiptDistributionCoordinator.php
       - name: UC-088 current pure routing and invoice lines
         run: |
-          php sif/tests/run-uc088-multiconcept-contract-no-db.php
-          php sif/tests/run-uc088-worker-boundary-wiring-static.php
-          php sif/tests/run-uc088-routing-corners-no-db.php
-          php sif/tests/run-uc088-mixed-receipt-no-db.php
-          php sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
-          php sif/tests/run-uc088-fiscal-document-reader-no-db.php
-          php sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+          php sif/tests/run-uc088-all-pure-no-db.php
