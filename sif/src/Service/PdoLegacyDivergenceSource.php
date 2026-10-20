@@ -229,11 +229,15 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
     /** Both WEB projection tables and both SIF cursor/journal tables are one contract. */
     private function versionedSummaryAvailable(): bool
     {
-        $sifTables = ['sif_legacy_summary_revision', 'sif_legacy_summary_projection'];
+        // UC-047 journal (projection + item + event) and revision are a single
+        // operational contract. Without either audit/detail table a partial
+        // deployment must not be mistaken for a usable versioned summary.
+        $sifTables = ['sif_legacy_summary_revision', 'sif_legacy_summary_projection',
+            'sif_legacy_summary_projection_item', 'sif_legacy_summary_projection_event'];
         $webTables = ['sif_legacy_summary_state', 'sif_legacy_summary_history'];
         $sifRows = $this->rows($this->sif,
             'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
-             AND TABLE_NAME IN (?, ?)', $sifTables);
+             AND TABLE_NAME IN (' . $this->marks($sifTables) . ')', $sifTables);
         $webRows = $this->rows($this->web,
             'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
              AND TABLE_NAME IN (?, ?)', $webTables);

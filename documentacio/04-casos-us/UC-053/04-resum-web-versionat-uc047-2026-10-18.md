@@ -49,3 +49,15 @@ Base d'aquest front #918: 3cc5db9a261bd50de21d6a2da4a9cc72f4d12900. Main consult
 - Rectificatives, múltiples factures, canvis/baixes, devolucions i famílies transformades encara requereixen una comparació autoritativa i revisió supervisada.
 
 **DOCUMENTAT: sí. IMPLEMENTAT: en branca #918. PROVAT: parcial pur. VERIFICAT E2E/ENTORN: no. INTEGRAT MAIN: no. DESPLEGAT: no. UC-053 segueix PARCIAL / NO-GO.**
+
+
+## Addenda 20/10/2026 — UC053-UC047-JOURNAL-SCHEMA-01: preflight d'esquema complet
+
+**Correcció additiva a la mateixa PR propietària #918; NO integrada a `main`, NO desplegada.** El lector versionat previ comprovava només `sif_legacy_summary_revision` i `sif_legacy_summary_projection` al SIF, més `sif_legacy_summary_state` i `sif_legacy_summary_history` a WEB. Tanmateix la migració UC-047 `2026_10_16_000047_add_legacy_summary_projection_journal.sql` també crea `sif_legacy_summary_projection_item` i `sif_legacy_summary_projection_event`, necessàries per al journal detallat de recuperació. L'existència només de les altres dues taules del SIF no acredita que el journal i les seves postcondicions siguin utilitzables.
+
+**SUPERADA PER aquesta addenda** exclusivament l'afirmació anterior que quatre taules (dues SIF, dues WEB) basten per certificar el *preflight* de l'esquema versionat. Ara el lector exigeix **sis taules InnoDB**, quatre SIF i dues WEB; si falta qualsevol component de l'esquema versionat, falla tancat abans d'obrir les transaccions de lectura. L'estat complet continua sense certificar les migracions aplicades, els permisos reals, la integritat dels registres, ni l'atomicitat entre servidors. Cap `ALTER`, cap backfill, cap canvi del writer UC-047 i cap modificació de les taules en aquest lot.
+
+- **Runtime:** `sif/src/Service/PdoLegacyDivergenceSource.php::versionedSummaryAvailable()`, canvi limitat a la comprovació del catàleg i els seus placeholders preparats.
+- **Regressió preparada:** `sif/tests/run-uc053-versioned-source-no-db.php`, dues fixtures negatives addicionals per l'absència separada de `sif_legacy_summary_projection_item` i `sif_legacy_summary_projection_event`, i comprovació que no s'obren transaccions en aquest error. Les comprovacions positives anteriors continuen amb l'inventari de sis taules.
+- **Proves d'aquest increment:** revisió estàtica del contracte i dels deltes; **execució de PHP, MySQL real, CI, permisos i entorns NO EXECUTADA en aquesta revisió**. Les xifres de PASS recollides als dossiers anteriors són evidència històrica, no resultats de la present addenda.
+- **Dependències:** #946 continua propietària de les migracions i del journal, #992 del lot i #1021 dels seus tests; cap competidor. La decisió DEC-UC047-STATE-2026-10-16-01 segueix al seu front fins a integració. Estat general UC-053: PARCIAL / NO-GO.

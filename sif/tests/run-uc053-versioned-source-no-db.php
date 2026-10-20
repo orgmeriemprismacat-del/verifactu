@@ -14,17 +14,20 @@ $stateVisible = true;
 $historyVisible = true;
 $webSchema = true;
 $sifSchema = true;
+$sifOmittedTable = null;
 $versionEngine = 'InnoDB';
 $versionStateRows = 1;
 
 $sifVersioned = static function(string $sql, array $args) use (
     $sifHandler, $sifTables, $meta, $u, $summaryKey, $summaryHash,
-    &$journalStatus, &$sifSchema, &$versionEngine
+    &$journalStatus, &$sifSchema, &$versionEngine, &$sifOmittedTable
 ): array {
     if (str_contains($sql, 'information_schema')) {
         $tables = $sifSchema
-            ? array_merge($sifTables, ['sif_legacy_summary_revision', 'sif_legacy_summary_projection'])
+            ? array_merge($sifTables, ['sif_legacy_summary_revision', 'sif_legacy_summary_projection',
+                'sif_legacy_summary_projection_item', 'sif_legacy_summary_projection_event'])
             : $sifTables;
+        if ($sifOmittedTable !== null) $tables = array_values(array_diff($tables, [$sifOmittedTable]));
         return array_map(static fn(string $t): array =>
             ['TABLE_NAME' => $t, 'ENGINE' => str_starts_with($t, 'sif_legacy_summary_') ? $versionEngine : 'InnoDB'],
             array_values(array_intersect($args, $tables)));
@@ -124,6 +127,15 @@ $sifSchema = false;
 $reject(fn() => (new PdoLegacyDivergenceSource($sif, $web))->read($scope),
     'WEB installed but SIF cursor or journal missing fails closed');
 $sifSchema = true;
+foreach (['sif_legacy_summary_projection_item', 'sif_legacy_summary_projection_event'] as $missingJournalTable) {
+    $sifOmittedTable = $missingJournalTable;
+    [$sif, $web] = $make();
+    $reject(fn() => (new PdoLegacyDivergenceSource($sif, $web))->read($scope),
+        'missing UC-047 SIF journal table ' . $missingJournalTable . ' fails closed');
+    $check(!$sif->active && !$web->active,
+        'partial UC-047 SIF journal does not start source transactions: ' . $missingJournalTable);
+}
+$sifOmittedTable = null;
 $versionEngine = 'MyISAM';
 [$sif, $web] = $make();
 $reject(fn() => (new PdoLegacyDivergenceSource($sif, $web))->read($scope),
