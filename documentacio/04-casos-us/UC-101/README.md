@@ -1,5 +1,32 @@
 # UC-101 · Auditoria i consolidació del domini PAY, TLS i entorns
 
+> **TALL ACTUAL UC-101 (20/10/2026) — CORRECCIONS TÈCNIQUES + EVIDÈNCIA EXECUTADA.** El control d'ubicació física del fitxer privat supera la situació anterior en què la ruta de secrets només es donava per privada per convenció. S'ha afegit una barrera fail-closed contra INI reals o symlinks que resolen sota `public/`. Les proves locals han fet **606 PASS / 0 FAIL**, però amb transport i configuracions sintètiques. **La UC continua NO-GO de desplegament i validació d'infraestructura**.
+
+## Quart lot executiu — secrets físicament fora de public i HTTP natiu verificat
+
+### Implementació actualitzada, encara només en PR
+
+- `sif/config/load-runtime-secrets.php`: després de resoldre la ruta INI, i abans de `parse_ini_file()`, compara `realpath()` amb el `public/` canònic. La ruta igual o descendent de `public/` i els symlinks cap a aquest perímetre donen `SIF_RUNTIME_SECRETS_LOCATION_UNSAFE`. Un fitxer privat existent fora de l'arrel pública manté el comportament previst. Un fitxer absent en entorns de prova continua sent opcional; l'host HTTP encara és verificat. **No s'han canviat valors de secrets, usuaris MySQL, imports ni cap writer fiscal.**
+- `sif/tests/uc101_private_secrets_boundary_no_db.cjs`: nou test que fa servir còpies exactes dels dos PHP en un arbre descartable i crea INI estrictament sintètics dins/fora de public, symlinks en les dues direccions i absència de fitxer.
+- `sif/tests/uc101_native_issue_callback_local.py`: copia, sense editar-los, l'endpoint d'emissió i el callback Redsys de main juntament amb loader/router/autoload; substitueix **només en el directori temporal** `config/sif.php` per un bloqueig sintètic que deixa un marcador si s'hi arriba. Les peticions HTTP de host incorrecte tornen 421 i no arriben al marcador; les correctes s'aturen deliberadament amb error 500 sintètic, **sense base de dades**.
+- `sif/tests/uc101_apache_tls_local.py`: test aïllat amb Apache 2.4.68, mod_php 8.4 i certificat autofirmat temporal. Comprova regles .htaccess reals, TLS de loopback, 302 GET, 400 POST HTTP, 404 de fitxers privats, 421 per a host PAY creuat i absència d'efectes sobre el marcador de negoci. Necessita Apache, mod_php i OpenSSL locals; **no és prova del certificat, vhost o proxy real de Comvive**.
+- El workflow de UC-101 invoca les regressions PHP/Node de secret privat i HTTP natiu que no requereixen DB. El test Apache és **optatiu/manual** perquè les dependències mod_php són diferents del runner genèric FastCGI.
+
+### Proves locals executades i SHA de procedència
+
+| Ordre/escenari | Resultat | Límits |
+|---|---|---|
+| PHP 8.4.24, driver de loader/router exacte amb 4 entorns | **320 PASS / 0 FAIL** | HTTP loopback; no API completa; driver ad hoc local |
+| `node sif/tests/uc101_private_secrets_boundary_no_db.cjs` | **29 PASS / 0 FAIL** | Arbre temporal de només dades fictícies, sense HTTP/BD |
+| `python3 sif/tests/uc101_native_issue_callback_local.py` | **224 PASS / 0 FAIL** | Endpoints PHP exactes; configuració SIF fictícia, cap pagament/factura |
+| `python3 sif/tests/uc101_apache_tls_local.py` | **33 PASS / 0 FAIL** | Apache real LOCAL + certificat autofirmat; no FastCGI remot |
+| **Total d'aquesta iteració** | **606 PASS / 0 FAIL** | No sumar com a E2E amb els 500 PASS històrics que cobreixen parts superposades |
+
+Els PHP verificats corresponen als blobs `load-runtime-secrets.php@a666c909f51ff85f20b3159595408ed3de6b9a59`, `PayWebRouter.php@d529838ba972b9bf1e6d8d3ad96e85557b93d7e8`, `factures/issue.php@cc3d2cbb112459745ab16c2b3775b39fa5d22a11`, `redsys/callback.php@9f9f95b3a0851f1847fb673dec18ba3057570de7` i `sif/public/.htaccess@a9f4142d8c1d5fb24fa99ce5bf97fde8f02d4292`. Els runners de Node/Python nous també coincideixen amb els Git blobs locals. [Evidència JSON completa](../../05-proves-i-evidencies/UC-101/2026-10-20-uc101-runtime-secrets-and-apache-local.json).
+
+**SUPERADA PER el quart lot:** la manca de guard de realpath físic dels secrets en configuració existent. **NO SUPERADA:** la necessitat de demostrar el DocumentRoot real, permís de lectura/secrets, SNI/cadena de certificat, front HTTP de totes les API en l'entorn final, Redsys sandbox, MySQL, SMTP, AEAT, navegadors, backups i rollback abans del GO. Encara no hi ha merge ni desplegament.
+
+
 > **ESTAT VIGENT DE CODI · 20/10/2026, tercer lot:** la limitació anterior «guard HTTP 421 només al checkout» queda **SUPERADA PER aquest lot** quant als endpoints SIF que carreguen la configuració canònica. La barrera de Host/SIF_ENV s'ha afegit a config/load-runtime-secrets.php per a HTTP, inclosa absència d'INI, sense tocar config/sif.php (front #915), l'API d'emissió, les signatures Redsys ni cap escriptura. **NO-GO per a la infraestructura**; no s'ha certificat el vhost/hosting.
 
 ## Tercer lot: frontera HTTP comuna de les API natives
