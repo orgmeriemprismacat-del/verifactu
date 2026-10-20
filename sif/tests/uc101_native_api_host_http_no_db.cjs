@@ -38,10 +38,11 @@ const freePort=async()=>{
     await new Promise(resolve=>server.close(resolve));
     return port;
 };
-const request=(port,host,uri,method='GET',body='')=>new Promise((resolve,reject)=>{
+const request=(port,host,uri,method='GET',body='',extra={})=>new Promise((resolve,reject)=>{
     const req=http.request({host:'127.0.0.1',port,method,path:uri,headers:{
         Host:host,'Content-Type':'application/x-www-form-urlencoded',
         'Content-Length':Buffer.byteLength(body),
+        ...extra,
     }},res=>{
         let data='';
         res.setEncoding('utf8');
@@ -78,6 +79,11 @@ SIF_UC101_TEST_MARKER="not-a-secret"
         const good=await request(port,host,'/__probe');
         verify(good.status===200,'valid host '+env+' '+(privateIni?'INI':'process'));
         verify(JSON.parse(good.body).environment===env,'environment resolved from correct origin');
+        const forwarded=await request(port,host,'/__probe','GET','',{
+            'X-Forwarded-Host': 'pay.prisma.cat',
+            'X-Forwarded-Proto': 'https',
+        });
+        verify(forwarded.status===200,'untrusted forwarded Host cannot override real Host');
         const upper=await request(port,host.toUpperCase(),'/__probe');
         verify(upper.status===200,'DNS host case insensitive');
         const rejected=[host+':443',host+'.attacker.invalid','untrusted.invalid',
@@ -137,6 +143,18 @@ require ${quoted('sif/config/load-runtime-secrets.php')};echo "CLI_OK";`],{
             }
         }
         verify(canonical>35,'canonical config imported in 35+ native APIs');
+        const sifConfig=fs.readFileSync(path.join(root,'sif/config/sif.php'),'utf8');
+        verify(sifConfig.includes("'/load-runtime-secrets.php'"),
+            'canonical SIF config calls private loader');
+        for(const folder of ['sif/public/sif','sif/public/maintenance']){
+            const phpFiles=walk(path.join(root,folder)).filter(p=>p.endsWith('.php'));
+            verify(phpFiles.length>0,'PAY panel/maintenance routes enumerated: '+folder);
+            for(const file of phpFiles){
+                const source=fs.readFileSync(file,'utf8');
+                verify(source.includes('/config/sif.php') || source.includes('/config/load-runtime-secrets.php'),
+                    'panel/maintenance must load protected configuration: '+file);
+            }
+        }
         console.log(`UC-101 native PAY Host: ${checks} PASS, 0 FAIL (PHP loopback; no DB/TLS)`);
     }finally{fs.rmSync(temp,{recursive:true,force:true});}
 })().catch(err=>{console.error(err);process.exitCode=1;});
