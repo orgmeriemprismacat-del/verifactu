@@ -43,7 +43,7 @@ try {
    $stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio);
    $stmtDesc->execute();
    $stmtDesc->store_result();
-   if ($stmtDesc->num_rows() > 0) {
+   if ($stmtDesc->num_rows > 0) {
       $stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu);
       while ($stmtDesc->fetch()) {
          $descomptes[$i]=[$tipus, $msgInsc, $msgInscModal, $preu];
@@ -171,6 +171,17 @@ catch(Exception $e) {
        || $e instanceof SoapFault) {
       http_response_code(503);
       echo 'No s\'ha pogut verificar el Carnet Jove. Torna-ho a provar abans de confirmar la inscripció.';
+      return;
+   }
+   // The AP/Jornada history readers distinguish SQL errors from an actual
+   // ineligible student. Propagate temporary unavailability over HTTP so
+   // clients cannot treat a failed discount lookup as an ordinary tariff.
+   if (in_array($e->getMessage(), [
+       'COURSE_AP_HISTORY_QUERY_FAILED',
+       'COURSE_JORNADA_HISTORY_QUERY_FAILED',
+   ], true)) {
+      http_response_code(503);
+      echo 'No s\'ha pogut verificar el dret al descompte. Torna-ho a provar abans de confirmar la inscripció.';
       return;
    }
    if ($e->getCode()==404)

@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+// Executes the actual WEB calcularPreu.php with synthetic include files.
+// No mysqli connection, SOAP, HTTP server or user records.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+final class Uc020PreviewStmt
+{
+    public int $num_rows;
+    private array $variables = [];
+    private int $next = 0;
+
+    public function __construct(private string $kind)
+    {
+        $this->num_rows = $kind === 'discount' && ($GLOBALS['UC020_PREVIEW_TYPE'] ?? 0) !== 0 ? 1 : 0;
+    }
+
+    public function bind_param(string $types, mixed &...$params): bool { return true; }
+    public function execute(): bool { return true; }
+    public function store_result(): bool { return true; }
+    public function bind_result(mixed &...$values): bool
+    {
+        $this->variables = [];
+        foreach ($values as &$value) $this->variables[] = &$value;
+        return true;
+    }
+    public function fetch(): bool
+    {
+        if ($this->next++ !== 0) return false;
+        if ($this->kind === 'price') {
+            $values = ['120.00'];
+        } else {
+            if ($this->num_rows === 0) return false;
+            $values = [(int) $GLOBALS['UC020_PREVIEW_TYPE'], 'descompte prova', 'modal prova', '90.00'];
+        }
+        foreach ($values as $index => $value) $this->variables[$index] = $value;
+        return true;
+    }
+}
+
+final class ConnexioBBDDSTMT
+{
+    public function connectarBD(): void {}
+    public function desconectarBD(): void {}
+    public function closeStmt(): void {}
+    public function prepare(string $query): Uc020PreviewStmt
+    {
+        if (str_contains($query, 'SELECT IMPORT FROM preu')) return new Uc020PreviewStmt('price');
+        if (str_contains($query, 'FROM descomptes')) return new Uc020PreviewStmt('discount');
+        throw new LogicException('Unexpected query in preview mock');
+    }
+}
+
+final class Numero
+{
+    public function __construct(private int $value) {}
+    public function mostrarNumeroDecimalsSense0(): string { return (string) $this->value; }
+}
+
+function mostrarPagina404(): string { return 'NOT_FOUND'; }
+function missatgeError(int $status): string { return 'ERROR_' . $status; }
+
+$root = sys_get_temp_dir() . '/uc020-preview-' . bin2hex(random_bytes(8));
+$ajax = $root . '/ajax';
+$inc = $root . '/inc';
+foreach ([$ajax, $inc] as $dir) {
+    if (!mkdir($dir, 0700, true) && !is_dir($dir)) throw new RuntimeException('Cannot create fixture');
+}
+$fixtureFiles = [
+    'ConnexioBBDD_PreparedStatment.php' => '<?php // synthetic class defined in runner',
+    'Numero.php' => '<?php // synthetic class defined in runner',
+    'inc/buscarPaginaStmt.php' => '<?php // fixture',
+    'inc/missatgesError.php' => '<?php // fixture',
+    'inc/buscarAlumnePrisMa.php' => '<?php if (($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") === "ap") throw new RuntimeException("COURSE_AP_HISTORY_QUERY_FAILED",503); $alumnePrisma = ($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") !== "ap_false";',
+    'inc/buscarAlumneJornada.php' => '<?php if (($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") === "jornada") throw new RuntimeException("COURSE_JORNADA_HISTORY_QUERY_FAILED",503); $alumneJornada = ($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") !== "jornada_false";',
+];
+foreach ($fixtureFiles as $name => $source) file_put_contents($root . '/' . $name, $source);
+$source = file_get_contents(__DIR__ . '/../ajax/calcularPreu.php');
+if (!is_string($source)) throw new RuntimeException('Missing canonical price preview');
+file_put_contents($ajax . '/calcularPreu.php', $source);
+$oldCwd = getcwd();
+// Keep results buffered until all simulated HTTP statuses have been set.
+ob_start();
+$passed = $failed = 0;
+$cases = [
+    ['ap-history-sql-unavailable', 1, 'ap', 503, 'No s\'ha pogut verificar el dret al descompte.'],
+    ['jornada-history-sql-unavailable', 3, 'jornada', 503, 'No s\'ha pogut verificar el dret al descompte.'],
+    ['ap-eligible', 1, '', 200, '1|90.00|descompte prova|modal prova'],
+    ['ap-ineligible', 1, 'ap_false', 200, '0|0|0|0'],
+    ['jornada-eligible', 3, '', 200, '3|90.00|descompte prova|modal prova'],
+    ['jornada-ineligible', 3, 'jornada_false', 200, '0|0|0|0'],
+    ['ordinary-without-discount', 0, '', 200, '0|0|0|0'],
+    ['carnet-jove-not-configured', 2, '', 503, 'No s\'ha pogut verificar el Carnet Jove.'],
+];
+try {
+    chdir($ajax);
+    putenv('WEB_CARNET_JOVE_ENABLED=0');
+    foreach ($cases as [$name, $type, $failure, $expectedStatus, $expectedPrefix]) {
+        $GLOBALS['UC020_PREVIEW_TYPE'] = $type;
+        $GLOBALS['UC020_PREVIEW_FAIL'] = $failure;
+        $_GET = [
+            'codi' => 'CURS-TEST', 'hores' => '30', 'idPreu' => '5', 'edicio' => '10',
+            'checkCarnet' => $type === 2 ? 1 : 0, 'checkUSOC' => 0,
+            'checkDiscapacitat' => 0, 'checkFamNum' => 0,
+            'checkFamMono' => 0, 'checkVictViolencia' => 0,
+            'doc' => 'DOC_SYNTHETIC',
+        ];
+        http_response_code(200);
+        ob_start();
+        try {
+            include $ajax . '/calcularPreu.php';
+            $body = trim((string) ob_get_clean());
+        } catch (Throwable $error) {
+            ob_end_clean();
+            $body = 'UNCAUGHT:' . $error->getMessage();
+        }
+        $ok = http_response_code() === $expectedStatus
+            && str_starts_with($body, $expectedPrefix)
+            && !str_contains($body, 'DOC_SYNTHETIC')
+            && !str_contains($body, 'COURSE_AP_HISTORY_QUERY_FAILED')
+            && !str_contains($body, 'COURSE_JORNADA_HISTORY_QUERY_FAILED');
+        echo ($ok ? 'PASS ' : 'FAIL ') . $name . ($ok ? '' : " actualStatus=" . http_response_code() . ' body=' . $body) . PHP_EOL;
+        $ok ? ++$passed : ++$failed;
+    }
+} finally {
+    chdir($oldCwd);
+    putenv('WEB_CARNET_JOVE_ENABLED');
+    foreach (array_keys($fixtureFiles) as $name) unlink($root . '/' . $name);
+    unlink($ajax . '/calcularPreu.php');
+    rmdir($ajax);
+    rmdir($inc);
+    rmdir($root);
+}
+$log = ob_get_clean();
+echo $log;
+printf('UC020 WEB preview technical fail-closed: %d PASS / %d FAIL' . PHP_EOL, $passed, $failed);
+exit($failed === 0 && $passed === count($cases) ? 0 : 1);
