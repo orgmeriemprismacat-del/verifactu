@@ -725,7 +725,7 @@
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json": "39b2088890af84be770b3060c17efc7c640eeba5",
     "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
-    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "042e008418323a0de7518b924c5d4247734fb040",
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
     "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md": "49fe4a87f79510e3025f33077178dada2d401aa6",
     "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md": "862f4e4efd4d6151070b66fe0d89db4095c26686",
     "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md": "bf44ffbc8a22025477177fc491a74a69fe115502",
@@ -873,14 +873,22 @@
     "runtime_missing": 0,
     "web_intersection": 0,
     "physical_release": false,
-    "head": "52dd0d74fe39d45534950d44aaf3dde40c3b9c40",
+    "head": "a53fd3b4af8f1f1bf862d70f5b3cb9a8de8032e0",
     "date": "2026-10-20",
     "files": 107,
     "source": 73,
     "exact": 53,
     "adapted": 20,
     "extras": 33,
-    "details": "Re-pin concurrent post-audit UC054 changes and eleven newly-added supporting files by exact GitHub PR diff; not functional test execution."
+    "details": "Re-pin concurrent post-audit UC054 changes and eleven newly-added supporting files by exact GitHub PR diff; not functional test execution.",
+    "verified_pins": 106,
+    "tree_source_closure": {
+      "sif": 968,
+      "web": 124,
+      "webRuntime": 676,
+      "missing": 0
+    },
+    "note": "Versioned revalidation note pinned; no code overlap or merge"
   },
   "concurrent_uc054_files": [
     "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
