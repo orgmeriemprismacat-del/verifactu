@@ -16,6 +16,8 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('Mètode no permès', 405);
     Uc002PaymentAccess::open();
     $csrf = IntranetMutationCsrf::token(Uc002PaymentAccess::CSRF_SCOPE);
+    $businessTimezone = trim((string) (getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'));
+    new DateTimeZone($businessTimezone); // invalid configuration fails closed as HTTP 503
 } catch (Throwable $error) {
     $status = in_array((int) $error->getCode(), [401, 403, 405, 503], true) ? (int) $error->getCode() : 503;
     http_response_code($status);
@@ -31,6 +33,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' https://c
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token-alumnes-pagaments" content="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="sif-business-timezone" content="<?= htmlspecialchars($businessTimezone, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <title>Pagaments | Intranet</title>
     <link rel="stylesheet" href="/css/alumnes-pagaments.css">
     <script src="https://code.jquery.com/jquery-3.5.1.min.js" integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossorigin="anonymous" defer></script>

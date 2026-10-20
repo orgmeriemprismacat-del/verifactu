@@ -84,12 +84,27 @@ function sifMoney(value) {
 }
 
 function sifTodayLocal() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-
-    return year + '-' + month + '-' + day;
+    // Date defaults use the configured SIF business timezone, not the operator's
+    // device timezone. The server remains the authority for movement_date.
+    const zone = String($('meta[name="sif-business-timezone"]').attr('content') || '').trim();
+    if (!zone) return '';
+    try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'
+        }).formatToParts(new Date());
+        const values = Object.create(null);
+        for (const part of parts) {
+            if (part.type === 'year' || part.type === 'month' || part.type === 'day') {
+                values[part.type] = part.value;
+            }
+        }
+        if (!/^\d{4}$/.test(values.year || '') || !/^\d{2}$/.test(values.month || '')
+            || !/^\d{2}$/.test(values.day || '')) return '';
+        return values.year + '-' + values.month + '-' + values.day;
+    } catch (_) {
+        // An absent/invalid server timezone must not silently use local time.
+        return '';
+    }
 }
 
 function sifCsrfToken() {

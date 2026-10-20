@@ -110,3 +110,8 @@ node "$root/tests/uc002-search-incomplete-ui.test.cjs"
 node --check "$root/js/alumnes-pagaments.js"
 node --check "$root/tests/uc002-money-view-exact.test.cjs"
 node "$root/tests/uc002-money-view-exact.test.cjs"
+
+# Use the SIF business calendar day, not the operator's device timezone.
+node --check "$root/js/alumnes-pagaments.js"
+node --check "$root/tests/uc002-business-date-zone.test.cjs"
+node "$root/tests/uc002-business-date-zone.test.cjs"
