@@ -129,6 +129,7 @@ $newPlan['new_invoice_partitions'] = [[
     ],
 ]];
 $newPlan['enrollment_allocations'][1]['invoice_uuid'] = null;
+$newPlan['enrollment_allocations'][1]['recipient_key'] = 'NIF:B12345678';
 $newEvidence = [[
     'uuid_factura' => $f1b, 'recipient_key' => 'NIF:B12345678',
     'invoice_idempotency_key' => $newKey, 'amount' => '0.01',
