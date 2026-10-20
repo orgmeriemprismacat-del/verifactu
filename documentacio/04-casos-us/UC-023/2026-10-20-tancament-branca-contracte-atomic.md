@@ -38,6 +38,8 @@ Dependències canòniques de main utilitzades amb blobs exactes: `SifAuditEventR
 - `php sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php`: **13 PASS / 0 FAIL**; gate, writer, audit i postcondició substituïts explícitament per dobles, per provar transacció i recuperació, no el camí fiscal real.
 - **Total: 78 PASS / 0 FAIL; 6 `php -l` PASS.** Proves/outputs/SHA fixats a [log del contracte atòmic](../../05-proves-i-evidencies/UC-023/2026-10-20-first-manual-atomic-contract-php84.log).
 
+**Runner reproduïble:** `bash sif/tests/run-uc023-first-manual-atomic-offline.sh` (`c78e8d2df3328ec20d28194ded54a3dd70607965`). S'ha executat íntegrament amb exit 0 i retorna els **78 PASS** esperats i els sis lints correctes; cap connexió a MySQL o sistema extern. Aquest runner no substitueix els altres paquets PHP/MYSQL del projecte.
+
 **NO EXECUTAT:** suite completa del checkout, MySQL 8/InnoDB de dues connexions, compatibilitat real amb `InvoiceService`, lector bancari independent, comandes HMAC/CSRF, PRE/PROD, numeració/cadena/XML/PDF/QR/AEAT, WEB/SMTP i cap migració real. Resultats CI remots sense passos no demostren tests de codi.
 
 ## Pendents que no es poden simular o duplicar
