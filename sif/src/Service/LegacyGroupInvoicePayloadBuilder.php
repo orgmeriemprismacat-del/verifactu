@@ -58,7 +58,7 @@ final class LegacyGroupInvoicePayloadBuilder
             }
             $seenInscriptionIds[$inscriptionId] = true;
 
-            $itemIdpag = $this->optional($inscription, ['IDPAG', 'idpag']);
+            $itemIdpag = $this->consistentPositiveIdAliases($inscription, ['IDPAG', 'idpag'], 'inscription.IDPAG');
             if ($itemIdpag !== null && $itemIdpag !== ''
                 && $this->positiveId($itemIdpag, 'inscription.IDPAG') !== $idpag) {
                 throw SifException::conflict('Group fiscal snapshot mixes distinct IDPAGs');
@@ -183,9 +183,9 @@ final class LegacyGroupInvoicePayloadBuilder
 
     private function lineAmounts(array $inscription): array
     {
-        $total = $this->money($this->required($inscription, ['TOTAL', 'total', 'A_PAGAR', 'a_pagar'], 'inscription.A_PAGAR'));
-        $explicitBase = $this->optional($inscription, ['IMPORT_BASE', 'import_base', 'BASE', 'base', 'PREU_BASE', 'preu_base']);
-        $explicitDiscount = $this->optional($inscription, ['DESC_IMPORT', 'discount_amount', 'DESCOMPTE', 'descompte']);
+        $total = $this->money($this->requiredMoneyAliases($inscription, ['TOTAL', 'total', 'A_PAGAR', 'a_pagar'], 'inscription.A_PAGAR'));
+        $explicitBase = $this->consistentMoneyAliases($inscription, ['IMPORT_BASE', 'import_base', 'BASE', 'base', 'PREU_BASE', 'preu_base'], 'group gross amount');
+        $explicitDiscount = $this->consistentMoneyAliases($inscription, ['DESC_IMPORT', 'discount_amount', 'DESCOMPTE', 'descompte'], 'group discount amount');
 
         if ($explicitBase !== null && $explicitBase !== '') {
             $base = $this->money($explicitBase);
@@ -277,8 +277,8 @@ final class LegacyGroupInvoicePayloadBuilder
         // to fall back to the first member's IDPAG. The legacy fallback is
         // only for truly absent payment ID fields.
         $value = array_key_exists('idpag', $payment) || array_key_exists('IDPAG', $payment)
-            ? $this->optional($payment, ['idpag', 'IDPAG'])
-            : $this->optional($inscription, ['IDPAG', 'idpag']);
+            ? $this->consistentPositiveIdAliases($payment, ['idpag', 'IDPAG'], 'payment.IDPAG')
+            : $this->consistentPositiveIdAliases($inscription, ['IDPAG', 'idpag'], 'inscription.IDPAG');
 
         if ($value === null || $value === '') {
             throw SifException::validation('Missing group IDPAG');
@@ -299,6 +299,59 @@ final class LegacyGroupInvoicePayloadBuilder
             return (int) $value;
         }
         throw SifException::validation('Invalid ' . $label);
+    }
+
+    private function requiredMoneyAliases(array $data, array $keys, string $label): mixed
+    {
+        $value = $this->consistentMoneyAliases($data, $keys, $label);
+        if ($value === null || $value === '') {
+            throw SifException::validation('Missing ' . $label);
+        }
+        return $value;
+    }
+
+    private function consistentMoneyAliases(array $data, array $keys, string $label): mixed
+    {
+        // An unused shadow alias must never silently disagree with the
+        // authoritative commercial row or hide malformed monetary precision.
+        $selected = $this->optional($data, $keys);
+        $reference = null;
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null || $data[$key] === '') {
+                continue;
+            }
+            $cents = $this->cents($data[$key]);
+            if ($reference !== null && $reference !== $cents) {
+                throw SifException::conflict('Contradictory group money aliases: ' . $label);
+            }
+            $reference = $cents;
+        }
+        if (($selected === null || $selected === '') && $reference !== null) {
+            throw SifException::validation('Missing primary group money alias: ' . $label);
+        }
+        return $selected;
+    }
+
+    private function consistentPositiveIdAliases(array $data, array $keys, string $label): mixed
+    {
+        $selected = $this->optional($data, $keys);
+        $reference = null;
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null || $data[$key] === '') {
+                continue;
+            }
+            $id = $this->positiveId($data[$key], $label);
+            if ($reference !== null && $reference !== $id) {
+                throw SifException::conflict('Contradictory group ID aliases: ' . $label);
+            }
+            $reference = $id;
+        }
+        if (($selected === null || $selected === '') && $reference !== null) {
+            throw SifException::validation('Missing primary group ID alias: ' . $label);
+        }
+        return $selected;
     }
 
     private function itemInscription(mixed $item, int $index): array

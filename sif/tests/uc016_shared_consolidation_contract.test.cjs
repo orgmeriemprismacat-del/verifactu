@@ -97,6 +97,13 @@ yes(groupPayloadBuilder.includes("'inscription.FACTURA_RELACIONADA'")
     && !groupPayloadBuilder.includes("(int) $facturaRelacionada"),
   'GRUP fiscal prior invoice relation preserves a canonical numeric identity');
 
+yes(groupPayloadBuilder.includes('private function consistentMoneyAliases(')
+    && groupPayloadBuilder.includes('private function consistentPositiveIdAliases(')
+    && groupPayloadBuilder.includes('Contradictory group money aliases:')
+    && groupPayloadBuilder.includes('Contradictory group ID aliases:')
+    && groupPayloadBuilder.includes('Missing primary group money alias:')
+    && groupPayloadBuilder.includes('Missing primary group ID alias:'),
+  'GRUP fiscal payload validates every shadow monetary and identity alias before issuing');
 const declaredPayerUi = sourceFile('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 yes(groupConfirmedSession.includes("unset($entries[$slot]['confirmed'])")
     && groupConfirmedSession.includes("preg_match_all('/./us', $name)")

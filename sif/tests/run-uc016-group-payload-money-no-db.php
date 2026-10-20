@@ -247,6 +247,72 @@ $test('literal prior invoice relation remains intact', static function () use ($
     $result = $builder->build($snapshot);
     $check($result['relations'][1]['factura_relacionada'] === 800, 'prior invoice identity changed');
 });
+$test('net TOTAL and A_PAGAR aliases cannot disagree', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([['A_PAGAR' => '10.00', 'TOTAL' => '11.00']]));
+});
+$test('invalid shadow net alias must not be ignored', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'total' => '1.005']]));
+});
+$test('contradictory frozen gross aliases are rejected', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'base' => '13.00', 'DESC_IMPORT' => '2.00',
+    ]]));
+});
+$test('contradictory frozen discount aliases are rejected', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'DESC_IMPORT' => '2.00', 'discount_amount' => '1.00',
+    ]]));
+});
+$test('all matching money aliases retain original gross discount net', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([[
+        'A_PAGAR' => '10.00', 'TOTAL' => '10', 'total' => '10.0',
+        'IMPORT_BASE' => '12.00', 'base' => '12',
+        'DESC_IMPORT' => '2.00', 'DESCOMPTE' => '2',
+    ]]));
+    $check($result['totals']['total'] === '10.00', 'Net was not conserved');
+    $check($result['totals']['import_base'] === '12.00', 'Gross was not conserved');
+    $check($result['totals']['discount'] === '2.00', 'Discount was not conserved');
+});
+$test('missing primary net alias cannot consume a secondary value', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'TOTAL' => null]]));
+});
+$test('missing primary discount alias cannot hide second declared discount', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'DESC_IMPORT' => null, 'discount_amount' => '2.00',
+    ]]));
+});
+$test('malformed unused gross alias cannot bypass decimal guard', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'PREU_BASE' => '12.001', 'DESC_IMPORT' => '2.00',
+    ]]));
+});
+$test('contradictory IDPAG aliases in payment fail closed', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['IDPAG'] = 78;
+    $rejects409($snapshot);
+});
+$test('contradictory IDPAG aliases in member fail closed', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['idpag'] = 78;
+    $rejects409($snapshot);
+});
+$test('invalid unused IDPAG alias in member cannot be ignored', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['idpag'] = '077';
+    $rejects422($snapshot);
+});
+$test('matching integer and decimal-string IDPAG aliases remain valid', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['IDPAG'] = '77';
+    $snapshot['items'][0]['inscription']['idpag'] = '77';
+    $result = $builder->build($snapshot);
+    $check($result['relations'][0]['source_id'] === 77, 'Group source identity mutated');
+    $check($result['relations'][1]['source_id'] === 101, 'Participant relation mutated');
+});
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
     $check($result['totals']['total'] === '9999999999.99', 'Cent lost at limit');
