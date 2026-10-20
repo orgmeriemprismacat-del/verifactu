@@ -33,10 +33,10 @@ final class FakeRecoveryStmt
     {
         $this->num_rows = count($rows);
     }
-    public function bind_param(string $type, string &$key): bool
+    public function bind_param(string $type, int &$id, string &$key): bool
     {
         $this->idempotencyKey = $key;
-        return $type === 's' && $this->fault !== 'bind';
+        return $type === 'is' && $id === 77 && $this->fault !== 'bind';
     }
     public function execute(): bool { return $this->fault !== 'execute'; }
     public function store_result(): bool { return $this->fault !== 'store'; }
@@ -90,7 +90,10 @@ function enablePreview(): void
 }
 $uuid = 'a981d09c-f820-4f54-93aa-e33a17ab2012';
 $claim = 'b981d09c-f820-4f54-93aa-e33a17ab2014';
-$base = ['INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED','REVIEW_REQUIRED',null,null];
+// Fourteen values are the exact SELECT order of the production read-only JOIN.
+$digest = hash('sha256', 'uc111:stage-intent:v1|77|90');
+$base = ['INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED','REVIEW_REQUIRED',null,null,
+         $digest,1,'JASOM',90,0,'CURS','COMMITTED',90];
 $eligible = [
     'found'=>true, 'ack_eligible'=>true, 'manual_review'=>false,
     'operation'=>[
