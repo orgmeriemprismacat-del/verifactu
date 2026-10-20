@@ -9,6 +9,7 @@ on:
       - "sif/tests/run-uc088-mixed-receipt-no-db.php"
       - "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php"
       - "sif/tests/run-uc088-fiscal-document-reader-no-db.php"
+      - "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
       - "sif/src/Service/SharedReceiptFiscalDocumentReader.php"
       - "sif/src/Service/SharedReceiptFiscalDocuments.php"
       - "sif/src/Domain/DecimalAmount.php"
@@ -45,6 +46,7 @@ jobs:
           php -l sif/tests/run-uc088-mixed-receipt-no-db.php
           php -l sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
           php -l sif/tests/run-uc088-fiscal-document-reader-no-db.php
+          php -l sif/tests/run-uc088-shared-fiscal-documents-no-db.php
       - name: UC-088 current pure routing and invoice lines
         run: |
           php sif/tests/run-uc088-multiconcept-contract-no-db.php
@@ -53,3 +55,4 @@ jobs:
           php sif/tests/run-uc088-mixed-receipt-no-db.php
           php sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
           php sif/tests/run-uc088-fiscal-document-reader-no-db.php
+          php sif/tests/run-uc088-shared-fiscal-documents-no-db.php
