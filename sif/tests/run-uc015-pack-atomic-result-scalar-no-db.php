@@ -156,6 +156,7 @@ $otherOperation = $newPlan;
 $otherOperation['uuid_operation'] = '99999999-9999-4999-8999-999999999999';
 try {
     Guard::assertMatches($otherOperation, $newEvidence, $payment, $lots);
+    throw new RuntimeException('Accepted other operation with old F1 idempotency key');
 } catch (SifException $error) {
     if ($error->getCode() !== 422) throw $error;
     ++$passed;
