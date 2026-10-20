@@ -111,7 +111,9 @@ final class AeatOperationsPreflightContractTest
         // A previous escaped "\\n" inside a // comment swallowed the saved
         // timezone assignment, so php -l alone could not catch the defect.
         $source = (string) file_get_contents(__DIR__ . '/FiscalQueueMetricsRepositoryTest.php');
-        Assert::same(false, str_contains($source, "clock\\n"), 'Escaped newline must not swallow the timezone initializer.');
+        if (str_contains($source, "clock\\n")) {
+            Assert::fail('Escaped newline must not swallow the timezone initializer.');
+        }
 
         $executable = '';
         foreach (token_get_all($source) as $token) {
