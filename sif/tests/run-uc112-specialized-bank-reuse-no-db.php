@@ -205,6 +205,13 @@ final class Uc112BankProofStmt extends PDOStatement
         $row = array_shift($this->rows);
         return $row === null ? false : array_values($row)[0];
     }
+    // PDOStatement::errorCode() cannot be inherited by a constructor-only fake:
+    // the internal PDOStatement is uninitialized. The promoted #976 repository
+    // needs an explicit successful SQLSTATE when fetch() returns false.
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
 
 $passed = 0;
@@ -214,6 +221,8 @@ $check = static function (string $name, bool $ok) use (&$passed, &$failed): void
     if ($ok) ++$passed; else ++$failed;
 };
 $pdo = new Uc112BankProofPdo();
+$check('synthetic PDOStatement has initialized success SQLSTATE for new owner repository',
+    (new Uc112BankProofStmt($pdo, 'SELECT 1'))->errorCode() === '00000');
 $guard = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
 
 $base = [
