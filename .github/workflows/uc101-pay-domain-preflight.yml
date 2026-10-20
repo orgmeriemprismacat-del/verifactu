@@ -1,0 +1,22 @@
+name: UC-101 PAY domain preflight (no DB)
+on:
+  pull_request:
+    paths:
+      - "sif/scripts/preflight-pay-domain.php"
+      - "sif/tests/run-uc101-pay-domain-preflight-no-db.php"
+      - ".github/workflows/uc101-pay-domain-preflight.yml"
+  workflow_dispatch:
+jobs:
+  origin-config-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - name: Lint UC-101 code
+        run: |
+          php -l sif/scripts/preflight-pay-domain.php
+          php -l sif/tests/run-uc101-pay-domain-preflight-no-db.php
+      - name: UC-101 host isolation regression (no DB/HTTP)
+        run: php sif/tests/run-uc101-pay-domain-preflight-no-db.php
