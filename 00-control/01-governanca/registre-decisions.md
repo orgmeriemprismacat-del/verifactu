@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-20 · DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 — un únic receptor fiscal per pagament, fraccions per destinataris diferents
+
+**ACORDADA EXPRESSAMENT per la responsable 20/10/2026:** un mateix `IDPAG` pot representar més d'una compra, però **cada pagament** és per al receptor fiscal confirmat a la pantalla de facturació. Si les compres corresponen a **receptors fiscals diferents, els pagaments s'han de fraccionar/separar per receptor**. No s'autoritza un únic CHARGE que cobreixi dues factures amb destinataris fiscals diferents. **SUPERADA PARCIALMENT per aquesta decisió** la regla `DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01` sobre 1 CHARGE/N receptors; preservar la resta de decisions sobre cobertura, imports, fraccions i traçabilitat. [Decisió amb exemples, alternatives, procedència i abast](DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), front documental [#961](https://github.com/orgmeriemprismacat-del/verifactu/pull/961).
+
+**Límits:** decisió funcional registrada ara en PR #961, **NO integrada a main fins a merge**. Continua **PENDENT VALIDACIÓ FISCAL** la legitimitat del destinatari en pagaments de tercers. Les candidates [#1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099) i [#856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856) s'han de reconciliar amb aquesta regla abans de desenvolupar o activar cap executor; no inferir factures ni receptors dels `IDPAG`. Sense merge/deploy/DDL/flags.
+
+
 ## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
 
 **ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
