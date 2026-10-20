@@ -36,3 +36,19 @@ LIMITATIONS (NOT EXECUTED):
 
 This proves only the pure classifier against the checked blobs; NOT a
 successful full UC-053 rollout or globally reconciled fiscal/economic scope.
+
+ADDITIONAL EXACT-BLOB RUN (same day, isolated PHP 8.4.24):
+  Added negative fixture: journal item RESULT=true (boolean) must not
+  compare equal to 'UPDATED'. No production-class change necessary because
+  LegacyVersionedSummaryEvidence already uses in_array(..., true).
+  Source blob unchanged:
+    fc7a35ff422aab06a08534b3e345ac21a6103a57
+  Updated real runner blob:
+    029b969a4b54452157736af20e27915c8393564a
+  Source and runner checked by git hash-object before execution.
+  php -l (both): PASS
+  php .../run-uc053-versioned-evidence-pure.php:
+    UC053_VERSIONED_EVIDENCE_PURE: 22 PASS / 0 FAIL (no database)
+    exit 0
+  This supersedes only the earlier pure test count (21/21) for the new
+  runner. PDO/MySQL/CI/E2E still NOT EXECUTED.

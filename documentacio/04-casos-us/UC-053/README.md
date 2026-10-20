@@ -93,3 +93,5 @@ Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 
 **Addenda UC053-UC047-ITEM-PROOF-01 (20/10, #918):** el mode versionat també verifica el resultat exacte de `sif_legacy_summary_projection_item` per `PROJECTION_KEY + INSCRIPCIO + SOURCE_ID`; un journal de capçalera VERIFIED sense checkpoint de la matrícula no tanca UC-053. [Regla, regresses i límits](04-resum-web-versionat-uc047-2026-10-18.md). Implementat només en branca, execució de proves pendent.
 
 **Evidència nova del 20/10:** classificador pur UC-047/UC-053 executat amb exactitud de blobs Git i PHP 8.4.24: **21 PASS / 0 FAIL** ([evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt)). No inclou lector PDO, workflow, ni MySQL; la resta NO EXECUTAT.
+
+**Regressió addicional (20/10):** test pur UC047-ITEM-PROOF amb `RESULT` booleà malformat; **22 PASS / 0 FAIL**, blobs exactes a [evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt). Sense ampliació de l'estat GO.

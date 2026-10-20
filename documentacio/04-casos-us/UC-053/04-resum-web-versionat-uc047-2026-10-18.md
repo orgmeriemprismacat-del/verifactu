@@ -75,3 +75,7 @@ El preflight de sis taules i la prova de `sif_legacy_summary_projection.STATUS=V
 **PASS verificat en aquest tall (abast pur, sense BD):** `php -l` dels dos fitxers i el runner real `run-uc053-versioned-evidence-pure.php`: **21 PASS / 0 FAIL (exit 0)** amb PHP 8.4.24, fent servir exactament els blobs GitHub `fc7a35ff422aab06a08534b3e345ac21a6103a57` (classificador) i `dad4dd5d2a50e811c75c085235870f8f729cd525` (test), confirmats amb `git hash-object`. Execució en directori temporal aïllat amb un autoload local mínim; no és la suite del repositori íntegre.
 
 [Evidència del procediment i límits](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt). **SUPERADA PER aquest resultat** únicament la frase anterior «classificador pur no executat». **Segueix NO EXECUTAT** el lector PDO i els tests de workflow/replay modificats, PHP/CLI del repo sencer, MySQL real, CI efectiva, les dependències #992/#946 i qualsevol E2E/entorn. Cap canvi de dades/flags/desplegament.
+
+### Reexecució exacta del classificador — 22 PASS (20/10/2026)
+
+S'ha afegit la regressió de `RESULT=true` al test pur: només els valors estrictes `UPDATED` i `ALREADY_SYNCED` són vàlids. El classificador ja feia servir `in_array(..., true)`, per tant no s'ha canviat el runtime. Reexecutat en PHP 8.4.24: **22 PASS/0 FAIL**, sintaxi PASS i blobs Git comprovats: font `fc7a35ff...` i test `029b969a...`. **SUPERADA PER aquest resultat** només la xifra històrica de 21 tests, sense augmentar l'abast provat: continua sense MySQL/PDO, integració global i CI.
