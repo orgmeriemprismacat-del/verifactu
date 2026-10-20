@@ -71,6 +71,37 @@ foreach (['PACK' => 'confirmed_pack_scope', 'GRUP' => 'confirmed_group_scope'] a
         }
     }
 
+    // Present-but-null frozen fields are not equivalent to absent optional
+    // fields: they must be rejected rather than bypassing the item boundary.
+    foreach (['items-null', 'inscription-null'] as $name) {
+        $snapshot = $normal;
+        if ($name === 'items-null') {
+            $snapshot['items'] = null;
+        } else {
+            $snapshot['items'][0]['inscription'] = null;
+        }
+        try {
+            SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, $type);
+        } catch (SifException $e) {
+            if ($e->getCode() !== 422) {
+                throw new RuntimeException("{$type}/{$name}: expected 422, got {$e->getCode()}");
+            }
+            ++$passed;
+            continue;
+        }
+        throw new RuntimeException("{$type}/{$name}: explicit null scope accepted");
+    }
+
+    // Omitted optional wrappers remain supported for existing source forms.
+    $noItems = $normal;
+    unset($noItems['items']);
+    SharedSingleRecipientWorkerBoundary::assertSupported($noItems, $type);
+    ++$passed;
+    $noWrapper = $normal;
+    unset($noWrapper['items'][0]['inscription']);
+    SharedSingleRecipientWorkerBoundary::assertSupported($noWrapper, $type);
+    ++$passed;
+
     // An item-level fiscal map, including one buried in the WEB/PAY
     // inscription object, must never bypass the shared monorecipient worker.
     foreach (['item', 'inscription'] as $location) {
