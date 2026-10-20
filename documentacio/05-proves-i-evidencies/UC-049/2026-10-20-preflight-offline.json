@@ -1,0 +1,130 @@
+{
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "feature": "UC-049 private read-only fiscal PDF email inspection",
+  "baseline_main_at_implementation": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "main_moved_during_work_to": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "main_delta_21_paths_overlap_uc049": 0,
+  "pr": 1188,
+  "state": "DRAFT_NO_MERGE_NO_DEPLOY",
+  "source_hashes": {
+    "sif/src/Service/Uc049InvoiceEmailPreflight.php": "dea73cbffcd19e5e4231973a407287048ef1d96b",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "4ec333e4f5e68dcb570ad296e7860fb7318bb528",
+    "sif/scripts/inspect-uc049-invoice-email.php": "dcdefa743e0343bb9b18f069baa0fcab13251d75",
+    "sif/tests/run-uc049-invoice-mail-preflight-pure.php": "864b636d38db6fcd5105bd8136e20036a1d1e86d",
+    "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs": "5046f67e43942433224445fbec7f0b1cf6ff8427",
+    "main:sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "main:sif/src/Repository/InvoiceDocumentSnapshotRepository.php": "13c02c6ef3b00d6a3868dee6c5094f0974702d7d"
+  },
+  "execution": {
+    "php_version": "8.4.24",
+    "node_version": "22.16.0",
+    "native_php_preflight": {
+      "status": "NO_EXECUTAT",
+      "passed": null,
+      "failed": null,
+      "method": "full suite not executed after correcting illegal final inheritance; historical count retained in evidence_correction"
+    },
+    "node_preflight_structure": {
+      "status": "NO_EXECUTAT_NATIVE",
+      "passed": null,
+      "failed": null,
+      "method": "22 equivalent JavaScript assertions run against exact connector blobs; native node runner not executed"
+    },
+    "cli_failclosed": {
+      "status": "PASS",
+      "tested": 3,
+      "description": "without flag, production with flag, malformed argument; all expected exit=2",
+      "network": false,
+      "db": false
+    },
+    "syntax": {
+      "status": "PASS",
+      "php": [
+        "Uc049InvoiceEmailPreflight.php",
+        "Uc049InvoiceMailInspectionService.php",
+        "inspect-uc049-invoice-email.php",
+        "run-uc049-invoice-mail-preflight-pure.php"
+      ],
+      "node": [
+        "uc049-invoice-mail-boundary-no-db.cjs"
+      ]
+    },
+    "previous_structural_audit": {
+      "status": "PASS_WITH_KNOWN_GAP",
+      "passed": 15,
+      "failed": 0,
+      "known_gap": "UC049-G1 owner PR #1017"
+    }
+  },
+  "not_executed": [
+    "GitHub workflow result on final PR head",
+    "MySQL 8 repository queries and ACL session",
+    "real SMTP mail and provider acceptance",
+    "authorization of fiscal recipient",
+    "PDF real issuer + QR optical check",
+    "HTTP/HMAC/browser E2E",
+    "manifest builder/hosting/release",
+    "any migration, FTP, merge, flags or deployment"
+  ],
+  "limitations": [
+    "The inspection never commits an email: send_allowed and outbox_queued are false",
+    "Billing email is not recipient authorization",
+    "UC049-G1 is owned by #1017, not patched in this PR",
+    "Readiness is not a durable send token",
+    "Real InvoiceDocumentSnapshotRepository::loadFrozen queries and fiscal hash verification not executed against MySQL; default runtime uses canonical class, tests inject fixture."
+  ],
+  "decision": "No new fiscal/email recipient authorization policy approved here",
+  "reconciliation": {
+    "old_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "new_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "merged_into_main": false,
+    "archive": "archive/uc049-pr1188-before-main-reconcile-db7b56cb-20261020",
+    "concurrent_files_overlapping": 0
+  },
+  "github_actions": {
+    "run_id": 39366798208,
+    "conclusion": "failure",
+    "job_count": 1,
+    "steps_executed": 0,
+    "runner_name": "",
+    "interpretation": "CI did not exercise assertions; other workflows on SHA also zero steps, not a regression result",
+    "last_inspected_run": 39367588108
+  },
+  "pay_manifest": {
+    "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "blob_sha": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "uc049_runtime_paths_declared": 0,
+    "required_paths": 3,
+    "changed_in_this_pr": false
+  },
+  "evidence_revision": "SUPERADA_PARCiALMENT_PEL_DOSSIER_UC049_04_CORRECCIO_RUNNER",
+  "evidence_correction": {
+    "reason": "Prior runner attempted to extend final DocumentAccessRepository and InvoiceReadRepository, impossible in PHP; historical 64 PHP PASS claim cannot be authenticated.",
+    "historical_php_report": {
+      "status": "PASS",
+      "passed": 64,
+      "failed": 0,
+      "command": "php sif/tests/run-uc049-invoice-mail-preflight-pure.php",
+      "environment": "isolated local reconstruction, no PDO driver, repository doubles, exact SIF PrivateDocumentStore source",
+      "extra_cases": "5 ALTA/frozen invoice and billing email mismatches rejected, using injected frozen snapshot PDO double"
+    },
+    "historical_node_report": {
+      "status": "PASS",
+      "passed": 17,
+      "failed": 0,
+      "command": "node sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "environment": "byte identical copies of new sources",
+      "extra_cases": "2 strict source/order guards verifying InvoiceDocumentSnapshotRepository::loadFrozen before private bytes"
+    },
+    "corrected_runner_location": "sif/tests/run-uc049-invoice-mail-preflight-pure.php",
+    "corrected_runner_native_full_result": "NO_EXECUTAT",
+    "native_php_probe": "PASS: PHP 8.4 compat of PDO/PDOStatement fake and 3 bound read queries, NOT full suite",
+    "static_github_exact_source": {
+      "passed": 22,
+      "failed": 0,
+      "kind": "JavaScript structural assertions on current GitHub blobs, not native workflow"
+    },
+    "document": "documentacio/04-casos-us/UC-049/04-correccio-runner-i-evidencies-2026-10-20.md"
+  }
+}
