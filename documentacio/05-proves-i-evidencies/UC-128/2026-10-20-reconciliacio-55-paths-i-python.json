@@ -55,21 +55,32 @@
     "source_files": [
       {
         "path": "sif/scripts/check-uc128-decision-register.py",
-        "git_blob": "e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1",
-        "verified": "git hash-object matched"
+        "git_blob": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+        "verified": "git hash-object local == blob GitHub #1182"
       },
       {
         "path": "sif/tests/test-uc128-decision-register.py",
-        "git_blob": "84c4934766a9f9980fc22ac33cd42b137e13ecd0",
-        "verified": "git hash-object matched"
+        "git_blob": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+        "verified": "git hash-object local == blob GitHub #1182"
       }
     ],
     "command": "python3 sif/tests/test-uc128-decision-register.py",
-    "stdout": "UC128 governance checker synthetic tests: 16/16 PASS",
+    "stdout": "UC128 governance checker synthetic tests: 20/20 PASS",
     "status": "PASS",
     "syntax_command": "python3 -m py_compile sif/scripts/check-uc128-decision-register.py sif/tests/test-uc128-decision-register.py",
     "syntax_status": "PASS",
-    "limits": "Pure governance tests only: no WEB/PAY/SIF runtime, no database, no HTTP or payment"
+    "limits": "Pure governance tests only: no WEB/PAY/SIF runtime, no database, no HTTP or payment",
+    "previous_revision": {
+      "script_blob": "e85fd9c2fd1f4ea567c9c6f6103aa75d6ca8a5a1",
+      "test_blob": "84c4934766a9f9980fc22ac33cd42b137e13ecd0",
+      "result": "16/16 PASS; SUPERAT PARCIALMENT per nova revisió local 20/20"
+    },
+    "additional_regressions": [
+      "Reject 'ACTIVADA. Una altra tasca AJORNADA' in same UC-128 section",
+      "Reject 'NO AJORNADA' negating postal postponement",
+      "Reject postponement appearing in a different clause separated by semicolon",
+      "Accept Markdown emphasis around an affirmative deferral in UC-128 section"
+    ]
   },
   "preserved_historical_inventory": "documentacio/04-casos-us/UC-128/04-inventari-75-paths-pr945-main-2026-10-19.md",
   "canonical_current_inventory": "documentacio/04-casos-us/UC-128/05-reconciliacio-owner-945-main-2026-10-20.md",
@@ -93,7 +104,7 @@
   ],
   "test_status_summary": {
     "static": "PASS for defined SHA/diff checks",
-    "governance_python": "PASS 16/16 exact blob locally",
+    "governance_python": "PASS 20/20 exact Git blobs locally",
     "governance_python_syntax": "PASS",
     "owner_native_php_node": "NO EXECUTAT / AJORNAT",
     "hosting_e2e_db_redsys_aeat_pdf_smtp": "NO EXECUTAT / AJORNAT"
@@ -108,5 +119,6 @@
     "no live financial operations",
     "no feature flags activated"
   ],
-  "global_uc128_status": "PARCIAL / NO-GO"
+  "global_uc128_status": "PARCIAL / NO-GO",
+  "checker_protection": "The active approved UC128 section must affirmatively defer 'normalització postal avançada' in the same clause; not just another unrelated AJORNADA or a negated deferral. Never changes policy."
 }
