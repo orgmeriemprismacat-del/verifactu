@@ -75,6 +75,12 @@ final class ManualFirstFractionEvidenceAuditRecorder
             || ($payload['source_channel'] ?? null) !== 'INTRANET'
             || ($payload['type'] ?? null) !== 'F1'
             || ($payload['payment']['movement_type'] ?? null) !== 'CHARGE'
+            || !in_array($payload['payment']['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+            || ($payload['payment']['source_channel'] ?? null) !== 'INTRANET'
+            || ($payload['payment']['amount'] ?? null) !== $amount
+            || ($payload['payment']['idempotency_key'] ?? null)
+                !== 'PAYMENT|' . ($payload['idempotency_key'] ?? '')
+            || !in_array($payload['payment']['ds_order'] ?? null, [null, ''], true)
             || ($payload['payment']['allocation_type'] ?? null) !== 'INSTALLMENT_PAYMENT') {
             throw SifException::conflict('First manual fiscal evidence and issued payment do not match');
         }
