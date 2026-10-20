@@ -153,3 +153,42 @@ El primer lot integrador de #920 provenia del HEAD `68e8e6b073c5ac81e4ca9adacd24
 La candidata també incorpora l'enduriment transversal de claus idempotents descrita a [dossier UC-008/19](19-idempotencia-claus-exactes-collacio-2026-10-19.md): `IncidentActionRepository`, `IncidentRepository` i `IncidentOperationRecovery` rebutgen reutilitzacions amb clau recuperada diferent byte-a-byte encara que la consulta SQL sota VARCHAR col·lacionat l'hagi retornat. El propietari #920 ha rebut avís a la seva PR; els dos canvis del repo en aquesta integradora no es fan passar per integrats a la branca font.
 
 **SUPERADA PARCIALMENT** la fotografia inicial del manifest de 37 blobs de PR font: és un snapshot de procedència, no un manifest complet de l'últim HEAD. Revalidar les fonts i main abans d'un futur merge. Estat: IMPLEMENTAT en branca / PROVES CONJUNTES PENDENTS / NO-GO / NO DESPLEGAT.
+
+
+## Integració de les correccions AEAT finals i regressions UI — 20/10/2026
+
+**Candidata conjunta:** PR #1176, branques fonts [#920](https://github.com/orgmeriemprismacat-del/verifactu/pull/920), [#864](https://github.com/orgmeriemprismacat-del/verifactu/pull/864), [#1159](https://github.com/orgmeriemprismacat-del/verifactu/pull/1159), [#1023](https://github.com/orgmeriemprismacat-del/verifactu/pull/1023). **No integrada a `main`**. Aquest increment no canvia SLA, rols ni flags i no toca projectors.
+
+### Darrera conciliació selectiva del nucli #920
+
+El `IncidentLifecycleService` ja era byte-idèntic al HEAD #920. El `IncidentRepository` de #1176 mantenia un guard addicional que la font encara no tenia: `hash_equals($key, $row['IDEMPOTENCY_KEY'])` per evitar col·lisions de col·lacions SQL que no són igualtats de bytes. **Només** s'ha actualitzat el mètode `resolveAeatQueueReview()` des de la font; la guarda byte a byte de `findByIdempotencyKey()` roman intacta.
+
+La versió conjunta ara exigeix prefix literal `AEAT_`, última acció `ID, NEW_STATUS` coherent amb `errors_verifactu.ESTAT`, RESOLVE SYSTEM traçable i rollback/savepoint si hi ha divergència, sense fabricar OPEN històric. També conserva la comparació byte-exacta de `IncidentActionRepository`.
+
+S'han importat **exactament** els blobs de #920:
+- `sif/tests/Support/Uc081MemoryPdo.php`: `52920e5d7a40b2bfbefc93c50ddc41705e979019`;
+- `sif/tests/Integration/IncidentLifecycleRecoveryTest.php`: `36364ff9d5b2f5a6eec23e06b08236af71335729`, **36 tests preparats**;
+- `sif/tests/run-uc081-boundary-contract.php`: `2ec8d0d90402e4b30c3006f8bea8f915db8477f6`.
+
+El dossier UC-081 s'ha ampliat amb la font i les advertències pròpies de la integradora. No es pot afirmar que el runner PHP complet dels 36 escenaris s'hagi executat en aquest HEAD.
+
+### Proves reals sobre JavaScript de #1176
+
+S'han executat els **runners versionats** de #1176, amb el JavaScript/HTML dels blobs GitHub corresponents, en **V8 amb substituts de `node:fs`, `node:vm`, `node:crypto`, DOM, HTTP i Storage**. No equival a executar Node CLI natiu, navegador real, servidor PAY ni sessió real:
+
+| Runner | Resultat |
+| --- | --- |
+| `run-uc008-panel-mutations.cjs` | **60/60 PASS** |
+| `run-uc008-pending-recovery.cjs` | **39/39 PASS** |
+| `run-uc008-journal-receipt.cjs` | **13/13 PASS** |
+| `run-uc008-previous-session-refresh.cjs` | **11/11 PASS** |
+| `run-uc008-logout-contract.cjs` | **9/9 PASS** |
+| **Total d'aquestes cinc suites V8** | **132/132 PASS** |
+
+Al runner general del panell es va corregir **només un patró de test** per reconèixer el missatge català en singular o plural (`comanda`/`comandes`), sense relaxar el bloqueig funcional. L'app integradora manté un control més estricte que l'owner #864: custòdia pre-POST en `sessionStorage`, `REVIEW_REQUIRED` amb readback del journal, validació del justificant de commit i bloqueig de noves claus en resultat incert. No s'ha reemplaçat per un reintent cec de #864.
+
+### Notificacions: nova dependència protegida, no consolidada
+
+S'ha obert [#1193](https://github.com/orgmeriemprismacat-del/verifactu/pull/1193), un guard read-only del sync canònic DEV amb inventari d'**ambdues categories** `SIF_INCIDENCIA`/`SIF_INCIDENT` i identitats UUID versus `INCIDENT:<ID>`. Aquest codi **NO** està a #1176 ni resol l'arquitectura de la issue #819. Les identitats legacy, l'outbox, la destinació dels avisos, el control de cursa abans del lock i una possible migració continuen pendents. No habilitar cap escriptor alternatiu.
+
+**Resten NO EXECUTATS:** suite PHP íntegra #1176, MySQL 8, col·lacions/locks/rollback real, sessionStorage interdispositiu/ledger pre-submit durable, navegació Intranet/menu PRE, RBAC/CSRF/HMAC, notificacions reals/SMTP, AEAT, browser E2E, deployment. **UC-008/UC-081 encara PARCIAL / NO-GO operatiu.** Cap merge, FTP, DDL, flags ni desplegament.
