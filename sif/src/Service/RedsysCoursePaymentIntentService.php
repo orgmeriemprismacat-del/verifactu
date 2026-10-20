@@ -81,10 +81,16 @@ final class RedsysCoursePaymentIntentService
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
         $sourceId = (string) $this->positiveInt($context['inscription']['ID'] ?? null, 'inscription.ID');
         $lockName = 'sif:uc014:course:' . $sourceId;
-        $lock = $sifDb->prepare('SELECT GET_LOCK(?, 8)');
-        $lock->execute([$lockName]);
-        if ((int) $lock->fetchColumn() !== 1) {
+        // MySQL GET_LOCK returns 1 on success, 0 when busy, NULL on error.
+        // A failed PDO call or NULL is not a legitimate lock contention.
+        $lockValue = $this->columnRequired($this->queryRequired(
+            $sifDb, 'SELECT GET_LOCK(?, 8)', [$lockName]
+        ));
+        if ($lockValue === 0 || $lockValue === '0') {
             throw SifException::conflict('Course checkout is already being prepared');
+        }
+        if ($lockValue !== 1 && $lockValue !== '1') {
+            throw SifException::unavailable('Course checkout source lock unavailable');
         }
 
         try {
@@ -144,10 +150,11 @@ final class RedsysCoursePaymentIntentService
             // complete frozen snapshot on a duplicate DS_ORDER.
             return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, $context);
         } finally {
-            $release = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
-            $release->execute([$lockName]);
-            if ((int) $release->fetchColumn() !== 1) {
-                throw new \RuntimeException('Course checkout source lock was not released');
+            $released = $this->columnRequired($this->queryRequired(
+                $sifDb, 'SELECT RELEASE_LOCK(?)', [$lockName]
+            ));
+            if ($released !== 1 && $released !== '1') {
+                throw SifException::unavailable('Course checkout source lock release unavailable');
             }
         }
     }
@@ -307,7 +314,7 @@ final class RedsysCoursePaymentIntentService
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
-            $sifDb->beginTransaction();
+            $this->beginRequired($sifDb);
         }
 
         try {
@@ -412,7 +419,7 @@ final class RedsysCoursePaymentIntentService
 
 
                 if ($ownsTransaction) {
-                    $sifDb->commit();
+                    $this->commitRequired($sifDb);
                 }
 
                 return $result + [
@@ -463,7 +470,7 @@ final class RedsysCoursePaymentIntentService
             );
 
             if ($ownsTransaction) {
-                $sifDb->commit();
+                $this->commitRequired($sifDb);
             }
 
             return $result + [
@@ -478,7 +485,7 @@ final class RedsysCoursePaymentIntentService
             ];
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $sifDb->inTransaction()) {
-                $sifDb->rollBack();
+                $this->rollBackRequired($sifDb);
             }
             throw $exception;
         }
@@ -507,7 +514,8 @@ final class RedsysCoursePaymentIntentService
         if ($allowExistingCourseInvoice && count($claims) === 1) {
             $uuid = trim((string) ($claims[0]['UUID_FACTURA'] ?? ''));
             if ($uuid !== '') {
-                $stmt = $sifDb->prepare(
+                $stmt = $this->queryRequired(
+                    $sifDb,
                     "SELECT f.UUID_FACTURA
                      FROM factura f
                      JOIN fact_rels r ON r.UUID_FACTURA = f.UUID_FACTURA
@@ -531,10 +539,10 @@ final class RedsysCoursePaymentIntentService
                            SELECT 1 FROM factura_rectificacio x
                            WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA
                        )
-                     LIMIT 1 FOR UPDATE"
+                     LIMIT 1 FOR UPDATE",
+                    [$uuid, $sourceId, $sourceId]
                 );
-                $stmt->execute([$uuid, $sourceId, $sourceId]);
-                if ($stmt->fetchColumn() !== false) {
+                if ($this->columnRequired($stmt) !== false) {
                     // The card payment must not be launched against a fiscal
                     // invoice that cannot accept another allocation. All
                     // economic amounts remain authoritative in SIF.
@@ -556,19 +564,23 @@ final class RedsysCoursePaymentIntentService
      */
     private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId, int $requestedCents): void
     {
-        $invoice = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
-        $invoice->execute([$uuid]);
-        $total = $this->cents($invoice->fetchColumn(), 'preissued invoice total');
+        $totalValue = $this->columnRequired($this->queryRequired(
+            $db, 'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE', [$uuid]
+        ));
+        if ($totalValue === false) {
+            throw SifException::conflict('Preissued course invoice does not exist');
+        }
+        $total = $this->cents($totalValue, 'preissued invoice total');
         if ($total <= 0) {
             throw SifException::conflict('Preissued course invoice has no collectable total');
         }
 
-        $stmt = $db->prepare(
+        $lines = $this->rowsRequired($this->queryRequired(
+            $db,
             'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
-             FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
-        );
-        $stmt->execute([$uuid]);
-        $lines = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+             FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE',
+            [$uuid]
+        ));
         if (count($lines) < 1 || count($lines) > 21) {
             throw SifException::conflict('Missing or ambiguous preissued course lines');
         }
@@ -599,16 +611,17 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict('Preissued course lines do not match invoice total');
         }
 
-        $balance = $db->prepare(
+        $payments = $this->rowsRequired($this->queryRequired(
+            $db,
             "SELECT pt.TIPUS_MOVIMENT, pa.IMPORT_ASSIGNAT
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
              WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'
-             FOR UPDATE"
-        );
-        $balance->execute([$uuid]);
+             FOR UPDATE",
+            [$uuid]
+        ));
         $allocated = 0;
-        foreach ($balance->fetchAll(\PDO::FETCH_ASSOC) as $payment) {
+        foreach ($payments as $payment) {
             $type = (string) $payment['TIPUS_MOVIMENT'];
             if (!in_array($type, ['CHARGE', 'COMPENSATION', 'REFUND'], true)) {
                 throw SifException::conflict('Preissued invoice has unresolved payment movement');
@@ -787,7 +800,7 @@ final class RedsysCoursePaymentIntentService
         $payload = $this->usocPayloads->buildStudentPayload($snapshot);
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
-            $sifDb->beginTransaction();
+            $this->beginRequired($sifDb);
         }
 
         try {
@@ -841,7 +854,7 @@ final class RedsysCoursePaymentIntentService
                 );
 
                 if ($ownsTransaction) {
-                    $sifDb->commit();
+                    $this->commitRequired($sifDb);
                 }
 
                 return $result + [
@@ -882,7 +895,7 @@ final class RedsysCoursePaymentIntentService
             );
 
             if ($ownsTransaction) {
-                $sifDb->commit();
+                $this->commitRequired($sifDb);
             }
 
             return $result + [
@@ -899,7 +912,7 @@ final class RedsysCoursePaymentIntentService
             ];
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $sifDb->inTransaction()) {
-                $sifDb->rollBack();
+                $this->rollBackRequired($sifDb);
             }
             throw $exception;
         }
@@ -1074,4 +1087,80 @@ final class RedsysCoursePaymentIntentService
             . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
+
+    /** PDO in silent mode returns false instead of throwing for SQL failures. */
+    private function queryRequired(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($params) !== true) {
+                throw SifException::unavailable('Course Redsys SIF query unavailable');
+            }
+            return $statement;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys SIF query unavailable');
+        }
+    }
+
+    private function columnRequired(\PDOStatement $stmt): mixed
+    {
+        try {
+            $value = $stmt->fetchColumn();
+            if ($value === false && !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw SifException::unavailable('Course Redsys SIF column unavailable');
+            }
+            return $value;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys SIF column unavailable');
+        }
+    }
+
+    private function rowsRequired(\PDOStatement $stmt): array
+    {
+        try {
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Course Redsys SIF rows unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys SIF rows unavailable');
+        }
+    }
+
+    /** An unknown commit is never proof that a new bank order was persisted. */
+    private function beginRequired(\PDO $db): void
+    {
+        try {
+            if ($db->beginTransaction() !== true) {
+                throw SifException::unavailable('Course Redsys SIF transaction begin unavailable');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys SIF transaction begin unavailable');
+        }
+    }
+
+    private function commitRequired(\PDO $db): void
+    {
+        try {
+            if ($db->commit() !== true) {
+                throw SifException::unavailable('Course Redsys commit requires reconciliation');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys commit requires reconciliation');
+        }
+    }
+
+    private function rollBackRequired(\PDO $db): void
+    {
+        try {
+            if ($db->rollBack() !== true) {
+                throw SifException::unavailable('Course Redsys rollback requires reconciliation');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course Redsys rollback requires reconciliation');
+        }
+    }
+
+
 }
