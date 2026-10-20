@@ -58,6 +58,23 @@ foreach (['development'=>'sif_dev', 'test'=>'sif_test', 'preproduction'=>'sif_pr
         if($db->reads!==1)throw new RuntimeException('Target not inspected exactly once');
     });
 }
+targetCase('matching target may be rechecked inside owned transaction', static function():void {
+    $db=new Uc023TargetFakePdo(databaseName:'sif_test',active:true);
+    (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'test');
+    if($db->reads!==1)throw new RuntimeException('No in-transaction target check');
+});
+targetCase('in-transaction schema change is rejected', static function():void {
+    $db=new Uc023TargetFakePdo(databaseName:'factures',active:true);
+    try{(new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'test');}
+    catch(SifException $e){if($e->getCode()===409)return;throw $e;}
+    throw new RuntimeException('Cross-environment database accepted during fiscal transaction');
+});
+targetCase('in-transaction recheck without active transaction is rejected', static function():void {
+    $db=new Uc023TargetFakePdo(databaseName:'sif_test');
+    try{(new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'test');}
+    catch(SifException $e){if($e->getCode()===503 && $db->reads===0)return;throw $e;}
+    throw new RuntimeException('Transaction lineage not enforced');
+});
 targetCase('prod is never accepted', static fn()=>targetReject(new Uc023TargetFakePdo(databaseName:'factures'),'production',503));
 targetCase('unknown environment fails closed', static fn()=>targetReject(new Uc023TargetFakePdo(),'local',503));
 targetCase('development cannot use production DB', static fn()=>targetReject(new Uc023TargetFakePdo(databaseName:'factures'),'development',409));
@@ -76,4 +93,4 @@ targetCase('PDO query failure sanitized', static fn()=>targetReject(new Uc023Tar
 targetCase('missing selected database fails closed', static fn()=>targetReject(new Uc023TargetFakePdo(databaseName:false),'development',409));
 targetCase('case altered MySQL name refused', static fn()=>targetReject(new Uc023TargetFakePdo(databaseName:'SIF_DEV'),'development',409));
 printf("UC023 first manual isolated database target: %d PASS / %d FAIL\n", $pass, $fail);
-exit($pass===12 && $fail===0 ? 0 : 1);
+exit($pass===15 && $fail===0 ? 0 : 1);
