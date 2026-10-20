@@ -183,6 +183,11 @@ function processCourseNotification(
         ]];
     }
 
+    // The outbox is not proof of money. Before claiming a PENDING email,
+    // revalidate the committed SIF CHARGE against the frozen CURS receipt.
+    // Dry-run deliberately stops above: it is recipient/template-only.
+    assertConfirmedCourseReceipt($sifDb, $row, $payload);
+
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
     $devRecipient = null;
@@ -275,6 +280,9 @@ function processCourseNotification(
             || $recipient['name'] !== $latestRecipient['name']) {
             throw SifException::conflict('Course notification recipient changed before SMTP');
         }
+        // The original CHARGE may change independently of the outbox row.
+        // This second SIF read narrows the race before an SMTP handoff.
+        assertConfirmedCourseReceipt($sifDb, $afterClaim, $latestPayload);
     } catch (\Throwable $preSendFailure) {
         error_log('COURSE_NOTIFICATION_POSTCLAIM_PRE_SEND_FAILED ' . get_class($preSendFailure));
         // SMTP has NOT been invoked. Reconcile the claimed delivery attempt
@@ -419,6 +427,58 @@ function resolveRecipient(\PDO $legacyDb, array $payload, string $expectedHash):
     }
 
     return ['email' => $email, 'name' => $name !== '' ? $name : 'Alumne/a'];
+}
+
+/**
+ * Read-only proof that the frozen CURS mail describes a real, confirmed
+ * Redsys CHARGE. Invoice/payment creation is never performed here.
+ */
+function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): void
+{
+    $order = $payload['ds_order'] ?? null;
+    $idpag = $payload['idpag'] ?? null;
+    $uuidPayment = $row['UUID_PAYMENT'] ?? null;
+    if (!is_string($order)
+        || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+        || !is_int($idpag) || $idpag < 1
+        || !is_string($uuidPayment)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuidPayment) !== 1
+        || ($row['CORRELATION_ID'] ?? null) !== 'REDSYS|' . $order
+        || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:' . $order
+    ) {
+        throw SifException::conflict('Course notice lacks frozen SIF payment identity');
+    }
+
+    $cents = static function (mixed $value): ?int {
+        if (!is_string($value) && !is_int($value)) {
+            return null; // Floating-point values cannot prove exact money.
+        }
+        if (preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D', (string) $value, $m) !== 1) {
+            return null;
+        }
+        return ((int) $m[1] * 100) + (int) str_pad($m[2] ?? '', 2, '0');
+    };
+    $amount = $cents($payload['payment_amount'] ?? null);
+    if ($amount === null || $amount <= 0) {
+        throw SifException::conflict('Course notice lacks exact confirmed amount');
+    }
+
+    $statement = $db->prepare(
+        'SELECT TIPUS_MOVIMENT, ESTAT, DS_ORDER, IDPAG, IMPORT, METODE
+         FROM payment_transaction WHERE UUID_PAYMENT = ?'
+    );
+    $statement->execute([$uuidPayment]);
+    $charge = $statement->fetch(\PDO::FETCH_ASSOC);
+    if (!is_array($charge)
+        || (string) ($charge['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE'
+        || (string) ($charge['ESTAT'] ?? '') !== 'CONFIRMED'
+        || (string) ($charge['DS_ORDER'] ?? '') !== $order
+        || (string) ($charge['IDPAG'] ?? '') !== (string) $idpag
+        || (string) ($charge['METODE'] ?? '') !== 'REDSYS'
+        || $cents($charge['IMPORT'] ?? null) !== $amount
+    ) {
+        throw SifException::conflict('Course notice payment is not a matching confirmed CHARGE');
+    }
 }
 
 function buildMailer(): PHPMailer
