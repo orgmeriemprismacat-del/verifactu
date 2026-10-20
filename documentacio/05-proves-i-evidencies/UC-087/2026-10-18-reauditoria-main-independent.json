@@ -634,5 +634,39 @@
       },
       "integration_decision": "NO GO merge to main until native/offline CI passes and payment/fiscal validation is authorized. No deploy, DDL, FTP, flags."
     }
+  },
+  "post_audit_national_aeat_name_120_promotion_2026_10_20": {
+    "baseline_main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "source_owner_pr": 945,
+    "source_owner_head": "b015068327b19a1a1f7dab1ed946dbbddf67fcfc",
+    "destination_pr": 1179,
+    "scope": "Selective promotion ONLY of 120-character fiscal recipient field limit, not rest of #945; declared payer remains 150. Covers COURSE/GROUP/GIFT form + WEB validation + signed SIF confirmation.",
+    "exact_owner_source_blobs": {
+      "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+      "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e"
+    },
+    "static_contract": "10 PASS / 0 FAIL from source/blob comparisons; JS runner created but NOT executed",
+    "static_runner": "web/tests/uc087_aeat_name_120_three_checkouts_static.cjs@25af6200e38d58bee56084268946d45734d2e207",
+    "runtime_php_executed": false,
+    "node_executed": false,
+    "http_e2e_executed": false,
+    "ci_observed": {
+      "pr1179_run": 39315896524,
+      "pr1006_run": 39319471881,
+      "conclusion": "failure",
+      "jobs_have_empty_steps": true,
+      "logs": "unavailable (GitHub storage 404 BlobNotFound)",
+      "interpretation": "No evidence tests actually reached PHP/Node; cause of workflow failure could not be confirmed. NOT a test PASS or a code failure diagnosis."
+    },
+    "owner_pack_alignment": {
+      "pr": 1006,
+      "web_confirm_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif_confirmation_blob": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "pack_signed_limit_120": "in owner PACK policy, no flags enabled"
+    },
+    "remaining": "All native PHP/Node tests including 77 prepared fiscal assertions are NOT EXECUTED in this session; XSD/E2E/AEAT/MySQL/hosting also pending. IDOtro OFF; multirecipient #856 not merged."
   }
 }
