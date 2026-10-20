@@ -178,5 +178,27 @@
       "exit_code": 0
     },
     "scope": "No real bank/DB; does not replace the 37-process original full runner"
+  },
+  "latest_manifest_source_tree": {
+    "checked_head": "c77539ec42a6ba0c3eeaaf9f2c3da663396dcaa1",
+    "git_tree_entries": 21066,
+    "git_tree_truncated": false,
+    "manifest_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "sif_files": {
+      "declared": 964,
+      "unique": 964,
+      "missing": 0
+    },
+    "web_files": {
+      "declared": 124,
+      "unique": 124,
+      "missing": 0
+    },
+    "web_runtime_files": {
+      "declared": 676,
+      "unique": 676,
+      "missing": 0
+    },
+    "result": "PASS for exact Git path existence only; NOT a built deployment archive or PHP lint/permissions test"
   }
 }
