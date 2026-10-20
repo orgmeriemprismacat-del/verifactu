@@ -42,5 +42,54 @@
     "http_redsys": "NO EXECUTAT",
     "full_classes": "NO EXECUTAT",
     "note": "15 isolated method executions, not complete checkout PHP runner"
+  },
+  "additional_extracted_2026_10_20": {
+    "language": "PHP 8.4.24",
+    "sourceVerifiedVia": "exact text length + FNV1a32 of verbatim GitHub method/function; synthetic dependencies",
+    "cases": [
+      {
+        "method": "PrismaStudentCourseCheckoutService::assertNoUnsettledIntent",
+        "length": 3163,
+        "fnv1a32": 2311080337,
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "method": "RedsysPaymentIntentService::assertNoCompetingUnnotifiedCourseIntent",
+        "length": 1761,
+        "fnv1a32": 3003067436,
+        "passed": 11,
+        "failed": 0
+      },
+      {
+        "method": "RedsysPaymentIntentService::assertVerifiedIndividualRetirementStillUnpaid",
+        "length": 4893,
+        "fnv1a32": 4154343883,
+        "passed": 18,
+        "failed": 0
+      },
+      {
+        "method": "uc112OfflineChildStatus + uc112OfflineExitStatus",
+        "individualFnv1a32": [
+          926998962,
+          68353436
+        ],
+        "passed": 13,
+        "failed": 0
+      }
+    ],
+    "totals": {
+      "passed": 57,
+      "failed": 0
+    },
+    "full_repo_php": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "http_redsys": "NO EXECUTAT",
+    "worker_invoice": "NO EXECUTAT",
+    "new_runner_expected_counts": {
+      "course_only": 13,
+      "all_channels": 38
+    },
+    "note": "Isolated method executions and local php -l, not full class or native repository runner."
   }
 }
