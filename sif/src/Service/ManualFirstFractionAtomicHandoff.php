@@ -50,6 +50,9 @@ final class ManualFirstFractionAtomicHandoff
         // Prevent an unauthenticated caller from reaching even the fiscal
         // callback. Appending an audit afterwards is too late for side effects.
         $this->audit->requireAuthorizedActor($authenticatedActor, $environment);
+        // A generic test/injected reader is not proof of an independent bank
+        // source. Only the explicit fail-closed factory may reach a writer.
+        $gate->assertConfiguredIndependentEvidenceSource();
         if ($db->inTransaction()) {
             throw SifException::conflict('UC023 first-manual gateway must own its single transaction');
         }
@@ -95,23 +98,15 @@ final class ManualFirstFractionAtomicHandoff
                 throw SifException::conflict('UC023 gate did not approve the exact internal fiscal candidate');
             }
 
+            // The evidence loader must also keep the SAME transaction.
+            // Release and re-anchor before allowing any fiscal-side effects.
+            $this->assertOwnerTransaction($db, true);
+
             // The callback cannot be substituted by generic issueInvoice().
             // Owner must use its future dedicated canonical transaction method.
             $issued = $canonicalIssuer($db, $prepared['invoice_payload'], $prepared);
-            // COMMIT destroys the owner SAVEPOINT, even if a callback starts
-            // another transaction on the same PDO. Failure here may mean
-            // economic money was ALREADY COMMITTED: never return a retryable
-            // ordinary validation conflict or expose private PDO diagnostics.
-            try {
-                if (!$db->inTransaction()
-                    || $db->exec('RELEASE SAVEPOINT sif_uc023_atomic_owner') === false) {
-                    throw new \RuntimeException('transaction lineage lost');
-                }
-            } catch (\Throwable) {
-                throw SifException::unavailable(
-                    'UC023 fiscal transaction lineage uncertain; reconcile original keys before any retry'
-                );
-            }
+            // Detect a COMMIT + restart even when inTransaction() is true.
+            $this->assertOwnerTransaction($db, false);
             if (!is_array($issued)) {
                 throw SifException::conflict('UC023 fiscal writer returned no durable settlement result');
             }
@@ -162,6 +157,21 @@ final class ManualFirstFractionAtomicHandoff
                 );
             }
             throw $error;
+        }
+    }
+
+    private function assertOwnerTransaction(PDO $db, bool $reanchor): void
+    {
+        try {
+            if (!$db->inTransaction()
+                || $db->exec('RELEASE SAVEPOINT sif_uc023_atomic_owner') === false
+                || ($reanchor && $db->exec('SAVEPOINT sif_uc023_atomic_owner') === false)) {
+                throw new \RuntimeException('transaction lineage lost');
+            }
+        } catch (\Throwable) {
+            throw SifException::unavailable(
+                'UC023 fiscal transaction lineage uncertain; reconcile original keys before any retry'
+            );
         }
     }
 }
