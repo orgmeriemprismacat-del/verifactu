@@ -55,3 +55,11 @@ payment_transaction writes, PDF/QR/AEAT, WEB projection, SMTP, PRE/PROD
 and full checkout combined tests remain NOT EXECUTED.
 Feature flags OFF, no external table provisioned, no migrations, DDL,
 GitHub merge, FTP, release or deployment. #929 still DRAFT.
+
+LATEST REMOTE CI CHECK AT HEAD eb597b04b40d5de32578a661c4a61d33c31b9027:
+- Workflow "UC-023 first manual F1 atomic offline", run 39397784756:
+  conclusion=failure, job atomic-no-db/118544698306: steps=null.
+- No actual PHP step or executable failing assertion identified. Therefore
+  GitHub CI=FAIL/NOT ACCREDITED, distinct from local 133 PASS.
+- A separate source factory runner with 7 tests is versioned and wired to
+  CI, but is NOT among the 133 locally executed tests.
