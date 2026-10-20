@@ -15,7 +15,7 @@ const EV_REF='BANK-RECEIPT-100';
 const EV_OPERATION='11111111-1111-4111-8111-111111111111';
 function evSourceRow(): array {
     $row=[
-        'version'=>'UC023-MANUAL-RECEIPT-v1','key_id'=>EV_KEY_ID,
+        'version'=>'UC023-MANUAL-RECEIPT-v1','key_id'=>EV_KEY_ID,'environment'=>'test',
         'status'=>'CONFIRMED','provenance'=>'BANK_RECONCILIATION',
         'uuid_operation'=>EV_OPERATION,'inscription_id'=>10,'idpag'=>15,
         'reference'=>EV_REF,'method'=>'TRANSFERENCIA','source_channel'=>'INTRANET',
@@ -29,7 +29,7 @@ function evSourceRow(): array {
 }
 function evDbRow(array $row): array {
     return [
-        'VERSION'=>$row['version'],'KEY_ID'=>$row['key_id'],
+        'VERSION'=>$row['version'],'KEY_ID'=>$row['key_id'],'ENVIRONMENT'=>$row['environment'],
         'STATUS'=>$row['status'],'PROVENANCE'=>$row['provenance'],
         'UUID_OPERATION'=>$row['uuid_operation'],'ID_INSC'=>(string)$row['inscription_id'],
         'IDPAG'=>(string)$row['idpag'],'RECEIPT_REFERENCE'=>$row['reference'],
@@ -68,7 +68,7 @@ final class EvStatement extends PDOStatement {
 }
 function evReader(EvPdo $pdo,int $id=10,string $reference=EV_REF):array {
     $locked=(new ManualFirstFractionLockedEvidenceReader())->asLoader();
-    $verified=(new ManualFirstFractionSignedEvidenceSource($locked,EV_KEY_ID,EV_KEY_HEX,EV_OPERATION))->asLoader();
+    $verified=(new ManualFirstFractionSignedEvidenceSource($locked,EV_KEY_ID,EV_KEY_HEX,EV_OPERATION,'test'))->asLoader();
     return $verified($pdo,$id,$reference);
 }
 function evReject(callable $call,int $expected=409):void {
