@@ -314,3 +314,37 @@ carpeta temporal i SIF fictici sense BD:
 Evidència i límits: `documentacio/05-proves-i-evidencies/UC-101/2026-10-20-uc101-runtime-secrets-and-apache-local.json`.
 Les proves del repositori i del servidor real són gates separats; no s'ha
 autoritzat FTP, desplegament, canvi de credencials, migracions ni flags.
+
+
+## UC-101 · Errors segurs de càrrega de secrets i preflight CLI (20/10/2026)
+
+**Candidata #1187, encara NO integrada ni desplegada.** Un INI existent
+s'obre pel seu path físic real validat (realpath) i es comprova que queda
+fora de public/. No es torna a obrir pel nom del symlink després de validar-lo.
+Els warnings del parser INI no s'envien a stdout/stderr: un fitxer invàlid
+provoca un error controlat, mai la publicació de dades privades.
+
+El preflight php sif/scripts/preflight-pay-domain.php captura errors de
+càrrega abans de revisar la release i emet **JSON fail-closed**, ok=false,
+production_authorized=false, checks.runtime_secrets_loadable=false,
+codi d'eixida 1 i un configuration_error_code sense rutes ni secrets:
+
+| Codi | Causa i recuperació privada |
+|---|---|
+| SIF_RUNTIME_SECRETS_LOCATION_UNSAFE | Fitxer/symlink resol dins public/; traslladar-lo fora de l'arrel HTTP |
+| SIF_RUNTIME_SECRETS_AMBIGUOUS | Dos emplaçaments privats candidats; deixar-ne només un o configurar explícitament el path |
+| SIF_RUNTIME_SECRETS_UNREADABLE | El runtime no pot llegir l'INI; corregir els permisos del compte PHP |
+| SIF_RUNTIME_SECRETS_INVALID | INI malformat; reparar-lo privadament, sense publicar el contingut |
+| SIF_RUNTIME_SECRETS_LOAD_FAILED | Fallada desconeguda; revisar logs protegits amb personal autoritzat |
+
+**Compatibilitat:** un INI inexistent es permet encara per a fixtures
+locals/TEST i el preflight retorna el NO-GO dels controls ordinaris;
+no és una autorització per a DEV/PRE/PROD amb credencials absents.
+Workers CLI i API HTTP mantenen els seus controls independents. No es
+modifica cap secret real, base de dades, bandera ni migració.
+
+Proves locals sense MySQL ni HTTP extern:
+sif/tests/uc101_preflight_config_errors_no_db.py (43 PASS, fixtures
+descartables), sif/tests/run-uc101-pay-domain-preflight-no-db.php
+(138 PASS, runtime deliberadament incomplet). Cal repetir-les en un
+runner CI amb passos efectivament registrats abans d'integrar.
