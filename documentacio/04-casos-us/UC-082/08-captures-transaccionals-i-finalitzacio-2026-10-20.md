@@ -1,0 +1,19 @@
+# UC-082 — Captures transaccionals i finalització verificable (20/10/2026)
+
+**Estat:** modificacions publicades en la branca propietària #992; NO INTEGRAT A MAIN / NO-GO GLOBAL. Font: main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54 i #992@10faabfb7f7b1ceba3eec88c7a118fe99959545e.
+
+## Regla i recorregut
+- `LegacyReconciliationSnapshotCapture`: només DEV/PRE amb parell SIF/WEB físic reconegut, dues sessions diferents, verificació de les quatre taules InnoDB mitjançant INFORMATION_SCHEMA abans de començar cap transacció READ ONLY/REPEATABLE READ. Taula absent, motor desconegut, motor MyISAM, lectura fallida o permisos insuficients => error; no emet un manifest d'abast complet.
+- Les dues càpsules independents enregistren `captured_at` i `read_finished_at` dins dels bytes lligats al SHA-256. `LegacyReconciliationBatchPlan` valida el final contra l'inici i el transporta a `summary.source_evidence.*.read_finished_at`, només quan l'export inclou aquest marcador.
+- `LegacyReconciliationBatchService::revalidate`: una captura posterior ha de començar estrictament després de finalitzar l'anterior quan existeix aquest marcador. L'inventari històric sense marcador no es modifica i manté el criteri antic només per diagnòstic.
+- **No implica atomicitat entre hosts ni autenticació de les dades externes.** `COMPLETED` vol dir inventari, no conciliació. No crea CHARGE, REFUND, factura, AEAT, reparació WEB ni resolució de sentinella UC-081/UC-053.
+
+## Dependències de les altres branques
+- #1027 és propietària de `LegacyReconciliationEconomicCoverageGate`: ha de rebutjar proofs que no comencin després dels **dos finals** de captura i inventaris sense final; no copiar aquí.
+- #918 aporta lector/inspector UC-053; #926 aporta RunIdentity; ambdues PR continuen separades. DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01 encara és una decisió versionada només a #1027, no integrada en main.
+- Aquest dossier complementa 07-connector-economic-a-uuid-run-2026-10-18.md sense invalidar-ne les proves històriques. SUPERADA PER aquest increment únicament la descripció de la captura sense control de motor i la comparació de recheck basada sempre en l'inici de la lectura.
+
+## Proves
+Afegides regressions a `sif/tests/run-uc082-batch-no-db.php`: preflight vàlid InnoDB, MyISAM SIF, taula absent, MyISAM WEB, persistència de final de lectura i recheck encavalcat. Aquestes són proves **PDO simulades**; no substitueixen INFORMATION_SCHEMA/MySQL/InnoDB físic. Execució PHP local i CI del nou SHA pendent d'evidència; MySQL real, dues sessions, permisos, HTTP, DEV/PRE i E2E: **NO EXECUTAT**.
+
+**Sense merge, DDL, FTP, activació de flags, cron, desplegament ni proves ajornades d'entorn.**

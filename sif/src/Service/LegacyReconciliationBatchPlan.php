@@ -38,6 +38,29 @@ final class LegacyReconciliationBatchPlan
                 || hash('sha256', $bytes) !== $manifest['sources'][$name]['cursor']) {
                 throw new \InvalidArgumentException('Capture descriptor does not identify its bytes');
             }
+            // Additional V2 evidence is derived only from the captured bytes.
+            // Older offline inventories without a finish marker remain readable,
+            // but they cannot prove that a later economic read was posterior.
+            if (array_key_exists('read_finished_at', $data)) {
+                $rawFinished = $data['read_finished_at'];
+                if (!is_string($rawFinished) || preg_match(
+                    '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/D',
+                    $rawFinished
+                ) !== 1) throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT');
+                try {
+                    $finished = new \DateTimeImmutable($rawFinished);
+                    $started = new \DateTimeImmutable($data['captured_at']);
+                } catch (\Exception $error) {
+                    throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT', 0, $error);
+                }
+                $errors = \DateTimeImmutable::getLastErrors();
+                if ((is_array($errors) && ($errors['warning_count'] || $errors['error_count']))
+                    || $finished < $started) {
+                    throw new \InvalidArgumentException('UC082_INVALID_READ_FINISHED_AT');
+                }
+                $identity['source_evidence'][$name]['read_finished_at'] =
+                    $finished->format('Y-m-d\TH:i:s.uP');
+            }
         }
         if (!is_array($sif) || !is_array($web)
             || ($sif['system'] ?? '') !== 'SIF' || ($web['system'] ?? '') !== 'WEB'

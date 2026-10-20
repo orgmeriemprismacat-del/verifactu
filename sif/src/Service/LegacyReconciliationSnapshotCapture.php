@@ -22,6 +22,10 @@ final class LegacyReconciliationSnapshotCapture
             if ($db->query('SELECT DATABASE()')->fetchColumn() !== $pairs[$environment][$i]) {
                 throw new \DomainException('UC082_DATABASE_PAIR_MISMATCH');
             }
+            // Read-only isolation is not a snapshot for nontransactional source tables.
+            $this->assertTransactionalTables($db, $i === 0
+                ? ['fact_rels', 'factura_linia', 'factura']
+                : ['inscripcions']);
         }
         $sifData = $this->read($sif, function (PDO $db) use ($ids): array {
             $marks = implode(',', array_fill(0, count($ids), '?'));
@@ -82,6 +86,26 @@ final class LegacyReconciliationSnapshotCapture
         }
         uksort($ids, static fn($a, $b): int => (int) $a <=> (int) $b);
         return array_values($ids);
+    }
+
+    private function assertTransactionalTables(PDO $db, array $required): void
+    {
+        $marks = implode(',', array_fill(0, count($required), '?'));
+        $rows = $this->rows($db,
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($marks)", $required);
+        $seen = [];
+        foreach ($rows as $row) {
+            $table = $row['TABLE_NAME'] ?? null;
+            if (!is_string($table) || !in_array($table, $required, true)
+                || isset($seen[$table]) || strcasecmp((string)($row['ENGINE'] ?? ''), 'InnoDB') !== 0) {
+                throw new \DomainException('UC082_SOURCE_TABLE_NOT_TRANSACTIONAL');
+            }
+            $seen[$table] = true;
+        }
+        if (count($seen) !== count($required)) {
+            throw new \DomainException('UC082_SOURCE_TABLE_NOT_TRANSACTIONAL');
+        }
     }
 
     private function read(PDO $db, callable $reader): array

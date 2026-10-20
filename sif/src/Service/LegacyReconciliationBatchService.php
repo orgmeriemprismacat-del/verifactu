@@ -55,7 +55,12 @@ final class LegacyReconciliationBatchService
             throw new \DomainException('UC082_RECHECK_SCOPE_CONFLICT');
         }
         foreach (['SIF','WEB'] as $source) {
-            $old = new \DateTimeImmutable($before['summary']['source_evidence'][$source]['captured_at']);
+            // For a captured V2 run, compare against the read's END, not its start.
+            // Historical records without a finish marker remain diagnostic.
+            $old = new \DateTimeImmutable(
+                $before['summary']['source_evidence'][$source]['read_finished_at']
+                    ?? $before['summary']['source_evidence'][$source]['captured_at']
+            );
             $new = new \DateTimeImmutable($plan['source_evidence'][$source]['captured_at']);
             if ($new <= $old) throw new \DomainException('UC082_RECHECK_REQUIRES_LATER_CAPTURES');
         }

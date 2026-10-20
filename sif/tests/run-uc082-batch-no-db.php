@@ -22,6 +22,7 @@ final class Uc082Pdo extends PDO
     public array $runs = [], $items = [], $events = [], $queries = [];
     public array $sourceRelations = [], $sourceInvoices = [], $sourceWeb = [];
     public array $sourceLineInvoices = [];
+    public array $tableEngines = [];
     public array $incidents = [], $incidentActions = [];
     public array $rechecks = [];
     public bool $failIncident = false;
@@ -80,6 +81,14 @@ final class Uc082Pdo extends PDO
         }
         if (str_contains($sql,'FROM sif_incident_action')) {
             return array_values(array_filter($this->incidentActions,fn($r)=>$r['IDEMPOTENCY_KEY']===$args[0]));
+        }
+        if (str_contains($sql,'FROM information_schema.TABLES')) {
+            $rows = [];
+            foreach ($args as $table) {
+                $engine = $this->tableEngines[$table] ?? 'InnoDB';
+                if ($engine !== 'MISSING') $rows[] = ['TABLE_NAME' => $table, 'ENGINE' => $engine];
+            }
+            return $rows;
         }
         if (str_contains($sql,'FROM fact_rels')) {
             if ($this->failRead) throw new RuntimeException('synthetic read failure');
@@ -151,7 +160,8 @@ function rejects082(callable $work, string $name): void {
 }
 function bundle082(): array {
     $uuid='aaaaaaaa-1111-4111-8111-000000000001';
-    $base=['scope_ids'=>['101','102'],'environment'=>'development','captured_at'=>'2026-10-16T10:00:00.123456Z'];
+    $base=['scope_ids'=>['101','102'],'environment'=>'development','captured_at'=>'2026-10-16T10:00:00.123456Z',
+        'read_finished_at'=>'2026-10-16T10:00:02.123456Z'];
     $sif=$base+['system'=>'SIF','sif_invoices'=>[['uuid_factura'=>$uuid]],'sif_relations'=>[
         ['uuid_factura'=>$uuid,'source_type'=>'INSCRIPCIO','source_id'=>'101','relation_type'=>'ORIGIN'],
         ['uuid_factura'=>$uuid,'source_type'=>'INSCRIPCIO','source_id'=>'102','relation_type'=>'ORIGIN']]];
@@ -227,6 +237,9 @@ $source->sourceInvoices=json_decode($s,true)['sif_invoices'];$webDb=new Uc082Pdo
 $capture=new LegacyReconciliationSnapshotCapture();$bundle=$capture->capture($source,$webDb,[102,101],'development','capture-key',$actor);
 $capturedPlan=$planner->prepare($bundle['manifest'],$bundle['sif'],$bundle['web']);
 check082(count($capturedPlan['items'])===3,'real capture service composes with real dependency inspector');
+check082(isset($capturedPlan['source_evidence']['SIF']['read_finished_at'])
+    && isset($capturedPlan['source_evidence']['WEB']['read_finished_at']),
+    'capture freezes both read completion instants');
 $savedRelations=$source->sourceRelations;$source->sourceRelations=[];$source->sourceLineInvoices=$source->sourceInvoices;
 $fromLines=$capture->capture($source,$webDb,[101,102],'development','line-source-key',$actor);
 $fromLinePlan=$planner->prepare($fromLines['manifest'],$fromLines['sif'],$fromLines['web']);
@@ -235,6 +248,19 @@ check082(in_array('UNLINKED_SIF_INVOICE_REQUIRES_SCOPE_REVIEW',array_column($fro
 $source->sourceRelations=$savedRelations;$source->sourceLineInvoices=[];
 check082(!$source->inTransaction() && !$webDb->inTransaction(),'source transactions closed after capture');
 check082(count(array_filter(array_merge($source->queries,$webDb->queries),fn($q)=>preg_match('/^(INSERT|UPDATE|DELETE)/',$q)))===0,'source capture executes no data mutations');
+$source->tableEngines['fact_rels']='MyISAM';
+rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$actor),
+    'non-InnoDB SIF relations are denied before snapshots');
+$source->tableEngines=['factura_linia'=>'MISSING'];
+rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$actor),
+    'missing SIF source table is denied before snapshots');
+$source->tableEngines=[];
+$webDb->tableEngines['inscripcions']='MyISAM';
+rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$actor),
+    'non-InnoDB WEB source is denied before snapshots');
+$webDb->tableEngines=[];
+check082(!$source->inTransaction() && !$webDb->inTransaction(),
+    'failed table engine preflight opens no source transaction');
 $webDb->failRead=true;
 rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$actor),'second source failure returns no partial bundle');
 check082(!$webDb->inTransaction(),'failed source capture rolled back');
@@ -251,6 +277,7 @@ $laterManifest=$m;$laterManifest['idempotency_key']='later-recheck';
 $later=[];
 foreach(['SIF'=>$s,'WEB'=>$w] as $name=>$bytes){
     $data=json_decode($bytes,true);$data['captured_at']='2026-10-16T10:05:00.123456Z';
+    $data['read_finished_at']='2026-10-16T10:05:02.123456Z';
     $later[$name]=json_encode($data,JSON_THROW_ON_ERROR);
     $laterManifest['sources'][$name]['captured_at']=$data['captured_at'];
     $laterManifest['sources'][$name]['cursor']=hash('sha256',$later[$name]);
@@ -261,6 +288,18 @@ check082($rechecked['current']['uuid_run']!==$run && !$rechecked['revalidation']
 check082(array_filter($db->items,fn($i)=>$i['UUID_RUN']===$run)===$oldItems,'revalidation preserves all previous items and resolutions');
 $sameRecheck=$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor);
 check082($sameRecheck['revalidation']['uuid_event']===$rechecked['revalidation']['uuid_event'] && count($db->rechecks)===1,'revalidation link is idempotent');
+$overlapManifest=$laterManifest;$overlapManifest['idempotency_key']='overlapping-recheck';
+$overlap=[];
+foreach(['SIF','WEB'] as $name) {
+    $data=json_decode($later[$name],true,64,JSON_THROW_ON_ERROR);
+    $data['captured_at']='2026-10-16T10:00:01.123456Z';
+    $data['read_finished_at']='2026-10-16T10:00:03.123456Z';
+    $overlap[$name]=json_encode($data,JSON_THROW_ON_ERROR);
+    $overlapManifest['sources'][$name]['captured_at']=$data['captured_at'];
+    $overlapManifest['sources'][$name]['cursor']=hash('sha256',$overlap[$name]);
+}
+rejects082(fn()=>$service->revalidate($run,$overlapManifest,$overlap['SIF'],$overlap['WEB'],$actor),
+    'recheck cannot start before the previous capture has finished');
 $db->runs[$run]['STATUS']='RUNNING';
 $existingRechecks=count($db->rechecks);
 rejects082(fn()=>$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor),
