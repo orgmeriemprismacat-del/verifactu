@@ -346,3 +346,8 @@ A `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTime
 ## 14. Validació de la instantània llegida de MySQL — 20/10/2026
 
 A la candidata #1147, `FiscalQueueMetricsRepository::snapshot` valida el contracte de valors PDO abans de retornar comptadors i capçal, i no converteix silenciosament `'bad'` a `0`. És una protecció de **diagnòstic** sense DML: `SELECT counters/due/stale/head/HOLD` → validació enter decimal no negatiu/status/head → `AeatQueueOperationalAlerts` → `ready=false` si hi ha alerta o error. Les lectures continuen sense transacció atòmica, i `SerialWorker` continua sent l'únic executor fiscal. [Proves offline i límits](2026-10-20-metrics-fail-closed.md). **No s'han executat tests MySQL reals**.
+
+
+## 15. Diagnòstic fail-closed de dates MySQL — 20/10/2026
+
+Després de les lectures **SELECT** de `fiscal_queue` i `aeat_worker_state`, el repositori de mètriques comprova el format i calendari dels `DATETIME` de `head.next_retry_at`, `head.locked_at`, `oldest_actionable_at` i `NEXT_SEND_AT`. Data impossible → excepció → preflight no preparat; absència de fila de control de flux o NULL → no HOLD inicial; `9999-12-31 23:59:59` → HOLD durable (sense autoalliberament). No es fa DML, rescat de jobs ni SOAP. El treball UC-077 de recuperació real no queda cobert. [Dossier](2026-10-20-datetime-diagnostics.md).

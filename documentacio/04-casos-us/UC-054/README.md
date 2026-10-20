@@ -380,3 +380,8 @@ L'estat canònic de configuració de retry és [parser únic i revalidació offl
 ## Preflight CLI — errors de configuració redactats (20/10/2026)
 
 La [correcció del bootstrap del preflight CLI](2026-10-20-preflight-cli-config-fail-closed.md) encapsula l'error de configuració en una resposta JSON `CONFIGURATION_INVALID` i `ready_to_send=false`, abans de BD o SOAP, sense stack trace. Regressió amb subprocessos CLI sense serveis externs. Desenvolupat en #1147; proves i qualificació d'entorn separades. No modifica les decisions fiscals.
+
+
+## Validació dels DATETIME al diagnòstic AEAT — 20/10/2026
+
+**Nou canvi en #1147, no a main:** el [repositori de mètriques](2026-10-20-datetime-diagnostics.md) valida dates de capçal, data accionable mínima i `aeat_worker_state.NEXT_SEND_AT` abans de retornar un preflight. `0000-00-00`, dies/hora inexistents i valors no textuals produeixen error fail-closed, mentre que `9999-12-31 23:59:59` continua representant el HOLD persistent. [SHA i proves acotades](../../05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json). Els 14/14 PASS corresponen a **l'algorisme PHP aïllat**; el runner PDO de 32 casos és **CODIFICAT, NO EXECUTAT**, com MySQL/AEAT/HTTP/PRE. Cap canvi d'operació fiscal, de 503 ni de decisions pendents.
