@@ -19,13 +19,21 @@ final class PackBillingConfirmationPolicy
         // fiscal-recipient map submitted by PAY. A true multi-recipient
         // confirmation needs its own SIF-verified immutable scope and worker.
         if (is_array($raw)) {
-            foreach (['recipients', 'pack_recipients', 'fiscal_recipients',
-                'billing_by_inscription', 'recipient_by_inscription',
-                'confirmed_pack_recipients'] as $field) {
-                if (array_key_exists($field, $raw)) {
-                    throw SifException::conflict(
-                        'PACK multi-recipient billing is not enabled for this fiscal confirmation'
-                    );
+            // These maps have no legitimate place in a single-recipient
+            // confirmation, even nested under billing/payer. A generic
+            // normalization that drops unknown fields is NOT fiscal consent.
+            foreach ([$raw, $raw['billing'] ?? null, $raw['payer'] ?? null] as $candidate) {
+                if (!is_array($candidate)) continue;
+                foreach (['recipients', 'pack_recipients', 'fiscal_recipients',
+                    'billing_by_inscription', 'recipient_by_inscription',
+                    'confirmed_pack_recipients', 'confirmed_recipients',
+                    'confirmed_fiscal_recipients', 'billing_recipients',
+                    'recipient_partitions', 'recipient_map', 'recipient_key'] as $field) {
+                    if (array_key_exists($field, $candidate)) {
+                        throw SifException::conflict(
+                            'PACK multi-recipient billing is not enabled for this fiscal confirmation'
+                        );
+                    }
                 }
             }
         }
@@ -54,8 +62,9 @@ final class PackBillingConfirmationPolicy
     {
         $pack = $snapshot['pack'] ?? null;
         $items = $snapshot['items'] ?? null;
+        $packSourceId = is_array($pack) ? ($pack['ID_PACK'] ?? null) : null;
         if ($idpag <= 0 || $packId <= 0 || !is_array($pack)
-            || (int) ($pack['ID_PACK'] ?? 0) !== $packId
+            || ($packSourceId !== $packId && $packSourceId !== (string) $packId)
             || !is_array($items) || count($items) < 2 || count($items) > 2000
             || !preg_match('/^[0-9]{1,10}\\.[0-9]{2}$/D', $amount)) {
             throw SifException::validation('Invalid PACK fiscal scope');
@@ -67,7 +76,8 @@ final class PackBillingConfirmationPolicy
             if (!is_int($id) || $id <= 0 || isset($ids[$id])) {
                 throw SifException::conflict('Invalid or duplicate PACK inscription identity');
             }
-            if ((int) ($item['inscription']['IDPAG'] ?? 0) !== $idpag) {
+            $memberPayment = $item['inscription']['IDPAG'] ?? null;
+            if ($memberPayment !== $idpag && $memberPayment !== (string) $idpag) {
                 throw SifException::conflict('PACK inscription belongs to another payment');
             }
             $ids[$id] = true;
