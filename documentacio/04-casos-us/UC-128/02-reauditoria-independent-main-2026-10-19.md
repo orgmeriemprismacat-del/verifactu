@@ -1,5 +1,9 @@
 # UC-128 · Reauditoria independent de main i promoció selectiva de governança (19/10/2026)
 
+> **SUPERADA PARCIALMENT LA FOTOGRAFIA INICIAL (20/10/2026):** el text següent descriu la primera promoció literal de dos Python de #945 i **12/12 PASS** d'aquell tall. La candidata #1182 **JA HA ADAPTAT** els dos fitxers amb regles de secció de DEC-UC128 i **16/16 PASS exactes**. A més, la branca propietària #945, ara `b015068327b19a1a1f7dab1ed946dbbddf67fcfc`, ha conciliat main i mostra [**55 deltes actuals**](05-reconciliacio-owner-945-main-2026-10-20.md), dels quals cinc PHP i un test WEB incorporen **en branca** el límit AEAT del nom fiscal a 120 Unicode. Les afirmacions inferiors «les classes iguals a #945» i «només governança en #945» queden SUPERADES només quant al nou HEAD, no pel que fa a main, encara inalterat. [Evidència 20/10](../../05-proves-i-evidencies/UC-128/2026-10-20-reconciliacio-55-paths-i-python.json). **Cap merge ni verificació d'entorn.**
+
+
+
 > **Estat: PARCIAL / NO-GO funcional i d'entorn.** Auditoria nova sobre `main@2e896a69ed75921cf65d157b1264f8590341eec5`. La integració CURS/GRUP/REGAL i el manifest ja existien a main; **no es reimplementen**. Aquest lot només promociona dos fitxers Python de la font #945 **byte a byte**, afegeix CI offline de decisions, actualitza el dossier i conserva totes les fronteres fiscals. **No s'ha fet merge, FTP, desplegament, DDL, migració o activació de flags.**
 
 ## Fonts, decisions i vigència
