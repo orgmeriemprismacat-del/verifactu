@@ -17,7 +17,7 @@ use Prisma\Sif\Exception\SifException;
 final class ManualFirstFractionSignedEvidenceSource
 {
     private const FIELDS = [
-        'version', 'key_id', 'status', 'provenance', 'uuid_operation',
+        'version', 'key_id', 'environment', 'status', 'provenance', 'uuid_operation',
         'inscription_id', 'idpag', 'reference', 'method', 'source_channel',
         'amount', 'movement_date', 'bank', 'evidence_id', 'evidence_sha256',
         'verified_by', 'verified_at',
@@ -29,11 +29,13 @@ final class ManualFirstFractionSignedEvidenceSource
         private readonly Closure $readLockedSource,
         private readonly string $keyId,
         string $verificationKeyHex,
-        private readonly string $expectedOperation
+        private readonly string $expectedOperation,
+        private readonly string $expectedEnvironment
     ) {
         if (preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $keyId) !== 1
             || preg_match('/^[a-f0-9]{64}$/D', $verificationKeyHex) !== 1
-            || !self::uuid($expectedOperation)) {
+            || !self::uuid($expectedOperation)
+            || !in_array($expectedEnvironment, ['development', 'test', 'preproduction'], true)) {
             throw new \InvalidArgumentException('UC023 attestation verifier configuration is invalid');
         }
         $key = hex2bin($verificationKeyHex);
@@ -58,7 +60,8 @@ final class ManualFirstFractionSignedEvidenceSource
             $lockedReader,
             (string) (getenv('SIF_UC023_MANUAL_ATTESTATION_KEY_ID') ?: ''),
             (string) (getenv('SIF_UC023_MANUAL_ATTESTATION_VERIFY_KEY_HEX') ?: ''),
-            $frozenOperation
+            $frozenOperation,
+            $env
         );
     }
 
@@ -86,7 +89,8 @@ final class ManualFirstFractionSignedEvidenceSource
         if (!is_array($row) || !self::valid($row, $this->keyId)
             || self::id($row['inscription_id']) !== $inscriptionId
             || $row['reference'] !== $reference
-            || $row['uuid_operation'] !== $this->expectedOperation) {
+            || $row['uuid_operation'] !== $this->expectedOperation
+            || $row['environment'] !== $this->expectedEnvironment) {
             throw SifException::conflict('Manual receipt lacks approved independent attestation');
         }
         // PDO may hydrate SQL integer columns as digit strings. The signer
@@ -129,6 +133,7 @@ final class ManualFirstFractionSignedEvidenceSource
     {
         if (($row['version'] ?? null) !== 'UC023-MANUAL-RECEIPT-v1'
             || ($row['key_id'] ?? null) !== $keyId
+            || !in_array($row['environment'] ?? null, ['development', 'test', 'preproduction'], true)
             || ($row['status'] ?? null) !== 'CONFIRMED'
             || !in_array($row['provenance'] ?? null, ['BANK_RECONCILIATION', 'ACCOUNTING_RECEIPT_VERIFIED'], true)
             || !self::uuid($row['uuid_operation'] ?? null)
