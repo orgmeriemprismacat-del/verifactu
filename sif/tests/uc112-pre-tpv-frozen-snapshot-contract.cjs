@@ -134,6 +134,18 @@ function probe() {
     fiscalBillingPolicy.includes("'name' => [2, 120]")
       && !fiscalBillingPolicy.includes("'name' => [2, 150]")
       && fiscalBillingPolicy.includes("CourseBillingConfirmationPolicy"));
+  const webBillingPolicy = read('web/inc/CourseBillingConfirmation.php');
+  const webBillingForm = read('web/pagina_confirmar_facturacio_automatic.php');
+  check('CURS browser and WEB normalization preserve merged main 120-character fiscal name',
+    webBillingPolicy.includes("'name' => [2, 120]")
+      && !webBillingPolicy.includes("'name' => [2, 150]")
+      && webBillingForm.includes('maxlength="120" name="billing_name"'));
+  const fiscalMapper = read('sif/src/Aeat/FiscalSnapshotFactory.php');
+  const invoiceValidator = svc('InvoicePayloadValidator');
+  check('CURS invoice and AEAT preflight preserve merged 120-character recipient bound',
+    fiscalMapper.includes('assertAeatRecipientNameLength($billing[\'name\']);')
+      && fiscalMapper.includes('$characters > 120')
+      && invoiceValidator.includes('FiscalSnapshotFactory::assertCanonicalRecipientForDocument($payload);'));
   check('Signed generic endpoint enforces its source boundary',
     endpoint.includes('InternalApiAuthenticator(')
       && endpoint.includes('(new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType)'));
