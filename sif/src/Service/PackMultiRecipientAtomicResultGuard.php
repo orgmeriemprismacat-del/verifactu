@@ -17,10 +17,12 @@ final class PackMultiRecipientAtomicResultGuard
 {
     public static function assertMatches(array $plan, array $newInvoices, array $payment, array $lots): void
     {
+        $uuidOperation = self::uuid($plan['uuid_operation'] ?? null);
         $expectedAmount = self::cents($plan['receipt_amount'] ?? null);
         $order = $plan['ds_order'] ?? null;
         $idpag = $plan['idpag'] ?? null;
-        if ($expectedAmount <= 0 || !is_string($order)
+        if ($expectedAmount <= 0 || ($plan['currency'] ?? null) !== 'EUR'
+            || !is_string($order)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
             || !is_int($idpag) || $idpag <= 0
             || ($plan['required_charge_count'] ?? null) !== 1
@@ -51,6 +53,13 @@ final class PackMultiRecipientAtomicResultGuard
                 || self::cents($part['amount'] ?? null) <= 0
                 || isset($expectedNew[$part['invoice_idempotency_key']])) {
                 throw SifException::validation('Invalid or duplicated proposed new F1');
+            }
+            // A syntactically valid key from another operation/order is NOT
+            // an idempotent fiscal invoice for this immutable receipt.
+            $expectedKey = 'SIF|PACK|MULTI|' . hash('sha256',
+                $uuidOperation . '|' . $order . '|' . $part['recipient_key']);
+            if (!hash_equals($expectedKey, $part['invoice_idempotency_key'])) {
+                throw SifException::validation('Foreign PACK fiscal invoice idempotency scope');
             }
             $expectedNew[$part['invoice_idempotency_key']] = $part;
         }
