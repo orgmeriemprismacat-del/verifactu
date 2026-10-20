@@ -12,7 +12,8 @@ final class LegacyVersionedSummaryEvidence
 {
     public function classify(array $snapshot, array $invoice, string $uuid, string $id): array
     {
-        foreach (['web_summary_states', 'web_summary_history_latest', 'sif_summary_revisions', 'sif_summary_projections'] as $field) {
+        foreach (['web_summary_states', 'web_summary_history_latest', 'sif_summary_revisions', 'sif_summary_projections',
+            'sif_summary_projection_items'] as $field) {
             if (!isset($snapshot[$field]) || !is_array($snapshot[$field]) || !array_is_list($snapshot[$field])) {
                 return ['SUMMARY_VERSIONED_EVIDENCE_INCOMPLETE'];
             }
@@ -116,6 +117,17 @@ final class LegacyVersionedSummaryEvidence
         if (count($proofs) !== 1) return ['SUMMARY_VERSIONED_PROJECTION_MISSING'];
         if (($proofs[0]['status'] ?? null) !== 'VERIFIED') {
             return ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED'];
+        }
+        $items = array_values(array_filter($snapshot['sif_summary_projection_items'],
+            static fn (mixed $row): bool => is_array($row)
+                && ($row['projection_key'] ?? null) === $state['projection_key']
+                && ($row['source_type'] ?? null) === 'INSCRIPCIO'
+                && (string) ($row['source_id'] ?? '') === $id));
+        if ($items === []) return ['SUMMARY_VERSIONED_PROJECTION_ITEM_MISSING'];
+        if (count($items) !== 1) return ['SUMMARY_VERSIONED_AMBIGUOUS'];
+        if (!in_array(($items[0]['result'] ?? null), ['UPDATED', 'ALREADY_SYNCED'], true)
+            || ($items[0]['last_error_code'] ?? null) !== null) {
+            return ['SUMMARY_VERSIONED_PROJECTION_ITEM_NOT_VERIFIED'];
         }
         return [];
     }

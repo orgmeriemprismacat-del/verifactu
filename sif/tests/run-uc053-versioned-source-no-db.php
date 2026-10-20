@@ -17,10 +17,13 @@ $sifSchema = true;
 $sifOmittedTable = null;
 $versionEngine = 'InnoDB';
 $versionStateRows = 1;
+$journalItemVisible = true;
+$journalItemResult = 'UPDATED';
 
 $sifVersioned = static function(string $sql, array $args) use (
     $sifHandler, $sifTables, $meta, $u, $summaryKey, $summaryHash,
-    &$journalStatus, &$sifSchema, &$versionEngine, &$sifOmittedTable
+    &$journalStatus, &$sifSchema, &$versionEngine, &$sifOmittedTable,
+    &$journalItemVisible, &$journalItemResult
 ): array {
     if (str_contains($sql, 'information_schema')) {
         $tables = $sifSchema
@@ -34,6 +37,11 @@ $sifVersioned = static function(string $sql, array $args) use (
     }
     if (str_contains($sql, 'FROM sif_legacy_summary_revision')) {
         return [['UUID_FACTURA' => $u, 'VERSION_NO' => '1', 'SNAPSHOT_HASH' => $summaryHash]];
+    }
+    if (str_contains($sql, 'FROM sif_legacy_summary_projection_item')) {
+        return $journalItemVisible ? [['PROJECTION_KEY' => $summaryKey,
+            'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '5',
+            'RESULT' => $journalItemResult, 'LAST_ERROR_CODE' => null]] : [];
     }
     if (str_contains($sql, 'FROM sif_legacy_summary_projection')) {
         return $journalStatus === 'NONE' ? [] :
@@ -84,7 +92,8 @@ $check($result['items'][0]['checks_complete'] === true && $result['items'][0]['c
 $check(count($observation['snapshot']['web_summary_states']) === 1
     && count($observation['snapshot']['web_summary_history_latest']) === 1
     && count($observation['snapshot']['sif_summary_revisions']) === 1
-    && count($observation['snapshot']['sif_summary_projections']) === 1,
+    && count($observation['snapshot']['sif_summary_projections']) === 1
+    && count($observation['snapshot']['sif_summary_projection_items']) === 1,
     'reader exposes bounded, cross-checked current and history evidence');
 $check($sifReader->commits === 1 && $webReader->commits === 1
     && !$sifReader->active && !$webReader->active,
@@ -92,6 +101,16 @@ $check($sifReader->commits === 1 && $webReader->commits === 1
 $writeQueries = array_filter(array_merge($sifReader->log, $webReader->log),
     static fn(array $line): bool => preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP)/i', $line[0]) === 1);
 $check($writeQueries === [], 'versioned snapshot cannot mutate SIF or WEB');
+$journalItemVisible = false;
+[$observation, $sifReader, $webReader, $result] = $inspect();
+$check(in_array('SUMMARY_VERSIONED_PROJECTION_ITEM_MISSING', $result['items'][0]['comparison_codes'], true),
+    'journal header VERIFIED without this enrollment checkpoint is not enough');
+$journalItemVisible = true;
+$journalItemResult = 'RETRY';
+[$observation, $sifReader, $webReader, $result] = $inspect();
+$check(in_array('SUMMARY_VERSIONED_PROJECTION_ITEM_NOT_VERIFIED', $result['items'][0]['comparison_codes'], true),
+    'journal enrollment checkpoint still RETRY cannot close a divergence');
+$journalItemResult = 'UPDATED';
 $journalStatus = 'RETRY';
 [$observation, $sifReader, $webReader, $result] = $inspect();
 $check(in_array('SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED', $result['items'][0]['comparison_codes'], true)

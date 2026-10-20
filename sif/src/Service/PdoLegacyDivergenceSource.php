@@ -95,6 +95,7 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                 $snapshot['web_summary_history_latest'] = [];
                 $snapshot['sif_summary_revisions'] = [];
                 $snapshot['sif_summary_projections'] = [];
+                $snapshot['sif_summary_projection_items'] = [];
                 $states = $ids === [] ? [] : $this->rows($this->web,
                     "SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, VERSION_NO, NUM_VISIBLE,
                         ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY
@@ -132,6 +133,21 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                     'SELECT PROJECTION_KEY, UUID_FACTURA, STATUS FROM sif_legacy_summary_projection
                      WHERE UUID_FACTURA IN (' . $this->marks($uuids)
                      . ') ORDER BY PROJECTION_KEY LIMIT 5001', $uuids);
+                // The journal header alone does not prove this enrollment's
+                // projection completed: verify the per-source UC-047 checkpoint.
+                $projectionItems = ($uuids === [] || $ids === []) ? [] : $this->rows($this->sif,
+                    "SELECT pi.PROJECTION_KEY, pi.SOURCE_TYPE, pi.SOURCE_ID, pi.RESULT, pi.LAST_ERROR_CODE
+                     FROM sif_legacy_summary_projection_item pi
+                     INNER JOIN sif_legacy_summary_projection p ON p.PROJECTION_KEY=pi.PROJECTION_KEY
+                     WHERE p.UUID_FACTURA IN (" . $this->marks($uuids) . ")
+                       AND pi.SOURCE_TYPE='INSCRIPCIO'
+                       AND pi.SOURCE_ID IN (" . $this->marks($ids) . ")
+                     ORDER BY pi.PROJECTION_KEY, pi.SOURCE_ID LIMIT 5001", [...$uuids, ...$ids]);
+                foreach ($projectionItems as $row) $snapshot['sif_summary_projection_items'][] = [
+                    'projection_key' => $row['PROJECTION_KEY'], 'source_type' => $row['SOURCE_TYPE'],
+                    'source_id' => $row['SOURCE_ID'], 'result' => $row['RESULT'],
+                    'last_error_code' => $row['LAST_ERROR_CODE'],
+                ];
                 foreach ($states as $row) $snapshot['web_summary_states'][] = $this->summaryRow($row);
                 foreach ($history as $row) $snapshot['web_summary_history_latest'][] = $this->summaryRow($row);
                 foreach ($revisions as $row) $snapshot['sif_summary_revisions'][] = [

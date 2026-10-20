@@ -41,6 +41,9 @@ $source = static function () use ($uuid, $key, $hash): array {
             'snapshot_hash' => $hash('PAID')]],
         'sif_summary_projections' => [['projection_key' => $key, 'uuid_factura' => $uuid,
             'status' => 'VERIFIED']],
+        'sif_summary_projection_items' => [['projection_key' => $key,
+            'source_type' => 'INSCRIPCIO', 'source_id' => '5',
+            'result' => 'ALREADY_SYNCED', 'last_error_code' => null]],
     ];
 };
 
@@ -75,6 +78,12 @@ $cases = [
         => [static function(array $s): array { $s['sif_summary_projections'][0]['uuid_factura'] = '00000000-0000-4000-8000-000000000002'; return $s; }, ['SUMMARY_VERSIONED_PROJECTION_MISSING']],
     'corrupt projection key is rejected'
         => [static function(array $s): array { $s['web_summary_states'][0]['projection_key'] = 'bad'; return $s; }, ['SUMMARY_VERSIONED_PROJECTION_CORRUPT']],
+    'SIF journal without enrollment checkpoint cannot close item'
+        => [static function(array $s): array { $s['sif_summary_projection_items'] = []; return $s; },
+            ['SUMMARY_VERSIONED_PROJECTION_ITEM_MISSING']],
+    'SIF journal enrollment checkpoint in RETRY cannot close item'
+        => [static function(array $s): array { $s['sif_summary_projection_items'][0]['result'] = 'RETRY'; return $s; },
+            ['SUMMARY_VERSIONED_PROJECTION_ITEM_NOT_VERIFIED']],
     'duplicate current state is not resolved'
         => [static function(array $s): array { $s['web_summary_states'][] = $s['web_summary_states'][0]; return $s; }, ['SUMMARY_VERSIONED_AMBIGUOUS']],
     'unrecognized evidence contract fails closed'

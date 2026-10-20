@@ -17,6 +17,9 @@ $base = [
         'snapshot_hash' => $hash]],
     'sif_summary_projections' => [['uuid_factura' => $uuid,
         'projection_key' => $key, 'status' => 'VERIFIED']],
+    'sif_summary_projection_items' => [['projection_key' => $key,
+        'source_type' => 'INSCRIPCIO', 'source_id' => '5',
+        'result' => 'UPDATED', 'last_error_code' => null]],
 ];
 $invoice = ['num_visible' => 'F26-1', 'estat_cobrament' => 'PAID'];
 $cases = [
@@ -39,6 +42,27 @@ $cases = [
         ['sif_summary_projections' => [['uuid_factura' => $uuid,
             'projection_key' => $key, 'status' => 'RETRY']]]),
         ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED']],
+    ['missing per-enrollment checkpoint', array_replace($base,
+        ['sif_summary_projection_items' => []]), ['SUMMARY_VERSIONED_PROJECTION_ITEM_MISSING']],
+    ['checkpoint for a different enrollment', array_replace($base,
+        ['sif_summary_projection_items' => [['projection_key' => $key,
+            'source_type' => 'INSCRIPCIO', 'source_id' => '6',
+            'result' => 'UPDATED', 'last_error_code' => null]]]),
+        ['SUMMARY_VERSIONED_PROJECTION_ITEM_MISSING']],
+    ['per-enrollment checkpoint RETRY', array_replace($base,
+        ['sif_summary_projection_items' => [['projection_key' => $key,
+            'source_type' => 'INSCRIPCIO', 'source_id' => '5',
+            'result' => 'RETRY', 'last_error_code' => null]]]),
+        ['SUMMARY_VERSIONED_PROJECTION_ITEM_NOT_VERIFIED']],
+    ['per-enrollment checkpoint has error', array_replace($base,
+        ['sif_summary_projection_items' => [['projection_key' => $key,
+            'source_type' => 'INSCRIPCIO', 'source_id' => '5',
+            'result' => 'UPDATED', 'last_error_code' => 'FAILED']]]),
+        ['SUMMARY_VERSIONED_PROJECTION_ITEM_NOT_VERIFIED']],
+    ['duplicate per-enrollment checkpoint', array_replace($base,
+        ['sif_summary_projection_items' => array_merge(
+            $base['sif_summary_projection_items'], $base['sif_summary_projection_items'])]),
+        ['SUMMARY_VERSIONED_AMBIGUOUS']],
     ['duplicate current state', array_replace($base, ['web_summary_states' => [$state, $state]]),
         ['SUMMARY_VERSIONED_AMBIGUOUS']],
     ['stale revision', array_replace($base, ['sif_summary_revisions' =>
