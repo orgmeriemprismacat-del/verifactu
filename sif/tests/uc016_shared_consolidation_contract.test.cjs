@@ -296,6 +296,10 @@ yes(pack.webRuntimeFiles.includes('inc/PackPaymentConfirmationPost.php') &&
     pack.webRuntimeFiles.includes('inc/PackIntentResponseGuard.php') &&
     webDependencies.includes('inc/PackIntentResponseGuard.php'),
   'typed PACK POST and SIF echo shipped in private PAY runtime');
+yes(packGate.includes('LEFT JOIN curs c ON c.ANY=i.ANY') &&
+    !packGate.includes('INNER JOIN curs c ON') &&
+    packGate.includes("['course']['NOM_CURS'] === ''"),
+  'PACK academic LEFT JOIN preserves orphan enrollments for fail-closed validation');
 yes(packGate.includes('LIMIT 2001') &&
     packGate.includes('$expectedRows > self::MAX_PACK_ENROLLMENTS') &&
     packGate.includes('count($rows) > self::MAX_PACK_ENROLLMENTS') &&
