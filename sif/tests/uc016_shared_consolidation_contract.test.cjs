@@ -91,6 +91,10 @@ const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php')
 const groupInvoiceSource = sourceFile('sif/src/Service/RedsysGroupInvoiceService.php');
 const groupReceiptProducer = sourceFile('sif/src/Service/GroupPaymentNotificationService.php');
 const groupPayloadBuilder = sourceFile('sif/src/Service/LegacyGroupInvoicePayloadBuilder.php');
+yes(groupPayloadBuilder.includes("'inscription.FACTURA_RELACIONADA'")
+    && !groupPayloadBuilder.includes("(int) $facturaRelacionada"),
+  'GRUP fiscal prior invoice relation preserves a canonical numeric identity');
+
 const declaredPayerUi = sourceFile('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 yes(groupConfirmedSession.includes("unset($entries[$slot]['confirmed'])")
     && groupConfirmedSession.includes("preg_match_all('/./us', $name)")

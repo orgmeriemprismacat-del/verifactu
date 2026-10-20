@@ -234,6 +234,19 @@ $test('explicit null payment IDPAG may not inherit participant identity', static
     $snapshot['payment']['idpag'] = null;
     $rejects422($snapshot);
 });
+foreach (['0800', '800.0', '8e2', '-800', '9223372036854775808', true, 800.0] as $invalidInvoice) {
+    $test('reject malformed FACTURA_RELACIONADA/' . get_debug_type($invalidInvoice), static function () use ($fixture, $rejects422, $invalidInvoice): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['FACTURA_RELACIONADA'] = $invalidInvoice;
+        $rejects422($snapshot);
+    });
+}
+$test('literal prior invoice relation remains intact', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['FACTURA_RELACIONADA'] = '800';
+    $result = $builder->build($snapshot);
+    $check($result['relations'][1]['factura_relacionada'] === 800, 'prior invoice identity changed');
+});
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
     $check($result['totals']['total'] === '9999999999.99', 'Cent lost at limit');
