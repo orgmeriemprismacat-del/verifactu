@@ -55,3 +55,10 @@ The parent 78-case historical log remains valid only for its own SHA.
 
 No merge, migrations, DDL, secrets, FTP, flags, test data inserted into
 production or deployment. The first-manual-F1 feature remains OFF.
+
+Remote GitHub Actions status (the local 111 PASS are not CI PASS):
+Workflow "UC-023 first manual F1 atomic offline", run 39391087630,
+conclusion=FAILURE; job atomic-no-db (118522496689) exposes steps=null.
+Attempt to fetch its job logs returned 404 BlobNotFound. Consequently no
+failing PHP assertion or completed runner can be identified remotely.
+Treat CI as NOT ACCREDITED. Do not merge or release on the local result.
