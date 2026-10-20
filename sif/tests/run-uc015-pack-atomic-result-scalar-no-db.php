@@ -17,6 +17,7 @@ $lineB = 'bbbb0002-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 $plan = [
     'uuid_operation' => '11111111-1111-4111-8111-111111111111',
     'receipt_amount' => '0.02', 'idpag' => 940, 'ds_order' => '123456789012',
+    'currency' => 'EUR',
     'required_charge_count' => 1, 'new_invoice_partitions' => [],
     'existing_invoice_allocations' => [
         ['uuid_factura' => $f1a, 'recipient_key' => 'NIF:12345678Z', 'amount' => '0.01'],
@@ -80,6 +81,12 @@ foreach ([true, false, 940.0, '0940', '940junk', '9.4e2',
     $bad['idpag'] = $raw;
     $reject($plan, $bad, $lots, 409, 'IDPAG alias ' . $index);
 }
+$wrongCurrency = $plan;
+$wrongCurrency['currency'] = 'USD';
+$reject($wrongCurrency, $payment, $lots, 422, 'wrong frozen receipt currency');
+$wrongOperation = $plan;
+$wrongOperation['uuid_operation'] = ['forged'];
+$reject($wrongOperation, $payment, $lots, 422, 'wrong frozen operation UUID');
 $wrongOrder = $plan;
 $wrongOrder['ds_order'] = '123456789012junk';
 $reject($wrongOrder, $payment, $lots, 422, 'Redsys DS_ORDER format');
