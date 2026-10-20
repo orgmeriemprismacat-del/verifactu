@@ -74,7 +74,7 @@ final class FiscalQueueMetricsRepository
             foreach (['NEXT_RETRY_AT', 'LOCKED_AT'] as $column) {
                 $value = $headRow[$column] ?? null;
                 if (!array_key_exists($column, $headRow)
-                    || ($value !== null && (!is_string($value) || $value === ''))) {
+                    || ($value !== null && !$this->validMysqlDateTime($value))) {
                     throw new \UnexpectedValueException('Invalid AEAT fiscal queue timestamp.');
                 }
             }
@@ -127,6 +127,28 @@ final class FiscalQueueMetricsRepository
         return (int) $digits;
     }
 
+    /**
+     * MySQL DATETIME without timezone, with optional microseconds. A zero date,
+     * malformed calendar date or invalid time may defeat scheduling predicates
+     * or conceal a persistent AEAT HOLD. Treat it as an operational read error.
+     * Accept the durable 9999-12-31 sentinel; no date conversion/timezone math.
+     */
+    private function validMysqlDateTime(mixed $value): bool
+    {
+        if (!is_string($value) || preg_match(
+            '/\A([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]{1,6})?\z/D',
+            $value,
+            $matches
+        ) !== 1) {
+            return false;
+        }
+
+        return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])
+            && (int) $matches[4] < 24
+            && (int) $matches[5] < 60
+            && (int) $matches[6] < 60;
+    }
+
     private function hasFlowControlHold(\PDO $db): bool
     {
         // The serial worker uses this sentinel after an attempt begins, until
@@ -134,6 +156,13 @@ final class FiscalQueueMetricsRepository
         $next = $db->query(
             'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1'
         )->fetchColumn();
+
+        if ($next === false || $next === null) {
+            return false; // no worker row yet, or no configured wait
+        }
+        if (!$this->validMysqlDateTime($next)) {
+            throw new \UnexpectedValueException('Invalid AEAT flow-control timestamp.');
+        }
 
         return $next === '9999-12-31 23:59:59';
     }
@@ -146,6 +175,13 @@ final class FiscalQueueMetricsRepository
              WHERE STATUS IN ('PENDING', 'RETRY')"
         )->fetchColumn();
 
-        return $value === false || $value === null ? null : (string) $value;
+        if ($value === false || $value === null) {
+            return null;
+        }
+        if (!$this->validMysqlDateTime($value)) {
+            throw new \UnexpectedValueException('Invalid AEAT oldest actionable timestamp.');
+        }
+
+        return $value;
     }
 }
