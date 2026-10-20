@@ -9,9 +9,14 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
+if (!class_exists('mysqli_sql_exception')) {
+    final class mysqli_sql_exception extends RuntimeException {}
+}
+
 final class Uc020PreviewStmt
 {
     public int $num_rows;
+    public int $errno = 0;
     private array $variables = [];
     private int $next = 0;
 
@@ -20,17 +25,36 @@ final class Uc020PreviewStmt
         $this->num_rows = $kind === 'discount' && ($GLOBALS['UC020_PREVIEW_TYPE'] ?? 0) !== 0 ? 1 : 0;
     }
 
-    public function bind_param(string $types, mixed &...$params): bool { return true; }
-    public function execute(): bool { return true; }
-    public function store_result(): bool { return true; }
+    private function failed(string $mode): bool
+    {
+        return ($GLOBALS['UC020_PREVIEW_DB_FAIL'] ?? '') === $this->kind . '-' . $mode;
+    }
+    public function bind_param(string $types, mixed &...$params): bool
+    {
+        if ($this->failed('bind_throws')) throw new mysqli_sql_exception('SECRET_SQL_BIND');
+        return !$this->failed('bind_false');
+    }
+    public function execute(): bool
+    {
+        if ($this->failed('execute_throws')) throw new mysqli_sql_exception('SECRET_SQL_EXECUTE');
+        return !$this->failed('execute_false');
+    }
+    public function store_result(): bool
+    {
+        if ($this->failed('store_throws')) throw new mysqli_sql_exception('SECRET_SQL_STORE');
+        return !$this->failed('store_false');
+    }
     public function bind_result(mixed &...$values): bool
     {
         $this->variables = [];
         foreach ($values as &$value) $this->variables[] = &$value;
-        return true;
+        if ($this->failed('result_throws')) throw new mysqli_sql_exception('SECRET_SQL_BIND_RESULT');
+        return !$this->failed('result_false');
     }
     public function fetch(): bool
     {
+        if ($this->failed('fetch_throws')) throw new mysqli_sql_exception('SECRET_SQL_FETCH');
+        if ($this->failed('fetch_false')) { $this->errno = 2014; return false; }
         if ($this->next++ !== 0) return false;
         if ($this->kind === 'price') {
             $values = ['120.00'];
@@ -48,11 +72,16 @@ final class ConnexioBBDDSTMT
     public function connectarBD(): void {}
     public function desconectarBD(): void {}
     public function closeStmt(): void {}
-    public function prepare(string $query): Uc020PreviewStmt
+    public function prepare(string $query): Uc020PreviewStmt|false
     {
-        if (str_contains($query, 'SELECT IMPORT FROM preu')) return new Uc020PreviewStmt('price');
-        if (str_contains($query, 'FROM descomptes')) return new Uc020PreviewStmt('discount');
-        throw new LogicException('Unexpected query in preview mock');
+        $kind = str_contains($query, 'SELECT IMPORT FROM preu') ? 'price'
+              : (str_contains($query, 'FROM descomptes') ? 'discount' : null);
+        if ($kind === null) throw new LogicException('Unexpected query in preview mock');
+        if (($GLOBALS['UC020_PREVIEW_DB_FAIL'] ?? '') === $kind . '-prepare_throws') {
+            throw new mysqli_sql_exception('SECRET_SQL_PREPARE');
+        }
+        if (($GLOBALS['UC020_PREVIEW_DB_FAIL'] ?? '') === $kind . '-prepare_false') return false;
+        return new Uc020PreviewStmt($kind);
     }
 }
 
@@ -97,12 +126,28 @@ $cases = [
     ['ordinary-without-discount', 0, '', 200, '0|0|0|0'],
     ['carnet-jove-not-configured', 2, '', 503, 'No s\'ha pogut verificar el Carnet Jove.'],
 ];
+// Faults are tested on the complete preview, not an extracted catch handler.
+foreach (['price', 'discount'] as $queryKind) {
+    $faults = ['prepare_false', 'prepare_throws', 'bind_false', 'bind_throws',
+        'execute_false', 'execute_throws', 'result_false', 'result_throws',
+        'fetch_false', 'fetch_throws'];
+    if ($queryKind === 'discount') {
+        $faults = ['prepare_false', 'prepare_throws', 'bind_false', 'bind_throws',
+            'execute_false', 'execute_throws', 'store_false', 'store_throws',
+            'result_false', 'result_throws', 'fetch_false', 'fetch_throws'];
+    }
+    foreach ($faults as $fault) {
+        $cases[] = [$queryKind . '-' . $fault, 1, '', 503,
+            'No s\'ha pogut verificar el preu del curs.'];
+    }
+}
 try {
     chdir($ajax);
     putenv('WEB_CARNET_JOVE_ENABLED=0');
     foreach ($cases as [$name, $type, $failure, $expectedStatus, $expectedPrefix]) {
         $GLOBALS['UC020_PREVIEW_TYPE'] = $type;
         $GLOBALS['UC020_PREVIEW_FAIL'] = $failure;
+        $GLOBALS['UC020_PREVIEW_DB_FAIL'] = str_starts_with($name, 'price-') || str_starts_with($name, 'discount-') ? $name : '';
         $_GET = [
             'codi' => 'CURS-TEST', 'hores' => '30', 'idPreu' => '5', 'edicio' => '10',
             'checkCarnet' => $type === 2 ? 1 : 0, 'checkUSOC' => 0,
@@ -123,7 +168,8 @@ try {
             && str_starts_with($body, $expectedPrefix)
             && !str_contains($body, 'DOC_SYNTHETIC')
             && !str_contains($body, 'COURSE_AP_HISTORY_QUERY_FAILED')
-            && !str_contains($body, 'COURSE_JORNADA_HISTORY_QUERY_FAILED');
+            && !str_contains($body, 'COURSE_JORNADA_HISTORY_QUERY_FAILED')
+            && !str_contains($body, 'SECRET_SQL_');
         echo ($ok ? 'PASS ' : 'FAIL ') . $name . ($ok ? '' : " actualStatus=" . http_response_code() . ' body=' . $body) . PHP_EOL;
         $ok ? ++$passed : ++$failed;
     }

@@ -25,10 +25,13 @@ try {
    $cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP AND
                (CURRENT_TIMESTAMP<=DATAF OR DATAF IS NULL)";
    $stmtPreu = $connexio->prepare($cnsPreu);
-   $stmtPreu->bind_param("d", $idPreu);
-   $stmtPreu->execute();
-   $stmtPreu->bind_result($preuC);
-   $stmtPreu->fetch();
+   if ($stmtPreu === false
+       || !$stmtPreu->bind_param("d", $idPreu)
+       || !$stmtPreu->execute()
+       || !$stmtPreu->bind_result($preuC)
+       || !$stmtPreu->fetch()) {
+      throw new RuntimeException('COURSE_PREVIEW_BASE_QUERY_FAILED', 503);
+   }
    $connexio->closeStmt();
 
    //Busco els descomptes que poden tenir
@@ -40,14 +43,22 @@ try {
    				(CURS=? OR CURS=? OR CURS='TOTS') AND
                (MES='TOTS' OR MES=?) AND TIPUS!=0 ORDER BY TIPUS DESC";
    $stmtDesc = $connexio->prepare($consDesc);
-   $stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio);
-   $stmtDesc->execute();
-   $stmtDesc->store_result();
+   if ($stmtDesc === false
+       || !$stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio)
+       || !$stmtDesc->execute()
+       || !$stmtDesc->store_result()) {
+      throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
+   }
    if ($stmtDesc->num_rows > 0) {
-      $stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu);
+      if (!$stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu)) {
+         throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
+      }
       while ($stmtDesc->fetch()) {
          $descomptes[$i]=[$tipus, $msgInsc, $msgInscModal, $preu];
          $i++;
+      }
+      if ($stmtDesc->errno !== 0) {
+         throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
       }
    }
    $connexio->closeStmt();
@@ -165,6 +176,14 @@ try {
 
 }
 catch(Exception $e) {
+   if ($e instanceof mysqli_sql_exception || in_array($e->getMessage(), [
+      'COURSE_PREVIEW_BASE_QUERY_FAILED',
+      'COURSE_PREVIEW_DISCOUNT_QUERY_FAILED',
+   ], true)) {
+      http_response_code(503);
+      echo 'No s\'ha pogut verificar el preu del curs. Torna-ho a provar abans de confirmar la inscripció.';
+      return;
+   }
    if ($e->getMessage() === 'CARNET_JOVE_NOT_VERIFIED'
        || $e->getMessage() === 'CARNET_JOVE_CONFIGURATION_INVALID'
        || $e->getMessage() === 'CARNET_JOVE_RESPONSE_INVALID'

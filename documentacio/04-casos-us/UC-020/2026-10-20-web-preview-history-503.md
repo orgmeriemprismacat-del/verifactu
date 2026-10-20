@@ -28,3 +28,14 @@ Quan l'excepció conté exclusivament un dels dos codis tècnics coneguts de con
 `php -l` del preview i runner: **PASS**, hashes contrastats amb `git hash-object`. L'error local inicial d'un fixture que feia `echo` entre casos (capçaleres CLI ja enviades) es va corregir amb un buffer exterior; **els 8 PASS finals són sobre el PHP de producció, no una simulació del `catch`**. El test no prova un navegador AJAX real, la validació CSRF, la privacitat de `doc` al GET ni HTTP real; aquests gates segueixen PENDENTS.
 
 **Estat:** patch **EN BRANCA PROPIETÀRIA** i provat offline; no integrat ni desplegat. L'UC-020b sensible encara no disposa de decisions suficients per habilitar tipus 5–8. No merge, DDL, FTP, flags, HMAC, Redsys o AEAT.
+
+
+## Addenda 20/10/2026 — tarifa base i descomptes també fail-closed
+
+**Revisió selectiva del mateix preview:** la versió que ja rescatava els errors d'historial (blob `87b275d8bd42e6688e7eec95e569849e6d0b0927`) encara executava `SELECT IMPORT FROM preu` i `SELECT TIPUS,... FROM descomptes` sense verificar els booleans de MySQLi. Amb driver no excepcional, un `prepare/execute/store_result/bind_result/fetch=false` podia mostrar un preu incorrecte amb **HTTP 200** o un error genèric igualment 200. Amb excepcions SQL, el `catch(Exception)` anterior no garantia 503.
+
+**Nou codi executable** `web/ajax/calcularPreu.php` blob `d88442c11863b0a3a3e71fe5afe00cee4677b065`: valida les dues consultes i el resultat `mysqli_stmt::errno` després de llegir el resultat. Els dos errors `COURSE_PREVIEW_BASE_QUERY_FAILED` i `COURSE_PREVIEW_DISCOUNT_QUERY_FAILED`, o `mysqli_sql_exception`, donen **HTTP 503** amb text públic genèric sense SQL ni DNI. Les absències legítimes de descompte, Carnet Jove i AP/Jornada mantenen la semàntica de #1013. La font és el mateix preview ja adaptat a #963: **no** s'ha recuperat la versió històrica amb `num_rows()` ni duplicat els lectors propietaris de #1156.
+
+**Regressió d'endpoint complet** `web/tests/uc020_preview_error_http_503_offline.php` blob `c8fc17ff9a09b301b683f588cf13c29270772be4`: s'ha executat el PHP complet des de les fonts amb el mateix SHA Git, amb fixtures de connexió, preus, carnet i historial. PHP CLI 8.4.24, **baseline 8 PASS / 22 FAIL, exit 1**, corregit **30 PASS / 0 FAIL, exit 0**; `php -l` del preview i test PASS. [Evidència detallada](../../05-proves-i-evidencies/UC-020/2026-10-20-preview-base-discount-30-pass.md). Els errors es proven amb PDO absent i MySQLi sintètic, sense connexió a servidor; les 30 comprovacions **no són HTTP amb navegador real** ni proves de base de dades.
+
+**Estat:** nova funcionalitat de recuperació implementada **únicament en #963 DRAFT**. No s'ha revalidat la combinació física amb #1156/#1052/#973, ni s'ha fet merge, HMAC, SOAP, Redsys, DDL, SMTP, flags, FTP o deploy. El conjunt UC-020 encara és **PARCIAL / NO-GO**.
