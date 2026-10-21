@@ -31,6 +31,8 @@ const checks = [
     ['single active actor locked on status', ledger.includes('COMPLETED_AT IS NULL') && ledger.includes('FOR UPDATE')],
     ['bounded two-row active status scan', ledger.includes('LIMIT 2 FOR UPDATE') && tests.includes('multiple active actor reservations fail closed with bounded locking read')],
     ['missing ledger status rolls back', tests.includes('failed journal/schema SELECT inside status rolls back') && ledger.includes('$db->rollBack()')],
+    ['nonthrowing transaction begin/commit are denied', ledger.includes('if ($db->beginTransaction() !== true)') && (ledger.match(/if \(\$db->commit\(\) !== true\)/g)||[]).length === 2 && tests.includes('status transaction begin false never reports READY') && tests.includes('status transaction commit false never reports READY')],
+
     ['controller redacts PDO failures in both durable paths', (endpoint.match(/catch \(\\PDOException\)/g)||[]).length === 2 && endpoint.includes("throw SifException::unavailable('Durable incident command service unavailable')")],
 
     ['server status checks original journal', ledger.includes('FROM sif_incident_action WHERE INCIDENT_ID = ?')],
