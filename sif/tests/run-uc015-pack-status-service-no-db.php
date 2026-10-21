@@ -76,8 +76,8 @@ namespace {
         'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00',
         'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>'123456789012']];
     $db->allocations = [
-        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
-        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
     ];
     $db->funds = [
         ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
@@ -116,12 +116,24 @@ namespace {
     uc015StatusCheck($status['status'] === 'CONFIRMED'
         && $status['uuid_payment'] === $a && $status['invoice_count'] === 2,
         'valid CHARGE allocated to two real F1');
+    // DEC-UC088: one CHARGE may cover multiple F1 only for ONE fiscal receiver.
+    $fiscalBefore = $db->allocations;
+    $db->allocations[1]['FISCAL_RECIPIENT_NIF'] = 'B12345678';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'one Redsys CHARGE cannot confirm F1 issued to two different recipients');
+    $db->allocations = $fiscalBefore;
+    unset($db->allocations[1]['FISCAL_RECIPIENT_NIF']);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'missing fiscal invoice NIF must not confirm a paid receipt');
+    $db->allocations = $fiscalBefore;
     uc015StatusCheck($status['uuid_intent'] === $d
         && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
     uc015StatusCheck(count($db->queries) === 4, 'signed custody plus three ledger SELECT statements');
     uc015StatusCheck(str_contains($db->queries[2], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
     uc015StatusCheck(str_contains($db->queries[2], 'f.NUM_VISIBLE AS FISCAL_NUM_VISIBLE'),
         'the SIF status query fetches real immutable F1 number');
+    uc015StatusCheck(str_contains($db->queries[2], 'f.BILLING_NIF_CIF AS FISCAL_RECIPIENT_NIF'),
+        'the status query reads authoritative invoice receiver NIF');
     uc015StatusCheck(str_contains($db->queries[1], 'METODE, SOURCE_CHANNEL, PROVIDER_REF'),
         'receipt SELECT includes the authoritative Redsys payment origin');
     uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
@@ -225,7 +237,7 @@ namespace {
         'no original enrollment fund lots');
     $db->funds = $saved;
     $saved = $db->allocations;
-    $db->allocations = [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']];
+    $db->allocations = [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']];
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
         'fiscal allocation differs from charge');
     $db->allocations = $saved;
@@ -400,7 +412,7 @@ namespace {
     $baseFunds = $db->funds;
     $checkout = json_decode($baseIntent['SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
     $checkout['payment'] = ['idpag'=>950,'amount'=>'80.00'];
-    $checkout['confirmed_billing'] = ['name'=>'Confirmed recipient'];
+    $checkout['confirmed_billing'] = ['name'=>'Confirmed recipient','nif'=>'12345678Z'];
     $checkout['declared_payer'] = [
         'source'=>'PAY_CHECKOUT_DECLARED','name'=>'Original pack payer','document'=>'12345678Z',
     ];
