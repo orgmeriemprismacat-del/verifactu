@@ -39,3 +39,10 @@ A la prova de font `AeatOperationsPreflightContractTest::testUnexpectedInternalF
 **SUPERADA PER aquesta execució** la referència antiga «runner PDO de mètriques codificat, no executat» exclusivament per al runner específic `run-uc054-metrics-fail-closed-no-db.php` en els blobs aquí consignats. S'ha reproduït exactament el codi Git i els quatre hashes han coincidit amb `git hash-object`; `php -l` **4/4 PASS**. **Runner oficial PHP 8.4.24: 38/38 PASS, exit 0**, amb PDO simulat, incloent els capçals PROCESSING sense lock i amb zero intents. Dues bateries locals addicionals sobre classes exactes: política **27/27 PASS** i mètriques **19/19 PASS**, amb solapaments, **no** 84 casos únics. [Evidència detallada i SHA](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json).
 
 **No superat:** checkout complet, contractes CLI/API/manifest sobre HEAD compost, MySQL real/concurrència, Actions amb passos, AEAT, HTTP, SMTP i hosting. La prova offline **no ratifica** `PROP-UC054-QUEUE-HEAD-2026-10-18-01`, no integra #1147 amb main ni autoritza retirar 503 o enviar a producció.
+
+
+### Segona execució amb runners oficials exactes — 21/10/2026
+
+S'han afegit dues suites oficials als 38 casos del lector: **9/9 PASS** a `php sif/tests/run-uc054-attempt-budget-gap-no-db.php` (blob `909ae154f9c1bc791cb6d39b3e0724c01ca6c297`) i **5/5 PASS** a `node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test` (blob `0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7`). Amb els **38/38** de mètriques sumen **52/52 PASS en tres runners oficials** sobre fitxers byte-exact. PHP lint del runner d'intents i `node --check` també PASS. [Evidència JSON ampliada](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json).
+
+**No implica** que el manifest PAY complet hagi superat `--check-current`, ni acredita la resta de suites, PHP/MySQL, HTTP/AEAT, Actions o desplegament. Els 27 i 19 casos suplementaris són fum local amb solapaments i no es compten dins els 52 oficials. Estat de desenvolupament i autorització separats.

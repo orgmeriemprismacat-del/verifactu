@@ -7,13 +7,16 @@
   "runtime": {
     "php": "8.4.24",
     "git": "2.47.3",
-    "platform": "isolated local Linux container"
+    "platform": "isolated local Linux container",
+    "node": "22.16.0"
   },
   "sources": {
     "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
     "sif/src/Service/AeatQueueOperationalAlerts.php": "8e2e91957c0331562014dbe771dcd1f8f1352c86",
     "sif/src/Repository/FiscalQueueMetricsRepository.php": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
-    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201"
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "sif/tests/run-uc054-release-manifest-no-db.cjs": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
   },
   "verification": [
     {
@@ -57,6 +60,35 @@
       "failed": 0,
       "exit_code": 0,
       "testing": "19 locally authored checks against exact Git metrics class, not versioned repository runner"
+    },
+    {
+      "kind": "official attempt-budget runner",
+      "command": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "status": "PASS",
+      "count": 9,
+      "passed": 9,
+      "failed": 0,
+      "exit_code": 0,
+      "testing": "real exact-source AeatQueueOperationalAlerts plus official no-DB regression runner"
+    },
+    {
+      "kind": "official release-manifest fixtures",
+      "command": "node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test",
+      "status": "PASS",
+      "count": 5,
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "testing": "five fixture cases only; NOT the actual physical PAY --check-current gate"
+    },
+    {
+      "kind": "additional syntax checks",
+      "commands": [
+        "php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+        "node --check sif/tests/run-uc054-release-manifest-no-db.cjs"
+      ],
+      "status": "PASS",
+      "note": "Both test-runner bytes validated against GitHub blob SHA"
     }
   ],
   "known_overlaps": "Supplementary 27+19 cases overlap the official runner/policy tests; do not claim 84 independent scenarios or full UC suite.",
@@ -72,16 +104,21 @@
   ],
   "not_executed": [
     "full UC-054 GitHub workflow on composite checkout",
-    "all existing UC-054 pure/CLI/API/manifest runners",
     "real MySQL 8 and concurrent queue locks",
     "HTTP/HMAC/CSRF/RBAC and intranet UI",
     "SMTP",
     "AEAT TEST/PROD SOAP",
-    "release build, hosting PRE/PROD, deployment and migrations"
+    "release build, hosting PRE/PROD, deployment and migrations",
+    "Other UC-054 pure/CLI/API runners (queue-alerts, queue-head, config, preflight contracts, complete manifest --check-current) on composed checkout"
   ],
   "ci": "Latest inspected #1147 UC-054 GitHub Actions on earlier HEAD failed before any steps (steps=[]); no claim of CI green.",
   "decision_pending": "PROP-UC054-QUEUE-HEAD-2026-10-18-01",
   "external_dependency": "UC-077/#922 owns active stale lock recovery (FiscalQueueProcessor); do not create competing implementation.",
   "constraints": "NO merge, no deployment, no FTP, no DDL, no flags, no secret/certificate access or AEAT calls",
-  "state": "offline_source_verified__branch_not_merged__no_go_pre_prod"
+  "state": "offline_source_verified__branch_not_merged__no_go_pre_prod",
+  "source_sha_validated_files": 6,
+  "official_runners_executed": 3,
+  "official_cases_passed": 52,
+  "official_cases_failed": 0,
+  "updated_at": "2026-10-21"
 }
