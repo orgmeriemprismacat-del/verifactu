@@ -45,6 +45,7 @@ final class PackRecipientCommercialPartyMutationGuard
         $email = $prepared['recipient']['email'] ?? null;
         $hash = $prepared['confirmed_scope_hash'] ?? null;
         $commands = $prepared['commands'] ?? null;
+        $receiptAmount = $prepared['receipt_amount'] ?? null;
         $untouched = $prepared['unselected_inscriptions'] ?? null;
         if (!is_string($operationId) || preg_match(self::UUID, $operationId) !== 1
             || !is_int($idpag) || $idpag < 1
@@ -56,6 +57,8 @@ final class PackRecipientCommercialPartyMutationGuard
             || (int) preg_match_all('/./us', $name) > 120
             || !is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || !is_string($hash) || !preg_match('/^[a-f0-9]{64}$/D', $hash)
+            || !is_string($receiptAmount) || !preg_match(self::MONEY, $receiptAmount)
+            || $receiptAmount === '0.00'
             || !is_array($commands) || !array_is_list($commands)
             || $commands === [] || count($commands) > 500
             || !is_array($untouched) || !array_is_list($untouched)
@@ -108,6 +111,7 @@ final class PackRecipientCommercialPartyMutationGuard
         $selected = [];
         $bind = [];
         $already = 0;
+        $allocatedCents = 0;
         foreach ($commands as $command) {
             $id = $command['id_insc'] ?? null;
             $uuid = $command['uuid_line'] ?? null;
@@ -124,6 +128,7 @@ final class PackRecipientCommercialPartyMutationGuard
                 throw SifException::conflict('Selected fiscal binding changes immutable price or line');
             }
             $selected[$id] = true;
+            $allocatedCents += self::cents($allocation);
             $current = $byId[$id]['PARTICIPANT_PARTY_KEY'];
             if ($current === $partyKey) {
                 ++$already;
@@ -135,6 +140,9 @@ final class PackRecipientCommercialPartyMutationGuard
             } else {
                 throw SifException::conflict('Selected enrollment has a conflicting existing fiscal owner');
             }
+        }
+        if ($allocatedCents !== self::cents($receiptAmount)) {
+            throw SifException::conflict('Fiscal recipient party selected allocations differ from exact receipt');
         }
         if ($already !== 0 && $bind !== []) {
             throw SifException::conflict('Partially applied fiscal binding needs operator reconciliation');

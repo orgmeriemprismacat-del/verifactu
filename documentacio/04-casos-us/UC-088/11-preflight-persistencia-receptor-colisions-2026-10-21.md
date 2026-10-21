@@ -29,3 +29,10 @@ El prototip de `PackRecipientCommercialPartyWriter` continua **només a #856** i
 - **NO EXECUTAT/ajornat**: PHP real de l'arbre complet, DB/concurrència, pagaments o reserves Redsys, AEAT/QR/PDF, notificacions, SMTP, DEV/PRE i release final.
 
 **Estat:** contracte de col·lisions pur integrable, escriptor transaccional jurídicament autoritzat **PENDENT**. L'entrada PAY, el circuit de reserves per receptor, successives fraccions i replays continuen en altres fronts oberts. Cap DDL, flags, secrets, FTP, càrrec real o desplegament.
+
+
+## Addenda 21/10/2026 — conciliació de l'import agregat seleccionat
+
+`PackRecipientCommercialPartyMutationGuard::inspect` exigeix ara que la comanda de persistència contingui un **`receipt_amount` canònic i estrictament positiu**, i que la suma de `commands[].receipt_allocation` sigui **exactament la mateixa** en cèntims. A banda d'això es manté la prohibició d'excedir el `commercial_net_amount` íntegre de cada inscripció. La diferència entre suma de línies i rebut és conflicte 409, mai correcció per arrodoniment; també rebutja absència, zero i fraccions de cèntim.
+
+El test PHP pur ha incorporat negatives d'import global alterat, línia de rebut modificada, camp absent i subcèntim. `run-uc088-binding-mutation-guard-static.cjs` ha passat **21/21 comprovacions estàtiques** en V8 aïllat. **No s'ha executat PHP natiu o MySQL real.** El prototip de writer continua només al front #856 i està bloquejat incondicionalment.

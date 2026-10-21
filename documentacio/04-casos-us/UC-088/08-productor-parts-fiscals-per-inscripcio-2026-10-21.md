@@ -42,3 +42,10 @@ Cada línia SIF seleccionada ha de proporcionar **dos imports exactes** diferent
 La sortida canònica ja **no** utilitza `commands[].net_amount` per descriure una fracció: utilitza `commands[].commercial_net_amount` i `commands[].receipt_allocation`. El futur escriptor de parties NO POT reescriure `commercial_operation_line.NET_AMOUNT` amb `receipt_allocation`; haurà de conservar el preu net i registrar l'assignació de pagament a les taules econòmiques sota locks. Exemple verificat sintèticament: matrícula 702 amb net comercial **0,40 €**, saldo pendent **0,20 €** i cobrament **0,20 €**. És un pagament parcial, no una nova línia comercial de 0,20 €.
 
 Les proves negatives han afegit `commercial_net_amount` absent/no canònic i `pending_amount` superior al net comercial. El runner de contractes estàtics passa **36/36** en V8 aïllat, contra el codi propi GitHub; **no són proves PHP natives ni una conciliació MySQL real**. Estat NO-GO de cobrament i d'activació intacte.
+
+
+## Addenda 21/10/2026 — import del rebut dins la comanda fiscal
+
+El resultat pur de `PackRecipientCommercialPartyPreparation::prepare` exposa ara **`receipt_amount`** explícit, copiat del `recipient_payment_scope.receipt_amount` ja comparat amb les assignacions de la fracció. Això és diferent de `commercial_net_amount`: el primer és el cobrament concret i el segon és el preu comercial immutable d'una matrícula. Cap consumidor pot reemplaçar el preu de la matrícula per l'import cobrat.
+
+El test PHP pur propietari comprova aquest camp en l'exemple de **0,20 EUR de rebut contra 0,40 EUR de net comercial**. El test de contracte JS de la classe passa **37/37 comprovacions estàtiques** al conjunt de fonts actuals de `main` + front #856. Les proves PHP/MySQL natives no s'han executat.
