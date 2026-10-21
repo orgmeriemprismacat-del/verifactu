@@ -28,3 +28,13 @@ Prepared PHP scenarios: 9 non-200 statuses x 3 read boundaries + 2 positive
 + 2 staged controller guards = 31, but not run.
 NOT EXECUTAT: PHP new test, entire suite, MySQL8, actual HTTP/HMAC/CSRF/browser,
 transaction/concurrency, SMTP, AEAT, DEV/PRE/PROD, deployment.
+
+Additional local syntax validation of the *exact* published test blob:
+  PHP CLI 8.4.24
+  php -l intranet/tests/uc002-sif-read-http-status-test.php
+  OUTPUT: No syntax errors detected
+  git hash-object intranet/tests/uc002-sif-read-http-status-test.php
+  OUTPUT: f8e108b696cd6f32ae6c9605b1673efc444ac3de
+  GitHub source blob: f8e108b696cd6f32ae6c9605b1673efc444ac3de (MATCH).
+  PASS: one native PHP syntax check, independent of the 11 static guards.
+  NO EXECUTAT: the full PHP test (31 checks require actual classes/endpoints).
