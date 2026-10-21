@@ -44,7 +44,23 @@ const checks = [
         && !ledger.includes('UPDATE sif_incident_command_prepare SET COMPLETED_AT')
         && tests.includes('matching journal identity does not prove prepared HTTP payload')
         && tests.includes('matching journal cannot be used to bypass payload-proof guard with another body')],
-    ['server requires prepared identity before mutation', endpoint.includes('->assertPrepared($db, $actor')],
+    ['single-use dispatch claim replaces read-only preflight on all mutations',
+        endpoint.includes('->claimDispatch($db, $actor')
+        && !endpoint.includes('->assertPrepared($db, $actor')
+        && ledger.includes('public function claimDispatch(')
+        && ledger.includes('SET DISPATCH_CLAIMED_AT = CURRENT_TIMESTAMP(6)')
+        && ledger.includes('AND DISPATCH_CLAIMED_AT IS NULL')],
+    ['dispatch CAS enforces exactly one row changed',
+        ledger.includes("$statement->rowCount() !== 1")
+        && ledger.includes("Incident command already dispatched or requires review")
+        && tests.includes('first exact dispatch claim succeeds and duplicate fails closed')],
+    ['claim rejects foreign actor, altered body and nonthrowing DB failure',
+        tests.includes('other actor cannot consume dispatch claim')
+        && tests.includes('payload mismatch cannot consume prepared dispatch')
+        && tests.includes('nonthrowing SQL claim failure remains unavailable')],
+    ['claim failures cannot authorize automatic retry or journal change',
+        tests.includes('claimed command remains REVIEW_REQUIRED even with no journal')
+        && ledger.includes('retry_authorized')],
     ['server has both bounded new entry actions', endpoint.includes("$action === 'prepare'") && endpoint.includes("$action === 'prepared_status'")],
     ['explicit cross-environment opt-in fails closed', endpoint.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare")],
     ['panel capability derives from same PHP class', page.includes('IncidentCommandPreparation::enabled()')],
