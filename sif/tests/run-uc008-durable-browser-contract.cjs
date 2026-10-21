@@ -101,7 +101,7 @@ function browserStatus(enabled, result, manage=true, localMarker=null, recovery=
         + pending + refresh
         + '\nreturn {refreshAll,state:()=>({mutationNeedsReview,reviewIncidentId,pendingOperation,pendingStorageError})};');
     const inst=compiled({dataset:{pendingScope:scope}},manage,store,rawCall,rawCall,
-        (msg,type)=>alerts.push({msg,type}),()=>{},async()=>{},async()=>{},async()=>true,enabled);
+        (msg,type='error')=>alerts.push({msg,type}),()=>{},async()=>{},async()=>{},async()=>true,enabled);
     return {...inst,requests,alerts,data};
 }
 test('server READY unlocks a clean new session only after status check', async () => {
