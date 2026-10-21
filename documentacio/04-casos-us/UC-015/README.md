@@ -1,3 +1,5 @@
+> **Addenda de codi UC-087 (17/10/2026):** [23 · NIF de nou caràcters en preflight multireceptor (UC087)](23-uc087-clau-nif-9-caracters-preflight-2026-10-17.md). Implementació publicada en la PR propietària, amb proves focalitzades identificades i proves d'entorn separades. No equival a integració en `main` ni a permís d'IDOtro.
+
 # UC-015 — Comprar pack
 
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**

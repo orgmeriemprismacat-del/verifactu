@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 856,
+  "front": "F-01 / UC-088 / UC-128 dependency",
+  "context": "Frozen SIF PACK multirecipient consent timestamp, not approval for issuing N invoices per bank CHARGE",
+  "revised_blobs": {
+    "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php": "6775dd0cf680ec9c97779a700bd0996fb9d1509c",
+    "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php": "d9895677984bc6599acac9dde28fcb3b60265a44",
+    "sif/tests/run-pack-multi-recipient-no-db.php": "6161c4606a08c5e8d09ce715eb38e2e9f445be67",
+    ".github/workflows/uc015-pack-multi-recipient-preflight.yml": "c5300b6343f6dd0ec7fe79093338f60cba317d37"
+  },
+  "correction": "Reject impossible UTC calendar values in a frozen consent timestamp; preserve old but valid dates without imposing a settlement-time TTL",
+  "executed": {
+    "runtime": "PHP 8.4.24",
+    "kind": "isolated PHP expression/DateTimeImmutable contract, NOT repository suite",
+    "lint": "PASS",
+    "result": "8/8 PASS",
+    "cases": [
+      "valid 2026-10-14 UTC",
+      "valid leap 2020-02-29 historical",
+      "invalid February 30",
+      "invalid month 13",
+      "invalid hour 25",
+      "invalid second 60",
+      "timezone offset instead of Z",
+      "trailing bytes"
+    ]
+  },
+  "source_status": "STATIC PASS: validated exact GitHub blobs and wired new guard tests into pure runner and workflow",
+  "not_executed": [
+    "php sif/tests/run-pack-multi-recipient-no-db.php on exact HEAD",
+    "full PHPUnit integration and MySQL locks",
+    "bank callback",
+    "N fiscal F1 emission and settlement",
+    "PDF/XML/AEAT/outbox",
+    "real DEV/PRE/PROD"
+  ],
+  "fiscal_decisions": "PENDING VALIDACIO FISCAL for multi-recipient and international IDOtro; fail-closed and flags OFF",
+  "actions_not_taken": [
+    "merge",
+    "deploy",
+    "FTP",
+    "schema migration",
+    "flag enablement",
+    "live payments"
+  ]
+}

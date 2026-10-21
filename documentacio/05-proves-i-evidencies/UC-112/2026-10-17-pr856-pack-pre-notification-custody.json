@@ -1,0 +1,96 @@
+{
+  "schema": "uc112_pack_pre_notification_bank_evidence/v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 856,
+  "owner_branch": "feat/f01-multirecipient-fiscal-boundary-20261014",
+  "owner_head": "0236d9c4cf45b14df7764a1b174568de1991a46d",
+  "main_at_start": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "approved_policy": "DEC-UC112-RENEWAL-2026-10-16-01 (bank-final-closed and verified unpaid, never absence of callback)",
+  "source": {
+    "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+    "original_blob": "032574ecf55c74b2710b76d1ba38ab136421bcb4",
+    "updated_blob": "8afb27a92eac2c0fd3878515d949d00d91ea7e39",
+    "commit": "e10f37628ea05fdf11e630eff484a6dfa6616f35",
+    "change": "PACK existingIntentResult keeps locked redsys_notifications reader, adds 4 durable bank journal/payment/external claim/queue read locks before returning idempotency_reused.",
+    "fail_closed": "missing bank evidence schema -> exception, not an accepted bank retry",
+    "fiscal_guards_preserved": true,
+    "source_id_scope": "existing PACK IDPAG+source_id+exact money+frozen snapshot+DS_ORDER+EUR/terminal+UTC TTL"
+  },
+  "tests_versioned": {
+    "unit": {
+      "path": "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php",
+      "blob": "30dc7c04f50fb988f285676abb1f1d41bc4129a0",
+      "test_methods": 15,
+      "added_methods": 4,
+      "mode": "complete original-class Reflection fixture; not executed in this session"
+    },
+    "pure": {
+      "path": "sif/tests/run-uc112-pack-bank-evidence-no-db.php",
+      "blob": "cff419d386b4c05dacccefd0ce31e27a6a0143a6",
+      "planned_complete_checkout_assertions": 14,
+      "planned_method_only_assertions": 13,
+      "mode": "full source wiring remains mandatory in CI; not executed with GitHub-fetched bytes here"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc015-pack-multi-recipient-preflight.yml",
+      "blob": "207ead65679fb5f9d2973c15fefe5292bd2189f8",
+      "wired": true
+    }
+  },
+  "executed_local": {
+    "php": "8.4.24",
+    "source": "manual reproduction of new private bank evidence method with equivalent fake PDO, NOT the full GitHub class nor byte-identical original runner",
+    "lint": "PASS",
+    "passed": 13,
+    "failed": 0,
+    "command": "php /tmp/uc112-live-test/pack-smoke.php",
+    "limits": [
+      "Fake DB only",
+      "Do not treat as a native original-class suite PASS",
+      "No bank/network/MySQL/migration"
+    ]
+  },
+  "executed_static": {
+    "verified_against_exact_git_blob": true,
+    "assertions": 10,
+    "passed": 10,
+    "failed": 0,
+    "checks": [
+      "notification FOR UPDATE",
+      "signed evidence",
+      "payment_transaction",
+      "external claim DS_ORDER",
+      "queued UUID",
+      "require transaction",
+      "guard before reuse result",
+      "F01 fail closed intact",
+      "PDO fixture extended",
+      "CI runner wired"
+    ]
+  },
+  "not_executed": [
+    "PHP full class original from GitHub and 15-method unit suite",
+    "complete 14-case GitHub runner",
+    "MySQL two-session real locks and signed callback concurrency",
+    "Redsys bank/HMAC and verified unpaid retirement",
+    "Fiscal N-F1 CHARGE multirecipient executor (still NO-GO)",
+    "build PAY, deployment, FTP, DDL, flags"
+  ],
+  "states": {
+    "documented": true,
+    "implemented_owner_branch": true,
+    "implemented_main": false,
+    "full_tested": false,
+    "environment_verified": false,
+    "deployed": false
+  },
+  "operations": {
+    "merge": false,
+    "rebase": false,
+    "ddl": false,
+    "flags": false,
+    "ftp": false,
+    "bank": false
+  }
+}
