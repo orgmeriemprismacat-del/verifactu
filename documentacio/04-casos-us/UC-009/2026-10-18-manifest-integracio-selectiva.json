@@ -804,7 +804,7 @@
     "web/inc/PayPackStatusClient.php": "c683b52c265f20b2006bb661f1660557e026c98f",
     "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
     "web/respostaPagamentPack.php": "b7f6faee044986cb4a82b3048739589220572638",
-    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "62890ed08666d1be408b739e32287e81bc32a87a"
+    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "f104709810fb131195facd2b17ce5504fa73f578"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
