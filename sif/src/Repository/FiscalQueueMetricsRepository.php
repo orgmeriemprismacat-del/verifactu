@@ -78,6 +78,12 @@ final class FiscalQueueMetricsRepository
                     throw new \UnexpectedValueException('Invalid AEAT fiscal queue timestamp.');
                 }
             }
+            // SerialWorker sets LOCKED_AT=NOW() while claiming a job and
+            // clears it only when leaving PROCESSING. A PROCESSING head with
+            // no lock timestamp is an inconsistent queue state, not READY.
+            if ($status === 'PROCESSING' && $headRow['LOCKED_AT'] === null) {
+                throw new \UnexpectedValueException('Invalid AEAT processing head lock.');
+            }
             $head = [
                 'queue_id' => $id,
                 'status' => $status,

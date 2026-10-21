@@ -35,3 +35,12 @@ El canvi s'aplica únicament a la **lectura operativa UC-054** ja inclosa en la 
 ## Adaptació del contracte de font — 20/10/2026
 
 La prova estàtica preexistent `AeatOperationsPreflightContractTest::testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering` encara exigia la conversió antiga `'queue_id' => (int) $headRow['ID']`. Aquesta expectativa queda **SUPERADA PER** la projecció validada: `nonNegativeInteger(ID)`, `nonNegativeInteger(ATTEMPTS)`, seguida de `'queue_id' => $id` i `'attempts' => $attempts`. El contracte s'ha actualitzat al mateix lot que el lector, sense relaxar la comprovació de `ORDER BY ID`, SQL read-only, rellotge MySQL i absència de payload. El runner complet continua marcat **NO EXECUTAT** si no s'ha reconstruït tot el checkout.
+
+
+## Addenda de coherència del capçal PROCESSING — 21/10/2026
+
+El diagnòstic anterior acceptava un `head.STATUS='PROCESSING'` amb `LOCKED_AT=NULL`. El `SerialWorker` i `FiscalQueueRepository::claimNext` canònics creen `PROCESSING` juntament amb `LOCKED_AT=NOW()`; la recuperació de locks el treu de PROCESSING i el reté en REVIEW, sense deixar aquest estat intermedi com a lectura persistent legítima. **SUPERADA PER aquesta addenda** l'acceptació silenciosa d'un capçal PROCESSING sense marca de lock.
+
+`FiscalQueueMetricsRepository::snapshot` ara llança `UnexpectedValueException` genèrica per a aquesta projecció impossible, conservant tots els SELECT, el capçal per ID i el rellotge MySQL. El CLI/API converteixen l'excepció en diagnòstic no preparat/redactat. **No es modifica** `FiscalQueueProcessor`, `SerialWorker`, `claimNext`, estats ni drets de reintent.
+
+Proves **codificades** al runner existent de PDO simulat: un capçal `PROCESSING/LOCKED_AT=NULL` ha de fallar tancat i un capçal `PROCESSING/LOCKED_AT` vàlid s'ha de continuar llegint; el contracte de font exigeix el guard. **NO EXECUTADES sobre un checkout íntegre** en aquesta addenda. MySQL, concurrència i AEAT continuen ajornats. La proposta pendent `PROP-UC054-QUEUE-HEAD-2026-10-18-01` no s'interpreta com a ratificada.

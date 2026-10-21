@@ -395,3 +395,8 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 ## Control de desenvolupament de la candidata — 21/10/2026
 
 [Estat d'implementació del codi UC-054 a #1147, SHA, proves, propietats i bloquejos independents](2026-10-21-estat-implementacio-branca.md). Aquesta nota separa el desenvolupament en branca del criteri fiscal pendent, la recuperació d'UC-077 i les proves/autoritzacions d'entorn. El codi només en branca no és `main` ni desplegament.
+
+
+## Coherència del lock de la cua en PROCESSING — 21/10/2026
+
+[Regla i regressió en la candidata](2026-10-20-metrics-fail-closed.md#addenda-de-coherència-del-capçal-processing--21102026): un capçal `PROCESSING` sense `LOCKED_AT` és inconsistència i el lector UC-054 rebutja el diagnòstic com a preparat; cap mutació fiscal. Proves de BD/AEAT i decisió DEAD_LETTER separades.
