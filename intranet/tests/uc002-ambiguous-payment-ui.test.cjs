@@ -74,4 +74,20 @@ check('local 503 marker is before return and any controller execution',
 check('local 503 has typed no-mutation and no-recovery',
     preDispatch.slice(stop, returnAt).includes('"mutation_performed"=>false') &&
     preDispatch.slice(stop, returnAt).includes('"recovery_required"=>false'));
+// Keep PHP's exception boundary and the browser's release policy aligned.
+const failureSource = fs.readFileSync(
+    path.join(__dirname, '..', 'Uc002PaymentFailureOutcome.php'), 'utf8'
+);
+const postDispatch = failureSource.indexOf('if ($dispatchStarted) {');
+const releaseConditional = failureSource.indexOf('...($status === 503 ? [');
+check('only proven predispatch PHP 503 produces the browser release marker',
+    postDispatch >= 0 && releaseConditional > postDispatch
+    && failureSource.includes("'status' => 'UNAVAILABLE'")
+    && failureSource.includes("'boundary' => 'UC002_PRE_DISPATCH_503'")
+    && preDispatch.includes('Uc002PaymentFailureOutcome::fromThrowable($exception, $dispatchStarted)'));
+check('postdispatch PHP uncertainty never carries a definite no-mutation marker',
+    failureSource.slice(postDispatch, releaseConditional).includes("'mutation_performed' => null")
+    && failureSource.slice(postDispatch, releaseConditional).includes("'recovery_required' => true")
+    && failureSource.slice(postDispatch, releaseConditional).includes("'PAYMENT_RESULT_UNCONFIRMED'"));
+
 process.stdout.write('UC002 ambiguous UI: ' + passed + ' PASS / 0 FAIL\n');
