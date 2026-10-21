@@ -78,6 +78,7 @@ jobs:
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
             sif/tests/Contract/uc047-worker-release-composition-no-db.php \
+            sif/tests/Contract/uc047-worker-release-mutations-no-db.php \
             web/PagamentRegalAutomatic.php \
             web/inc/SifLegacySummaryReader.php; do
             php -l "$file"
