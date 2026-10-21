@@ -47,7 +47,7 @@ final class ManualFirstFractionFiscalRecordIntegrity
         }
         $computed = $this->hashes->calculate($payload, $previous);
         if (!hash_equals(strtolower($digest), strtolower($computed))) {
-            throw SifException::conflict('UC023 fiscal ALTA hash does not match canonical signed payload');
+            throw SifException::conflict('UC023 fiscal ALTA hash does not match canonical payload');
         }
     }
 }
