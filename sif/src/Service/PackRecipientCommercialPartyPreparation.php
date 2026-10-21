@@ -188,6 +188,7 @@ final class PackRecipientCommercialPartyPreparation
             'uuid_operation' => $uuidOperation,
             'idpag' => $idpag,
             'recipient_key' => $key,
+            'receipt_amount' => $scope['receipt_amount'],
             'confirmed_scope_hash' => $stamp,
             'party_key' => $partyKey,
             'recipient' => [
