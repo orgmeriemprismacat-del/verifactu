@@ -145,6 +145,7 @@ foreach ([
     'src/Service/SharedPaymentFractionIngressBoundary.php',
     'src/Repository/PackRecipientLockedUnbilledScopeRepository.php',
     'src/Service/PackRecipientPaymentSlicePlanner.php',
+    'src/Service/PackRecipientScopedPaymentConsentPolicy.php',
 ] as $required) {
     $ok(is_array($files) && count(array_filter(
         $files, static fn ($item): bool => $item === $required
