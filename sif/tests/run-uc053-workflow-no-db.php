@@ -102,6 +102,20 @@ $assert($result['resolution_status'] === 'RESOLVED' && $result['stable_reads'], 
 $assert(count($db->events) === 1 && count($db->intents) === 1 && $src->reads === 3, 'intent and terminal evidence recorded');
 $replay = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED', $actor);
 $assert($replay['idempotency_reused'] && $src->reads === 3, 'resolve replay never repeats action');
+$receiptId = C::stableUuid('RESOLVE|' . $item['uuid_item'] . '|' . $actor['request_id']);
+$validReceipt = $db->events[$receiptId];
+foreach (['changed hash', 'foreign item', 'different terminal status', 'foreign correlation'] as $mutation) {
+    $badReceipt = $validReceipt;
+    if ($mutation === 'changed hash') $badReceipt['after_hash'] = str_repeat('0', 64);
+    if ($mutation === 'foreign item') $badReceipt['uuid_item'] = C::stableUuid('other-item');
+    if ($mutation === 'different terminal status') $badReceipt['result'] = 'PENDING';
+    if ($mutation === 'foreign correlation') $badReceipt['actor']['correlation_id'] = 'other-case';
+    $db->events[$receiptId] = $badReceipt;
+    $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED', $actor),
+        409, 'tampered terminal receipt rejected: ' . $mutation);
+}
+$db->events[$receiptId] = $validReceipt;
+$assert($src->reads === 3, 'replay refusal never triggers new source read');
 $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'DIFFERENT', $actor), 409, 'same request incompatible decision rejected');
 $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED',
     array_replace($actor, ['correlation_id' => 'other-case'])), 409,
