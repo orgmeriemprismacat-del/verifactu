@@ -47,6 +47,20 @@ $tests=[
  'same_origin_required'=>function():void{putenv('INTRANET_ALLOWED_ORIGINS=https://intranet.prisma.cat');$_SERVER=[];deny44(fn()=>LegacyInvoiceMutationAuthorization::assertSameOrigin(),403);$_SERVER=['HTTP_ORIGIN'=>'https://alien.invalid','HTTP_X_REQUESTED_WITH'=>'XMLHttpRequest'];deny44(fn()=>LegacyInvoiceMutationAuthorization::assertSameOrigin(),403);$_SERVER['HTTP_ORIGIN']='https://intranet.prisma.cat';LegacyInvoiceMutationAuthorization::assertSameOrigin();},
  'signed_transport_same_environment'=>function():void{putenv('SIF_ENV=development');putenv('SIF_INTERNAL_API_KEY_ID=fixture');putenv('SIF_INTERNAL_API_SECRET='.str_repeat('x',32));putenv('SIF_UC044_API_URL=https://pay-dev.prisma.cat/api/fact-relations/manage.php');check44(SifFactRelationAccess::client() instanceof SifInternalIncidentClient);},
  'signed_transport_rejects_cross_environment'=>function():void{putenv('SIF_ENV=development');putenv('SIF_UC044_API_URL=https://pay.prisma.cat/api/fact-relations/manage.php');try{SifFactRelationAccess::client();}catch(RuntimeException $e){return;}throw new RuntimeException('cross environment accepted');},
+ 'pending_storage_isolated_by_actor_environment_and_api_url'=>function():void{
+    putenv('SIF_ENV=development');
+    putenv('SIF_UC044_API_URL=https://pay-dev.prisma.cat/api/fact-relations/manage.php');
+    $dev=SifFactRelationAccess::storageScopeHash('staff-1');
+    check44(preg_match('/^[a-f0-9]{64}$/D',$dev)===1);
+    check44($dev!==SifFactRelationAccess::storageScopeHash('staff-2'));
+    putenv('SIF_UC044_API_URL=https://pay-pre.prisma.cat/api/fact-relations/manage.php');
+    check44($dev!==SifFactRelationAccess::storageScopeHash('staff-1'));
+    putenv('SIF_UC044_API_URL=https://pay-dev.prisma.cat/api/fact-relations/manage.php');
+    putenv('SIF_ENV=preproduction');
+    check44($dev!==SifFactRelationAccess::storageScopeHash('staff-1'));
+    putenv('SIF_ENV=development');
+    check44($dev===SifFactRelationAccess::storageScopeHash('staff-1'));
+ },
  'ui_disabled_by_default'=>function():void{putenv('SIF_UC044_UI_ENABLED');check44(!SifFactRelationAccess::enabled());},
 ];
 foreach($tests as $name=>$f){try{$f();$passed++;echo '[PASS] '.$name.PHP_EOL;}catch(Throwable $e){$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;}}
