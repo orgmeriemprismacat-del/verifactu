@@ -33,3 +33,12 @@ Retorna **comandes pures**, ordenades, per a associar només les matrícules sel
 `sif/tests/run-uc088-pack-recipient-commercial-party-preparation-static.cjs`: **31/31 comprovacions estàtiques PASS** en V8 aïllat sobre sis blobs del propietari i `FiscalTextXmlGuard` canònic de main. **PHP natiu amb checkout complet, SQL, HTTP, Redsys, fiscal, AEAT i entorns NO EXECUTATS/ajornats**. No s'activa cap flag ni es fan desplegaments, transferències, cobraments o migracions.
 
 **Estat:** productor de comandes fiscals per matrícula **IMPLEMENTAT, NO CONNECTAT NI VERIFICAT EN ENTORN**. UC088/UC087 global continua **PARCIAL / NO-GO**.
+
+
+## Addenda 21/10/2026: net contractual ≠ cobrament parcial
+
+Cada línia SIF seleccionada ha de proporcionar **dos imports exactes** diferents: `commercial_net_amount` (el `NET_AMOUNT` comercial immutable de tota la matrícula) i `pending_amount` (saldo disponible verificat al ledger SIF). El productor exigeix `0 <= pending_amount <= commercial_net_amount`; no accepta inferències a partir de l'import que arribi del navegador.
+
+La sortida canònica ja **no** utilitza `commands[].net_amount` per descriure una fracció: utilitza `commands[].commercial_net_amount` i `commands[].receipt_allocation`. El futur escriptor de parties NO POT reescriure `commercial_operation_line.NET_AMOUNT` amb `receipt_allocation`; haurà de conservar el preu net i registrar l'assignació de pagament a les taules econòmiques sota locks. Exemple verificat sintèticament: matrícula 702 amb net comercial **0,40 €**, saldo pendent **0,20 €** i cobrament **0,20 €**. És un pagament parcial, no una nova línia comercial de 0,20 €.
+
+Les proves negatives han afegit `commercial_net_amount` absent/no canònic i `pending_amount` superior al net comercial. El runner de contractes estàtics passa **36/36** en V8 aïllat, contra el codi propi GitHub; **no són proves PHP natives ni una conciliació MySQL real**. Estat NO-GO de cobrament i d'activació intacte.
