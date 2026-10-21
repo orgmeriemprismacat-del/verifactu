@@ -400,6 +400,37 @@ final class AeatReviewReconciliationServiceTest
             409
         );
 
+
+        // The persisted remote line/status/CSV are internally consistent.
+        // A forged/suppressed review flag must independently fail before any
+        // SENT/fiscal-state/audit update.
+        foreach ([
+            ['REJECTED', 'Incorrecto', false, false],
+            ['ACCEPTED', 'Correcto', true, false],
+        ] as [$state, $lineState, $isDuplicate, $reviewFlag]) {
+            $coherentButUnsafe = json_encode([
+                'estado_registro' => $lineState,
+                'csv' => 'CSV-REJECTED',
+                'duplicate' => $isDuplicate,
+                'requires_review' => $reviewFlag,
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ], JSON_THROW_ON_ERROR);
+            $db->prepare(
+                'UPDATE aeat_submission_attempt
+                 SET STATUS = ?, RESPONSE_CODE = ?, RESPONSE_CSV = ?, RESPONSE_JSON = ?
+                 WHERE UUID_ATTEMPT = ?'
+            )->execute([$state, $lineState, 'CSV-REJECTED', $coherentButUnsafe, $attemptUuid]);
+            Assert::throws(
+                SifException::class,
+                fn () => (new AeatReviewReconciliationService(
+                    new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+                ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'),
+                409
+            );
+        }
+
         Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same('PENDING', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
         Assert::same(
