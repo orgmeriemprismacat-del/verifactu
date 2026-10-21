@@ -171,3 +171,10 @@ El retorn idempotent recuperava l'event per UUID_EVENT i comprovava la coincidè
 **Correcció publicada a la PR #918:** abans de retornar un rebut, el servei exigeix identitat de l'event, UUID_ITEM, versió, acció, motiu, actor_id, REQUEST_ID, CORRELATION_ID, estat terminal RESOLVED/PENDING, response.uuid_item, response.resolution_status i coincidència de response.version amb after_hash. Qualsevol contradicció falla amb conflicte, sense cap lectura ni reparació WEB nova. Es manté la semàntica del rebut històric encara que l'item hagi estat revalidat posteriorment.
 
 **Regressions noves:** sif/tests/run-uc053-workflow-no-db.php comprova hash manipulat, UUID d'item aliè, resultat terminal divergent i correlació aliena, i cap lectura addicional en la denegació. **SUPERADA PER aquesta correcció** només la confiança implícita en l'envolupant d'un rebut coherent pel fingerprint però incomplet en altres camps. El runner PHP complet encara NO EXECUTAT al HEAD actual; sense MySQL/CI/merge/desplegament.
+
+
+### Reforç del rebut terminal — item_state autoconsistent (21/10/2026)
+
+El mateix control UC053-RECEIPT-ENVELOPE-01 s'amplia per no acceptar una versió de resposta i after_hash alterades conjuntament. El servei comprova que l'item_state immutable existeix, que la seva version coincideix amb el hash canònic de tot l'item_state (excloent el camp version), que UUID_ITEM i RESOLUTION_STATUS són els del comandament i que response.version i after_hash són la mateixa versió. S'afegeixen dues regressions de manipulació: versió de l'estat substituïda per un hash fictici repetit a la resposta i absència total d'item_state. El reintent continua sense tornar a executar reparacions WEB.
+
+Els tests nous encara han de passar el runner PHP complet; aquest document no converteix cap CI fallida o no executada en PASS. No s'afirma signatura criptogràfica externa del journal, que continua sota integritat i permisos de la BD SIF.
