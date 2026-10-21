@@ -361,6 +361,28 @@ $tests['terminal_replay_rejects_inconsistent_stored_result']=function():void {
     uc044Check(count($b->data['events'])===1,'replay added WEB receipt');
     uc044Check($b->data['links'][0]['FACTURA_RELACIONADA']===700,'replay changed WEB link');
 };
+$tests['web_receipt_snapshot_mismatch_requires_review']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);
+    $b->fail='commit_after';
+    try { $s->handle($actor,$c); throw new RuntimeException('Expected ambiguous commit'); }
+    catch (PDOException $expected) {}
+    uc044Check(count($b->data['events'])===1
+        && array_values($a->data['commands'])[0]['STATUS']==='PREPARED',
+        'fixture must retain a committed WEB receipt and a prepared SIF command');
+    $b->fail='receipt_bad_snapshot';
+    $updatesBefore=count(array_filter($b->sql,static fn(string $query):bool=>
+        str_starts_with($query,'UPDATE fact_rels')));
+    $result=$s->handle($actor,$c);
+    uc044Check(!$result['ok'] && ($result['reason_code']??null)==='UC044_RECEIPT_CONFLICT',
+        'mismatched immutable WEB snapshot was accepted');
+    uc044Check(array_values($a->data['commands'])[0]['STATUS']==='REVIEW_REQUIRED',
+        'inconsistent receipt was marked applied');
+    uc044Check(count($b->data['events'])===1
+        && count(array_filter($b->sql,static fn(string $query):bool=>
+            str_starts_with($query,'UPDATE fact_rels')))===$updatesBefore,
+        'recovery attempted a second WEB write');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
