@@ -65,9 +65,27 @@ final class FiscalSnapshotFactory
     public static function assertCompleteRecipientBeforeRegistration(array $payload): void
     {
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
-        // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
-        // do not require the complete Article 6 recipient postal address.
+        // F2/R5 do not require complete Article 6 recipient postal data.
+        // They DO still go through FiscalMapper::billing(), which rejects
+        // a supplied NombreRazon longer than 120 Unicode characters.
+        // Preserve the historic direct-freeze exception for absent F2
+        // billing without inventing recipient identity or postal fields.
         if (in_array($type, ['F2', 'R5'], true)) {
+            // F2 may omit recipient details; when a name IS supplied, it must
+            // be valid XML 1.0 and have AEAT-compatible length *before*
+            // RegistrationSnapshot reads the preceding fiscal chain via PDO.
+            // A direct/prebuilt snapshot must not bypass InvoicePayloadValidator.
+            if (array_key_exists('billing', $payload)
+                && !is_array($payload['billing'])) {
+                throw SifException::validation('Invalid simplified invoice recipient billing');
+            }
+            $billing = $payload['billing'] ?? [];
+            if (array_key_exists('name', $billing)) {
+                if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {
+                    throw SifException::validation('Invalid simplified invoice recipient name XML');
+                }
+                self::assertAeatRecipientNameLength($billing['name']);
+            }
             return;
         }
         $billing = $payload['billing'] ?? null;
@@ -84,6 +102,10 @@ final class FiscalSnapshotFactory
                 );
             }
         }
+        // In both complete and simplified invoices, mirror the immutable
+        // AEAT NombreRazon length limit before issuing fiscal records.
+        self::assertAeatRecipientNameLength($billing['name']);
+
         // UC-087 / UC-128: the confirmed ES recipient must retain an actual
         // province at the immutable fiscal boundary, including direct issuers.
         // Country is checked canonically by the identification guard below.
@@ -104,10 +126,65 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Invalid optional foreign invoice recipient province');
         }
 
+        // Apply the same guard at fiscal freeze and at the early invoice
+        // intake validator; it is idempotent and never normalizes frozen data.
+        self::assertCanonicalRecipientForDocument($payload);
+
         // UC-087: seal only a classified AEAT identifier. IDOtro issuance
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+    }
+
+    /**
+     * The canonical AEAT mapper validates billing.name length even for F2.
+     * Count Unicode code points just as its textLength() does; this does not
+     * authorize a fiscal country/id type or require any F2 postal field.
+     */
+    private static function assertAeatRecipientNameLength(string $name): void
+    {
+        $characters = preg_match_all('/./us', trim($name));
+        if (!is_int($characters) || $characters > 120) {
+            throw SifException::validation('Fiscal recipient name exceeds AEAT 120-character maximum');
+        }
+    }
+
+    /**
+     * UC-087: direct/manual invoice intake and immutable registration must
+     * agree on the exact recipient bytes shown on the fiscal PDF. An AEAT
+     * mapper may uppercase/trim an explicit document type or trim IDOtro's
+     * ASCII edges; silently doing so only at fiscal mapping makes the
+     * later immutable PDF disagree with the record.
+     *
+     * F2/R5 retain their historical recipient exception. Other metadata
+     * are classified separately by FiscalRecipientIdentificationBoundary.
+     */
+    public static function assertCanonicalRecipientForDocument(array $payload): void
+    {
+        $type = strtoupper(trim((string) ($payload['type'] ?? '')));
+        if (in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+
+        $billing = $payload['billing'] ?? null;
+        if (!is_array($billing)) {
+            throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
+        }
+
+        if (array_key_exists('id_type', $billing)
+            && (!is_string($billing['id_type'])
+                || trim($billing['id_type']) !== $billing['id_type']
+                || strtoupper($billing['id_type']) !== $billing['id_type'])) {
+            throw SifException::validation('Full invoice recipient requires canonical billing.id_type');
+        }
+
+        // The current IDOtro issuance flag remains OFF. Reject malformed
+        // fiscal documents with 422 before either gate (409) or DB sequence.
+        if (in_array($billing['id_type'] ?? null, ['02', '03', '04', '05', '06'], true)
+            && is_string($billing['nif'] ?? null)
+            && trim($billing['nif']) !== $billing['nif']) {
+            throw SifException::validation('Full foreign invoice recipient requires canonical billing.nif');
+        }
     }
 
     /** The renderer never substitutes an absent VAT quota or classification. */
