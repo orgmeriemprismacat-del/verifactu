@@ -1,5 +1,16 @@
 # UC-008 · Gestionar incidències SIF
 
+## Estat més recent revalidat — 21/10/2026
+
+**PR #1176 OPEN/DRAFT, NO-GO de UC-008.** A la branca integradora s'han consolidat els tests i documentació de #1204 i s'ha implementat el prototip de pre-submit durable limitat a DEV i desactivat per defecte. **No hi ha una migració autoritzada ni aplicada**: manca aprovar la decisió de custòdia/retenció, i el projector #819 encara no té cutover. No s'ha fet merge a main ni desplegament.
+
+El protocol actual, després de la revisió del payload, és **fail-closed**: un journal amb actor, clau, UUID_ACTION, acció i correlació coincidents **no prova el contingut original**, perquè PAYLOAD_SHA256 del pre-submit i PAYLOAD_HASH d'UC-081 no representen el mateix missatge. Una reserva activa queda REVIEW_REQUIRED sense modificar COMPLETED_AT ni autoritzar noves ordres. **SUPERADA PARCIALMENT** la descripció antiga que deia que una identitat coincident retornava READY. La recuperació automàtica completa depèn d'un vincle de contingut atòmic acordat amb #920, no s'ha inventat una decisió ni un hash equivalent.
+
+**Evidència del tall de codi actual:** PHP 8.4.24 sobre els blobs Git exactes del servei i del FakePDO: **24/24 PASS**, dos lint PASS; el control negatiu amb el servei antic fa **20 PASS / 2 FAIL** als nous casos que prohibeixen fals READY. Sis suites JS amb DOM/HTTP/Storage simulats: **146/146 PASS**. Auditor estructural: **36/36 PASS**. No s'han executat MySQL/InnoDB real, concurrència amb dues connexions, HTTP/sessió/ACL, PRE E2E, cap migració ni els tests ajornats per altres fronts. CI de GitHub no acreditada quan els jobs es mostren amb steps=null.
+
+Documentació específica vigent: [auditoria 20](20-auditoria-main-candidatures-i-gates-2026-10-21.md), [integració i regressions 21](21-evidencia-integracio-proves-offline-2026-10-21.md), [preparació durable provisional 22](22-preparacio-durable-prototip-dev-2026-10-21.md), [recuperació fail-closed i errors/locks 23](23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md), i [DEC pendent (NO APROVADA)](../../../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md). Els apartats i documents històrics següents es mantenen com a fonts datades, no com a confirmació de l'estat actual.
+
+
 > **Candidata d'integració de codi — 18/10/2026.** La branca `integration/uc008-uc081-selective-20261018` combina selectivament les PR #1159, #864, #920 i #1023 sobre main, **sense merge a main ni desplegament**. Aquest estat supera parcialment només la fotografia antiga de «PR separades», no la manca de proves conjuntes. [Integració, SHAs, dependències i proves pendents](16-integracio-selectiva-uc008-uc081-2026-10-18.md). [Recuperació de comandes pendents i limitació multisesió](17-recuperacio-pendent-sessio-2026-10-18.md). [Consulta autoritativa per clau exacta](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md). [Enduriment contra col·lacions SQL insensibles](19-idempotencia-claus-exactes-collacio-2026-10-19.md). UC-008 continua oberta / NO-GO.
 
 
