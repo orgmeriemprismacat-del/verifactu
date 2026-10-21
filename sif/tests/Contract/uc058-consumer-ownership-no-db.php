@@ -46,6 +46,7 @@ $extractApprovedCodes = static function (string $php): array {
 };
 $codes = $extractApprovedCodes($source['supplemental']);
 $courseCode = 'COURSE_PAYMENT_CONFIRMED';
+$courseExclusive = static fn (array $candidate): bool => !in_array($courseCode, $candidate, true);
 $releasePaths = [
     'scripts/process-course-notification-outbox.php',
     'scripts/run-payment-notifications.php',
@@ -63,9 +64,9 @@ $checks = [
     'supplemental template set is parsed and unique' =>
         $codes !== [] && count($codes) === count(array_unique($codes)),
     'COURSE never belongs to the supplemental SMTP worker' =>
-        !in_array($courseCode, $codes, true),
+        $courseExclusive($codes),
     'a negative fixture would detect accidental COURSE ownership' =>
-        in_array($courseCode, [...$codes, $courseCode], true),
+        !$courseExclusive([...$codes, $courseCode]),
     'supplemental batch filters by its approved templates' =>
         str_contains($source['supplemental'], '$eligible = self::APPROVED_CODES;')
         && str_contains($source['supplemental'], 'TEMPLATE_CODE IN ('),
