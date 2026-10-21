@@ -4,6 +4,7 @@
 
 - [Regla aprovada, estat versionat, consumidor WEB, recorregut i proves vigents](03-estat-vigent-versionat-2026-10-16.md).
 - [Seqüència UML revalidada: commit SIF, journal, postverificació, conflictes i recuperació](04-sequencia-postcommit-i-errors-2026-10-18.md).
+- [Regressió històrica d'historial WEB orfe consolidada des de #1169 (18 PASS actuals)](06-regressio-historial-orfe-reader-2026-10-18.md).
 - [Correcció del lector amb historial WEB orfe i regressió executada (NO-GO d'entorn)](07-correccio-lector-historial-orfe-2026-10-18.md).
 - [Validació de PROJECTION_KEY entre estat WEB i història, 7 PASS locals i límits](08-verificacio-projection-key-2026-10-18.md).
 - [Preflight del writer WEB abans del projector monetari Redsys; 9 PASS PHP amb processador real](09-preflight-writer-abans-projector-monetari-2026-10-18.md).
