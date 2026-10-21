@@ -1,0 +1,248 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-008 preparation prototype: executable fake-PDO regressions only.
+ * Does not connect to MySQL, mutate real data, use HTTP or enable a flag.
+ */
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\IncidentCommandPreparation;
+
+final class Uc008PrepareDb extends PDO
+{
+    public array $prepared = [];
+    public array $journal = [];
+    public bool $missingTable = false;
+    public bool $transaction = false;
+    public int $commits = 0;
+    public int $rollbacks = 0;
+    public function __construct() {}
+    public function inTransaction(): bool { return $this->transaction; }
+    public function beginTransaction(): bool { $this->transaction = true; return true; }
+    public function commit(): bool { $this->transaction = false; $this->commits++; return true; }
+    public function rollBack(): bool { $this->transaction = false; $this->rollbacks++; return true; }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if ($this->missingTable) {
+            throw new PDOException('Synthetic missing table', '42S02');
+        }
+        return new Uc008PrepareStmt($this, $query);
+    }
+}
+
+final class Uc008PrepareStmt extends PDOStatement
+{
+    private array $args = [];
+    private array $rows = [];
+    private int $affected = 0;
+    public function __construct(private Uc008PrepareDb $db, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        $this->args = $params ?? [];
+        $this->rows = [];
+        $this->affected = 0;
+        if (str_starts_with($this->sql, 'INSERT INTO sif_incident_command_prepare')) {
+            [$actor, $incident, $action, $correlation, $key, $hash] = $this->args;
+            foreach ($this->db->prepared as $row) {
+                if (strcasecmp((string) $row['IDEMPOTENCY_KEY'], $key) === 0
+                    || ($row['ACTOR_ID'] === $actor && $row['COMPLETED_AT'] === null)) {
+                    $e = new PDOException('Synthetic duplicate unique index', '23000');
+                    $e->errorInfo = ['23000', 1062, 'Duplicate'];
+                    throw $e;
+                }
+            }
+            $this->db->prepared[] = [
+                'ID' => count($this->db->prepared) + 1,
+                'ACTOR_ID' => $actor, 'INCIDENT_ID' => $incident,
+                'ACTION_TYPE' => $action, 'CORRELATION_ID' => $correlation,
+                'IDEMPOTENCY_KEY' => $key, 'PAYLOAD_SHA256' => $hash,
+                'COMPLETED_AT' => null,
+            ];
+            $this->affected = 1;
+        } elseif (str_contains($this->sql, 'FROM sif_incident_command_prepare WHERE IDEMPOTENCY_KEY')) {
+            $this->rows = array_values(array_filter($this->db->prepared,
+                fn ($r) => strcasecmp($r['IDEMPOTENCY_KEY'], $this->args[0]) === 0));
+            $this->rows = array_slice($this->rows, 0, 1);
+        } elseif (str_contains($this->sql, 'FROM sif_incident_command_prepare')
+                  && str_contains($this->sql, 'FOR UPDATE')) {
+            $this->rows = array_values(array_filter($this->db->prepared,
+                fn ($r) => $r['ACTOR_ID'] === $this->args[0]
+                  && $r['COMPLETED_AT'] === null));
+        } elseif (str_contains($this->sql, 'FROM sif_incident_action')) {
+            $this->rows = array_values(array_filter($this->db->journal,
+                fn ($r) => $r['INCIDENT_ID'] === $this->args[0]
+                  && strcasecmp($r['IDEMPOTENCY_KEY'], $this->args[1]) === 0));
+            $this->rows = array_slice($this->rows, 0, 1);
+        } elseif (str_starts_with($this->sql, 'UPDATE sif_incident_command_prepare')) {
+            foreach ($this->db->prepared as &$row) {
+                if ($row['ID'] === $this->args[0]
+                    && $row['ACTOR_ID'] === $this->args[1]
+                    && $row['COMPLETED_AT'] === null) {
+                    $row['COMPLETED_AT'] = '2026-10-21 11:30:00.000000';
+                    $this->affected++;
+                }
+            }
+            unset($row);
+        } else {
+            throw new LogicException('Unrecognized SQL in fake PDO: ' . $this->sql);
+        }
+        return true;
+    }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->rows[0] ?? false;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return $this->rows;
+    }
+    public function rowCount(): int { return $this->affected; }
+}
+
+$ledger = new IncidentCommandPreparation();
+$actor = ['actor_id' => 'manager-1', 'roles' => ['SIF_ADMIN']];
+$roles = ['SIF_ADMIN'];
+$correlation = '12345678-1234-4234-9234-123456789abc';
+$command = [
+    'action' => 'assign', 'incident_id' => 7, 'correlation_id' => $correlation,
+    'idempotency_key' => 'PANEL|ASSIGN|7|' . $correlation,
+    'assignee_id' => 'synthetic-owner', 'reason_code' => 'TRIAGE'
+];
+$tests = [];
+$check = static function (string $name, callable $run) use (&$tests): void { $tests[$name] = $run; };
+$expect = static function (bool $ok, string $message): void {
+    if (!$ok) throw new RuntimeException($message);
+};
+$errCode = static function (callable $callback, int $code): void {
+    try { $callback(); }
+    catch (Throwable $e) { if ((int) $e->getCode() === $code) return; }
+    throw new RuntimeException('Expected failure ' . $code);
+};
+$check('default OFF and DEV-only exact opt in', function () use ($expect): void {
+    $oldFlag = getenv('SIF_UC008_DURABLE_PREPARE_ENABLED');
+    $oldEnv = getenv('SIF_ENV');
+    try {
+        putenv('SIF_UC008_DURABLE_PREPARE_ENABLED');
+        putenv('SIF_ENV=development');
+        $expect(!IncidentCommandPreparation::enabled(), 'default was enabled');
+        putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=1');
+        $expect(IncidentCommandPreparation::enabled(), 'DEV explicit 1 blocked');
+        foreach (['production', 'preproduction', 'test', 'local', ''] as $env) {
+            putenv('SIF_ENV=' . $env);
+            $expect(!IncidentCommandPreparation::enabled(), 'unexpected activation ' . $env);
+        }
+    } finally {
+        $oldFlag === false ? putenv('SIF_UC008_DURABLE_PREPARE_ENABLED') :
+            putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=' . $oldFlag);
+        $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+    }
+});
+$check('prepare stores only opaque actor identity and payload hash', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $result = $ledger->prepare($db, $actor, $roles, $command);
+    $row = $db->prepared[0];
+    $expect($result['prepared'] === true && $result['retry_authorized'] === false, 'prepare response');
+    $expect(!array_key_exists('assignee_id', $row) && !array_key_exists('reason_code', $row), 'payload leaked');
+    $expect(strlen($row['PAYLOAD_SHA256']) === 64, 'hash absent');
+});
+$check('prepare replay with identical bytes is idempotent', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $expect($ledger->prepare($db, $actor, $roles, $command)['reused'] === true, 'not reused');
+    $expect(count($db->prepared) === 1, 'duplicate intent');
+});
+$check('same key altered payload is rejected', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles,
+        array_replace($command, ['reason_code' => 'MODIFIED'])), 409);
+});
+$check('collation-equivalent key cannot alias intent', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $changed = $command;
+    $changed['correlation_id'] = strtoupper($changed['correlation_id']);
+    $changed['idempotency_key'] = strtoupper($changed['idempotency_key']);
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $changed), 409);
+});
+$check('unconfirmed command blocks second reservation', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $other = $command;
+    $other['incident_id'] = 8;
+    $other['idempotency_key'] = str_replace('ASSIGN|7|', 'ASSIGN|8|', $command['idempotency_key']);
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $other), 409);
+});
+$check('reject mutation lacking matching preparation', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb();
+    $errCode(fn () => $ledger->assertPrepared($db, $actor, $roles, $command), 409);
+    $ledger->prepare($db, $actor, $roles, $command);
+    $ledger->assertPrepared($db, $actor, $roles, $command);
+    $errCode(fn () => $ledger->assertPrepared($db, $actor, $roles,
+        array_replace($command, ['assignee_id' => 'changed'])), 409);
+});
+$check('absent journal returns REVIEW_REQUIRED without retry', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $state = $ledger->status($db, $actor, $roles);
+    $expect($state['status'] === 'REVIEW_REQUIRED' && !$state['retry_authorized'], 'unknown commit unlocked');
+    $expect($db->prepared[0]['COMPLETED_AT'] === null, 'unconfirmed row completed');
+});
+$check('exact journal proof reconciles across sessions', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->journal[] = [
+        'INCIDENT_ID' => 7,
+        'ACTOR_ID' => 'manager-1',
+        'ACTION_TYPE' => 'ASSIGN',
+        'CORRELATION_ID' => $command['correlation_id'],
+        'IDEMPOTENCY_KEY' => $command['idempotency_key'],
+        'UUID_ACTION' => '87654321-9876-4876-9876-123456789abc',
+    ];
+    $state = $ledger->status($db, $actor, $roles);
+    $expect($state['status'] === 'READY' && ($state['reconciled'] ?? false), 'receipt not confirmed');
+    $expect($db->prepared[0]['COMPLETED_AT'] !== null, 'not marked complete');
+    $expect($ledger->status($db, $actor, $roles)['status'] === 'READY', 'not stably ready');
+});
+$check('foreign actor may not release pending command', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $expect($ledger->status($db, ['actor_id' => 'another-manager', 'roles' => ['SIF_ADMIN']], $roles)['status'] === 'READY', 'foreign active scope');
+    $expect($db->prepared[0]['COMPLETED_AT'] === null, 'foreign mutation');
+});
+$check('collation-mismatched journal cannot release', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->journal[] = [
+        'INCIDENT_ID' => 7, 'ACTOR_ID' => 'manager-1',
+        'ACTION_TYPE' => 'ASSIGN', 'CORRELATION_ID' => $command['correlation_id'],
+        'IDEMPOTENCY_KEY' => strtoupper($command['idempotency_key']),
+        'UUID_ACTION' => '87654321-9876-4876-9876-123456789abc',
+    ];
+    $expect($ledger->status($db, $actor, $roles)['status'] === 'REVIEW_REQUIRED', 'casefolded journal accepted');
+});
+$check('insufficient role denied before SQL', function () use ($ledger, $roles, $command, $errCode): void {
+    $errCode(fn () => $ledger->prepare(new Uc008PrepareDb(),
+        ['actor_id' => 'viewer', 'roles' => ['AUDITOR_FISCAL']], $roles, $command), 403);
+});
+$check('incorrect command identity rejected', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $errCode(fn () => $ledger->prepare(new Uc008PrepareDb(), $actor, $roles,
+        array_replace($command, ['correlation_id' => 'invalid'])), 422);
+});
+$check('missing table fails closed before mutation', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->missingTable = true;
+    $error = null;
+    try { $ledger->prepare($db, $actor, $roles, $command); }
+    catch (PDOException $e) { $error = $e; }
+    $expect($error instanceof PDOException, 'schema bypass');
+});
+
+$failed = 0;
+foreach ($tests as $name => $run) {
+    try { $run(); echo 'PASS ' . $name . PHP_EOL; }
+    catch (Throwable $e) { $failed++; echo 'FAIL ' . $name . ' : ' . $e->getMessage() . PHP_EOL; }
+}
+echo count($tests)-$failed, ' PASS / ', $failed, ' FAIL / ', count($tests), ' checks', PHP_EOL;
+exit($failed ? 1 : 0);
