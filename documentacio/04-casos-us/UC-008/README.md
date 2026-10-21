@@ -1,5 +1,11 @@
 # UC-008 · Gestionar incidències SIF
 
+## Consultes de recuperació concorrents — 21/10/2026
+
+A la integradora s'ha endurit també la UI per ignorar una consulta prepared_status obsoleta que respon després d'una comprovació més recent. Una resposta antiga READY no pot cancel·lar el REVIEW_REQUIRED recent ni un error antic substituir un estat nou. Es conserva el bloqueig mentre s'espera l'últim servidor. **SUPERADA PARCIALMENT** la cobertura anterior de només 150 proves simulades: el runner actual inclou dues regressions de respostes deliberadament fora d'ordre, provades contra els dos blobs.
+
+**Evidència del tall:** sis suites JS en V8 amb dependències simulades **152/152 PASS**, contracte durable browser **20/20 PASS**, control negatiu amb l'app anterior **18 PASS / 2 FAIL**; controls estructurals de fonts **38/38 PASS**. Sense navegador/HTTP/MySQL reals ni credencials. Contracte atòmic i prova de payload encara no aprovats, #1176 OPEN/DRAFT, NO-GO; flag OFF, cap merge ni deploy.
+
 ## Continuació de control de dispatch — 21/10/2026
 
 La integradora #1176 també rebutja al navegador qualsevol rebut pre-submit en què reused no sigui literalment false, encara que prepared=true i retry_authorized=false. **SUPERADA PARCIALMENT** la interpretació anterior segons la qual un rebut idempotent duplicat habilitava una nova mutació: una preparació que ja existeix pot correspondre a un POST encara en curs, confirmat o amb resposta perduda. No es reenvia la mutació i es conserva la revisió pendent.
