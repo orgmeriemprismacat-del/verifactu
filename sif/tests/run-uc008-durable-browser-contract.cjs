@@ -79,7 +79,7 @@ function browserStatus(enabled, result, manage=true) {
     const rawCall=async input => {requests.push(input);return typeof result==='function' ? result() : result;};
     const compiled=new Function('app','canManage','sessionStorage','rawCall','call',
         'showAlert','hideAlert','loadSummary','loadList','loadDetail','durablePrepare',
-        'let mutationNeedsReview=durablePrepare && canManage;let reviewIncidentId=null;'
+        'let durableServerBlocked=durablePrepare && canManage;let mutationNeedsReview=durableServerBlocked;let reviewIncidentId=null;'
         + 'let mutationInFlight=false;let currentIncidentId=null;'
         + pending + refresh
         + '\nreturn {refreshAll,state:()=>({mutationNeedsReview,reviewIncidentId,pendingOperation,pendingStorageError})};');
