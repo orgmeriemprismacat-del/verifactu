@@ -6,6 +6,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\IncidentPanelSession;
+use Prisma\Sif\Http\IncidentDurableRequestGuard;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\IncidentActionRepository;
 use Prisma\Sif\Repository\IncidentRepository;
@@ -38,6 +39,20 @@ try {
         return;
     }
 
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $durablePrepare = IncidentCommandPreparation::enabled();
+    // Deny an explicit opt-in outside DEV BEFORE opening a database connection.
+    // A missing experimental schema must never be bypassed by the legacy path.
+    if (getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare
+        && in_array($action, ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
+        throw SifException::unavailable('Durable incident preparation is unavailable in this environment');
+    }
+    if (in_array($action, ['prepare', 'prepared_status'], true) && !$durablePrepare) {
+        throw SifException::unavailable('Durable incident command preparation is disabled');
+    }
+
+    // On the opted-in route, any connection/SQL/runtime exception is redacted
+    // by the outer catch, not only PDOExceptions thrown inside the ledger.
     $db = ConnectionFactory::make($config);
     $incidentConfig = $config['incidents'] ?? [];
     $service = new IncidentLifecycleService(
@@ -48,21 +63,7 @@ try {
         (array) ($incidentConfig['read_roles'] ?? []),
         (array) ($incidentConfig['manage_roles'] ?? [])
     );
-
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    // A missing pre-submit table or an unknown environment never bypasses
-    // durable preparation when the DEV-only opt-in is active.
-    $durablePrepare = IncidentCommandPreparation::enabled();
-    // An explicit opt-in in PRE/PROD must never silently degrade to the old
-    // non-durable write path. This prototype is restricted to DEV only.
-    if (getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare
-        && in_array($action, ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
-        throw SifException::unavailable('Durable incident preparation is unavailable in this environment');
-    }
     if ($action === 'prepare' || $action === 'prepared_status') {
-        if (!$durablePrepare) {
-            throw SifException::unavailable('Durable incident command preparation is disabled');
-        }
         $ledger = new IncidentCommandPreparation();
         try {
             if ($action === 'prepare') {
@@ -149,5 +150,11 @@ try {
 
     throw SifException::validation('Unknown incident panel action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Do not disclose DSN/table names or framework details through the
+    // experimental durable channel. Preserve explicit 4xx SIF denials.
+    JsonResponse::fromThrowable(
+        IncidentDurableRequestGuard::isGuarded((string) ($action ?? ''))
+            ? IncidentDurableRequestGuard::sanitize($exception)
+            : $exception
+    );
 }
