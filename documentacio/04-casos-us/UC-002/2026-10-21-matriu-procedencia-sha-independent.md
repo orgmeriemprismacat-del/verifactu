@@ -77,3 +77,17 @@ Per tant, la matriu està **completada i revalidada per procedència al SHA fixa
 **Verificació remota nova:** main@8d50a5822eb363e53344d78c0cb55428779c98e4 revisat després de quatre commits concurrents d'UC-087/088. **16/16 entrades de la matriu** contrastades directament per GitHub API (15 blobs exactes i una absència explícitament prevista); les vuit parelles mantenen els SHA fixats a l'anterior snapshot de main. Aquesta lectura de blobs **no és executar l'inspector sobre un checkout complet** ni equival a provar el flux de cobrament.
 
 **Conclusions:** la branca #1214 té la matriu documentada, el codi de classificació corregit i les proves locals actualitzades. El seu resultat és exclusivament **PROCEDÈNCIA REVALIDADA / IMPLEMENTADA EN BRANCA**. La UC-002 funcional segueix **PARCIAL / NO-GO** i són pendents #903, #929, #1130/#1167, #946/#969, MySQL/HTTP/DOM i validacions d'entorn. Cap merge, DDL, FTP, flags, SMTP o activació fiscal.
+
+## Addenda de coherència del manifest — 21/10/2026
+
+**Defecte identificat i corregit dins #1214:** una parella de SHA podia coincidir exactament amb la fotografia, però el contracte de la fila (policy + SHA canònic) contradir-se. Abans, pinned_match es calculava sense exigir la coherència de la política. El resultat agregat snapshot_matches podia ser positiu amb una política errònia.
+
+**Regla vigent de l'inspector:** needs_promotion exigeix canonical_sha=null; reviewed_exact exigeix SHA canònic igual al de la font; reviewed_adaptation i retired exigeixen SHA canònic present i diferent de la font. Una política desconeguda falla tancat. Els blobs poden coincidir amb els SHA registrats, però una incoherència retorna PINNED_POLICY_INCONSISTENT, estat pendent de determinar, pinned_match=false i mai GO.
+
+**Canvis publicats a la mateixa branca propietària:**
+- scripts/audit/uc002-source-matrix.php, blob 7f2b45453c4877d5b159e3bb053202af69771c19, commit 6fdcda89a688e92dff5be326e46d567d9cb52d12.
+- scripts/audit/uc002-source-matrix-test.php, blob ffcc6ece1e5b493d8155baa9bcbd4dcdb1a6d039, commit eb5d4310e3cf3cf673252fd7fdf03b05523cc7f3; quatre escenaris nous de política, amb tres assercions cadascun.
+
+**Evidència diferenciada:** sobre la versió anterior del mateix instrument constaven **111/111 assercions PHP PASS**. Sobre la nova lògica de coherència s'ha executat ara un arxiu PHP temporal, independent, amb els mateixos casos de decisió del match: **9/9 PASS i php -l PASS**. La suite canònica ampliada del HEAD nou **NO S'HA EXECUTAT íntegrament** en aquest tall; no es presenta 123/123 PASS sense execució real. La matriu del main@cf72f8b37c44f1ff9564b32d985e19d077ce3b31 s'ha contrastat per GitHub API: **16/16 camins amb SHA esperat o absència esperada**, sense modificar cap font.
+
+**Límit de lliurament:** correcció IMPLEMENTADA i PUBLICADA, proves focals PROVADES i verificació estàtica de sources, sense certificar la suite integral del commit més nou ni cap host. El front global de cobrament continua UC-002 PARCIAL/NO-GO. No s'han modificat fonts originals, rutes retirades, escriptures fiscals, secrets ni bases de dades.
