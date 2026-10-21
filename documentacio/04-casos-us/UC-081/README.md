@@ -55,3 +55,10 @@ La integradora [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/
 El model PDO, la classe de recuperació i el contracte estàtic són els blobs exactes de la font #920, amb **36 regressions preparades**. [Dossier #920 concatenat sense perdre històric i addenda d'integració](2026-10-16-implementacio-recuperacio.md). Els PASS PHP aïllats de la font no equivalen a una prova MySQL/HTTP de #1176.
 
 El panell de #1176 fa custòdia de marques pre-POST i exigeix confirmació de journal per recuperar accions incertes. No s'ha copiat el retry manual en memòria de la #864, que seria menys restrictiu en sessions/recàrregues. Encara resten el ledger durable pre-submit interdispositiu, el menú/lector PRE aprovat i el projector de #819; no existeix decisió per activar-los. **Implementat en candidata conjunta, NO integrat a `main`, NO-GO d'activació.**
+
+
+### 21/10/2026 — notificacions integrades en codi i sota lock canònic
+
+La PR conjunta **#1176** ha incorporat sis peces verificades des de la font **#1193**: el helper read-only d'identitats, el callback opcional després de `GET_LOCK` del runner canònic, la connexió a `SifIncidentSyncApplication` (encara `intra_dev` i flag desactivada), dos tests de regressió i el [dossier amb traça](2026-10-20-notificacions-origen-preflight-no-go.md). També s'ha inclòs `php -n` dels tests al workflow offline. El writer alternatiu segueix bloquejat. S'han comprovat 20/20 invariants estàtiques de les fonts publicades, però no s'ha executat el test natiu del HEAD nou ni MySQL.
+
+**No significa que les notificacions estiguin habilitades o que #819 estigui resolta.** Falta decidir la relació UUID/`INCIDENT:<ID>`, dades històriques, destinataris i SMTP; el guard només impedeix projectar sobre un origen incompatible. Rols, SLA i menú PRE també tenen decisions i verificacions pendents. **IMPLEMENTAT en candidata, NO PROVAT end-to-end, NO-GO/NO DESPLEGAT.**
