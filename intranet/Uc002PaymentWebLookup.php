@@ -21,7 +21,12 @@ final class Uc002PaymentWebLookup
             if ($stmt->num_rows > 200) throw new InvalidArgumentException('Massa inscripcions; afina la cerca', 422);
             if ($stmt->bind_result($id) !== true) throw new RuntimeException('No es poden vincular els resultats WEB', 502);
             $ids = [];
-            while ($stmt->fetch()) $ids[] = Uc002PaymentSearch::positiveId($id);
+            while (true) {
+                $fetched = $stmt->fetch();
+                if ($fetched === null) break; // mysqli: normal end of result
+                if ($fetched !== true) throw new RuntimeException('Consulta WEB interrompuda', 502);
+                $ids[] = Uc002PaymentSearch::positiveId($id);
+            }
             if (count($ids) !== $stmt->num_rows) throw new RuntimeException('Consulta WEB incompleta', 502);
             return array_values(array_unique($ids));
         } finally { $db->desconectarBD(); }
