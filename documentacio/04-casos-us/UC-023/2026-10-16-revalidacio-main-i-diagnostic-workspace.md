@@ -118,3 +118,9 @@ El receptor #929 ara proposa el mateix writer de lots per **altes directes noves
 **Prova executada, independent de MySQL:** microregressió sintètica SQLite amb les condicions de C i E, mateixa factura i matrícula i tres variants d'ORIGIN cadascuna: línia d'altra inscripció, línia correcta i `ID_FACTURA_LINIA=NULL`. **6/6 resultats previstos PASS:** en C i E, la consulta antiga oculta els dos primers errors de propietat (línia aliena i NULL), la nova retorna les anomalies; amb línia correcta, ambdues no retornen anomalia. **Revisió estàtica de la font completa del nou SQL:** 5/5 sentències SELECT sense DML/DDL i els dos predicats de línia presents. **NO EXECUTAT:** les cinc consultes completes contra MySQL 8, PDO real, concurrència, BD d'entorn o E2E. SQLite és només una reproducció parcial del predicat, no certificació MySQL ni aprovació de dades.
 
 L'històric del blob anterior queda a `archive/uc023-1022-before-main-reconciliation-20261021`; el tall intermedi sense correcció també és consultable pel seu commit. Aquest fix no canvia DEC-FRAC, #929/#903/#1145 ni els 503. **PR #1022 encara en branca DRAFT, UC-023 PARCIAL/NO-GO**; no merge, DDL, flags, dades reals, FTP ni desplegament.
+
+---
+
+## SUPERADA PER — tancament de lot read-only de #1022 (21/10/2026)
+
+La fotografia anterior de l'SQL sense comprovació d'import positiu i de referència directa queda **SUPERADA PER [el dossier de tancament del lot](2026-10-21-tancament-diagnostic-readonly.md)**. Aquesta indicació només actualitza l'estat de **#1022**, no DEC-FRAC ni la situació del consumidor i l'emissor fiscal. La correcció es publica en la mateixa branca amb proves sintètiques i workflow propi; **no** està integrada a `main`, ni s'han executat les cinc consultes completes a MySQL8. Es mantenen tots els SHA i els PASS històrics de més amunt com a evidència datada, no com a certificació del nou lot. **UC global PARCIAL / NO-GO**; cap merge, deploy, migració, flag, FTP ni dades reals.

@@ -1,0 +1,25 @@
+name: UC-023 workspace ledger diagnostics (offline)
+
+on:
+  push:
+    paths:
+      - "sif/database/diagnostics/2026_10_16_uc023_workspace_installment_readonly.sql"
+      - "sif/tests/uc023_workspace_ledger_offline_test.py"
+      - ".github/workflows/uc023-workspace-ledger-offline.yml"
+  pull_request:
+    paths:
+      - "sif/database/diagnostics/2026_10_16_uc023_workspace_installment_readonly.sql"
+      - "sif/tests/uc023_workspace_ledger_offline_test.py"
+      - ".github/workflows/uc023-workspace-ledger-offline.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate synthetic read-only queries
+        run: python3 sif/tests/uc023_workspace_ledger_offline_test.py

@@ -1,0 +1,50 @@
+# UC-023 — Tancament del lot de diagnòstic de ledger, sense cutover (21/10/2026)
+
+**Propietari:** PR #1022 `audit/uc023-workspace-ledger-readonly-20261016`. **BASE:** `main@38b9f05253c668960c848f3a91224ff63683ff0a`. Aquest document **SUPERa PER** als efectes de l'estat del lot la nota inicial del 16/10 i l'apèndix intermedi del 21/10, preservats íntegres a `2026-10-16-revalidacio-main-i-diagnostic-workspace.md`. Les decisions funcional/fiscals no canvien: DEC-GOV-2026-10-11-01 i DEC-FRAC-2026-10-11-01..06.
+
+## Objectiu i fronteres
+
+Només detectar anomalies persistides de cobrament manual fraccionat amb claus `INTRANET|PAGAMENT|COMMAND:%` (quan existeix una assignació `INSTALLMENT_PAYMENT`) i `MANUAL|FRACCIO|EVENT:%`. **No** crear/reparar pagaments, factures, lots, notificacions o auditoria; no modificar `original` ni `codi-drive`. Un resultat sense anomalies en aquestes cinc consultes **no certifica** que el rebut econòmic existís realment ni que el procés fos fiscalment correcte: cal evidència externa, controls dels serveis i proves d'entorn.
+
+A `main`, `intranet/alumnes-pagaments.php` i `intranet/ajax/alumnes/efectuarPagament.php` retornen 503 abans del dispatch. L'API SIF `/api/payments/installment.php` i `ManualInstallmentPaymentService` existeixen però la derivació i els controls nous estan en #929/#903 **OPEN/DRAFT**, no integrats. La prevalidació i el contracte de primera F1 manual **no són** un emissor fiscal homologat. La conciliació de diners després d'un COMMIT ambigu requereix relectura/replay idempotent, mai repetir automàticament el CHARGE o la F1.
+
+## Fitxers del lot
+
+| Fitxer | Estat | Evidència |
+| --- | --- | --- |
+| `sif/database/diagnostics/2026_10_16_uc023_workspace_installment_readonly.sql` | **ADAPTAT a la mateixa PR #1022; pendent de promoció a main** | 5 SELECT; blob final del SQL `5088dd7f49a70612b53b21a8298af7570826565a` |
+| `sif/tests/uc023_workspace_ledger_offline_test.py` | **NOU a #1022**, prova autocontinguda, sense xarxa | 30 fixtures SQLite `:memory:`; blob `ba29ebe389c82068c64144a8eb59732ec6afd97e` |
+| `.github/workflows/uc023-workspace-ledger-offline.yml` | **NOU a #1022**, CI de prova només offline | Un job Python i paths propis, sense permisos d'escriptura ni serveis |
+| Aquest dossier i l'antecedent del 16/10 | **REVALIDATS** | Històric preservat i estat actual explícit |
+
+El SQL està alineat amb `payment_transaction`, `payment_allocation`, `enrollment_fund_movement`, `factura_linia` i `fact_rels`. El vincle d'origen ha de coincidir per **UUID_FACTURA, SOURCE_ID i ID_FACTURA_LINIA**; la mateixa factura sola no acredita un lot.
+
+## Defectes corregits en aquest lot
+
+1. **C i E, mateixa línia real:** requerir `fact_rels.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA`; una relació ORIGIN en una línia veïna, o NULL, ha de tornar com a anomalia.
+2. **A, import zero/negatiu:** `p.IMPORT <= 0`; un CHARGE i una assignació zero podien quadrar i passar invisibles. El valor zero no prova un cobrament.
+3. **D, referència econòmica directa:** les claus `MANUAL|FRACCIO|EVENT:%` han de tenir referència no buida, exacta (sense espais sobrants), no sintètica `FRACCIO|%` i no han de crear `DS_ORDER` manualment. Aquests criteris es contrasten amb `ManualInstallmentReceiptIdentityPolicy` en #929; el diagnòstic no converteix una referència en atestació bancària.
+
+A/B/C inspeccionen la via workspace; D/E la manual directa. No s'han afegit consultes de mutació ni un executor econòmic paral·lel. Els registres històrics `MANUAL|FRACCIO|ID_INSC:%` continuen fora del contracte de noves altes i requereixen revisió diferenciada, sense backfill.
+
+## Proves, evidència i límits
+
+**PASS local reproduïble (sense cap servidor de BD):** 30/30 fixtures sintètiques sobre SQLite en memòria per a A-E, incloent casos positius, zero, imports discrepants, referències, `DS_ORDER`, manca/duplicació de lots, origen de línia aliena/NULL i variants excloses. El fitxer SQL de la prova local coincideix per `git hash-object` amb el blob publicat `5088dd7f49a70612b53b21a8298af7570826565a`. El runner local tenia el mateix conjunt funcional de 30 casos; **no s'ha executat encara el fitxer exacte del test després de publicar-lo a GitHub**. També s'ha executat `python3 -m py_compile` sobre el runner local. La correcció de referència/DS_ORDER mostra red/green reproduït amb el predicat anterior (0 anomalies) i el nou (1 anomalia).
+
+Per reproduir després de fer checkout d'aquesta branca:
+
+```bash
+python3 sif/tests/uc023_workspace_ledger_offline_test.py
+```
+
+**Revisió estàtica PASS:** 5/5 consultes SELECT, cap DML/DDL al cos net de comentaris, consulta A amb import positiu i consulta D amb referència externa / no-DS_ORDER. **NO EXECUTAT / NO ACREDITAT:** runner exacte publicat a GitHub, CI amb passos visibles, parseig i execució de cinc SELECT en MySQL 8 real, proves dues sessions/locks, dades DEV/TEST/PRE, HMAC/HTTP, banc, emissor F1, reversions, notificacions, PDF/QR/AEAT i E2E de la UI. SQLite **no** valida comportament de collations, `DECIMAL` ni sintaxi del motor MySQL. No s'han executat consultes sobre cap BD real.
+
+## Solapaments i pendents
+
+- **#929 OPEN/DRAFT `0a0751fe1a68fd19e22f0f60b9903735510fc0ed`**: receptor HMAC, contracte d'atestació i primera F1, transacció/locks, referència real; no tocar els seus fitxers.
+- **#903 OPEN/DRAFT `c88afcfd20e218b9250c0d88f2f4c614721a8ae0`**: consumidor INTRANET, 503/cutover, ACK, notificació i projecció WEB; no retirar el 503.
+- **#1145 OPEN/DRAFT `c96fb425c4b2dc3a24ef9ef6879acea703c740b0`**: diagnòstic de correlació/terminal i audit trails; no duplicar-lo.
+- **#1083/#1067 OPEN/DRAFT**: dependència del nucli fiscal emissor manual; **#702**: lifecycle i proves transversals. Cap d'aquests fronts no es considera integrat.
+- **Requisits d'entorn posteriors:** esquema SIF exacte (`sif_dev`/`sif_test`/`sif_pre`), dades sintètiques aïllades, grants de només lectura per a diagnòstic, comprovació de `DECIMAL`, comparació de collation i `fact_rels` migrat, autorització fiscal/operativa i proves reals abans de GO.
+
+**Estat:** implementació específica del **lot read-only #1022 preparada i publicada en branca**, pendent de verificació MySQL i promoció autoritzada. **UC-023 global PARCIAL / NO-GO**, primera F1 manual real, atestació bancària i consumidor sense integrar. Cap merge, desplegament, migració BD, flags, secrets, FTP o ús de dades reals.
