@@ -10,7 +10,7 @@ class Element {
   querySelectorAll(){return this.inputs??[];}
   async fire(name){for(const fn of this.events[name]??[])await fn({preventDefault(){}});}
 }
-function boot(storage=new Map()){
+function boot(storage=new Map(),storageMode={}){
   const ids=['uc044','message','fields','lookup','invoice','planning','link','operation','target','reason','preview','ack','confirm','difference','evidence','maintenance','history','invoiceInfo','sources','links','historyRows','older'];
   const nodes=Object.fromEntries(ids.map(id=>[id,new Element()]));
   nodes.uc044.dataset={actor:'fixture-actor-hash',csrf:'synthetic-csrf',write:'1'};
@@ -18,7 +18,11 @@ function boot(storage=new Map()){
   nodes.link.value='1';nodes.operation.value='REPAIR_GROUP';nodes.target.value='700';nodes.reason.value='MAPPING_MISMATCH';
   const queue=[],calls=[];let serial=0;
   const context={document:{getElementById:id=>nodes[id],createElement:tag=>new Element(tag)},
-    sessionStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+    sessionStorage:{
+      getItem:key=>storageMode.readAsMissing?null:storage.get(key)??null,
+      setItem:(key,value)=>{if(storageMode.rejectWrites)throw new Error('SecurityError');if(!storageMode.dropWrites)storage.set(key,value);},
+      removeItem:key=>storage.delete(key)
+    },
     crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++serial).padStart(12,'0')}`},
     setTimeout,clearTimeout,AbortController,fetch:async(url,options)=>{
       calls.push({url,payload:JSON.parse(options.body),options});const next=queue.shift();
@@ -68,6 +72,22 @@ tests.push(['recorded_conflict_requires_a_new_preview',async()=>{
   const b=boot();await lookup(b);await preview(b);b.nodes.ack.checked=true;
   b.queue.push({status:409,data:{ok:false,status:'REVIEW_REQUIRED',uuid_item:'receipt'}});await b.nodes.confirm.fire('click');
   assert.equal(b.storage.size,0);assert.equal(b.nodes.confirm.disabled,true);assert.equal(b.nodes.preview.hidden,true);
+}]);
+tests.push(['storage_exception_blocks_confirm_before_network',async()=>{
+  const b=boot(new Map(),{rejectWrites:true});await lookup(b);await preview(b);b.nodes.ack.checked=true;
+  const before=b.calls.length;await b.nodes.confirm.fire('click');
+  assert.equal(b.calls.length,before);
+  assert.equal(b.storage.size,0);
+  assert.equal(b.nodes.fields.disabled,false);
+  assert.equal(b.nodes.preview.hidden,false);
+  assert.match(b.nodes.message.textContent,/No es pot desar/);
+}]);
+tests.push(['storage_silent_drop_blocks_confirm_before_network',async()=>{
+  const b=boot(new Map(),{dropWrites:true});await lookup(b);await preview(b);b.nodes.ack.checked=true;
+  const before=b.calls.length;await b.nodes.confirm.fire('click');
+  assert.equal(b.calls.length,before);
+  assert.equal(b.storage.size,0);
+  assert.equal(b.nodes.fields.disabled,false);
 }]);
 tests.push(['server_outage_never_claims_success',async()=>{
   const b=boot();await lookup(b);await preview(b);b.nodes.ack.checked=true;
