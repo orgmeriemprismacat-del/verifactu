@@ -150,6 +150,7 @@ function resetFixture():void {
     Uc111JasomStageOutboxDelivery::$denyClaim=false;
     Uc111JasomStageOutboxDelivery::$denyAck=false;
     Uc111JasomStageOutboxDelivery::$denyReview=false;
+    putenv('SIF_ENV=test');
     putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');
     putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');
 }
@@ -161,6 +162,12 @@ check($source->calls===0&&$transport->calls===0,'disabled before any work');
 resetFixture();putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=0');
 denies(static fn()=>$svc->dispatch($db,77),'remote flag off');
 check($source->calls===0,'remote off before work');
+resetFixture();putenv('SIF_ENV=production');
+$beforeEvents=Uc111JasomStageSourceInspector::$events;
+denies(static fn()=>$svc->dispatch($db,77),'production direct dispatcher disabled');
+check(Uc111JasomStageSourceInspector::$events===$beforeEvents
+    && Uc111JasomStageOutboxDelivery::$events===[]
+    && $transport->calls===0,'production denies before reads, claims or PAY');
 resetFixture();$result=$svc->dispatch($db,77);
 check($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ack');
 check($source->calls===3,'three source resolutions including post-PAY');
