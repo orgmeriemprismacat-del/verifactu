@@ -31,3 +31,11 @@ Mentre no s'aprovi i implementi la font real: **sense worker executable final**,
 - **DESPLEGAT:** NO; cap merge, DDL, FTP, configuració, cron, SMTP ni flags.
 
 Les fotografies anteriors de #1109 es conserven com a històric. La seva qualificació de SHA i baseline queda **SUPERADA PARCIALMENT** per aquesta continuació, sense substituir decisions aprovades.
+
+## Reconciliació selectiva amb main — 21/10/2026
+
+Un cop publicats guard, proves i dossier, `main` havia avançat fins a `cf72f8b37c44f1ff9564b32d985e19d077ce3b31` (arbre `23e51d079feac82637fa29e63b171e5ef35f9c55`). La comparació des del pare anterior `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` no mostra cap dels 32 paths de #1109 modificat pel main nou; el blob de `web/ajax/enviarInscripcio.php` a main és el mateix `1268f890a1018eb9e694fc6420eb4a186c57c9d9` que en aquell pare.
+
+La candidata s'ha reconstruït **selectivament, sense merge** sobre el main citat: commit `227db8de6f23e077cdf9176fca9cdbd702c8296d` (arbre `63c4c46adb4b0f4c020b97cdba30a4a0bbe95dbc`), 32 paths exactes: 13 fonts WEB (incloent SQL read-only i alta), 12 proves i 7 dossiers. HEAD anterior `ecc2ebc11802d8da1e2a20c1aaf8a557a3b5d197` arxivat a `archive/uc111-pr1109-before-main-reconcile-ecc2ebc1-20261021`. La PR continua OPEN/DRAFT amb **1 ahead / 0 behind** en aquest tall; la publicació posterior d'aquesta addenda només actualitza documentació.
+
+**Cap test PHP/MySQL/HTTP del nou HEAD s'ha executat en aquesta reconciliació.** El tall acredita igualtat de blobs dels codis transportats, matriu de fitxers i absència de solapaments amb main, no resultats de QA dinàmica. SUPERADA PARCIALMENT la fotografia de base i SHA anterior, amb l'històric conservat. Continuen PENDENTS DE CODI la font autoritativa acordada (#1173) i el worker CLI que la consumeixi, després de la decisió; no posar en marxa el staging amb fonts sintètiques.
