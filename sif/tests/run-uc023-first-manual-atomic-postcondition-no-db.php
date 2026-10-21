@@ -386,6 +386,56 @@ uc023AtomicCheck('forged evidence result does not prove durable fiscal settlemen
 uc023AtomicCheck('read-only replay cannot pass a new-issue assertion', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$i['idempotency_reused']=true;}));
 });
+uc023AtomicCheck('ALTA hash cannot be forged by also changing fiscal chain tail', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $rows['register'][0]['HASH_FACT'] = str_repeat('f',64);
+        $rows['chain'][0]['LAST_HASH'] = str_repeat('f',64);
+    }));
+});
+uc023AtomicCheck('ALTA payload cannot claim a different UUID even with recomputed hash', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['uuid_factura']='99999999-9999-4999-8999-999999999999';
+        uc023RebuildFiscalProof($rows,$raw,null);
+    }));
+});
+uc023AtomicCheck('ALTA visible number cannot drift while hash remains valid', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['num_visible']='A2026/999999';
+        uc023RebuildFiscalProof($rows,$raw,null);
+    }));
+});
+uc023AtomicCheck('ALTA fiscal recipient cannot drift with recomputed hash', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['billing']['nif']='B00000000';
+        uc023RebuildFiscalProof($rows,$raw,null);
+    }));
+});
+uc023AtomicCheck('ALTA amount cannot drift with recomputed hash', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['totals']['total']='40.01';
+        uc023RebuildFiscalProof($rows,$raw,null);
+    }));
+});
+uc023AtomicCheck('ALTA record type cannot drift to F2 with valid hash', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['type']='F2';
+        uc023RebuildFiscalProof($rows,$raw,null);
+    }));
+});
+uc023AtomicCheck('ALTA embedded fiscal order must equal registered order', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows) {
+        $raw=json_decode($rows['register'][0]['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $raw['fiscal_order']=2;
+        uc023RebuildFiscalProof($rows,$raw,null);
+        $rows['register'][0]['FISCAL_ORDER']='1';
+        $rows['chain'][0]['LAST_FISCAL_ORDER']='1';
+    }));
+});
 uc023AtomicCheck('fiscal discount row cannot be attributed to a foreign enrollment', static function():void {
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
         $rows['all_lines'][1]['SOURCE_TYPE']='INSCRIPCIO';$rows['all_lines'][1]['SOURCE_ID']='99';
@@ -429,4 +479,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===93 ? 0 : 1);
+exit($failed===0 && $passed===100 ? 0 : 1);
