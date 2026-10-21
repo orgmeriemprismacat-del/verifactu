@@ -411,3 +411,8 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 
 
 **Evidència completa del subconjunt offline UC-054 (21/10/2026):** [5 runners oficials, 112/112 PASS, 8 SHA coincidents i 7 PHP lint + 1 Node check PASS](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json). Resultat parcial de desenvolupament, no E2E ni criteri de GO. Polítiques/recuperació UC-077 i decisió DEAD_LETTER pendents.
+
+
+## Reconciliació de codi i manifest amb main — 21/10/2026
+
+[Conciliació de les 120 rutes de #1147 i verificació física de 1.768/1.768 entrades SIF/WEB](2026-10-21-reconciliacio-candidata-main.md), amb [matriu de SHA tres-vies](../../05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json). Manifest de PAY adaptat de manera additiva a main, sense substitució. **Codi desenvolupat en PR draft, NO merge, NO-GO PRE/PROD**; validació d'entorn, UC-077 i política DEAD_LETTER pendents.
