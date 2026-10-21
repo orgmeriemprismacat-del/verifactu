@@ -84,3 +84,17 @@ Additional RED/GREEN — verified predispatch HTTP 503 identity (2026-10-21)
   full checkout runner, native Node CLI, real HTTP/HMAC/CSRF, MySQL8,
   browsers, SMTP/AEAT, DEV/PRE/PROD, deployment, bank or fiscal writes.
   Do not report 25/25 canonical PASS.
+
+Additional canonical browser/PHP fence compatibility regression:
+  intranet/tests/uc002-ambiguous-payment-ui.test.cjs
+  Git blob a010b60a92441c1b574de4a60830c30828e30349.
+  Canonical JS blob 05c4d4a17c09c925d04adff706bfbf4acec7b351;
+  PHP helper blob 2ea1c4e7acc2cf3d0509d9edc12e3ed69162b066;
+  staged controller blob 39439e04db86a64c38bc51810c258aa8f03816ac.
+  The test reads the real staged PHP source and verifies that ONLY an
+  exact, typed predispatch 503 marker releases the browser command;
+  postdispatch errors remain UNKNOWN without marker.
+  Executed with V8 and fs/path/vm module adapters on exact GitHub sources:
+    UC002 ambiguous UI: 35 PASS / 0 FAIL.
+  This is not native Node CLI, a browser, a real HTTP response or an
+  SIF payment; native PHP test focused GREEN remains 23 PASS / 0 FAIL.
