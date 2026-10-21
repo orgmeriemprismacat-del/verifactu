@@ -77,6 +77,7 @@ jobs:
             sif/tests/Contract/uc047-worker-writer-preflight-no-db.php \
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
+            sif/tests/Contract/uc047-worker-release-composition-no-db.php \
             web/PagamentRegalAutomatic.php \
             web/inc/SifLegacySummaryReader.php; do
             php -l "$file"
@@ -97,3 +98,5 @@ jobs:
           coverage: none
       - name: Enforce UC-047 SIF/WEB release manifest completeness
         run: php sif/tests/Contract/uc047-release-manifest-contract.php
+      - name: Enforce UC-047 worker summary writer composition
+        run: php sif/tests/Contract/uc047-worker-release-composition-no-db.php
