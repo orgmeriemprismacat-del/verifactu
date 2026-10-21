@@ -21,7 +21,21 @@ chk('canonical NIF identification required',producer.includes("($billing['id_typ
 chk('XML 1.0 and AEAT name limit reused',producer.includes('FiscalTextXmlGuard::hasMeaningfulXmlCharacters($name)')&&producer.includes("preg_match_all('/./us', $name) > 120"));
 chk('full commercial lines require INSCRIPCIO',producer.includes("($row['source_type'] ?? null) !== 'INSCRIPCIO'"));
 chk('commercial lines cannot repeat UUID or enrollment ID',producer.includes('isset($byLine[$row[\'uuid_line\']])')&&producer.includes('isset($fullIds[$row[\'id_insc\']])'));
-chk('requires exact pending amount for every locked enrollment',producer.includes("$row['pending_amount'] ?? null")&&producer.includes('locked enrollment has no exact fiscal pending amount'));
+chk('requires exact pending amount for every locked enrollment',producer.includes("$row['pending_amount'] ?? null")&&producer.includes('locked enrollment has no exact fiscal pending/commercial amount'));
+chk('full net commercial amount is required separately from pending',
+  producer.includes("$row['commercial_net_amount'] ?? null") &&
+  producer.includes("'commercial_net_amount' => $byLine[$uuidLine]['commercial_net_amount']"));
+chk('frozen commercial net cannot be overwritten with partial receipt',
+  producer.includes("'receipt_allocation' => $amount") &&
+  !producer.includes("'net_amount' => $amount"));
+chk('pending fiscal balance may never exceed line NET_AMOUNT',
+  producer.includes('pending receipt cannot exceed frozen commercial line net'));
+chk('native fixture distinguishes commercial 0.40 from paid 0.20',
+  tests.includes("['commercial_net_amount']==='0.40'") &&
+  tests.includes("['receipt_allocation']==='0.20'"));
+chk('native tests reject missing or excessive commercial net',
+  tests.includes('missing commercial net') &&
+  tests.includes('pending exceeds commercial net'));
 chk('all members equal signed complete pack membership',producer.includes("($full['inscription_ids'] ?? null) !== $expectedFamily"));
 chk('selected enrollment subset must be canonical',producer.includes('$sortedSelected !== $selected'));
 chk('selected subset may not include foreign enrollment',producer.includes('!isset($fullIds[$id])'));

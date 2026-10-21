@@ -26,7 +26,7 @@ final class PackRecipientCommercialPartyPreparation
      * @return array{uuid_operation:string,idpag:int,recipient_key:string,
      *   confirmed_scope_hash:string,party_key:string,
      *   recipient:array{nif:string,name:string,email:?string},
-     *   commands:list<array{uuid_line:string,id_insc:int,party_key:string,net_amount:string}>,
+     *   commands:list<array{uuid_line:string,id_insc:int,party_key:string,commercial_net_amount:string,receipt_allocation:string}>,
      *   unselected_inscriptions:list<int>}
      */
     public static function prepare(
@@ -101,9 +101,18 @@ final class PackRecipientCommercialPartyPreparation
             // All pending caps must come from the same SIF-locked,
             // reconciled commercial family; a browser amount is never enough.
             $pending = $row['pending_amount'] ?? null;
-            if (!is_string($pending)
-                || preg_match('/^(?:0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $pending) !== 1) {
-                throw SifException::conflict('UC088 locked enrollment has no exact fiscal pending amount');
+            $commercialNet = $row['commercial_net_amount'] ?? null;
+            if (!is_string($pending) || !is_string($commercialNet)
+                || preg_match('/^(?:0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $pending) !== 1
+                || preg_match('/^(?:0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $commercialNet) !== 1) {
+                throw SifException::conflict('UC088 locked enrollment has no exact fiscal pending/commercial amount');
+            }
+            [$netWhole, $netFraction] = explode('.', $commercialNet, 2);
+            [$pendingWhole, $pendingFraction] = explode('.', $pending, 2);
+            $netCents = (int) $netWhole * 100 + (int) $netFraction;
+            $pendingCents = (int) $pendingWhole * 100 + (int) $pendingFraction;
+            if ($netCents <= 0 || $pendingCents > $netCents) {
+                throw SifException::conflict('UC088 pending receipt cannot exceed frozen commercial line net');
             }
             $byLine[$row['uuid_line']] = $row;
             $fullIds[$row['id_insc']] = true;
@@ -160,7 +169,10 @@ final class PackRecipientCommercialPartyPreparation
                 'uuid_line' => $uuidLine,
                 'id_insc' => $id,
                 'party_key' => $partyKey,
-                'net_amount' => $amount,
+                // Never write a partial receipt into the immutable NET_AMOUNT
+                // of a full commercial product line. They are distinct values.
+                'commercial_net_amount' => $byLine[$uuidLine]['commercial_net_amount'],
+                'receipt_allocation' => $amount,
             ];
         }
         $totalExpected = (int) substr($scope['receipt_amount'], 0, -3) * 100
