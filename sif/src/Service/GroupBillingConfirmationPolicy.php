@@ -17,6 +17,9 @@ final class GroupBillingConfirmationPolicy
 {
     public static function normalize(mixed $input, array $trustedSnapshot, int $idpag, string $amount): array
     {
+        if (is_array($input)) {
+            SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        }
         // F-01: group participants and a group responsible do not establish
         // multiple confirmed F1 recipients. Reject unsupported fiscal maps
         // instead of ignoring them and invoicing the one stored PAYER.
