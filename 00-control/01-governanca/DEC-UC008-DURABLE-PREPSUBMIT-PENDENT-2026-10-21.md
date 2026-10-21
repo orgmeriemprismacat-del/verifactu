@@ -52,3 +52,10 @@ Aquesta proposta física NO s'ha executat, no és una migració aprovada i no ce
 Cal decidir aquest procediment, política de retenció/purga i dades personals, model físic, tall de clients antics, rols, proves d'entorn, esquema INTRA/avisos #819 i autorització d'activació. Cap caducitat automàtica, backfill o retry amb clau nova. No inventar aprovació funcional, fiscal, de desplegament ni de DDL.
 
 **Traçabilitat:** PR #1176, IncidentCommandPreparation.php, actions.php, index.php, app.js i runners offline de UC-008. DOCUMENTAT=proposta; IMPLEMENTAT=candidat en branca; PROVAT=simulació i controls parcials; MySQL/HTTP/E2E=NO EXECUTAT; DESPLEGAT=NO. UC-008 no està acabada operativament. Històric anterior SUPERAT PARCIALMENT només en els punts explícits, sense retirar-lo.
+
+
+## Especificació provisional de seguretat additiva (21/10)
+
+**No és una aprovació de la DEC ni del DDL.** Una correcció de codi a la mateixa candidata ha separat el bloqueig de recuperació del servidor (durableServerBlocked) dels marcadors temporals del navegador. Una ordre local confirmada al journal no pot alliberar una altra reserva de l'actor que segueix REVIEW_REQUIRED; un error posterior de consulta també restaura el bloqueig després d'un READY previ. No s'afegeix cap via de retry, cancel·lació o compensació sense aprovació expressa.
+
+El preflight read-only sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql només consulta metadades de information_schema de les taules involucrades, sense cap DDL/DML ni lectura de registres. Nou dossier d'evidència dirigit: documentacio/04-casos-us/UC-008/23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md. Les verificacions V8 i PHP offline no es traslladen a una autorització d'entorn.
