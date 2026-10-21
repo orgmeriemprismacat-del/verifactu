@@ -1,0 +1,35 @@
+{
+  "uc": "UC-025/025a",
+  "date": "2026-10-21",
+  "head_before_evidence": "81a7564b26799ea58ab6a370a8d8899af7669931",
+  "main_initial": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+  "checks": [
+    {
+      "scope": "UC025 file reconciliation literal DS_ORDER",
+      "run": "python sif/tests/uc025-ds-order-literal-sqlite-test.py",
+      "blob_sha": "f32e707d8b83cbc95cfe81715e724c8546e987b8",
+      "local_git_hash_object_match": true,
+      "pass": 9,
+      "fail": 0,
+      "engine": "SQLite in-memory NOCASE + COLLATE BINARY synthetic"
+    },
+    {
+      "scope": "UC025a signed callback evidence exact provenance",
+      "run": "python sif/tests/uc025a-signed-order-literal-sqlite-test.py",
+      "blob_sha": "93b1c99a1b96fb48eadb462dd93988d66a7f412a",
+      "local_git_hash_object_match": true,
+      "pass": 8,
+      "fail": 0,
+      "engine": "SQLite in-memory NOCASE + COLLATE BINARY synthetic"
+    }
+  ],
+  "unexecuted": [
+    "PHP full checkout test runners (native PDO fakes)",
+    "MySQL8 database with physical collation",
+    "SIF/INTRANET HTTP HMAC/ACL/session",
+    "real Redsys export and bank reconciliation",
+    "UC086 #927 transaction gateway composition",
+    "hosting DEV/PRE E2E"
+  ],
+  "mutations": "No merge, rebase, FTP, DDL, flags, or deployed changes"
+}

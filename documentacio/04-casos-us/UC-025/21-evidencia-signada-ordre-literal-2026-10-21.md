@@ -19,3 +19,7 @@
 - El contracte del nou SQL ha estat inspeccionat de manera estàtica. Els runners es versionen amb el canvi; només es declararan PASS després de l'execució.
 - **Pendent:** MySQL 8 real i tipus/collation efectiva, PDO SQLite de l'entorn de desenvolupament, HMAC/ACL/session d'Intranet, composició #927, permisos de fonts WEB/SIF i banc real. El canvi és de lectura exclusivament, sense emissió, cobrament o reparació.
 - **SUPERADA PARCIALMENT** la descripció anterior de la consulta `IN` com a identitat d'ordre suficient. Conservar les decisions i dossiers històrics. No rebase/merge/FTP/DDL/flags/deploy.
+
+## Evidència local posterior al commit (21/10/2026)
+
+**8 PASS / 0 FAIL** en `python sif/tests/uc025a-signed-order-literal-sqlite-test.py`: `redsys_signed_callback_evidence` i cadascuna de quatre fonts de comandes amb col·lació `NOCASE`, exigint literalment `AbC019` i descartant `abc019` i un IDPAG aliè. Fitxer executat `git hash-object` = blob GitHub `93b1c99a1b96fb48eadb462dd93988d66a7f412a`. No és una prova de MySQL real; el nou runner PHP del repositori continua no executat. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-literal-sqlite.json).

@@ -25,3 +25,7 @@ Les tres lectures de `TpvReconciliationRepository` (`redsys_notifications`, `red
 - Prova SQLite executada localment sobre col·lació NOCASE amb `DS_ORDER` original/variants de caixa: 9 comprovacions conceptuals passades en la revisió del predicat. El nou runner Python és executable independentment; el runner PHP exigeix el checkout complet i encara no té PASS d'execució acreditat.
 - **NO EXECUTAT:** MySQL 8 amb col·lació física efectiva, suite PHP íntegra/HTTP/mbstring/PDO SQLite, #927 audit gateway, real banc i entorn.
 - **SUPERADA PARCIALMENT** la referència anterior a `WHERE DS_ORDER = ?` com a suficient per a consulta literal. Mantenir històrics i els altres gates de la #916. Cap merge, rebase, DDL, FTP, flags ni deploy.
+
+## Evidència local posterior al commit (21/10/2026)
+
+**9 PASS / 0 FAIL** en `python sif/tests/uc025-ds-order-literal-sqlite-test.py`: tres fonts amb col·lació `NOCASE` i tres variants de `DS_ORDER` per font; la consulta adaptada per SQLite preserva només la coincidència literal. Fitxer executat `git hash-object` = blob GitHub `f32e707d8b83cbc95cfe81715e724c8546e987b8`. No és una prova MySQL, HMAC, pagament o callback. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-literal-sqlite.json).
