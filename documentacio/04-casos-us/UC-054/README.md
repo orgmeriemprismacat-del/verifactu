@@ -390,3 +390,8 @@ La [correcció del bootstrap del preflight CLI](2026-10-20-preflight-cli-config-
 ## CLI d'enviament AEAT — bootstrap redactat (21/10/2026)
 
 S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador privat, la configuració dels reintents, el gate de release i el preflight, **abans del transport**. [Contracte i tests sense BD](2026-10-21-worker-bootstrap-fail-closed.md). Aquest és un enduriment de gestió d'errors en la candidata #1147, no un canvi de semàntica de cua ni una autorització per enviar AEAT. Cap merge/entorn acreditat.
+
+
+## Control de desenvolupament de la candidata — 21/10/2026
+
+[Estat d'implementació del codi UC-054 a #1147, SHA, proves, propietats i bloquejos independents](2026-10-21-estat-implementacio-branca.md). Aquesta nota separa el desenvolupament en branca del criteri fiscal pendent, la recuperació d'UC-077 i les proves/autoritzacions d'entorn. El codi només en branca no és `main` ni desplegament.
