@@ -59,3 +59,10 @@ Cal decidir aquest procediment, política de retenció/purga i dades personals, 
 **No és una aprovació de la DEC ni del DDL.** Una correcció de codi a la mateixa candidata ha separat el bloqueig de recuperació del servidor (durableServerBlocked) dels marcadors temporals del navegador. Una ordre local confirmada al journal no pot alliberar una altra reserva de l'actor que segueix REVIEW_REQUIRED; un error posterior de consulta també restaura el bloqueig després d'un READY previ. No s'afegeix cap via de retry, cancel·lació o compensació sense aprovació expressa.
 
 El preflight read-only sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql només consulta metadades de information_schema de les taules involucrades, sense cap DDL/DML ni lectura de registres. Nou dossier d'evidència dirigit: documentacio/04-casos-us/UC-008/23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md. Les verificacions V8 i PHP offline no es traslladen a una autorització d'entorn.
+
+
+## Condició de seguretat d'entorn preparada (21/10)
+
+A més de la flag DEV-only, les tres entrades del servei de preparació durable verifiquen el nom real de l'esquema de la connexió PDO amb SELECT DATABASE(). Només la coincidència exacta amb sif_dev permet l'operació; un error de lectura, una BD no seleccionada o una connexió accidental a factures/sif_pre produeix 503 i cap preparació/reconciliació. Aquest punt és un *control de seguretat del prototip*, no una autorització de DDL ni una aprovació del seu disseny funcional.
+
+La prova FakePDO publicada cobreix cinc casos negatius nous (total 19/19 en PHP 8.4.24); no hi ha encara connexió real comprovada a MySQL 8, ni creació de la taula, ni activació. El model i els procediments de revisió continuen PENDENTS DE DECISIÓ.
