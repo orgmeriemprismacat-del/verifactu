@@ -75,8 +75,26 @@ function uc023PostFixture(): array
             'CAUSA_EXEMPCIO_NO_SUBJECTA' => 'E1',
         ]],
         'register' => [[
-            'TIPUS_REGISTRE' => 'ALTA', 'FISCAL_ORDER' => '1',
+            'ID' => '77', 'TIPUS_REGISTRE' => 'ALTA', 'FISCAL_ORDER' => '1',
             'HASH_FACT' => hash('sha256', 'synthetic fiscal registration'),
+            'HASH_FACT_ANT' => null, 'PAYLOAD_JSON' => '{"fiscal":"approved","lines":[1,2]}',
+        ]],
+        'control' => [[
+            'FACTURA_REGISTRE_ID' => '77', 'PREVIOUS_REGISTRE_ID' => null,
+            'RECORD_ACTION' => 'ALTA', 'REJECTION_PREVIOUS' => '0',
+            'WITHOUT_PREVIOUS_RECORD' => '0',
+            'GENERATOR_VERSION' => 'invoice-repository-v2-aeat-central-mapper',
+            'CORRELATION_ID' => UC023_KEY,
+        ]],
+        'chain' => [[
+            'ID' => '1', 'LAST_FISCAL_ORDER' => '1',
+            'LAST_HASH' => hash('sha256', 'synthetic fiscal registration'),
+        ]],
+        'queue' => [[
+            'UUID_FACTURA' => UC023_INVOICE,
+            'IDEMPOTENCY_KEY' => 'AEAT|' . UC023_KEY,
+            'STATUS' => 'PENDING', 'ATTEMPTS' => '0',
+            'PAYLOAD_JSON' => '{"lines":[1,2],"fiscal":"approved"}',
         ]],
         'payment' => [[
             'UUID_PAYMENT' => UC023_PAYMENT, 'IDEMPOTENCY_KEY' => 'PAYMENT|'.UC023_KEY,
@@ -158,6 +176,9 @@ final class Uc023AtomicFakePdo extends PDO
         if ($this->prepareFails) return false;
         if (!str_contains($query, 'FOR UPDATE')) throw new RuntimeException('Unlocked fiscal postcondition read');
         $names = [
+            'control' => 'FROM factura_registre_control ',
+            'chain' => 'FROM fiscal_chain_state',
+            'queue' => 'FROM fiscal_queue ',
             'register' => 'FROM factura_registres ',
             'invoice' => 'FROM factura WHERE ',
             'payment' => 'FROM payment_transaction ',
@@ -186,8 +207,15 @@ final class Uc023AtomicFakeStatement extends PDOStatement
         $first = $this->table === 'payment' || $this->table === 'allocation' || $this->table === 'fund' || $this->table === 'audit'
             ? UC023_PAYMENT : UC023_INVOICE;
         if ($this->table === 'line') $first = 1001;
+        if ($this->table === 'control') $first = 77;
         if ($this->table === 'claim') $first = 'BANK_REFERENCE|'.UC023_REFERENCE;
-        if ($params === [] || $params[0] !== $first) throw new RuntimeException('Wrong immutable postcondition lookup');
+        if ($this->table === 'chain') {
+            if ($params !== [] || !str_contains($this->sql, 'WHERE ID = 1')) {
+                throw new RuntimeException('Fiscal chain must be locked by singleton ID');
+            }
+        } elseif ($params === [] || $params[0] !== $first) {
+            throw new RuntimeException('Wrong immutable postcondition lookup');
+        }
         if ($this->table === 'relation' && $params !== [UC023_INVOICE, 'INSCRIPCIO', 10, 'ORIGIN']) {
             throw new RuntimeException('Origin lookup must bind exact matrícula and relation');
         }
@@ -225,9 +253,20 @@ uc023AtomicCheck('a single complete fiscal F1, CHARGE, lot and receipt claim pas
     [$out, $pdo] = uc023AtomicRun();
     if ($out['postcondition'] !== 'FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION'
         || $out['durable_evidence_audit_verified'] !== true
-        || count($pdo->queries) !== 11
+        || count($pdo->queries) !== 14
         || $out['amount'] !== '40.00') {
         throw new RuntimeException('Incorrect claimed fiscal postcondition or audit readiness');
+    }
+});
+uc023AtomicCheck('a linked previous fiscal ALTA is valid if control and chain agree', static function(): void {
+    [$out] = uc023AtomicRun(static function(&$prepared,&$issued,&$rows):void {
+        $rows['register'][0]['FISCAL_ORDER'] = '2';
+        $rows['register'][0]['HASH_FACT_ANT'] = str_repeat('c',64);
+        $rows['control'][0]['PREVIOUS_REGISTRE_ID'] = '76';
+        $rows['chain'][0]['LAST_FISCAL_ORDER'] = '2';
+    });
+    if (($out['durable_evidence_audit_verified'] ?? null) !== true) {
+        throw new RuntimeException('Previous fiscal ALTA could not be reconciled');
     }
 });
 uc023AtomicCheck('missing open transaction refuses all reads', static fn() =>
@@ -255,6 +294,17 @@ $changes = [
     'altered exemption legal reason' => ['invoice','CAUSA_EXEMPCIO_NO_SUBJECTA','E2'],
     'unissued fiscal invoice' => ['invoice','ESTAT_FACTURA','CANCELLED'],
     'no fiscal ALTA order' => ['register','FISCAL_ORDER','0'],
+    'fiscal record control wrong action' => ['control','RECORD_ACTION','ANULACION'],
+    'fiscal record control changed previous flag' => ['control','WITHOUT_PREVIOUS_RECORD','1'],
+    'fiscal record control correlation mismatch' => ['control','CORRELATION_ID','FOREIGN'],
+    'first fiscal ALTA cannot claim previous hash' => ['register','HASH_FACT_ANT',str_repeat('a',64)],
+    'fiscal chain tail wrong hash' => ['chain','LAST_HASH',str_repeat('b',64)],
+    'fiscal chain tail wrong order' => ['chain','LAST_FISCAL_ORDER','2'],
+    'AEAT queue without matching fiscal idempotency' => ['queue','IDEMPOTENCY_KEY','AEAT|OTHER'],
+    'AEAT queue invalid JSON' => ['queue','PAYLOAD_JSON','{invalid'],
+    'AEAT queue mismatched JSON' => ['queue','PAYLOAD_JSON','{"fiscal":"tampered"}'],
+    'AEAT queue already SENT before commit' => ['queue','STATUS','SENT'],
+    'AEAT queue attempts nonzero' => ['queue','ATTEMPTS','1'],
     'missing chain hash' => ['register','HASH_FACT',''],
     'unconfirmed receipt' => ['payment','ESTAT','PENDING'],
     'wrong payment method' => ['payment','METODE','REDSYS'],
@@ -333,4 +383,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===68 ? 0 : 1);
+exit($failed===0 && $passed===86 ? 0 : 1);
