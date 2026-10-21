@@ -13,6 +13,9 @@ const page = source('public/sif/incidencies/index.php');
 const app = source('public/sif/incidencies/app.js');
 const tests = source('tests/run-uc008-durable-prepare-no-db.php');
 const browserTests = source('tests/run-uc008-durable-browser-contract.cjs');
+const inspection = source('database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql');
+const statements = inspection.split('\n').filter(line => !line.trim().startsWith('--'))
+    .join('\n').split(';').map(line => line.trim()).filter(Boolean);
 const decision = fs.readFileSync(path.join(root,'../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md'),'utf8');
 const checks = [
     ['explicit flag is disabled unless exact 1', ledger.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")],
@@ -41,6 +44,8 @@ const checks = [
     ['browser never erases durable marker after 4xx', app.includes('if (definiteDenial && pendingOperation && !durablePrepare)')],
     ['synthetic missing table remains an error', tests.includes('missing table fails closed before mutation')],
     ['decision is explicitly pending', decision.includes('PENDENT DE DECISIÓ') && decision.includes('NO APROVADA')],
+    ['schema inspector has only SELECT statements', statements.length === 3 && statements.every(stmt => /^SELECT\\s/i.test(stmt))],
+    ['schema inspector only reads metadata', inspection.includes('information_schema.TABLES') && inspection.includes('information_schema.COLUMNS') && inspection.includes('information_schema.STATISTICS')],
     ['no SQL applied by source contract', !ledger.includes('CREATE TABLE') && !endpoint.includes('CREATE TABLE')],
 ];
 let failed=0;
