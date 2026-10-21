@@ -99,5 +99,52 @@ uc009TerminalCase('reject missing response CSV with anchored ledger CSV', false,
         ['estado_registro' => 'Incorrecto']
     ));
 
+
+uc009TerminalCase('accepted normal result needs no review', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], ['estado_registro' => 'Correcto', 'duplicate' => false, 'requires_review' => false]
+    ));
+uc009TerminalCase('accepted duplicate requires review', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], ['estado_registro' => 'Correcto', 'duplicate' => true, 'requires_review' => true]
+    ));
+uc009TerminalCase('accepted result may require review for local flow-control HOLD', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], [
+            'estado_registro' => 'Correcto', 'duplicate' => false,
+            'requires_review' => true, 'flow_control_warning' => 'FLOW_WAIT_PERSIST_FAILED',
+        ]
+    ));
+uc009TerminalCase('historic rejected attempt without review projections remains readable', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'REJECTED'], ['estado_registro' => 'Incorrecto']
+    ));
+uc009TerminalCase('rejected attempt with required review is coherent', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'REJECTED'], ['estado_registro' => 'Incorrecto', 'duplicate' => false, 'requires_review' => true]
+    ));
+uc009TerminalCase('reject REJECTED with suppressed review', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'REJECTED'], ['estado_registro' => 'Incorrecto', 'duplicate' => false, 'requires_review' => false]
+    ));
+uc009TerminalCase('reject ACCEPTED_WITH_ERRORS with suppressed review', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED_WITH_ERRORS'], [
+            'estado_registro' => 'AceptadoConErrores', 'requires_review' => false,
+        ]
+    ));
+uc009TerminalCase('reject AEAT duplicate with suppressed review', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], ['estado_registro' => 'Correcto', 'duplicate' => true, 'requires_review' => false]
+    ));
+uc009TerminalCase('reject malformed duplicate flag string', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], ['estado_registro' => 'Correcto', 'duplicate' => 'true']
+    ));
+uc009TerminalCase('reject malformed review flag string', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED'], ['estado_registro' => 'Correcto', 'requires_review' => 'true']
+    ));
+
 echo "UC-009 terminal response pure checks: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === 15 ? 0 : 1);
+exit($failed === 0 && $passed === 25 ? 0 : 1);
