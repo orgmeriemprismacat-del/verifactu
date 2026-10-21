@@ -19,10 +19,25 @@ const sandbox = {
     sifUuidV4: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     sifTodayLocal: () => '2026-10-16',
     sifUc002ExistingCommand: () => null,
+    sifCsrfToken: () => 'fixed-test-csrf',
+    sifUc002TrackInFlight: () => true,
+    sifUc002ClearKnown: () => {},
+    sifUc002MarkUnknown: () => {},
     sifEscape: value => String(value),
     sifMoney: value => String(value),
     paymentRowsHtml: () => '<p>history</p>',
 };
+// Evaluate the same receipt/response rules as the actual browser, not
+// a permissive local substitute for a typed SIF acknowledgement.
+sandbox.sifUc002HasConfirmedPaymentAck = vm.runInNewContext(
+    functionSource('sifUc002HasConfirmedPaymentAck', 'sifUc002HoldUnknownPayment') + '; sifUc002HasConfirmedPaymentAck;'
+);
+sandbox.sifUc002DefinitiveNoMutation = vm.runInNewContext(
+    functionSource('sifUc002DefinitiveNoMutation', 'sifUc002RequiresReconciliation') + '; sifUc002DefinitiveNoMutation;'
+);
+sandbox.sifUc002HoldUnknownPayment = vm.runInNewContext(
+    functionSource('sifUc002HoldUnknownPayment', 'registerWorkspacePayment') + '; sifUc002HoldUnknownPayment;', sandbox
+);
 const render = vm.runInNewContext(
     functionSource('renderWorkspace', 'loadWorkspace') + '; renderWorkspace;', sandbox
 );
@@ -133,7 +148,7 @@ check('untrusted payment never sends any AJAX', () => {
         functionSource('registerWorkspacePayment', 'renderReconciliation')
             + '; registerWorkspacePayment;', stub
     );
-    const result = register({attr: key => key === 'data-sif-read-integrity' ? 'false' : ''});
+    const result = register({data: () => false, attr: key => key === 'data-sif-read-integrity' ? 'false' : ''});
     assert.deepEqual(JSON.parse(JSON.stringify(result)), {rejected: true});
     assert.equal(ajaxCalls, 0);
     assert.match(alertText, /lectura SIF és incompleta/i);
@@ -175,13 +190,17 @@ function deliverPaymentResult(response) {
 }
 check('confirmed receipt preserves success and explains pending WEB projection', () => {
     const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: false,
+        mutation_performed: true, recovery_required: false,
+        uuid_payment: '22222222-2222-4222-8222-222222222222',
         web_projection: {status: 'PENDING', retry_payment: false}});
     assert.equal(result.success, 1);
     assert.match(result.successText, /WEB queda pendent/);
     assert.match(result.successText, /No tornis a registrar/);
 });
 check('reused confirmed receipt is success even without a new mutation', () => {
-    const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: true, mutation_performed: false});
+    const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: true,
+        mutation_performed: false, recovery_required: false,
+        uuid_payment: '22222222-2222-4222-8222-222222222222'});
     assert.equal(result.success, 1);
     assert.equal(result.refreshed, 0);
     assert.notEqual(result.command, 'original-command');
