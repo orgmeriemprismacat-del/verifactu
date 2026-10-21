@@ -68,5 +68,40 @@
     "No production migration/DDL",
     "No feature flags enabled",
     "No changes to original/ or codi-drive/"
-  ]
+  ],
+  "followup_2026_10_21": {
+    "latest_main_checked": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+    "branch_pre_update_head": "eed0e28528a0aa7ad07e67ca1bed1e7121f4299e",
+    "main_changes_in_uc036_scope": "None in compared canonical PHP endpoints and #1190 owned paths; branch remains intentionally unmerged",
+    "exact_local_reexecution": {
+      "source_sha_verification": "git hash-object exact match for three complete main endpoints and three exact PR runners",
+      "cli_runtime": "PHP 8.4.24",
+      "disabled_gates": {
+        "pass": 11,
+        "fail": 0
+      },
+      "loopback_http": {
+        "pass": 6,
+        "fail": 0
+      },
+      "retired_legacy": {
+        "pass": 2,
+        "fail": 0
+      },
+      "environment": "local isolated copy, flags OFF, no database/secrets/remote network"
+    },
+    "github_actions_targeted_rerun": {
+      "workflow_run_id": 39567717234,
+      "action": "Re-run only failed uc036-intranet-gates job (no other workflows)",
+      "rerun_accepted": true,
+      "new_job_id": 119130668393,
+      "conclusion": "failure",
+      "steps": [],
+      "decoded_job_logs": "404 BlobNotFound",
+      "assessment": "Failure before any observable test step; cannot attribute to PHP test failure or claim remote PASS",
+      "previous_job_id": 119113939820
+    },
+    "remaining_validation": "Native PHP code and isolated OFF contract complete; CI infrastructure and environment/E2E remain unverified; other ownership in PR #1183 and #1184",
+    "restrictions": "No main merge/rebase, deploy, FTP, migrations, secrets, production writes, or feature flag activation"
+  }
 }
