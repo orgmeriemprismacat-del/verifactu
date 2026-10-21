@@ -195,19 +195,19 @@ namespace {
         uc023HandoffCheck('gate exception causes one rollback',static function():void {
             $parts=uc023HandoffFixture();$parts[1]->fail=true;
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts));
-            if($parts[0]->log!==['begin','savepoint','gate','rollback'])throw new \RuntimeException('Broken evidence rollback');
+            if($parts[0]->log!==['begin','savepoint','gate','release','rollback'])throw new \RuntimeException('Broken evidence rollback');
         });
         uc023HandoffCheck('unapproved gate cannot reach writer',static function():void {
             $parts=uc023HandoffFixture();$parts[1]->bad=true;
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts));
-            if($parts[0]->log!==['begin','savepoint','gate','rollback'])throw new \RuntimeException('Unapproved fiscal gate escaped');
+            if($parts[0]->log!==['begin','savepoint','gate','release','rollback'])throw new \RuntimeException('Unapproved fiscal gate escaped');
         });
         uc023HandoffCheck('canonical fiscal writer failure rolls back',static function():void {
             $parts=uc023HandoffFixture();
             uc023HandoffReject(static fn()=>uc023HandoffRun($parts,static function(\PDO $db):array {
                 $db->log[]='writer';throw new \RuntimeException('fiscal writer failed');
             }));
-            if($parts[0]->log!==['begin','savepoint','gate','release','savepoint','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
+            if($parts[0]->log!==['begin','savepoint','gate','release','savepoint','writer','release','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
         });
         uc023HandoffCheck('issuer cannot override verified postcommit audit status',static function():void {
             [$out,$db]=uc023HandoffRun(uc023HandoffFixture(),
@@ -238,6 +238,36 @@ namespace {
                 return;
             }
             throw new \RuntimeException('Audit escaped original transaction');
+        });
+        uc023HandoffCheck('audit COMMIT then THROW must demand reconciliation, not retry',static function():void {
+            $parts=uc023HandoffFixture();
+            $parts[2]->commitAndRestart=true;
+            $parts[2]->fail=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503
+                    || !str_contains($e->getMessage(),'reconcile')
+                    || count(array_filter($parts[0]->log,fn($x)=>$x==='writer'))!==1) {
+                    throw new \RuntimeException('Audit COMMIT/THROW hid a possibly settled payment');
+                }
+                return;
+            }
+            throw new \RuntimeException('Audit COMMIT/THROW accepted');
+        });
+        uc023HandoffCheck('postcondition COMMIT then THROW must demand reconciliation',static function():void {
+            $parts=uc023HandoffFixture();
+            $parts[3]->commitAndRestart=true;
+            $parts[3]->fail=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503
+                    || !str_contains($e->getMessage(),'reconcile')
+                    || count(array_filter($parts[0]->log,fn($x)=>$x==='writer'))!==1) {
+                    throw new \RuntimeException('Postcondition COMMIT/THROW hid a possibly settled payment');
+                }
+                return;
+            }
+            throw new \RuntimeException('Postcondition COMMIT/THROW accepted');
         });
         uc023HandoffCheck('postcondition COMMIT and restart cannot become a success',static function():void {
             $parts=uc023HandoffFixture();$parts[3]->commitAndRestart=true;
@@ -476,5 +506,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===33 ? 0 : 1);
+    exit($fail===0 && $pass===35 ? 0 : 1);
 }
