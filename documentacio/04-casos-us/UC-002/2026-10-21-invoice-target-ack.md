@@ -10,7 +10,7 @@
 
 - `intranet/SifPaymentCommandResult.php@5e46769b634a3f9c478525ae0d1ac042391ed518` afegeix **paràmetre opcional quart** `?string $expectedInvoiceUuid` (retrocompatible amb callers de fins a tres paràmetres). Quan hi ha factura esperada, valida el seu UUID i obliga que qualsevol `uuid_factura` de la resposta coincideixi amb ella, ignorant majúscules/minúscules. Si no coincideix o és invàlid, **`PAYMENT_RESULT_UNCONFIRMED`**, `mutation_performed=null`, `recovery_required=true`, **sense relectura ni nou dispatch**. Per registre ordinari, `uuid_factura` absent encara és acceptable, no s'inventa un UUID.
 - `intranet/ajax/alumnes/efectuarPagament.php@39439e04db86a64c38bc51810c258aa8f03816ac` transmet sempre la factura `$uuidFactura` validada com a esperada; per `APPLY_CREDIT` exigeix explícitament UUID fiscal a l'ACK (`requireInvoice=true`), coherent amb `CreditBalanceService` de main que el retorna. `registerPayment()` ordinari pot ometre'l, però no contradir-lo. `ISSUE_AND_PAY` conserva el seu `requireInvoice=true` preexistent, ja que el UUID fiscal encara no existeix abans de l'emissió.
-- Nou test `intranet/tests/uc002-ack-invoice-target-test.php@ac5ce7d86b6d6003031aed0dc8eacc989633f428` i runner `intranet/tests/run-uc002-tombstones.sh@0b477d22997c50ac2a616992b26909f8da5f6307`, amb `php -l` i execució del test.
+- Nou test `intranet/tests/uc002-ack-invoice-target-test.php@ea6fd78686e976548ac787e54c677650dc4f20a2` i runner `intranet/tests/run-uc002-tombstones.sh@0b477d22997c50ac2a616992b26909f8da5f6307`, amb `php -l` i execució del test.
 - **No** es modifica ni duplica el lector del propietari fiscal, `CreditBalanceService` d'UC-006, `PaymentService`, el receptor fiscal d'UC-088 o els endpoints 503/410.
 
 ## Proves realment executades
@@ -24,7 +24,9 @@ Amb **PHP CLI 8.4.24** i el fitxer PHP del normalitzador **byte-idèntic** al bl
 
 Lints PHP de les dues variants de classe i test focalitzat **PASS**. Proves: ACK ordinari sense UUID fiscal, resposta UUID present igual/case-insensitive, replay idempotent, UUID diferent, credit obligatori, UUID invàlids, factura esperada malformada i compatibilitat de tres arguments. En els errors, no es crida `refresh` i la comanda SIF només es crida una vegada.
 
-L'escenari **17** del test canònic nou comprova estàticament el wiring del controlador; s'ha comprovat per inspecció del blob de GitHub, **no s'ha executat el test canònic íntegre sobre un checkout complet**. [Evidència RED/GREEN](../../05-proves-i-evidencies/UC-002/2026-10-21-invoice-target-ack-redgreen.log).
+**Validació posterior del test canònic real:** en materialitzar el fitxer de test original s'ha detectat una **errada de sintaxi** a l'assert de wiring (interpolació de `$decision['action']` dins de cometes dobles). Corregit amb una cadena PHP literal de cometes simples, sense canviar les assertions econòmiques. El test corregit és byte-idèntic al blob `ea6fd786...`; `php -l` **PASS**. Amb el normalitzador corregit, execució del **test canònic complet** en el directori aïllat: **16 PASS / 1 FAIL**, perquè el test 17 llegeix `ajax/alumnes/efectuarPagament.php`, fitxer que no estava materialitzat a l'entorn local (error de `file_get_contents`, no una fallada de regla fiscal). S'han comprovat **6/6 assertions estructurals equivalents** sobre el blob real del controlador retornat per GitHub, totes PASS. Aquestes dues evidències **no** es sumen ni es presenten com un `17/17` canònic executat.
+
+L'escenari **17** del test canònic nou comprova estàticament el wiring del controlador; s'ha comprovat separadament per inspecció del blob de GitHub. El runner canònic íntegre segueix **NO EXECUTAT** en un checkout complet. [Evidència RED/GREEN](../../05-proves-i-evidencies/UC-002/2026-10-21-invoice-target-ack-redgreen.log).
 
 ## Encara pendent
 
