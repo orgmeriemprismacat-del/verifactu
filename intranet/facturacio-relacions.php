@@ -15,7 +15,14 @@ try {
     [$user,$intranet]=LegacyInvoiceReadContext::open();
     $actor=SifFactRelationAccess::resolve($user,$intranet);
     $csrf=SifFactRelationAccess::token();
-    $actorHash=hash('sha256',$actor['actor_id']);
+    // Scope the persisted browser retry to this actor AND this private PAY
+    // destination; a DEV/PRE selection change must not replay in another SIF.
+    // Only the digest reaches HTML, never the destination configuration.
+    $actorHash=hash('sha256',implode("\n",[
+        $actor['actor_id'],
+        strtolower(trim((string)(getenv('SIF_ENV')?:getenv('PRISMA_ENV')?:'local'))),
+        trim((string)(getenv('SIF_UC044_API_URL')?:'')),
+    ]));
 } catch(Throwable $error) {
     $code=$error->getCode();http_response_code(is_int($code)&&$code>=400&&$code<=599?$code:503);
     header('Content-Type: text/plain; charset=utf-8');
