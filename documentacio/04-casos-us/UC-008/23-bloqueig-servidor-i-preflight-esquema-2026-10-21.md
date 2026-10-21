@@ -91,3 +91,17 @@ Els resultats previs de 21 FakePDO PASS i 35 contractes estàtics són vàlids *
 **Evidència executable sobre Git blobs:** IncidentCommandPreparation.php SHA 38e186393969117a0872ab6f0eab2f3f7afd805c, runner FakePDO SHA 6514612ce0106f95ecbe5c1940218971c2eda500. PHP 8.4.24: 2 lint PASS i **22/22 PASS** (exit 0). Control negatiu executat amb el servei anterior SHA 2b1dc83a5789e0ccc976fd68edb14ada1e384bf5 i els tests actuals: **20 PASS / 2 FAIL**, exclusivament pels dos casos de fals READY. Contracte estructural publicat: **35/35 PASS**. No MySQL/InnoDB/HTTP real executat.
 
 **Límit:** el prototip és estrictament fail-closed i no apte per a activació operativa. Per desbloquejar reserves legítimament executades manca definir i aprovar amb #920 un hash o token de procedència escrit de forma immutable i atòmica amb el journal, més política de revisió manual de preparacions sense resultat. Cap codi competidor dins IncidentActionRepository o lifecycle, ni DDL, flags, merge o desplegament. La DEC roman PENDENT DE DECISIÓ.
+
+
+## Addenda — transaccions confirmades sense fals READY (21/10/2026)
+
+S'ha comprovat una altra situació de fallada: un controlador PDO podria retornar `false` a `beginTransaction()` o `commit()` sense llançar una excepció. El lector del ledger ara comprova explícitament el valor de retorn de totes dues crides; si és diferent de `true`, rebutja la conciliació amb 503 i mai afirma READY ni REVIEW_REQUIRED com a resultat confirmat. Quan el commit fracassa mantenint la transacció activa, la ruta d'excepció fa rollback.
+
+**Proves executades realment sobre els bytes publicats a #1176:**
+- Servei `IncidentCommandPreparation.php`: SHA **f3facfe8a6d16f9bdffa3cff75303e4d112dff02**.
+- Test `run-uc008-durable-prepare-no-db.php`: SHA **4475d906d10b571a7f33495bb64f840e4927dadd**.
+- PHP 8.4.24: lint de tots dos **PASS**, runner FakePDO **24 PASS / 0 FAIL**, incloent inici i confirmació de transacció que tornen `false`, negació del READY i rollback.
+- Contracte estàtic sobre els fitxers exactes, executat en V8: **36 PASS / 0 FAIL**.
+- La prova de payload sense vincle segueix fail-closed: fins i tot amb journal identity confirmada, `COMPLETED_AT` roman NULL i `REVIEW_REQUIRED` no desbloqueja l'actor.
+
+**SUPERADA PARCIALMENT** l'evidència anterior de 21/22 casos i els seus SHA de codi del servei; es conserven com a històric amb abast i data. Aquest nou PASS és exclusivament de PHP amb PDO simulat, NO de MySQL/InnoDB, HTTP, concurrència ni de les verificacions d'entorn expressament ajornades. La DEC PREPSUBMIT segueix pendent; l'esquema no ha estat creat ni aplicat i la flag roman OFF/DEV. Sense merge, migració, flags, FTP o desplegament.
