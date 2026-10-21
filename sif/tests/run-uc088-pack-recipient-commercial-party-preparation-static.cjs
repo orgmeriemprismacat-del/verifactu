@@ -21,7 +21,7 @@ chk('canonical NIF identification required',producer.includes("($billing['id_typ
 chk('XML 1.0 and AEAT name limit reused',producer.includes('FiscalTextXmlGuard::hasMeaningfulXmlCharacters($name)')&&producer.includes("preg_match_all('/./us', $name) > 120"));
 chk('full commercial lines require INSCRIPCIO',producer.includes("($row['source_type'] ?? null) !== 'INSCRIPCIO'"));
 chk('commercial lines cannot repeat UUID or enrollment ID',producer.includes('isset($byLine[$row[\'uuid_line\']])')&&producer.includes('isset($fullIds[$row[\'id_insc\']])'));
-chk('requires exact pending amount for every locked enrollment',producer.includes("$row['pending_amount'] ?? null")&&producer.includes('locked enrollment has no exact fiscal pending amount'));
+chk('requires exact pending amount for every locked enrollment',producer.includes("$row['pending_amount'] ?? null")&&producer.includes('locked enrollment has no exact fiscal pending/commercial amount'));
 chk('full net commercial amount is required separately from pending',
   producer.includes("$row['commercial_net_amount'] ?? null") &&
   producer.includes("'commercial_net_amount' => $byLine[$uuidLine]['commercial_net_amount']"));
