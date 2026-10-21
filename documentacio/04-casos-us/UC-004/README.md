@@ -1,5 +1,13 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Estat vigent 21/10/2026 — selector PDO completat en aquesta branca
+
+**PR #1143 OPEN/DRAFT, sense merge.** La selecció WEB tracta com a **503** errors PDO tant per retorn `false` com per excepció en `prepare/execute/fetchAll`; conserva **409** per selecció vàlida absent/inconsistent, IDs exactes, límit 200, consulta read-only i gates HTTP 503. Comprovació real PHP CLI sobre blobs Git exactes: **13/13 PASS** (9 casos PDO + 4 IDs), `php -l` **3/3 PASS**. S'afegeix `.github/workflows/uc004-core-pure.yml` per a futurs cinc runners sense BD; **CI no acreditada com a executada**.
+
+[Recorregut, decisions, procedència, dependències i proves](2026-10-21-seleccio-pdo-failclosed-i-portes.md) · [Evidència 13/13](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-exceptions-13pass.json). **SUPERADA PER aquesta revisió**, només quant a la cobertura d'errors PDO del selector i les proves, la fotografia de 10/10 documentada més avall; no se n'esborra l'històric.
+
+La #944 continua sent la propietària del receptor/confirmació fiscal, gates HTTP 503 i recuperació COMMIT+timeout. MySQL, concurrència, P06, AEAT/Redsys, SMTP i proves d'entorn **NO EXECUTATS**; PDF crash **AJORNAT**. **UC-004 global PARCIAL/NO-GO**.
+
 ## Revisió 21/10/2026 — selector WEB fail-closed (EN BRANCA)
 
 **Main contrastat:** `bf492db536817dd200d075a8308df656cd75fb84`. **PR #1143 OPEN/DRAFT**: el selector WEB diferencia `prepare/execute/fetchAll=false` (**503**) d'inscripcions realment absents o inconsistents (**409**). Mateix SELECT i contracte d'IDs (màxim 200), sense escriure fiscalment ni activar les entrades 503. Proves PHP executades sobre blobs exactes: **10/10 PASS** entre sis PDO simulades i quatre regressions d'ID; suite MySQL/HTTP/E2E no executada. [Recorregut, propietat, SHA i dependències](2026-10-21-seleccio-pdo-failclosed-i-portes.md) · [evidència](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-failclosed-no-db.json).
