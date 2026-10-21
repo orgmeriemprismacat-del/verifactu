@@ -27,4 +27,4 @@ php sif/tests/run-uc023-fiscal-record-hash-no-db.php
 php sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
 php sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
 php sif/tests/run-uc023-first-manual-db-target-no-db.php
-echo 'UC023 atomic offline: expected 100 + 16 + 31 + 33 + 15 = 195 PASS; check each suite output above'
+echo 'UC023 atomic offline: expected 100 + 16 + 31 + 35 + 15 = 197 PASS; check each suite output above'
