@@ -67,3 +67,21 @@ Aquest sentinel és **TEMPORAL**: quan un cutover segur i expressament autoritza
 **Regressions:** \`sif/tests/run-uc111-cutover-no-go-gate-offline.php\` amplia de **14 a 29 casos definits**, amb override a 200, status header, Location/Refresh, MIME de resposta, crides amb efectes, \`ok\` falsificat, arguments JSON no literals i prova positiva dels flags JSON. S'ha executat **PHP 8.4.24** sobre una còpia funcional local de l'analitzador i un harness equivalent de **28 casos purs: 28 PASS / 0 FAIL**, a més dels 19 casos preliminars (19 PASS); lints dels dos fitxers de prova locals PASS. **NO EXECUTAT:** runner publicat de 29 casos contra un checkout íntegre i hashes exactes de la PR, execució PHP dels handlers del hosting, MySQL/HTTP/HMAC/SMTP, CI fiable ni E2E. No presentar els 28 casos locals com 29 PASS de la PR.
 
 **SUPERADA PARCIALMENT** la fotografia anterior de \`14/14\` quant a la versió del gate: continua sent evidència històrica del HEAD anterior. Ni aquest canvi ni la quarantena constitueixen el flux funcional. No tocar \`#878\` ni \`#915\`; una futura autorització de cutover exigeix substituir aquesta regla temporal per proves del recorregut real.
+
+## Tancament de la implementació pròpia de la PR #1196 — 21/10/2026
+
+**Contracte executable acotat (branca completada, UC global NO-GO).** La PR #1196 és únicament el sentinel estàtic de quarantena pre-cutover, no les vies funcionals de la UC. No altera les dues rutes inspeccionades ni els serveis, dades, documents o enviaments d'altres PR. L'estat d'implementació del control es pot considerar **complet dins el seu abast**; l'estat global UC-111 continua **PARCIAL/NO-GO**.
+
+**Defecte addicional reproduït sobre el blob anterior `ca2900f0...`:** una ruta amb un `return;` correcte seguit de PHP sintàcticament invàlid (`if (`) obtenia `ok=true` i exit 0 en la inspecció, tot i que `php -l` falla; PHP analitza tot el fitxer abans d'executar-lo. Ara `token_get_all($source, TOKEN_PARSE)` rebutja `ParseError` abans de verificar el prefix 503.
+
+**Altres fallades tancades:** els camins amb enllaços simbòlics o contingut superior a 2 MiB, font inaccessible i root absent fallen tancats; no se segueixen symlinks cap a fora del checkout. El JSON anterior acceptava `mutation_performed=true`, `document_stored=true` o `notification_queued=true` encara que `ok=false`; ara aquests indicadors, quan hi són, només poden ser booleans `false`. `error_code` i `message` han de ser cadenes literals no buides; claus desconegudes o valors dinàmics fallen tancats. La política es basa en una gramàtica explícita, no en l'execució del handler.
+
+**Proves executades aquesta continuació (còpia local byte a byte dels blobs remots de la branca):**
+- PHP 8.4.24: `php -l` de **2/2 PHP PASS**.
+- `php sif/tests/run-uc111-cutover-no-go-gate-offline.php`: **39 PASS, 0 FAIL**. Inclou les 29 proves anteriors i deu regressions de sintaxi, JSON i límits de filesystem; el cas symlink s'ha executat (no saltat).
+- Blobs exactes testats/publicats: gate `5446271ddc03f4ec5f07ca132cc4366da036f7c2`; runner `25661ee30210a4cfa78b7b6fb209b94bd064b535`.
+- La prova manual del defecte antic també ha donat `ok=true / exit 0` amb PHP invàlid; el gate corregit retorna `ok=false` amb el mateix fixture. Els resultats 14/14, 28/28 i 29/29 de fotografies prèvies queden **SUPERATS PARCIALMENT** pel tall actual, sense reescriure l'històric.
+
+**No executat/pendent d'entorn:** el runner sobre checkout íntegre amb els handlers exactes de main, CI GitHub verificable, HTTP, sessions/CSRF/HMAC, MySQL, filesystem privat real, SMTP, Redsys, recuperació, PRE/PROD ni E2E. És esperable que el sentinel informi **NO-GO** sobre main mentre `web/ajax/enviarImatgeSocRecentTitulat.php` continuï legacy; no transformar aquest diagnòstic en un fals FAIL dels tests de la branca. Per activar una ruta segura cal una substitució autoritzada de la regla temporal i proves reals específiques.
+
+**Coordinació:** les PR #878 (quarantena WEB), #965 (custòdia), #1044 (pont), #915 (Secretaria), #1018 (staging/estats), #1046 (grant), #970/#1061 (consultes), #1109 (alta) i #1140 (preflight) mantenen els seus fitxers com a únics propietaris. Cap implementació competitiva ni promoció acrítica de codi-drive/original. Sense merge, migració, flags, FTP ni desplegament.
