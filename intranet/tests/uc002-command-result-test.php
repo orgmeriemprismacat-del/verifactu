@@ -17,6 +17,10 @@ foreach ([
     'missing HTTP status' => ['_http_status' => null],
     'string HTTP status' => ['_http_status' => '200'],
     'redirect' => ['_http_status' => 302],
+    'HTTP 202 accepted but not settled' => ['_http_status' => 202],
+    'HTTP 204 no content' => ['_http_status' => 204],
+    'HTTP 206 partial response' => ['_http_status' => 206],
+    'HTTP 299 nonstandard success' => ['_http_status' => 299],
     'server failure' => ['_http_status' => 500],
     'logical refusal' => ['ok' => false],
     'truthy nonboolean ok' => ['ok' => 1],
@@ -55,6 +59,14 @@ $result = SifPaymentCommandResult::execute(static function () use (&$calls): arr
 $check('transport failure cannot prove rollback and is never retried', $calls === 1
     && $result['mutation_performed'] === null && $result['recovery_required'] === true
     && !str_contains(json_encode($result), 'secret'));
+
+$created = SifPaymentCommandResult::execute(
+    static fn (): array => array_replace($receipt, ['_http_status' => 201])
+);
+$check('HTTP 201 with full typed receipt remains a definitive acknowledgement',
+    $created['ok'] === true && $created['command_confirmed'] === true
+    && $created['recovery_required'] === false
+    && $created['uuid_payment'] === $receipt['uuid_payment']);
 
 foreach ([false, true] as $reused) {
     $result = SifPaymentCommandResult::execute(static fn (): array => array_replace($receipt, ['idempotency_reused' => $reused]));
