@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-008 DEV-only prototype: durable pre-submit reservation.
+ *
+ * Table sif_incident_command_prepare is intentionally NOT migrated/created
+ * by this class. A missing schema is an error, NEVER a reason to bypass
+ * preparation. Immutable command identity; no notes/evidence stored.
+ */
+final class IncidentCommandPreparation
+{
+    private const ACTIONS = [
+        'assign' => 'ASSIGN', 'evidence' => 'ADD_EVIDENCE',
+        'resolve' => 'RESOLVE', 'dismiss' => 'DISMISS', 'reopen' => 'REOPEN',
+    ];
+
+    public static function enabled(): bool
+    {
+        return getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'
+            && in_array(strtolower(trim((string) (getenv('SIF_ENV') ?: ''))),
+                ['dev', 'development'], true);
+    }
+
+    private function actor(array $actor, array $manageRoles): string
+    {
+        $id = $actor['actor_id'] ?? null;
+        $roles = is_array($actor['roles'] ?? null) ? $actor['roles'] : [];
+        $allowed = array_map(static fn ($r): string => strtoupper(trim((string) $r)), $manageRoles);
+        $actual = array_map(static fn ($r): string => strtoupper(trim((string) $r)), $roles);
+        if (!is_string($id) || $id === '' || strlen($id) > 120
+            || $allowed === [] || array_intersect($actual, $allowed) === []) {
+            throw SifException::forbidden('Incident command preparation permission denied');
+        }
+        return $id;
+    }
+
+    /** @return array<string,string|int> */
+    private function identity(array $command): array
+    {
+        $action = $command['action'] ?? null;
+        $id = $command['incident_id'] ?? null;
+        $correlation = $command['correlation_id'] ?? null;
+        $key = $command['idempotency_key'] ?? null;
+        if (!is_string($action) || !isset(self::ACTIONS[$action])
+            || !is_int($id) || $id <= 0
+            || !is_string($correlation)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $correlation) !== 1
+            || !is_string($key)
+            || strlen($key) > 140
+            || !hash_equals('PANEL|' . strtoupper($action) . '|' . $id . '|' . $correlation, $key)) {
+            throw SifException::validation('Invalid prepared incident command identity');
+        }
+        $serialized = json_encode($command, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        if (strlen($serialized) > 32768) {
+            throw SifException::validation('Prepared incident command is too large');
+        }
+        return [
+            'action' => $action, 'type' => self::ACTIONS[$action],
+            'incident_id' => $id, 'correlation_id' => $correlation,
+            'idempotency_key' => $key, 'payload_hash' => hash('sha256', $serialized),
+        ];
+    }
+
+    public function prepare(\PDO $db, array $actor, array $manageRoles, array $command): array
+    {
+        $actorId = $this->actor($actor, $manageRoles);
+        $identity = $this->identity($command);
+        $params = [
+            $actorId, $identity['incident_id'], $identity['type'],
+            $identity['correlation_id'], $identity['idempotency_key'],
+            $identity['payload_hash'],
+        ];
+        try {
+            $db->prepare('INSERT INTO sif_incident_command_prepare
+                (ACTOR_ID, INCIDENT_ID, ACTION_TYPE, CORRELATION_ID, IDEMPOTENCY_KEY, PAYLOAD_SHA256)
+                VALUES (?, ?, ?, ?, ?, ?)')->execute($params);
+        } catch (\PDOException $e) {
+            if ((int) ($e->errorInfo[1] ?? 0) !== 1062) {
+                throw $e;
+            }
+            // Same key and exact payload is an idempotent prepare. Another
+            // outstanding actor command or collated key is a hard conflict.
+            $stored = $this->findByKey($db, $identity['idempotency_key']);
+            if ($stored === null || !$this->matches($stored, $actorId, $identity)
+                || $stored['COMPLETED_AT'] !== null) {
+                throw SifException::conflict('Another command requires reconciliation');
+            }
+            return ['ok' => true, 'prepared' => true, 'reused' => true,
+                'retry_authorized' => false];
+        }
+        return ['ok' => true, 'prepared' => true, 'reused' => false,
+            'retry_authorized' => false];
+    }
+
+    public function assertPrepared(\PDO $db, array $actor, array $manageRoles, array $command): void
+    {
+        $actorId = $this->actor($actor, $manageRoles);
+        $identity = $this->identity($command);
+        $stored = $this->findByKey($db, $identity['idempotency_key']);
+        if ($stored === null || !$this->matches($stored, $actorId, $identity)
+            || $stored['COMPLETED_AT'] !== null) {
+            throw SifException::conflict('Incident command not durably prepared');
+        }
+    }
+
+    /**
+     * Reconciles the single active command for this actor without revealing
+     * its key. A missing journal is NOT an authorization to retry or clear.
+     *
+     * The historical PREPARED row is retained after setting COMPLETED_AT.
+     */
+    public function status(\PDO $db, array $actor, array $manageRoles): array
+    {
+        $actorId = $this->actor($actor, $manageRoles);
+        if ($db->inTransaction()) {
+            throw SifException::conflict('Cannot reconcile inside an unrelated transaction');
+        }
+        $db->beginTransaction();
+        try {
+            $query = $db->prepare(
+                'SELECT ID, ACTOR_ID, INCIDENT_ID, ACTION_TYPE, CORRELATION_ID,
+                        IDEMPOTENCY_KEY, PAYLOAD_SHA256, COMPLETED_AT
+                 FROM sif_incident_command_prepare
+                 WHERE ACTOR_ID = ? AND COMPLETED_AT IS NULL
+                 FOR UPDATE'
+            );
+            $query->execute([$actorId]);
+            $rows = $query->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows) > 1) {
+                throw SifException::conflict('Multiple prepared commands need manual review');
+            }
+            if ($rows === []) {
+                $db->commit();
+                return ['ok' => true, 'status' => 'READY', 'retry_authorized' => false];
+            }
+            $stored = $rows[0];
+            if (!is_string($stored['ACTOR_ID'] ?? null)
+                || !hash_equals($actorId, $stored['ACTOR_ID'])) {
+                throw SifException::conflict('Ambiguous prepared command actor');
+            }
+            $journal = $this->findJournal($db, (int) $stored['INCIDENT_ID'], (string) $stored['IDEMPOTENCY_KEY']);
+            if ($journal === null || !$this->journalMatches($stored, $journal)) {
+                $db->commit();
+                return ['ok' => true, 'status' => 'REVIEW_REQUIRED',
+                    'incident_id' => (int) $stored['INCIDENT_ID'], 'retry_authorized' => false];
+            }
+            $complete = $db->prepare(
+                'UPDATE sif_incident_command_prepare SET COMPLETED_AT = CURRENT_TIMESTAMP(6)
+                 WHERE ID = ? AND ACTOR_ID = ? AND COMPLETED_AT IS NULL'
+            );
+            $complete->execute([(int) $stored['ID'], $actorId]);
+            if ($complete->rowCount() !== 1) {
+                throw SifException::conflict('Prepared command completion changed');
+            }
+            $db->commit();
+            return ['ok' => true, 'status' => 'READY', 'reconciled' => true,
+                'incident_id' => (int) $stored['INCIDENT_ID'], 'retry_authorized' => false];
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    private function findByKey(\PDO $db, string $key): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT ID, ACTOR_ID, INCIDENT_ID, ACTION_TYPE, CORRELATION_ID,
+                    IDEMPOTENCY_KEY, PAYLOAD_SHA256, COMPLETED_AT
+             FROM sif_incident_command_prepare WHERE IDEMPOTENCY_KEY = ? LIMIT 1'
+        );
+        $stmt->execute([$key]);
+        $value = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($value) ? $value : null;
+    }
+
+    private function matches(array $row, string $actor, array $identity): bool
+    {
+        foreach (['ACTOR_ID' => $actor,
+                  'ACTION_TYPE' => $identity['type'],
+                  'CORRELATION_ID' => $identity['correlation_id'],
+                  'IDEMPOTENCY_KEY' => $identity['idempotency_key'],
+                  'PAYLOAD_SHA256' => $identity['payload_hash']] as $field => $expected) {
+            if (!is_string($row[$field] ?? null)
+                || !hash_equals($expected, $row[$field])) return false;
+        }
+        return (int) ($row['INCIDENT_ID'] ?? 0) === $identity['incident_id'];
+    }
+
+    private function findJournal(\PDO $db, int $incidentId, string $key): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT UUID_ACTION, ACTION_TYPE, ACTOR_ID, CORRELATION_ID, IDEMPOTENCY_KEY
+             FROM sif_incident_action WHERE INCIDENT_ID = ? AND IDEMPOTENCY_KEY = ? LIMIT 1'
+        );
+        $stmt->execute([$incidentId, $key]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    private function journalMatches(array $stored, array $journal): bool
+    {
+        foreach (['ACTION_TYPE', 'ACTOR_ID', 'CORRELATION_ID', 'IDEMPOTENCY_KEY'] as $field) {
+            if (!is_string($stored[$field] ?? null)
+                || !is_string($journal[$field] ?? null)
+                || !hash_equals($stored[$field], $journal[$field])) {
+                return false;
+            }
+        }
+        return is_string($journal['UUID_ACTION'] ?? null) && $journal['UUID_ACTION'] !== '';
+    }
+}
