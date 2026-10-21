@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 73
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 53
     || ($expectedCounts['adapted'] ?? null) !== 20
-    || count($extra) !== 53
+    || count($extra) !== 64
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -210,8 +210,8 @@ if (count($includedWeb) !== count(array_unique($includedWeb))
 ) {
     $failures[] = 'Duplicate WEB release inventory entry';
 }
-if (count($includedPayFiles) !== 968
-    || count($includedWeb) !== 124
+if (count($includedPayFiles) !== 972
+    || count($includedWeb) !== 127
     || count($includedWebRuntime) !== 676
 ) {
     $failures[] = 'PAY/WEB release inventory unexpectedly changed: revalidate current main delta';
@@ -257,6 +257,42 @@ foreach ([
                 . $channel . '/' . $relative;
         }
     }
+}
+
+// Preserve already-merged read-only PACK return entrypoints in the exact
+// PAY/WEB release. This is packaging verification only: the flag remains OFF.
+foreach ([
+    'public/api/redsys/pack-status.php',
+    'src/Service/PackReturnFiscalProjectionPolicy.php',
+    'src/Service/PackReturnReceiptStatusPolicy.php',
+    'src/Service/RedsysPackPaymentStatusService.php',
+] as $packSource) {
+    if (!in_array($packSource, $includedPayFiles, true)) {
+        $failures[] = 'Merged PACK status dependency not packaged: ' . $packSource;
+    }
+}
+foreach ([
+    'ajax/consultar_estat_pagament_pack.php',
+    'js1619773569/pay-pack-return.js',
+    'respostaPagamentPack.php',
+] as $packWebSource) {
+    if (!in_array($packWebSource, $includedWeb, true)) {
+        $failures[] = 'Merged PACK return route missing from WEB release: ' . $packWebSource;
+    }
+}
+foreach ([
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'js1619773569/pay-pack-return.js',
+    'respostaPagamentPack.php',
+] as $packPrivateDependency) {
+    if (!in_array($packPrivateDependency, $webDependencies, true)) {
+        $failures[] = 'Merged PACK return dependency missing from private PAY: ' . $packPrivateDependency;
+    }
+}
+if (count($webDependencies) !== 81) {
+    $failures[] = 'PAY private dependency inventory changed; revalidate current main';
 }
 
 $prod = @file_get_contents($repo . '/sif/config/environments/production.runtime-secrets.example.ini');
