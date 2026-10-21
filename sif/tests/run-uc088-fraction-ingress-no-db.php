@@ -132,9 +132,9 @@ foreach ($wires as $filename => [$start, $needle, $after]) {
     $ok($later !== false && $position !== false && $later > $position,
         $filename . ' guard precedes commercial staging/normalization');
 }
-// The PAY release must include BOTH classes: the prebank ingress guard is
-// loaded from the intent services, and the selected-fraction policy is used
-// by the locked historical preview guard. Omission causes runtime fatals.
+// The PAY SIF bundle must retain the prebank ingress guard, fiscal scope
+// policy and the audited first-payment locked reader/planner. Omission would
+// make a later SIF route fail at runtime (even if code tests pass).
 $manifestPath = dirname(__DIR__) . '/config/pay-domain-deployment.json';
 $manifestText = file_get_contents($manifestPath);
 $manifest = is_string($manifestText) ? json_decode($manifestText, true) : null;
@@ -143,6 +143,8 @@ $ok(is_array($files), 'release manifest exposes complete SIF file list');
 foreach ([
     'src/Service/SharedPaymentFiscalRecipientScopePolicy.php',
     'src/Service/SharedPaymentFractionIngressBoundary.php',
+    'src/Repository/PackRecipientLockedUnbilledScopeRepository.php',
+    'src/Service/PackRecipientPaymentSlicePlanner.php',
 ] as $required) {
     $ok(is_array($files) && count(array_filter(
         $files, static fn ($item): bool => $item === $required
