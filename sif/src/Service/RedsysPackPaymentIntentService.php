@@ -27,10 +27,6 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
-        // UC-088: do not silently consume an unsupported per-recipient
-        // installment scope as an operation-wide Redsys charge.
-        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
-
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
@@ -50,6 +46,17 @@ final class RedsysPackPaymentIntentService
             throw SifException::validation('Invalid PACK Redsys terminal');
         }
 
+        // The existing writer covers ONE verified fiscal recipient per
+        // bank charge. Per-recipient payment scopes must be processed by
+        // a separately reconciled writer, never silently discarded here.
+        foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                  'selected_inscription_ids', 'recipient_key'] as $field) {
+            if (array_key_exists($field, $input)) {
+                throw SifException::conflict(
+                    'PACK per-recipient payment requires separate SIF intent staging'
+                );
+            }
+        }
         $snapshot = $input['snapshot'] ?? null;
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
@@ -601,6 +608,8 @@ final class RedsysPackPaymentIntentService
             'fiscal_recipients', 'billing_by_inscription',
             'recipient_by_inscription', 'billing_recipients',
             'recipient_partitions', 'recipient_map', 'recipients',
+            'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+            'selected_inscription_ids', 'recipient_key',
         ] as $field) {
             if (array_key_exists($field, $snapshot)) {
                 throw SifException::conflict(

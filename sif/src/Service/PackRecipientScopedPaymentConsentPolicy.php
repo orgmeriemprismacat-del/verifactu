@@ -44,19 +44,23 @@ final class PackRecipientScopedPaymentConsentPolicy
         // Reuses UC087 ID classification, Unicode/XML, name/address and payer
         // rules; explicit IDOtro continues OFF. Its PACK scope is a signed
         // commercial-snapshot fingerprint, not enrollment-level authority.
-        // The public PACK intent boundary must keep rejecting a receiver
-        // payment selection until an atomic per-recipient writer exists.
-        // This PURE binder is allowed to validate a proposed scoped consent:
-        // strip only the selector from the ordinary single-receiver billing
-        // normalization, then compare the ORIGINAL selector to the exact
-        // SIF-locked payment plan below. This grants no permission to charge.
-        if (!array_key_exists('recipient_payment_scope', $rawConfirmation)) {
-            throw SifException::conflict('PACK recipient payment scope has not been confirmed');
+        // The existing legacy PACK writer correctly rejects these scoped
+        // fields (UC088/#1208). Only this independent, PURE binder may
+        // separate the canonical whole-PACK billing validation from its
+        // mandatory per-payment selection, without ever calling the writer.
+        foreach (['confirmed_recipient_payment_scope', 'selected_inscription_ids',
+                  'recipient_key'] as $unsupported) {
+            if (array_key_exists($unsupported, $rawConfirmation)) {
+                throw SifException::conflict('Ambiguous PACK fiscal confirmation scope');
+            }
         }
-        $ordinaryBillingConfirmation = $rawConfirmation;
-        unset($ordinaryBillingConfirmation['recipient_payment_scope']);
+        if (!is_array($rawConfirmation['recipient_payment_scope'] ?? null)) {
+            throw SifException::conflict('One-recipient PACK payment scope is required');
+        }
+        $baseConfirmation = $rawConfirmation;
+        unset($baseConfirmation['recipient_payment_scope']);
         $confirmed = PackBillingConfirmationPolicy::normalize(
-            $ordinaryBillingConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
+            $baseConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
         );
         $billing = $confirmed['billing'];
         $payer = $confirmed['payer'];
@@ -66,7 +70,11 @@ final class PackRecipientScopedPaymentConsentPolicy
                 'Selected PACK payment recipient differs from confirmed fiscal recipient'
             );
         }
-        $payment = $planner->selectPayment($recipientKey, $receiptAmount);
+        $selectedIds = $rawConfirmation['recipient_payment_scope']['inscription_ids'] ?? null;
+        if (!is_array($selectedIds)) {
+            throw SifException::conflict('PACK recipient payment requires explicit selected enrollments');
+        }
+        $payment = $planner->selectPayment($recipientKey, $receiptAmount, $selectedIds);
         if ($payment['idpag'] !== $idpag) {
             throw SifException::conflict('PACK payment belongs to another locked IDPAG');
         }
