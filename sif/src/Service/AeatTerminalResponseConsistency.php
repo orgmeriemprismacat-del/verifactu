@@ -46,6 +46,25 @@ final class AeatTerminalResponseConsistency
             throw SifException::conflict('AEAT terminal response code conflicts with the terminal status');
         }
 
+        // The parser records these two independent review projections.
+        // A terminal REJECTED / ACCEPTED_WITH_ERRORS result or AEAT duplicate
+        // cannot simultaneously claim that no review is required. However a
+        // Correcto response may still require review for a local transport
+        // warning such as FLOW_WAIT_PERSIST_FAILED; do not reject that case.
+        // Historic attempts without these optional fields remain readable.
+        $duplicatePresent = array_key_exists('duplicate', $response);
+        $reviewPresent = array_key_exists('requires_review', $response);
+        if (($duplicatePresent && !is_bool($response['duplicate']))
+            || ($reviewPresent && !is_bool($response['requires_review']))
+        ) {
+            throw SifException::conflict('AEAT terminal review flags are malformed');
+        }
+        $mustReview = $terminalStatus !== 'ACCEPTED'
+            || ($duplicatePresent && $response['duplicate'] === true);
+        if ($mustReview && $reviewPresent && $response['requires_review'] !== true) {
+            throw SifException::conflict('AEAT terminal review flag contradicts persisted remote outcome');
+        }
+
         $responseCsv = $attempt['RESPONSE_CSV'] ?? null;
         if ($responseCsv !== null
             && (!is_string($response['csv'] ?? null)
