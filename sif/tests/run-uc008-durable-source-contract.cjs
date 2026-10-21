@@ -44,7 +44,7 @@ const checks = [
     ['browser never erases durable marker after 4xx', app.includes('if (definiteDenial && pendingOperation && !durablePrepare)')],
     ['synthetic missing table remains an error', tests.includes('missing table fails closed before mutation')],
     ['decision is explicitly pending', decision.includes('PENDENT DE DECISIÓ') && decision.includes('NO APROVADA')],
-    ['schema inspector has only SELECT statements', statements.length === 3 && statements.every(stmt => /^SELECT\\s/i.test(stmt))],
+    ['schema inspector has only SELECT statements', statements.length === 3 && statements.every(stmt => /^SELECT\s/i.test(stmt))],
     ['schema inspector only reads metadata', inspection.includes('information_schema.TABLES') && inspection.includes('information_schema.COLUMNS') && inspection.includes('information_schema.STATISTICS')],
     ['no SQL applied by source contract', !ledger.includes('CREATE TABLE') && !endpoint.includes('CREATE TABLE')],
 ];
