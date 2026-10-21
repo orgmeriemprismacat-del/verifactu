@@ -31,7 +31,7 @@ function storage(map = new Map(), denied = false) {
 }
 function create(store, scope = scopeA, call = async () => ({}), canManage = true) {
     return new Function('app', 'canManage', 'sessionStorage', 'call',
-        'let mutationNeedsReview=false; let reviewIncidentId=null;'
+        'let mutationNeedsReview=false; let reviewIncidentId=null;let durableServerBlocked=false;'
         + pendingSource
         + '\nreturn {persistPendingOperation, readPendingOperation,'
         + 'clearPendingOperation, reconcilePendingOperation, reconcilePreviousSessionPending,'
