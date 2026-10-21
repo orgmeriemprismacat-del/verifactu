@@ -10,6 +10,7 @@
 - [Separació de les tres sessions SIF/WEB, sense PDO compartits, amb 17 PASS PHP focalitzats](10-frontera-sessions-sif-web-2026-10-18.md).
 - [Postcondicions del journal SIF abans de VERIFIED: 6 PASS d'un banc de mètode exacte, suite completa pendent](11-journal-checkpoint-postcondicions-2026-10-19.md).
 - [Reconciliació selectiva de 63 fitxers amb main 19/10: zero commits enrere, sense merge](12-reconciliacio-main-2026-10-19.md).
+- [Postcondicions de beginAttempt, reopen i supersede contra updates SQL silenciosos; proves pendents](13-transicions-journal-postcondicions-2026-10-21.md).
 - [Connexió WEB d'escriptura amb permisos separats (NO-GO fins a configuració i validació)](05-frontera-credencials-escriptura-web-2026-10-18.md).
 - [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
 - [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
