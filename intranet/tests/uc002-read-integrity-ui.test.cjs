@@ -214,6 +214,23 @@ check('ambiguous acknowledgement preserves command and never announces success',
     assert.equal(result.command, 'original-command');
     assert.match(result.html, /Resultat del cobrament no confirmat/);
 });
+check('SIF receipt for the exact invoice is accepted by the payment form', () => {
+    const result = deliverPaymentResult({ok: true, command_confirmed: true,
+        recovery_required: false, mutation_performed: true, idempotency_reused: false,
+        uuid_payment: '22222222-2222-4222-8222-222222222222',
+        uuid_factura: '11111111-1111-4111-8111-111111111111'});
+    assert.equal(result.success, 1);
+    assert.notEqual(result.command, 'original-command');
+});
+check('foreign SIF fiscal invoice must not unlock or rotate payment command', () => {
+    const result = deliverPaymentResult({ok: true, command_confirmed: true,
+        recovery_required: false, mutation_performed: true, idempotency_reused: false,
+        uuid_payment: '22222222-2222-4222-8222-222222222222',
+        uuid_factura: '33333333-3333-4333-8333-333333333333'});
+    assert.equal(result.success, 0);
+    assert.equal(result.command, 'original-command');
+    assert.match(result.html, /Resultat del cobrament no confirmat/);
+});
 check('ordinary route refusal still displays its route without resetting command', () => {
     const result = deliverPaymentResult({ok: false, mutation_performed: false, route: 'UC-104', reason: 'Excés'});
     assert.equal(result.success, 0);
