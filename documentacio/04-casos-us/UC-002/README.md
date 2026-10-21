@@ -29,6 +29,8 @@
 
 - [Acusament SIF amb veredictes contradictoris: resultat incert](2026-10-20-ack-contradictori-recuperacio.md): confirmació, recuperació i `mutation_performed` opcionals estrictament coherents o bé conciliació; 31/31 proves PHP natives amb blobs idèntics.
 
+- [HTTP 2xx provisional no acredita cobrament](2026-10-21-http-provisional-ack.md): no confirmar 202/204/206/299, admetre només 200/201 amb ACK tipat; 36/36 PHP natives, RED/GREEN amb SHA verificats.
+
 - [Recuperació de resultat ambigu sense reintentar diners a la UI](2026-10-20-ambiguous-payment-ui-recovery.md): bloqueig de formulari i preservació del command_id, regressions Node sense navegador.
 
 - [ACK tipificat al navegador abans de marcar cobrament confirmat](2026-10-20-browser-typed-ack.md): confirmació estricta, conservació de command_id i prova Node sense servidor.
