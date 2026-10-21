@@ -30,6 +30,7 @@ require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
 require_once $root . '/SifPaymentCommandResult.php';
+require_once $root . '/Uc002CreditApplicationInput.php';
 require_once $root . '/Uc023FirstFractionIssueGuard.php';
 
 try {
@@ -165,17 +166,13 @@ try {
             throw new InvalidArgumentException('command_id ha de ser UUIDv4', 422);
         }
 
-        $paymentInput = [
-            'idempotency_key' => 'INTRANET|COMPENSACIO|COMMAND:' . $commandId,
-            'amount' => $decision['amount'],
-            'movement_date' => (string) ($input['movement_date'] ?? ''),
-            'notes' => trim((string) ($input['notes'] ?? '')),
-            'correlation_id' => $commandId,
-        ];
-        $targetEnrollmentId = (int) ($input['target_enrollment_id'] ?? 0);
-        if ($targetEnrollmentId > 0) {
-            $paymentInput['target_enrollment_id'] = $targetEnrollmentId;
-        }
+        // UC-002 adapter: strict optional enrollment identity and notes.
+        // Never coerce "12junk" or JSON arrays into another person's funds.
+        $paymentInput = Uc002CreditApplicationInput::build(
+            $input,
+            $commandId,
+            $decision['amount']
+        );
 
         $command = fn (): array => $client->applyCredit(
             $actorId,
