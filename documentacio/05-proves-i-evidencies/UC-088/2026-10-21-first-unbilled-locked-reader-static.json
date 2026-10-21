@@ -1,7 +1,7 @@
 {
   "uc": "UC-088",
   "date": "2026-10-21",
-  "main_sha_at_review": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+  "main_sha_at_review": "bf492db536817dd200d075a8308df656cd75fb84",
   "pr_number": 1099,
   "scope": "SIF locked first-unbilled-payment fiscal recipient reader, conservative read-only stage; not bank settlement",
   "files": [
@@ -19,7 +19,12 @@
     },
     {
       "path": "sif/config/pay-domain-deployment.json",
-      "sha": "ab192eeed09d2840acacb80d0545c6e5684e3051"
+      "sha": "6c6d496585728f0d8a600b425ae0e002e1db8217"
+    },
+    {
+      "path": "sif/src/Service/PackRecipientPaymentSlicePlanner.php",
+      "sha": "09a0a41288bbfe1a3037e3fb7639c896e3451756",
+      "origin": "main, separately authored by PR #856"
     }
   ],
   "verified_static": {
@@ -45,18 +50,19 @@
   "verified_manifest": {
     "status": "PASS",
     "main_blob": "5472b4dcab7afdc9d0f47d026742b43758fb6b7d",
-    "branch_blob": "ab192eeed09d2840acacb80d0545c6e5684e3051",
+    "branch_blob": "6c6d496585728f0d8a600b425ae0e002e1db8217",
     "main_counts": {
       "sifFiles": 965,
       "webFiles": 127,
       "webRuntimeFiles": 676
     },
     "branch_counts": {
-      "sifFiles": 973,
+      "sifFiles": 974,
       "webFiles": 127,
       "webRuntimeFiles": 683
     },
-    "lost_paths": 0
+    "lost_paths": 0,
+    "required_planner_packaged": true
   },
   "native_php_status": "NOT_EXECUTED; exact-source PHP lint and fake PDO test still pending. No CI steps from Actions can be credited.",
   "excluded": [
@@ -67,5 +73,6 @@
     "no MySQL concurrency, rollback, settlement, PDF/AEAT or notifications"
   ],
   "safety": "No DDL, flags, real payment, merge PR to main, FTP or deployment; always fail closed for incomplete lineage.",
-  "global_uc088": "PARTIAL_NO_GO"
+  "global_uc088": "PARTIAL_NO_GO",
+  "notes": "The separated-recipient pure planner from main and locked first-unbilled reader in #1099 remain unconnected to live checkout/settlement. A source-only manifest check is not native PHP execution."
 }
