@@ -107,3 +107,12 @@ Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 
 - Són canvis propis de #918 i els seus tests negatius han estat afegits als runners PHP existents; no s'han duplicat les suites de #1021.
 
 **Verificació estàtica executable sobre els blobs GitHub:** 12/12 comprovacions de presència de contractes PHP/SQL, amb SHA exactes i manifest [2026-10-21-branch-contract-static.json](../../05-proves-i-evidencies/UC-053/2026-10-21-branch-contract-static.json). És **revisió estàtica**, no execució PHP. S'hi mantenen les proves focals històriques de 22/22 i 7/7 acotades als SHA anteriors; els tests de regressió nous, `php -l` del nou HEAD, suites funcionals, MySQL i E2E **NO EXECUTATS**. #992/#946/#1027 i #1021 continuen obertes. No GO, merge, rebase, migracions, flags, FTP ni desplegament.
+
+
+## Execucions PHP reproduïbles — 21/10/2026
+
+S'han incorporat a la **PR propietària #918** dos runners nous, independents, que executen els mòduls de producció amb els blobs exactes de GitHub:
+- `php sif/tests/run-uc053-replay-frozen-isolated-no-db.php`: **16 PASS / 0 FAIL** (PHP 8.4.24). Exercita el servei real `SifLegacyReconciliationService` i el contracte real, amb un inspector mínim i store/source en memòria; rebut idempotent, hash recalculat amb scope/run/diagnòstic falsificats, correlació, canvi RESOLVED→PENDING i retorn històric. [Evidència exacta](../../05-proves-i-evidencies/UC-053/2026-10-21-replay-exact-service-php84.json).
+- `php sif/tests/run-uc053-frozen-ledger-isolated-no-db.php`: **13 PASS / 0 FAIL**, `php -l` PASS (PHP 8.4.24). Exercita el repositori real `PdoLegacyDivergenceStore` contra dobles PDO, amb JSON reordenat, camps físics discordants, codi resegellat i incoherència d'estat/event terminal. [Evidència exacta](../../05-proves-i-evidencies/UC-053/2026-10-21-frozen-ledger-pdo-php84.json).
+
+**Abast estricte:** aquests 29 PASS són dels dos runners focals, **no** dels runners més extensos `run-uc053-workflow-no-db.php` o `run-uc053-pdo-boundaries-no-db.php`, de MySQL/InnoDB real, de la UI o de la integració #992/#946/#1027. Les suites integrals, #1021, entorns DEV/PRE, permisos i l'E2E continuen **NO EXECUTATS**. El codi de runtime, el codi de tests i les evidències es distingeixen clarament; no hi ha merge, rebase, migració ni desplegament.
