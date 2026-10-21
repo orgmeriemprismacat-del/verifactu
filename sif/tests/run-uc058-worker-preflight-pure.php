@@ -352,12 +352,59 @@ try {
             $row = $baseRow;
             $row['STATUS'] = $status;
             $row['TEMPLATE_VERSION'] = 'historical-version';
+            // A terminal lookup observes old rows, never authorizes a send.
+            $row['UUID_FACTURA'] = null;
+            $row['UUID_PAYMENT'] = null;
             [$exit, $result, $events] = $run($row, [$uuid],
                 ['UC058_FIXTURE_ENV' => 'test']);
             $expect($exit === 0 && ($result['status'] ?? '') === $status, 'Terminal lookup changed');
             $expect($events === ['SIF_OPEN', 'SIF_SELECT'], 'Terminal query reached WEB or delivery');
         });
     }
+    $check('future PENDING lookup needs no WEB or SMTP config', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        $future = $baseRow;
+        $future['NEXT_ATTEMPT_AT'] = '9999-12-31 23:59:59.999999';
+        [$exit, $result, $events] = $run($future, [$uuid], [
+            'UC058_FIXTURE_ENV' => 'test',
+            'SIF_NOTIFICATION_SMTP_ENABLED' => '0',
+        ]);
+        $expect($exit === 0 && ($result['status'] ?? '') === 'PENDING'
+            && ($result['reason'] ?? '') === 'NOT_DUE_YET',
+            'Future PENDING should be a read-only status lookup');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT'],
+            'Future PENDING reached WEB, SMTP or claim');
+    });
+    foreach (['UUID_FACTURA', 'UUID_PAYMENT'] as $field) {
+        $check('PENDING missing ' . $field . ' fails before WEB', static function () use (
+            $baseRow, $run, $expect, $uuid, $field
+        ): void {
+            $missing = $baseRow;
+            $missing[$field] = null;
+            [$exit, $result, $events] = $run($missing, [$uuid], [
+                'UC058_FIXTURE_ENV' => 'development',
+            ]);
+            $expect($exit === 1 && ($result['reason'] ?? '') === 'PRECLAIM_FAILED',
+                'Missing fiscal identity in PENDING allowed delivery');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT'],
+                'Incomplete PENDING row reached WEB or claim');
+        });
+    }
+    $check('future PENDING dry-run still validates only template/recipient', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        $future = $baseRow;
+        $future['NEXT_ATTEMPT_AT'] = '9999-12-31 23:59:59.999999';
+        [$exit, $result, $events] = $run($future, [$uuid, '--dry-run'], [
+            'UC058_FIXTURE_ENV' => 'test',
+            'SIF_NOTIFICATION_SMTP_ENABLED' => '0',
+        ]);
+        $expect($exit === 0 && ($result['status'] ?? '') === 'DRY_RUN_READY',
+            'Future PENDING dry-run was treated as delivery');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN', 'WEB_SELECT'],
+            'Read-only future dry-run changed DB or SMTP state');
+    });
     foreach (['development', 'test', 'local'] as $environment) {
         $check('dry-run without SMTP in ' . $environment, static function () use (
             $baseRow, $environment, $run, $expect, $uuid
