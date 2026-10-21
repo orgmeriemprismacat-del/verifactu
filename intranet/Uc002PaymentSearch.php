@@ -71,7 +71,7 @@ final class Uc002PaymentSearch
         $hasMore = false;
         foreach ($responses as $response) {
             if (!is_array($response) || !is_int($response['_http_status'] ?? null)
-                || $response['_http_status'] < 200 || $response['_http_status'] >= 300
+                || $response['_http_status'] !== 200
                 || ($response['ok'] ?? null) !== true
                 || !is_array($response['results'] ?? null) || !array_is_list($response['results'])
                 || !is_int($response['count'] ?? null) || $response['count'] > 100 || $response['count'] !== count($response['results'])
