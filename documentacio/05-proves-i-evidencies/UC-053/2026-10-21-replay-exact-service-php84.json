@@ -1,0 +1,58 @@
+{
+  "uc": "UC-053",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "candidate_head": "1406d2acf497fd1c768b672a1ad3464145b07318",
+  "test": "sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+  "environment": "Local PHP CLI 8.4.24; isolated synthetic no-database fixture",
+  "commands": [
+    "php -l sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+    "php -l sif/src/Service/SifLegacyReconciliationService.php",
+    "php sif/tests/run-uc053-replay-frozen-isolated-no-db.php"
+  ],
+  "result": "16 PASS / 0 FAIL",
+  "exit_code": 0,
+  "lints": "PASS for real service and new focused runner",
+  "verified_git_blobs": {
+    "sif/tests/run-uc053-replay-frozen-isolated-no-db.php": "953bb167a7fa8eec8d85bd420b381de9392acc36",
+    "sif/src/Service/SifLegacyReconciliationService.php": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+    "sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "sif/src/Service/LegacyDivergenceSource.php": "59888ae06f4d66714fbde280123de47ec9b87915",
+    "sif/src/Repository/LegacyDivergenceStore.php": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "test_double_boundaries": [
+    "LegacyDivergenceSnapshotInspector is stubbed to return caller-built synthetic items.",
+    "LegacyDivergenceSource and LegacyDivergenceStore are in-memory PHP doubles conforming to the real interfaces.",
+    "No PDO, MySQL or SIF+WEB cross-server transactions were used."
+  ],
+  "scenarios": [
+    "First RECHECK resolves a unique consistent supported identity",
+    "Exactly two source reads on initial RECHECK",
+    "Intent and terminal receipt written to in-memory store",
+    "Identical replay returns historical result without new source read",
+    "Rehashed forged frozen scope rejected",
+    "Rehashed forged UC-082 run rejected",
+    "Rehashed forged frozen diagnostic rejected",
+    "All forged replay failures avoid fresh source reads",
+    "Changed correlation ID rejects same request",
+    "Correlation conflict avoids source read",
+    "Later RECHECK records PENDING",
+    "Later RECHECK uses exactly two new reads",
+    "Original RESOLVED receipt preserved after later PENDING",
+    "Historical receipt replay does not repeat sources",
+    "Changed current immutable target blocks historical replay",
+    "Frozen-target rejection avoids source read"
+  ],
+  "not_executed": [
+    "Full run-uc053-workflow-no-db.php against real inspector",
+    "run-uc053-pdo-boundaries-no-db.php against PDO doubles",
+    "MySQL, locks, rollback and schema checks",
+    "UC-082 -> UC-053 -> UC-047 composite E2E",
+    "GitHub Actions working PHP jobs",
+    "Hosting, FTP, deployment, migrations, flags"
+  ],
+  "go_no_go": "Focused orchestrator replay safeguards PASS. UC-053 global NO-GO."
+}
