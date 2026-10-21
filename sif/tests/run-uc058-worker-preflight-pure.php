@@ -53,7 +53,8 @@ namespace Prisma\Sif\Tests\Uc058 {
             return new FixtureStatement(
                 $this->legacy,
                 str_contains($query, 'NEXT_ATTEMPT_AT'),
-                !$this->legacy && str_contains($query, 'FROM payment_transaction')
+                !$this->legacy && str_contains($query, 'FROM payment_transaction'),
+                !$this->legacy && str_contains($query, 'FROM course_payment_fiscal_link')
             );
         }
     }
@@ -62,7 +63,8 @@ namespace Prisma\Sif\Tests\Uc058 {
         public function __construct(
             private bool $legacy,
             private bool $selector = false,
-            private bool $payment = false
+            private bool $payment = false,
+            private bool $fiscalLink = false
         ) {}
         public function execute(?array $params = null): bool {
             $this->uuid = isset($params[0]) ? (string) $params[0] : null;
@@ -77,7 +79,10 @@ namespace Prisma\Sif\Tests\Uc058 {
                 $found = false;
                 foreach ($fixture['batch_rows'] as $row) {
                     $key = $this->payment ? 'UUID_PAYMENT' : 'UUID_NOTIFICATION';
-                    if (($row[$key] ?? null) === $this->uuid) {
+                    $matches = $this->fiscalLink
+                        ? (json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true)['ds_order'] ?? null) === $this->uuid
+                        : ($row[$key] ?? null) === $this->uuid;
+                    if ($matches) {
                         $fixture = $row;
                         $found = true;
                         break;
@@ -105,6 +110,24 @@ namespace Prisma\Sif\Tests\Uc058 {
                     'IDPAG' => (string) ($payload['idpag'] ?? 12),
                     'IMPORT' => getenv('UC058_FIXTURE_CHARGE_AMOUNT') ?: '10.00',
                     'METODE' => 'REDSYS',
+                ];
+            }
+            if ($this->fiscalLink) {
+                if (getenv('UC058_FIXTURE_LINK_MISSING') === '1') {
+                    return false;
+                }
+                $payload = json_decode((string) $fixture['PAYLOAD_JSON'], true);
+                $invoice = getenv('UC058_FIXTURE_LINK_INVOICE') ?: (string) ($fixture['UUID_FACTURA'] ?? '');
+                $postclaimInvoice = (string) getenv('UC058_FIXTURE_POSTCLAIM_LINK_INVOICE');
+                if (in_array('CLAIM', $events, true) && $postclaimInvoice !== '') {
+                    $invoice = $postclaimInvoice;
+                }
+                return [
+                    'ID_INSC' => getenv('UC058_FIXTURE_LINK_ID_INSC') ?: (string) ($payload['inscription_id'] ?? ''),
+                    'IDPAG' => (string) ($payload['idpag'] ?? ''),
+                    'UUID_FACTURA' => $invoice,
+                    'UUID_PAYMENT' => (string) ($fixture['UUID_PAYMENT'] ?? ''),
+                    'IMPORT' => getenv('UC058_FIXTURE_LINK_AMOUNT') ?: '10.00',
                 ];
             }
             if (in_array('CLAIM', $events, true)) {
@@ -252,6 +275,11 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_CHARGE_ORDER' => '1234',
         'UC058_FIXTURE_CHARGE_AMOUNT' => '10.00',
         'UC058_FIXTURE_POSTCLAIM_CHARGE_STATE' => '',
+        'UC058_FIXTURE_LINK_MISSING' => '0',
+        'UC058_FIXTURE_LINK_ID_INSC' => '34',
+        'UC058_FIXTURE_LINK_INVOICE' => '',
+        'UC058_FIXTURE_LINK_AMOUNT' => '10.00',
+        'UC058_FIXTURE_POSTCLAIM_LINK_INVOICE' => '',
         // This is an isolated, no-socket fixture. Real SMTP remains untested.
         'SIF_NOTIFICATION_SMTP_ENABLED' => '1',
         'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
