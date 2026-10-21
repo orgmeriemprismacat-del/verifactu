@@ -9,6 +9,12 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
+// The read-only receipt handoff is a separate opt-in from PACK checkout.
+if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+    http_response_code(503);
+    echo '{"ok":false,"error":"STATUS_UNAVAILABLE"}';
+    exit;
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET');
     http_response_code(405);

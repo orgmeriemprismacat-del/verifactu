@@ -1,0 +1,66 @@
+{
+  "uc": "UC-087/088",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "c9b69d6da6f746131402725da030fc81cc83a681",
+  "source_pr": 1006,
+  "feature_flag": "SIF_REDSYS_PACK_RETURN_READ_ENABLED",
+  "activation": "EXPLICIT EXACT '1' ONLY; no environment flags changed, OFF by default",
+  "result": {
+    "static_source_contracts": 20,
+    "pass": 20,
+    "fail": 0,
+    "method": "Executable exact committed JavaScript source assertions under isolated V8 with fs/path/assert backed by 15 current GitHub branch source blobs. Not native Node or HTTP."
+  },
+  "package": {
+    "sifFiles_before": 964,
+    "sifFiles_after": 965,
+    "webFiles_before": 124,
+    "webFiles_after": 127,
+    "webRuntimeFiles": 676,
+    "privateDeps_before": 76,
+    "privateDeps_after": 81,
+    "duplicatePaths": false
+  },
+  "paths": [
+    "sif/public/api/redsys/pack-status.php",
+    "web/inc/PayPackReturnContext.php",
+    "web/inc/PayPackStatusClient.php",
+    "web/respostaPagamentPack.php",
+    "web/ajax/consultar_estat_pagament_pack.php",
+    "web/js1619773569/pay-pack-return.js",
+    "web/pagina_efectuar_pagament_grup_automatic.php",
+    "sif/src/Http/PayBrowserPrivacy.php",
+    "sif/config/pay-web-routes.php",
+    "sif/config/pay-domain-deployment.json",
+    "sif/config/pay-web-dependencies.json",
+    "sif/config/pay-web-dependencies.php"
+  ],
+  "gates": [
+    "SIF entry OFF before connection/HMAC after bounded 405/413 ingress",
+    "PAY page/AJAX/client/session OFF",
+    "same-host signed internal API with PAYMENT_CHANNEL",
+    "same-origin PAY read selector and 303 stripping of bank fields",
+    "worker fiscal single-recipient checks already in main by #1201"
+  ],
+  "not_executed": [
+    "PHP native checkout",
+    "native Node",
+    "HTTP loopback and Apache real",
+    "release builder with files",
+    "MySQL",
+    "Redsys",
+    "PDF/QR",
+    "AEAT",
+    "SMTP",
+    "DEV/PRE"
+  ],
+  "outstanding": [
+    "#1006 PACK complete payment return + bank status integration review",
+    "#856 multi fiscal recipients require separate DS_ORDER/UUID_PAYMENT",
+    "#945 UC128 other corrections"
+  ],
+  "no_deploy": true,
+  "no_ddl": true,
+  "no_flags_changed": true
+}

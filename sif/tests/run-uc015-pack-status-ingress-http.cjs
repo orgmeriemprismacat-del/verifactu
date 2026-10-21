@@ -79,6 +79,12 @@ async function run() {
       assert.equal(payload.error, wanted === 413 ? 'Request body too large' : 'Method not allowed'); checks++;
       assert.ok(!response.body.includes('XXXX'), 'request body must never be reflected'); checks++;
     }
+    // Before DB/HMAC, a well-formed small POST must fail closed under the
+    // default OFF flag rather than expose an active status endpoint.
+    const off = await request(port, 'POST', '{}');
+    assert.equal(off.status, 503); checks++;
+    assert.deepEqual(JSON.parse(off.body),
+      {ok:false,error:'STATUS_UNAVAILABLE'}); checks++;
     console.log(`UC015 PACK status bounded HTTP ingress: ${checks}/${checks} PASS`);
   } finally {
     child.kill('SIGTERM');
