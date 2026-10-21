@@ -100,6 +100,12 @@ $ok($preparedB['recipient_key']===B
 $ok($preparedB['party_key']!==$result['party_key'],
     'different receivers never share commercial party key');
 
+$recommit=static function(array &$candidate):void{
+    unset($candidate['snapshot_sha256']);
+    $candidate['snapshot_sha256']=hash('sha256',json_encode(
+        $candidate,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR
+    ));
+};
 foreach ([
  'changed immutable hash' => static function(array &$p):void {$p['snapshot_sha256']=str_repeat('0',64);},
  'wrong selected idpag' => static function(array &$p):void {$p['recipient_payment_scope']['idpag']=941;},
@@ -112,6 +118,7 @@ foreach ([
 ] as $label=>$change) {
     $bad=$a;
     $change($bad);
+    if ($label !== 'changed immutable hash') $recommit($bad);
     $deny(static fn()=>Producer::prepare(OP,940,$bad,$commercial),$label);
 }
 foreach ([
