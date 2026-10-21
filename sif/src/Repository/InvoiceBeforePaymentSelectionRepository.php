@@ -38,10 +38,21 @@ final class InvoiceBeforePaymentSelectionRepository
              WHERE i.ID IN (' . $placeholders . ')
              ORDER BY i.ID'
         );
-        $stmt->execute($ids);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('UC004 legacy inscription selection could not be prepared');
+        }
 
-        if (!is_array($rows) || count($rows) !== count($ids)) {
+        if ($stmt->execute($ids) !== true) {
+            throw SifException::unavailable('UC004 legacy inscription selection could not be executed');
+        }
+
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            // A silent PDO failure is not evidence of a missing inscription.
+            throw SifException::unavailable('UC004 legacy inscription selection returned no usable result');
+        }
+
+        if (count($rows) !== count($ids)) {
             throw SifException::conflict(
                 'One or more selected legacy inscriptions no longer exist or have no matching course'
             );
