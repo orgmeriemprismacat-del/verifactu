@@ -350,6 +350,25 @@ final class Uc025DiagnosticWorkflowTest
         Assert::same(false, array_key_exists('LAST_ERROR', $result['snapshot']['jobs'][0]));
     }
 
+    public function testInspectorSignedEvidenceUsesExactOrderIdentity(): void
+    {
+        $db = new Uc025MemoryPdo();
+        $db->exec("INSERT INTO inscripcions (ID, IDPAG, TIPUS_INSC) VALUES (1,19,'G')");
+        $db->exec("INSERT INTO redsys_payment_intent
+            (UUID_INTENT,DS_ORDER,IDPAG,SOURCE_TYPE,EXPECTED_AMOUNT,CURRENCY,STATUS,CREATED_AT)
+            VALUES ('intent-19','AbC019',19,'GRUP','12.00','EUR','PENDING','2026-10-21'),
+                   ('intent-20','abc019',20,'CURS','12.00','EUR','PENDING','2026-10-21')");
+        $db->exec("INSERT INTO redsys_signed_callback_evidence
+            (DS_ORDER,STATUS,IMPORT,RESPONSE_CODE)
+            VALUES ('AbC019','CAPTURED','12.00','0000'),
+                   ('abc019','CAPTURED','12.00','0000')");
+        $result = (new IdpagInspectionService(new IdpagInspectionRepository()))
+            ->inspect($db, $db, ['action' => 'inspect_idpag', 'idpag' => 19]);
+        Assert::same(1, count($result['snapshot']['signed_evidence']));
+        Assert::same('AbC019', $result['snapshot']['signed_evidence'][0]['DS_ORDER']);
+        Assert::same(false, $result['bank_settlement_verified']);
+    }
+
     public function testInspectorPaginationAndNoPersonalColumns(): void
     {
         $db = new Uc025MemoryPdo();
@@ -556,8 +575,10 @@ final class Uc025MemoryPdo extends \PDO
             $error->errorInfo = ['HY000', $code, 'synthetic'];
             throw $error;
         }
-        return parent::prepare(str_replace('AND BINARY DS_ORDER = BINARY ?', 'AND DS_ORDER COLLATE BINARY = ?',
-                str_replace(' FOR UPDATE', '', $query)), $options);
+        return parent::prepare(preg_replace('/BINARY e\\.DS_ORDER = BINARY ([pnri])\\.DS_ORDER/',
+                    'e.DS_ORDER COLLATE BINARY = $1.DS_ORDER COLLATE BINARY',
+                    str_replace('AND BINARY DS_ORDER = BINARY ?', 'AND DS_ORDER COLLATE BINARY = ?',
+                        str_replace(' FOR UPDATE', '', $query))), $options);
     }
 
     public function beginTransaction(): bool { ++$this->begins; return parent::beginTransaction(); }

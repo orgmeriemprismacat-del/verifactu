@@ -42,11 +42,20 @@ final class IdpagInspectionRepository
                  FROM redsys_notifications WHERE IDPAG = ? ORDER BY ID ASC LIMIT 201', [$idpag]),
             'signed_evidence' => $this->read($sif,
                 'SELECT e.DS_ORDER, e.STATUS, e.IMPORT, e.RESPONSE_CODE
-                 FROM redsys_signed_callback_evidence e WHERE e.DS_ORDER IN (
-                    SELECT DS_ORDER FROM payment_transaction WHERE IDPAG = ?
-                    UNION SELECT DS_ORDER FROM redsys_notifications WHERE IDPAG = ?
-                    UNION SELECT DS_ORDER FROM fact_rels WHERE IDPAG = ?
-                    UNION SELECT DS_ORDER FROM redsys_payment_intent WHERE IDPAG = ?
+                 FROM redsys_signed_callback_evidence e
+                 WHERE (
+                    EXISTS (SELECT 1 FROM payment_transaction p
+                            WHERE p.IDPAG = ? AND p.DS_ORDER = e.DS_ORDER
+                              AND BINARY e.DS_ORDER = BINARY p.DS_ORDER)
+                    OR EXISTS (SELECT 1 FROM redsys_notifications n
+                               WHERE n.IDPAG = ? AND n.DS_ORDER = e.DS_ORDER
+                                 AND BINARY e.DS_ORDER = BINARY n.DS_ORDER)
+                    OR EXISTS (SELECT 1 FROM fact_rels r
+                               WHERE r.IDPAG = ? AND r.DS_ORDER = e.DS_ORDER
+                                 AND BINARY e.DS_ORDER = BINARY r.DS_ORDER)
+                    OR EXISTS (SELECT 1 FROM redsys_payment_intent i
+                               WHERE i.IDPAG = ? AND i.DS_ORDER = e.DS_ORDER
+                                 AND BINARY e.DS_ORDER = BINARY i.DS_ORDER)
                  ) ORDER BY e.ID ASC LIMIT 201', [$idpag, $idpag, $idpag, $idpag]),
             'relations' => $this->read($sif,
                 'SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, DS_ORDER
