@@ -479,6 +479,35 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
     ) {
         throw SifException::conflict('Course notice payment is not a matching confirmed CHARGE');
     }
+
+    // UC-014 settles the CHARGE and its immutable fiscal link before any
+    // post-commit WEB projection/outbox enqueue. Proving CHARGE alone cannot
+    // establish that this course and its primary invoice own the receipt.
+    // This SELECT neither issues an invoice nor alters fiscal persistence.
+    $inscriptionId = $payload['inscription_id'] ?? null;
+    $uuidFactura = $row['UUID_FACTURA'] ?? null;
+    if (!is_int($inscriptionId) || $inscriptionId < 1
+        || !is_string($uuidFactura)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuidFactura) !== 1
+    ) {
+        throw SifException::conflict('Course notice has no frozen fiscal ownership identity');
+    }
+
+    $linkStatement = $db->prepare(
+        'SELECT ID_INSC, IDPAG, UUID_FACTURA, UUID_PAYMENT, IMPORT
+         FROM course_payment_fiscal_link WHERE DS_ORDER = ?'
+    );
+    $linkStatement->execute([$order]);
+    $link = $linkStatement->fetch(\PDO::FETCH_ASSOC);
+    if (!is_array($link)
+        || (string) ($link['ID_INSC'] ?? '') !== (string) $inscriptionId
+        || (string) ($link['IDPAG'] ?? '') !== (string) $idpag
+        || (string) ($link['UUID_FACTURA'] ?? '') !== $uuidFactura
+        || (string) ($link['UUID_PAYMENT'] ?? '') !== $uuidPayment
+        || $cents($link['IMPORT'] ?? null) !== $amount
+    ) {
+        throw SifException::conflict('Course notice lacks matching immutable fiscal receipt ownership');
+    }
 }
 
 function buildMailer(): PHPMailer
