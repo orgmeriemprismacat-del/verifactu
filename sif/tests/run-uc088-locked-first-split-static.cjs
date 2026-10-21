@@ -22,6 +22,14 @@ check('reader validates UUID operation identity', adapter.includes("($operation[
 check('reader validates immutable PACK IDPAG source', adapter.includes("preg_match('/^IDPAG:' . $idpag"));
 check('reader rejects issued or pending operation identities', ['UUID_FACTURA', 'UUID_PAYMENT', 'UUID_INTENT'].every(k => adapter.includes("hasIdentifier($operation['" + k + "']")));
 check('lock operation before checking payments', ahead('FROM commercial_operation\n','FROM payment_transaction'));
+check('reject pending bank intent under same IDPAG before existing CHARGE',
+  adapter.includes('FROM redsys_payment_intent')
+  && adapter.includes('PACK prior bank intent requires payment reconciliation')
+  && ahead('FROM redsys_payment_intent', 'FROM payment_transaction'));
+check('reject bank callback before considering first split',
+  adapter.includes('FROM redsys_notifications')
+  && adapter.includes('PACK prior bank callback requires payment reconciliation')
+  && ahead('FROM redsys_notifications', 'FROM payment_transaction'));
 check('reject prior IDPAG receipts', adapter.includes('Existing PACK IDPAG receipt requires fiscal reconciliation'));
 check('reject prior operation fiscal links', adapter.includes('PACK fiscal links require previous-invoice reconciliation'));
 check('reject PACK legacy invoice relations', adapter.includes('PACK legacy fiscal origin requires reconciliation'));
@@ -40,4 +48,4 @@ check('fake PDO refuses unlocked or write SQL', test.includes('!str_contains($qu
 check('fake PDO allows SELECT FOR UPDATE without false positive',
   !test.includes(String.raw`preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i', $query)`)
   && test.includes(String.raw`preg_match('/;\s*(?:UPDATE|DELETE|INSERT|REPLACE)\b/i', $query)`));
-console.log('UC088 first PACK split static: ' + count + '/21 PASS (no native PHP/PDO executed).');
+console.log('UC088 first PACK split static: ' + count + '/23 PASS (no native PHP/PDO executed).');
