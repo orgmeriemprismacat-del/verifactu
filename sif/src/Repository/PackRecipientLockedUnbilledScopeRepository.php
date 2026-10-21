@@ -33,6 +33,7 @@ final class PackRecipientLockedUnbilledScopeRepository
                FROM commercial_operation
               WHERE UUID_OPERATION = ? FOR UPDATE', [$uuidOperation]);
         if ($operation === null
+            || ($operation['UUID_OPERATION'] ?? null) !== $uuidOperation
             || ($operation['SOURCE_TYPE'] ?? null) !== 'PACK_PAYMENT'
             || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
             || ($operation['CURRENCY'] ?? null) !== 'EUR'
@@ -94,8 +95,10 @@ final class PackRecipientLockedUnbilledScopeRepository
             $lineNif = $line['NIF_CIF'] ?? null;
             if (!is_string($lineUuid) || preg_match(self::UUID, $lineUuid) !== 1
                 || isset($seenLines[$lineUuid])
-                || ($line['ORDRE'] ?? null) === null
-                || (int) $line['ORDRE'] !== $index + 1
+                || (!is_int($line['ORDRE'] ?? null)
+                    && (!is_string($line['ORDRE'] ?? null)
+                        || preg_match('/^[1-9][0-9]*$/D', $line['ORDRE']) !== 1))
+                || (string) $line['ORDRE'] !== (string) ($index + 1)
                 || ($line['LINE_TYPE'] ?? null) !== 'PRODUCT'
                 || ($line['TAX_REGIME'] ?? null) !== 'EXEMPT'
                 || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
