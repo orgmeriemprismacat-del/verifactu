@@ -1,0 +1,20 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../..');
+const source=fs.readFileSync(path.join(root,'sif/src/Repository/PackRecipientCommercialPartyWriter.php'),'utf8');
+let checks=0;function ok(label,yes){assert.ok(yes,label);checks++;console.log('PASS UC088 writer: '+label);}
+const method=source.slice(source.indexOf('public function apply('));
+const block=method.indexOf("throw SifException::conflict(\n            'UC088 fiscal party writer unavailable until trusted entitlement verification exists'");
+const flag=method.indexOf("getenv('SIF_UC088_FISCAL_PARTY_WRITER_ENABLED')");
+const firstSql=method.indexOf("$db->prepare(");
+ok('hard conflict at method entry',block>=0&&block<flag&&block<firstSql);
+ok('feature flag cannot override hard stop',flag>block);
+ok('no route or HTTP binding',!source.includes('JsonResponse::send('));
+ok('transaction would otherwise be mandatory',source.includes('!$db->inTransaction()'));
+ok('SIF commercial operation identity would be locked',source.includes('FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'));
+ok('selected commercial price never overwritten',!source.includes('SET NET_AMOUNT'));
+ok('payer legacy preserved',source.includes("legacy-nif-sha256:%"));
+ok('only existing line recipient association would be changed',source.includes('SET PARTICIPANT_PARTY_KEY = ?'));
+ok('never creates payment or factura',!source.includes('INSERT INTO payment_transaction')&&!source.includes('INSERT INTO factura'));
+ok('consent label NOT legal authorization',source.includes("Mere hashes or PAY confirmation"));
+console.log('UC088 fiscal party writer hard-NO-GO: '+checks+'/'+checks+' PASS; code NOT executable as writer.');
