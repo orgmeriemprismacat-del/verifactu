@@ -47,9 +47,17 @@ $result = [
 ];
 
 foreach ($paths as $name => $relativePath) {
-    $filename = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
+    $realRoot = realpath($root);
+    $filename = $realRoot === false ? '' : $realRoot . DIRECTORY_SEPARATOR
         . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-    $source = is_file($filename) ? file_get_contents($filename) : false;
+    // Reject missing files, symlinks (including symlinked parent directories),
+    // oversized/unreadable files: a source scanner must not follow arbitrary
+    // links outside the checkout or consume unbounded memory.
+    $fileSize = $filename === '' ? false : @filesize($filename);
+    $source = $filename !== '' && is_file($filename)
+        && realpath($filename) === $filename
+        && $fileSize !== false && $fileSize <= 2_097_152
+        ? @file_get_contents($filename) : false;
     if ($source === false) {
         $result['checks'][$name] = [
             'path' => $relativePath,
@@ -85,8 +93,17 @@ exit($result['ok'] ? 0 : 2);
  */
 function uc111HasEarlyUnconditional503(string $source): bool
 {
+    // PHP compiles the entire script before executing its first statement.
+    // A parse error even AFTER the top-level return makes the route emit 500,
+    // so a mere token prefix must never be considered an active 503.
+    try {
+        $parsed = token_get_all($source, TOKEN_PARSE);
+    } catch (ParseError) {
+        return false;
+    }
+
     $tokens = [];
-    foreach (token_get_all($source) as $token) {
+    foreach ($parsed as $token) {
         if (is_array($token)) {
             [$type, $value] = $token;
             if (in_array($type, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
@@ -154,10 +171,22 @@ function uc111HasEarlyUnconditional503(string $source): bool
             $value = $current[1];
             $position++;
         }
-        if ($key === 'ok') {
-            // The literal boolean false, not the string "false".
-            $hasFailureFlag = $value === 'false'
-                && ($tokens[$position - 1][0] ?? null) !== T_CONSTANT_ENCAPSED_STRING;
+        $valueType = $tokens[$position - 1][0] ?? null;
+        if ($key === 'ok'
+            || in_array($key, ['mutation_performed', 'document_stored', 'notification_queued'], true)) {
+            // Any reported side effect must be literal boolean false.
+            if ($value !== 'false' || $valueType === T_CONSTANT_ENCAPSED_STRING) {
+                return false;
+            }
+            if ($key === 'ok') {
+                $hasFailureFlag = true;
+            }
+        } elseif (in_array($key, ['error_code', 'message'], true)) {
+            if ($valueType !== T_CONSTANT_ENCAPSED_STRING || $value === '') {
+                return false;
+            }
+        } else {
+            return false;
         }
         if (uc111Take($tokens, $position, ',')) {
             // Trailing commas in a literal data array are harmless.
