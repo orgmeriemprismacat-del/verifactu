@@ -32,3 +32,10 @@
 A la prova de font `AeatOperationsPreflightContractTest::testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets`, el predicat antic era tautològic: comprovava la presència de `catch (SifException)` i alhora només fallava si no existia aquest mateix `catch`. Per tant, no detectava una futura regressió que retornés una excepció no prevista dins el `catch (Throwable)` genèric. **SUPERADA PER** aquest contracte ampliat: comprova l'ordre de handlers, examina únicament el bloc genèric i exigeix `JsonResponse::send` amb error fix i HTTP 500, rebutjant referències a `$exception`, `fromThrowable`, `getMessage` i `getTrace`.
 
 **Sense canvis runtime** d'API, SOAP, worker, permisos, error codes de negoci o BD. El mètode ja és a `run-uc054-preflight-contract-no-db.php` i el workflow UC-054. Revisió estàtica del patró nou feta; execució PHP del runner s'ha de certificar separadament, no declarar PASS sense executar-la. L'API continua amb catch genèric redactat i la pàgina d'Intranet 503. NO-GO PRE/PROD, sense merge o desplegament.
+
+
+## Execució offline del lector actual i política — 21/10/2026
+
+**SUPERADA PER aquesta execució** la referència antiga «runner PDO de mètriques codificat, no executat» exclusivament per al runner específic `run-uc054-metrics-fail-closed-no-db.php` en els blobs aquí consignats. S'ha reproduït exactament el codi Git i els quatre hashes han coincidit amb `git hash-object`; `php -l` **4/4 PASS**. **Runner oficial PHP 8.4.24: 38/38 PASS, exit 0**, amb PDO simulat, incloent els capçals PROCESSING sense lock i amb zero intents. Dues bateries locals addicionals sobre classes exactes: política **27/27 PASS** i mètriques **19/19 PASS**, amb solapaments, **no** 84 casos únics. [Evidència detallada i SHA](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json).
+
+**No superat:** checkout complet, contractes CLI/API/manifest sobre HEAD compost, MySQL real/concurrència, Actions amb passos, AEAT, HTTP, SMTP i hosting. La prova offline **no ratifica** `PROP-UC054-QUEUE-HEAD-2026-10-18-01`, no integra #1147 amb main ni autoritza retirar 503 o enviar a producció.

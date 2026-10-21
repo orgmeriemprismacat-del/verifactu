@@ -400,3 +400,8 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 ## Coherència del lock de la cua en PROCESSING — 21/10/2026
 
 [Regla i regressió en la candidata](2026-10-20-metrics-fail-closed.md#addenda-de-coherència-del-capçal-processing--21102026): un capçal `PROCESSING` sense `LOCKED_AT` és inconsistència i el lector UC-054 rebutja el diagnòstic com a preparat; cap mutació fiscal. Proves de BD/AEAT i decisió DEAD_LETTER separades.
+
+
+## Noves proves realment executades — 21/10/2026
+
+[Manifest exact-source del runner oficial de mètriques: 38/38 PASS amb PDO simulat, política 27/27 i mètriques complementàries 19/19](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json). Hashes Git i `php -l` 4/4 PASS. Els tests addicionals se solapen i no equivalen a un E2E ni a MySQL real. La integradora #1147 continua sense merge/GO; UC-077 i la proposta DEAD_LETTER mantenen els seus pendents.
