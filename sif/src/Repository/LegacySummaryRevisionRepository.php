@@ -28,8 +28,13 @@ final class LegacySummaryRevisionRepository
                 throw SifException::conflict('Corrupt UC-047 revision cursor');
             }
             $version = (int) $row['VERSION_NO'];
+            $cursorHash = $row['SNAPSHOT_HASH'] ?? null;
+            if (!is_string($cursorHash) || ($version === 0
+                ? $cursorHash !== '' : preg_match('/^[a-f0-9]{64}$/D', $cursorHash) !== 1)) {
+                throw SifException::conflict('UC-047 revision cursor hash is corrupt');
+            }
             $hash = self::hash($number, $state);
-            if ($version === 0 || !hash_equals((string) $row['SNAPSHOT_HASH'], $hash)) {
+            if ($version === 0 || !hash_equals($cursorHash, $hash)) {
                 if ($version >= 999999999999999999) throw SifException::conflict('UC-047 revision limit reached');
                 $version++;
             }
