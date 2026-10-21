@@ -83,6 +83,10 @@
 
 - [ACL de pagaments: fallada tancada si falla binding o buffer SQL](2026-10-20-acl-permission-buffer-fail-closed.md): lectura completa i única de la política `apartats`, 9/9 regressions PHP offline, sense sessions o SQL reals.
 
+
+
+- [Segona reconciliació de main i verificació de l'ACK de factura](2026-10-21-main-rebase-ack-contract.md): merge de main cap a #903 amb 181/181 blobs de branca i 26/26 de main preservats; 27/27 proves PHP natives del contracte d'UUID de factura; 503/410 i NO-GO E2E intactes.
+
 **Revalidació dels tests de binding:** el test WEB anterior tenia un `require_once` amb ruta incorrecta quan s'executava a `intranet/tests/`; reparat, executat de nou 8/8 i documentat amb evidència. Els fakes `mysqli_stmt` preexistents de cerca i ACL ara retornen `bool` coherent amb l'API real. La suite completa del runner continua NO EXECUTADA al HEAD.
 
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
