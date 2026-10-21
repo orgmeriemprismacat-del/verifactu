@@ -71,3 +71,8 @@ Una còpia de treball local de la classe nova i del runner FakePDO s'ha comparat
 - L'única dependència externa és un autoloader mínim local amb els mateixos espais de noms i la SifException canònica per executar les dues fonts exactes. El FakePDO és simulació de SELECT/INSERT/UPDATE i de duplicat 1062, **NO MySQL/InnoDB, HTTP ni navegador**.
 
 La suite offline nova queda **PROVADA NATIVAMENT EN AQUEST ABAST**, però no canvia l'estat NO-GO perquè no s'ha creat/aplicat esquema, no s'ha resolt la revisió manual de PREPARED sense journal ni executat proves MySQL de dues connexions. El workflow Actions pot continuar en failure sense steps i això no equival a regressió demostrada.
+
+
+### Verificació de sintaxi addicional de l'endpoint exacte
+
+També s'ha reproduït la font íntegra de sif/public/sif/incidencies/actions.php amb hash Git **2672779e25c49bc4aed2f11f4b9a3c47bd5958fe**, coincident amb el blob publicat de #1176. PHP 8.4.24 amb php -l: **PASS**. Això valida la sintaxi de l'endpoint que distribueix prepare/prepared_status, però no és un test HTTP amb sessió/CSRF/BD. El servei i el runner continuen amb els dos lint PASS i **14/14 proves PHP simulades PASS**.
