@@ -10,35 +10,93 @@ function uc002GitBlob(string $content): string
     return sha1('blob ' . strlen($content) . "\0" . $content);
 }
 
-function uc002SourceRow(string $root, array $entry): array
+/**
+ * Never follow a checkout symlink or read a directory as a source file.
+ * This inspector only needs Git blob identities, never full file content in JSON.
+ * Missing, unreadable and unsafe sources have different meanings.
+ */
+function uc002ReadCheckoutBlob(string $root, string $relative): array
 {
-    $relative = static fn (string $key): string => rtrim($root, '/\\') . '/' . $entry[$key];
-    $src = @file_get_contents($relative('source'));
-    $dst = @file_get_contents($relative('canonical'));
-    $srcSha = is_string($src) ? uc002GitBlob($src) : null;
-    $dstSha = is_string($dst) ? uc002GitBlob($dst) : null;
-    $expectedSrc = $entry['source_sha'];
-    $expectedDst = $entry['canonical_sha'];
-    $state = 'pendent de determinar';
-    if ($srcSha === $expectedSrc && $dstSha === null) {
-        $state = 'pendent de promoció';
-    } elseif ($srcSha === $expectedSrc && $dstSha === $expectedDst) {
-        if ($entry['policy'] === 'retired') {
-            $state = 'substituït';
-        } elseif ($srcSha === $dstSha) {
-            $state = 'ja consolidat';
-        } elseif ($entry['policy'] === 'reviewed_adaptation') {
-            $state = 'adaptat';
+    $base = realpath($root);
+    $parts = explode('/', $relative);
+    if ($base === false || $parts === []
+        || array_filter($parts, static fn (string $p): bool =>
+            $p === '' || $p === '.' || $p === '..' || str_contains($p, chr(92))) !== []
+    ) {
+        return ['status' => 'invalid_path', 'sha' => null];
+    }
+
+    $path = $base;
+    foreach ($parts as $part) {
+        $path .= DIRECTORY_SEPARATOR . $part;
+        if (is_link($path)) {
+            return ['status' => 'symlink', 'sha' => null];
         }
     }
+    if (!file_exists($path)) {
+        return ['status' => 'absent', 'sha' => null];
+    }
+    if (!is_file($path)) {
+        return ['status' => 'not_regular', 'sha' => null];
+    }
+    $actual = realpath($path);
+    if ($actual === false || !str_starts_with($actual, $base . DIRECTORY_SEPARATOR)) {
+        return ['status' => 'outside_checkout', 'sha' => null];
+    }
+    $content = @file_get_contents($actual);
+    return is_string($content)
+        ? ['status' => 'present', 'sha' => uc002GitBlob($content)]
+        : ['status' => 'unreadable', 'sha' => null];
+}
+
+function uc002SourceRow(string $root, array $entry): array
+{
+    $src = uc002ReadCheckoutBlob($root, $entry['source']);
+    $dst = uc002ReadCheckoutBlob($root, $entry['canonical']);
+    $expectedSrc = $entry['source_sha'];
+    $expectedDst = $entry['canonical_sha'];
+    $sourceMatch = $src['status'] === 'present' && $src['sha'] === $expectedSrc;
+    $canonicalMatch = $expectedDst === null
+        ? $dst['status'] === 'absent'
+        : $dst['status'] === 'present' && $dst['sha'] === $expectedDst;
+    $pinnedMatch = $sourceMatch && $canonicalMatch;
+
+    $state = 'pendent de determinar';
+    $reason = 'UNREVIEWED_COMBINATION';
+    if ($src['status'] !== 'present') {
+        $reason = 'SOURCE_' . strtoupper($src['status']);
+    } elseif (!$sourceMatch) {
+        $reason = 'SOURCE_BLOB_DRIFT';
+    } elseif ($dst['status'] === 'absent' && $expectedDst === null
+        && $entry['policy'] === 'needs_promotion') {
+        $state = 'pendent de promoció';
+        $reason = 'EXPECTED_PROMOTION_GAP';
+    } elseif ($dst['status'] !== 'present') {
+        $reason = 'CANONICAL_' . strtoupper($dst['status']);
+    } elseif (!$canonicalMatch) {
+        $reason = 'CANONICAL_BLOB_DRIFT';
+    } elseif ($entry['policy'] === 'retired') {
+        $state = 'substituït';
+        $reason = 'REVIEWED_TOMBSTONE';
+    } elseif ($entry['policy'] === 'reviewed_exact' && $src['sha'] === $dst['sha']) {
+        $state = 'ja consolidat';
+        $reason = 'REVIEWED_EXACT_SOURCE';
+    } elseif ($entry['policy'] === 'reviewed_adaptation' && $src['sha'] !== $dst['sha']) {
+        $state = 'adaptat';
+        $reason = 'REVIEWED_CANONICAL_ADAPTATION';
+    }
+
     return [
         'canonical' => $entry['canonical'],
         'source' => $entry['source'],
         'owner' => $entry['owner'],
         'state' => $state,
-        'canonical_blob' => $dstSha,
-        'source_blob' => $srcSha,
-        'pinned_match' => $srcSha === $expectedSrc && ($dstSha === $expectedDst || $dstSha === null),
+        'reason' => $reason,
+        'source_status' => $src['status'],
+        'canonical_status' => $dst['status'],
+        'source_blob' => $src['sha'],
+        'canonical_blob' => $dst['sha'],
+        'pinned_match' => $pinnedMatch,
     ];
 }
 
@@ -58,12 +116,49 @@ function uc002Matrix(): array
     ];
 }
 
+/** Inspect the pinned snapshot; do not infer readiness to merge or deploy. */
+function uc002SourceReport(string $root): array
+{
+    $rows = array_map(static fn (array $e): array => uc002SourceRow($root, $e), uc002Matrix());
+    $counts = [];
+    $snapshotDrift = 0;
+    foreach ($rows as $row) {
+        $counts[$row['state']] = ($counts[$row['state']] ?? 0) + 1;
+        if (!$row['pinned_match']) {
+            ++$snapshotDrift;
+        }
+    }
+    return [
+        'baseline_main' => '8ad7eadac467e089cb1e672b240563f391288cc5',
+        'runtime_acceptance' => 'NO_GO',
+        'snapshot_matches' => $snapshotDrift === 0,
+        'summary' => ['total' => count($rows), 'snapshot_drift' => $snapshotDrift, 'states' => $counts],
+        'note' => 'Read-only SHA comparison, not a deployment gate. Re-review on changed refs.',
+        'rows' => $rows,
+    ];
+}
+
 if (isset($_SERVER['SCRIPT_FILENAME']) && realpath((string) $_SERVER['SCRIPT_FILENAME']) === __FILE__) {
-    $root = realpath($argv[1] ?? dirname(__DIR__, 2));
-    if ($root === false || !is_dir($root . '/intranet')) {
-        fwrite(STDERR, "Usage: php scripts/audit/uc002-source-matrix.php [checkout-root]\n");
+    $args = $argv;
+    array_shift($args);
+    $verify = false;
+    if (in_array('--verify-snapshot', $args, true)) {
+        $verify = true;
+        $args = array_values(array_filter($args, static fn (string $arg): bool => $arg !== '--verify-snapshot'));
+    }
+    if (count($args) > 1) {
+        fwrite(STDERR, "Usage: php scripts/audit/uc002-source-matrix.php [--verify-snapshot] [checkout-root]\n");
         exit(2);
     }
-    $rows = array_map(static fn (array $e): array => uc002SourceRow($root, $e), uc002Matrix());
-    echo json_encode(['baseline_main' => '8ad7eadac467e089cb1e672b240563f391288cc5', 'runtime_acceptance' => 'NO_GO', 'note' => 'Static inventory only; rerun on new refs and validate different blobs manually.', 'rows' => $rows], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    $root = realpath($args[0] ?? dirname(__DIR__, 2));
+    if ($root === false || !is_dir($root . '/intranet')) {
+        fwrite(STDERR, "A complete checkout-root with intranet/ is required.\n");
+        exit(2);
+    }
+    $report = uc002SourceReport($root);
+    echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    // Only compares historical Git blobs. Not a production readiness check.
+    if ($verify && !$report['snapshot_matches']) {
+        exit(1);
+    }
 }
