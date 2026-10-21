@@ -82,3 +82,12 @@ Aquest punt s'afegeix als bloquejos ja existents del model físic i procediment 
 ## Addenda de seguretat — implementació fail-closed (21/10/2026)
 
 La proposta de reconciliar automàticament amb només la identitat del journal és **SUPERADA COM A CRITERI SEGUR**: el servei candidat retorna REVIEW_REQUIRED quan hi ha una reserva activa fins i tot si l'actor, l'acció, la clau, la correlació i el UUID_ACTION coincideixen. No actualitza COMPLETED_AT ni afirma que l'ordre original s'ha executat. L'equivalència de PAYLOAD_SHA256 del pre-submit i PAYLOAD_HASH del journal és **PENDENT DE DISSENY I APROVACIÓ** amb #920. El model proposat no ha estat migrat ni activat.
+
+
+## Reserva existent no és autorització de segon dispatch (21/10)
+
+**Regla de seguretat del prototip fail-closed, no aprovació d'activació:** el servidor pot identificar una reserva immutable duplicada per actor, clau i contingut, però aquesta resposta de lectura/reutilització no demostra si ja s'ha fet, s'està fent o encara no s'ha fet el POST mutador. El navegador actual només pot enviar la mutació després d'una preparació inequívocament nova amb prepared=true, reused=false i retry_authorized=false, tots booleans literals; qualsevol resposta dubtosa conserva el bloqueig. S'ha reproduït un error de la UI anterior que enviava el POST fins i tot amb reused=true. No reintentar automàticament, no alliberar la reserva.
+
+**PENDENT DE DECISIÓ (no dissenyar per omissió):** la garantia server-side d'un únic dispatch per preparació requeriria un estat/claim atòmic compartit amb el cicle real, el journal i les sessions, acompanyat de proves de dues connexions MySQL i recuperació amb missatge HTTP perdut. El ledger actual únicament conserva reserva i hash HTTP; no demostra que un client maliciós no pugui reenviar directament el POST d'una reserva activa. El tractament de preparacions perdudes i la compatibilitat amb #920 segueixen sense acord. Aquesta addenda no aprova nous camps, escriptures ni migracions.
+
+Proves del defecte JS: candidata actual 17/17 PASS, codi anterior 15 PASS / 2 FAIL amb els mateixos tests (tots en V8 simulat). Documentació: dossier UC-008/23. No GO, no flags, no DDL ni desplegament.
