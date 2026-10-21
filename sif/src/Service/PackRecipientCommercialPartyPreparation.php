@@ -65,6 +65,18 @@ final class PackRecipientCommercialPartyPreparation
                 $scope['receipt_amount']) !== 1) {
             throw SifException::conflict('UC088 recipient party lacks exact confirmed payment scope');
         }
+        // This SHA is a consistency commitment only, not authorization.
+        // Recompute the exact frozen consent candidate, not just the posted
+        // receipt scope, to stop partial/modified projections.
+        $candidate = $payment;
+        unset($candidate['snapshot_sha256']);
+        $recomputed = hash('sha256', json_encode(
+            $candidate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        ));
+        if (!hash_equals($stamp, $recomputed)
+            || ($billing['id_type'] ?? 'NIF') !== 'NIF') {
+            throw SifException::conflict('UC088 fiscal consent candidate changed before commercial preparation');
+        }
         $name = $billing['name'] ?? null;
         if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($name)
             || (int) preg_match_all('/./us', $name) > 120
@@ -85,6 +97,13 @@ final class PackRecipientCommercialPartyPreparation
                 || isset($byLine[$row['uuid_line']])
                 || isset($fullIds[$row['id_insc']])) {
                 throw SifException::conflict('UC088 has duplicate or untrusted commercial enrollment line');
+            }
+            // All pending caps must come from the same SIF-locked,
+            // reconciled commercial family; a browser amount is never enough.
+            $pending = $row['pending_amount'] ?? null;
+            if (!is_string($pending)
+                || preg_match('/^(?:0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $pending) !== 1) {
+                throw SifException::conflict('UC088 locked enrollment has no exact fiscal pending amount');
             }
             $byLine[$row['uuid_line']] = $row;
             $fullIds[$row['id_insc']] = true;
@@ -130,6 +149,11 @@ final class PackRecipientCommercialPartyPreparation
             [$whole, $subunit] = explode('.', $amount, 2);
             $cents = (int) $whole * 100 + (int) $subunit;
             if ($cents <= 0) throw SifException::conflict('UC088 selected allocation is empty');
+            [$maxWhole, $maxSubunit] = explode('.', $byLine[$uuidLine]['pending_amount'], 2);
+            $maxCents = (int) $maxWhole * 100 + (int) $maxSubunit;
+            if ($cents > $maxCents) {
+                throw SifException::conflict('UC088 selected charge exceeds SIF locked enrollment pending amount');
+            }
             $total += $cents;
             $assigned[$id] = true;
             $commands[] = [
