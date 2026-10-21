@@ -20,6 +20,9 @@ const decision = fs.readFileSync(path.join(root,'../00-control/01-governanca/DEC
 const checks = [
     ['explicit flag is disabled unless exact 1', ledger.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")],
     ['only development and dev allowed', ledger.includes("['dev', 'development']")],
+    ['DEV flag alone cannot authorize a production PDO connection', ledger.includes("hash_equals('sif_dev', $schema)") && ledger.includes("$db->query('SELECT DATABASE()')")],
+    ['all three ledger entrypoints check effective database schema', (ledger.match(/\$this->assertDevelopmentDatabase\(\$db\);/g)||[]).length === 3],
+    ['negative misrouted schema tests are present', tests.includes('non-DEV schema blocks preparation before persistence') && tests.includes('non-DEV schema blocks status before opening a transaction') && tests.includes('non-DEV schema blocks mutation even with an earlier valid prepared row')],
     ['management roles checked server side', ledger.includes('array_intersect($actual, $allowed)')],
     ['exact case and byte identity compared', ledger.includes('hash_equals($expected, $row[$field])')],
     ['prepared command hash includes original JSON', ledger.includes("hash('sha256', $serialized)")],
