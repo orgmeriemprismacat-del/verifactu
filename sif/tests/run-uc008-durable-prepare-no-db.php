@@ -9,11 +9,19 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Service\IncidentCommandPreparation;
 
+final class Uc008SchemaStatement extends PDOStatement
+{
+    public function __construct(private Uc008PrepareDb $db) {}
+    public function fetchColumn(int $column = 0): mixed { return $this->db->schema; }
+}
+
 final class Uc008PrepareDb extends PDO
 {
     public array $prepared = [];
     public array $journal = [];
     public bool $missingTable = false;
+    public string $schema = 'sif_dev';
+    public array $schemaProbes = [];
     public bool $transaction = false;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -22,6 +30,12 @@ final class Uc008PrepareDb extends PDO
     public function beginTransaction(): bool { $this->transaction = true; return true; }
     public function commit(): bool { $this->transaction = false; $this->commits++; return true; }
     public function rollBack(): bool { $this->transaction = false; $this->rollbacks++; return true; }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        if ($query !== 'SELECT DATABASE()') throw new LogicException('Unexpected schema probe');
+        $this->schemaProbes[] = $query;
+        return new Uc008SchemaStatement($this);
+    }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         if ($this->missingTable) {
@@ -241,10 +255,42 @@ $check('missing table fails closed before mutation', function () use ($ledger, $
     $expect($error instanceof PDOException, 'schema bypass');
 });
 
+$check('non-DEV schema blocks preparation before persistence', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb(); $db->schema = 'factures';
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared === [], 'wrong schema prepared a command');
+});
+$check('non-DEV schema blocks status before opening a transaction', function () use ($ledger, $actor, $roles, $errCode, $expect): void {
+    $db = new Uc008PrepareDb(); $db->schema = 'sif_pre';
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect(!$db->transaction && $db->commits === 0, 'wrong schema opened transaction');
+});
+$check('non-DEV schema blocks mutation even with an earlier valid prepared row', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb(); $ledger->prepare($db, $actor, $roles, $command);
+    $db->schema = 'factures';
+    $errCode(fn () => $ledger->assertPrepared($db, $actor, $roles, $command), 503);
+});
+$check('missing effective schema blocks all preparation', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $db = new Uc008PrepareDb(); $db->schema = '';
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+});
+$check('a disabled opt-in blocks the service even with DEV schema', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $old = getenv('SIF_UC008_DURABLE_PREPARE_ENABLED');
+    try {putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=0');
+        $errCode(fn () => $ledger->prepare(new Uc008PrepareDb(), $actor, $roles, $command), 503);
+    } finally { $old === false ? putenv('SIF_UC008_DURABLE_PREPARE_ENABLED') : putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=' . $old); }
+});
+
+$oldEnv = getenv('SIF_ENV');
+$oldFlag = getenv('SIF_UC008_DURABLE_PREPARE_ENABLED');
+putenv('SIF_ENV=development');
+putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=1');
 $failed = 0;
 foreach ($tests as $name => $run) {
     try { $run(); echo 'PASS ' . $name . PHP_EOL; }
     catch (Throwable $e) { $failed++; echo 'FAIL ' . $name . ' : ' . $e->getMessage() . PHP_EOL; }
 }
+($oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv));
+($oldFlag === false ? putenv('SIF_UC008_DURABLE_PREPARE_ENABLED') : putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=' . $oldFlag));
 echo count($tests)-$failed, ' PASS / ', $failed, ' FAIL / ', count($tests), ' checks', PHP_EOL;
 exit($failed ? 1 : 0);
