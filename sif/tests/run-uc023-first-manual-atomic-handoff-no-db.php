@@ -40,7 +40,9 @@ namespace Prisma\Sif\Service {
         public bool $fail = false;
         public function requireAuthorizedActor(array $actor, string $env): array {
             if (($actor['authenticated_internal'] ?? false) !== true
-                || ($actor['actor_id'] ?? '') === '') {
+                || ($actor['actor_id'] ?? '') === ''
+                || !is_array($actor['roles'] ?? null)
+                || !in_array('FACTURACIO', $actor['roles'], true)) {
                 throw \Prisma\Sif\Exception\SifException::forbidden('Unauthenticated fiscal caller');
             }
             return ['actor_id'=>$actor['actor_id'], 'environment'=>$env];
@@ -163,7 +165,7 @@ namespace {
         };
         $gateway = new ManualFirstFractionAtomicHandoff($audit,$postcondition);
         return [$gateway->execute($db,$gate,[],[],[],
-            ['authenticated_internal'=>true,'actor_id'=>'sif-test-internal'],$writer),$db];
+            ['authenticated_internal'=>true,'actor_id'=>'sif-test-internal','roles'=>['FACTURACIO']],$writer),$db];
     }
     function uc023HandoffReject(callable $fn): void {
         try { $fn(); } catch (\Throwable $error) { return; }
@@ -338,6 +340,18 @@ namespace {
             }
             throw new \RuntimeException('Unconfigured evidence reader accepted');
         });
+        uc023HandoffCheck('missing signed role list cannot invoke fiscal writer', static function():void {
+            $parts=uc023HandoffFixture();
+            $gateway=new ManualFirstFractionAtomicHandoff($parts[2],$parts[3]);
+            try { $gateway->execute($parts[0],$parts[1],[],[],[],
+                ['authenticated_internal'=>true,'actor_id'=>'sif-test-internal'],
+                static function(\PDO $db):array {$db->log[]='writer';return ['ok'=>true];}); }
+            catch (SifException $e) {
+                if ($e->getCode()!==403 || $parts[0]->log!==[]) throw new \RuntimeException('Unauthenticated roles reached fiscal writer');
+                return;
+            }
+            throw new \RuntimeException('Missing role list accepted');
+        });
         uc023HandoffCheck('evidence gate COMMIT/restart is rejected before invoking writer', static function():void {
             $parts=uc023HandoffFixture();$parts[1]->commitAndRestart=true;
             try { uc023HandoffRun($parts); }
@@ -416,5 +430,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===29 ? 0 : 1);
+    exit($fail===0 && $pass===30 ? 0 : 1);
 }
