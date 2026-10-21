@@ -118,6 +118,10 @@ $wires = [
         'public static function normalize(', 'SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);',
         'CourseBillingConfirmationPolicy::normalize($input)',
     ],
+    'SharedSingleRecipientWorkerBoundary.php' => [
+        'public static function assertSupported(', 'SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($snapshot);',
+        "foreach ([",
+    ],
 ];
 foreach ($wires as $filename => [$start, $needle, $after]) {
     $source = file_get_contents(dirname(__DIR__) . '/src/Service/' . $filename);
