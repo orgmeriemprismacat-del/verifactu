@@ -33,3 +33,16 @@ L'escenari **17** del test canònic nou comprova estàticament el wiring del con
 La coincidència d'UUID fiscal **no substitueix la validació de titular, pagador, receptor fiscal ni lots**. DEC-UC088 exigeix un receptor per CHARGE, i els diferents receptors es paguen separadament. #929 continua pendent de font bancària/comptable real i de l'emissor MANUAL F1 atòmic; #1167/#1130 modal i notes, #969 avisos i #946 journal/projecció continuen fronts separats. Encara NO EXECUTATS a aquest HEAD: suite canònica sencera PHP/Node, MySQL8/dues sessions, HTTP/HMAC/CSRF/rols, navegador, SMTP/AEAT i DEV/PRE/PROD.
 
 **Estat:** defecte de correlació corregit i provat localment en #903; **UC-002 global PARCIAL / NO-GO**. Sense merge a main, DDL, flags, FTP, càrrec, factura, SMTP ni desplegament.
+
+
+## Addenda 21/10 — correcció de l'assercció canònica sobre el controlador
+
+La primera versió del test canònic `ea6fd786...` continuava contenint una coincidència de text incorrecta a la condició `APPLY_CREDIT` i després una cadena amb interpolació PHP de `$decision` i `$uuidFactura`. Aquest **era un defecte del test**, no un canvi del contracte fiscal. El test de branca ara utilitza **fragments PHP literals de cometes simples** i concatena salts de línia explícits, evitant que el propi test interpreti variables mentre inspecciona el codi.
+
+- **Test canònic vigent:** `intranet/tests/uc002-ack-invoice-target-test.php@dcc5b01d32048eb53a3d5436b37827544960c54a`.
+- **Classe vigent:** `SifPaymentCommandResult.php@5e46769b634a3f9c478525ae0d1ac042391ed518`.
+- **Controlador comprovat:** `efectuarPagament.php@39439e04db86a64c38bc51810c258aa8f03816ac`, incloent pas de `$uuidFactura` per `APPLY_CREDIT`, mode `requireInvoice` en compensació i mode ISSUE_AND_PAY que encara requereix UUID fiscal.
+- **Natiu PHP 8.4.24:** tres lints PASS, hash Git exacte dels dos tests i la classe. El test independent `uc002-expected-invoice-ack-contract-test.php@84c2f7db...` passa **27/27 casos reals**. La prova canònica de wiring passa **16 casos PHP purs**, però la dissetena asserció de `file_get_contents` **no es pot executar sobre el controlador real en la còpia local aïllada**, que només conté classe i tests; aquí informa FAIL per fitxer inexistent. **7/7 comprovacions estàtiques separades** del blob real del controlador via GitHub PASS. No són 17/17 casos PHP canònics complets.
+- El runner `run-uc002-tombstones.sh` ja invoca ambdós tests però **NO s'ha executat íntegre** en un checkout real amb Node, PHP i dependències. No es posa en GO cap endpoint.
+
+L'evidència original RED/GREEN continua sent històrica; [log ampliat](../../05-proves-i-evidencies/UC-002/2026-10-21-invoice-target-ack-redgreen.log). Sense merge, desplegament, actuació fiscal, bancària ni modificació dels HTTP 503/410.
