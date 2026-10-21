@@ -122,11 +122,21 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
                     throw SifException::conflict('UC044_RECEIPT_CONFLICT');
                 }
                 $result=json_decode($receipt['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
+                $receiptBefore=json_decode((string)$receipt['BEFORE_JSON'],true,64,JSON_THROW_ON_ERROR);
+                $receiptAfter=json_decode((string)$receipt['AFTER_JSON'],true,64,JSON_THROW_ON_ERROR);
                 if (!is_array($result) || ($result['ok']??null)!==true
                     || !in_array($result['status']??null,['APPLIED','NO_CHANGE'],true)
                     || ($result['uuid_run']??null)!==$command['UUID_RUN']
                     || ($result['uuid_item']??null)!==$command['UUID_ITEM']
-                    || ($result['operation']??null)!==$intent['operation']) {
+                    || ($result['operation']??null)!==$intent['operation']
+                    || !is_array($receiptBefore) || !is_array($receiptAfter)
+                    || ($result['before']??null)!==$receiptBefore
+                    || ($result['after']??null)!==$receiptAfter
+                    || ($result['fiscal_mutation_authorized']??null)!==false
+                    || ($result['payment_authorized']??null)!==false
+                    || ($result['individual_invoice_access_authorized']??null)!==false) {
+                    // Result and before/after receipt snapshots must describe the
+                    // exact same WEB commit; an inconsistent receipt needs review.
                     throw SifException::conflict('UC044_RECEIPT_CONFLICT');
                 }
                 $result['recovered_from_web_receipt']=true;
