@@ -346,8 +346,11 @@ test('operationBase persists only opaque command metadata before returning', () 
 test('manual readback cannot unlock merely because summary/list succeeded', () => {
     const section = source.slice(source.indexOf('    async function refreshAll('),
         source.indexOf('    rows.addEventListener('));
-    assert.ok(section.includes('await reconcilePendingOperation()'));
-    assert.ok(!section.includes('mutationNeedsReview = false'));
+    // The new DEV-only server status may release its own initial gate on READY.
+    // The local pending-command branch must still require exact journal recovery.
+    const pendingBranch = section.slice(section.indexOf('else if (!mutationInFlight && pendingOperation)'));
+    assert.ok(pendingBranch.includes('await reconcilePendingOperation()'));
+    assert.ok(!pendingBranch.includes('mutationNeedsReview = false'));
 });
 test('sign-out warns about pending operation and remains available', () => {
     assert.ok(source.includes('window.confirm(warning)'));
