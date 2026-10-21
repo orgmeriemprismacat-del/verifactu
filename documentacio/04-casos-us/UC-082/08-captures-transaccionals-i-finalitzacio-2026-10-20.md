@@ -21,3 +21,7 @@ Afegides regressions a `sif/tests/run-uc082-batch-no-db.php`: preflight vàlid I
 ## Precisió de commit — 21/10/2026
 
 El marcador `read_finished_at` és capturat **només després** del `commit()` reeixit de cadascuna de les dues transaccions de lectura. Si el commit falla, no es retorna cap càpsula ni es publica un final aparent; el camí d'error executa rollback quan PDO encara és en transacció. La prova de contracte PDO simulat inclou un commit WEB fallit (expectativa: excepció i cap transacció oberta). És un control del codi en branca, no una garantia E2E entre hosts. 
+
+## Enduriment de la persistència del recheck — 21/10/2026
+
+El repositori `LegacyReconciliationRunRepository::linkRevalidation` torna a validar l'autorització tècnica i, dins dels bloquejos transaccionals dels dos runs, compara `captured_at` de les dues captures noves amb el màxim entre els dos finals previs (amb fallback diagnòstic històric quan no hi ha marcador). Es corregeix el bypass possible si una invocació directa superava la comprovació antiga per font mentre solapava l'altra. Regressió amb PDO simulat afegida a `run-uc082-batch-no-db.php`; no equival a MySQL/concurrència real.

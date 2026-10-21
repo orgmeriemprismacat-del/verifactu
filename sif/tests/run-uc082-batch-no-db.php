@@ -311,6 +311,17 @@ check082($rechecked['current']['uuid_run']!==$run && !$rechecked['revalidation']
 check082(array_filter($db->items,fn($i)=>$i['UUID_RUN']===$run)===$oldItems,'revalidation preserves all previous items and resolutions');
 $sameRecheck=$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor);
 check082($sameRecheck['revalidation']['uuid_event']===$rechecked['revalidation']['uuid_event'] && count($db->rechecks)===1,'revalidation link is idempotent');
+// Even direct repository calls must recheck chronology under run locks.
+$beforeDirectLink=$db->runs[$run]['SUMMARY_JSON'];
+$previousMeta=json_decode($beforeDirectLink,true,64,JSON_THROW_ON_ERROR);
+$previousMeta['source_evidence']['WEB']['read_finished_at']='2026-10-16T10:05:01.123456+00:00';
+$db->runs[$run]['SUMMARY_JSON']=json_encode($previousMeta,JSON_THROW_ON_ERROR);
+rejects082(fn()=>$store->linkRevalidation($run,$rechecked['current']['uuid_run'],$actor),
+    'direct store link rejects prior WEB completion overlapping new SIF read');
+$db->runs[$run]['SUMMARY_JSON']=$beforeDirectLink;
+$readerOnlyLink=$actor;$readerOnlyLink['role']='RECONCILIATION_READER';
+rejects082(fn()=>$store->linkRevalidation($run,$rechecked['current']['uuid_run'],$readerOnlyLink),
+    'direct store link denies read-only role');
 $overlapManifest=$laterManifest;$overlapManifest['idempotency_key']='overlapping-recheck';
 $overlap=[];
 foreach(['SIF','WEB'] as $name) {

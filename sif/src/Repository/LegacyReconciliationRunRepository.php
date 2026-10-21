@@ -289,6 +289,7 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
 
     public function linkRevalidation(string $previous, string $current, array $actor): array
     {
+        \Prisma\Sif\Service\LegacyReconciliationBatchService::authorize($actor);
         if ($previous === $current) throw new \DomainException('UC082_RECHECK_REQUIRES_NEW_RUN');
         return $this->transaction(function () use ($previous, $current, $actor): array {
             $ids = [$previous,$current]; sort($ids, SORT_STRING);
@@ -308,9 +309,21 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
                     $before['summary']['rule_version'],$after['summary']['rule_version'])) {
                 throw new \DomainException('UC082_RECHECK_SCOPE_CONFLICT');
             }
-            foreach (['SIF','WEB'] as $source) {
-                if (new \DateTimeImmutable($after['summary']['source_evidence'][$source]['captured_at'])
-                    <= new \DateTimeImmutable($before['summary']['source_evidence'][$source]['captured_at'])) {
+            // Repeat the cross-source posteriority guard UNDER the run locks.
+            // Checking old SIF against new SIF alone admits overlap with old WEB.
+            $lastPreviousFinish = null;
+            foreach (['SIF', 'WEB'] as $source) {
+                $prior = new \DateTimeImmutable(
+                    $before['summary']['source_evidence'][$source]['read_finished_at']
+                        ?? $before['summary']['source_evidence'][$source]['captured_at']
+                );
+                if ($lastPreviousFinish === null || $prior > $lastPreviousFinish) {
+                    $lastPreviousFinish = $prior;
+                }
+            }
+            foreach (['SIF', 'WEB'] as $source) {
+                $nextStart = new \DateTimeImmutable($after['summary']['source_evidence'][$source]['captured_at']);
+                if ($nextStart <= $lastPreviousFinish) {
                     throw new \DomainException('UC082_RECHECK_REQUIRES_LATER_CAPTURES');
                 }
             }
