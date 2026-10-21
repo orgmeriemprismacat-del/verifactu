@@ -36,11 +36,14 @@ $reject(array_fill(0, 1001, $canonical), 'TOO_MANY_OR_UNBOUNDED_ROWS');
 $app = file_get_contents(dirname(__DIR__) . '/SifIncidentSyncApplication.php');
 $guard = file_get_contents(dirname(__DIR__) . '/SifIncidentNotificationOriginGuard.php');
 if (!is_string($app) || !is_string($guard)) throw new RuntimeException('Integration source missing');
-$guardCall = strpos($app, 'SifIncidentNotificationOriginGuard::assertCompatible($db)');
+$guardCall = strpos($app, 'SifIncidentNotificationOriginGuard::assertCompatible($lockedDb)');
 $check($guardCall !== false, 'Guard wired into canonical runner');
 $check(strpos($app, "INTRA_NOTIFICACIONS_SYNC_ENABLED") < $guardCall, 'Disabled-by-default gate retained');
 $check(strpos($app, "'intra_dev'") < $guardCall, 'DEV-only DB gate precedes origin guard');
-$check($guardCall < strpos($app, 'SifIncidentSyncRunner::run('), 'Guard before any canonical projection');
+$check(strpos($app, 'SifIncidentSyncRunner::run(') < $guardCall,
+    'Guard passed as a callback within the canonical runner');
+$check(str_contains($app, 'afterLockPreflight: static function (mysqli $lockedDb): void'),
+    'Guard callback is bound to the runner lock');
 $check(str_contains($guard, 'SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF'), 'Minimal read-only projection');
 $check(str_contains($guard, "CATEGORIA IN ('SIF_INCIDENCIA', 'SIF_INCIDENT')"),
     'Both canonical and alternative SIF incident categories must be scanned');
