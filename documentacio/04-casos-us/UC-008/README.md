@@ -1,5 +1,17 @@
 # UC-008 · Gestionar incidències SIF
 
+
+## Claim de dispatch d'un sol ús — candidat de codi 21/10/2026
+
+La integradora #1176 incorpora ara un claim compare-and-set server-side del primer dispatch quan el mode durable DEV estaria habilitat. El controlador utilitza claimDispatch abans de les cinc mutacions del lifecycle; un segon intent amb la mateixa reserva respon 409 sense cridar de nou UC-081. No substitueix el journal ni la verificació del hash original.
+
+**Estat exacte:** codi publicat en branca DRAFT, flag OFF per defecte; la columna DISPATCH_CLAIMED_AT només existeix dins la proposta de DEC NO APROVADA, no hi ha schema/migració aplicada. L'autocommit, els locks i el claim de dues connexions MySQL no s'han verificat en entorn. No activar.
+
+**Proves offline:** tres lint PHP 8.4 PASS, 30 FakePDO PASS / 0 FAIL sobre blobs Git idèntics; el servei anterior fa 24 PASS / 6 FAIL amb la mateixa suite actual. Gate estructural actual: 41/41 PASS. Proves JS de panell existents no alterades en aquest lot: 152/152 PASS V8 simulat de la passada prèvia. La prova FakePDO no és una garantia de concurrència real.
+
+[Document detallat de claim, SHA i NO-GO](24-claim-dispatch-unic-dev-proposta-2026-10-21.md) · [Decisió arquitectònica pendent](../../../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md). Es preserva la resta de l'històric i les referències SUPERADA PARCIALMENT. Continua pendent un vincle immutable entre payload HTTP i journal #920, el procediment de recuperació manual, projector #819, MySQL8 i E2E PRE.
+
+
 ## Consultes de recuperació concorrents — 21/10/2026
 
 A la integradora s'ha endurit també la UI per ignorar una consulta prepared_status obsoleta que respon després d'una comprovació més recent. Una resposta antiga READY no pot cancel·lar el REVIEW_REQUIRED recent ni un error antic substituir un estat nou. Es conserva el bloqueig mentre s'espera l'últim servidor. **SUPERADA PARCIALMENT** la cobertura anterior de només 150 proves simulades: el runner actual inclou dues regressions de respostes deliberadament fora d'ordre, provades contra els dos blobs.
