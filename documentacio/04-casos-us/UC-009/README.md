@@ -1,5 +1,7 @@
 # UC-009 — Remissió AEAT, operació i recuperació de la cua
 
+**Certificació estàtica del subrecorregut UC-009, 21/10/2026:** [estat del desenvolupament de la branca candidata](2026-10-21-certificacio-desenvolupament-branca.md). Distingeix codi compost del worker, ledger, les dues conciliacions i UI preparada (503) de decisions fiscals externes, proves ajornades, integració a main i desplegament; no equival a GO PRE/PROD.
+
 **Actualització de desenvolupament 21/10/2026, només en PR #1147:** [coherència de les banderes de revisió terminal AEAT](2026-10-21-proteccio-revisio-terminal.md) i [evidència de 25/25 proves PHP pures oficials sobre SHA exactes](../../05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json). El resum del 18/10 inferior és una fotografia històrica: consultar [el manifest viu de la candidata](2026-10-18-manifest-integracio-selectiva.json) per als SHA i recomptes vigents. La UC global continua NO INTEGRADA a main; 503 i PROD OFF.
 
 
