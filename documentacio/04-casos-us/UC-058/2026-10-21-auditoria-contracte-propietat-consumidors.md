@@ -66,3 +66,19 @@ La primera versió del contracte de la #1220 només cercava la cadena literal `C
 **Proves natives expressament ajornades:** PHP lint i runner del contracte, runners PHP/Node #969/#1020, MySQL, concurrència, SMTP i E2E. Manté `NO EXECUTAT` per aquests punts, sense canviar l'autorització d'entorn ni ampliar l'abast. Quan s'autoritzi l'execució del contracte propi: `php -l sif/tests/Contract/uc058-consumer-ownership-no-db.php` i `php sif/tests/Contract/uc058-consumer-ownership-no-db.php`; qualsevol FAIL s'ha de reparar abans d'integrar.
 
 **Estat final del lot propi:** implementació de codi i documentació en branca, sense solapaments coneguts, **pendent de prova nativa i review abans de merge**. Això **no tanca** el desenvolupament separat de #969/#1020 ni el conjunt global UC-058.
+
+## Addenda final de packaging de l'inspector #1020 · 21/10/2026
+
+**Defecte de cobertura a #1220, resolt en branca:** la versió anterior només comprovava les quatre rutes dels dos consumidors ja integrats. No detectava una promoció incompleta de l'inspector #1020: fitxer sense manifest, manifest sense fitxer, una sola de les dues dependències o ruta duplicada.
+
+**Nou contracte implementat:** `sif/tests/Contract/uc058-consumer-ownership-no-db.php` comprova la parella privada `src/Service/NotificationOutboxStatusInspector.php` i `scripts/inspect-notification-outbox.php` (relativa a `sif/`). Admet exactament dos estats: (a) totes dues fonts absents i 0/2 entrades al manifest PAY (main actual); (b) totes dues fonts presents i 2/2 entrades úniques a `sifFiles` (candidata #1020). Rebutja estats parcials, entrades òrfenes, duplicats i exposició del CLI en `public/`.
+
+**Sense competència:** la #1220 no edita els dos PHP de #1020 ni el manifest; verifica el packaging amb fixtures sintètiques en memòria i no introdueix cap nou worker ni endpoint.
+
+**Fonts SHA contrastades:** manifest main blob `5472b4dcab7afdc9d0f47d026742b43758fb6b7d` (965 rutes), manifest #1020 `b4e86dd775ce5dc54ef1a28db87711ef7f25f5ec` (967 rutes). Els PHP només existeixen en #1020 en el tall revisat.
+
+**Resultat executat:** 12/12 comprovacions estructurals JS/V8 PASS sobre blobs llegits de GitHub i fixtures de packaging (inclou absent/complet/partial/orfe/duplicat, no-execució de SQL al contracte i 22 etiquetes úniques de comprovació). El fitxer PHP conté ara **22 assercions**, però **NO S'HAN EXECUTAT 22 proves PHP**.
+
+**NO EXECUTAT per ajornament:** `php -l`, execució del contracte PHP, PHP/Node de #969/#1020, MySQL/PDO, concurrència, SMTP, builder PAY, PDF, E2E i hosting. Sense activacions, DDL, FTP ni desplegament.
+
+**Estat:** implementació i documentació d'aquest lot propi completades **en branca**, no integrades. PR #1220 OPEN/DRAFT fins a revisar i executar els gates ajornats. Les PR #969 i #1020 continuen com a fronts propietaris i la UC-058 global no es declara tancada.
