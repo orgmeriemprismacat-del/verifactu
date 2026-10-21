@@ -1,0 +1,30 @@
+UC-002 / strict HTTP 200 SIF read contract / 2026-10-21
+Source: GitHub connector fetch_file current #903 branch, exact published SHA.
+No connected DB, no HTTP call and no PHP suite execution.
+
+Static checks (source text/guards, NOT runtime tests):
+PASS 1/11 Uc002PaymentSearch::merge requires _http_status === 200
+PASS 2/11 Uc002LegacyPaymentModalReadModel::assertResponse requires _http_status === 200
+PASS 3/11 mostrarModalInfoPag.php requires status === 200, not int-casted
+PASS 4/11 efectuarPagament.php initial read requires status === 200
+PASS 5/11 efectuarPagament.php post-ACK refresh requires status === 200
+PASS 6/11 mostrarModalInfoPag.php has unconditional 503 before private dependencies
+PASS 7/11 efectuarPagament.php has unconditional 503 before private dependencies
+PASS 8/11 test includes 201/202/204/206/299 negative variants
+PASS 9/11 test includes positive 200 empty search
+PASS 10/11 shell suite references new test PHP
+PASS 11/11 shell suite includes syntax check for new test
+RESULT STATIC: 11/11 PASS.
+
+Sources:
+95a679737af19dcb7732bdce2d50be17b15e16c8 intranet/Uc002PaymentSearch.php
+b0b1c742d146989636bf28a596e83f3edf8740c9 intranet/Uc002LegacyPaymentModalReadModel.php
+316632fc55c05ac82bb048852020965520786405 intranet/ajax/alumnes/mostrarModalInfoPag.php
+23aabb7f8101583c3597d875936626831f274b5a intranet/ajax/alumnes/efectuarPagament.php
+f8e108b696cd6f32ae6c9605b1673efc444ac3de intranet/tests/uc002-sif-read-http-status-test.php
+e445debf633dd0e571c34e8674ff5556c964bbba intranet/tests/run-uc002-tombstones.sh
+
+Prepared PHP scenarios: 9 non-200 statuses x 3 read boundaries + 2 positive
++ 2 staged controller guards = 31, but not run.
+NOT EXECUTAT: PHP new test, entire suite, MySQL8, actual HTTP/HMAC/CSRF/browser,
+transaction/concurrency, SMTP, AEAT, DEV/PRE/PROD, deployment.
