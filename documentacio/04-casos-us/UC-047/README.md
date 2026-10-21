@@ -17,6 +17,7 @@
 - [111 comprovacions PHP reals amb SHA verificats en set executables i límits de cobertura](17-contractes-reals-111-pass-2026-10-21.md).
 - [**Tall nou:** consumidor WEB REGAL real i 152 PASS en vuit processos PHP, amb límits explícits](18-consumidor-regal-152-pass-2026-10-21.md).
 - [**Cursor de revisió SIF:** postcondició contra UPDATE silenciós, 15 PASS específics i 167 PASS focals](19-cursor-revisio-167-pass-2026-10-21.md).
+- [**Cursor íntegre:** SHA anterior i sentinella CHAR(64), 19 PASS de cursor i 171 PASS PHP focals](20-cursor-hash-integritat-171-pass-2026-10-21.md).
 - [Connexió WEB d'escriptura amb permisos separats (NO-GO fins a configuració i validació)](05-frontera-credencials-escriptura-web-2026-10-18.md).
 - [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
 - [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
