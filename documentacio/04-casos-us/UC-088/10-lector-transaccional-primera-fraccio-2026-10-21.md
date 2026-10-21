@@ -28,3 +28,14 @@ La [PR #856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856) ja de
 4. **Verificació real**: runner nou PHP sobre checkout complet, MySQL 8 amb dues connexions, callbacks Redsys, competència entre fraccions, factures PDF/QR, AEAT i SMTP, i revisió fiscal de qui és destinatari legal quan paga un tercer.
 
 **No s'ha fet** cap merge de #1099 cap a main, ni DDL, FTP, flags, pagaments reals o publicació d'entorns. El codi d'aquest lot és **delimitat, segur i no operatiu**, no la UC-088 acabada.
+
+
+## Addenda 21/10/2026 — protecció de l'UUID_INTENT comercial abans de la primera fracció
+
+**Defecte acotat corregit en el codi propietari #1099:** el lector `SharedPaymentFirstUnbilledScopeRepository::planLocked` ja rebutjava `payment_transaction` i `redsys_payment_intent` previs de qualsevol operació del mateix `IDPAG`, però la consulta de la pròpia `commercial_operation` no seleccionava `UUID_INTENT`. Davant un punter bancari comercial residual o desincronitzat sense fila de l'intent, es podia tractar erròniament com una primera fracció neta. El lector ara inclou `UUID_INTENT` en el mateix `SELECT ... FOR UPDATE` i rebutja tant valors no buits com columnes absents de l'evidència congelada. Això és un guard previ **sense creació de DS_ORDER, CHARGE o factura**.
+
+**Blobs publicats a la candidata:** lector `f229923b33ff9f7daec296be4d6343e11c1553cc`, runner fakePDO `d3191ff24deb8c619352c9e3d5a58e4875d7cea8`. Proves afegides: UUID_INTENT residual a PACK i GRUP, projecció SQL incompleta, i comprovació del `SELECT` a la PDO fictícia. **12/12 verificacions estàtiques PASS** sobre fonts exactes de GitHub. **Runner PHP fakePDO modificat NO EXECUTAT encara**; no deduir-ne PASS natiu ni d'integració.
+
+**Conciliació selectiva del nou main:** incorporat a la candidata `main@e97d239b3d015990aad70b7411b7ee55629d55ae`, inclosa la correcció pròpia del lector PACK `PackRecipientLockedUnbilledScopeRepository.php@26b3a759aa8c6d20daab1ccabcf628354f717946` que bloqueja intents bancaris pendents del mateix IDPAG. Manifest PAY/SIF `pay-domain-deployment.json@35172ca495eb4dce2fb3dd44a14b2c825b098c81`: empaqueta els dos lectors de primer cobrament, els guardes fiscals i el planificador per receptor, sense pèrdua de fitxers del main.
+
+**Límit d'implementació sense canvis:** cap d'aquests dos lectors autoritza Redsys, ni processa segones fraccions, ni produeix receptors fiscals congelats per matrícula. Encara falten el checkout que congeli una sola identitat per pagament, productor de parts comercials per inscripció, conciliació de rebuts/factures previs del mateix IDPAG, escriptor transaccional de cada CHARGE i recuperació postcommit. **UC-088 global PARCIAL/NO-GO**; cap merge de #1099, DDL, FTP, flags, banc, AEAT o desplegament. [Evidència estructurada](../../05-proves-i-evidencies/UC-088/2026-10-21-first-unbilled-locked-reader-static.json).
