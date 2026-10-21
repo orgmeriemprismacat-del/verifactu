@@ -61,6 +61,7 @@ jobs:
             sif/scripts/process-redsys-gift.php \
             sif/scripts/recover-legacy-summary.php \
             sif/scripts/refresh-legacy-summaries.php \
+            sif/tests/run-uc047-contracts-no-db.php \
             sif/tests/run-uc047-offline.php \
             sif/tests/run-uc047-postcommit-no-db.php \
             sif/tests/run-uc047-recovery-no-db.php \
@@ -83,6 +84,8 @@ jobs:
             web/inc/SifLegacySummaryReader.php; do
             php -l "$file"
           done
+      - name: Exercise six UC-047 core contracts independently (94 checks)
+        run: php sif/tests/run-uc047-contracts-no-db.php
       - name: Exercise SIF/WEB postcommit recovery without external services
         run: php sif/tests/run-uc047-offline.php
 
