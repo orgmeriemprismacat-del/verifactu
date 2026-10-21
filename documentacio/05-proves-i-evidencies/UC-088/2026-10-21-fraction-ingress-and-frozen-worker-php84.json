@@ -12,7 +12,7 @@
     },
     {
       "path": "sif/tests/run-uc088-fraction-ingress-no-db.php",
-      "sha": "34ad3eb074bc524cd9efa1952482ce521bfa64ea"
+      "sha": "e2a6da6509ea5c19e8c732609fe674c5b4ba58d6"
     },
     {
       "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
@@ -45,6 +45,10 @@
     {
       "path": "sif/src/Exception/SifException.php",
       "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "1833036521cc9562d2d6742b4ed9a6a4a78db752"
     }
   ],
   "executed_locally": [
@@ -106,6 +110,17 @@
         "historic fiscal selectors refused in root/pack scope/item/inscription"
       ],
       "note": "Local ad hoc runner reproducing existing historic rejection matrix; not claimed to be the exact published repository historical runner."
+    },
+    {
+      "kind": "manifest reconciliation against current main, read-only JSON",
+      "result": "PASS_STATIC",
+      "main_manifest_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+      "branch_manifest_blob": "1833036521cc9562d2d6742b4ed9a6a4a78db752",
+      "sif_files": 972,
+      "main_sif_files": 964,
+      "missing_main_files": [],
+      "both_required_classes_present_exactly_once": true,
+      "notes": "Test now also asserts manifest dependencies during future CI runs; published complete test runner not executed locally."
     }
   ],
   "workflow": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
@@ -121,5 +136,8 @@
     "PDF/QR/AEAT/SMTP and environment tests"
   ],
   "architecture_limit": "The current PACK/GRUP commercial stagers and SharedInstallmentCommercialCoverageRepository stage the whole IDPAG under one fiscal PAYER. They do not have an approved per-recipient line-staging and bank intent route. Therefore explicit per-payment selection is denied (409) rather than ignored/charged as the whole operation. This is not UC-088 full implementation.",
-  "restrictions": "No merge, DDL, FTP, flags, payments, AEAT writes or deployment."
+  "restrictions": "No merge, DDL, FTP, flags, payments, AEAT writes or deployment.",
+  "reconciled_main_sha": "0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d",
+  "main_merge_commit": "5ad9149cb3ef07e1b0270819375cae147e6c8869",
+  "notes_main_reconciliation": "The integration branch merged main 0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d (108 changes) without losing its own SIF modifications; conflict paths web/inc/PackBillingConfirmation.php and web/pagina_confirmar_facturacio_pack.php selected current main since differences were only comments and PAY page explanatory text. No PR merge to main."
 }
