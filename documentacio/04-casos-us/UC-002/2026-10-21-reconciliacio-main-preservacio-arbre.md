@@ -34,3 +34,16 @@ La branch inclou el codi propi candidat de cobrament, ACK, recuperació, consult
 Dependències pròpies d'altres PR: #929 (font bancària/comptable independent + emissor F1 manual atòmic en el fiscal owner), #1167/#1130 (modal original, notes i controls de GET), #969 (avisos CURS), #946 (journal/projecció) i la DEC-UC088 (un sol receptor fiscal per CHARGE; diferents destinataris exigeixen pagaments separats). La incorporació de main no considera integrada cap PR que només existeixi en branca.
 
 **Conclusió:** divergència de codi amb main resolta al SHA fixat i contractes originals preservats; **funcionalitat global UC-002 encara PARCIAL/NO-GO**. Cap merge de #903 a main, cap DDL/migració, flags, FTP, cobrament, factura, SMTP ni desplegament.
+
+## Segona reconciliació de main en el mateix torn
+
+**Main avançat:** `a86f243558f586bfae411899a00cade77d7a977a` (5 commits nous respecte de `e97d239b...`; sis rutes, relacionades amb el consentiment de pagament per receptor UC-088). **HEAD de branca abans del segon merge:** `f1b8e81f60d489b7cbd531587a7c1251cae78889`.
+
+- Comparació GitHub: **6 rutes noves a main**, **172 fitxers de la candidata**, **0 rutes coincidents**.
+- Arbres complets recursius, tots amb `truncated=false`: candidata `136a5c68db5ed6e93f96c7aba2cc99ff84804f88`, main `9e1f5b0eaa9ee311f999a081ab1737ef70aa7040`, resultat `7931e3ea74c7ffc9f44b55e5e293b9051b1c586f`.
+- Verificació abans del commit: **172/172 blobs de la candidata** i **6/6 blobs nous de main**, exactament els mateixos SHA. Arbre resultant de 21.306 entrades, no truncat.
+- Commit amb dos pares `91c9782aba37f3c18ecc8f378afd0de69fd622f9`: primer pare `f1b8e81...`, segon pare `a86f243...`. Ref actualitzat mitjançant avanç ràpid protegit per `expected_sha`, sense `force`.
+- Resultat verificat després de l'actualització: PR #903 **108 ahead / 0 behind / 172 paths**, `OPEN/DRAFT`, `merged=false`. **No** s'ha alterat main ni promogut codi de la PR a producció.
+- La DEC-UC088 queda incorporada via main només en les peces ja efectivament fusionades. Les decisions i els codis de les PR encara obertes no es consideren integrats.
+
+**La distinció GO/NO-GO del dossier es manté:** la preservació de blobs no executa tests MySQL/HTTP ni resol la font bancària/manual F1.
