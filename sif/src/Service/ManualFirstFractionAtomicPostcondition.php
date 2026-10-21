@@ -116,6 +116,12 @@ final class ManualFirstFractionAtomicPostcondition
         // be dispatched, or that the hash-chain tail has been advanced.
         $recordId = $this->id($reg['ID'] ?? null);
         $order = $this->id($reg['FISCAL_ORDER']);
+        // InvoiceRepository falls back to the fiscal idempotency key when
+        // correlation_id is omitted or blank; use the SAME rule here.
+        $correlation = trim((string) ($payload['correlation_id'] ?? ''));
+        if ($correlation === '') {
+            $correlation = $key;
+        }
         $control = $this->exactlyOne($db,
             'SELECT FACTURA_REGISTRE_ID, PREVIOUS_REGISTRE_ID, RECORD_ACTION,
                     REJECTION_PREVIOUS, WITHOUT_PREVIOUS_RECORD, GENERATOR_VERSION,
@@ -128,7 +134,7 @@ final class ManualFirstFractionAtomicPostcondition
             || (int) ($control['WITHOUT_PREVIOUS_RECORD'] ?? -1) !== 0
             || !is_string($control['GENERATOR_VERSION'] ?? null)
             || trim($control['GENERATOR_VERSION']) === ''
-            || ($control['CORRELATION_ID'] ?? null) !== ($payload['correlation_id'] ?? $key)
+            || ($control['CORRELATION_ID'] ?? null) !== $correlation
             || ($order === 1 && ($control['PREVIOUS_REGISTRE_ID'] ?? null) !== null)
             || ($order > 1 && $this->id($control['PREVIOUS_REGISTRE_ID'] ?? null) < 1)
             || ($order === 1 && ($reg['HASH_FACT_ANT'] ?? null) !== null)
