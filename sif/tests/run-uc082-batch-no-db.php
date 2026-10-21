@@ -279,6 +279,11 @@ rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$act
 $webDb->tableEngines=[];
 check082(!$source->inTransaction() && !$webDb->inTransaction(),
     'failed table engine preflight opens no source transaction');
+$webDb->failCommit=true;
+rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','commit-fail-key',$actor),
+    'WEB read transaction commit failure cannot return a complete snapshot');
+check082(!$webDb->inTransaction(), 'failed WEB snapshot commit is rolled back');
+$webDb->failCommit=false;
 $webDb->failRead=true;
 rejects082(fn()=>$capture->capture($source,$webDb,[101],'development','key',$actor),'second source failure returns no partial bundle');
 check082(!$webDb->inTransaction(),'failed source capture rolled back');

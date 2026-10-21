@@ -118,8 +118,10 @@ final class LegacyReconciliationSnapshotCapture
             $started = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.u\Z');
             $result = $reader($db);
             $result['captured_at'] = $started;
-            $result['read_finished_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.u\Z');
             if (!$db->commit()) throw new \RuntimeException('UC082_CAPTURE_COMMIT_FAILED');
+            // The bound completion instant must be AFTER a successful commit.
+            // An earlier pre-commit clock could falsely certify posterior reads.
+            $result['read_finished_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.u\Z');
             return $result;
         } catch (\Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();

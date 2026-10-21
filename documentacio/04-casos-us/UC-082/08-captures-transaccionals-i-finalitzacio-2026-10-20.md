@@ -17,3 +17,7 @@
 Afegides regressions a `sif/tests/run-uc082-batch-no-db.php`: preflight vàlid InnoDB, MyISAM SIF, taula absent, MyISAM WEB, persistència de final de lectura, dates normalitzades invàlides, recheck encavalcat i superposició entre hosts. Aquestes són proves **PDO simulades**; no substitueixen INFORMATION_SCHEMA/MySQL/InnoDB físic. Execució PHP local i CI del nou SHA pendent d'evidència; MySQL real, dues sessions, permisos, HTTP, DEV/PRE i E2E: **NO EXECUTAT**.
 
 **Sense merge, DDL, FTP, activació de flags, cron, desplegament ni proves ajornades d'entorn.**
+
+## Precisió de commit — 21/10/2026
+
+El marcador `read_finished_at` és capturat **només després** del `commit()` reeixit de cadascuna de les dues transaccions de lectura. Si el commit falla, no es retorna cap càpsula ni es publica un final aparent; el camí d'error executa rollback quan PDO encara és en transacció. La prova de contracte PDO simulat inclou un commit WEB fallit (expectativa: excepció i cap transacció oberta). És un control del codi en branca, no una garantia E2E entre hosts. 
