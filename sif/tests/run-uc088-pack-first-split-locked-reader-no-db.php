@@ -150,6 +150,46 @@ foreach ($db->queries as $sql) {
     splitOk(str_contains($sql, 'FOR UPDATE'), 'no unlocked reads');
 }
 
+// Selected first split: enrollment 701 is confirmed to A, enrollment 702
+// is still PAYER/unconfirmed, and must NOT be inferred as receiver B.
+$partial = splitFixtures();
+$partial->lines[1]['PARTY_ROLE'] = 'PAYER';
+$partial->lines[1]['NIF_CIF'] = 'B12345678';
+$selected = $repo->lockSelectedFirstPaymentScope($partial, OP, 940, 'NIF:12345678Z', [701]);
+$only = $selected->payableRecipients();
+splitOk(count($only) === 1 && $only[0]['recipient_key'] === 'NIF:12345678Z',
+    'only selected receiver is projected by the locked first-split reader');
+splitOk($only[0]['inscription_ids'] === [701]
+    && $only[0]['pending_amount'] === '0.30',
+    'unselected PAYER line never becomes a fiscal receiver');
+splitOk(array_column($selected->selectPayment('NIF:12345678Z','0.30',[701])['allocations'],
+    'id_insc') === [701], 'selected first payment allocates exclusively enrollment 701');
+splitReject(static fn() => $selected->selectPayment('NIF:B12345678','0.50',[702]),
+    'unconfirmed second recipient cannot be paid');
+splitReject(static fn() => $repo->lockFirstPaymentScope($partial, OP, 940),
+    'original all-receiver reader remains strict and rejects unconfirmed PAYER');
+splitReject(static fn() => $repo->lockSelectedFirstPaymentScope(
+    $partial, OP, 940, 'NIF:B12345678', [702]
+), 'PAYER NIF is not proof of selected fiscal receiver');
+splitReject(static fn() => $repo->lockSelectedFirstPaymentScope(
+    $partial, OP, 940, 'NIF:12345678Z', [701,702]
+), 'cannot claim a PAY unknown receiver under selected A');
+splitReject(static fn() => $repo->lockSelectedFirstPaymentScope(
+    $partial, OP, 940, 'NIF:12345678Z', [701,701]
+), 'selected IDs must not repeat');
+$prior = splitFixtures();
+$prior->lines[1]['PARTY_ROLE'] = 'PAYER';
+$prior->fiscalLines['702'] = [['UUID_FACTURA'=>OP]];
+splitReject(static fn() => $repo->lockSelectedFirstPaymentScope(
+    $prior, OP, 940, 'NIF:12345678Z', [701]
+), 'unselected enrollment with historic invoice blocks first split');
+$prior = splitFixtures();
+$prior->lines[1]['PARTY_ROLE'] = 'PAYER';
+$prior->intents = [['UUID_INTENT'=>OP]];
+splitReject(static fn() => $repo->lockSelectedFirstPaymentScope(
+    $prior, OP, 940, 'NIF:12345678Z', [701]
+), 'bank intent on unselected enrollment blocks first split');
+
 foreach ([
     'not in transaction' => static function (Uc088SplitFakePdo $db): void { $db->active = false; },
     'pending PACK intent' => static function (Uc088SplitFakePdo $db): void { $db->intents = [['UUID_INTENT'=>OP]]; },

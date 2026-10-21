@@ -95,6 +95,91 @@ final class PackRecipientPaymentSlicePlanner
     }
 
     /**
+     * First split with other enrollments UNCONFIRMED. Only the chosen fiscal
+     * receiver is known at this checkout. No other recipient may be invented
+     * from a student, old PAYER, or shared IDPAG.
+     *
+     * The caller MUST read the entire PACK under SIF locks and verify zero
+     * previous invoices, bank intents, notifications and charges. This PURE
+     * factory never claims to hold locks or to authorize any money.
+     *
+     * @param list<array<string,mixed>> $completeLockedRows All commercial items
+     * @param list<int> $selectedInscriptionIds PAY-confirmed receiver subset
+     */
+    public static function fromSelectedUnbilledScope(
+        int $idpag,
+        array $completeLockedRows,
+        string $recipientKey,
+        array $selectedInscriptionIds
+    ): self {
+        if ($idpag <= 0 || !array_is_list($completeLockedRows)
+            || count($completeLockedRows) < 2 || count($completeLockedRows) > 500
+            || preg_match('/^NIF:[A-Z0-9]{9}$/D', $recipientKey) !== 1
+            || !array_is_list($selectedInscriptionIds)
+            || $selectedInscriptionIds === [] || count($selectedInscriptionIds) > 500) {
+            throw SifException::validation('Invalid selected PACK first-payment fiscal scope');
+        }
+        $selected = [];
+        foreach ($selectedInscriptionIds as $id) {
+            if (!is_int($id) || $id <= 0 || isset($selected[$id])) {
+                throw SifException::validation('Invalid or duplicated selected PACK enrollment');
+            }
+            $selected[$id] = true;
+        }
+        $seenLines = [];
+        $seenIds = [];
+        $entries = [];
+        foreach ($completeLockedRows as $row) {
+            if (!is_array($row)
+                || ($row['idpag'] ?? null) !== $idpag
+                || ($row['coverage_status'] ?? null) !== 'LOCKED_RECONCILED'
+                || !is_int($row['id_insc'] ?? null) || $row['id_insc'] <= 0
+                || !is_string($row['uuid_line'] ?? null)
+                || preg_match(self::UUID, $row['uuid_line']) !== 1
+                || isset($seenLines[$row['uuid_line']])
+                || isset($seenIds[$row['id_insc']])
+                || ($row['invoice_uuid'] ?? null) !== null) {
+                throw SifException::conflict('Incomplete or historically invoiced PACK selected scope');
+            }
+            $id = $row['id_insc'];
+            $seenIds[$id] = true;
+            $seenLines[$row['uuid_line']] = true;
+            $amount = self::cents($row['pending_amount'] ?? null, true);
+            $assigned = $row['recipient_key'] ?? null;
+            if ($assigned !== null
+                && (!is_string($assigned)
+                    || preg_match('/^NIF:[A-Z0-9]{9}$/D', $assigned) !== 1)) {
+                throw SifException::conflict('PACK has invalid frozen fiscal recipient');
+            }
+            if (isset($selected[$id])) {
+                if ($assigned !== $recipientKey || $amount <= 0) {
+                    throw SifException::conflict(
+                        'Selected PACK enrollment lacks confirmed recipient or pending cents'
+                    );
+                }
+                $entries[] = [
+                    'id_insc' => $id,
+                    'uuid_line' => $row['uuid_line'],
+                    'cents' => $amount,
+                ];
+            }
+            // Unselected rows may remain recipient_key=NULL; their checkout
+            // will confirm identity later. Never materialize them here.
+        }
+        if (count($entries) !== count($selected)) {
+            throw SifException::conflict('Selected enrollment not present in complete locked PACK family');
+        }
+        usort($entries, static fn(array $a, array $b): int =>
+            ($a['id_insc'] <=> $b['id_insc']) ?: strcmp($a['uuid_line'], $b['uuid_line']));
+        return new self($idpag, [
+            $recipientKey => [
+                'cents' => array_sum(array_column($entries, 'cents')),
+                'entries' => $entries,
+            ],
+        ]);
+    }
+
+    /**
      * Selects exactly ONE recipient for ONE prospective CHARGE. The calling
      * bank/lock adapter must reserve its independent DS_ORDER/UUID_PAYMENT.
      * Never issue/charge based only on this pure output.
