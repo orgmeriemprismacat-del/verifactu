@@ -40,7 +40,8 @@ final class SifLegacyReconciliationService
             || !in_array($action, ['RECHECK', 'RECOVER_SUMMARY'], true)) throw SifException::validation('Invalid UC-053 resolution command');
         $reason = LegacyDivergenceContract::token($reason, 80);
         $fingerprint = LegacyDivergenceContract::hash(['uuid_item' => $uuid, 'expected_version' => $expectedVersion,
-            'action' => $action, 'reason' => $reason, 'actor' => $actor['actor_id']]);
+            'action' => $action, 'reason' => $reason, 'actor' => $actor['actor_id'],
+            'correlation_id' => $actor['correlation_id']]);
         $eventId = LegacyDivergenceContract::stableUuid('RESOLVE|' . $uuid . '|' . $actor['request_id']);
         return $this->store->locked('ITEM|' . $uuid, function () use ($uuid, $expectedVersion, $action, $reason, $actor, $fingerprint, $eventId): array {
             $oldReceipt = $this->store->receipt($eventId);
