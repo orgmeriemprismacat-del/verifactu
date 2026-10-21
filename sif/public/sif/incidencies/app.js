@@ -23,6 +23,7 @@
     let mutationInFlight = false;
     // Never permit a new command before a successful actor-bound server check.
     let durableServerBlocked = durablePrepare && canManage;
+    let durableStatusSerial = 0;
     let mutationNeedsReview = durableServerBlocked;
     let reviewIncidentId = null;
     // Only opaque command identity is stored, never notes, evidence or payload.
@@ -571,12 +572,17 @@
 
     async function refreshAll() {
         hideAlert();
+        let statusSerial = null;
         try {
             if (durablePrepare && canManage) {
+                statusSerial = ++durableStatusSerial;
                 // Fail closed on failed, malformed or unavailable status.
                 durableServerBlocked = true;
                 mutationNeedsReview = true;
                 const durable = await rawCall({action: 'prepared_status'});
+                // A previous read finishing after a newer one cannot reset
+                // the current server review lock to an obsolete READY.
+                if (statusSerial !== durableStatusSerial) return false;
                 if (durable.retry_authorized !== false
                     || !['READY', 'REVIEW_REQUIRED'].includes(durable.status)) {
                     throw new Error('La revisió durable del SIF no és concloent.');
@@ -632,6 +638,9 @@
             // authorizes a new idempotency key.
             return true;
         } catch (error) {
+            // Ignore obsolete transport failures too; only the latest status
+            // attempt may publish a review state or error message.
+            if (statusSerial !== null && statusSerial !== durableStatusSerial) return false;
             showAlert(error.message);
             return false;
         }
