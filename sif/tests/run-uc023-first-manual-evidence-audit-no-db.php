@@ -83,6 +83,7 @@ function auditFixture(): array
             'request_id' => '55555555-5555-4555-8555-555555555555',
             'actor_id' => 'sif-internal-accounting',
             'actor_role' => 'FACTURACIO',
+            'roles' => ['FACTURACIO'],
             'authenticated_internal' => true,
         ],
     ];
@@ -197,6 +198,11 @@ auditCheck('actor authorized only for issuing invoices cannot register CHARGE',s
         auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
     }finally{putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=FACTURACIO');}
 });
+auditCheck('missing signed role list cannot authorize manual F1',static function():void{
+    [$p,$i,$actor]=auditFixture();
+    unset($actor['roles']);
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
 auditCheck('roles envelope cannot contradict selected write role',static function():void{
     [$p,$i,$actor]=auditFixture();
     $actor['roles']=['CONSULTA'];
@@ -234,4 +240,4 @@ foreach($originalRoles as $key=>$value) {
     if($value===false)putenv($key);
     else putenv($key.'='.$value);
 }
-exit($failed===0 && $passed===30 ? 0 : 1);
+exit($failed===0 && $passed===31 ? 0 : 1);
