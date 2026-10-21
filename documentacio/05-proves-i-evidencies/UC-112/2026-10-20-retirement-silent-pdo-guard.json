@@ -1,0 +1,64 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "candidate_head_before_evidence": "c7a16b590041f349f3d7818e86511c19f51f30c6",
+  "status": "PARTIAL_NO_GO",
+  "change": {
+    "src": "sif/src/Service/RedsysPaymentIntentService.php",
+    "exact_git_blob": "184e387ed8c1c82b4034217b894706b6e9b3eed9",
+    "runner": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+    "runner_blob": "2c570bada44d76a3ae7452faae5a6f22a14a0580",
+    "git_commits": [
+      "8fa75a1e422529478de124ed4f2b1a74e38bb7c8",
+      "c7a16b590041f349f3d7818e86511c19f51f30c6"
+    ],
+    "behavior": "Both retirement SELECTs now require PDO prepare/execute/fetchAll success and turn false or PDOException into generic SifException unavailable 503. Legitimate empty SELECT remains allowed for enrollment scan only."
+  },
+  "verification": {
+    "executed_scope": "Isolated PHP 8.4.24 synthetic reproduction of new helper's control flow; NOT the complete production class or exact GitHub runner",
+    "php_lint_isolated": "PASS",
+    "isolated_cases": {
+      "pass": 10,
+      "fail": 0
+    },
+    "tests": [
+      "prepare_false→503",
+      "execute_false→503",
+      "fetch_false→503",
+      "prepare_throw→503",
+      "execute_throw→503",
+      "fetch_throw→503",
+      "legitimate empty→0 rows",
+      "nonempty→1 row",
+      "outside transaction→409",
+      "repeated failure after positive read→503"
+    ],
+    "source_static": "GitHub compare verified one helper and exactly two existing retirement read paths routed through it",
+    "native_runner_new_cases": "12 failure branches + 2 recovery cases VERSIONED / NOT EXECUTED",
+    "full_checkout_php": "NO EXECUTAT",
+    "mysql8_concurrent": "NO EXECUTAT",
+    "redsys_signed_http": "NO EXECUTAT",
+    "worker_fiscal_pdf_smtp": "NO EXECUTAT",
+    "dev_test_pre": "NO EXECUTAT",
+    "ci": "NO EXECUTAT",
+    "deploy": "NOT AUTHORIZED",
+    "pre_patch_reproduction": {
+      "scope": "Synthetic PHP 8.4.24 reproduction of original read algorithm, not exact entire production class",
+      "lint": "PASS",
+      "result": "REPRODUCED: execute(false) followed by fetchAll([]) is misread as legitimate absence",
+      "example": "old generic two-step execute+fetchAll allowed empty array; fixed helper denies 503"
+    },
+    "current_owner_sha_checked": "633740521ee3aa09913cdca636f0e9cbf34612b6",
+    "main_0e2d_vs_initial_2e896_overlap": "0 matching candidate paths across 7 new main commits / 21 paths at check"
+  },
+  "external_owned_dependency": {
+    "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+    "main_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+    "owner_pr": 976,
+    "owner_branch_blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+    "owner_test_runner": "sif/tests/run-uc020-redsys-intent-repository-pdo-offline.php",
+    "owner_test_reported": "70 PASS / 0 FAIL in owner documentation, not rerun here",
+    "disposition": "NOT COPIED. Requires selective integration of owner fix before declaring full UC-112 bank idempotency safe."
+  }
+}

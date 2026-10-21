@@ -1,0 +1,32 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "candidate_before": "0b14a0eab360ac6b2ee928da9b7257510fae03fb",
+  "owner_pr": 976,
+  "owner_head": "867c5d09e0d1ef12c3e39253031fc77a03b7d461",
+  "files": [
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+      "previous": "735edecb4cd2247693c1fd6e1a6786937d054204"
+    },
+    {
+      "path": "sif/tests/run-uc020-redsys-intent-repository-pdo-offline.php",
+      "blob": "2b830e4094d89124eb6bb6a512e9e7b76a527223"
+    }
+  ],
+  "promoted_exact_without_reimplementation": true,
+  "counts": {
+    "course": 16,
+    "full": 41
+  },
+  "execution": {
+    "owner_historical": "70 PASS owner #976 (NOT RERUN)",
+    "candidate_full_php": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "redsys": "NO EXECUTAT",
+    "deploy": "NOT AUTHORIZED"
+  },
+  "no_merge": true
+}

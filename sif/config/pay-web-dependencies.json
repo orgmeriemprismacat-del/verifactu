@@ -74,5 +74,10 @@
   "inc/PayGroupReturnContext.php",
   "inc/PayGroupStatusClient.php",
   "ajax/consultar_estat_pagament_grup.php",
-  "js1619773569/pay-group-return.js"
+  "js1619773569/pay-group-return.js",
+  "inc/PayPackReturnContext.php",
+  "inc/PayPackStatusClient.php",
+  "ajax/consultar_estat_pagament_pack.php",
+  "js1619773569/pay-pack-return.js",
+  "respostaPagamentPack.php"
 ]

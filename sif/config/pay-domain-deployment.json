@@ -162,6 +162,7 @@
     "public/api/redsys/group-intent.php",
     "public/api/redsys/group-status.php",
     "public/api/redsys/intents/create.php",
+    "public/api/redsys/pack-status.php",
     "public/api/redsys/payment-link/block.php",
     "public/api/redsys/payment-link/status.php",
     "public/api/students/economics.php",
@@ -976,6 +977,7 @@
     "PagamentTallerAutomatic.php",
     "RegalCurs.php",
     "Uc108ConfirmationToken.php",
+    "ajax/consultar_estat_pagament_pack.php",
     "ajax/enviarInscripcio.php",
     "ajax/enviarInscripcioAfiliat.php",
     "ajax/enviarInscripcioPack.php",
@@ -1029,6 +1031,7 @@
     "js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
     "js1619773569/mostrarRespostaPagamentRegal.min.js",
     "js1619773569/pay-browser-privacy.js",
+    "js1619773569/pay-pack-return.js",
     "js1619773569/pay-vendors.json",
     "js1619773569/prisma-pay.js",
     "pagina.php",
@@ -1090,7 +1093,8 @@
     "respostaKoPagamentAutomatic.php",
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
-    "respostaOkPagamentRegal.php"
+    "respostaOkPagamentRegal.php",
+    "respostaPagamentPack.php"
   ],
   "webRuntimeFiles": [
     "Article.php",

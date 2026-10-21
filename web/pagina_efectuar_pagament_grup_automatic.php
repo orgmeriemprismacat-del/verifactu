@@ -264,6 +264,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightDb->desconectarBD();
     }
 }
+// UC087/015: only an authorized read-only cutover may create the
+// opaque PACK return capability, AFTER SIF verified its canonical intent.
+// Never change the bank return for legacy or flag-OFF PACK checkouts.
+$packReturnView = null;
+if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') === '1'
+    && $validatedPackCheckout !== null && $packBillingConfirmation !== null) {
+    require_once __DIR__ . '/inc/PayPackReturnContext.php';
+    $packReturnView = PayPackReturnContext::remember(
+        $intent, (int) $validatedPackCheckout['idpag']
+    );
+}
 $checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
 $checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
 $checkoutDisplayImport = (string) ($_POST['import'] ?? '');
@@ -422,6 +433,13 @@ if ($validatedGroupIntent !== null) {
       $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+if ($packReturnView !== null) {
+    // A bank return proves neither a charge nor an invoice; both URLs
+    // point to the same opaque read-only reconciliation page.
+    $returnUrl = PrismaPayUrls::url('/respostaPagamentPack.php?view=' . $packReturnView);
+    $urlOK = $returnUrl;
+    $urlKO = $returnUrl;
+}
       if ($validatedGroupIntent !== null) {
          // One selector per DS_ORDER/IDPAG held privately in the PAY session.
          // Do not expose the bank order, participant or recipient to the URL.

@@ -58,6 +58,43 @@ final class Uc112VerifiedCourseIntentRetirementTest
         Assert::same($before, $db->state());
     }
 
+    /** A matching proof must not silently hide a later callback or bank payment. */
+    public function testLateBankOutcomeBlocksIdenticalRetirementReplay(): void
+    {
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'redsys_notifications',
+            'payment_transaction',
+            'payment_external_receipt_claim',
+            'redsys_callback_queue',
+        ] as $table) {
+            $db = new Uc112RetirementPdo();
+            $this->apply($db);
+            $db->blocked = $table;
+            $this->rejects($db);
+            Assert::same(3, $db->writes);
+            Assert::same('CANCELLED', $db->intent['STATUS']);
+        }
+    }
+
+    /** An existing ledger row belongs to exactly one bank intent and operation. */
+    public function testReplayCannotAcceptAlteredRetirementLedgerScope(): void
+    {
+        foreach ([
+            'DS_ORDER' => '9999Wrong',
+            'UUID_OPERATION' => '33333333-3333-4333-8333-333333333333',
+            'IDPAG' => 99,
+            'SOURCE_TYPE' => 'GRUP',
+            'SOURCE_ID' => '999',
+        ] as $column => $invalid) {
+            $db = new Uc112RetirementPdo();
+            $this->apply($db);
+            $db->retired[$column] = $invalid;
+            $this->rejects($db);
+            Assert::same(3, $db->writes);
+        }
+    }
+
     public function testDivergentEvidenceReplayIsConflict(): void
     {
         $db = new Uc112RetirementPdo();
@@ -157,6 +194,31 @@ final class Uc112VerifiedCourseIntentRetirementTest
         $this->rejects($db);
     }
 
+    public function testPaidButUninvoicedOperationCannotRetire(): void
+    {
+        foreach (['CURS', 'USOC_ALUMNE'] as $sourceType) {
+            $db = new Uc112RetirementPdo();
+            $db->intent['SOURCE_TYPE'] = $sourceType;
+            $db->operation['UUID_PAYMENT'] = 'already-confirmed-payment';
+            $this->rejects($db);
+            Assert::same('already-confirmed-payment', $db->operation['UUID_PAYMENT']);
+            Assert::same(null, $db->retired);
+            Assert::same(0, $db->writes);
+        }
+    }
+
+    public function testUnpaidRetirementReleaseRequiresPaymentCas(): void
+    {
+        $db = new Uc112RetirementPdo();
+        $this->apply($db);
+        Assert::same(true, (bool) array_filter($db->queries,
+            static fn (string $query): bool =>
+                str_starts_with($query, 'UPDATE commercial_operation')
+                && str_contains($query, 'UUID_FACTURA IS NULL')
+                && str_contains($query, 'UUID_PAYMENT IS NULL')
+                && str_contains($query, "STATUS = 'INTENT_CREATED'")));
+    }
+
     public function testChangedOperationLinkBlocksRetirement(): void
     {
         $db = new Uc112RetirementPdo(); $db->operation['UUID_INTENT'] = 'different-intent';
@@ -247,6 +309,36 @@ final class Uc112VerifiedCourseIntentRetirementTest
         $this->rejects($db);
     }
 
+    /**
+     * Source lock acquisition is deliberately the race seam in this PDO double.
+     * A legacy/foreign writer may alter the intent after its first read.
+     * Bank-verified retirement must not release commercial state if frozen
+     * terms differ on the authoritative locked reread.
+     */
+    public function testFrozenCourseTermsDriftingBeforeLockedReadFailClosed(): void
+    {
+        $snapshot = json_encode(['operation' => ['uuid' => '22222222-2222-4222-8222-222222222222'],
+            'price_snapshot' => ['net' => '180.00']], JSON_THROW_ON_ERROR);
+        foreach ([
+            ['SNAPSHOT_JSON' => $snapshot],
+            ['EXPIRES_AT' => '2000-01-02 00:00:00'],
+            ['EXPECTED_AMOUNT' => '180.00'],
+            ['CURRENCY' => 'USD'],
+            ['TERMINAL' => '2'],
+        ] as $change) {
+            $db = new Uc112RetirementPdo();
+            $db->intent['EXPECTED_AMOUNT'] = '150.00';
+            $db->intent['CURRENCY'] = 'EUR';
+            $db->intent['TERMINAL'] = '1';
+            $db->concurrentIntentChangeOnSourceLock = $change;
+            Assert::throws(SifException::class, fn () => $this->apply($db), 409);
+            Assert::same(0, $db->writes);
+            Assert::same(null, $db->retired);
+            Assert::same([], $db->locks);
+            Assert::same(false, $db->inTransaction());
+        }
+    }
+
     private function service(): VerifiedCourseIntentRetirementService { return new VerifiedCourseIntentRetirementService(); }
     private function proof(): array
     {
@@ -278,6 +370,7 @@ class Uc112RetirementPdo extends \PDO
     public bool $missingEnrollmentLock = false;
     public string $missingEngineTable = '';
     public bool $ambiguous = false, $failRelease = false, $failSourceLock = false, $failOrderLock = false, $missingTable = false;
+    public array $concurrentIntentChangeOnSourceLock = [];
     public int $writes = 0, $begins = 0;
     private bool $transaction = false;
     private array $saved = [];
@@ -315,7 +408,15 @@ final class Uc112RetirementStatement extends \PDOStatement
         }
         if (str_contains($this->sql, 'GET_LOCK')) {
             $fail = str_contains($this->params[0], 'sif:uc014:') ? $this->db->failSourceLock : $this->db->failOrderLock;
-            if (!$fail) $this->db->locks[$this->params[0]] = true;
+            if (!$fail) {
+                $this->db->locks[$this->params[0]] = true;
+                if ((str_starts_with((string) $this->params[0], 'sif:uc014:course:')
+                    || str_starts_with((string) $this->params[0], 'sif:uc112:shared:'))
+                    && $this->db->concurrentIntentChangeOnSourceLock !== []) {
+                    $this->db->intent = array_replace($this->db->intent, $this->db->concurrentIntentChangeOnSourceLock);
+                    $this->db->concurrentIntentChangeOnSourceLock = [];
+                }
+            }
         } elseif (str_contains($this->sql, 'RELEASE_LOCK')) {
             unset($this->db->locks[$this->params[0]]);
         } elseif (str_starts_with($this->sql, 'INSERT INTO redsys_verified_intent_retirement')) {

@@ -7,6 +7,11 @@ on:
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
       - 'sif/src/Service/RedsysPackPaymentIntentService.php'
       - 'sif/src/Service/RedsysPaymentIntentService.php'
+      - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
+      - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
+      - 'sif/src/Service/CoursePaymentCommercialStager.php'
+      - 'sif/src/Service/CourseIntentSnapshotValidator.php'
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
       - 'sif/src/Service/VerifiedIntentRetirementService.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/tests/**'
@@ -41,6 +46,10 @@ jobs:
             sif/src/Service/RedsysGroupPaymentIntentService.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
             sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/CoursePaymentCommercialStager.php \
+            sif/src/Service/CourseIntentSnapshotValidator.php \
+            sif/src/Service/PrismaStudentCourseCheckoutService.php \
             sif/src/Service/VerifiedIntentRetirementService.php \
             sif/tests/run-uc112-selective-integration-scope-no-db.php \
             sif/tests/run-uc112-main-consolidation-contract.php \
@@ -75,6 +84,14 @@ jobs:
           php sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
           php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
           php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+      - name: CURS/USOC/AP and owner repository (16 subprocesses; no DB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The independent runner returns 2 for unavailable prerequisites.
+          # Never treat that state as a functional PASS or merge authorization.
+          php sif/tests/run-uc112-selective-offline.php --self-test-status
+          php sif/tests/run-uc112-selective-offline.php --course-only
       - name: Full owner-class UTC reuse regressions (3 server zones; no bank)
         shell: bash
         run: |

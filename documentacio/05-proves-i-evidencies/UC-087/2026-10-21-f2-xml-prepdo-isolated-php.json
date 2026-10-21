@@ -1,0 +1,32 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d",
+  "owner_pr": 945,
+  "owner_branch": "audit/uc-128-postal-boundary-20261016",
+  "owner_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+  "previous_main_blob": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+  "test_blob": "af418d8900ec81a4167a3142ccca8fc6c4f9139b",
+  "static_inspection": {
+    "status": "PASS",
+    "note": "Owner factory is identical to main outside the F2/R5 block; includes FiscalTextXmlGuard and 120 Unicode and avoids PDO pre-read, historical no billing allowed"
+  },
+  "local_PHP84": {
+    "status": "PASS isolated method equivalent only",
+    "checks": 32,
+    "failures": 0,
+    "syntax_lint": "PASS",
+    "runtime": "PHP 8.4.24",
+    "method": "Hand-transcribed exact relevant F2 guard method slice, guard XML predicate and registration pre-PDO edge; synthetic PDO tripwire; not full repository checkout and not native execution of the GitHub runner.",
+    "negative_cases": "11 malformed names x two guards + 3 malformed billing blocks x two guards",
+    "positive_cases": 4
+  },
+  "repository_native_runner": {
+    "path": "sif/tests/run-uc087-f2-prebuilt-xml-no-db.php",
+    "status": "NO EXECUTAT / AJORNAT until checkout complete",
+    "expected_assertions": 32
+  },
+  "untouched": "No IDOtro flag, Redsys, AEAT, SQL/DDL, deployment, original or codi-drive altered",
+  "classification": "IMPLEMENTATION IN SELECTIVE BRANCH, NOT DEPLOYED"
+}
