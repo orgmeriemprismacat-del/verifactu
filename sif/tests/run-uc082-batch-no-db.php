@@ -311,6 +311,24 @@ check082($rechecked['current']['uuid_run']!==$run && !$rechecked['revalidation']
 check082(array_filter($db->items,fn($i)=>$i['UUID_RUN']===$run)===$oldItems,'revalidation preserves all previous items and resolutions');
 $sameRecheck=$service->revalidate($run,$laterManifest,$later['SIF'],$later['WEB'],$actor);
 check082($sameRecheck['revalidation']['uuid_event']===$rechecked['revalidation']['uuid_event'] && count($db->rechecks)===1,'revalidation link is idempotent');
+
+$recheckOriginal=$db->rechecks[0]['CHANGESET_JSON'];
+$corrupt=json_decode($recheckOriginal,true,64,JSON_THROW_ON_ERROR);
+$corrupt['previous_plan_hash']=str_repeat('0',64);
+$db->rechecks[0]['CHANGESET_JSON']=json_encode($corrupt,JSON_THROW_ON_ERROR);
+rejects082(fn()=>$store->linkRevalidation($run,$rechecked['current']['uuid_run'],$actor),
+    'replay refuses a previous plan hash altered inside UC082_RECHECK event');
+rejects082(fn()=>$service->status($run,$actor),
+    'status refuses prior recheck audit event with altered plan hash');
+$db->rechecks[0]['CHANGESET_JSON']=$recheckOriginal;
+$corrupt=json_decode($recheckOriginal,true,64,JSON_THROW_ON_ERROR);
+$corrupt['resolutions_preserved']=false;
+$db->rechecks[0]['CHANGESET_JSON']=json_encode($corrupt,JSON_THROW_ON_ERROR);
+rejects082(fn()=>$store->linkRevalidation($run,$rechecked['current']['uuid_run'],$actor),
+    'replay refuses an event falsely claiming preservation of UC053 resolutions');
+$db->rechecks[0]['CHANGESET_JSON']=$recheckOriginal;
+check082($store->linkRevalidation($run,$rechecked['current']['uuid_run'],$actor)['reused'],
+    'unchanged frozen event is still safely idempotent');
 // Even direct repository calls must recheck chronology under run locks.
 $beforeDirectLink=$db->runs[$run]['SUMMARY_JSON'];
 $previousMeta=json_decode($beforeDirectLink,true,64,JSON_THROW_ON_ERROR);

@@ -227,7 +227,9 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
             $change = json_decode($event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
             if (!is_array($change) || ($change['previous_run'] ?? '') !== $run
                 || !is_string($change['revalidated_run'] ?? null)
-                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $change['revalidated_run'])) {
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $change['revalidated_run'])
+                || !self::recheckEventMatches($change, $run,
+                    $change['revalidated_run'], $meta)) {
                 throw new \DomainException('UC082_RECHECK_HISTORY_CORRUPTED');
             }
             $history[] = ['uuid_event' => $event['UUID_EVENT'], 'revalidated_run' => $change['revalidated_run']];
@@ -327,13 +329,20 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
                     throw new \DomainException('UC082_RECHECK_REQUIRES_LATER_CAPTURES');
                 }
             }
-            $rows = $this->execute('SELECT UUID_EVENT FROM sif_audit_event
+            $rows = $this->execute('SELECT UUID_EVENT,CHANGESET_JSON FROM sif_audit_event
                 WHERE ACTION=\'UC082_RECHECK\' AND RESULT=\'RECORDED\' AND RESOURCE_ID=?
                   AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,\'$.revalidated_run\'))=?',
                 [$previous,$current])->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows) > 1) throw new \DomainException('UC082_DUPLICATE_RECHECK_EVENT');
-            if ($rows !== []) return ['uuid_event' => $rows[0]['UUID_EVENT'], 'reused' => true,
-                'previous_run' => $previous, 'revalidated_run' => $current];
+            if ($rows !== []) {
+                $change = json_decode((string)($rows[0]['CHANGESET_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+                if (!is_array($change) || !self::recheckEventMatches($change, $previous,
+                    $current, $before['summary'], $after['summary'])) {
+                    throw new \DomainException('UC082_RECHECK_HISTORY_CORRUPTED');
+                }
+                return ['uuid_event' => $rows[0]['UUID_EVENT'], 'reused' => true,
+                    'previous_run' => $previous, 'revalidated_run' => $current];
+            }
             $uuid = $this->uuids->generate();
             $this->execute('INSERT INTO sif_audit_event
                 (UUID_EVENT,REQUEST_ID,CORRELATION_ID,ACTION,RESULT,RESOURCE_TYPE,RESOURCE_ID,
@@ -350,6 +359,37 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
             return ['uuid_event' => $uuid, 'reused' => false,
                 'previous_run' => $previous, 'revalidated_run' => $current];
         });
+    }
+
+    /**
+     * UC082_RECHECK is append-only evidence. A matching pair of UUIDs is not
+     * enough to reuse an event whose frozen plan/rules or safety flags changed.
+     * An optional current summary is available under both run locks on replay.
+     */
+    private static function recheckEventMatches(array $change, string $previous,
+        string $current, array $before, ?array $after = null): bool
+    {
+        if (($change['previous_run'] ?? null) !== $previous
+            || ($change['revalidated_run'] ?? null) !== $current
+            || !is_string($change['previous_plan_hash'] ?? null)
+            || !is_string($before['plan_hash'] ?? null)
+            || !hash_equals($before['plan_hash'], $change['previous_plan_hash'])
+            || ($change['previous_rule'] ?? null) !== ($before['rule_version'] ?? null)
+            || ($change['repairs_executed'] ?? null) !== false
+            || ($change['resolutions_preserved'] ?? null) !== true
+            || !is_string($change['current_plan_hash'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $change['current_plan_hash']) !== 1
+            || !in_array($change['current_rule'] ?? null,
+                ['UC082-IDENTITY-V1','UC082-IDENTITY-V2'], true)
+            || !\Prisma\Sif\Service\LegacyReconciliationBatchService::compatibleRecheckRules(
+                (string)($before['rule_version'] ?? ''), (string)$change['current_rule'])) {
+            return false;
+        }
+        return $after === null || (
+            isset($after['plan_hash'], $after['rule_version'])
+            && hash_equals((string)$after['plan_hash'], $change['current_plan_hash'])
+            && $change['current_rule'] === $after['rule_version']
+        );
     }
 
     private function metadata(array $plan): array
