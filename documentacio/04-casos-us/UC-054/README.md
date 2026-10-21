@@ -408,3 +408,6 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 
 
 **Evidència d'execució actualitzada 21/10/2026:** [tres runners oficials UC-054: 38/38 mètriques, 9/9 intents i 5/5 fixtures de manifest, total 52/52 PASS](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json) sobre blobs Git exactes. MySQL, manifest real --check-current, E2E i CI continuen pendents; cap merge, flags, FTP ni desplegament.
+
+
+**Evidència completa del subconjunt offline UC-054 (21/10/2026):** [5 runners oficials, 112/112 PASS, 8 SHA coincidents i 7 PHP lint + 1 Node check PASS](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json). Resultat parcial de desenvolupament, no E2E ni criteri de GO. Polítiques/recuperació UC-077 i decisió DEAD_LETTER pendents.

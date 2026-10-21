@@ -46,3 +46,10 @@ A la prova de font `AeatOperationsPreflightContractTest::testUnexpectedInternalF
 S'han afegit dues suites oficials als 38 casos del lector: **9/9 PASS** a `php sif/tests/run-uc054-attempt-budget-gap-no-db.php` (blob `909ae154f9c1bc791cb6d39b3e0724c01ca6c297`) i **5/5 PASS** a `node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test` (blob `0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7`). Amb els **38/38** de mètriques sumen **52/52 PASS en tres runners oficials** sobre fitxers byte-exact. PHP lint del runner d'intents i `node --check` també PASS. [Evidència JSON ampliada](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json).
 
 **No implica** que el manifest PAY complet hagi superat `--check-current`, ni acredita la resta de suites, PHP/MySQL, HTTP/AEAT, Actions o desplegament. Els 27 i 19 casos suplementaris són fum local amb solapaments i no es compten dins els 52 oficials. Estat de desenvolupament i autorització separats.
+
+
+### Tercera execució: cinc runners UC-054 complets en l'arbre offline verificat
+
+Les dues suites pendents de política/lectura pura també s'han executat: `php sif/tests/run-uc054-queue-alerts-pure.php` **54/54 PASS** (blob `9d3d60d0e9179869ce35fc39bdb7327fb8a5bfe9`) i `php sif/tests/run-uc054-queue-head-no-db.php` **6/6 PASS** (blob `0f3bb8d4c923fbe43794bcf120f63da04e34aa7b`). Total **112/112 PASS** en **cinc runners oficials**. Els vuit fitxers utilitzats han coincidit byte a byte amb els SHA Git; `php -l` de set fitxers i `node --check` d'un fitxer PASS. [JSON d'evidències versionat](../../05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json).
+
+Els 112 casos són exclusivament offline sobre el subconjunt pertinent reproduït. No inclouen `sif/config/sif.php` complet, contractes CLI/API sobre checkout complet, `--check-current` del manifest físic, MySQL, AEAT ni HTTP. Cap merge, FTP, flags o desplegament.
