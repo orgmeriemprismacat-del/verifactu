@@ -54,7 +54,7 @@ const fnEnd = source.indexOf('\nfunction renderReconciliation', fnStart);
 check('payment form handler exists', fnStart >= 0 && fnEnd > fnStart);
 const handler = source.slice(fnStart, fnEnd);
 check('recovery mode blocks repeated submits', handler.includes("data('sif-recovery-required') === true"));
-check('untyped DONE acknowledgement holds the form', handler.includes('!sifUc002HasConfirmedPaymentAck(response)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
+check('untyped DONE acknowledgement holds the form', handler.includes('!sifUc002HasConfirmedPaymentAck(response, uuid)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
 check('DONE rejection requires typed non-mutation before clearing',
     handler.includes('sifUc002DefinitiveNoMutation(response, 200)'));
 check('ambiguous FAIL path holds the form', handler.includes('sifUc002RequiresReconciliation(response, xhr.status)') && handler.includes('sifUc002HoldUnknownPayment($form);'));
