@@ -2,6 +2,8 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Validació de resposta completa UC-025a (21/10)](19-contracte-resposta-idpag-2026-10-21.md): evita fals èxit i camps sensibles inesperats al consumidor INTRANET.
+
 - [Frontera de composició amb main, UC-086 i release #976 (21/10)](18-frontera-composicio-release-2026-10-21.md): fitxers propis, dependències excloses i comprovacions pendents abans de GO.
 
 - [Origen Redsys del cobrament abans de MATCHED (21/10)](17-origen-redsys-cobrament-matched-2026-10-21.md): comprova mètode i canal, sense identificar transferències com a TPV.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 2);
 require_once $root . '/PaymentReconciliationContext.php';
 require_once $root . '/SifReconciliationClient.php';
+require_once $root . '/IdpagInspectionResponseGuard.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -26,6 +27,7 @@ try {
     if ($status !== 200 || ($response['ok'] ?? false) !== true || ($response['diagnostic_only'] ?? false) !== true) {
         throw new RuntimeException('Consulta SIF no disponible', in_array($status, [401, 403, 409, 422, 503], true) ? $status : 502);
     }
+    IdpagInspectionResponseGuard::validate($response, $input);
     unset($response['_http_status']);
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
