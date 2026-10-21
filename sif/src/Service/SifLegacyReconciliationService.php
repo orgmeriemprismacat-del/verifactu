@@ -50,6 +50,9 @@ final class SifLegacyReconciliationService
                 // Validate the complete terminal envelope before returning it:
                 // JSON can be internally forged without changing the request ID.
                 $response = $oldReceipt['response'] ?? null;
+                $state = $oldReceipt['item_state'] ?? null;
+                $stateVersion = is_array($state) ? ($state['version'] ?? null) : null;
+                if (is_array($state)) unset($state['version']);
                 if (!is_string($oldReceipt['fingerprint'] ?? null)
                     || !hash_equals($oldReceipt['fingerprint'], $fingerprint)
                     || ($oldReceipt['uuid_item'] ?? null) !== $uuid
@@ -64,6 +67,13 @@ final class SifLegacyReconciliationService
                     || !is_array($response)
                     || ($response['uuid_item'] ?? null) !== $uuid
                     || ($response['resolution_status'] ?? null) !== $oldReceipt['result']
+                    || !is_array($state)
+                    || !is_string($stateVersion)
+                    || !preg_match('/^[a-f0-9]{64}$/D', $stateVersion)
+                    || !hash_equals($stateVersion, LegacyDivergenceContract::hash($state))
+                    || ($state['uuid_item'] ?? null) !== $uuid
+                    || ($state['resolution_status'] ?? null) !== $oldReceipt['result']
+                    || ($response['version'] ?? null) !== $stateVersion
                     || !is_string($response['version'] ?? null)
                     || ($oldReceipt['after_hash'] ?? null) !== $response['version']) {
                     throw SifException::conflict('UC-053 terminal receipt does not match the original command');
