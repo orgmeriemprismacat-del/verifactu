@@ -164,22 +164,18 @@ final class IncidentCommandPreparation
                 throw SifException::conflict('Ambiguous prepared command actor');
             }
             $journal = $this->findJournal($db, (int) $stored['INCIDENT_ID'], (string) $stored['IDEMPOTENCY_KEY']);
-            if ($journal === null || !$this->journalMatches($stored, $journal)) {
-                $db->commit();
-                return ['ok' => true, 'status' => 'REVIEW_REQUIRED',
-                    'incident_id' => (int) $stored['INCIDENT_ID'], 'retry_authorized' => false];
-            }
-            $complete = $db->prepare(
-                'UPDATE sif_incident_command_prepare SET COMPLETED_AT = CURRENT_TIMESTAMP(6)
-                 WHERE ID = ? AND ACTOR_ID = ? AND COMPLETED_AT IS NULL'
-            );
-            $complete->execute([(int) $stored['ID'], $actorId]);
-            if ($complete->rowCount() !== 1) {
-                throw SifException::conflict('Prepared command completion changed');
-            }
+            $journalIdentityConfirmed = $journal !== null && $this->journalMatches($stored, $journal);
+            // UC-081 PAYLOAD_HASH covers a server-derived lifecycle projection,
+            // NOT the HTTP JSON held by PAYLOAD_SHA256 in this proposed ledger.
+            // Matching actor/key/action/correlation alone CANNOT prove that the
+            // prepared payload was executed. Never mark COMPLETED_AT or release
+            // an actor's unique active slot without an approved atomic proof.
             $db->commit();
-            return ['ok' => true, 'status' => 'READY', 'reconciled' => true,
-                'incident_id' => (int) $stored['INCIDENT_ID'], 'retry_authorized' => false];
+            return ['ok' => true, 'status' => 'REVIEW_REQUIRED',
+                'incident_id' => (int) $stored['INCIDENT_ID'],
+                'journal_identity_confirmed' => $journalIdentityConfirmed,
+                'payload_provenance_confirmed' => false,
+                'retry_authorized' => false];
         } catch (\Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
             throw $e;
