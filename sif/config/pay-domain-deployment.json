@@ -483,6 +483,7 @@
     "src/Repository/RedsysSignedCallbackEvidenceRepository.php",
     "src/Repository/SharedCommercialInvoiceCoverageRepository.php",
     "src/Repository/SharedInstallmentCommercialCoverageRepository.php",
+    "src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
     "src/Repository/SharedReceiptFundCoverageRepository.php",
     "src/Repository/SifAuditEventRepository.php",
     "src/Repository/SifDeclarationRepository.php",
