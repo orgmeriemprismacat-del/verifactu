@@ -7,6 +7,8 @@ on:
       - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php'
+      - 'sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php'
+      - 'sif/src/Service/PackRecipientPaymentSlicePlanner.php'
       - 'sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php'
       - 'sif/tests/run-uc088-fraction-ingress-no-db.php'
       - 'sif/src/Service/RedsysPackPaymentIntentService.php'
@@ -40,6 +42,8 @@ jobs:
         run: |
           php -l sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php
           php -l sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php
+          php -l sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php
+          php -l sif/src/Service/PackRecipientPaymentSlicePlanner.php
           php -l sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php
           php -l sif/src/Service/SharedPaymentFractionIngressBoundary.php
           php -l sif/tests/run-uc088-fraction-ingress-no-db.php
