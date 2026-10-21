@@ -26,3 +26,9 @@
 - **No fer:** merge, rebase, FTP, DDL, migracions, flags, retirada de 503, secrets, certificats, SMTP, SOAP real o desplegament sense autorització.
 
 **Conclusió delimitada:** el codi de diagnòstic UC-054 i les correccions de bootstrap detectades en aquest lot estan *desenvolupades en branca*, amb proves offline acotades. **No declarar UC-054 implementada globalment/operativa/validada** mentre faltin la dependència UC-077, la decisió operativa i la integració/proves. **NO-GO PRE/PROD.**
+
+## Regressió del contracte d'errors genèrics de l'API (21/10/2026)
+
+A la prova de font `AeatOperationsPreflightContractTest::testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets`, el predicat antic era tautològic: comprovava la presència de `catch (SifException)` i alhora només fallava si no existia aquest mateix `catch`. Per tant, no detectava una futura regressió que retornés una excepció no prevista dins el `catch (Throwable)` genèric. **SUPERADA PER** aquest contracte ampliat: comprova l'ordre de handlers, examina únicament el bloc genèric i exigeix `JsonResponse::send` amb error fix i HTTP 500, rebutjant referències a `$exception`, `fromThrowable`, `getMessage` i `getTrace`.
+
+**Sense canvis runtime** d'API, SOAP, worker, permisos, error codes de negoci o BD. El mètode ja és a `run-uc054-preflight-contract-no-db.php` i el workflow UC-054. Revisió estàtica del patró nou feta; execució PHP del runner s'ha de certificar separadament, no declarar PASS sense executar-la. L'API continua amb catch genèric redactat i la pàgina d'Intranet 503. NO-GO PRE/PROD, sense merge o desplegament.

@@ -223,12 +223,22 @@ final class AeatOperationsPreflightContractTest
     public function testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets(): void
     {
         $src = (string) file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
-        Assert::stringContainsString('catch (SifException $exception)', $src);
-        Assert::stringContainsString("'SIF AEAT operation failed'", $src);
-        if (str_contains($src, 'JsonResponse::fromThrowable($exception);')
-            && !str_contains($src, 'catch (SifException $exception)')
-        ) {
-            Assert::fail('Generic internal exceptions cannot return their original messages.');
+        // Do not confuse the legitimate typed SifException handler with the
+        // final unexpected Throwable handler. The former can use fromThrowable;
+        // the latter must not expose any exception content or release paths.
+        $typedCatch = strpos($src, '} catch (SifException $exception) {');
+        $genericMarker = '} catch (\\Throwable $exception) {';
+        $genericCatch = strpos($src, $genericMarker);
+        Assert::same(true, $typedCatch !== false && $genericCatch !== false
+            && $typedCatch < $genericCatch);
+        $genericBody = substr($src, $genericCatch + strlen($genericMarker));
+        Assert::stringContainsString('JsonResponse::send([', $genericBody);
+        Assert::stringContainsString("'error' => 'SIF AEAT operation failed'", $genericBody);
+        Assert::stringContainsString('], 500);', $genericBody);
+        foreach (['$exception', 'JsonResponse::fromThrowable(', 'getMessage(', 'getTrace(', 'print_r('] as $forbidden) {
+            if (str_contains($genericBody, $forbidden)) {
+                Assert::fail('Unexpected AEAT API errors must remain redacted: ' . $forbidden);
+            }
         }
     }
 }
