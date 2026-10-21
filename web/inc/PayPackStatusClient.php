@@ -18,6 +18,9 @@ final class PayPackStatusClient
 
     public function read(string $dsOrder, int $idpag, string $uuidIntent): array
     {
+        if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+            throw new RuntimeException('PACK_STATUS_DISABLED', 503);
+        }
         if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidIntent) !== 1) {
             throw new RuntimeException('PACK_STATUS_IDENTITY_INVALID', 410);
