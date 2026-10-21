@@ -23,12 +23,14 @@ final class Uc008PrepareDb extends PDO
     public string $schema = 'sif_dev';
     public array $schemaProbes = [];
     public bool $transaction = false;
+    public bool $failBegin = false;
+    public bool $failCommit = false;
     public int $commits = 0;
     public int $rollbacks = 0;
     public function __construct() {}
     public function inTransaction(): bool { return $this->transaction; }
-    public function beginTransaction(): bool { $this->transaction = true; return true; }
-    public function commit(): bool { $this->transaction = false; $this->commits++; return true; }
+    public function beginTransaction(): bool { if ($this->failBegin) return false; $this->transaction = true; return true; }
+    public function commit(): bool { if ($this->failCommit) return false; $this->transaction = false; $this->commits++; return true; }
     public function rollBack(): bool { $this->transaction = false; $this->rollbacks++; return true; }
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
@@ -327,6 +329,20 @@ $check('failed journal/schema SELECT inside status rolls back', function () use 
     try { $ledger->status($db, $actor, $roles); }
     catch (PDOException) { $failed = true; }
     $expect($failed && $db->rollbacks === 1 && !$db->transaction, 'Failed query left transaction open');
+});
+
+$check('status transaction begin false never reports READY', function () use ($ledger, $actor, $roles, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failBegin = true;
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect($db->commits === 0 && !$db->transaction, 'Failed begin reported success');
+});
+$check('status transaction commit false never reports READY', function () use ($ledger, $actor, $roles, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failCommit = true;
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect($db->commits === 0 && $db->rollbacks === 1 && !$db->transaction,
+        'Failed commit was not rolled back');
 });
 
 $oldEnv = getenv('SIF_ENV');
