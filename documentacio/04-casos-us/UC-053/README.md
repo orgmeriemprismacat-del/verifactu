@@ -97,3 +97,13 @@ Els detalls de les regressions i les clàusules `SUPERADA PER` són al [dossier 
 **Regressió addicional (20/10):** test pur UC047-ITEM-PROOF amb `RESULT` booleà malformat; **22 PASS / 0 FAIL**, blobs exactes a [evidència](../../05-proves-i-evidencies/UC-053/2026-10-20-versioned-item-proof-offline.txt). Sense ampliació de l'estat GO.
 
 **Evidència de comparació congelada (20/10):** servei real blob `00487b57...`, verificació PHP focalitzada **7 PASS / 0 FAIL** de `matching/consistent` amb dobles; [límits](../../05-proves-i-evidencies/UC-053/2026-10-20-frozen-identity-isolated-php.txt). No és workflow integral.
+
+
+## Seguiment de codi 21/10/2026 (PR #918, encara sense integració)
+
+- Coherència d'item UC-082: SOURCE_REFERENCE, DIFFERENCE_CODE i diagnostic_code han de coincidir amb el JSON congelat. La lectura és fail-closed, sense escritures correctives.
+- Reintent: CORRELATION_ID també queda vinculat al fingerprint del REQUEST_ID. Una correlació distinta no reutilitza el rebut antic.
+- Rebut terminal: comprovació del seu UUID, acció, versió, actor, estat i item_state amb hash intern verificat; la resposta històrica continua històrica.
+- Són canvis propis de #918 i els seus tests negatius han estat afegits als runners PHP existents; no s'han duplicat les suites de #1021.
+
+**Verificació estàtica executable sobre els blobs GitHub:** 12/12 comprovacions de presència de contractes PHP/SQL, amb SHA exactes i manifest [2026-10-21-branch-contract-static.json](../../05-proves-i-evidencies/UC-053/2026-10-21-branch-contract-static.json). És **revisió estàtica**, no execució PHP. S'hi mantenen les proves focals històriques de 22/22 i 7/7 acotades als SHA anteriors; els tests de regressió nous, `php -l` del nou HEAD, suites funcionals, MySQL i E2E **NO EXECUTATS**. #992/#946/#1027 i #1021 continuen obertes. No GO, merge, rebase, migracions, flags, FTP ni desplegament.
