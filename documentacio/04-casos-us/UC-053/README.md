@@ -121,3 +121,12 @@ S'han incorporat a la **PR propietària #918** dos runners nous, independents, q
 ### Execució focalitzada del 21/10/2026 — 49 PASS
 
 La PR propietària #918 inclou tres nous runners reproduïbles de PHP 8.4.24 (`sif/tests/run-uc053-replay-frozen-isolated-no-db.php`, `run-uc053-frozen-ledger-isolated-no-db.php`, `run-uc053-operational-flow-isolated-no-db.php`): **16 + 13 + 20 = 49 PASS / 0 FAIL**, sobre serveis i repositoris exactes, amb dobles per a l'inspector i/o PDO. La tercera suite comprova el flux de `RECOVER_SUMMARY` amb fallada de terminal SIF després de la projecció WEB simulada, preservació d'intent i represa sense doble mutació. Les proves d'entorn i la composició amb #992/#946/#1027 continuen pendents. [Dossier amb matriu d'evidències i límits](02-implementacio-items-2026-10-16.md).
+
+
+### Verificació ampliada de la branca — 21/10/2026
+
+Els **tres runners PHP focals** donen **49 PASS / 0 FAIL** (16 replay immutable, 13 repositori PDO amb dobles, 20 recorregut servei/repositori i RECOVER_SUMMARY post-WEB simulat). A més, el **contracte Python existent de la CLI**, contra el script PHP exacte, dona **13 PASS / 0 FAIL** després d'ampliar els casos negatius pre-configuració. **Total de proves de les quatre suites actuals executades: 62 PASS / 0 FAIL**; no s'hi afegeixen les proves històriques de versions anteriors.
+
+Fitxers reproduïbles: `sif/tests/run-uc053-replay-frozen-isolated-no-db.php`, `run-uc053-frozen-ledger-isolated-no-db.php`, `run-uc053-operational-flow-isolated-no-db.php` i `sif/tests/Contract/uc053_cli_contract_test.py`. [Evidència focal per runner](02-implementacio-items-2026-10-16.md) i [evidència de CLI](../../05-proves-i-evidencies/UC-053/2026-10-21-private-cli-contract-php84.json).
+
+**Límit:** la CLI només s'ha provat per entrades negatives abans de llegir configuració; servei/repositori usen inspector/PDO dobles. No hi ha MySQL real, proves positives d'entorn, CI global executada ni composició definitiva amb #992/#946/#1027. No confondre desenvolupament focal provat amb UC-053 global acabada o desplegada.
