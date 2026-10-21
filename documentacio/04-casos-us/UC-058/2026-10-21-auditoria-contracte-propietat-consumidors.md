@@ -96,3 +96,17 @@ La primera versió del contracte de la #1220 només cercava la cadena literal `C
 **Persistència i fronteres inalterades:** `NotificationOutboxRepository`, `NotificationOutboxDeliveryService`, el worker CURS, el worker suplementari, els seus manifests, la base de dades i qualsevol escriptura fiscal no s'han modificat. Es mantenen la propietat de #969/#1020, la documentació històrica i les decisions de les PR, sense promocionar-les a `main`.
 
 **NO EXECUTAT per ajornament exprés:** `php -l`, contracte PHP, altres runners PHP/Node, MySQL, concurrència, SMTP, E2E i entorns. Estat de la PR #1220: implementació de proves/documentació en branca, pendent d'aquestes verificacions i revisió; sense autorització de merge ni desplegament.
+
+## Addenda de connexió al circuit de proves · 21/10/2026 (estat vigent per a #1220)
+
+**Defecte funcional del lot de proves descobert en continuar:** `sif/tests/run-tests.php` carrega només `Database/*Test.php`, `Integration/*Test.php` i `Unit/*Test.php` després d'exigir MySQL i cridar `TestDatabase::fresh()`. El fitxer `sif/tests/Contract/uc058-consumer-ownership-no-db.php` és un script standalone i **no s'executa automàticament** en aquesta suite. El validador general `sif/scripts/validate-consolidated-main.php` pot lintar-lo, però no el crida com a contracte. Les notes anteriors de «contracte versionat» no implicaven una ruta d'execució integrada.
+
+**Correcció implementada i publicada dins la mateixa PR:** afegit `sif/tests/run-uc058-contracts-no-db.php` com a punt d'entrada dedicat, amb guarda `PHP_SAPI === cli`, sense arguments, `require` exclusiu del contracte de propietat, sense `tests/bootstrap.php`, sense `TestDatabase::fresh`, PDO, migracions, workers, SMTP ni shell. Manté el codi 0/1 del contracte i retorna 2 per mal ús/fitxer absent. La suite general destructiva **no** s'ha modificat.
+
+**Descobriment i documentació operativa:** afegit un apartat de UC-058 a `sif/tests/README.md` amb tres ordres segures per quan s'aixequi l'ajornament: `php -l sif/tests/run-uc058-contracts-no-db.php`, `php -l sif/tests/Contract/uc058-consumer-ownership-no-db.php`, `php sif/tests/run-uc058-contracts-no-db.php`. El README de main anterior es preserva literalment abans i després del bloc additiu, sense tocar les instruccions de MySQL ni reinterpretar proves antigues.
+
+**Inspecció estructural executada:** 11 comprovacions inicials del nou runner/README van presentar 10 PASS i 1 fals negatiu del propi inspector (s'havia comprovat erròniament que l'antic README fos un sufix continu, en comptes de preservar el prefix i la cua al voltant del bloc inserit). La comprovació corregida de preservació exacta del prefix i la cua ha donat **PASS**. Cap defecte real d'escriptura del README: original de main preservat. No imputar aquest fals negatiu a les proves PHP.
+
+**NO EXECUTAT explícitament:** PHP natiu, lint, 25 assercions del contracte, proves MySQL/SMTP, concurrència, E2E, builder/host i desplegament. El runner no s'ha executat ni ha certificat cap connexió. La PR #969 és propietària del worker CURS i la #1020 de l'inspector/manifest; aquest canvi és exclusivament de cobertura i accés a les proves de #1220.
+
+**Estat d'implementació d'aquest lot:** codi, runner i documentació completats **en branca**, pendents de proves PHP ajornades i revisió abans de merge. No es declara finalitzada UC-058 global ni integrada #969/#1020. Sense merge, flags, SMTP, FTP, BD ni desplegament.
