@@ -29,6 +29,8 @@
 
 - [Acusament SIF amb veredictes contradictoris: resultat incert](2026-10-20-ack-contradictori-recuperacio.md): confirmació, recuperació i `mutation_performed` opcionals estrictament coherents o bé conciliació; 31/31 proves PHP natives amb blobs idèntics.
 
+- [ACK de cobrament i compensació vinculat a la factura esperada](2026-10-21-invoice-target-ack.md): `uuid_factura` retornat ha de coincidir amb el destí; `APPLY_CREDIT` el requereix; RED 8/8 fallades detectades, GREEN 16/16 PHP natives; suite canònica completa pendent.
+
 - [Excepció posterior a dispatch: resultat incert sense falsa prova de rollback](2026-10-21-postdispatch-controller-failure.md): 2 punts de dispatch marcats; el catch conserva comanda original i retorna `mutation_performed=null` després de la sortida al SIF; 20/20 proves PHP pures i 10/10 estàtiques, NO-GO intacte.
 
 - [Reconciliació de #903 amb main: 171 + 157 blobs preservats sense solapaments](2026-10-21-reconciliacio-main-preservacio-arbre.md): merge de main **a la branca** (`ad93b68e`), verificació dels arbres SHA, 0 commits darrere al tall revisat, 503/410 preservats i E2E/GO encara pendents.
