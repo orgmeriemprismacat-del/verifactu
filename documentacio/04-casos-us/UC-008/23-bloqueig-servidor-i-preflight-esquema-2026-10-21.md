@@ -105,3 +105,14 @@ S'ha comprovat una altra situació de fallada: un controlador PDO podria retorna
 - La prova de payload sense vincle segueix fail-closed: fins i tot amb journal identity confirmada, `COMPLETED_AT` roman NULL i `REVIEW_REQUIRED` no desbloqueja l'actor.
 
 **SUPERADA PARCIALMENT** l'evidència anterior de 21/22 casos i els seus SHA de codi del servei; es conserven com a històric amb abast i data. Aquest nou PASS és exclusivament de PHP amb PDO simulat, NO de MySQL/InnoDB, HTTP, concurrència ni de les verificacions d'entorn expressament ajornades. La DEC PREPSUBMIT segueix pendent; l'esquema no ha estat creat ni aplicat i la flag roman OFF/DEV. Sense merge, migració, flags, FTP o desplegament.
+
+
+## Addenda — comprovació de preparació fresca, no reutilitzada (21/10)
+
+**Defecte reproduït al contracte navegador-PAY:** el servidor provisional pot contestar amb prepared=true, reused=true i retry_authorized=false quan rep una reserva repetida amb la mateixa clau i hash de contingut. La UI anterior acceptava el rebut sempre que prepared=true i retry_authorized=false, i podia emetre una altra mutació POST, malgrat que el resultat de la primera execució encara era incert. Una reserva existent NO és una nova autorització de dispatch.
+
+**Correcció publicada a sif/public/sif/incidencies/app.js:** abans d'enviar qualsevol dels cinc POST mutadors en mode durable cal un rebut amb valors booleans literals prepared=true, reused=false i retry_authorized=false. Un reused=true, un camp reused absent, null, 0 o cadena, o una preparació amb error bloqueja l'enviament original; es conserva el marcador local i no es crea una clau idempotent nova. No es relaxa el comportament OFF ni el contracte REVIEW_REQUIRED.
+
+**Prova de regressió reproduïda:** runner versionat sif/tests/run-uc008-durable-browser-contract.cjs, blob Git 7aea27f71a21a92fca81f2abdb62121c17f0a86e, executat en V8 contra app.js actual blob 2b58b5fc3fdf13060e848a8571d22783e31dbef4: **17 PASS / 0 FAIL**. El mateix runner amb app.js anterior blob 47919f32a82fac85877122b2209effc8bb706425: **15 PASS / 2 FAIL**, en els dos casos que exposaven acceptació indeguda del rebut duplicat/ambigu. Sis suites del panell reexecutades amb els blobs actuals: **149 PASS / 0 FAIL** en V8/DOM/HTTP simulats. Auditor de fonts run-uc008-durable-source-contract.cjs: **37 PASS / 0 FAIL** amb nova barrera de reutilització.
+
+Aquesta prova no estableix garantia at-most-once davant un client maliciós o dues connexions simultànies: el ledger provisional encara no té una transició atòmica de dispatch. Només el journal canònic i les seves invariants d'idempotència poden limitar duplicacions. Les garanties completes requereixen una decisió de contracte de dispatch i proves MySQL/HTTP, junt amb l'enllaç immutable del payload de #920. **No deduir GO del nou PASS.** Mode OFF/DEV, DEC PREPSUBMIT NO APROVADA, no migració ni activació.
