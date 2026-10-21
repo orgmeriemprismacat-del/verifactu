@@ -20,6 +20,15 @@ on:
       - "sif/tests/run-uc054-release-manifest-no-db.cjs"
       - "sif/config/pay-domain-deployment.json"
       - "sif/src/Service/RedsysSignedCallbackReviewService.php"
+      - "sif/public/api/redsys/pack-status.php"
+      - "sif/src/Service/PackReturn*Policy.php"
+      - "sif/src/Service/RedsysPackPaymentStatusService.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/config/pay-web-routes.php"
+      - "web/ajax/consultar_estat_pagament_pack.php"
+      - "web/inc/PayPack*.php"
+      - "web/respostaPagamentPack.php"
+      - "web/js1619773569/pay-pack-return.js"
       - "sif/src/Service/DocumentDownloadId.php"
       - "sif/config/pay-web-dependencies.json"
       - "web/inc/FiscalRecipientIdentification.php"
@@ -71,6 +80,16 @@ jobs:
           php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
           php -l sif/src/Service/RedsysSignedCallbackReviewService.php
+          php -l sif/public/api/redsys/pack-status.php
+          php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php
+          php -l sif/src/Service/PackReturnReceiptStatusPolicy.php
+          php -l sif/src/Service/RedsysPackPaymentStatusService.php
+          php -l sif/src/Repository/RedsysPaymentIntentRepository.php
+          php -l sif/config/pay-web-routes.php
+          php -l web/ajax/consultar_estat_pagament_pack.php
+          php -l web/inc/PayPackReturnContext.php
+          php -l web/inc/PayPackStatusClient.php
+          php -l web/respostaPagamentPack.php
           php -l sif/src/Service/DocumentDownloadId.php
           php -l web/inc/FiscalRecipientIdentification.php
           php -l web/inc/uc087/AeatRecipientCountryCatalog.php
@@ -93,6 +112,7 @@ jobs:
           php -l sif/tests/Integration/AeatIntranetUiContractTest.php
           php -l intranet/tests/test-uc009-panel-static.php
           node --check intranet/js/sif-registres-aeat.js
+          node --check web/js1619773569/pay-pack-return.js
           node --check intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
           node --check sif/tests/run-uc054-release-manifest-no-db.cjs
           node --check sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs
