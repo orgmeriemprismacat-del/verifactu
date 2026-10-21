@@ -127,4 +127,21 @@ $ok('GRUP existing inscription recipient shape preserved', static function () us
     SharedSingleRecipientWorkerBoundary::assertSupported($groupRecipient, 'GRUP');
 });
 
+// Frozen intents can outlive a newer ingress guard. Their per-payment
+// selection must also be refused before the one-recipient worker settles.
+foreach (['PACK' => $normal, 'GRUP' => $group] as $sourceType => $oldSnapshot) {
+    $partial = $oldSnapshot;
+    $partial['selected_inscription_ids'] = null;
+    $reject($sourceType . ' frozen per-payment selection at root', 409, $partial, $sourceType);
+
+    $partial = $oldSnapshot;
+    $partial['items'][0]['inscription']['payment_scope'] = ['id_insc' => 11];
+    $reject($sourceType . ' frozen per-payment selection in item', 409, $partial, $sourceType);
+
+    $partial = $oldSnapshot;
+    $scope = $sourceType === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
+    $partial[$scope]['confirmed_payment_scope'] = [];
+    $reject($sourceType . ' frozen per-payment selection in scope', 409, $partial, $sourceType);
+}
+
 echo "UC-088 worker fiscal scope guard: {$passed} PASS, 0 FAIL (pure, no DB)\n";
