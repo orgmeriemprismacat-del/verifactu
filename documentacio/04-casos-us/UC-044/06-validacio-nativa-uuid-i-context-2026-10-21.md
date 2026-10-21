@@ -50,3 +50,11 @@ Ara `SifFactRelationAccess::storageScopeHash` calcula un digest SHA-256 de l'act
 Per a l'abast **manteniment documental WEB**, es conserva l'orquestració ja codificada: GET intranet → proxy autenticat → API signada → validació SIF/WEB → intent PREPARED → UPDATE acotat amb rebut WEB immutable → finalització auditada SIF → recuperació idempotent sense escriptures fiscals. No s'han identificat després d'aquesta correcció altres fitxers executables propietat d'UC-044 pendents de promoció; els fronts històrics, econòmics i d'emissió queden als seus UC/PR.
 
 **IMPLEMENTAT EN BRANCA** només acredita els fitxers versionats. **PROVAT:** 11 casos de política PHP, 10 V8 UI i un probe natiu de scope; no el store complet. **INTEGRAT A MAIN, E2E, ENTORN, DESPLEGAT:** no. La PR #930 ha de continuar DRAFT/NO-GO operatiu fins a l'acceptació separada. Sense merge, FTP, SQL/GRANT, desplegament ni flags.
+
+## 6. Composició publicada sobre `main` sense merge (21/10)
+
+- **Candidata neta:** [`audit/uc044-main-candidate-20261021-bf492db5`](https://github.com/orgmeriemprismacat-del/verifactu/tree/audit/uc044-main-candidate-20261021-bf492db5), commit `7151342cc59f87c4cf4305cf7dd478b14e01b9f9`.
+- **Pare únic (no merge):** `main@bf492db536817dd200d075a8308df656cd75fb84`, tree base `9f7c6334efd4333a85a6609c079bf03ae44d2af4`.
+- **Procedència:** 36 blobs exactes dels 36 fitxers propis de `#930@a8d6ad17fd0345926a5ddf82e7d70ded8c5021f9`. Comprovacions de trees Git: 36/36 blobs trobats; 0 paths que col·lideixin amb `main`; 0 sobreescriptures d'altres fronts. Comparació publicada: **1 ahead / 0 behind** del main fixat, els 36 paths en estat `added`.
+- **Conservació de millores externes:** el commit de composició té només `main` com a pare; `InvoiceRepository` i `InternalApiAuthenticator` actuals provenen de main, no de versions històriques de la PR.
+- **No és un merge:** ni main ni la branca propietària #930 s'han reescrit o fusionat. Aquesta és una fotografia additiva per a revisió de codi sobre `main` fixat. Si `main` torna a avançar, cal comparar de nou abans de qualsevol integració autoritzada.
