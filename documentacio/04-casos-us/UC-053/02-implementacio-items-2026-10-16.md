@@ -162,3 +162,12 @@ El productor #992 desa per separat `reconciliation_item.SOURCE_REFERENCE`, `DIFF
 **Defecte de branca corregit a #918:** la petició de resolució es protegeix amb un `UUID_EVENT` derivat del `REQUEST_ID` i un `fingerprint` del comandament. L'empremta anterior incorporava item, versió, acció, motiu i actor, però no `CORRELATION_ID`. Una petició reusada amb el mateix REQUEST_ID i diferent correlació podia reutilitzar un rebut històric de l'expedient equivocat.
 
 Ara el fingerprint també inclou `actor.correlation_id`. El mateix REQUEST_ID amb correlació diferent provoca conflicte, sense nova lectura WEB ni segona reparació. Es conserva la idempotència per a la petició idèntica. Prova negativa nova al runner `sif/tests/run-uc053-workflow-no-db.php`. **SUPERADA PER aquesta correcció** l'afirmació implícita que REQUEST_ID per si sol ja preservava la correlació. El canvi és de branca i no constitueix una migració de rebuts de dades desplegades; **proves del nou HEAD no executades** (aïllament, MySQL i E2E pendents).
+
+
+## Addenda 21/10/2026 — UC053-RECEIPT-ENVELOPE-01: comprovant terminal idempotent verificat
+
+El retorn idempotent recuperava l'event per UUID_EVENT i comprovava la coincidència del fingerprint, però confiava en els camps restants del rebut sense tornar-ne a comprovar l'estructura. Una resposta desplaçada, corrompuda o amb after_hash incompatible podia ser retornada com a terminal.
+
+**Correcció publicada a la PR #918:** abans de retornar un rebut, el servei exigeix identitat de l'event, UUID_ITEM, versió, acció, motiu, actor_id, REQUEST_ID, CORRELATION_ID, estat terminal RESOLVED/PENDING, response.uuid_item, response.resolution_status i coincidència de response.version amb after_hash. Qualsevol contradicció falla amb conflicte, sense cap lectura ni reparació WEB nova. Es manté la semàntica del rebut històric encara que l'item hagi estat revalidat posteriorment.
+
+**Regressions noves:** sif/tests/run-uc053-workflow-no-db.php comprova hash manipulat, UUID d'item aliè, resultat terminal divergent i correlació aliena, i cap lectura addicional en la denegació. **SUPERADA PER aquesta correcció** només la confiança implícita en l'envolupant d'un rebut coherent pel fingerprint però incomplet en altres camps. El runner PHP complet encara NO EXECUTAT al HEAD actual; sense MySQL/CI/merge/desplegament.
