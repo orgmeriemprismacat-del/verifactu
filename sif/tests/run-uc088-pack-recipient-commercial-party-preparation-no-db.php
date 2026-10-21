@@ -23,11 +23,11 @@ $source = ['pack'=>['ID_PACK'=>21,'TITOL'=>'Prova sintètica'],'items'=>[
 ]];
 $commercial = [
     ['idpag'=>940,'source_type'=>'INSCRIPCIO','id_insc'=>701,
-        'uuid_line'=>'aaaa0001-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.30'],
+        'uuid_line'=>'aaaa0001-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.30','commercial_net_amount'=>'0.30'],
     ['idpag'=>940,'source_type'=>'INSCRIPCIO','id_insc'=>702,
-        'uuid_line'=>'aaaa0002-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.20'],
+        'uuid_line'=>'aaaa0002-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.20','commercial_net_amount'=>'0.40'],
     ['idpag'=>940,'source_type'=>'INSCRIPCIO','id_insc'=>703,
-        'uuid_line'=>'aaaa0003-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.45'],
+        'uuid_line'=>'aaaa0003-aaaa-4aaa-8aaa-aaaaaaaaaaaa','pending_amount'=>'0.45','commercial_net_amount'=>'0.45'],
 ];
 $locked = [];
 foreach ($commercial as $row) {
@@ -80,7 +80,8 @@ $ok($result['recipient_key']===A && $result['recipient']['nif']==='12345678Z',
     'A only fiscal NIF');
 $ok(count($result['commands'])===1 && $result['commands'][0]['id_insc']===702,
     'only selected inscription 702 is staged');
-$ok($result['commands'][0]['net_amount']==='0.20',
+$ok($result['commands'][0]['receipt_allocation']==='0.20'
+    && $result['commands'][0]['commercial_net_amount']==='0.40',
     'canonical selected cents');
 $ok($result['unselected_inscriptions']===[701,703],
     'other enrollments remain unresolved');
@@ -127,6 +128,9 @@ foreach ([
  'duplicate commercial UUID' => static function(array &$rows):void {$rows[2]['uuid_line']=$rows[0]['uuid_line'];},
  'wrong commercial source type' => static function(array &$rows):void {$rows[0]['source_type']='PACK';},
  'bad money' => static function(array &$rows):void {$rows[0]['pending_amount']='1e2';},
+ 'missing commercial net' => static function(array &$rows):void {unset($rows[1]['commercial_net_amount']);},
+ 'malformed commercial net' => static function(array &$rows):void {$rows[1]['commercial_net_amount']='0.4';},
+ 'pending exceeds commercial net' => static function(array &$rows):void {$rows[1]['commercial_net_amount']='0.19';},
  'selected amount overdrawn' => static function(array &$rows):void {$rows[1]['pending_amount']='0.19';},
  'missing selected line' => static function(array &$rows):void {$rows[1]['uuid_line']='bbbb0002-bbbb-4bbb-8bbb-bbbbbbbbbbbb';},
  'missing whole PACK enrollment' => static function(array &$rows):void {array_pop($rows);},
