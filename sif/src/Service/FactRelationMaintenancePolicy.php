@@ -15,8 +15,10 @@ final class FactRelationMaintenancePolicy
             throw SifException::validation('UC044_OPERATION_INVALID');
         }
         $invoice=$snapshot['invoice']??[];
-        $uuid=$invoice['UUID_FACTURA']??'';
-        self::uuid($uuid);
+        $rawUuid=$invoice['UUID_FACTURA']??null;
+        // UUIDs read from older SIF rows may contain uppercase hexadecimal;
+        // normalize trusted persisted identity, while keeping strict UUID validation.
+        $uuid=self::uuid(is_string($rawUuid)?strtolower($rawUuid):$rawUuid);
         $links=$snapshot['links']??[];
         $matches=array_values(array_filter($links, static fn(array $r): bool => (int)$r['ID']===$linkId));
         if (count($matches)!==1) throw SifException::notFound('UC044_LINK_NOT_FOUND');
@@ -48,7 +50,8 @@ final class FactRelationMaintenancePolicy
                 // explicit SIF rectification link.
                 $hasRectificationLink=false;
                 foreach ($snapshot['relations']??[] as $relation) {
-                    if (($relation['UUID_FACTURA']??null)===$uuid
+                    if (is_string($relation['UUID_FACTURA']??null)
+                        && strtolower($relation['UUID_FACTURA'])===$uuid
                         && ($relation['SOURCE_TYPE']??null)==='RECTIFICATIVA') {
                         $hasRectificationLink=true;
                         break;
