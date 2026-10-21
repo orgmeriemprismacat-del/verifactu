@@ -3,6 +3,8 @@ declare(strict_types=1);
 require_once __DIR__.'/SifFactRelationAccess.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $user=null;$intranet=null;
 try {
     if (!SifFactRelationAccess::enabled()) throw new RuntimeException('Servei no disponible',503);
