@@ -83,6 +83,23 @@ $tests['group_reused_across_years_denied']=static function():void {
     uc044ExpectReason(static fn()=>(new Policy())->plan($f,1,'REPAIR_GROUP',700),
         'UC044_ORIGIN_SCOPE_CONFLICT');
 };
+$tests['preview_fingerprint_binds_v2_before_and_after']=static function():void {
+    $f=uc044PolicyFixture();$plan=(new Policy())->plan($f,1,'REPAIR_GROUP',700);
+    uc044Assert(Policy::VERSION==='UC044-WEB-MAPPING-V2','policy version not advanced');
+    $expected=Policy::hash([
+        'policy'=>Policy::VERSION,'snapshot'=>$f,'link_id'=>1,
+        'operation'=>'REPAIR_GROUP','target_group'=>700,
+        'before'=>$plan['before'],'after'=>$plan['after'],
+    ]);
+    uc044Assert(hash_equals($expected,$plan['fingerprint']),
+        'preview hash does not bind the approved before/after change');
+    $former=Policy::hash([
+        'policy'=>Policy::VERSION,'snapshot'=>$f,'link_id'=>1,
+        'operation'=>'REPAIR_GROUP','target_group'=>700,
+    ]);
+    uc044Assert(!hash_equals($former,$plan['fingerprint']),
+        'a V1 input-only fingerprint was accepted');
+};
 $tests['no_fiscal_or_payment_permission']=static function():void {
     $f=uc044PolicyFixture();$plan=(new Policy())->plan($f,1,'REPAIR_GROUP',700);
     uc044Assert($plan['fiscal_mutation_authorized']===false
