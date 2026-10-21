@@ -7,7 +7,7 @@ use Prisma\Sif\Exception\SifException;
 /** Manual WEB mapping maintenance. Never modifies issued fiscal origins or money. */
 final class FactRelationMaintenancePolicy
 {
-    public const VERSION = 'UC044-WEB-MAPPING-V1';
+    public const VERSION = 'UC044-WEB-MAPPING-V2';
 
     public function plan(array $snapshot, int $linkId, string $operation, ?int $targetGroup): array
     {
@@ -102,7 +102,10 @@ final class FactRelationMaintenancePolicy
         }
         return ['policy_version'=>self::VERSION,'operation'=>$operation,'before'=>$before,'after'=>$after,
             'fingerprint'=>self::hash(['policy'=>self::VERSION,'snapshot'=>$snapshot,
-                'link_id'=>$linkId,'operation'=>$operation,'target_group'=>$targetGroup]),
+                'link_id'=>$linkId,'operation'=>$operation,'target_group'=>$targetGroup,
+                // Bind the approved before/after transformation as well as
+                // its inputs. A future policy change must not reuse a V1 preview.
+                'before'=>$before,'after'=>$after]),
             'mutation_required'=>$before!==$after,'fiscal_mutation_authorized'=>false,
             'payment_authorized'=>false,'individual_invoice_access_authorized'=>false];
     }
