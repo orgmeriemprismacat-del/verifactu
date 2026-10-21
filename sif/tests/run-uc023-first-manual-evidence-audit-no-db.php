@@ -105,6 +105,9 @@ function auditReject(callable $fn): void
     }
     throw new RuntimeException('Untrusted first F1 audit was accepted');
 }
+$roleKeys=['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES'];
+$originalRoles=[];
+foreach($roleKeys as $key){$originalRoles[$key]=getenv($key);putenv($key.'=FACTURACIO');}
 $passed=$failed=0;
 function auditCheck(string $title,callable $fn):void
 {
@@ -165,6 +168,60 @@ foreach($mutations as $title=>$change){
         auditReject(static fn()=>auditRun($change));
     });
 }
+auditCheck('role admitted in both configured write permissions may issue',static function():void{
+    [$p,$i,$actor]=auditFixture();
+    $actor['roles']=['FACTURACIO','LECTURA'];
+    $result=(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test');
+    if($result['actor_role']!=='FACTURACIO')throw new RuntimeException('Wrong write role');
+});
+auditCheck('read-only role cannot issue even with authenticated_internal',static function():void{
+    [$p,$i,$actor]=auditFixture();
+    $actor['actor_role']='CONSULTA';
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
+auditCheck('empty invoice write list blocks manual F1 before PDO',static function():void{
+    putenv('SIF_INVOICE_ISSUE_WRITE_ROLES');
+    try{[$p,$i,$actor]=auditFixture();
+        auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+    }finally{putenv('SIF_INVOICE_ISSUE_WRITE_ROLES=FACTURACIO');}
+});
+auditCheck('empty installment write list blocks manual F1 before PDO',static function():void{
+    putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES');
+    try{[$p,$i,$actor]=auditFixture();
+        auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+    }finally{putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=FACTURACIO');}
+});
+auditCheck('actor authorized only for issuing invoices cannot register CHARGE',static function():void{
+    putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=ALTRE');
+    try{[$p,$i,$actor]=auditFixture();
+        auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+    }finally{putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=FACTURACIO');}
+});
+auditCheck('roles envelope cannot contradict selected write role',static function():void{
+    [$p,$i,$actor]=auditFixture();
+    $actor['roles']=['CONSULTA'];
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
+auditCheck('malformed roles envelope cannot authorize fiscal writer',static function():void{
+    [$p,$i,$actor]=auditFixture();
+    $actor['roles']='FACTURACIO';
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
+auditCheck('noncanonical lowercase selected role is not accepted',static function():void{
+    [$p,$i,$actor]=auditFixture();$actor['actor_role']='facturacio';
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test'));
+});
+auditCheck('configured comma-separated roles are trimmed and normalized',static function():void{
+    putenv('SIF_INVOICE_ISSUE_WRITE_ROLES=ADMIN, FACTURACIO');
+    putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=FACTURACIO, CONTROL');
+    try{[$p,$i,$actor]=auditFixture();
+        $res=(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'test');
+        if($res['actor_role']!=='FACTURACIO')throw new RuntimeException('Configured roles ignored');
+    }finally{
+        putenv('SIF_INVOICE_ISSUE_WRITE_ROLES=FACTURACIO');
+        putenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES=FACTURACIO');
+    }
+});
 auditCheck('production cannot append a first-manual audit',static function():void{
     [$p,$i,$a]=auditFixture();
     $db=new Uc023AuditFakePdo();
@@ -173,4 +230,8 @@ auditCheck('production cannot append a first-manual audit',static function():voi
     if($db->events!==[])throw new RuntimeException('Audit was appended in PROD');
 });
 printf("UC023 first manual immutable evidence audit: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===21 ? 0 : 1);
+foreach($originalRoles as $key=>$value) {
+    if($value===false)putenv($key);
+    else putenv($key.'='.$value);
+}
+exit($failed===0 && $passed===30 ? 0 : 1);
