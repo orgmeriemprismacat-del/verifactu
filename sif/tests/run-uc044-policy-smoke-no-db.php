@@ -107,6 +107,28 @@ $tests['no_fiscal_or_payment_permission']=static function():void {
         && $plan['individual_invoice_access_authorized']===false,
         'permission regression');
 };
+$tests['uppercase_legacy_sif_document_can_be_quarantined']=static function():void {
+    $f=uc044PolicyFixture();
+    $f['invoice']['UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['relations'][0]['UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['lines'][0]['UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['links'][0]['SIF_UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['links'][0]['SYNC_STATE']='VERIFIED';
+    $plan=(new Policy())->plan($f,1,'MARK_REVIEW',null);
+    uc044Assert($plan['after']['SYNC_STATE']==='REVIEW_REQUIRED'
+        && $plan['fiscal_mutation_authorized']===false,
+        'legacy uppercase invoice could not be quarantined');
+};
+$tests['uppercase_rectification_direct_link_is_recognized']=static function():void {
+    $f=uc044PolicyFixture();uc044Rectification($f,true);
+    $f['invoice']['UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['links'][0]['SIF_UUID_FACTURA']=strtoupper(UC044_UUID);
+    $f['relations'][1]['UUID_FACTURA']=strtoupper(UC044_UUID);
+    $plan=(new Policy())->plan($f,1,'REPAIR_GROUP',700);
+    uc044Assert($plan['after']['SYNC_STATE']==='VERIFIED'
+        && $plan['after']['FACTURA_RELACIONADA']===700,
+        'uppercase rectification link was not recognized');
+};
 $passed=0;$failed=0;
 foreach ($tests as $name=>$run) {
     try { $run();$passed++;echo '[PASS] '.$name.PHP_EOL; }
