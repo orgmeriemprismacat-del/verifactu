@@ -31,8 +31,12 @@ require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
 require_once $root . '/SifPaymentCommandResult.php';
 require_once $root . '/Uc002CreditApplicationInput.php';
+require_once $root . '/Uc002PaymentFailureOutcome.php';
 require_once $root . '/Uc023FirstFractionIssueGuard.php';
 
+// Set immediately before the first possible remote fiscal/payment dispatch.
+// A later controller exception cannot assert that the SIF rolled back.
+$dispatchStarted = false;
 try {
     [$actorId, $roles] = Uc002PaymentAccess::open(true);
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
@@ -81,6 +85,7 @@ try {
             (string) ($draft['allocation_type'] ?? 'INVOICE_PAYMENT')
         );
 
+        $dispatchStarted = true;
         $response = SifPaymentCommandResult::execute(fn (): array => $client->issueInvoiceWithPayment(
             $actorId,
             $roles,
@@ -204,6 +209,7 @@ try {
         }
     }
 
+    $dispatchStarted = true;
     $response = SifPaymentCommandResult::execute(
         $command,
         static function () use ($client, $actorId, $roles, $uuidFactura): array {
@@ -239,15 +245,10 @@ try {
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     );
 } catch (Throwable $exception) {
-    $code = (int) $exception->getCode();
-    $status = $code >= 400 && $code <= 599 ? $code : 500;
+    $outcome = Uc002PaymentFailureOutcome::fromThrowable($exception, $dispatchStarted);
+    $status = $outcome['_http_status'];
+    unset($outcome['_http_status']);
     http_response_code($status);
-    echo json_encode([
-        'ok' => false,
-        'mutation_performed' => false,
-        'error' => $status >= 500
-            ? 'No s’ha pogut executar el cobrament SIF'
-            : $exception->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($outcome, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
