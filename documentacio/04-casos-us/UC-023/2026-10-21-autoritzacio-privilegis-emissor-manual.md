@@ -28,3 +28,22 @@ El mateix `ManualFirstFractionEvidenceAuditRecorder`, sense nou ACL paral·lel n
 El futur issuer del nucli fiscal no està implementat ni integrat amb el mateix PDO del handoff, i no hi ha font bancària/comptable signada ni esquema autoritzat real. El marc comercial DEC-FRAC-2026-10-11-01..06 i la validació fiscal pendent segueixen vigents. #903 és propietària del consumidor i dels 503, #1083/#1067 dels escriptors fiscals compartits i #702 del lifecycle. Les proves amb MySQL8/InnoDB, dos processos, HTTP HMAC, AEAT, documents i PRE/PROD continuen **NO EXECUTADES**.
 
 **Codi de control de privilegi de #929: desenvolupat, només verificat en fragment aïllat. UC-023 global: PARCIAL/NO-GO.**
+
+## Conciliació dirigida de dependències amb main (21/10)
+
+Arbres Git complets comprovats: `main@0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d` (tree `b4db214a1d02e62d11007fe11d6b1952275374e0`) i PR #929 a `71eb03971511d9277ebb8a085f19f480ee961c23` abans d'afegir aquesta nota (tree `81dae50712116ee2e9d82bca8363366e394689fa`); **21.101 i 21.061 entrades respectivament, sense truncament**. S'han contrastat els blobs de les dependències fiscals/econòmiques principals, sense atribuir els fitxers externs a aquesta PR.
+
+| Peça | Classificació | Evidència |
+| --- | --- | --- |
+| `PaymentRepository.php` | **Adaptat per #929**, main intacte | main/base `4071b452`; branca `7a8b7511` |
+| `InternalInstallmentPaymentGateway.php` | **Adaptat per #929**, main intacte | main/base `1e641253`; branca `a2c681ce` |
+| `InvoicePayloadValidator.php` | **No tocat per #929; main és més recent** | main `2cc48237`, branca/base `c49d1636`. Main afegeix `FiscalSnapshotFactory::assertCanonicalRecipientForDocument` i `assertCompleteRecipientBeforeRegistration`. No promocionar una tercera còpia a #929; provar l'assembler E1 contra el validador integrat en combinar les branques |
+| `InvoiceService.php`, `InvoiceRepository.php`, `PaymentService.php`, `PaymentPayloadValidator.php` | **Idèntics a main** | blobs `a00aad30`, `00638065`, `7688c469`, `b27292b1` |
+| `CommercialCourseInvoiceCoverageRepository.php`, `CourseCommercialReceiptScope.php`, `ConfirmedReceiptInvoiceRoutingPolicy.php` | **Idèntics a main** | `751c07e0`, `a7d75f50`, `71525c2c` |
+| `EnrollmentFundMovementRepository.php`, `InstallmentEnrollmentFundAllocationService.php`, `InvoiceDiscountLineSplitter.php`, `SifAuditEventRepository.php` | **Idèntics a main** | `d8a271cc`, `5d20a1d5`, `9390cc01`, `413ec87f` |
+| `SifException.php`, `sif/src/autoload.php` | **Idèntics a main** | `666b776e`, `90a70691` |
+| Noves peces `ManualFirstFraction*`, `InstallmentInvoiceEligibilityPolicy.php` | **Noves/adaptades únicament en #929** | no hi ha substitut a main; depenen del futur emissor fiscal canònic sense importar-ne un clon |
+
+La nova decisió de receptor únic per pagament (UC-088 integrada a main) **no transforma una primera F1 d'UC-023 en una operació multireceptor**: el contracte vigent de #929 exigeix **un CHARGE, una única assignació i un únic origen de matrícula**. L'emissor fiscal MANUAL real segueix absent i el circuit d'USOC/PACK/GRUP no es reactiva amb aquest control.
+
+**Resultat de consolidació:** cap dependència integrada a main necessita ser copiada sobre la branca #929 en aquest lot. El validador fiscal més recent s'ha de preservar en la futura integració i passar les proves de recipient/F1 abans d'activar el canal. Tot aquest apartat és **revisió estàtica de blobs, no una prova funcional conjunta**. El punt pendent no es resol amb més guards: requereix una font de cobrament real i el writer fiscal propietari.
