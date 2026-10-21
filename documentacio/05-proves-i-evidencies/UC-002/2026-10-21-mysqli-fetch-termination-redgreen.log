@@ -1,0 +1,38 @@
+UC-002 WEB mysqli::fetch termination — PHP 8.4.24 CLI — 2026-10-21
+Scope: exact Git blob of Uc002PaymentWebLookup.php with a fake ConnexioWeb
+and a minimal positiveId dependency; neither MySQL/mysqli native nor SIF/HTTP.
+
+RED phase
+3bb930fa4e9ffeeb9ff0a166c1ee3096c5bf65be  intranet/Uc002PaymentWebLookup.php
+2bfa66b928c63c1b6edff141c657f9adc15bd050  intranet/tests/uc002-web-fetch-termination-test.php
+PASS normal two rows / null EOF
+PASS normal empty / null EOF
+PASS error before reading first row
+PASS error after first of two rows
+FAIL error after all rows before EOF: Expected 502 on failed mysqli fetch, got success
+FAIL error immediately on empty result: Expected 502 on failed mysqli fetch, got success
+PASS gift false fetch is 502
+PASS gift successful fetch
+UC002 WEB fetch termination: 6 PASS / 2 FAIL
+red_exit=1
+
+GREEN phase
+3935f18cb6e5977ce5f8f03782b4a3a36c7c9e79  intranet/Uc002PaymentWebLookup.php
+2bfa66b928c63c1b6edff141c657f9adc15bd050  intranet/tests/uc002-web-fetch-termination-test.php
+No syntax errors detected in intranet/Uc002PaymentWebLookup.php
+No syntax errors detected in intranet/tests/uc002-web-fetch-termination-test.php
+PASS normal two rows / null EOF
+PASS normal empty / null EOF
+PASS error before reading first row
+PASS error after first of two rows
+PASS error after all rows before EOF
+PASS error immediately on empty result
+PASS gift false fetch is 502
+PASS gift successful fetch
+UC002 WEB fetch termination: 8 PASS / 0 FAIL
+green_exit=0
+
+All SHA values verified by git hash-object and GitHub fetch_file.
+NO EXECUTAT: complete checkout runner, real mysqli/MySQL8, HTTP/HMAC/CSRF,
+browser, concurrent writes, SMTP/AEAT, DEV/PRE/PROD, deployment.
+No CHARGE, DDL, FTP, flags, bank data or production use.
