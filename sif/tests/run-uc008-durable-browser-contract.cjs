@@ -1,0 +1,134 @@
+'use strict';
+
+// Executes exact sections of app.js in a synthetic DOM/HTTP/storage environment.
+// NO MySQL, HTTP network, credentials or real incident mutation.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '../public/sif/incidencies/app.js'), 'utf8');
+
+function slice(start, end) {
+    const a = source.indexOf(start), b = source.indexOf(end, a);
+    assert.ok(a >= 0 && b > a, 'UC-008 canonical function missing');
+    return source.slice(a, b);
+}
+const transport = slice('    async function rawCall(payload) {', '    function showAlert(');
+const pending = slice('    const pendingScope = ', '    const esc = ');
+const refresh = slice('    async function refreshAll() {', '    rows.addEventListener(');
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+
+function api(enabled, prepareResponse = {ok:true,prepared:true,retry_authorized:false}) {
+    const requests = [];
+    const fetch = async (_url, options) => {
+        const body = JSON.parse(options.body);
+        requests.push(body);
+        const response = body.action === 'prepare' ? prepareResponse
+            : {ok:true,incident_id:7,uuid_action:'synthetic-action'};
+        return {ok:response.ok !== false,status:response.ok === false ? 503 : 200,
+            json:async()=>response};
+    };
+    const make = new Function('fetch', 'csrf', 'endpoint', 'durablePrepare', 'commandTypes',
+        transport + '\nreturn call;');
+    return {
+        call:make(fetch,'synthetic-token','./actions.php',enabled,
+            {assign:'ASSIGN',evidence:'ADD_EVIDENCE',resolve:'RESOLVE',dismiss:'DISMISS',reopen:'REOPEN'}),
+        requests
+    };
+}
+const command = {
+    action:'assign',incident_id:7,correlation_id:'12345678-1234-4234-9234-123456789abc',
+    idempotency_key:'PANEL|ASSIGN|7|12345678-1234-4234-9234-123456789abc',
+    reason_code:'TRIAGE',assignee_id:'synthetic-operator'
+};
+test('OFF keeps existing single POST without a preparatory write', async () => {
+    const f = api(false);
+    await f.call(command);
+    assert.equal(f.requests.length,1);
+    assert.deepEqual(f.requests[0],command);
+});
+test('DEV enabled prepares EXACT payload before original write', async () => {
+    const f = api(true);
+    await f.call(command);
+    assert.equal(f.requests.length,2);
+    assert.equal(f.requests[0].action,'prepare');
+    assert.deepEqual(f.requests[0].command,command);
+    assert.deepEqual(f.requests[1],command);
+});
+test('missing preparation acknowledgement blocks the mutation', async () => {
+    const f = api(true,{ok:true,prepared:false,retry_authorized:false});
+    await assert.rejects(f.call(command),/preparació durable/);
+    assert.equal(f.requests.length,1);
+});
+test('503 preparation denial never sends original write', async () => {
+    const f = api(true,{ok:false,error:'Synthetic unavailable'});
+    await assert.rejects(f.call(command));
+    assert.equal(f.requests.length,1);
+    assert.equal(f.requests[0].action,'prepare');
+});
+test('a false retry-authorized receipt cannot be broadened', async () => {
+    const f=api(true,{ok:true,prepared:true,retry_authorized:true});
+    await assert.rejects(f.call(command));
+    assert.equal(f.requests.length,1);
+});
+
+function browserStatus(enabled, result, manage=true) {
+    const requests=[], alerts=[];
+    const store={length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('not expected')},removeItem(){}};
+    const rawCall=async input => {requests.push(input);return typeof result==='function' ? result() : result;};
+    const compiled=new Function('app','canManage','sessionStorage','rawCall','call',
+        'showAlert','hideAlert','loadSummary','loadList','loadDetail','durablePrepare',
+        'let mutationNeedsReview=durablePrepare && canManage;let reviewIncidentId=null;'
+        + 'let mutationInFlight=false;let currentIncidentId=null;'
+        + pending + refresh
+        + '\nreturn {refreshAll,state:()=>({mutationNeedsReview,reviewIncidentId,pendingOperation,pendingStorageError})};');
+    const inst=compiled({dataset:{pendingScope:'a'.repeat(32)}},manage,store,rawCall,rawCall,
+        (msg,type)=>alerts.push({msg,type}),()=>{},async()=>{},async()=>{},async()=>true,enabled);
+    return {...inst,requests,alerts};
+}
+test('server READY unlocks a clean new session only after status check', async () => {
+    const f=browserStatus(true,{ok:true,status:'READY',retry_authorized:false});
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(await f.refreshAll(),true);
+    assert.equal(f.state().mutationNeedsReview,false);
+    assert.deepEqual(f.requests,[{action:'prepared_status'}]);
+});
+test('server REVIEW_REQUIRED blocks after apparently successful summary/list', async () => {
+    const f=browserStatus(true,{ok:true,status:'REVIEW_REQUIRED',retry_authorized:false,incident_id:7});
+    assert.equal(await f.refreshAll(),true);
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(f.state().reviewIncidentId,7);
+    assert.match(f.alerts[0].msg,/sense confirmació/);
+});
+test('server status failure cannot unlock', async () => {
+    const f=browserStatus(true,()=>{throw Error('Synthetic DB unavailable')});
+    assert.equal(await f.refreshAll(),false);
+    assert.equal(f.state().mutationNeedsReview,true);
+});
+test('unknown server status cannot unlock', async () => {
+    const f=browserStatus(true,{ok:true,status:'UNKNOWN',retry_authorized:false});
+    assert.equal(await f.refreshAll(),false);
+    assert.equal(f.state().mutationNeedsReview,true);
+});
+test('feature disabled does not consult missing ledger', async () => {
+    const f=browserStatus(false,{ok:true,status:'REVIEW_REQUIRED',retry_authorized:false});
+    assert.equal(await f.refreshAll(),true);
+    assert.deepEqual(f.requests,[]);
+    assert.equal(f.state().mutationNeedsReview,false);
+});
+test('read-only actor needs no durable reservation endpoint', async () => {
+    const f=browserStatus(true,{ok:true,status:'REVIEW_REQUIRED'},false);
+    assert.equal(await f.refreshAll(),true);
+    assert.deepEqual(f.requests,[]);
+});
+
+(async()=> {
+    let failed=0;
+    for(const [name,fn] of tests){
+        try {await fn();console.log('PASS '+name)}
+        catch(e){failed++;console.error('FAIL '+name+': '+e.message)}
+    }
+    console.log((tests.length-failed)+' PASS / '+failed+' FAIL / '+tests.length+' cases');
+    process.exitCode=failed?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});
