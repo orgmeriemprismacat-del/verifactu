@@ -70,10 +70,11 @@ final class PackRecipientScopedPaymentConsentPolicy
                 'Selected PACK payment recipient differs from confirmed fiscal recipient'
             );
         }
-        $payment = $planner->selectPayment(
-            $recipientKey, $receiptAmount,
-            $rawConfirmation['recipient_payment_scope']['inscription_ids'] ?? null
-        );
+        $selectedIds = $rawConfirmation['recipient_payment_scope']['inscription_ids'] ?? null;
+        if (!is_array($selectedIds)) {
+            throw SifException::conflict('PACK recipient payment requires explicit selected enrollments');
+        }
+        $payment = $planner->selectPayment($recipientKey, $receiptAmount, $selectedIds);
         if ($payment['idpag'] !== $idpag) {
             throw SifException::conflict('PACK payment belongs to another locked IDPAG');
         }
