@@ -22,7 +22,8 @@
     let detailRequestSerial = 0;
     let mutationInFlight = false;
     // Never permit a new command before a successful actor-bound server check.
-    let mutationNeedsReview = durablePrepare && canManage;
+    let durableServerBlocked = durablePrepare && canManage;
+    let mutationNeedsReview = durableServerBlocked;
     let reviewIncidentId = null;
     // Only opaque command identity is stored, never notes, evidence or payload.
     // This guard survives reloads within the same authenticated panel session.
@@ -133,8 +134,10 @@
             assertNoOtherSessionPending();
         } catch (_) { return false; }
         pendingOperation = null;
-        mutationNeedsReview = false;
-        reviewIncidentId = null;
+        // A local journal receipt must not release an unrelated server-side
+        // PREPARED command that is still awaiting independent reconciliation.
+        mutationNeedsReview = durableServerBlocked;
+        if (!durableServerBlocked) reviewIncidentId = null;
         return true;
     }
 
@@ -187,8 +190,9 @@
         // both be read successfully after old markers were confirmed.
         const owned = readPendingOperation();
         pendingOperation = owned;
-        reviewIncidentId = owned ? owned.incident_id : null;
-        mutationNeedsReview = owned !== null;
+        if (owned) reviewIncidentId = owned.incident_id;
+        else if (!durableServerBlocked) reviewIncidentId = null;
+        mutationNeedsReview = owned !== null || durableServerBlocked;
         pendingStorageError = null;
         return true;
     }
@@ -340,8 +344,11 @@
                 if (pendingOperation && !clearPendingOperation()) {
                     throw new Error('L’acció consta al journal, però no es pot alliberar el bloqueig de recuperació.');
                 }
-                // Do not destroy an evidence/closure form while the pending
-                // record remains under custody due to a storage failure.
+                // Never treat a local receipt as authority to clear another
+                // unresolved actor-scoped server reservation.
+                if (durableServerBlocked) {
+                    throw new Error('El journal confirma l’acció local, però el servidor conserva una comanda pendent de conciliació.');
+                }
                 if (resetForm) resetForm.reset();
                 mutationNeedsReview = false;
                 reviewIncidentId = null;
@@ -561,18 +568,21 @@
         hideAlert();
         try {
             if (durablePrepare && canManage) {
+                // Fail closed on failed, malformed or unavailable status.
+                durableServerBlocked = true;
+                mutationNeedsReview = true;
                 const durable = await rawCall({action: 'prepared_status'});
                 if (durable.retry_authorized !== false
                     || !['READY', 'REVIEW_REQUIRED'].includes(durable.status)) {
                     throw new Error('La revisió durable del SIF no és concloent.');
                 }
-                if (durable.status === 'REVIEW_REQUIRED') {
-                    mutationNeedsReview = true;
+                durableServerBlocked = durable.status === 'REVIEW_REQUIRED';
+                mutationNeedsReview = durableServerBlocked || pendingOperation !== null || pendingStorageError !== null;
+                if (durableServerBlocked) {
                     reviewIncidentId = durable.incident_id || reviewIncidentId;
                     showAlert('Hi ha una comanda registrada al servidor sense confirmació final. '
                         + 'No es permet cap ordre nova fins a la conciliació.');
                 } else if (!pendingOperation && !pendingStorageError) {
-                    mutationNeedsReview = false;
                     reviewIncidentId = null;
                 }
             }
@@ -590,6 +600,9 @@
                         showAlert('Les comandes de la sessió anterior consten al SIF, '
                             + 'però encara hi ha una comanda pendent de la sessió actual. '
                             + 'Continueu la conciliació abans d’actuar.');
+                    } else if (durableServerBlocked) {
+                        showAlert('S’ha confirmat l’acció anterior, però una altra reserva del servidor '
+                            + 'continua pendent de revisió. Les mutacions segueixen bloquejades.');
                     } else {
                         showAlert('Operacions de la sessió anterior confirmades al SIF. '
                             + 'No s’ha repetit cap comanda.', 'success');
@@ -601,8 +614,11 @@
             } else if (!mutationInFlight && pendingOperation) {
                 const pendingIncidentId = pendingOperation.incident_id;
                 if (await reconcilePendingOperation()) {
-                    showAlert('Operació pendent confirmada a l’historial de la incidència #'
-                        + pendingIncidentId + '. No s’ha repetit cap mutació.', 'success');
+                    showAlert(durableServerBlocked
+                        ? 'La comanda local consta al journal, però hi ha una altra reserva del servidor pendent de revisió.'
+                        : 'Operació pendent confirmada a l’historial de la incidència #'
+                            + pendingIncidentId + '. No s’ha repetit cap mutació.',
+                        durableServerBlocked ? 'error' : 'success');
                 } else {
                     showAlert('Encara no es pot confirmar l’operació pendent a l’expedient original. No repetiu-la.');
                 }
