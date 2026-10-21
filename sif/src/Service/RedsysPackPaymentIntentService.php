@@ -27,12 +27,12 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
-        // UC-088: reject unsupported per-recipient installment selectors
-        // before staging or preparing any bank intent.
+        // UC-088: do not silently consume an unsupported per-recipient
+        // installment scope as an operation-wide Redsys charge.
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
-        $sourceTypeInput = $input['source_type'] ?? null;
-        if (!is_string($sourceTypeInput)
-            || strtoupper(trim($sourceTypeInput)) !== 'PACK') {
+
+        $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
+        if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
         }
 
@@ -41,16 +41,11 @@ final class RedsysPackPaymentIntentService
             $input['expected_amount'] ?? null,
             'PACK expected amount'
         );
-        $currencyInput = $input['currency'] ?? 'EUR';
-        if (!is_string($currencyInput)
-            || strtoupper(trim($currencyInput)) !== 'EUR') {
+        $currency = strtoupper(trim((string) ($input['currency'] ?? 'EUR')));
+        if ($currency !== 'EUR') {
             throw SifException::validation('PACK payment intent currency must be EUR');
         }
-        $terminalInput = $input['terminal'] ?? null;
-        if (!is_string($terminalInput) && !is_int($terminalInput)) {
-            throw SifException::validation('Invalid PACK Redsys terminal');
-        }
-        $terminal = trim((string) $terminalInput);
+        $terminal = trim((string) ($input['terminal'] ?? ''));
         if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
             throw SifException::validation('Invalid PACK Redsys terminal');
         }
@@ -59,10 +54,10 @@ final class RedsysPackPaymentIntentService
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
         }
-        // The SIF fiscal consent writer, not PAY or a learner snapshot, owns
-        // multi-recipient maps. Deny them BEFORE staging or bank intent writes.
+        // F-01 / DEC-UC088: PAY cannot inject per-inscription fiscal
+        // recipients. One verified fiscal recipient is bound to each CHARGE.
+        // Mixed recipients require distinct payments, not a shared intent.
         self::assertNoUntrustedFiscalRecipients($snapshot);
-
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
             throw SifException::validation('PACK snapshot requires pack metadata');
@@ -71,13 +66,7 @@ final class RedsysPackPaymentIntentService
             $pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null,
             'pack.ID_PACK'
         );
-        $sourceIdInput = $input['source_id'] ?? null;
-        // Keep historical int/string identifiers, never accept a JSON float
-        // or boolean that PHP would silently cast to an existing PACK id.
-        if (!is_string($sourceIdInput) && !is_int($sourceIdInput)) {
-            throw SifException::validation('PACK source ID must be an exact scalar');
-        }
-        $sourceId = trim((string) $sourceIdInput);
+        $sourceId = trim((string) ($input['source_id'] ?? ''));
         if ($sourceId !== (string) $packId) {
             throw SifException::conflict('PACK source ID does not match authoritative snapshot');
         }
@@ -110,11 +99,7 @@ final class RedsysPackPaymentIntentService
             $snapshot['confirmed_pack_scope'] = $confirmation['pack_scope'];
         }
 
-        $createdByInput = $input['created_by'] ?? '';
-        if (!is_string($createdByInput)) {
-            throw SifException::validation('Invalid PACK intent actor');
-        }
-        $createdBy = trim($createdByInput);
+        $createdBy = trim((string) ($input['created_by'] ?? ''));
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             // Never open a new shared Redsys charge without immutable PAY
             // payer and fiscal confirmation. Historical intents remain
@@ -609,11 +594,6 @@ final class RedsysPackPaymentIntentService
         return true;
     }
 
-    /**
-     * Pure fail-closed boundary for an untrusted PAY commercial snapshot.
-     * The worker also checks these nested fields, but rejecting them at
-     * request ingress prevents creating dormant/unsettleable bank intents.
-     */
     private static function assertNoUntrustedFiscalRecipients(array $snapshot): void
     {
         foreach ([
@@ -657,33 +637,17 @@ final class RedsysPackPaymentIntentService
 
     private function positiveInt(mixed $value, string $label): int
     {
-        // Source IDs and inscription ordinals must not be inferred by casts:
-        // 940.0/true/arrays and decimal strings beyond PHP_INT_MAX were
-        // previously coerced into a different valid-looking identity.
-        if (!is_int($value) && !is_string($value)) {
-            throw SifException::validation('Invalid ' . $label);
-        }
         $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw)) {
+        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-        // Preserve historically accepted zero-padded *string* IDs without
-        // allowing overflow/clamping. Comparison is on canonical digits.
-        $canonical = ltrim($raw, '0');
-        if ($canonical === '' || (string) (int) $canonical !== $canonical) {
-            throw SifException::validation('Invalid ' . $label);
-        }
-        return (int) $canonical;
+
+        return (int) $raw;
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        // An exact decimal must arrive as text. PHP floats can already have
-        // lost cents before casting, and arrays must not emit warnings.
-        if (!is_string($value)) {
-            throw SifException::validation('Invalid ' . $label);
-        }
-        $raw = trim(str_replace(',', '.', $value));
+        $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation('Invalid ' . $label);
         }

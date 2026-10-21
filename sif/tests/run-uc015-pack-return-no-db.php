@@ -37,8 +37,8 @@ $charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
     'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
     'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>$order]];
 $allocation = [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
 ];
 $funds = [
     ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701',
@@ -69,11 +69,18 @@ function checkStatus(string $expected, array $intent, ?array $notification, ?arr
     ++$count;
 }
 checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    $allocation[0], array_replace($allocation[1], ['FISCAL_RECIPIENT_NIF'=>'B12345678'])
+]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    array_diff_key($allocation[0], ['FISCAL_RECIPIENT_NIF'=>true]), $allocation[1]
+]);
+
 $yes = Policy::classify($intent, $notification, $job, $charge, $allocation, $funds);
 if ($yes['invoice_count'] !== 2 || $yes['uuid_payment'] !== $A) throw new RuntimeException('Multi invoice coverage');
 ++$count;
 checkStatus('CONFIRMED', $intent, $notification, $job, $charge, [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']],
     [array_replace($funds[0], ['IMPORT'=>'80.00'])]);
 checkStatus('PENDING', $intent, null, null);
 checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => null]), null, null);
@@ -112,11 +119,11 @@ checkStatus('REVIEW', $intent, $notification, $job, $charge, []);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_replace($allocation[0], ['TIPUS_ASSIGNACIO'=>'CREDIT_BALANCE']), $allocation[1]]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_diff_key($allocation[0], ['TIPUS_ASSIGNACIO'=>true]), $allocation[1]]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.01','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.01','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.001','ESTAT_FACTURA'=>'ISSUED']]);
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.001','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'RECTIFIED']]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, [
@@ -272,7 +279,7 @@ checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
 // Build the fixture using the production settlement's existing pure contract.
 $confirmedSnapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true, 16, JSON_THROW_ON_ERROR);
 $confirmedSnapshot['payment'] = ['idpag'=>950, 'amount'=>'80.00'];
-$confirmedSnapshot['confirmed_billing'] = ['name'=>'Confirmed fiscal recipient'];
+$confirmedSnapshot['confirmed_billing'] = ['name'=>'Confirmed fiscal recipient','nif'=>'12345678Z'];
 $confirmedSnapshot['declared_payer'] = [
     'source'=>'PAY_CHECKOUT_DECLARED', 'name'=>'Original pack payer',
     'document'=>'12345678Z',
@@ -305,9 +312,18 @@ foreach ($funds as $row) {
 }
 checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
     $allocation, $verifiedFunds);
+// Even when funds and bank evidence are internally consistent, the actual
+// invoice recipient must agree with the immutable confirmed fiscal receiver.
+$wrongRecipientSnapshot = $confirmedSnapshot;
+$wrongRecipientSnapshot['confirmed_billing']['nif'] = 'B12345678';
+$wrongRecipientIntent = array_replace($confirmedIntent, [
+    'SNAPSHOT_JSON'=>json_encode($wrongRecipientSnapshot, JSON_THROW_ON_ERROR),
+]);
+checkStatus('REVIEW', $wrongRecipientIntent, $notification, $job, $charge,
+    $allocation, $verifiedFunds);
 // One installment can be attributable only to a subset of frozen members.
 checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
-    [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
+    [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']],
     [array_replace($verifiedFunds[0], ['IMPORT'=>'80.00'])]);
 // All lots for one CHARGE can agree on a substituted document hash; the
 // frozen declared_payer is the missing authoritative check.
