@@ -50,6 +50,26 @@ final class ManualFirstFractionEvidenceAuditRecorder
         ) {
             throw SifException::forbidden('First manual fiscal evidence audit requires authenticated internal actor');
         }
+        // Issuing an F1 and recording an installment are separate privileged
+        // actions. Reuse their established SIF role controls: a nonempty
+        // internal role is not sufficient to authorize a fiscal write.
+        foreach (['SIF_INVOICE_ISSUE_WRITE_ROLES', 'SIF_INSTALLMENT_PAYMENT_WRITE_ROLES'] as $configKey) {
+            $configured = getenv($configKey);
+            $allowed = !is_string($configured) ? [] : array_values(array_filter(
+                array_map(static fn (string $item): string => strtoupper(trim($item)), explode(',', $configured)),
+                static fn (string $item): bool => $item !== ''
+            ));
+            if ($role !== strtoupper($role) || !in_array($role, $allowed, true)) {
+                throw SifException::forbidden('First manual fiscal issuer role is not authorized');
+            }
+        }
+        // If the authenticated envelope includes a full role set, it must
+        // corroborate the selected role rather than contradicting it.
+        if (array_key_exists('roles', $actor)) {
+            if (!is_array($actor['roles']) || !in_array($role, $actor['roles'], true)) {
+                throw SifException::forbidden('First manual actor roles do not match the authenticated envelope');
+            }
+        }
         return [
             'environment' => $env,
             'request_id' => $request,
