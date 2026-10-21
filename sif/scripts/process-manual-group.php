@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -80,12 +81,14 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
-            $legacyDb,
+        $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
         );
         $result['legacy_sync_executed'] = true;
     } else {
