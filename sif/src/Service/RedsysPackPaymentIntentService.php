@@ -27,6 +27,9 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // UC-088: reject unsupported per-recipient installment selectors
+        // before staging or preparing any bank intent.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $sourceTypeInput = $input['source_type'] ?? null;
         if (!is_string($sourceTypeInput)
             || strtoupper(trim($sourceTypeInput)) !== 'PACK') {
