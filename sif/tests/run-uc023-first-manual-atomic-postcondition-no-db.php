@@ -306,6 +306,7 @@ $changes = [
     'AEAT queue numeric string is not a fiscal number' => ['queue','PAYLOAD_JSON','{"fiscal":"approved","lines":[1,"2"]}'],
     'AEAT queue boolean is not fiscal number' => ['queue','PAYLOAD_JSON','{"fiscal":"approved","lines":[true,2]}'],
     'AEAT queue fiscal list order is immutable' => ['queue','PAYLOAD_JSON','{"fiscal":"approved","lines":[2,1]}'],
+    'AEAT queue object with numeric keys differs from a list' => ['queue','PAYLOAD_JSON','{"fiscal":"approved","lines":{"0":1,"1":2}}'],
     'AEAT queue already SENT before commit' => ['queue','STATUS','SENT'],
     'AEAT queue attempts nonzero' => ['queue','ATTEMPTS','1'],
     'missing chain hash' => ['register','HASH_FACT',''],
@@ -386,4 +387,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===89 ? 0 : 1);
+exit($failed===0 && $passed===90 ? 0 : 1);
