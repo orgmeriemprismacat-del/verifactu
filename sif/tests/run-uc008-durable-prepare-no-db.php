@@ -25,7 +25,9 @@ final class Uc008PrepareDb extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         if ($this->missingTable) {
-            throw new PDOException('Synthetic missing table', '42S02');
+            $e = new PDOException('Synthetic missing table', 0);
+            $e->errorInfo = ['42S02', 1146, 'Table missing'];
+            throw $e;
         }
         return new Uc008PrepareStmt($this, $query);
     }
@@ -47,7 +49,7 @@ final class Uc008PrepareStmt extends PDOStatement
             foreach ($this->db->prepared as $row) {
                 if (strcasecmp((string) $row['IDEMPOTENCY_KEY'], $key) === 0
                     || ($row['ACTOR_ID'] === $actor && $row['COMPLETED_AT'] === null)) {
-                    $e = new PDOException('Synthetic duplicate unique index', '23000');
+                    $e = new PDOException('Synthetic duplicate unique index', 23000);
                     $e->errorInfo = ['23000', 1062, 'Duplicate'];
                     throw $e;
                 }
