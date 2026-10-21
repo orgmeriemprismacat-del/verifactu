@@ -1,0 +1,56 @@
+# UC-111 — auditoria del tall actual i gate temporal de cutover (21/10/2026)
+
+**Base immutable auditada:** main `829ac867d93b27bafeba83ed4f626545774589dc`. **Abast:** A111-01…12 i dependències immediates, no tota la plataforma. **Estat:** PARCIAL / NO-GO. Aquesta PR no fa merge, desplegament, FTP, SQL/DDL, migració, SMTP ni activació de flags.
+
+## Governança
+
+Llegits AGENTS.md, README.md, documentacio/README.md, sif/README.md, registre i protocol de decisions del 11/10, decisió DEC-USOC-JASOM-SALDOS-2026-10-15-01, fitxa/README UC-111 i PR propietàries. No s'aprova cap regla nova: l'aprovació de Secretaria no dona saldo; només el JASOM íntegrament facturat, cobrat i conciliat habilita un dret nominatiu únic, aplicable parcialment a compres futures, amb caducitat preservada i codi opcional. No és un cobrament bancari. Qualificació fiscal i recuperacions econòmiques: validació independent quan correspongui.
+
+## Recorregut, dependències, fallades i recuperació
+
+1. **A111-01 alta JASOM:** WEB `web/ajax/enviarInscripcio.php` capta docent novell, però el contracte atòmic matrícula + `recent_titulat` + outbox de staging PAY és en PR #1109. El `NovicePromotionEnrollmentStager` de main existeix, però no prova que WEB l'invoqui. Davant fallada, replay per matrícula/IDPAG/intent sense alta duplicada; #1018 prepara staging/recovery.
+2. **A111-02 evidència privada:** `web/ajax/enviarImatgeSocRecentTitulat.php` encara escriu `resguards/` amb extensió del nom aportat pel client i composa URL pública `carnets/`. Sense prova d'autenticació, MIME ni vinculació al titular, és P0/NO-GO. #878 porta quarantena 503; #965, custòdia immutabilitzada i verificació MIME; #1044, pont WEB→PAY HMAC i entrada de portal. No publicar document ni enviar correu si la custòdia/identitat falla.
+3. **A111-03 Secretaria:** `intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php` a main respon 503 incondicional abans de qualsevol include i abans del codi històric retingut. `sif/public/api/novice-promotion/manage.php` existeix com a endpoint HMAC intern, però #915 porta preclaim, journal, outbox i worker; #1018 porta estats crus VALIDAT 0/1/2 i reparació de staging. La decisió WEB confirmada amb projecció PAY fallida ha de quedar PENDING/REVIEW i reconciliar-se, mai retornar èxit complet ni SMTP prematur. `sif/scripts/reconcile-novice-decisions.php` és TEST-only.
+4. **A111-04 concessió:** `NovicePromotionGrantService` controla identitat del participant, aprovació, factures F1/F2 ISSUED, net CHARGE−REFUND confirmat, import total i unicitat. No es dedueix cap grant automàtic de l'existència de la classe; el worker postpagament protegit està en #1046. Pagament parcial, refunds, discrepància, duplicat d'origen o origen incorrecte: fail closed, reintent idempotent o revisió segons el cas.
+5. **A111-05 codi opcional:** `NovicePromotionCodePreparationService` prepara token xifrat/outbox per a consumidor privat, però no envia correu ni equival a concessió. #915 és propietària del transport/notificació.
+6. **A111-06…12 ús i recuperació:** reserva i ús parcial, canvi de destinació, baixa, saldo derivat, consum derivat, lineage, revisió de refund JASOM i resolució de recuperació tenen models/serveis SIF, però cap E2E complet acreditat a aquest SHA. #970 i #1061 porten consulta protegida d'intranet/portal; UC comercials/fiscals de canvis, baixa i refund s'han de contrastar abans de GO.
+
+**Persistència rellevant:** WEB `inscripcions`, `recent_titulat`; PAY `commercial_operation`, `commercial_operation_party`, `discount_validation`, `discount_evidence`, `commercial_entitlement`, `commercial_entitlement_event`, `novice_promotion_grant`, `novice_promotion_code_outbox`, `novice_promotion_application`, `factura`, `fact_rels`, `payment_transaction`, `payment_allocation`, journal de Secretaria i outbox. DDL versionat ≠ taules migrades a l'host.
+
+## Matriu de fonts: main / codi-drive / original
+
+| Fitxer o conjunt | Blob main (prefix) | Contrast i classificació |
+| --- | --- | --- |
+| WEB upload `web/ajax/enviarImatgeSocRecentTitulat.php` | `5719ff2b` | Idèntic a codi-drive; original `7be648bf`. **Substituir / quarantena pendent (#878)**, mai promocionar legacy. |
+| INTRA decisió `intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php` | `b65a832d` | codi-drive `98c90c8f`, original `6a1697ea`. **Adaptat i contingut (503)**; completar exclusivament a #915. Diferència intencionada. |
+| WEB matrícula `web/ajax/enviarInscripcio.php` | `1268f890` | **Consolidat parcial**; atòmic JASOM en #1109. |
+| SIF `NovicePromotionEnrollmentStager.php` | `e922a0f4` | **Ja present**; #1018 staging i recovery. |
+| SIF `NovicePromotionEvidenceService.php` | `47544cff` | **Ja present**, #965 hardening privat. |
+| SIF `api/novice-promotion/manage.php` | `f85e1af0` | **Ja present**, #915 activa candidates encara inert. |
+| SIF `NovicePromotionGrantService.php` | `370dc6fc` | **Ja present**, consumidor #1046 encara en branca. |
+| SIF `NovicePromotionCodePreparationService.php` | `80158d8d` | **Ja present**, lliurament desacoblat. |
+| SIF `NovicePromotionStudentSummaryService.php` | `51cbb473` | **Ja present**, consumidors #970/#1061 en branca. |
+| SIF `scripts/preflight-novice-promotion.php` | `458019bc` | **Pendent de promoció #1140**: no duplicar redacció d'errors. |
+| Gate + fixtures d'aquest lot | nous | **Implementació independent**; no modifica fitxers propietaris de les PR. |
+
+El README UC-111 i els dossiers amb fotografia de 09/10 es conserven com a històric i queden **SUPERATS PARCIALMENT només en SHAs i estats temporals** per aquest tall. No promocionar fitxes/UML originals sense revalidació.
+
+## Coordinació i estat d'integració
+
+A GitHub, #900 figura **MERGED**. S'han comprovat **OPEN/DRAFT, no fusionades** #878, #915, #965, #970, #1018, #1044, #1046, #1061, #1109 i #1140. No copiar-hi, rebasar-hi ni competir amb els seus fitxers. Els antecedents #311/#755/SMTP resten dependències identificades per dossiers previs, sense donar per confirmat aquí el seu HEAD actual.
+
+## Nou control executable i QA
+
+`php scripts/uc111-cutover-no-go-gate.php` llegeix només els dos handlers legacy del checkout, n'emet la ruta, el Git blob SHA i un diagnòstic JSON. Exigeix HTTP 503 literal i primer return top-level incondicional abans d'includes, condicionals o crides arbitràries. **Resultat 0:** rutes quarantinades estàticament, mai funcionalitat validada; **2:** exposició/no acreditat/absència; **1:** invocació incorrecta. `safe_to_activate=false` sempre.
+
+`php sif/tests/run-uc111-cutover-no-go-gate-offline.php`: **14/14 fixtures PASS**, incloent ruta segura, legacy sense guard, condicional, include, comentari/string falsos, crida arbitrària, escriptura variable, backtick de shell, print anterior al 503, manca de return i handler absent. **PHP 8.4.24:** 2/2 lints PASS; SHA de blobs executats coincideix amb els fitxers publicats a la branca. **Main per inspecció de font:** WEB upload continua insegur; INTRA Secretaria 503. **No s'ha executat el gate contra un checkout íntegre de main**, ni CI/HTTP/MySQL.
+
+Aquest sentinel és **TEMPORAL**: quan un cutover segur i expressament autoritzat substitueixi un 503, retirar/substituir el gate al mateix canvi amb tests HTTP/ACL/HMAC/CSRF/identitat/MIME/retenció + E2E. No convertir el 503 en una regla funcional permanent.
+
+## Pendents separats
+
+- **Codi i dependències:** integrar selectivament les PR propietàries, amb proves de compatibilitat entre bases i amb el checkout vigent, sense activació implícita.
+- **Entorn:** estructura i migracions efectives WEB/PAY/INTRA; sessions simultànies; rols; HMAC i URL per entorn; ownership documental; filesystem privat fora DocumentRoot, MIME, antivirus i retenció; sortida SMTP incerta/reconciliació; callbacks Redsys i refunds; dades reals/fixtures segures; E2E DEV/PRE; revisió fiscal de l'ús i la devolució.
+- **Estats:** DOCUMENTAT en aquest nou tall; IMPLEMENTAT només el gate offline additiu; PROVAT 14 fixtures i 2 lints locals; NO EXECUTAT E2E/DB/hosting; VERIFICAT tan sols la lectura estàtica de les fronteres; DESPLEGAT NO.
+
+**Conclusió:** UC-111 incompleta; NO-GO de l'ús real fins a integrar i verificar el recorregut. Aquest commit no és una autorització de merge, DDL, FTP ni flags.
