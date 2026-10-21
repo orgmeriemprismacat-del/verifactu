@@ -38,7 +38,7 @@
     "sif/src/Service/LegacySummaryRecoveryService.php": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
     "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql": "d4b64210f99b39e90242aab32f4c0bc7113d8aca",
     "sif/src/Service/PdoLegacyDivergenceSource.php": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
-    "sif/src/Service/LegacyVersionedSummaryEvidence.php": "fc7a35ff422aab06a08534b3ab8faf19b9"
+    "sif/src/Service/LegacyVersionedSummaryEvidence.php": "fc7a35ff422aab06a08534b3e345ac21a6103a57"
   },
   "external_dependences": [
     "#992",
