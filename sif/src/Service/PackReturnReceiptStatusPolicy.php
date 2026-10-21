@@ -137,9 +137,21 @@ final class PackReturnReceiptStatusPolicy
             || strtoupper(trim((string) ($charge['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
             || strtoupper(trim((string) ($charge['ESTAT'] ?? ''))) !== 'CONFIRMED'
             || self::cents($charge['IMPORT'] ?? null) !== $expected) return $out('REVIEW');
+        // DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT: each physical CHARGE may
+        // settle only invoices of ONE fiscal recipient. These NIFs come from
+        // the SIF factura rows joined by the read-only status service, not
+        // the browser or the declared card payer. An absent/ambiguous invoice
+        // fiscal recipient is REVIEW, not a successful paid receipt.
+        $chargeRecipient = null;
         $sum = 0;
         $uniqueInvoices = [];
         foreach ($allocations as $allocation) {
+            $invoiceRecipient = self::fiscalRecipientNif($allocation['FISCAL_RECIPIENT_NIF'] ?? null);
+            if ($invoiceRecipient === null
+                || ($chargeRecipient !== null && $chargeRecipient !== $invoiceRecipient)) {
+                return $out('REVIEW');
+            }
+            $chargeRecipient = $invoiceRecipient;
             $invoice = strtolower(trim((string) ($allocation['UUID_FACTURA'] ?? '')));
             $amount = self::cents($allocation['IMPORT_ASSIGNAT'] ?? null);
             if (!preg_match(self::UUID, $invoice) || ($allocation['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
@@ -149,6 +161,19 @@ final class PackReturnReceiptStatusPolicy
             $uniqueInvoices[$invoice] = true;
         }
         if ($sum !== $expected || !isset($uniqueInvoices[$jobInvoice]) || $funds === []) return $out('REVIEW');
+        // A SIF-frozen PAY confirmation (when present) must name the same
+        // invoice recipient. Old verified receipts without this snapshot
+        // retain their historical status check but still require one NIF
+        // across all physical invoice allocations.
+        $checkout = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($checkout)) return $out('REVIEW');
+        if (array_key_exists('confirmed_billing', $checkout)) {
+            $confirmed = $checkout['confirmed_billing'];
+            if (!is_array($confirmed)
+                || self::fiscalRecipientNif($confirmed['nif'] ?? null) !== $chargeRecipient) {
+                return $out('REVIEW');
+            }
+        }
         // Allocation totals are not sufficient unless original enrollment fund
         // lots are present and attributable to the same fiscal invoice lines.
         $fundSums = [];
@@ -329,6 +354,14 @@ final class PackReturnReceiptStatusPolicy
             $members[$id] = true;
         }
         return ['operation' => $operation, 'members' => $members];
+    }
+
+    /** Invoice recipient, never payer identity or an IDPAG-wide guess. */
+    private static function fiscalRecipientNif(mixed $raw): ?string
+    {
+        if (!is_string($raw)) return null;
+        $nif = strtoupper(trim($raw));
+        return preg_match('/^[A-Z0-9]{9}$/D', $nif) === 1 ? $nif : null;
     }
 
     private static function positiveId(mixed $value): ?string
