@@ -52,6 +52,7 @@ $prepared = [
         'email' => 'fiscal@example.test',
     ],
     'confirmed_scope_hash' => $hash,
+    'receipt_amount' => '0.60',
     'commands' => [
         ['uuid_line'=>$lines[0]['UUID_LINE'], 'id_insc'=>701,
             'party_key'=>$party, 'commercial_net_amount'=>'0.30',
@@ -117,6 +118,19 @@ $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]), 'zero receip
 $changed=$prepared; $changed['commands'][0]['receipt_allocation']='0.31';
 $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
     'allocation above original full commercial line price');
+$changed=$prepared; unset($changed['receipt_amount']);
+$deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
+    'missing exact receipt total');
+$changed=$prepared; $changed['receipt_amount']='0.59';
+$deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
+    'receipt does not match sum of selected allocations');
+$changed=$prepared; $changed['receipt_amount']='0.601';
+$deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
+    'subcent receipt total not permitted');
+$changed=$prepared; $changed['commands'][0]['receipt_allocation']='0.19';
+$deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
+    'tampered selected line receipt sum');
+
 
 $changed=$prepared; $changed['unselected_inscriptions']=[];
 $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
