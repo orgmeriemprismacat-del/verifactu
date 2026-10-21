@@ -29,3 +29,7 @@ Les tres lectures de `TpvReconciliationRepository` (`redsys_notifications`, `red
 ## Evidència local posterior al commit (21/10/2026)
 
 **9 PASS / 0 FAIL** en `python sif/tests/uc025-ds-order-literal-sqlite-test.py`: tres fonts amb col·lació `NOCASE` i tres variants de `DS_ORDER` per font; la consulta adaptada per SQLite preserva només la coincidència literal. Fitxer executat `git hash-object` = blob GitHub `f32e707d8b83cbc95cfe81715e724c8546e987b8`. No és una prova MySQL, HMAC, pagament o callback. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-literal-sqlite.json).
+
+## Runner PHP executat sobre la classe completa
+
+En un arbre temporal amb només un `bootstrap.php` de prova reduït (sense alterar el codi productiu), `php sif/tests/run-uc025-ds-order-exact-no-db.php` ha executat `TpvReconciliationRepository` **complet** i un PDO sintètic: **10 PASS / 0 FAIL**. `php -l` del repositori i runner: **2 PASS**. `git hash-object` local: repositori `7260c4053b6d51978b1c46356f3e016fc7034a49` i runner `50264c45a9ff08309a41f9a99e3a958887806a3e`, idèntics a GitHub. Testa els tres predicats SQL i els sis paràmetres preparats; no executa MySQL. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-php-native.json).

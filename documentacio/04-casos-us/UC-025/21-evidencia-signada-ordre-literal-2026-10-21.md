@@ -27,3 +27,7 @@
 ## Ampliació de la prova conjunta (21/10/2026)
 
 S'ha ampliat el runner Python amb la consulta completa combinada de quatre `EXISTS` i quatre paràmetres de l'IDPAG, mantenint els vuit casos independents. Resultat real sobre SQLite `NOCASE`: **10 PASS / 0 FAIL**. Per a l'IDPAG 19 només retorna `AbC019`; per a l'IDPAG 20 només `abc019`. Fitxer executat byte-idèntic al blob `1757bb3562d619de48f797d7d192f44c7b0a7d1f`. **SUPERADA PARCIALMENT** la suficiència de la prova de 8 casos anterior, que queda preservada. [Evidència d'ampliació](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-combined-sqlite.json). No és una prova MySQL o HTTP.
+
+## Runner PHP executat sobre la classe completa
+
+En un arbre temporal amb només un `bootstrap.php` de prova reduït, `php sif/tests/run-uc025a-signed-order-exact-no-db.php` ha executat `IdpagInspectionRepository` **complet** amb PDO sintètic: **9 PASS / 0 FAIL**. `php -l` del repositori i runner: **2 PASS**. `git hash-object` local: repositori `964dbe13600cbdadf405aa2780d5e0b1a8b7e32a` i runner `0b94969bc9f9888340c34baa01005b306d256022`, idèntics a GitHub. Comprova nou consultes de només lectura, quatre `EXISTS`, quatre predicats BINARY i quatre paràmetres del mateix IDPAG, sense MySQL. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-php-native.json).
