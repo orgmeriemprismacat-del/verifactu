@@ -1,0 +1,84 @@
+{
+  "uc": "UC-025/025a",
+  "date": "2026-10-21",
+  "branch": "audit/uc-025-025a-reconciliation-2026-10-15",
+  "code_sha": "8c04d5ba845f735449d262f9622a576aaf87986d",
+  "main_sha_reviewed": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+  "runtime": "PHP 8.4.24 CLI, Node 22.16.0",
+  "methodology": "Local private copies of complete product class/repository/exception matched GitHub blob SHA via git hash-object, reduced bootstrap replacing SIF autoloader; no actual DB driver.",
+  "sources": [
+    {
+      "path": "sif/src/Service/IdpagInspectionService.php",
+      "blob": "3650429c1695691b267063121671753ea51b4c6f",
+      "local_exact": true
+    },
+    {
+      "path": "sif/src/Repository/IdpagInspectionRepository.php",
+      "blob": "83b1b94b50582f17002df5e51500f11734e42265",
+      "local_exact": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_exact": true
+    },
+    {
+      "path": "sif/tests/run-uc025a-idpag-boundary-no-db.php",
+      "blob": "f6b123e2d484c0954c937c1f3d17b6e339a6d62e",
+      "local_exact": true
+    },
+    {
+      "path": "sif/tests/run-uc025a-json-safe-no-db.php",
+      "blob": "9f71355cd8743c876084150380362758e1213d72",
+      "local_exact": true
+    }
+  ],
+  "checks": [
+    {
+      "runner": "sif/tests/run-uc025a-idpag-boundary-no-db.php",
+      "executed": true,
+      "pass": 26,
+      "fail": 0,
+      "method": "full IdpagInspectionService::idpagIdentifier, exact runner"
+    },
+    {
+      "runner": "sif/tests/run-uc025a-json-safe-no-db.php",
+      "executed": true,
+      "pass": 14,
+      "fail": 0,
+      "method": "full IdpagInspectionService::inspect + IdpagInspectionRepository, fake PDO prepared SELECTs"
+    },
+    {
+      "runner": "sif/tests/run-uc025-payment-origin-no-db.php",
+      "executed": false,
+      "pass": null,
+      "fail": null,
+      "method": "full TpvReconciliationService via real unit fixture; not executed in container"
+    },
+    {
+      "lint": "php -l",
+      "executed": true,
+      "paths": [
+        "sif/src/Service/IdpagInspectionService.php",
+        "sif/src/Repository/IdpagInspectionRepository.php",
+        "sif/src/Exception/SifException.php",
+        "sif/tests/run-uc025a-idpag-boundary-no-db.php",
+        "sif/tests/run-uc025a-json-safe-no-db.php"
+      ],
+      "passed": 5
+    },
+    {
+      "runtime": "Node JSON.parse string identity > 2^53",
+      "executed": true,
+      "passed": 1
+    }
+  ],
+  "non_executed": [
+    "Complete reconciliation service runtime test with payment origin new check",
+    "PDO SQLite/MySQL and real schema",
+    "HMAC/session/ACL",
+    "UC-086 #927 integration and bank exporter",
+    "Browser/hosting DEV/PRE E2E"
+  ],
+  "restrictions": "No merge, deployment, FTP, DB migrations, flags or economic writes."
+}

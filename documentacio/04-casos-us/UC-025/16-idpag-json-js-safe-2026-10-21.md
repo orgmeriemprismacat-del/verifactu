@@ -27,3 +27,11 @@ La versió anterior retornava nombres PHP en `idpag`, `candidates[].IDPAG`, `sna
 - Revisió estàtica del contracte i proves locals d'aïllament s'han de separar de la suite PHP/SQL, HMAC, host, navegadors reals, #927 i format TPV real. Cap prova de BD empresarial ni migració efectuada.
 
 **NO-GO:** fins a reconciliar #916 amb `main` i #927 i verificar tipus físics, autoritzacions, la release i les proves d'entorn expressament ajornades. No fer merge/FTP/DDL/flags sense autorització.
+
+
+## Proves locals reproduïdes (21/10/2026)
+
+- **26 PASS/0 FAIL**: `run-uc025a-idpag-boundary-no-db.php` complet i byte-idèntic al runner GitHub, fent Reflection sobre la classe **íntegra** `IdpagInspectionService`.
+- **14 PASS/0 FAIL**: nou `run-uc025a-json-safe-no-db.php` amb el servei i repositori **íntegres i idèntics** als blobs publicats, i un PDO sintètic que només proporciona `SELECT`; comprova dues pàgines, `JSON` amb IDPAG entre cometes, snapshot, dues connexions separades i absència d'escriptures. `git hash-object` del runner: `9f71355cd8743c876084150380362758e1213d72`.
+- **5 lints PHP PASS**, Node `JSON.parse` de string IDPAG PASS, PHP CLI 8.4.24. Bootstrap local reduït (no és la configuració/servidor SIF productiu).
+- Evidència: [JSON del 21/10](../../05-proves-i-evidencies/UC-025/2026-10-21-idpag-js-safe-offline.json). **NO EXECUTAT** PDO SQLite/MySQL, tot el reconciliador TPV ni la composició amb #927, HTTP/HMAC, banc o hosting. El runner nou d'origen del pagament queda versionat, però sense PASS atribuït.
