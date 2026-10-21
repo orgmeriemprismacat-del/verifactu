@@ -81,7 +81,7 @@ test('disabling a pre-session gate fails instead of silently passing', t => {
   assert.equal(result.report.checks.find(c => c.id === 'EARLY_GATE_3').result, 'STATIC_FAIL');
 });
 
-test('source drift in already integrated role and CSRF boundary is detected', t => {
+test('source drift in the already integrated read action allowlist is detected', t => {
   const root = fixture(t);
   write(root, 'intranet/ajax/sif/sifIncidents.php', "SifIncidentPanelRuntimeGate::allowRequest($root); comprovarSessio.php; ['summary', 'list', 'view'];");
   const result = run(root);
