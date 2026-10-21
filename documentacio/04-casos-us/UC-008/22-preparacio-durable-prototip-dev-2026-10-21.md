@@ -43,7 +43,7 @@ Les vies d'incidència SIF/AEAT/Redsys ja existents i la implementació propiet�
 | Cinc runners JS preexistents del panell després del canvi | **132/132 PASS** | V8 i dobles Node/DOM/HTTP/Storage; no browser real |
 | Runners nous de preparació web | **11/11 PASS** | V8 amb funcions exactes del JS; cap POST extern |
 | Runner estructural nou | **23/23 PASS** | Anàlisi de blobs exactes de la branca |
-| Suite PHP FakePDO run-uc008-durable-prepare-no-db.php | **NO EXECUTAT** | Versionada i cablejada a CI; necessita PHP 8.4 amb codi íntegre |
+| Suite PHP FakePDO run-uc008-durable-prepare-no-db.php | **14/14 PASS (PHP 8.4.24 CLI)** | FakePDO, els dos blobs de codi i runner exactes; no MySQL |
 | PHP lint i test en GitHub Actions nou | **NO ACREDITAT** | L'estat dels jobs Actions i logs s'ha de reconsultar; no deduir PASS |
 | MySQL 8, dues connexions, lock, col·lació, generated column | **NO EXECUTAT** | No existeix encara esquema real autoritzat |
 | Navegador/HTTP, HMAC/CSRF/sessió, actor canviat, PRE | **NO EXECUTAT** | Verificacions d'entorn expressament pendents |
@@ -58,3 +58,16 @@ La proposta física amb ACTIVE_ACTOR_HASH únic i clau idempotent binària és n
 També s'ha de resoldre la migració de les identitats de notificació #819, el menú/rols PRE, la verificació de revisions al hosting i els E2E de gestor amb dades sintètiques. La implementació en branca i els controls V8 no acrediten funcionalitat desplegada. Sense autorització expressa, cap merge, FTP, flags, schema o escriptura de BD.
 
 **Conclusió:** nou codi d'implementació funcional preparat a la integradora i desactivat; arquitectura física, verificació nativa i activació pendents. UC-008 NO es pot declarar completa ni desplegable.
+
+
+## 6. Execució nativa independent amb SHA exacte — addenda 21/10
+
+Una còpia de treball local de la classe nova i del runner FakePDO s'ha comparat amb el SHA de blob Git publicat en la PR, **sense diferències**:
+
+- Servei sif/src/Service/IncidentCommandPreparation.php: **575c734d0bbb21e665ebde132314c30ed19e4341**.
+- Runner sif/tests/run-uc008-durable-prepare-no-db.php: **b3839372d421e924e0fb2a5fa1b2a3eaca4262ac**.
+- PHP **8.4.24**, lint dels dos fitxers **PASS**, runner executat: **14 PASS / 0 FAIL / exit 0**.
+- Abast concret: flag OFF/DEV exacta; prepare sense notes persistides; prepare idempotent; payload diferent 409; candidat SQL case-insensitive amb bytes diferents 409; un actor amb una sola reserva activa; prohibit executar sense preparació; REVIEW_REQUIRED per absència de journal; relectura actor-bound i COMPLETED_AT quan existeix justificant exacte; segon actor no allibera; journal casefold no confirma; rol denegat 403; identitat errònia 422; taula absent falla tancat.
+- L'única dependència externa és un autoloader mínim local amb els mateixos espais de noms i la SifException canònica per executar les dues fonts exactes. El FakePDO és simulació de SELECT/INSERT/UPDATE i de duplicat 1062, **NO MySQL/InnoDB, HTTP ni navegador**.
+
+La suite offline nova queda **PROVADA NATIVAMENT EN AQUEST ABAST**, però no canvia l'estat NO-GO perquè no s'ha creat/aplicat esquema, no s'ha resolt la revisió manual de PREPARED sense journal ni executat proves MySQL de dues connexions. El workflow Actions pot continuar en failure sense steps i això no equival a regressió demostrada.
