@@ -31,7 +31,7 @@
 
 - [ACK de cobrament i compensació vinculat a la factura esperada](2026-10-21-invoice-target-ack.md): `uuid_factura` retornat ha de coincidir amb el destí; `APPLY_CREDIT` el requereix; RED 8/8 fallades detectades, GREEN 16/16 PHP natives; suite canònica completa pendent.
 
-- [Paritat fiscal del guard d'ACK al navegador](2026-10-21-browser-invoice-ack-parity.md): rebut SIF d'una altra factura conserva UNKNOWN, sense segon CHARGE; 10 suites UI canòniques amb 180/180 proves V8 i 16/16 proves PHP focals exactes, runner E2E pendent.
+- [Paritat fiscal del guard d'ACK al navegador](2026-10-21-browser-invoice-ack-parity.md): rebut SIF d'una altra factura conserva UNKNOWN i el `command_id` original; **182/182 comprovacions V8** de 10 suites canòniques i 16/16 proves PHP focals, Node/runner integral i E2E pendents.
 
 - [Excepció posterior a dispatch: resultat incert sense falsa prova de rollback](2026-10-21-postdispatch-controller-failure.md): 2 punts de dispatch marcats; el catch conserva comanda original i retorna `mutation_performed=null` després de la sortida al SIF; 20/20 proves PHP pures i 10/10 estàtiques, NO-GO intacte.
 
