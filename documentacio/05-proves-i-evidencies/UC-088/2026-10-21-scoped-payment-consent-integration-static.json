@@ -60,5 +60,23 @@
     "MySQL concurrency",
     "Redsys, AEAT, PDF/QR, SMTP, production"
   ],
-  "safety": "No changes to public Redsys ingress authorization, no flags, DDL, bank charge, merge or deployment."
+  "safety": "No changes to public Redsys ingress authorization, no flags, DDL, bank charge, merge or deployment.",
+  "post_reconciliation": {
+    "date": "2026-10-21",
+    "main_sha": "a86f243558f586bfae411899a00cade77d7a977a",
+    "candidate_before_evidence": "c3652608c5f10a67a7aac2bb145ceb3240bf34a8",
+    "static_source_crosscheck": {
+      "pass": 16,
+      "fail": 0,
+      "notes": "GitHub exact blobs, checks of three manifest arrays, no missing main files, singleton dependency paths, PACK prebank gate, pure scoped billing selector comparison, two locked first-split readers and retirement of old N-recipients/one-charge path"
+    },
+    "native_php_tests": "NOT_EXECUTED for newly revised first-unbilled UUID_INTENT fake PDO or scoped PAY billing consent",
+    "functional_status": "NO-GO: customer checkout selection, immutable per-line fiscal party producer, authorized per-recipient Redsys intent/DS_ORDER and atomic settlement not implemented end to end",
+    "package": {
+      "mainSifFiles": 965,
+      "candidateSifFiles": 976,
+      "mainFilesLost": 0,
+      "latestManifestBlob": "18b3bb9c05c3ce39a0f4a9ba8729a7a73442b68e"
+    }
+  }
 }
