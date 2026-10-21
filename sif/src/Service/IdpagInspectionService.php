@@ -20,6 +20,12 @@ final class IdpagInspectionService
             $rows = $this->repository->candidates($web, $after, $limit);
             $hasMore = count($rows) > $limit;
             $rows = array_slice($rows, 0, $limit);
+            // Browser JSON numbers above 2^53-1 are rounded. Normalize
+            // every returned candidate identity as well as the cursor.
+            foreach ($rows as &$candidate) {
+                $candidate['IDPAG'] = $this->idpagIdentifier($candidate['IDPAG'] ?? null, false);
+            }
+            unset($candidate);
             return [
                 'ok' => true, 'diagnostic_only' => true, 'candidates' => $rows,
                 'next_after_idpag' => $hasMore
@@ -31,6 +37,12 @@ final class IdpagInspectionService
         if ($action !== 'inspect_idpag') throw SifException::validation('Unknown IDPAG inspection action');
         $idpag = $this->idpagIdentifier($input['idpag'] ?? null, false);
         $snapshot = $this->repository->snapshot($web, $sif, $idpag);
+        // The inspected identity also travels in WEB enrollment rows;
+        // never emit a lossy JSON number for the same IDPAG.
+        foreach ($snapshot['enrollments'] as &$enrollment) {
+            $enrollment['IDPAG'] = $this->idpagIdentifier($enrollment['IDPAG'] ?? null, false);
+        }
+        unset($enrollment);
         $truncated = [];
         foreach ($snapshot as $source => &$rows) {
             if (count($rows) > 200) $truncated[] = $source;
@@ -76,7 +88,8 @@ final class IdpagInspectionService
 
     /**
      * WEB.idpag_sequence uses BIGINT UNSIGNED. Keep exact decimal identifiers
-     * and cursors above PHP_INT_MAX as strings, never floats or truncated ints.
+     * and cursors above JavaScript MAX_SAFE_INTEGER or PHP_INT_MAX as strings,
+     * never floats or truncated JSON numbers.
      */
     private function idpagIdentifier(mixed $value, bool $allowZero): int|string
     {
@@ -91,9 +104,15 @@ final class IdpagInspectionService
             || (strlen($text) === strlen($max) && strcmp($text, $max) > 0)) {
             throw SifException::validation('Invalid IDPAG inspection identifier or page');
         }
-        return strlen($text) < strlen((string) PHP_INT_MAX)
-            || (strlen($text) === strlen((string) PHP_INT_MAX)
-                && strcmp($text, (string) PHP_INT_MAX) <= 0)
+        $phpMax = (string) PHP_INT_MAX;
+        $jsSafeMax = '9007199254740991';
+        $safeMax = strlen($phpMax) < strlen($jsSafeMax)
+            || (strlen($phpMax) === strlen($jsSafeMax)
+                && strcmp($phpMax, $jsSafeMax) < 0)
+            ? $phpMax : $jsSafeMax;
+        return strlen($text) < strlen($safeMax)
+            || (strlen($text) === strlen($safeMax)
+                && strcmp($text, $safeMax) <= 0)
             ? (int) $text
             : $text;
     }

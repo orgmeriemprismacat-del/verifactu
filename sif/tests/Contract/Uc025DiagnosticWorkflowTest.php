@@ -387,6 +387,37 @@ final class Uc025DiagnosticWorkflowTest
             ['action' => 'inspect_idpag', 'idpag' => '18446744073709551615'])['idpag']);
     }
 
+    public function testInspectorPreservesBrowserUnsafeIdpagAcrossPagesAndSnapshot(): void
+    {
+        $db = new Uc025MemoryPdo();
+        $db->exec("INSERT INTO inscripcions(ID,IDPAG,TIPUS_INSC)
+                   VALUES (31,9007199254740993,'P'),(32,9007199254740993,'P'),
+                          (33,9007199254740995,'G'),(34,9007199254740995,'G')");
+        $service = new IdpagInspectionService(new IdpagInspectionRepository());
+
+        $first = $service->inspect($db, $db, [
+            'action' => 'search_idpag_candidates',
+            'after_idpag' => '9007199254740991', 'limit' => 1,
+        ]);
+        Assert::same('9007199254740993', $first['candidates'][0]['IDPAG']);
+        Assert::same('9007199254740993', $first['next_after_idpag']);
+
+        $second = $service->inspect($db, $db, [
+            'action' => 'search_idpag_candidates',
+            'after_idpag' => $first['next_after_idpag'], 'limit' => 1,
+        ]);
+        Assert::same('9007199254740995', $second['candidates'][0]['IDPAG']);
+        Assert::same(null, $second['next_after_idpag']);
+
+        $snapshot = $service->inspect($db, $db, [
+            'action' => 'inspect_idpag', 'idpag' => '9007199254740993',
+        ]);
+        Assert::same('9007199254740993', $snapshot['idpag']);
+        Assert::same('9007199254740993', $snapshot['snapshot']['enrollments'][0]['IDPAG']);
+        Assert::same(2, count($snapshot['snapshot']['enrollments']));
+        Assert::same(false, $snapshot['creates_payments']);
+    }
+
     public function testInspectorReportsTruncationRatherThanCompleteScope(): void
     {
         $db = new Uc025MemoryPdo();
