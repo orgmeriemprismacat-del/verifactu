@@ -36,6 +36,10 @@ php sif/tests/run-uc023-first-manual-evidence-gate-no-db.php
 
 El runner principal és només offline i no autoritza esborrar els 503 ni els flags de protecció. En un entorn sintètic aïllat MySQL 8 cal provar concurrència, ordre dels locks, fallada de callback i COMMIT ambigu, i acreditar que la font i l'emissor fiscal canònic real són compatibles amb el mateix PDO.
 
+### Estat CI després de publicar el canvi
+
+El workflow `UC-023 first manual F1 atomic offline` del HEAD `fabee8f15ece4c132f36949dd12a4923f69994a4` consta com **failure** (run `39574643413`). El job `atomic-no-db` (`119137011860`) retorna `steps=null`, i la descàrrega del log ha retornat `404 BlobNotFound`. **No hi ha evidència d'un test PHP executat ni d'una asserció concreta fallida**; classificar-ho com **CI FAIL / proves remotes NO ACREDITADES**, no com a regressió PHP reproduïda. La revalidació semàntica local de la precedència d'arrays és independent d'aquest estat.
+
 ## Bloquejos legítims de finalització
 
 - Font bancària/comptable independent aprovable, immutable, signada i provisionada, amb esquema, permisos, custòdia, rotació i reconciliació amb moviments reals: **absent**.
