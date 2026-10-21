@@ -72,6 +72,10 @@ final class Uc088FirstLockedPdo extends PDO
             || !str_starts_with(ltrim($query), 'SELECT')) {
             throw new RuntimeException('UC-088 fake PDO refused non-locking or mutating query');
         }
+        if (str_contains($query, 'FROM commercial_operation WHERE')
+            && !str_contains($query, 'UUID_INTENT')) {
+            throw new RuntimeException('UC-088 SIF first-payment read did not lock commercial UUID_INTENT');
+        }
         return new Uc088FirstLockedStatement($this, $query);
     }
     public function getRows(string $sql, array $params): array
