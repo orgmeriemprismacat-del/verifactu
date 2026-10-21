@@ -20,6 +20,12 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
+// Explicit read-only cutover. OFF on every host unless separately authorized.
+// Reject before DB connection and HMAC nonce reservation.
+if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+    JsonResponse::send(['ok' => false, 'error' => 'STATUS_UNAVAILABLE'], 503);
+    return;
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
