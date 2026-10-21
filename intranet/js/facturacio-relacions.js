@@ -14,7 +14,22 @@
     rows.forEach(row=>{const tr=document.createElement('tr');row.forEach(value=>{const td=document.createElement('td');td.textContent=value==null?'—':String(value);tr.append(td);});body.append(tr);});
     t.append(body);el(target).replaceChildren(t);
   };
-  const save=()=>{try{if(pending)sessionStorage.setItem(storageKey,JSON.stringify(pending));else sessionStorage.removeItem(storageKey);}catch(e){say('Mantén aquesta finestra oberta per conservar la possibilitat de reintentar.');}};
+  // Do not dispatch a mutation unless its exact command can be reloaded from
+  // this tab's sessionStorage. Incognito/quota/storage-policy failures are not
+  // recoverable after a reload, even if the HTTP request eventually commits.
+  const save=()=>{
+    try{
+      if(pending){
+        const serialized=JSON.stringify(pending);
+        sessionStorage.setItem(storageKey,serialized);
+        if(sessionStorage.getItem(storageKey)!==serialized) throw new Error('pending_not_persisted');
+      }else sessionStorage.removeItem(storageKey);
+      return true;
+    }catch(e){
+      say('No es pot desar l’operació per recuperar-la després d’una recàrrega. No s’ha enviat cap ordre nova.');
+      return false;
+    }
+  };
   const controls=()=>{
     el('fields').disabled=busy||!!pending;
     el('lookup').querySelectorAll('input,button').forEach(x=>{x.disabled=busy||!!pending;});
@@ -86,7 +101,16 @@
   });
   el('confirm').addEventListener('click',async()=>{
     if(busy||(!pending&&(!preview||!el('ack').checked)))return;
-    pending=pending||preview;save();busy=true;controls();
+    const recovering=!!pending;
+    if(!recovering) pending=preview;
+    if(!save()){
+      // A newly prepared command has not left the browser. Keep its preview so
+      // the operator can try again after restoring session storage.
+      if(!recovering) pending=null;
+      controls();
+      return;
+    }
+    busy=true;controls();
     try{
       const {data,status}=await api(pending);
       if(status>=400&&!data.uuid_item){say('Petició denegada. Es conserva la mateixa operació per poder revisar-ne els permisos i reintentar.');return;}
