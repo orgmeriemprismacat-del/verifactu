@@ -5,6 +5,7 @@ on:
     paths:
       - 'sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php'
       - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
+      - 'sif/config/pay-domain-deployment.json'
       - 'sif/tests/run-uc088-fraction-ingress-no-db.php'
       - 'sif/src/Service/RedsysPackPaymentIntentService.php'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
