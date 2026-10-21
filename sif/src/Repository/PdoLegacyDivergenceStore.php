@@ -48,7 +48,7 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
 
     public function item(string $uuid): ?array
     {
-        $r = $this->query("SELECT i.UUID_ITEM, i.UUID_RUN, i.ITEM_TYPE, i.DIFFERENCE_JSON,
+        $r = $this->query("SELECT i.UUID_ITEM, i.UUID_RUN, i.ITEM_TYPE, i.SOURCE_REFERENCE, i.DIFFERENCE_CODE, i.DIFFERENCE_JSON,
             i.RESOLUTION_STATUS, r.STATUS, r.RECONCILIATION_TYPE, r.SOURCE_SYSTEM, r.SUMMARY_JSON
             FROM reconciliation_item i INNER JOIN reconciliation_run r ON r.UUID_RUN=i.UUID_RUN
             WHERE i.UUID_ITEM=?" . ($this->db->inTransaction() ? ' FOR UPDATE' : ''), [$uuid])->fetch(PDO::FETCH_ASSOC);
@@ -75,6 +75,16 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
         if (array_diff(array_keys($original), ['reference', 'code', 'evidence', 'hash']) !== []
             || !is_string($frozenHash) || !hash_equals($frozenHash, hash('sha256', json_encode($encoded, JSON_THROW_ON_ERROR)))) {
             throw SifException::conflict('UC-082 original item evidence is corrupt');
+        }
+        // The UC-082 producer persists the reference/code independently of JSON.
+        // Reject inconsistent evidence instead of resolving an untrusted item.
+        if (!is_string($original['reference'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $original['reference']) !== 1
+            || !is_string($original['code'] ?? null)
+            || ($r['SOURCE_REFERENCE'] ?? null) !== $original['reference']
+            || ($r['DIFFERENCE_CODE'] ?? null) !== $original['code']
+            || ($d['diagnostic_code'] ?? null) !== $original['code']) {
+            throw SifException::conflict('UC-082 item columns disagree with frozen evidence');
         }
         $d = $ordered;
         $scope = [];
