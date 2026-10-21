@@ -1,0 +1,51 @@
+UC-002 · SIF ACK invoice target binding · 2026-10-21
+Owner: PR #903. Pure PHP 8.4.24 CLI. No MySQL/HTTP/fiscal writes.
+
+RED original GitHub blob / local exact git hash-object:
+b1ac99b3ed14dac8c75455c7347d2388f75c9fa9 intranet/SifPaymentCommandResult.php
+php -l: No syntax errors detected
+native focused 16-case test:
+  PASS ordinary omitted optional invoice
+  PASS casefold and reuse (x4)
+  FAIL wrong invoice no refresh/retry (x2)
+  PASS credit matched
+  PASS credit missing invoice unknown
+  FAIL invalid optional invoice (x4)
+  FAIL invalid expected invoice (x2)
+  PASS compat three args
+  UC002 invoice-binding focused native: 8 PASS / 8 FAIL
+  EXIT 1 (expected RED).
+
+GREEN corrected GitHub blob / local exact git hash-object:
+5e46769b634a3f9c478525ae0d1ac042391ed518 intranet/SifPaymentCommandResult.php
+php -l: No syntax errors detected
+php -l of focused local test: No syntax errors detected
+native focused 16-case test:
+  PASS ordinary omitted optional invoice
+  PASS casefold and reuse (x4)
+  PASS wrong invoice no refresh/retry (x2)
+  PASS credit matched
+  PASS credit missing invoice unknown
+  PASS invalid optional invoice (x4)
+  PASS invalid expected invoice (x2)
+  PASS compat three args
+  UC002 invoice-binding focused native: 16 PASS / 0 FAIL
+  EXIT 0.
+
+New canonical repository test, prepared but NOT EXECUTED in full checkout:
+ac5ce7d86b6d6003031aed0dc8eacc989633f428
+  intranet/tests/uc002-ack-invoice-target-test.php
+The canonical test adds one static controller-wiring assertion to 16 pure assertions.
+
+Controller and runner GitHub blob paths:
+39439e04db86a64c38bc51810c258aa8f03816ac
+  intranet/ajax/alumnes/efectuarPagament.php
+0b477d22997c50ac2a616992b26909f8da5f6307
+  intranet/tests/run-uc002-tombstones.sh
+Controller passes expected UUID for all register/compensation calls;
+credit requires invoice UUID; ISSUE_AND_PAY preserves requireInvoice=true.
+Server original pre-dispatch 503 and old GET 410 remain unchanged.
+
+NOT EXECUTED: canonical full test, full runner/CI, MySQL8,
+HMAC/CSRF/sessions/roles, HTTP/browser, concurrency,
+SMTP, AEAT, DEV/PRE/PROD, migrations, flags or deploy.
