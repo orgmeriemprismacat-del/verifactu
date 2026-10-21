@@ -104,12 +104,18 @@ $replay = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFI
 $assert($replay['idempotency_reused'] && $src->reads === 3, 'resolve replay never repeats action');
 $receiptId = C::stableUuid('RESOLVE|' . $item['uuid_item'] . '|' . $actor['request_id']);
 $validReceipt = $db->events[$receiptId];
-foreach (['changed hash', 'foreign item', 'different terminal status', 'foreign correlation'] as $mutation) {
+foreach (['changed hash', 'foreign item', 'different terminal status', 'foreign correlation', 'forged item-state version', 'missing item state'] as $mutation) {
     $badReceipt = $validReceipt;
     if ($mutation === 'changed hash') $badReceipt['after_hash'] = str_repeat('0', 64);
     if ($mutation === 'foreign item') $badReceipt['uuid_item'] = C::stableUuid('other-item');
     if ($mutation === 'different terminal status') $badReceipt['result'] = 'PENDING';
     if ($mutation === 'foreign correlation') $badReceipt['actor']['correlation_id'] = 'other-case';
+    if ($mutation === 'forged item-state version') {
+        $badReceipt['item_state']['version'] = str_repeat('a', 64);
+        $badReceipt['response']['version'] = str_repeat('a', 64);
+        $badReceipt['after_hash'] = str_repeat('a', 64);
+    }
+    if ($mutation === 'missing item state') unset($badReceipt['item_state']);
     $db->events[$receiptId] = $badReceipt;
     $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED', $actor),
         409, 'tampered terminal receipt rejected: ' . $mutation);
