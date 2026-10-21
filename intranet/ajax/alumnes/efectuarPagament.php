@@ -120,7 +120,7 @@ try {
     $view = $client->viewInvoice($actorId, $roles, $uuidFactura);
     $viewStatus = $view['_http_status'] ?? null;
     unset($view['_http_status']);
-    if (!is_int($viewStatus) || $viewStatus < 200 || $viewStatus >= 300
+    if (!is_int($viewStatus) || $viewStatus !== 200
         || ($view['ok'] ?? null) !== true
         || ($view['invoice']['uuid_factura'] ?? null) !== $uuidFactura
     ) {
