@@ -128,9 +128,17 @@ if ($firstCharge === false || $secondCharge === false
     || strpos($chargeBody, "['IDPAG'] ?? ''") === false
     || strpos($chargeBody, "['CORRELATION_ID'] ?? null") === false
     || strpos($chargeBody, '->execute([$uuidPayment]);') === false
+    || strpos($chargeBody, 'FROM course_payment_fiscal_link WHERE DS_ORDER = ?') === false
+    || strpos($chargeBody, '->execute([$order]);') === false
+    || strpos($chargeBody, "['inscription_id'] ?? null") === false
+    || strpos($chargeBody, "['UUID_FACTURA'] ?? null") === false
+    || strpos($chargeBody, "['ID_INSC'] ?? ''") === false
+    || strpos($chargeBody, "['UUID_FACTURA'] ?? ''") === false
+    || strpos($chargeBody, "['UUID_PAYMENT'] ?? ''") === false
+    || strpos($chargeBody, "\$cents(\$link['IMPORT'] ?? null) !== \$amount") === false
     || preg_match('/\b(?:UPDATE|INSERT|DELETE|FOR\s+UPDATE)\b/i', $chargeBody)
 ) {
-    fwrite(STDERR, "FAIL: COURSE delivery does not prove matching CHARGE twice\n");
+    fwrite(STDERR, "FAIL: COURSE delivery does not prove confirmed CHARGE and fiscal ownership twice\n");
     exit(1);
 }
 
