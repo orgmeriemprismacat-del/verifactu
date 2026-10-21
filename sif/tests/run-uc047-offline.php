@@ -10,7 +10,8 @@ foreach (['Contract/uc047-cli-projection-contract.php',
     'Contract/uc047-web-orphan-history-no-db.php',
     'Contract/uc047-projection-key-provenance-no-db.php',
     'Contract/uc047-journal-checkpoint-postconditions-no-db.php',
-    'Contract/uc047-worker-writer-preflight-no-db.php', 'run-uc047-strict-reader-no-db.php'] as $script) {
+    'Contract/uc047-worker-writer-preflight-no-db.php',
+    'Contract/uc047-worker-release-mutations-no-db.php', 'run-uc047-strict-reader-no-db.php'] as $script) {
     $process = proc_open([PHP_BINARY, __DIR__ . '/' . $script],
         [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR], $pipes);
     if (!is_resource($process)) { fwrite(STDERR, "Cannot execute {$script}\n"); exit(1); }
