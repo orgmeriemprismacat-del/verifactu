@@ -45,7 +45,7 @@ final class Uc088FirstLockedPdo extends PDO
         $this->operation = [
             'UUID_OPERATION' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             'SOURCE_TYPE' => 'PACK_PAYMENT', 'SOURCE_ID' => 'IDPAG:71|PACK:21',
-            'NET_AMOUNT' => '250.00', 'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
+            'NET_AMOUNT' => '250.00', 'UUID_FACTURA' => null, 'UUID_PAYMENT' => null, 'UUID_INTENT' => null,
             'CURRENCY'=>'EUR','PRODUCT_TYPE'=>'PACK','CLASSIFICATION'=>'BILLABLE','STATUS'=>'READY_FOR_PAYMENT',
         ];
         $this->lines = [
@@ -134,6 +134,12 @@ $deny(new Uc088FirstLockedPdo(), 'amount exceeds selected pending', 409, [11], '
 $db = new Uc088FirstLockedPdo(false);
 $deny($db, 'transaction required');
 $check($db->calls === 0, 'no reads outside transaction');
+$db = new Uc088FirstLockedPdo();
+$db->operation['UUID_INTENT'] = '22222222-2222-4222-8222-222222222222';
+$deny($db, 'stale linked commercial bank-intent pointer blocks first split');
+$db = new Uc088FirstLockedPdo();
+unset($db->operation['UUID_INTENT']);
+$deny($db, 'missing selected bank-intent column is incomplete locked operation evidence');
 $db = new Uc088FirstLockedPdo();
 $db->operation['SOURCE_ID'] = 'IDPAG:72|PACK:21';
 $deny($db, 'operation must match IDPAG');

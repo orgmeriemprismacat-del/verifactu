@@ -37,7 +37,7 @@ final class SharedPaymentFirstUnbilledScopeRepository
         }
         $uuidOperation = strtolower($uuidOperation);
         $operation = $this->row($db,
-            'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA, UUID_PAYMENT,
+            'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA, UUID_PAYMENT, UUID_INTENT,
                     CURRENCY, PRODUCT_TYPE, CLASSIFICATION, STATUS
              FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE', [$uuidOperation]);
         if ($operation === null) {
@@ -58,7 +58,9 @@ final class SharedPaymentFirstUnbilledScopeRepository
             || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
             || ($operation['STATUS'] ?? null) !== $expectedStatus
             || trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
-            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
+            || !array_key_exists('UUID_INTENT', $operation)
+            || trim((string) ($operation['UUID_INTENT'] ?? '')) !== '') {
             throw SifException::conflict('UC-088 operation already has fiscal/payment identity or mismatched IDPAG');
         }
 
