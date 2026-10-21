@@ -48,6 +48,14 @@ $cases = [
     ['reject JSON nonliteral flags', str_replace("echo json_encode(['ok' => false]);", "echo json_encode(['ok' => false], JSON_PARTIAL_OUTPUT_ON_ERROR);", $valid), $valid, false],
     ['reject leading inline HTML', "unsafe\n" . $valid, $valid, false],
     ['allow literal JSON flags', str_replace("echo json_encode(['ok' => false]);", "echo json_encode(['ok' => false], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);", $valid), $valid, true],
+    ['reject parse error after unreachable return', $valid . "\nif (", $valid, false],
+    ['reject parse error before early return', "<?php http_response_code(503); echo json_encode(['ok'=>false]); return; function )", $valid, false],
+    ['reject misleading mutation flag', str_replace("['ok' => false]", "['ok' => false, 'mutation_performed' => true]", $valid), $valid, false],
+    ['reject misleading notification flag', str_replace("['ok' => false]", "['ok' => false, 'notification_queued' => true]", $valid), $valid, false],
+    ['reject misleading stored evidence flag', str_replace("['ok' => false]", "['ok' => false, 'document_stored' => true]", $valid), $valid, false],
+    ['reject unknown response key', str_replace("['ok' => false]", "['ok' => false, 'granted' => true]", $valid), $valid, false],
+    ['reject empty error code', str_replace("['ok' => false]", "['ok' => false, 'error_code' => '']", $valid), $valid, false],
+    ['allow strict failure with all safe metadata', str_replace("['ok' => false]", "['ok' => false, 'error_code' => 'UC111_NO_GO', 'mutation_performed' => false, 'notification_queued' => false, 'document_stored' => false]", $valid), $valid, true],
     ['unsafe secretary forbidden', $valid, "<?php require 'db.php'; http_response_code(503); return;", false],
 ];
 
@@ -84,6 +92,38 @@ try {
     }
     $passes++;
     echo 'PASS missing handler' . PHP_EOL;
+    // Filesystem boundaries are checked independently of token parsing.
+    file_put_contents($intra, $valid);
+    $external = $work . '/outside.php';
+    file_put_contents($external, $valid);
+    unlink($web);
+    if (function_exists('symlink') && @symlink($external, $web)) {
+        $proc = proc_open([PHP_BINARY, $script, '--root=' . $work], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $out = stream_get_contents($pipes[1]);
+        fclose($pipes[1]); fclose($pipes[2]);
+        $exit = proc_close($proc);
+        $result = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
+        if ($exit !== 2 || $result['checks']['web_legacy_evidence_upload']['status'] !== 'MISSING') {
+            throw new RuntimeException('Symlinked legacy handler must fail closed.');
+        }
+        $passes++;
+        echo 'PASS symlinked file fails closed' . PHP_EOL;
+        unlink($web);
+    } else {
+        echo 'SKIP symlink creation unsupported' . PHP_EOL;
+    }
+    unlink($external);
+    file_put_contents($web, str_repeat(' ', 2_097_153));
+    $proc = proc_open([PHP_BINARY, $script, '--root=' . $work], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $out = stream_get_contents($pipes[1]);
+    fclose($pipes[1]); fclose($pipes[2]);
+    $exit = proc_close($proc);
+    $result = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
+    if ($exit !== 2 || $result['checks']['web_legacy_evidence_upload']['status'] !== 'MISSING') {
+        throw new RuntimeException('Oversized legacy handler must fail closed.');
+    }
+    $passes++;
+    echo 'PASS oversized file fails closed' . PHP_EOL;
     echo $passes . ' PASS / 0 FAIL' . PHP_EOL;
 } finally {
     @unlink($web); @unlink($intra);
