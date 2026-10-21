@@ -24,7 +24,7 @@ final class PackRecipientCommercialPartyPreparation
      * @param array<string,mixed> $payment SIF validated scoped consent candidate
      * @param list<array<string,mixed>> $commercialLines Complete locked operation lines
      * @return array{uuid_operation:string,idpag:int,recipient_key:string,
-     *   confirmed_scope_hash:string,party_key:string,
+     *   confirmed_scope_hash:string,receipt_amount:string,party_key:string,
      *   recipient:array{nif:string,name:string,email:?string},
      *   commands:list<array{uuid_line:string,id_insc:int,party_key:string,commercial_net_amount:string,receipt_allocation:string}>,
      *   unselected_inscriptions:list<int>}
