@@ -38,7 +38,7 @@ La prova executable del segon gate es va efectuar **amb PHP 8.4.24 sobre el blob
 
 L'encàrrec per #976 és compondre les fonts de #946 abans d'afegir-les al manifest, conservar les entrades dels altres fronts, construir el writer resum amb `Uc047LegacyWebWriterConnection::open($config, $legacyDb)` **només sota l'opt-in autoritzat** i injectar-lo en el sisè argument. Cal coordinar, separadament, els writers de camps econòmics dels projectors monetaris CURS/PACK/GRUP; **cap** lector `SIF_LEGACY_DB_*` pot rebre privilegis d'escriptura genèrics, i el writer UC047 no modifica fons.
 
-Quan el propietari hagi compost això, es poden executar els dos gates i la suite offline completa; després, amb autorització, verificar MySQL i E2E a TEST/PRE abans de decidir sobre release. No es pot declararar GO pel simple fet que un manifest llisti els fitxers.
+Quan el propietari hagi compost això, es poden executar els dos gates i la suite offline completa; després, amb autorització, verificar MySQL i E2E a TEST/PRE abans de decidir sobre release. No es pot declarar GO pel simple fet que un manifest llisti els fitxers.
 
 ## 5. Estat de lliurament
 
