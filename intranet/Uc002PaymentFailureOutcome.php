@@ -31,6 +31,12 @@ final class Uc002PaymentFailureOutcome
             'command_confirmed' => false,
             'mutation_performed' => false,
             'recovery_required' => false,
+            // The browser releases an in-flight command after HTTP 503
+            // ONLY when this precise pre-dispatch boundary is proven.
+            ...($status === 503 ? [
+                'status' => 'UNAVAILABLE',
+                'boundary' => 'UC002_PRE_DISPATCH_503',
+            ] : []),
             'error' => $status >= 500
                 ? 'No s’ha pogut executar el cobrament SIF'
                 : $error->getMessage(),
