@@ -110,7 +110,8 @@ function uc111HasEarlyUnconditional503(string $source): bool
             if ($id === T_RETURN && $depth === 0) {
                 return $http503;
             }
-            if (isset($riskyTokens[$id]) || ($id === T_ECHO && !$http503)) {
+            if (isset($riskyTokens[$id]) || $id === T_VARIABLE
+                || (in_array($id, [T_ECHO, T_PRINT], true) && !$http503)) {
                 return false;
             }
             if (
@@ -125,6 +126,9 @@ function uc111HasEarlyUnconditional503(string $source): bool
                 $prefix .= $text;
             }
         } else {
+            if ($token === '`') {
+                return false;
+            }
             $prefix .= $token;
             if ($token === '{') {
                 $depth++;
