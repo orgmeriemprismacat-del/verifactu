@@ -31,6 +31,8 @@
 
 - [Excepció posterior a dispatch: resultat incert sense falsa prova de rollback](2026-10-21-postdispatch-controller-failure.md): 2 punts de dispatch marcats; el catch conserva comanda original i retorna `mutation_performed=null` després de la sortida al SIF; 20/20 proves PHP pures i 10/10 estàtiques, NO-GO intacte.
 
+- [Reconciliació de #903 amb main: 171 + 157 blobs preservats sense solapaments](2026-10-21-reconciliacio-main-preservacio-arbre.md): merge de main **a la branca** (`ad93b68e`), verificació dels arbres SHA, 0 commits darrere al tall revisat, 503/410 preservats i E2E/GO encara pendents.
+
 - [Paritat d'ACK navegador/SIF: `mutation_performed` estrictament coherent](2026-10-21-browser-mutation-verdict.md): el navegador no desbloqueja la comanda amb resultat absent o contradictori; funció Node real RED 2/6, GREEN 8/8; suite JS completa no executada.
 
 - [Consolidació de 10 suites UI canòniques (171 comprovacions V8)](2026-10-21-js-fixture-and-runner-consolidation.md): correcció de dobles, ACK tipat, fences, famílies especials i modal read-only; executades 10/10 suites V8, però Node CLI/runner complet encara NO EXECUTATS.
