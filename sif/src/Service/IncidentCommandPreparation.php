@@ -147,7 +147,7 @@ final class IncidentCommandPreparation
                         IDEMPOTENCY_KEY, PAYLOAD_SHA256, COMPLETED_AT
                  FROM sif_incident_command_prepare
                  WHERE ACTOR_ID = ? AND COMPLETED_AT IS NULL
-                 FOR UPDATE'
+                 LIMIT 2 FOR UPDATE'
             );
             $query->execute([$actorId]);
             $rows = $query->fetchAll(\PDO::FETCH_ASSOC);
