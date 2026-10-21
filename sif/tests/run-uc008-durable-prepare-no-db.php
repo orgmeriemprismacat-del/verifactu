@@ -208,7 +208,7 @@ $check('absent journal returns REVIEW_REQUIRED without retry', function () use (
     $expect($state['status'] === 'REVIEW_REQUIRED' && !$state['retry_authorized'], 'unknown commit unlocked');
     $expect($db->prepared[0]['COMPLETED_AT'] === null, 'unconfirmed row completed');
 });
-$check('exact journal proof reconciles across sessions', function () use ($ledger, $actor, $roles, $command, $expect): void {
+$check('matching journal identity does not prove prepared HTTP payload', function () use ($ledger, $actor, $roles, $command, $expect): void {
     $db = new Uc008PrepareDb();
     $ledger->prepare($db, $actor, $roles, $command);
     $db->journal[] = [
@@ -218,11 +218,34 @@ $check('exact journal proof reconciles across sessions', function () use ($ledge
         'CORRELATION_ID' => $command['correlation_id'],
         'IDEMPOTENCY_KEY' => $command['idempotency_key'],
         'UUID_ACTION' => '87654321-9876-4876-9876-123456789abc',
+        // UC-081 hash represents a DIFFERENT server-side canonical payload;
+        // even a plausible digest is not equivalent to the pre-submit JSON.
+        'PAYLOAD_HASH' => str_repeat('a', 64),
+    ];
+    foreach ([1, 2] as $attempt) {
+        $state = $ledger->status($db, $actor, $roles);
+        $expect($state['status'] === 'REVIEW_REQUIRED', 'identity-only match released the slot');
+        $expect(($state['journal_identity_confirmed'] ?? false) === true, 'journal identity was not acknowledged');
+        $expect(($state['payload_provenance_confirmed'] ?? true) === false, 'unverified payload reported as confirmed');
+        $expect($state['retry_authorized'] === false, 'retry was incorrectly authorized');
+        $expect($db->prepared[0]['COMPLETED_AT'] === null, 'identity-only match completed the reservation');
+    }
+});
+$check('matching journal cannot be used to bypass payload-proof guard with another body', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->journal[] = [
+        'INCIDENT_ID' => 7, 'ACTOR_ID' => 'manager-1',
+        'ACTION_TYPE' => 'ASSIGN', 'CORRELATION_ID' => $command['correlation_id'],
+        'IDEMPOTENCY_KEY' => $command['idempotency_key'],
+        'UUID_ACTION' => '87654321-9876-4876-9876-123456789abc',
+        'PAYLOAD_HASH' => str_repeat('f', 64),
     ];
     $state = $ledger->status($db, $actor, $roles);
-    $expect($state['status'] === 'READY' && ($state['reconciled'] ?? false), 'receipt not confirmed');
-    $expect($db->prepared[0]['COMPLETED_AT'] !== null, 'not marked complete');
-    $expect($ledger->status($db, $actor, $roles)['status'] === 'READY', 'not stably ready');
+    $expect($state['status'] === 'REVIEW_REQUIRED'
+        && ($state['payload_provenance_confirmed'] ?? null) === false
+        && $db->prepared[0]['COMPLETED_AT'] === null,
+        'incomparable journal digest unlocked prepared command');
 });
 $check('foreign actor may not release pending command', function () use ($ledger, $actor, $roles, $command, $expect): void {
     $db = new Uc008PrepareDb();
