@@ -24,3 +24,12 @@
 **Estat:** codi i proves codificats en la branca; cap merge/DDL/FTP/flags/certificat/activació/desplegament. **NO-GO PRE/PROD.**
 
 SUPERADA PER aquesta correcció la possible fuita de missatges d'excepció al bootstrap del worker sota una configuració AEAT local invàlida. No substitueix la regla fiscal ni l'històric de la UC-054.
+
+
+## Execució local reproduïda sobre els blobs exactes — 21/10/2026
+
+A PHP **8.4.24** s'han verificat amb `git hash-object` el worker `e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb` i el runner `690a03e60d2af82bf26ef68e5f27db74404cd6e4` (**2/2 blobs PASS**). `php -l` **2/2 PASS** i `php sif/tests/run-uc054-worker-bootstrap-no-db.php` **7/7 PASS**, exit 0. Els subprocessos utilitzen el worker i el runner reals, però un **autoload, carregador d'INI i parser de configuració sintètics**, sense MySQL/AEAT. Les set entrades invàlides acaben en exit 1, stderr genèric, stdout buit i sense canary/ruta privada.
+
+La primera versió del test feia servir una variable d'entorn buida en subprocess. `proc_open` en aquest host la normalitzava com a absent, i produïa un FAIL del test per la fixture, no del worker; s'ha substituït per una cadena amb espais i s'ha reexecutat amb 7/7 PASS al commit `ac20536c78198e55e39a4b4d0d10f7093fb47030`. El cas de cadena buida s'ha de mantenir cobert pel runner de config **en el mateix procés**. [Manifest de la prova](../../05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json).
+
+**NO EXECUTAT:** la mateixa prova amb el config i loader canònics complets; release gate real, MySQL/locks, HMAC/CSRF/RBAC, SMTP, SOAP/AEAT i entorn. CI del nou HEAD: `39533217434` job `119003760929` failure amb `steps=[]`; no és una execució de tests fallida. No es declararà GO pel test acotat.
