@@ -84,7 +84,7 @@ jobs:
             web/inc/SifLegacySummaryReader.php; do
             php -l "$file"
           done
-      - name: Exercise six UC-047 core contracts independently (94 checks)
+      - name: Exercise UC-047 core contracts in isolated PHP processes
         run: php sif/tests/run-uc047-contracts-no-db.php
       - name: Exercise SIF/WEB postcommit recovery without external services
         run: php sif/tests/run-uc047-offline.php
