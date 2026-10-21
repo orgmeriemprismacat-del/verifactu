@@ -97,6 +97,8 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+      - name: Exercise UC-047 writer gate mutations without real payments
+        run: php sif/tests/Contract/uc047-worker-release-mutations-no-db.php
       - name: Enforce UC-047 SIF/WEB release manifest completeness
         run: php sif/tests/Contract/uc047-release-manifest-contract.php
       - name: Enforce UC-047 worker summary writer composition
