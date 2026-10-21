@@ -73,19 +73,36 @@ test('a false retry-authorized receipt cannot be broadened', async () => {
     assert.equal(f.requests.length,1);
 });
 
-function browserStatus(enabled, result, manage=true) {
+function browserStatus(enabled, result, manage=true, localMarker=null, recovery=null) {
     const requests=[], alerts=[];
-    const store={length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('not expected')},removeItem(){}};
-    const rawCall=async input => {requests.push(input);return typeof result==='function' ? result() : result;};
+    const scope='a'.repeat(32), previousScope='b'.repeat(32);
+    const data=new Map();
+    if (localMarker) {
+        const key='sif:incident:pending:v1:'+(localMarker.previousSession?previousScope:scope);
+        data.set(key,JSON.stringify({version:1,incident_id:7,action:'assign',
+            correlation_id:command.correlation_id,idempotency_key:command.idempotency_key}));
+    }
+    const store={
+        get length(){return data.size},
+        key:i=>[...data.keys()][i] ?? null,
+        getItem:key=>data.get(key) ?? null,
+        setItem:(key,value)=>data.set(key,value),
+        removeItem:key=>data.delete(key)
+    };
+    const rawCall=async input => {
+        requests.push(input);
+        if (input.action==='recover') return recovery;
+        return typeof result==='function' ? result() : result;
+    };
     const compiled=new Function('app','canManage','sessionStorage','rawCall','call',
         'showAlert','hideAlert','loadSummary','loadList','loadDetail','durablePrepare',
         'let durableServerBlocked=durablePrepare && canManage;let mutationNeedsReview=durableServerBlocked;let reviewIncidentId=null;'
         + 'let mutationInFlight=false;let currentIncidentId=null;'
         + pending + refresh
         + '\nreturn {refreshAll,state:()=>({mutationNeedsReview,reviewIncidentId,pendingOperation,pendingStorageError})};');
-    const inst=compiled({dataset:{pendingScope:'a'.repeat(32)}},manage,store,rawCall,rawCall,
+    const inst=compiled({dataset:{pendingScope:scope}},manage,store,rawCall,rawCall,
         (msg,type)=>alerts.push({msg,type}),()=>{},async()=>{},async()=>{},async()=>true,enabled);
-    return {...inst,requests,alerts};
+    return {...inst,requests,alerts,data};
 }
 test('server READY unlocks a clean new session only after status check', async () => {
     const f=browserStatus(true,{ok:true,status:'READY',retry_authorized:false});
@@ -111,6 +128,40 @@ test('unknown server status cannot unlock', async () => {
     assert.equal(await f.refreshAll(),false);
     assert.equal(f.state().mutationNeedsReview,true);
 });
+test('confirmed local journal cannot release distinct unresolved server reservation', async () => {
+    const journal={ok:true,recovery_status:'RECORDED',retry_authorized:false,
+        incident_id:7,command_action:'assign',uuid_action:'12345678-1234-4234-9234-123456789abc'};
+    const f=browserStatus(true,{ok:true,status:'REVIEW_REQUIRED',
+        incident_id:9,retry_authorized:false},true,{previousSession:false},journal);
+    assert.equal(await f.refreshAll(),true);
+    assert.equal(f.data.size,0);
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(f.state().reviewIncidentId,9);
+    assert.equal(f.alerts.at(-1).type,'error');
+    assert.deepEqual(f.requests.map(r=>r.action),['prepared_status','recover']);
+});
+test('prior-session recovered marker cannot cancel a distinct server lock', async () => {
+    const journal={ok:true,recovery_status:'RECORDED',retry_authorized:false,
+        incident_id:7,command_action:'assign',uuid_action:'12345678-1234-4234-9234-123456789abc'};
+    const f=browserStatus(true,{ok:true,status:'REVIEW_REQUIRED',
+        incident_id:9,retry_authorized:false},true,{previousSession:true},journal);
+    assert.equal(await f.refreshAll(),true);
+    assert.equal(f.data.size,0);
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(f.alerts.at(-1).type,'error');
+    assert.deepEqual(f.requests.map(r=>r.action),['prepared_status','recover']);
+});
+test('a later server read failure re-locks a previously READY session', async () => {
+    let count=0;
+    const f=browserStatus(true,()=>++count===1
+        ?{ok:true,status:'READY',retry_authorized:false}
+        :(()=>{throw Error('Unreachable ledger')})());
+    assert.equal(await f.refreshAll(),true);
+    assert.equal(f.state().mutationNeedsReview,false);
+    assert.equal(await f.refreshAll(),false);
+    assert.equal(f.state().mutationNeedsReview,true);
+});
+
 test('feature disabled does not consult missing ledger', async () => {
     const f=browserStatus(false,{ok:true,status:'REVIEW_REQUIRED',retry_authorized:false});
     assert.equal(await f.refreshAll(),true);
