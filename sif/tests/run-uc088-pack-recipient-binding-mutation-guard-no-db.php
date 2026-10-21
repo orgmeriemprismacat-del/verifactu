@@ -114,6 +114,10 @@ $changed=$prepared; $changed['commands'][0]['uuid_line']=$lines[2]['UUID_LINE'];
 $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]), 'line UUID cannot target another member');
 $changed=$prepared; $changed['commands'][0]['receipt_allocation']='0.00';
 $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]), 'zero receipt allocation');
+$changed=$prepared; $changed['commands'][0]['receipt_allocation']='0.31';
+$deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
+    'allocation above original full commercial line price');
+
 $changed=$prepared; $changed['unselected_inscriptions']=[];
 $deny(static fn() => Guard::inspect($changed,$operation,$lines,[]),
     'must account for full locked family');
