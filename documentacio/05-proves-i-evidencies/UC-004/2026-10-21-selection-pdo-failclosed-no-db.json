@@ -1,0 +1,65 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc004-legacy-zero-relation-20261018",
+  "base_main": "bf492db536817dd200d075a8308df656cd75fb84",
+  "original_pr_head": "90573c1a645255cdbd2dfc20cf7bcfd3aa85399d",
+  "scope": "Selector WEB fail-closed on silent PDO errors, strict IDs, no DB/HTTP/AEAT",
+  "execution": {
+    "engine": "PHP CLI 8.4.24",
+    "directory": "temporary partial reconstruction from GitHub UTF-8 blobs",
+    "autoloader": "same blob as GitHub, no substitute",
+    "database": false,
+    "real_http": false,
+    "process": "local php CLI",
+    "exit_codes": {
+      "php sif/tests/run-uc004-selection-pdo-no-db.php": 0,
+      "php sif/tests/run-uc004-selection-id-no-db.php": 0
+    },
+    "results": {
+      "selection_pdo": {
+        "pass": 6,
+        "fail": 0
+      },
+      "selection_ids": {
+        "pass": 4,
+        "fail": 0
+      },
+      "total": {
+        "pass": 10,
+        "fail": 0
+      }
+    },
+    "php_lint": {
+      "selection_repository": "PASS",
+      "pdo_failure_test": "PASS",
+      "pdo_runner": "PASS"
+    }
+  },
+  "blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php": "1616b6b112d38d244b47f78125fc358093ba4f40",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryPdoFailureTest.php": "af2820fddfbc3974dd1ad3ab64ec9eedbc939b88",
+    "sif/tests/run-uc004-selection-pdo-no-db.php": "21ef739beeae9e007c897d2d8f4a670682eef14a",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php": "e8f4f29469361398251c998e18fac77813458026",
+    "sif/tests/run-uc004-selection-id-no-db.php": "42e75cbcc32995cd1bcbab34dbbc7787ac5c3ce5",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "stdout": [
+    "PASS testPrepareFalseReturns503NotFatalOr409",
+    "PASS testExecuteFalseReturns503NotMissingInscription",
+    "PASS testFetchAllFalseReturns503NotMissingInscription",
+    "PASS testActualMissingAndIncompleteSelectionRemain409",
+    "PASS testValidSelectionPreservesOrderAndExactIds",
+    "PASS testMalformedOrDuplicatedReturnedRowsStay409",
+    "6/6 PASS",
+    "PASS testPreservesNumericLegacyTextWithoutAliasing",
+    "PASS testRejectsMalformedAndOverflowedSelectionBeforeSql",
+    "PASS testRejectsAliasesAndRepeatedSourceIds",
+    "PASS testLegacyRowIdMustNotTruncateIntoAnotherInvoiceOrigin",
+    "4/4 PASS"
+  ],
+  "note": "All 8 tracked PHP blobs matched GitHub git-hash-object. This is an executable focused unit test with synthetic PDO and no complete repository checkout. Does not certify MySQL 8, real HTTP, full SIF suite, concurrency, E2E, PDF crash, fiscal approval, or runtime activation."
+}
