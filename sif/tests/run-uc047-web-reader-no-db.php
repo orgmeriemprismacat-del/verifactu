@@ -56,8 +56,11 @@ final class Uc047WebReadStatement
         return true;
     }
 }
+$webPassed = 0;
 function webCheck(bool $condition, string $label): void {
+    global $webPassed;
     if (!$condition) throw new RuntimeException($label);
+    $webPassed++;
     echo "[PASS] {$label}\n";
 }
 function webReject(callable $action, string $label, int $code): void {
@@ -139,4 +142,4 @@ $legacy->setValue($page,0); $structured->setValue($page,['estat_cobrament'=>'PAI
 webCheck($paid->invoke($page) === true, 'Real REGAL page recognises structured paid state without legacy invoice number');
 $structured->setValue($page,null); $legacy->setValue($page,1234);
 webCheck($paid->invoke($page) === true, 'Historical gift fallback is preserved when no SIF projection exists');
-echo "UC-047 WEB reader/presentation no-DB: PASS (no constructor, templates or HTTP execution)\n";
+echo "UC-047 WEB reader/presentation no-DB: {$webPassed} PASS / 0 FAIL (no constructor, templates or HTTP execution)\n";
