@@ -1,0 +1,110 @@
+{
+  "case": "UC-058",
+  "date": "2026-10-21",
+  "branch": "reconcile/uc058-inspector-maine97d-20261021",
+  "base_main": "e97d239b3d015990aad70b7411b7ee55629d55ae",
+  "mode": "V8 textual/structural checks over exact GitHub blobs — NOT native PHP, Node, DB, SMTP or build",
+  "manifest": {
+    "baseline_blob": "5472b4dcab7afdc9d0f47d026742b43758fb6b7d",
+    "candidate_blob": "b4e86dd775ce5dc54ef1a28db87711ef7f25f5ec",
+    "baseline_sif_files": 965,
+    "candidate_sif_files": 967,
+    "added": [
+      "scripts/inspect-notification-outbox.php",
+      "src/Service/NotificationOutboxStatusInspector.php"
+    ],
+    "no_removals": true
+  },
+  "source_blobs": {
+    "reader": "6b058ed2cd57db17af7dff7887e085c803e090ef",
+    "cli": "5440b7a9dc4e19a163541d45338d6b6eff286226",
+    "node_gate": "0e5465192b744be49e7c427d5001b97f7f9c6aeb",
+    "php_test": "1bd9f647a4d8be2b88262f54d71d0cc0533567d2"
+  },
+  "checks": [
+    {
+      "name": "965 main entries",
+      "status": "PASS"
+    },
+    {
+      "name": "967 candidate entries",
+      "status": "PASS"
+    },
+    {
+      "name": "preserve all ordered main paths",
+      "status": "PASS"
+    },
+    {
+      "name": "exactly one of each inspector path",
+      "status": "PASS"
+    },
+    {
+      "name": "no manifest duplicates",
+      "status": "PASS"
+    },
+    {
+      "name": "all unrelated JSON keys unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "two SELECTs",
+      "status": "PASS"
+    },
+    {
+      "name": "UUID params both queries",
+      "status": "PASS"
+    },
+    {
+      "name": "limit five attempts",
+      "status": "PASS"
+    },
+    {
+      "name": "no writes",
+      "status": "PASS"
+    },
+    {
+      "name": "payload/recipient/hash excluded",
+      "status": "PASS"
+    },
+    {
+      "name": "SENT channel-only",
+      "status": "PASS"
+    },
+    {
+      "name": "SENDING ambiguous",
+      "status": "PASS"
+    },
+    {
+      "name": "no consistent snapshot claimed",
+      "status": "PASS"
+    },
+    {
+      "name": "CLI restricted",
+      "status": "PASS"
+    },
+    {
+      "name": "no SMTP in CLI",
+      "status": "PASS"
+    },
+    {
+      "name": "Node contract names two paths",
+      "status": "PASS"
+    },
+    {
+      "name": "fake PHP avoids database writes",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "static_pass": 18,
+    "static_fail": 0,
+    "native_php": "NO EXECUTAT",
+    "native_node": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "smtp": "NO EXECUTAT",
+    "builder": "NO EXECUTAT",
+    "hosting": "NO EXECUTAT",
+    "e2e": "NO EXECUTAT"
+  },
+  "release_authorized": false
+}
