@@ -2,6 +2,8 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Identitat literal DS_ORDER a MySQL (21/10)](20-ds-order-exact-mysql-2026-10-21.md): les tres lectures TPV apliquen BINARY com la font Redsys canònica; prova no-DB i adaptació SQLite dels fixtures.
+
 - [Validació de resposta completa UC-025a (21/10)](19-contracte-resposta-idpag-2026-10-21.md): evita fals èxit i camps sensibles inesperats al consumidor INTRANET.
 
 - [Frontera de composició amb main, UC-086 i release #976 (21/10)](18-frontera-composicio-release-2026-10-21.md): fitxers propis, dependències excloses i comprovacions pendents abans de GO.

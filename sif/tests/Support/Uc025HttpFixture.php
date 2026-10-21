@@ -20,7 +20,8 @@ final class ConnectionFactory
                 if ($readOnly) parent::exec('PRAGMA query_only=ON');
             }
             public function prepare(string $query, array $options = []): \PDOStatement|false
-            { return parent::prepare(str_replace(' FOR UPDATE', '', $query), $options); }
+            { return parent::prepare(str_replace('AND BINARY DS_ORDER = BINARY ?', 'AND DS_ORDER COLLATE BINARY = ?',
+                str_replace(' FOR UPDATE', '', $query)), $options); }
             public function exec(string $statement): int|false
             {
                 if ($this->readOnly && $statement === 'SET TRANSACTION READ ONLY') return 0;

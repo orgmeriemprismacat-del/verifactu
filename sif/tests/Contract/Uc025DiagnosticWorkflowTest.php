@@ -556,7 +556,8 @@ final class Uc025MemoryPdo extends \PDO
             $error->errorInfo = ['HY000', $code, 'synthetic'];
             throw $error;
         }
-        return parent::prepare(str_replace(' FOR UPDATE', '', $query), $options);
+        return parent::prepare(str_replace('AND BINARY DS_ORDER = BINARY ?', 'AND DS_ORDER COLLATE BINARY = ?',
+                str_replace(' FOR UPDATE', '', $query)), $options);
     }
 
     public function beginTransaction(): bool { ++$this->begins; return parent::beginTransaction(); }
