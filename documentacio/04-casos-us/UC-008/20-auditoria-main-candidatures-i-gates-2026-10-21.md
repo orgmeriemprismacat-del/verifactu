@@ -117,3 +117,8 @@ La integradora **#1176** ha avançat en paral·lel: incorpora el preflight de no
 ### Resultat del primer CI publicat
 
 Run de GitHub Actions **39573856810** (UC-008 main audit regression, 21/10/2026), job **119134396124** (offline-audit): **completed/failure** amb **steps=null**. No hi ha cap pas de checkout, sintaxi, test Node o PHP acreditat; els logs del job no s'han pogut recuperar mitjançant el connector. **NO EXECUTAT / infraestructura pendent de diagnosi**, sense deduir regressió del codi. Aquest estat és posterior als PASS locals dels blobs exactes i no els invalida, però tampoc els amplia a la suite de CI.
+
+
+### Comprovació addicional sobre codi funcional candidat #1176, sense tocar-lo
+
+PHP **8.4.24** amb PDO de memòria simulat, sobre els bytes exactes del fitxer **sif/src/Service/IncidentOperationRecovery.php** recuperat de #1176 (blob Git **fdf6d52fd28617f0f111f24333b599469b7fa634**): lint PASS, **8 proves dirigides PASS / 0 FAIL**. Cobreixen justificant de journal per clau i actor exactes, cerca SQL que simula equivalència case-insensitive però clau diferent (ha de quedar REVIEW_REQUIRED), actor/acció que no coincideixen, absència de fila, rol insuficient (403), identitat de petició invàlida (422) i UUID d'acció buit. El runner emprat és temporal/local; **no és el runner PHP versionat de #1176 ni una prova MySQL**, i no s'ha escrit cap dada real. Les garanties de pre-submit durable interdispositiu i concurrència entre dues connexions segueixen pendents. Aquesta verificació no modifica el HEAD propietari #1176.
