@@ -37,6 +37,7 @@ HAVING p.IMPORT <= 0
     OR INVOICE_COUNT <> 1
     OR INSTALLMENT_ROWS <> 1
     OR ALLOCATED_AMOUNT <> PAYMENT_AMOUNT
+    OR (p.DS_ORDER IS NOT NULL AND LENGTH(p.DS_ORDER) > 0)
     -- A confirmed external bank receipt must not identify two payments.
     OR EXISTS (
         SELECT 1 FROM payment_transaction other
@@ -70,6 +71,11 @@ HAVING FUND_LOTS <> 1
     OR FUND_AMOUNT <> ALLOCATED_AMOUNT
     OR MIN_INSCRIPTION IS NULL
     OR MIN_INSCRIPTION <> MAX_INSCRIPTION
+    OR (
+        SELECT COUNT(*) FROM enrollment_fund_movement all_lots
+        WHERE all_lots.UUID_PAYMENT = p.UUID_PAYMENT
+          AND all_lots.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+    ) <> 1
 ORDER BY p.UUID_PAYMENT, a.UUID_FACTURA;
 
 -- C. El lot apunta a una línia real i a un fact_rels ORIGIN de la matrícula.

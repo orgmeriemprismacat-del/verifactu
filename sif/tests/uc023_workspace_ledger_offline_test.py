@@ -97,11 +97,21 @@ def run():
             ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
              ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
               50, "BANK-1", None, "PENDING")),), set()),
+        ("workspace-fabricated-ds-order", False, (
+            ("UPDATE payment_transaction SET DS_ORDER='123456789'", ()),), {"A"}),
+        ("workspace-blank-ds-order", False, (
+            ("UPDATE payment_transaction SET DS_ORDER='   '", ()),), {"A"}),
         ("workspace-no-fund", False, (
             ("DELETE FROM enrollment_fund_movement", ()),), {"B"}),
         ("workspace-two-funds", False, (
             ("INSERT INTO enrollment_fund_movement VALUES (?,?,?,?,?,?,?,?)",
              (2, "MOV2", "P", "F", 10, 101, 0, "EXTERNAL_ALLOCATION")),), {"B"}),
+        ("workspace-cross-invoice-extra-fund", False, (
+            ("INSERT INTO enrollment_fund_movement VALUES (?,?,?,?,?,?,?,?)",
+             (2, "MOV2", "P", "OTHER-INVOICE", 99, 202, 0, "EXTERNAL_ALLOCATION")),), {"B"}),
+        ("workspace-other-movement-type-ignored", False, (
+            ("INSERT INTO enrollment_fund_movement VALUES (?,?,?,?,?,?,?,?)",
+             (2, "MOV2", "P", "OTHER-INVOICE", 99, 202, 0, "COMPENSATION_ALLOCATION")),), set()),
         ("workspace-orphan-line", False, (
             ("UPDATE enrollment_fund_movement SET ID_FACTURA_LINIA=999", ()),), {"C"}),
         ("workspace-wrong-origin-line", False, (

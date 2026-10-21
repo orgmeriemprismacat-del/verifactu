@@ -1,0 +1,54 @@
+UC-023 workspace ledger diagnostics — isolated synthetic regression, 21 Oct 2026
+Repository: orgmeriemprismacat-del/verifactu
+Baseline main: 38b9f05253c668960c848f3a91224ff63683ff0a
+SQL Git blob: fc37d6eebf19ddfcc3a75d357908f2e9f0e097fc
+Runner Git blob: 8d754837f93a987b6473459148fb9c4cc9b473f1
+Environment: Python 3.13.5; SQLite :memory:; PRAGMA query_only=ON
+Verification: git hash-object (both inputs), python -m py_compile (PASS)
+Commands: python /mnt/data/uc023_verify/sif/tests/uc023_workspace_ledger_offline_test.py
+Before-predicate reproductions:
+A / manual DS_ORDER: BEFORE 0 rows; AFTER 1 row
+B / cross-invoice orphan: BEFORE 0 rows; AFTER 1 row
+Exact output:
+PASS 01 workspace-valid: none
+PASS 02 workspace-zero-eur: A
+PASS 03 workspace-negative-eur: A
+PASS 04 workspace-no-reference: A
+PASS 05 workspace-wrong-channel: A
+PASS 06 workspace-wrong-type: A
+PASS 07 workspace-unequal-charge: A
+PASS 08 workspace-extra-allocation: A
+PASS 09 workspace-duplicate-external-receipt: A
+PASS 10 workspace-other-payment-unconfirmed: none
+PASS 11 workspace-fabricated-ds-order: A
+PASS 12 workspace-blank-ds-order: A
+PASS 13 workspace-no-fund: B
+PASS 14 workspace-two-funds: B
+PASS 15 workspace-cross-invoice-extra-fund: B
+PASS 16 workspace-other-movement-type-ignored: none
+PASS 17 workspace-orphan-line: C
+PASS 18 workspace-wrong-origin-line: C
+PASS 19 workspace-null-origin-line: C
+PASS 20 workspace-wrong-enrollment: C
+PASS 21 direct-valid: none
+PASS 22 direct-zero-eur: D
+PASS 23 direct-no-reference: D
+PASS 24 direct-synthetic-reference: D
+PASS 25 direct-whitespace-reference: D
+PASS 26 direct-fabricated-ds-order: D
+PASS 27 direct-whitespace-ds-order: D
+PASS 28 direct-trailing-reference: D
+PASS 29 direct-duplicate-external-receipt: D
+PASS 30 direct-other-payment-separate-reference: none
+PASS 31 direct-no-allocation: D
+PASS 32 direct-no-fund: D
+PASS 33 direct-wrong-amount: D
+PASS 34 direct-wrong-channel: D
+PASS 35 direct-orphan-line: E
+PASS 36 direct-wrong-origin-line: E
+PASS 37 direct-null-origin-line: E
+PASS 38 direct-wrong-enrollment: E
+PASS 39 non-UC023-key-excluded: none
+PASS 40 unconfirmed-excluded: none
+UC-023 read-only workspace ledger: 40 PASS / 0 FAIL (SQLite synthetic)
+Limits: MySQL 8/PDO, two sessions, external data, HTTP, fiscal issuer and hosting not executed.
