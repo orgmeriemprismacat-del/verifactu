@@ -41,7 +41,7 @@ Ara `SifFactRelationAccess::storageScopeHash` calcula un digest SHA-256 de l'act
 | Probe PHP nativa de `storageScopeHash` amb classe Git exacta | **PASS**: actor, entorn i URL separen hash; mateixa configuració produeix mateixa clau. No és el runner ACL complet. |
 | `intranet/tests/uc044-ui-state.test.cjs` sobre JS i pàgina de #930 | **10 PASS / 0 FAIL V8**, amb simulació de DOM/fetch; no navegador HTTP. |
 | `sif/tests/run-uc044-maintenance-no-db.php` (43 casos del store/PDO simulat, al dossier 05) | **NO EXECUTAT** en aquesta continuació. |
-| `intranet/tests/uc044-access.php` complet amb la nova prova de scope | **NO EXECUTAT** en aquesta continuació (scope només provat per probe real). |
+| `intranet/tests/uc044-access.php` amb sis fitxers PHP exactes (ACL acadèmica simulada pel runner) | **12 PASS / 0 FAIL (PHP 8.4.24 CLI)**. Inclou rols, CSRF, Same Origin, endpoint intern i scope de reintents; no HTTP/BD reals. |
 | Lint del conjunt PHP/JS de la PR, `GitHub Actions`, MySQL, GRANT, triggers, concurrència, sessions, HTTP/HMAC/CSRF, browser, PRE/PROD | **NO ACREDITAT** per aquesta evidència, en espera de runner/entorn. |
 | Redsys, PDF, AEAT, SMTP, FTP, migracions, flags, dades reals | **NO EXECUTAT**, fora d'aquest mandat. |
 
