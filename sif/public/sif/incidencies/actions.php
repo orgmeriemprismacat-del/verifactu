@@ -64,22 +64,32 @@ try {
             throw SifException::unavailable('Durable incident command preparation is disabled');
         }
         $ledger = new IncidentCommandPreparation();
-        if ($action === 'prepare') {
-            if (!is_array($payload['command'] ?? null)) {
-                throw SifException::validation('Invalid prepared command');
+        try {
+            if ($action === 'prepare') {
+                if (!is_array($payload['command'] ?? null)) {
+                    throw SifException::validation('Invalid prepared command');
+                }
+                JsonResponse::send($ledger->prepare($db, $actor,
+                    (array) ($incidentConfig['manage_roles'] ?? []), $payload['command']));
+            } else {
+                JsonResponse::send($ledger->status($db, $actor,
+                    (array) ($incidentConfig['manage_roles'] ?? [])));
             }
-            JsonResponse::send($ledger->prepare($db, $actor,
-                (array) ($incidentConfig['manage_roles'] ?? []), $payload['command']));
-        } else {
-            JsonResponse::send($ledger->status($db, $actor,
-                (array) ($incidentConfig['manage_roles'] ?? [])));
+        } catch (\PDOException) {
+            // Never reflect SQL/table names or connection diagnostics in the
+            // incident panel API, including when the opt-in schema is absent.
+            throw SifException::unavailable('Durable incident command service unavailable');
         }
         return;
     }
     if ($durablePrepare && in_array($action,
         ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
-        (new IncidentCommandPreparation())->assertPrepared($db, $actor,
-            (array) ($incidentConfig['manage_roles'] ?? []), $payload);
+        try {
+            (new IncidentCommandPreparation())->assertPrepared($db, $actor,
+                (array) ($incidentConfig['manage_roles'] ?? []), $payload);
+        } catch (\PDOException) {
+            throw SifException::unavailable('Durable incident command service unavailable');
+        }
     }
     if ($action === 'recover') {
         // A missing row is NOT permission to retry. Actor, manager role and
