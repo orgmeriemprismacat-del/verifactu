@@ -192,3 +192,27 @@ Al runner general del panell es va corregir **només un patró de test** per rec
 S'ha obert [#1193](https://github.com/orgmeriemprismacat-del/verifactu/pull/1193), un guard read-only del sync canònic DEV amb inventari d'**ambdues categories** `SIF_INCIDENCIA`/`SIF_INCIDENT` i identitats UUID versus `INCIDENT:<ID>`. Aquest codi **NO** està a #1176 ni resol l'arquitectura de la issue #819. Les identitats legacy, l'outbox, la destinació dels avisos, el control de cursa abans del lock i una possible migració continuen pendents. No habilitar cap escriptor alternatiu.
 
 **Resten NO EXECUTATS:** suite PHP íntegra #1176, MySQL 8, col·lacions/locks/rollback real, sessionStorage interdispositiu/ledger pre-submit durable, navegació Intranet/menu PRE, RBAC/CSRF/HMAC, notificacions reals/SMTP, AEAT, browser E2E, deployment. **UC-008/UC-081 encara PARCIAL / NO-GO operatiu.** Cap merge, FTP, DDL, flags ni desplegament.
+
+
+## 21/10/2026 — notificacions: guard sota lock integrat sense activar el sync
+
+**Aquesta addenda SUPERADA PARCIALMENT** la frase anterior «#1193 no inclosa en #1176». S'ha incorporat **selectivament** la font [#1193](https://github.com/orgmeriemprismacat-del/verifactu/pull/1193) al mateix front integrador [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/1176), sense fer merge ni canviar `main`.
+
+**Fitxers copiats byte-idèntics des de #1193:** `intranet/SifIncidentSyncRunner.php`, `intranet/SifIncidentSyncApplication.php`, `intranet/SifIncidentNotificationOriginGuard.php`, `intranet/tests/test-uc081-notification-origin-guard.php`, `intranet/tests/test-uc081-notification-sync-under-lock.php` i el dossier [UC-081 de notificacions](../UC-081/2026-10-20-notificacions-origen-preflight-no-go.md). Els SHA de contingut es van comparar amb els blobs de la font a cada promoció, sense diferència. La prova d'origen es va actualitzar a posteriori per reconèixer la nova ubicació del callback; aquest últim blob també coincideix amb el propietari.
+
+### Límit de concurrència cobert amb codi
+
+La versió inicial del guard feia SELECT abans del `GET_LOCK` del runner, amb una finestra TOCTOU. El runner té ara l'últim argument opcional `?callable $afterLockPreflight = null`; crida el callback **dins del bloqueig consultiu canònic i abans del fetch de pàgina**, i garanteix `RELEASE_LOCK` en el `finally` en cas d'excepció. Els callers de sis arguments són compatibles. La `SifIncidentSyncApplication` manté el flag i la base només DEV, l'host HTTPS i els rols configurats, i envia el guard com a `afterLockPreflight`, **mai com a segon writer**.
+
+La consulta només llegeix `ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF` per a les categories `SIF_INCIDENCIA` i `SIF_INCIDENT`, amb límit de 1001. Origen `INCIDENT:<ID>`, UUID no coherent, col·lisions o inventari massa gran bloquegen la projecció abans de cap mutació. El runner alternatiu manté la barrera `exit(2)`. **No** es normalitzen inventaris ni s'assignen destinataris.
+
+**Evidència real en aquesta continuació:** 20/20 invariants estructurals PASS sobre vuit fitxers GitHub de la candidata conjunta (ordre lock/guard/fetch/release; gates originals; categories; no DML en el guard; test de lock; escriptor alternatiu en quarantena). S'ha preparat el test PHP natiu `test-uc081-notification-sync-under-lock.php` i `php -n` al workflow `.github/workflows/uc008-integrated-offline.yml`, que ha estat actualitzat també per a lint i triggers. **Encara no hi ha PASS acreditat de l'execució PHP nativa ni de CI del nou HEAD**. Les 132 regressions JS V8 del lot anterior es referien a l'app d'incidències abans d'aquest canvi de notificacions, que no l'ha modificada.
+
+### Pendents de codi/decisió/entorn (NO-GO)
+
+- **#819:** triar i aprovar mapping UUID / `INCIDENT:<ID>`, sanejar incidents sense UUID, inventari real, possible migració i comprovació de permisos/RBAC/SMTP. El lock canònic **no coordina** altres escriptors que l'ignorin.
+- **UC-008/081:** custòdia immutable pre-submit entre pestanyes/dispositius/actors o procediment formal de revisió, sense generar mai una clau nova d'una ordre incerta; no programar una nova política sense decisió aprovada.
+- **Intranet PRE:** policy d'accés a `intra_pre` read-only, rols/menú/assets i proves de sessió/navegació, sense canviar el lector DEV/TEST per bypass.
+- **Verificacions:** PHP natiu offline de HEAD, MySQL locks/col·lacions/rollback, HTTP/HMAC/CSRF, navegador, concurrència, outbox, SMTP i E2E.
+
+**Estat:** codi implementat i present en candidata conjunta, no integrat a `main`, no validat en entorn; NO-GO d'activació. Sense flag, deploy, DDL/DML, FTP, dades reals ni segon writer.
