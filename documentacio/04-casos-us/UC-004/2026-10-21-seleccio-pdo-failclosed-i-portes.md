@@ -6,6 +6,25 @@
 **Estat:** implementació acotada i comprovació PHP sense BD; **UC-004 global PARCIAL / NO-GO**. La fotografia del 18/10 continua com a històric, no com a estat actual de la branca.
 **Governança:** `AGENTS.md`, registre i protocol de decisions; DEC-UC001-INSC-FACTREL-2026-10-18-01 i ampliació vigents a main; cap decisió funcional/fiscal nova. UC-069/#944 continua propietària de confirmació explícita, formulari, endpoints/gates 503 i recuperació post-COMMIT.
 
+## Ampliació executada el 21/10 — ERRMODE_EXCEPTION i CI de regressió (vigent)
+
+**SUPERADA PER aquesta ampliació**, només quant al selector PDO i les proves d'aquest sublot, la fotografia anterior de **10/10**: s'afegeixen tres regressions de `PDOException` i ara són **13/13 PASS** (9/9 fallades/compatibilitat PDO + 4/4 identitat i límit de selecció), amb PHP CLI 8.4.24 i blobs Git exactes. Aquesta nota **no** substitueix l'històric del 18/10 ni converteix la UC global en completada.
+
+`sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php::loadByIds` retorna `SifException::unavailable` (503) tant si `prepare/execute/fetchAll` retornen `false` en `PDO::ERRMODE_SILENT` com si llancen `PDOException` en `PDO::ERRMODE_EXCEPTION`. Només encapsula la consulta read-only; no altera el SELECT, l'ordre, els IDs, el límit 200, les dades ni els commits fiscals. El SELECT vàlid amb inscripcions absents/inconsistents conserva el 409.
+
+Codi/test executats sobre els blobs exactes:
+- `InvoiceBeforePaymentSelectionRepository.php@d1e018f58c0b75c6a1b653550502c139c31c4d5c`.
+- `InvoiceBeforePaymentSelectionRepositoryPdoFailureTest.php@94ae6c8e74da3ee7bf04b841d4b63933bdb61019`.
+- `run-uc004-selection-pdo-no-db.php@21ef739beeae9e007c897d2d8f4a670682eef14a`.
+- `php -l` **3/3 PASS**; `php sif/tests/run-uc004-selection-pdo-no-db.php` **9/9 PASS** i `php sif/tests/run-uc004-selection-id-no-db.php` **4/4 PASS**, amb codis de sortida zero.
+- [Evidència JSON d'aquesta ampliació](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-exceptions-13pass.json). L'evidència de 10/10 continua disponible com a fotografia precedent.
+
+S'ha versionat el workflow additiu `.github/workflows/uc004-core-pure.yml`, limitat als **cinc runners PHP sense BD** i lint dels serveis/tests. Els seus resultats CI són **NO EXECUTATS / NO ACREDITATS** en aquesta passada: que el fitxer existeixi no significa que GitHub Actions hagi executat els passos. Els PASS històrics dels altres runners no es reetiqueten com a nova execució.
+
+**Pendents:** proves MySQL/concurrència/HTTP i la resta de dependències globals de #944, consulta/ACL, P06, cobrament sobre el mateix UUID, controls fiscals i verificacions d'entorn. PDF crash continua expressament ajornat. No s'ha fet merge, DDL, FTP, flags ni desplegament.
+
+---
+
 ## Recorregut i correcció delimitada
 
 La UI `intranet/alumnes-genera-factura-abans-pagar.php`, el proxy `intranet/ajax/alumnes/sifFacturaAbansPagar.php` i el POST fiscal `sif/public/api/factures/before-payment.php` continuen retornant **503 incondicional abans de dependències**. La ruta històrica `intranet/ajax/alumnes/generaFacturaElectronica_Factures.php` conserva el **410** que impedeix recuperar el writer llegat.
