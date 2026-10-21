@@ -30,6 +30,8 @@ final class SharedSingleRecipientWorkerBoundary
             'billing_recipients',
             'recipient_partitions',
             'recipient_map',
+            'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+            'selected_inscription_ids', 'recipient_key', 'fiscal_recipients',
         ] as $key) {
             if (array_key_exists($key, $snapshot)) {
                 self::unsupported();
@@ -43,6 +45,8 @@ final class SharedSingleRecipientWorkerBoundary
                 'recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map',
                 'confirmed_pack_recipients', 'confirmed_group_recipients',
                 'confirmed_fiscal_recipients',
+                'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                'selected_inscription_ids', 'recipient_key', 'fiscal_recipients',
             ] as $key) {
                 if (array_key_exists($key, $scope)) {
                     self::unsupported();
@@ -50,15 +54,26 @@ final class SharedSingleRecipientWorkerBoundary
             }
         }
 
-        if (isset($snapshot['items'])) {
+        if (array_key_exists('items', $snapshot)) {
             if (!is_array($snapshot['items'])) {
                 throw SifException::validation('Invalid frozen shared receipt items');
+            }
+            // An item-level fiscal selection belongs to a newer separate
+            // payment executor; do not infer it in this one-CHARGE worker.
+            $itemFiscalFields = ['billing_recipient', 'fiscal_recipient', 'recipient_key'];
+            if ($sourceType === 'PACK') {
+                $itemFiscalFields = array_merge($itemFiscalFields, [
+                    'recipient_payment_scope', 'selected_inscription_ids',
+                    'recipient_map', 'recipient_partitions', 'billing_recipients',
+                    'fiscal_recipients', 'billing_by_inscription',
+                    'recipient_by_inscription', 'recipient',
+                ]);
             }
             foreach ($snapshot['items'] as $item) {
                 if (!is_array($item)) {
                     throw SifException::validation('Invalid frozen shared receipt item');
                 }
-                foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                foreach ($itemFiscalFields as $key) {
                     if (array_key_exists($key, $item)) {
                         self::unsupported();
                     }
@@ -71,7 +86,7 @@ final class SharedSingleRecipientWorkerBoundary
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
-                    foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                    foreach ($itemFiscalFields as $key) {
                         if (array_key_exists($key, $inscription)) {
                             self::unsupported();
                         }
@@ -84,7 +99,7 @@ final class SharedSingleRecipientWorkerBoundary
     private static function unsupported(): never
     {
         throw SifException::conflict(
-            'Multi-recipient frozen fiscal scope requires an audited N-invoice/one-CHARGE executor'
+            'Different fiscal recipients require separate reconciled bank CHARGEs (DEC-UC088)'
         );
     }
 }
