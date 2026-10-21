@@ -108,7 +108,9 @@ $handler = static function(string $q, array $a) use ($meta, $u, $frozenBytes, &$
     if (str_contains($q, 'information_schema')) return $meta(['reconciliation_run', 'reconciliation_item', 'sif_audit_event']);
     if (str_contains($q, 'GET_LOCK') || str_contains($q, 'RELEASE_LOCK')) return [[1]];
     if (str_contains($q, 'FROM reconciliation_item i')) return [['UUID_ITEM' => $u, 'UUID_RUN' => C::stableUuid('batch'),
-        'ITEM_TYPE' => 'LEGACY_IDENTITY', 'DIFFERENCE_JSON' => $frozenBytes, 'RESOLUTION_STATUS' => $state['RESOLUTION_STATUS'],
+        'ITEM_TYPE' => 'LEGACY_IDENTITY', 'SOURCE_REFERENCE' => str_repeat('c', 64),
+        'DIFFERENCE_CODE' => 'REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED',
+        'DIFFERENCE_JSON' => $frozenBytes, 'RESOLUTION_STATUS' => $state['RESOLUTION_STATUS'],
         'STATUS' => 'COMPLETED', 'RECONCILIATION_TYPE' => 'SIF_LEGACY_IDENTITY', 'SOURCE_SYSTEM' => 'SIF_WEB',
         'SUMMARY_JSON' => '{"environment":"test"}']];
     if (str_contains($q, 'SELECT CHANGESET_JSON')) {
@@ -129,6 +131,36 @@ $handler = static function(string $q, array $a) use ($meta, $u, $frozenBytes, &$
 $sql = new Uc053Pdo($handler); $store = new PdoLegacyDivergenceStore($sql, 'test');
 $current = $store->item($u);
 $check($current['diagnostic'] === $frozen['evidence'], 'existing UC-082 identity item is consumed unchanged');
+// An internally valid JSON blob cannot override UC-082's immutable columns.
+foreach ([
+    'SOURCE_REFERENCE' => str_repeat('a', 64),
+    'DIFFERENCE_CODE' => 'FOREIGN_DIFFERENCE',
+] as $column => $different) {
+    $mismatched = new Uc053Pdo(static function(string $q, array $a) use ($handler, $column, $different): array {
+        $rows = $handler($q, $a);
+        if (str_contains($q, 'FROM reconciliation_item i') && $rows !== []) {
+            $rows[0][$column] = $different;
+        }
+        return $rows;
+    });
+    $reject(fn() => (new PdoLegacyDivergenceStore($mismatched, 'test'))->item($u),
+        'UC-082 frozen item rejects inconsistent ' . $column);
+}
+$wrongCode = new Uc053Pdo(static function(string $q, array $a) use ($handler): array {
+    $rows = $handler($q, $a);
+    if (str_contains($q, 'FROM reconciliation_item i') && $rows !== []) {
+        $item = json_decode($rows[0]['DIFFERENCE_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        $item['code'] = 'FOREIGN_DIFFERENCE';
+        $item['hash'] = hash('sha256', json_encode([
+            'reference' => $item['reference'], 'code' => $item['code'], 'evidence' => $item['evidence']
+        ], JSON_THROW_ON_ERROR));
+        $rows[0]['DIFFERENCE_JSON'] = json_encode($item, JSON_THROW_ON_ERROR);
+        $rows[0]['DIFFERENCE_CODE'] = 'FOREIGN_DIFFERENCE';
+    }
+    return $rows;
+});
+$reject(fn() => (new PdoLegacyDivergenceStore($wrongCode, 'test'))->item($u),
+    'UC-082 changed code conflicts with frozen diagnostic_code');
 $check(($current['target']['relation_type'] ?? null) === 'ORIGIN',
     'UC-082 frozen relation type is retained as the identity to verify');
 $check($current['scope'] === C::scope(['invoice_uuids' => [$u], 'enrollment_ids' => ['5']]), 'item provides explicit source scope');
