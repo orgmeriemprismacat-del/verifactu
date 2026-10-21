@@ -80,3 +80,36 @@ GitHub Actions status on PR #903 HEAD 331e5ce4a805ed4fd94d0d9f02a95dd8998ad7e6:
   (ids 119148172446, 119148171872, 119148172429).
   This does NOT prove any PHP or JS assertion failed or ran. CI is NOT GREEN.
   Do not count Actions as test evidence; release remains NO-GO.
+
+Additional correction + re-execution on 2026-10-21 (supersedes obsolete test SHA ea6fd786...):
+  Canonical test wiring assertion contained a PHP double-quoted expression
+  that would interpolate $decision and $uuidFactura instead of checking
+  the literal source. Changed only its source-code assertion to use
+  single-quoted fragments plus explicit newline concatenation.
+  Final canonical test blob:
+    dcc5b01d32048eb53a3d5436b37827544960c54a
+    intranet/tests/uc002-ack-invoice-target-test.php
+  Native PHP 8.4.24: php -l PASS; git hash-object EXACT MATCH GitHub.
+  Native isolated canonical script: 16 pure assertions PASS, 1 file-reading
+  assertion FAIL only because the actual PHP controller isn't mounted
+  at intranet/ajax/alumnes/efectuarPagament.php in the local fixture.
+  This 1 FAIL is NOT a contradiction of the fiscal binding in GitHub.
+  Checked actual published controller via GitHub fetch_file, SHA:
+    39439e04db86a64c38bc51810c258aa8f03816ac
+  7/7 independent static checks on exact source PASS:
+    APPLY_CREDIT branch immediately followed by $uuidFactura in ACK args;
+    ISSUE_AND_PAY uses null,true for requireInvoice;
+    exactly 2 command wrappers;
+    local pre-dispatch 503 remains before requires;
+    generic expected invoice passed;
+    normalization accepts optional expectedInvoiceUuid;
+    bypass marker unchanged.
+  Companion canonical test (full local pure execution):
+    84c2f7dbd55c0127f75a4807d91b7ea29751a41b
+    uc002-expected-invoice-ack-contract-test.php
+    Native PHP 8.4.24: 27 PASS / 0 FAIL, exit 0.
+  All three local source blobs (class + 2 tests) have hashes equal to
+  GitHub SHA. 3 syntax lints PASS.
+  Interpretation: 27 confirmed native cases + 16 separate native pure cases
+  + 7 static source checks, NOT 44 native canonical cases.
+  Complete checkout / native runner / real MySQL and HTTP remain NOT RUN.
