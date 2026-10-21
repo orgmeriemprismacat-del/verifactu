@@ -53,7 +53,7 @@ try {
     }
 
     $response = (new SifInternalApiClient())->viewInvoice($actorId, $roles, $uuidFactura);
-    $status = (int) ($response['_http_status'] ?? 0);
+    $status = $response['_http_status'] ?? null;
     unset($response['_http_status']);
     if ($status !== 200 || ($response['ok'] ?? null) !== true
         || ($response['invoice']['uuid_factura'] ?? null) !== $uuidFactura) {
