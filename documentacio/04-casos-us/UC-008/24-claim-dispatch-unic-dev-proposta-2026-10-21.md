@@ -51,3 +51,11 @@ S'ha identificat un defecte de la frontera HTTP: el controlador establia Connect
 - **NO executat:** test HTTP real del controlador, el runner complet publicat en checkout integral, connexió MySQL, concurrència, E2E, migració ni cap flag. No es presumeix que el canvi del controlador o els tests del workflow hagin passat a GitHub Actions.
 
 Aquest increment és només seguretat additiva del prototip OFF/DEV. No resol el model de dades, el claim transaccional amb journal, el vincle immutable PAYLOAD_SHA256/PAYLOAD_HASH, la retenció/manual review, la dependència #819 ni les proves de PRE. **NO-GO i DEC PENDENT**. Cap merge, DDL/DML, FTP ni desplegament.
+
+## Addenda 21/10 — Connexió del claim amb autocommit efectiu verificat
+
+El claim d'un sol ús es fa abans de la transacció del lifecycle. Per evitar un fals èxit si el PDO té autocommit desactivat (o no se'n pot acreditar l'estat real), IncidentCommandPreparation::claimDispatch exigeix, just abans de l'UPDATE, una consulta de només lectura a SELECT @@SESSION.autocommit que retorni estrictament 1. Si és 0, NULL, no es pot llegir o produeix una excepció, retorna 503 i **no executa** l'UPDATE de DISPATCH_CLAIMED_AT. Es preserva igualment la denegació per transacció PDO ja oberta.
+
+**Blobs Git revisats:** IncidentCommandPreparation.php df5962b9a5fc25b36aa49b0f8982a5fdd55b94de; runner FakePDO f19e4362f9f038aec2e1526159f34527148c1616, amb tres nous escenaris de prova (autocommit OFF, desconegut i error de consulta). Les tres proves estan versionades i afegides al workflow; **encara no s'ha acreditat l'execució nativa del runner complet d'aquest nou HEAD**, ni cap prova de MySQL real. El control estructural V8 de fonts publicades dona **45 PASS / 0 FAIL** i comprova que el test de configuració precedeix el CAS. L'última suite FakePDO nativa realment executada, anterior a aquesta addenda, era de 30 PASS; no se n'extrapola el resultat a les 33 proves actuals.
+
+La comprovació MySQL de dues connexions i la persistència efectiva del claim segueixen NO EXECUTADES. Una transacció de lifecycle fallida pot deixar la reserva reclamada, cosa que requereix aprovació de revisió manual i prova de procedència de payload amb #920. El model físic continua NOMÉS PROPOSAT, flag OFF i DEC NO APROVADA; sense merge, DDL/DML, FTP ni desplegament.
