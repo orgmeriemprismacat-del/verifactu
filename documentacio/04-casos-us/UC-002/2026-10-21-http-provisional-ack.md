@@ -29,3 +29,9 @@ PHP 8.4.24 CLI, layout `intranet/` i `intranet/tests/`, bytes de tots dos fitxer
 El canvi és una adaptació selectiva del wrapper propi de #903; no hi ha escriptura en `original/` ni `codi-drive/`. **SUPERADA PARCIALMENT** la interpretació permissiva dels 2xx provisionals; els criteris i evidències anteriors sobre els bits d'ACK contradictoris es conserven. Els punts 503/410 continuen intactes. #929 (emissor fiscal F1 manual i prova bancària), #1167/#1130 (modal/notes), #969 (notificació CURS), #946 (journal/projecció), #1016/#1180/#1185 (inspectors) i UC-088 (receptor únic per CHARGE) segueixen fronts separats.
 
 **Estat:** IMPLEMENTAT/PROVAT localment en branca en aquest increment; UC-002 global **PARCIAL/NO-GO**. Cap merge, SQL/DDL, FTP, secret, flag, SMTP, factura, cobrament o desplegament.
+
+## Revalidació main avançat durant aquesta continuació — 21/10/2026
+
+Després de publicar aquest canvi, `main` ha passat de `829ac867d93b27bafeba83ed4f626545774589dc` a `a73bc2dbe10b08906696015b3f2164d0f27bd0ad` (merge #1181 / UC-112). Comparació directa de GitHub: **100 commits nous i 99 paths a main**, contra els **151 paths de la candidata #903** al tall posterior: **0 interseccions de nom de fitxer**. La PR #903 està **47 commits ahead / 101 behind**, no fusionada; aquesta disjunció és de fitxers, no prova compatibilitat de contracte ni tests d'integració. No s'ha efectuat un merge, rebase automàtic o promoció del codi UC-112 a #903.
+
+El nou `main` inclou altres fluxos bancaris de CURS/USOC/AP i UC-087: les dependències de receptor, custòdia de fonts i comparació de pagaments no es consideren absorbides en UC-002. Abans de proposar integrar #903 cal reconciliar el HEAD de #903 sobre un tall estable de main i executar proves reals; mantenir 503/410 i dependències separades. La prova local de 36/36 segueix vinculada exactament als blobs del wrapper i test de #903, no a una composició executada contra el nou main.
