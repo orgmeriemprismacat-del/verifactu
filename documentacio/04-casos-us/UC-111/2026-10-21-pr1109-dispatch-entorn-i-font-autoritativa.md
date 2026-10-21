@@ -1,0 +1,33 @@
+# UC-111 A111-01 · Revalidació de #1109 i bloqueig de font autoritativa (21/10/2026)
+
+## Tall i governança
+
+Revisió independent de la PR #1109 (branca `fix/uc111-jasom-enrollment-atomicity-20261017`) amb main verificat `8d50a5822eb363e53344d78c0cb55428779c98e4` com a referència temporal. Abast únicament de l'alta JASOM, outbox WEB i consumidor de staging, amb dependència #1018; no és una auditoria de tota la plataforma.
+
+Respecta `AGENTS.md`, `DEC-GOV-2026-10-11-01` i `DEC-USOC-JASOM-SALDOS-2026-10-15-01`. L'aprovació de Secretaria no crea saldo; només després del cobrament íntegre i conciliat hi pot haver un únic dret promocional. Cap nova decisió personal ni fiscal s'infereix d'aquest dossier.
+
+## Defecte executable confirmat al codi de la branca i correcció
+
+`Uc111JasomStageBatchProcessor::run()` exigia tant `SIF_ENV` DEV/TEST com les flags de staging i dispatch, mentre que `Uc111JasomStageDispatchCoordinator::dispatch()` només exigia les dues flags i CLI. Un consumidor directe podia saltar-se la restricció d'entorn del selector de remeses i arribar a llegir WEB, reclamar l'outbox i enviar cap a PAY si les flags estaven activades en un entorn no autoritzat.
+
+**Correcció a la mateixa PR #1109:** `web/inc/Uc111JasomStageDispatchCoordinator.php` exigeix explícitament `SIF_ENV=development` o `test` en el primer guard de `dispatch()`, abans de `Uc111JasomStageSourceInspector::inspect()`, `resolve()`, claims i qualsevol crida HTTP. No activa flags ni dona accés a producció.
+
+**Prova de regressió afegida** a `web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php`: condicionals amb `production`, `preproduction`, `local`, valor buit, majúscules `TEST` i variable absent; cada negativa verifica error 503 i zero SQL, zero lectures d'identitat i zero comunicacions PAY. Un cas positiu confirma `development` amb flags explícites al fake. També es fixa `SIF_ENV=test` en el `resetRun()` de la bateria existent per evitar interpretar accidentalment l'entorn del procés local.
+
+**Qualificació QA:** revisió estàtica del guard i dels casos de prova — implementats en branca. `php -n web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php` i `php -l` sobre els dos fitxers **NO EXECUTATS** en aquest nou HEAD; no convertir els PASS històrics d'altres commits en un PASS actual. Sense MySQL, cURL real, HMAC d'entorn o E2E.
+
+## Per què la implementació funcional no es pot declarar completa
+
+L'issue [#1173](https://github.com/orgmeriemprismacat-del/verifactu/issues/1173) continua **OPEN / PENDENT DE DECISIÓ**: no està acreditat un proveïdor autoritatiu i persistent d'identitat PERSONAL compartida ni de preu i fiscalitat JASOM congelats a l'alta. Els contractes `Uc111JasomStageTrustedContextSource` i `Uc111JasomStageTrustedContext::validate()` només validen la forma i segell d'un payload; no poden demostrar-ne la font. No inventar `party_key` a partir de DNI, Moodle ID, email, ID d'usuari WEB ni snapshots fiscals a partir de POST/tarifa viva.
+
+Mentre no s'aprovi i implementi la font real: **sense worker executable final**, sense cron ni activació; la branca conté serveis preparatoris i proves sintètiques, no un recorregut funcional WEB→PAY autoritzat. #1018 controla el client/receptor HMAC i continua separada; #915 Secretariat, #1046 concessió, #965/#1044 documents no són coberts per aquesta branca.
+
+## Estat separat i gates posteriors
+
+- **DOCUMENTAT:** defecte d'entorn, canvi implementat i dependències identificades.
+- **IMPLEMENTAT en PR:** doble guard CLI/entorn/flags en batch i dispatch; no és codi de `main`.
+- **PROVAT:** aquesta continuació només revisió estàtica; runners nous pendents d'execució exacta.
+- **VERIFICACIÓ ENTORN:** NO EXECUTADA; revisar MySQL 8 i dues connexions, SQL de només lectura, rol i receptor, HMAC HTTPS, timeout incert, replay, concurrència, origen fiscal i prova postpagament.
+- **DESPLEGAT:** NO; cap merge, DDL, FTP, configuració, cron, SMTP ni flags.
+
+Les fotografies anteriors de #1109 es conserven com a històric. La seva qualificació de SHA i baseline queda **SUPERADA PARCIALMENT** per aquesta continuació, sense substituir decisions aprovades.
