@@ -212,7 +212,7 @@ check('ambiguous acknowledgement preserves command and never announces success',
     assert.equal(result.success, 0);
     assert.equal(result.refreshed, 0);
     assert.equal(result.command, 'original-command');
-    assert.match(result.html, /Resultat no confirmat/);
+    assert.match(result.html, /Resultat del cobrament no confirmat/);
 });
 check('ordinary route refusal still displays its route without resetting command', () => {
     const result = deliverPaymentResult({ok: false, mutation_performed: false, route: 'UC-104', reason: 'Excés'});
