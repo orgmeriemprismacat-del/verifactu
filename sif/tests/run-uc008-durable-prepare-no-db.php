@@ -82,9 +82,12 @@ final class Uc008PrepareStmt extends PDOStatement
             $this->rows = array_slice($this->rows, 0, 1);
         } elseif (str_contains($this->sql, 'FROM sif_incident_command_prepare')
                   && str_contains($this->sql, 'FOR UPDATE')) {
-            $this->rows = array_values(array_filter($this->db->prepared,
+            if (!str_contains($this->sql, 'LIMIT 2 FOR UPDATE')) {
+                throw new LogicException('Active preparation scan must be bounded to two locked rows');
+            }
+            $this->rows = array_slice(array_values(array_filter($this->db->prepared,
                 fn ($r) => $r['ACTOR_ID'] === $this->args[0]
-                  && $r['COMPLETED_AT'] === null));
+                  && $r['COMPLETED_AT'] === null)), 0, 2);
         } elseif (str_contains($this->sql, 'FROM sif_incident_action')) {
             $this->rows = array_values(array_filter($this->db->journal,
                 fn ($r) => $r['INCIDENT_ID'] === $this->args[0]
@@ -279,6 +282,28 @@ $check('a disabled opt-in blocks the service even with DEV schema', function () 
     try {putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=0');
         $errCode(fn () => $ledger->prepare(new Uc008PrepareDb(), $actor, $roles, $command), 503);
     } finally { $old === false ? putenv('SIF_UC008_DURABLE_PREPARE_ENABLED') : putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=' . $old); }
+});
+
+$check('multiple active actor reservations fail closed with bounded locking read', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $duplicate = $db->prepared[0];
+    $duplicate['ID'] = 2;
+    $duplicate['IDEMPOTENCY_KEY'] = 'PANEL|ASSIGN|8|' . $command['correlation_id'];
+    $duplicate['INCIDENT_ID'] = 8;
+    $db->prepared[] = $duplicate; // simulated invalid legacy/corrupted schema
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 409);
+    $expect($db->rollbacks === 1 && $db->commits === 0, 'Ambiguous active rows did not roll back');
+    $expect($db->prepared[0]['COMPLETED_AT'] === null, 'First command prematurely resolved');
+});
+$check('failed journal/schema SELECT inside status rolls back', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->missingTable = true;
+    $failed = false;
+    try { $ledger->status($db, $actor, $roles); }
+    catch (PDOException) { $failed = true; }
+    $expect($failed && $db->rollbacks === 1 && !$db->transaction, 'Failed query left transaction open');
 });
 
 $oldEnv = getenv('SIF_ENV');
