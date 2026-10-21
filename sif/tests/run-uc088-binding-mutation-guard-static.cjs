@@ -13,6 +13,9 @@ c('recipient NIF and XML-safe name',guard.includes('FiscalTextXmlGuard::hasMeani
 c('bounded complete lines',guard.includes('count($lines) < 2 || count($lines) > 500'));
 c('commercial net immutable',guard.includes("$byId[$id]['NET_AMOUNT'] !== $net"));
 c('partial allocation cannot exceed commercial full net',guard.includes('self::cents($allocation) > self::cents($net)'));
+c('exact receipt amount is mandatory',guard.includes("!is_string($receiptAmount)") && guard.includes("$receiptAmount === '0.00'"));
+c('selected allocations exactly equal receipt amount',guard.includes('$allocatedCents !== self::cents($receiptAmount)') && test.includes('receipt does not match sum of selected allocations'));
+
 c('every enrollment source verified from frozen JSON',guard.includes("($snapshot['source_type'] ?? null) !== 'INSCRIPCIO'"));
 c('whole family conservation',guard.includes('count($selected) + count($unselectedIds) !== count($byId)'));
 c('foreign recipient conflict',guard.includes('Selected enrollment has a conflicting existing fiscal owner'));
