@@ -59,3 +59,13 @@ Dependències pròpies d'altres PR: #929 (font bancària/comptable independent +
 - Després de publicar, GitHub confirma **121 ahead / 0 behind**, 175 paths, PR **OPEN/DRAFT, merged=false**.
 
 Aquesta reconciliació és **de codi i arbre**, no de funcionalitat. Els nous guards UC-088 de main només són integrats en el grau que realment estaven a main. El nou contracte del rebut d'UC-002, amb `uuid_factura` coincident, segueix implementat en branca; el test canònic de 17 casos ha requerit corregir la sintaxi d'una assert i queda **16 PHP funcionals PASS + verificacions del controlador separades**, no 17/17 de checkout. Les dependències #929, #1167/#1130, MySQL8/HTTP/E2E i GO continuen pendents; barreres 503/410 intactes.
+
+## Revalidació de main després del guard d'ACK de factura (21/10/2026)
+
+**SUPERAT PARCIALMENT el tall anterior de reconciliació**, conservat a dalt com a històric. `main` ha avançat de `a148f983bf7693ed1784b4f8af1153b3bc184c3a` a `e831b3544c0802efbe96eec27be4b3f73d692acb`, amb 9 commits nous que modifiquen 6 rutes pròpies de l'UC-087/088, sense solapament de rutes amb els 180 fitxers candidats de #903.
+
+Recomposta la candidata sobre l'arbre Git de main `759c85abb1568d8d42e17f202ae566080c19f578`; overlay dels **180 blobs** de #903 (`76b193fa0f047d8891b8da846066afc247dac686`) i verificació del resultat `dc3fab2f369cb3284a12da99a9fa3e2303dbfe1f`. Els tres arbres recursius retornen `truncated=false`; **180/180 blobs de #903 i 6/6 fitxers del darrer main amb SHA idèntic**, sense col·lisions. Es conserven els blocs 503/410, inclòs `efectuarPagament.php@39439e04db86a64c38bc51810c258aa8f03816ac`.
+
+Commit amb **dos pares** `1415151b603f594bce2e56ba5c9049262df3a8d7`: pare 1 `2bf75fa92e26e02af86b15197e4d5e41f969a790` (UC-002 amb paritat del guard de factura), pare 2 `e831b3544c0802efbe96eec27be4b3f73d692acb` (main); actualització de ref amb `expected_sha` i `force=false`. GitHub confirma **138 commits ahead / 0 behind, 180 fitxers**, PR OPEN/DRAFT i `merged=false`; no s'ha actualitzat main.
+
+Aquest control de l'arbre no substitueix execució funcional després de la integració. El nou SIF/WEB amb dades reals, cobrament MANUAL F1, HMAC/CSRF/rols, Node/PHP natius amb checkout complet i MySQL8 de dues sessions **encara no s'han validat**. #929 continua sense atestació bancària real i emissor MANUAL fiscal canònic; #1167/#1130 i altres fronts no estan integrats. **UC-002 PARCIAL / NO-GO**, cap desplegament.
