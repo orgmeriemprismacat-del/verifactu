@@ -125,6 +125,21 @@ for (const file of groupReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared group return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+// Reviewed PACK return is a PAY-only read capability, like GRUP. The
+// checkout page and AJAX status endpoint must NOT leak to public WEB-DEV.
+// This addition is separate from the fiscal SIF runtime manifest owned by
+// the shared release front; missing fiscal files still fail the preflight.
+const packReturnFiles = [
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'respostaPagamentPack.php',
+    'js1619773569/pay-pack-return.js',
+];
+for (const file of packReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));

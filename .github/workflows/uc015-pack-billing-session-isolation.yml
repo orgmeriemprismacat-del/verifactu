@@ -1,0 +1,60 @@
+name: UC-015 PACK billing session isolation
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/PackBillingConfirmation.php'
+      - 'web/inc/PackBillingScope.php'
+      - 'web/PackCheckoutToken.php'
+      - 'web/inc/CourseBillingConfirmation.php'
+      - 'web/tests/uc015_pack_billing_confirmation_test.php'
+      - 'web/tests/uc015_pack_parallel_checkouts_test.php'
+      - 'web/tests/uc087_pack_payer_xml_pure.php'
+      - 'web/pagina_confirmar_facturacio_pack.php'
+      - 'web/inc/FiscalRecipientIdentification.php'
+      - 'web/inc/uc087/**'
+      - 'sif/src/Service/CourseBillingConfirmationPolicy.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs'
+      - 'sif/tests/run-uc087-pack-signed-boundary-no-db.php'
+      - '.github/workflows/uc015-pack-billing-session-isolation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Validate PACK billing PHP syntax
+        run: |
+          php -l web/inc/PackBillingConfirmation.php
+          php -l web/tests/uc015_pack_parallel_checkouts_test.php
+          php -l web/tests/uc087_pack_payer_xml_pure.php
+          php -l web/tests/uc015_pack_billing_confirmation_test.php
+      - name: Existing billing contract and independent PACK sessions
+        run: |
+          php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc015_pack_parallel_checkouts_test.php
+      - name: UC087 PACK checkout source and manifest contract (no DB)
+        run: |
+          node --check web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+          node web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+      - name: UC087 PACK signed SIF billing 120/121 Unicode boundary (no DB)
+        run: |
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+          php -l sif/tests/run-uc087-pack-signed-boundary-no-db.php
+          php sif/tests/run-uc087-pack-signed-boundary-no-db.php
+      - name: UC087 owner PACK payer XML and Unicode (PHP no-DB)
+        run: |
+          php web/tests/uc087_pack_payer_xml_pure.php
+          php -n web/tests/uc087_pack_payer_xml_pure.php

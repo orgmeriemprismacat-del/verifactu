@@ -1,0 +1,75 @@
+{
+  "id": "UC015_PACK_STATUS_PUBLIC_ERRORS_2026_10_17",
+  "baseline_main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "pr": 1006,
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "runtime_blobs": {
+    "sif/public/api/redsys/pack-status.php": "bd6fe80138354a5bf1cf67a104b12d47fb325236",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/run-uc015-pack-status-public-errors-no-db.cjs": "9883b89b469ee1362ff4eaf1f8904719cc471c09"
+  },
+  "defect": "JsonResponse::fromThrowable($error) exposed raw exception messages from bootstrap/auth and service, including to unauthenticated callers before HMAC.",
+  "new_public_codes": [
+    "ACCESS_DENIED",
+    "STATUS_NOT_FOUND",
+    "INVALID_STATUS_REQUEST",
+    "STATUS_UNAVAILABLE"
+  ],
+  "executed": [
+    {
+      "command": "php -l sif/public/api/redsys/pack-status.php",
+      "result": "PASS",
+      "version": "PHP 8.4.24",
+      "exact_blob": true
+    },
+    {
+      "command": "node --check sif/tests/run-uc015-pack-status-public-errors-no-db.cjs",
+      "result": "PASS",
+      "version": "Node 22.16.0",
+      "exact_blob": true
+    },
+    {
+      "command": "node sif/tests/run-uc015-pack-status-public-errors-no-db.cjs",
+      "result": "PASS",
+      "assertions_passed": 33,
+      "assertions_failed": 0,
+      "version": "Node 22.16.0 + PHP 8.4.24",
+      "exact_blob": true,
+      "data": "synthetic fake database/authenticator, real PHP endpoint/autoload/JsonResponse, loopback HTTP",
+      "notes": "8 HTTP cases, including fake authenticated actor then simulated status service failure"
+    },
+    {
+      "command": "node sif/tests/run-uc015-pack-status-ingress-http.cjs",
+      "result": "PASS",
+      "assertions_passed": 21,
+      "assertions_failed": 0,
+      "scope": "unchanged 405/413 path, real PHP local"
+    }
+  ],
+  "not_executed": [
+    "complete signed HMAC authentication",
+    "MySQL8 two connections",
+    "Redsys callback and worker",
+    "billing fiscal documents PDF QR AEAT",
+    "SMTP outbox",
+    "browser real hosting",
+    "PRE PROD E2E",
+    "GitHub Actions runnable jobs"
+  ],
+  "constraints": "No merge, DDL, FTP, flags, bank payments, deployment; owner #976 shared PAY manifest unchanged",
+  "current_state": "DRAFT_NO_GO",
+  "controlled_red_green_baseline": {
+    "old_behavior": "JsonResponse::fromThrowable($error) restored ONLY in disposable local fixture",
+    "old_result": "FAIL_EXPECTED",
+    "exit_code": 1,
+    "expected_exposed_canary": "CANARY_PASSWORD=NEVER-REFLECT-ME",
+    "new_result": "PASS",
+    "assertions": 33,
+    "exit_code_new": 0,
+    "endpoint_new_blob": "bd6fe80138354a5bf1cf67a104b12d47fb325236",
+    "no_real_secrets": true,
+    "note": "Original non-sanitized catch repro remains a local 401 canary FAIL; updated 33-case runner executes full negative HTTP suite with sanitized catch."
+  }
+}

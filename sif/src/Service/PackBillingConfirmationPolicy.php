@@ -16,6 +16,15 @@ final class PackBillingConfirmationPolicy
     public static function normalize(mixed $raw, array $trustedSnapshot, int $idpag, int $packId, string $amount): array
     {
         $confirmation = CourseBillingConfirmationPolicy::normalize($raw);
+        // Signed PAY -> SIF boundary: reject an otherwise valid 150-char
+        // checkout name that AEAT NombreRazon (120 Unicode chars) cannot
+        // represent. Enforce here even if a caller bypasses the PAY page.
+        // This does not restrict the independently declared payer name.
+        $recipientName = $confirmation['billing']['name'];
+        $recipientCharacters = preg_match_all('/./us', $recipientName);
+        if (!is_int($recipientCharacters) || $recipientCharacters > 120) {
+            throw SifException::validation('PACK fiscal recipient exceeds AEAT NombreRazon limit');
+        }
         if (!is_array($raw) || !is_array($raw['pack_scope'] ?? null)) {
             throw SifException::validation('PACK fiscal confirmation is required');
         }
