@@ -76,70 +76,162 @@ echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THRO
 exit($result['ok'] ? 0 : 2);
 
 /**
- * Deliberately conservative. Rejects any conditional, include, file/DB/HTTP
- * mutation, or dynamic status before the first TOP-LEVEL return. An early 503
- * cannot be established merely because its text occurs inside a comment.
+ * Parse only a deliberately small literal PHP quarantine program:
+ * PHP open tag, optional strict_types declaration, literal 503, safe literal
+ * response headers, static JSON failure body, and top-level return.
+ * Other executable statements (even apparently harmless ones) fail closed.
+ *
+ * Static-only: this does not prove real HTTP, authorization or deployment.
  */
 function uc111HasEarlyUnconditional503(string $source): bool
 {
-    $depth = 0;
-    $prefix = '';
-    $http503 = false;
-    $riskyTokens = [
-        T_INCLUDE => true, T_INCLUDE_ONCE => true,
-        T_REQUIRE => true, T_REQUIRE_ONCE => true,
-        T_IF => true, T_ELSE => true, T_ELSEIF => true,
-        T_SWITCH => true, T_MATCH => true, T_FOR => true,
-        T_FOREACH => true, T_WHILE => true, T_DO => true,
-        T_TRY => true, T_CATCH => true, T_FUNCTION => true,
-        T_CLASS => true, T_NEW => true, T_EVAL => true,
-        T_EXIT => true, T_OBJECT_OPERATOR => true, T_DOUBLE_COLON => true,
-        T_INLINE_HTML => true, T_OPEN_TAG_WITH_ECHO => true,
-    ];
-    $allowedCalls = ['http_response_code', 'header', 'json_encode'];
-    $tokens = array_values(array_filter(
-        token_get_all($source),
-        static fn (mixed $token): bool => !is_array($token) || !in_array(
-            $token[0], [T_OPEN_TAG, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true
-        )
-    ));
-
-    foreach ($tokens as $index => $token) {
+    $tokens = [];
+    foreach (token_get_all($source) as $token) {
         if (is_array($token)) {
-            [$id, $text] = $token;
-            if ($id === T_RETURN && $depth === 0) {
-                return $http503;
+            [$type, $value] = $token;
+            if (in_array($type, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
             }
-            if (isset($riskyTokens[$id]) || $id === T_VARIABLE
-                || (in_array($id, [T_ECHO, T_PRINT], true) && !$http503)) {
-                return false;
-            }
-            if (
-                in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED, T_NAME_QUALIFIED, T_VARIABLE], true)
-                && ($tokens[$index + 1] ?? null) === '('
-                && ($id !== T_STRING || !in_array(strtolower($text), $allowedCalls, true))
-            ) {
-                return false;
-            }
-            // A literal string mentioning http_response_code(503) proves nothing.
-            if (!in_array($id, [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
-                $prefix .= $text;
-            }
+            $tokens[] = [$type, $value];
         } else {
-            if ($token === '`') {
-                return false;
-            }
-            $prefix .= $token;
-            if ($token === '{') {
-                $depth++;
-            } elseif ($token === '}') {
-                $depth--;
-            }
-            if ($depth < 0) {
-                return false;
-            }
+            $tokens[] = [null, $token];
         }
-        $http503 = (bool) preg_match('/\bhttp_response_code\s*\(\s*503\s*\)/', $prefix);
     }
-    return false;
+
+    $position = 0;
+    if (!uc111Take($tokens, $position, T_OPEN_TAG)) {
+        return false;
+    }
+    if (uc111Is($tokens, $position, T_DECLARE)) {
+        if (!uc111TakeSequence($tokens, $position, [
+            T_DECLARE, '(', 'strict_types', '=', '1', ')', ';',
+        ])) {
+            return false;
+        }
+    }
+
+    if (!uc111TakeSequence($tokens, $position, ['http_response_code', '(', '503', ')', ';'])) {
+        return false;
+    }
+
+    $safeHeaders = [
+        'content-type: application/json',
+        'content-type: application/json; charset=utf-8',
+        'cache-control: private, no-store, max-age=0',
+        'cache-control: no-store, private',
+        'pragma: no-cache',
+        'x-content-type-options: nosniff',
+    ];
+    while (uc111Is($tokens, $position, 'header')) {
+        if (!uc111TakeSequence($tokens, $position, ['header', '('])) {
+            return false;
+        }
+        $header = uc111TakeStringLiteral($tokens, $position);
+        if ($header === null || !in_array(strtolower($header), $safeHeaders, true)
+            || !uc111TakeSequence($tokens, $position, [')', ';'])
+        ) {
+            return false;
+        }
+    }
+
+    if (!uc111TakeSequence($tokens, $position, [T_ECHO, 'json_encode', '(', '['])) {
+        return false;
+    }
+    $hasFailureFlag = false;
+    $seenKeys = [];
+    while (!uc111Is($tokens, $position, ']')) {
+        $key = uc111TakeStringLiteral($tokens, $position);
+        if ($key === null || isset($seenKeys[$key]) || !uc111Take($tokens, $position, T_DOUBLE_ARROW)) {
+            return false;
+        }
+        $seenKeys[$key] = true;
+        $value = uc111TakeStringLiteral($tokens, $position);
+        if ($value === null) {
+            $current = $tokens[$position] ?? null;
+            if ($current === null || !in_array($current[1], ['true', 'false', 'null'], true)) {
+                return false;
+            }
+            $value = $current[1];
+            $position++;
+        }
+        if ($key === 'ok') {
+            // The literal boolean false, not the string "false".
+            $hasFailureFlag = $value === 'false'
+                && ($tokens[$position - 1][0] ?? null) !== T_CONSTANT_ENCAPSED_STRING;
+        }
+        if (uc111Take($tokens, $position, ',')) {
+            // Trailing commas in a literal data array are harmless.
+            continue;
+        }
+        if (!uc111Is($tokens, $position, ']')) {
+            return false;
+        }
+    }
+    if (!$hasFailureFlag || !uc111Take($tokens, $position, ']')) {
+        return false;
+    }
+
+    if (uc111Take($tokens, $position, ',')) {
+        $flags = ['JSON_UNESCAPED_UNICODE', 'JSON_UNESCAPED_SLASHES', 'JSON_THROW_ON_ERROR'];
+        $used = [];
+        do {
+            $current = $tokens[$position][1] ?? '';
+            if (!in_array($current, $flags, true) || isset($used[$current])) {
+                return false;
+            }
+            $used[$current] = true;
+            $position++;
+        } while (uc111Take($tokens, $position, '|'));
+    }
+
+    return uc111TakeSequence($tokens, $position, [')', ';', T_RETURN, ';']);
+}
+
+/** @param array<int, array{?int, string}> $tokens */
+function uc111Is(array $tokens, int $position, int|string $expected): bool
+{
+    $token = $tokens[$position] ?? null;
+    return $token !== null && ($token[0] === $expected || $token[1] === $expected);
+}
+
+/** @param array<int, array{?int, string}> $tokens */
+function uc111Take(array $tokens, int &$position, int|string $expected): bool
+{
+    if (!uc111Is($tokens, $position, $expected)) {
+        return false;
+    }
+    $position++;
+    return true;
+}
+
+/** @param array<int, array{?int, string}> $tokens */
+function uc111TakeSequence(array $tokens, int &$position, array $sequence): bool
+{
+    foreach ($sequence as $expected) {
+        if (!uc111Take($tokens, $position, $expected)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @param array<int, array{?int, string}> $tokens */
+function uc111TakeStringLiteral(array $tokens, int &$position): ?string
+{
+    $token = $tokens[$position] ?? null;
+    if ($token === null || $token[0] !== T_CONSTANT_ENCAPSED_STRING) {
+        return null;
+    }
+    $literal = $token[1];
+    $quote = $literal[0] ?? '';
+    if (($quote !== "'" && $quote !== '"')
+        || substr($literal, -1) !== $quote
+        || str_contains($literal, '\\')
+        || str_contains($literal, "\n")
+        || str_contains($literal, "\r")
+    ) {
+        return null;
+    }
+    $position++;
+    return substr($literal, 1, -1);
 }
