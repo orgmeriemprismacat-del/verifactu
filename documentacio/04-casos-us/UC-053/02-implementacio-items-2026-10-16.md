@@ -190,3 +190,22 @@ Regressions afegides al runner de workflow existent: rebut amb `scope.enrollment
 ### Regressió UC053-HISTORIC-RECEIPT-REPLAY-03 (21/10/2026)
 
 Afegit al runner existent `sif/tests/run-uc053-workflow-no-db.php`: després d'un `RECHECK` que deixa `RESOLVED`, una petició posterior diferent detecta un desacord i deixa l'item en `PENDING`. El replay de la **petició original**, amb la seva identitat, hash i correlació, ha de retornar el rebut històric `RESOLVED` amb `idempotency_reused=true`, però sense efectuar lectures WEB noves ni presentar-lo com a estat vigent. Això comprova la compatibilitat funcional del nou ancoratge immutable amb la revalidació posterior. El test queda documentat i **encara NO EXECUTAT** al HEAD actual; sense declarar GO.
+
+
+## UC053-REPLAY-LOCAL-2026-10-21 — proves PHP reals del codi candidat (sense MySQL)
+
+La continuació de la branca propietària #918 incorpora i **ha executat** tres runners nous amb PHP 8.4.24 sobre bytes de codi PHP exactament coincidents amb els blobs publicats a GitHub (`git hash-object`). No s'han executat migracions ni accés de xarxa d'aplicació:
+
+| Runner a `sif/tests/` | Resultat | Frontera |
+| --- | --- | --- |
+| `run-uc053-replay-frozen-isolated-no-db.php` | **16 PASS / 0 FAIL** | Servei real; inspector i repositori/lector en memòria; empremtes i reintents |
+| `run-uc053-frozen-ledger-isolated-no-db.php` | **13 PASS / 0 FAIL** | Repositori real; PDO/PDOStatement dobles; integritat UC-082 i audit terminal |
+| `run-uc053-operational-flow-isolated-no-db.php` | **20 PASS / 0 FAIL** | Servei i repositori reals; PDO i inspector dobles; intent, terminal, RECHECK, RECOVER_SUMMARY i fallada post-WEB |
+
+**Total de les tres suites actuals: 49 PASS / 0 FAIL**, sense barrejar-hi les 22 proves del classificador pur i les 7 comprovacions d'identitat històriques d'un altre tall. `php -l` dels fitxers de servei, repositori i runners exactes: PASS.
+
+Els 8 casos addicionals de la darrera suite inclouen una recuperació de resum delegada una sola vegada, dues relectures noves, reintent idempotent sense segona projecció i **fallada terminal SIF simulada després de la mutació externa WEB**, amb rollback de l'intent terminal, conservació de `REQUESTED`, item `PENDING` i posterior `RESOLVED` després de reconsultar. Això **NO** demostra que un servidor MySQL real garanteixi els mateixos bloquejos o transaccions distribuïdes.
+
+Evidències exactes: [replay 16](../../05-proves-i-evidencies/UC-053/2026-10-21-replay-exact-service-php84.json), [ledger 13](../../05-proves-i-evidencies/UC-053/2026-10-21-frozen-ledger-pdo-php84.json), [operació i recuperació 20](../../05-proves-i-evidencies/UC-053/2026-10-21-operational-flow-isolated-php84.json). L'evidència del runner anterior de 12 PASS queda **SUPERADA PER** la nova execució 20 PASS només pel que fa a la cobertura ampliada; no es reescriu l'històric.
+
+**Encara NO EXECUTAT:** runners originals complets de la PR #918; test apilat de #1021; MySQL/InnoDB, grants, dues connexions reals, bloquejos i crashes reals; dependències compostes #992/#946/#1027; PRE/PROD, HTTP, notificacions i E2E. **DESENVOLUPAMENT DEL SUBRECORREGUT PER ITEM A #918:** funcionalment codificat, amb prova local focalitzada; **UC-053 global PARCIAL / NO-GO**. La política de reconciliació fiscal/econòmica complexa continua pendent i no s'autoritza cap merge, SQL/DDL, flags, FTP o desplegament.
