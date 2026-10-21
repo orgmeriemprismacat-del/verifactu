@@ -20,7 +20,7 @@ const ORIGINAL_REFERENCES = [
 const files = {
   'intranet/SifIncidentPanelRuntimeGate.php':
     "getenv('SIF_INTRANET_INCIDENT_PANEL_ENABLED') === '1'; ['dev', 'development']; http_response_code(503);",
-  'intranet/sif-verifactu.php': 'SifIncidentPanelRuntimeGate::allowRequest($root); comprobarSessio.php',
+  'intranet/sif-verifactu.php': 'SifIncidentPanelRuntimeGate::allowRequest($root); comprovarSessio.php',
   'intranet/ajax/sif/sifIncidents.php':
     "SifIncidentPanelRuntimeGate::allowRequest($root); comprovarSessio.php; ['summary', 'list', 'view']; in_array($action,",
   'intranet/ajax/sif/sifPanelLaunch.php':
