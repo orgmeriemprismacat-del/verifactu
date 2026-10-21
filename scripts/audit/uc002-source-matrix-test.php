@@ -90,6 +90,24 @@ try {
     $check('pendent de determinar', 'CANONICAL_INVALID_PATH', false);
     $entry['canonical'] = 'canonical.php';
 
+    // A missing parent directory may mean a partial checkout. Never classify
+    // it as the expected absence of an unpromoted source file.
+    $entry['canonical'] = 'nested/missing.js';
+    $entry['canonical_sha'] = null;
+    $entry['policy'] = 'needs_promotion';
+    $check('pendent de determinar', 'CANONICAL_PARENT_ABSENT', false);
+    file_put_contents($root . '/nested', 'not a directory');
+    $check('pendent de determinar', 'CANONICAL_PARENT_NOT_DIRECTORY', false);
+    unlink($root . '/nested');
+    if (function_exists('symlink') && @symlink($root, $root . '/nested')) {
+        $check('pendent de determinar', 'CANONICAL_SYMLINK', false);
+        unlink($root . '/nested');
+    }
+    mkdir($root . '/nested', 0700);
+    $check('pendent de promoció', 'EXPECTED_PROMOTION_GAP', true);
+    rmdir($root . '/nested');
+    $entry['canonical'] = 'canonical.php';
+
     // The source inventory itself must not reference the live fiscal writers or
     // any paths outside the agreed original/codi-drive → intranet comparison.
     $matrix = uc002Matrix();
@@ -121,6 +139,8 @@ try {
     } elseif (is_dir($canonical)) {
         @rmdir($canonical);
     }
+    @unlink($root . '/nested');
+    @rmdir($root . '/nested');
     @rmdir($root . '/intranet');
     @rmdir($root);
 }
