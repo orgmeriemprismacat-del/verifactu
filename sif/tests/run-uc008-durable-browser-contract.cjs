@@ -118,7 +118,7 @@ test('duplicate prepare holds the original local marker through the full mutatio
         'durablePrepare','commandTypes',
         'let durableServerBlocked=false;let mutationNeedsReview=false;'
         + 'let mutationInFlight=false;let reviewIncidentId=null;'
-        + 'let currentIncidentId=7;let pendingStorageError=null;'
+        + 'let currentIncidentId=7;'
         + pending + transport + mutation
         + '\nreturn {runMutation, persistPendingOperation, call, state:()=>({mutationNeedsReview,pendingOperation,mutationInFlight})};');
     const panel = runner({dataset:{pendingScope:scope}},true,storage,fetch,
