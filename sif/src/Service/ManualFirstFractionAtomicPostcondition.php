@@ -74,7 +74,7 @@ final class ManualFirstFractionAtomicPostcondition
 
         $f = $this->exactlyOne($db, 'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE,
                 TIPUS_FACTURA, ESTAT_FACTURA, SOURCE_CHANNEL, TOTAL, BILLING_NIF_CIF,
-                IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM,
+                NUM_VISIBLE, IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM,
                 IVA_PCT, IVA_IMPORT, CAUSA_EXEMPCIO_NO_SUBJECTA
                 FROM factura WHERE UUID_FACTURA = ? FOR UPDATE', [$invoice]);
         if ((string) $f['UUID_FACTURA'] !== $invoice
@@ -114,6 +114,8 @@ final class ManualFirstFractionAtomicPostcondition
         // pointer and AEAT outbox in the SAME invoice transaction. A fiscal
         // ALTA row alone does not prove that a valid immutable invoice can
         // be dispatched, or that the hash-chain tail has been advanced.
+        (new ManualFirstFractionFiscalRecordIntegrity())->assertMatches($reg, $f);
+
         $recordId = $this->id($reg['ID'] ?? null);
         $order = $this->id($reg['FISCAL_ORDER']);
         // InvoiceRepository falls back to the fiscal idempotency key when
