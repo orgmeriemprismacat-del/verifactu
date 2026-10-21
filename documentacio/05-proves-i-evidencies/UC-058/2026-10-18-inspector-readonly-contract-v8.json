@@ -1,0 +1,106 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-18",
+  "scope": "Read-only SIF notification inspector; no worker, producer, or fiscal changes",
+  "source": "GitHub connector blobs read at candidate commit",
+  "main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "inspected_commit_sha": "a05362ce3d364eae32e20a9807e8ba459e84fea5",
+  "original_archived_head": "a66a6a5105aa36385c9b5ae5eb7a74748a8028cc",
+  "kind": "V8 textual/structural assertions on repository PHP/docs; NOT native PHP",
+  "result": "PASS",
+  "checks_passed": 20,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "name": "all four blobs readable",
+      "result": "PASS"
+    },
+    {
+      "name": "exactly two scoped SELECT operations",
+      "result": "PASS"
+    },
+    {
+      "name": "parameterized UUID where clauses",
+      "result": "PASS"
+    },
+    {
+      "name": "no SQL mutation of SIF business data",
+      "result": "PASS"
+    },
+    {
+      "name": "no transport invocation or state mutation",
+      "result": "PASS"
+    },
+    {
+      "name": "no address or message-body SELECT",
+      "result": "PASS"
+    },
+    {
+      "name": "provider reference boolean without value",
+      "result": "PASS"
+    },
+    {
+      "name": "at most five attempts returned",
+      "result": "PASS"
+    },
+    {
+      "name": "read-only snapshot limitation explicit",
+      "result": "PASS"
+    },
+    {
+      "name": "generic channel SENT semantics",
+      "result": "PASS"
+    },
+    {
+      "name": "ambiguity requires review",
+      "result": "PASS"
+    },
+    {
+      "name": "no recipient delivery claim",
+      "result": "PASS"
+    },
+    {
+      "name": "private CLI guard",
+      "result": "PASS"
+    },
+    {
+      "name": "CLI reuses current SIF connection config",
+      "result": "PASS"
+    },
+    {
+      "name": "safe CLI error without connection leakage",
+      "result": "PASS"
+    },
+    {
+      "name": "synthetic PDO test exists but has no socket sends",
+      "result": "PASS"
+    },
+    {
+      "name": "test covers all terminal states",
+      "result": "PASS"
+    },
+    {
+      "name": "test avoids claiming generic SMTP-only",
+      "result": "PASS"
+    },
+    {
+      "name": "dossier contains latest main and merged front",
+      "result": "PASS"
+    },
+    {
+      "name": "dossier maintains deferred PHP runtime status",
+      "result": "PASS"
+    }
+  ],
+  "explicit_limits": [
+    "No PHP syntax lint or PHP test runner executed",
+    "No MySQL transaction, concurrency, or migration tested",
+    "No SMTP, Redsys, AEAT, PDF or hosting checks performed",
+    "No evidence of recipient acceptance or delivery",
+    "Current PAY manifest omits inspector and CLI paths; release gate remains open",
+    "Full UC-058 is not complete merely because the diagnostic passes structural checks"
+  ],
+  "production_activation": "NO-GO",
+  "deployment": "NOT_PERFORMED",
+  "merge": "NOT_PERFORMED"
+}
