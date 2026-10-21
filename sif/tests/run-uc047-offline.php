@@ -11,6 +11,7 @@ foreach (['Contract/uc047-cli-projection-contract.php',
     'Contract/uc047-projection-key-provenance-no-db.php',
     'Contract/uc047-journal-checkpoint-postconditions-no-db.php',
     'Contract/uc047-journal-illegal-transition-no-db.php',
+    'Contract/uc047-journal-begin-item-no-db.php',
     'Contract/uc047-revision-postconditions-no-db.php',
     'Contract/uc047-worker-writer-preflight-no-db.php',
     'Contract/uc047-worker-release-mutations-no-db.php', 'run-uc047-strict-reader-no-db.php'] as $script) {
