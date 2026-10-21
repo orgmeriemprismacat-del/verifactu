@@ -12,6 +12,7 @@ const endpoint = source('public/sif/incidencies/actions.php');
 const page = source('public/sif/incidencies/index.php');
 const app = source('public/sif/incidencies/app.js');
 const tests = source('tests/run-uc008-durable-prepare-no-db.php');
+const browserTests = source('tests/run-uc008-durable-browser-contract.cjs');
 const decision = fs.readFileSync(path.join(root,'../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md'),'utf8');
 const checks = [
     ['explicit flag is disabled unless exact 1', ledger.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")],
@@ -32,7 +33,11 @@ const checks = [
     ['panel capability derives from same PHP class', page.includes('IncidentCommandPreparation::enabled()')],
     ['browser calls prepare before original transport', app.includes("await rawCall({action: 'prepare', command: payload})") && app.includes('return rawCall(payload);')],
     ['browser checks server status before read refresh', app.indexOf("rawCall({action: 'prepared_status'})") < app.indexOf('await Promise.all([loadSummary(), loadList()])')],
-    ['browser defaults new session to blocked', app.includes('let mutationNeedsReview = durablePrepare && canManage;')],
+    ['browser starts with independent server review gate', app.includes('let durableServerBlocked = durablePrepare && canManage;') && app.includes('let mutationNeedsReview = durableServerBlocked;')],
+    ['local receipt never clears server lock', app.includes('mutationNeedsReview = durableServerBlocked;') && app.includes('mutationNeedsReview = owned !== null || durableServerBlocked;')],
+    ['server failure re-locks before request', app.includes('durableServerBlocked = true;') && app.indexOf('durableServerBlocked = true;') < app.indexOf("rawCall({action: 'prepared_status'})")],
+    ['server review cannot falsely succeed after local receipt', app.includes("if (durableServerBlocked) {\n                    throw new Error('El journal confirma")],
+    ['combined local and server review regressions exist', browserTests.includes('confirmed local journal cannot release distinct unresolved server reservation') && browserTests.includes('prior-session recovered marker cannot cancel a distinct server lock')],
     ['browser never erases durable marker after 4xx', app.includes('if (definiteDenial && pendingOperation && !durablePrepare)')],
     ['synthetic missing table remains an error', tests.includes('missing table fails closed before mutation')],
     ['decision is explicitly pending', decision.includes('PENDENT DE DECISIÓ') && decision.includes('NO APROVADA')],
