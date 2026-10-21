@@ -43,3 +43,18 @@ sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql co
 La DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21 continua NO APROVADA. Cal acordar model de dades, migració autoritzada i provada sobre entorn aïllat, política de neteja manual de preparacions sense journal, durada de retenció, concurrència real de dues connexions MySQL/InnoDB, sessió/CSRF/roles, enllaços i menú PRE, dependència de notificacions #819 i E2E de recuperació. L'estratègia conservadora impedeix alliberament sense prova; no improvisar un autoritzador de retry.
 
 **Estat de la branca:** codi corrector + regressions + diagnòstic de dades només de lectura IMPLEMENTATS A #1176; SIMULACIÓ i PHP offline PROVATS; ENTORN/BD/CI amb passos verificats NO ACREDITATS; DESPLEGAT NO. Sense merge ni activació.
+
+
+## Addenda — tall de connexió DB realment verificat (21/10)
+
+**SUPERADA PARCIALMENT** la descripció de PHP «inalterat / 14 PASS» d'aquest document i del dossier 22 en la part concreta d'enduriment de l'esquema. La versió actual de la integradora afegeix a IncidentCommandPreparation::prepare, assertPrepared i status una comprovació real **SELECT DATABASE()** sobre el PDO efectiu. Només permet l'esquema literal **sif_dev**, a més de la flag exacta i l'entorn DEV, de manera que SIF_ENV=development mal configurat cap a factures, sif_pre o un esquema buit falla amb 503 sense crear reserves ni consultar/completar-les. El missatge d'error no reflecteix el nom de la base.
+
+**Nou SHA dels blobs publicats, contrastat amb fitxers locals byte-idèntics:**
+
+- sif/src/Service/IncidentCommandPreparation.php: 3e2bd4cd8e3a136590a4e38018842e48f3bf9b6b.
+- sif/tests/run-uc008-durable-prepare-no-db.php: 798629ad4bf186bc12c18d7830c9ba9965b5e4fb.
+- sif/public/sif/incidencies/actions.php continua al blob 2672779e25c49bc4aed2f11f4b9a3c47bd5958fe.
+
+**Proves PHP 8.4.24 reexecutades localment sobre les fonts exactes:** dos lint PASS; **19/19 PASS i exit 0**, incloent cinc negatives noves (DB efectiva factures, sif_pre, esquema buit, assertPrepared després de canvi a factures, opt-in desactivat). La prova utilitza FakePDO i substitueix SELECT DATABASE() per un doble de dades; **NO comprova la connexió PDO/MySQL real**, privileges, concurrència ni estat físic de sif_dev. El gate de font JS sobre la revisió actual: **32/32 PASS**, ara exigeix l'ús de SELECT DATABASE() als tres punts. El preflight de metadades segueix NO EXECUTAT.
+
+El doble guard no substitueix l'aprovació de l'arquitectura, ni valida la generació de l'índex ACTIVE_ACTOR_HASH en MySQL 8, ni acredita desplegament. La flag continua OFF, la migració no existeix/aplica, i la DEC continua **PENDENT DE DECISIÓ**.
