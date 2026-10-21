@@ -56,3 +56,9 @@ Cap canvi a original, codi-drive, fitxers propietaris d'altres fronts, registre 
 **Proves pròpies, reexecutades** en PHP CLI 8.4.24: 2 php -l PASS i 99/99 assercions sintètiques PASS. Verificació del CLI amb checkout fictici incomplet: --verify-snapshot retorna exit 1 amb snapshot_drift=8; execució informativa retorna exit 0 amb JSON i NO_GO; arrel inexistent retorna exit 2. Ni aquesta prova ni els SHA equivalen a una execució sobre el checkout complet o una transacció de cobrament.
 
 **Estat d'aquest lot:** implementat i provat localment a la branca de #1214; merge pendent d'autorització. **UC-002 global PARCIAL / NO-GO**. Es mantenen intactes les PR propietàries de cobrament, primera fracció, modal, notificacions i projecció WEB.
+
+## Verificació directa de blobs remots — 21/10/2026
+
+S'ha llegit per API GitHub cada font i destí de les **8 parelles** contra el commit immutable main@8ad7eadac467e089cb1e672b240563f391288cc5, incloent la constatació explícita de l'absència del JS canònic de Consulta alumne. **8/8 parelles coincideixen** amb el SHA esperat (15 blobs presents validats i una absència esperada). Aquest control és independent de les 99 assercions PHP sintètiques. **No** s'ha executat l'inspector sobre un checkout complet ni s'ha validat cap entorn operatiu.
+
+Per tant, la matriu està **completada i revalidada per procedència al SHA fixat**. Qualsevol main posterior exigeix nova lectura abans de conservar aquesta classificació. La integració de la UC-002 i la retirada del 503/410 no formen part d'aquest lot.
