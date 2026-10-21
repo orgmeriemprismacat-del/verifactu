@@ -60,6 +60,9 @@ final class RedsysPackPaymentIntentService
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
         }
+        // All per-member fiscal recipient maps are SIF-owned. This is the
+        // legacy whole-pack writer; reject all submitted per-receiver scopes.
+        self::assertNoUntrustedFiscalRecipients($snapshot);
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
             throw SifException::validation('PACK snapshot requires pack metadata');
@@ -594,6 +597,49 @@ final class RedsysPackPaymentIntentService
         }
 
         return true;
+    }
+
+    private static function assertNoUntrustedFiscalRecipients(array $snapshot): void
+    {
+        foreach ([
+            'confirmed_pack_recipients', 'confirmed_recipients',
+            'fiscal_recipients', 'billing_by_inscription',
+            'recipient_by_inscription', 'billing_recipients',
+            'recipient_partitions', 'recipient_map', 'recipients',
+            'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+            'selected_inscription_ids', 'recipient_key',
+        ] as $field) {
+            if (array_key_exists($field, $snapshot)) {
+                throw SifException::conflict(
+                    'PACK multi-recipient snapshot is not authorized'
+                );
+            }
+        }
+        $forbidden = [
+            'billing', 'billing_recipient', 'fiscal_recipient', 'recipient',
+            'recipient_key', 'recipient_map', 'recipient_partitions',
+            'billing_recipients', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription',
+        ];
+        foreach ((array) ($snapshot['items'] ?? []) as $item) {
+            if (!is_array($item)) {
+                continue; // The existing commercial validator rejects it.
+            }
+            // PackPaymentGate freezes member details under 'inscription'.
+            // No per-member fiscal identity can originate at either level.
+            foreach ([$item, $item['inscription'] ?? null] as $member) {
+                if (!is_array($member)) {
+                    continue;
+                }
+                foreach ($forbidden as $field) {
+                    if (array_key_exists($field, $member)) {
+                        throw SifException::conflict(
+                            'PACK item fiscal recipient requires SIF confirmation'
+                        );
+                    }
+                }
+            }
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int
