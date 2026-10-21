@@ -71,9 +71,20 @@ final class FiscalSnapshotFactory
         // Preserve the historic direct-freeze exception for absent F2
         // billing without inventing recipient identity or postal fields.
         if (in_array($type, ['F2', 'R5'], true)) {
-            $simplifiedName = $payload['billing']['name'] ?? null;
-            if (is_string($simplifiedName) && $simplifiedName !== '') {
-                self::assertAeatRecipientNameLength($simplifiedName);
+            // F2 may omit recipient details; when a name IS supplied, it must
+            // be valid XML 1.0 and have AEAT-compatible length *before*
+            // RegistrationSnapshot reads the preceding fiscal chain via PDO.
+            // A direct/prebuilt snapshot must not bypass InvoicePayloadValidator.
+            if (array_key_exists('billing', $payload)
+                && !is_array($payload['billing'])) {
+                throw SifException::validation('Invalid simplified invoice recipient billing');
+            }
+            $billing = $payload['billing'] ?? [];
+            if (array_key_exists('name', $billing)) {
+                if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {
+                    throw SifException::validation('Invalid simplified invoice recipient name XML');
+                }
+                self::assertAeatRecipientNameLength($billing['name']);
             }
             return;
         }
