@@ -54,8 +54,13 @@ $batch = $section(
 $one = $section(
     $source['supplemental'], 'public function processOne(', 'private function nowMadrid('
 );
+// main uses nextCourseNotification(); #969 uses pendingCourseNotifications()
+// with a bounded batch. Keep this contract valid before and after promotion.
+$courseSelector = str_contains($source['course'], 'function pendingCourseNotifications(')
+    ? 'function pendingCourseNotifications('
+    : 'function nextCourseNotification(';
 $courseBatch = $section(
-    $source['course'], 'function nextCourseNotification(', 'function loadCourseNotification('
+    $source['course'], $courseSelector, 'function loadCourseNotification('
 );
 $courseLookup = $section(
     $source['course'], 'function loadCourseNotification(', 'function resolveRecipient('
