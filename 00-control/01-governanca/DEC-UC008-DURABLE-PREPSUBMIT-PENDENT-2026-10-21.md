@@ -66,3 +66,14 @@ El preflight read-only sif/database/diagnostics/2026_10_21_uc008_durable_prepare
 A més de la flag DEV-only, les tres entrades del servei de preparació durable verifiquen el nom real de l'esquema de la connexió PDO amb SELECT DATABASE(). Només la coincidència exacta amb sif_dev permet l'operació; un error de lectura, una BD no seleccionada o una connexió accidental a factures/sif_pre produeix 503 i cap preparació/reconciliació. Aquest punt és un *control de seguretat del prototip*, no una autorització de DDL ni una aprovació del seu disseny funcional.
 
 La prova FakePDO publicada cobreix cinc casos negatius nous (total 19/19 en PHP 8.4.24); no hi ha encara connexió real comprovada a MySQL 8, ni creació de la taula, ni activació. El model i els procediments de revisió continuen PENDENTS DE DECISIÓ.
+
+
+## 21/10 — Bloqueig P1 addicional: equivalència del payload preparat versus journal
+
+La inspecció dels blobs canònics revela una limitació de la prova intersessió: IncidentCommandPreparation guarda PAYLOAD_SHA256 del JSON HTTP d'entrada; IncidentActionRepository calcula PAYLOAD_HASH de la projecció de l'acció amb camps de lifecycle (estat, severitat, actor, evidència i, per tancaments, versió/criteri). **Aquests dos SHA-256 no són comparables directament**. La funció actual journalMatches valida exactament ACTOR_ID, ACTION_TYPE, CORRELATION_ID i IDEMPOTENCY_KEY i exigeix UUID_ACTION, però NO compara el contingut preparat amb el contingut executat.
+
+**Conseqüència:** la presència d'una acció amb la mateixa identitat de journal demostra un registre amb aquella identitat, però encara no acredita per si sola que tot el payload JSON preparat fos executat exactament com s'esperava. El mode durable continua OFF i no s'autoritza l'acceptació d'aquesta recuperació per a una release.
+
+**Decisió tècnica pendent de validar conjuntament amb el front #920 (no implementació competidora):** definir un hash o token de procedència compartit entre ordre pre-POST i fila immutable journal, amb binding del payload exacte, actor, correlació i idempotència, i persistir-lo *atòmicament* amb la mutació original. Cal precisar la compatibilitat de hashes antics i la recuperació del pre-submit sense resultat. No s'ha creat cap columna/migració i no s'ha modificat IncidentActionRepository ni IncidentLifecycleService. El criteri de GO exigeix proves que una acció amb **identitat igual però contingut diferent** NO pot fer passar la preparació a READY.
+
+Aquest punt s'afegeix als bloquejos ja existents del model físic i procediment manual d'alliberament, MySQL/HTTP/PRE, rols i notificacions #819. La proposta de DEC continua NO APROVADA.
