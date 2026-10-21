@@ -16,6 +16,7 @@ on:
       - 'web/tests/uc087*.php'
       - 'web/tests/uc128*.php'
       - 'web/tests/uc087_uc128_three_checkout_static.cjs'
+      - 'web/tests/uc087_aeat_name_120_three_checkouts_static.cjs'
       - '.github/workflows/uc087-uc128-webpay-capture-no-db.yml'
   workflow_dispatch:
 
@@ -55,7 +56,8 @@ jobs:
             web/inc/uc087/SifException.php \
             web/pagina_confirmar_facturacio_automatic.php \
             web/pagina_confirmar_facturacio_grup.php \
-            web/pagina_confirmar_facturacio_regal.php; do
+            web/pagina_confirmar_facturacio_regal.php \
+            web/tests/uc087_aeat_name_120_web_sif_no_db.php; do
             php -l "$file"
           done
       - name: Signed SIF confirmation minimum
@@ -65,6 +67,7 @@ jobs:
       - name: WEB identity, recipient, payer and session regressions
         run: |
           php web/tests/uc087_checkout_identity_test.php
+          php web/tests/uc087_aeat_name_120_web_sif_no_db.php
           php web/tests/uc128_billing_minimum_test.php
           php web/tests/uc128_pay_session_smoke_no_db.php
           php web/tests/uc014_group_billing_confirmation_test.php
@@ -73,6 +76,8 @@ jobs:
         run: |
           node --check web/tests/uc087_uc128_three_checkout_static.cjs
           node web/tests/uc087_uc128_three_checkout_static.cjs
+          node --check web/tests/uc087_aeat_name_120_three_checkouts_static.cjs
+          node web/tests/uc087_aeat_name_120_three_checkouts_static.cjs
 
 # No host, DB, Redsys, AEAT or SMTP traffic. PACK belongs to #1006 and is
 # deliberately not presented as safe/released by this integration.
