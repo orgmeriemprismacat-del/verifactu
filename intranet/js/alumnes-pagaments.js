@@ -460,7 +460,7 @@ function sifUc002RequiresReconciliation(response, httpStatus) {
     return !sifUc002DefinitiveNoMutation(response, httpStatus);
 }
 
-function sifUc002HasConfirmedPaymentAck(response) {
+function sifUc002HasConfirmedPaymentAck(response, expectedInvoiceUuid) {
     return !!(response && response.ok === true
         && response.command_confirmed === true
         && response.recovery_required === false
@@ -469,7 +469,14 @@ function sifUc002HasConfirmedPaymentAck(response) {
         && typeof response.idempotency_reused === 'boolean'
         // The server's typed mutation verdict must agree with the replay bit.
         // Otherwise the receipt is not a definitive ACK and its command ID stays held.
-        && response.mutation_performed === !response.idempotency_reused);
+        && response.mutation_performed === !response.idempotency_reused
+        // A confirmed payment may not be attributed to an unrelated invoice.
+        // registerPayment can omit uuid_factura, but if returned it is binding.
+        && typeof expectedInvoiceUuid === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedInvoiceUuid)
+        && (!Object.prototype.hasOwnProperty.call(response, 'uuid_factura')
+            || (typeof response.uuid_factura === 'string'
+                && response.uuid_factura.toLowerCase() === expectedInvoiceUuid.toLowerCase())));
 }
 
 function sifUc002HoldUnknownPayment($form) {
@@ -573,7 +580,7 @@ function registerWorkspacePayment($form) {
 
             // A successful HTTP/JSON response is not proof of a confirmed CHARGE.
             // Only the typed SIF acknowledgement may rotate the command ID.
-            if (!sifUc002HasConfirmedPaymentAck(response)) {
+            if (!sifUc002HasConfirmedPaymentAck(response, uuid)) {
                 sifUc002HoldUnknownPayment($form);
                 return;
             }
