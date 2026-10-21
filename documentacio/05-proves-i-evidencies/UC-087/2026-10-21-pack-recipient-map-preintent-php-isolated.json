@@ -1,0 +1,24 @@
+{
+  "uc": "UC-087 / UC-088",
+  "date": "2026-10-21",
+  "base_main": "844e803ffcab6441009ae0c2c42e2b9fa94f2a93",
+  "owner_pr": 856,
+  "owner_method_source": "sif/src/Service/RedsysPackPaymentIntentService.php@3f7a20e3d839cefde7578e384d9683d1d85dc680",
+  "candidate_blob": "fb5469025d7e24b392c37474b240a2bcfba70331",
+  "owner_method_verbatim": true,
+  "main_equal_outside_guard_method_and_call": true,
+  "pre_staging_placement": true,
+  "tests": {
+    "PHP84_isolated": {
+      "checks": 33,
+      "pass": 33,
+      "fail": 0,
+      "method": "hand transcribed verbatim logic of the single owner method with synthetic ReflectionMethod and 409 SifException; not the actual repository checkout",
+      "lint": "PASS",
+      "cases": "2 allowed + 9 top-level spoofed fields + 11 item-level and 11 inscription-level spoofed fields"
+    },
+    "native_checkout": "NO EXECUTAT / AJORNAT",
+    "path": "sif/tests/run-uc087-pack-recipient-map-preintent-no-db.php@979584ea4547c8a21bb549a03764a65b714d92f1"
+  },
+  "scope": "fail-closed rejection of untrusted PAY PACK per-inscription fiscal maps before payment intent; no multi-recipient executor, no flags changed, no DB"
+}
