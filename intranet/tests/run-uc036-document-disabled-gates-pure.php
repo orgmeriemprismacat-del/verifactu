@@ -56,40 +56,72 @@ foreach ([
     );
 }
 
+// Each complete PHP endpoint can declare global helper functions even when
+// its OFF path returns immediately. A new PHP process per case models a fresh
+// HTTP request, avoids function redeclarations, and does not inherit secrets.
+if (!function_exists('proc_open')) {
+    fwrite(STDERR, "[NOT EXECUTED] proc_open required for isolated PHP requests\n");
+    exit(2);
+}
 $run = static function (string $target, string $flag, ?string $value, string $method) use ($paths): array {
-    $oldEnv = getenv($flag);
-    $oldMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+    $env = [
+        'PATH' => (string) (getenv('PATH') ?: '/usr/bin:/bin'),
+        'SIF_UC080_DOCUMENT_ENABLED' => '0',
+        'SIF_UC007_QUERY_ENABLED' => '0',
+        'SIF_ENV' => 'local',
+        'UC036_TEST_METHOD' => $method,
+    ];
     if ($value === null) {
-        putenv($flag);
+        unset($env[$flag]);
     } else {
-        putenv($flag . '=' . $value);
+        $env[$flag] = $value;
     }
-    $_SERVER['REQUEST_METHOD'] = $method;
-    http_response_code(200);
-    $startingLevel = ob_get_level();
-    ob_start();
-    try {
-        (static function (string $file): void {
-            require $file;
-        })($paths[$target]);
-        $body = (string) ob_get_clean();
-        $status = http_response_code();
-        return [$status, json_decode($body, true), $body];
-    } finally {
-        while (ob_get_level() > $startingLevel) {
-            ob_end_clean();
-        }
-        if ($oldEnv === false) {
-            putenv($flag);
-        } else {
-            putenv($flag . '=' . $oldEnv);
-        }
-        if ($oldMethod === null) {
-            unset($_SERVER['REQUEST_METHOD']);
-        } else {
-            $_SERVER['REQUEST_METHOD'] = $oldMethod;
-        }
+
+    $code = <<<'CHILD'
+$_SERVER['REQUEST_METHOD'] = getenv('UC036_TEST_METHOD') ?: 'POST';
+http_response_code(200);
+ob_start();
+try {
+    require $argv[1];
+    $body = (string) ob_get_clean();
+    echo json_encode([
+        'status' => http_response_code(),
+        'body64' => base64_encode($body),
+    ], JSON_THROW_ON_ERROR);
+} catch (Throwable $error) {
+    ob_end_clean();
+    fwrite(STDERR, get_class($error) . ': ' . $error->getMessage());
+    exit(1);
+}
+CHILD;
+    $process = @proc_open(
+        [PHP_BINARY, '-r', $code, $paths[$target]],
+        [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
+        $pipes,
+        dirname(__DIR__),
+        $env
+    );
+    if (!is_resource($process)) {
+        throw new RuntimeException('Cannot launch isolated PHP endpoint');
     }
+    fclose($pipes[0]);
+    $out = stream_get_contents($pipes[1]);
+    $err = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exit = proc_close($process);
+    if ($exit !== 0 || !is_string($out)) {
+        throw new RuntimeException('Endpoint child failed: ' . trim((string) $err));
+    }
+    $envelope = json_decode($out, true);
+    $body = is_array($envelope) && is_string($envelope['body64'] ?? null)
+        ? base64_decode($envelope['body64'], true)
+        : false;
+    if (!is_array($envelope) || !is_int($envelope['status'] ?? null)
+        || !is_string($body)) {
+        throw new RuntimeException('Malformed child endpoint response');
+    }
+    return [$envelope['status'], json_decode($body, true), $body];
 };
 
 foreach ([null, '0', 'false', 'true'] as $disabledValue) {
