@@ -6,6 +6,7 @@
 
     const csrf = app.dataset.csrf || '';
     const canManage = app.dataset.canManage === '1';
+    const durablePrepare = app.dataset.durablePrepare === '1';
     const endpoint = './actions.php';
     const intranetBaseUrl = String(app.dataset.intranetBase || '').replace(/\/+$/, '');
     const intranetUrl = path => {
@@ -20,7 +21,8 @@
     let currentIncidentId = null;
     let detailRequestSerial = 0;
     let mutationInFlight = false;
-    let mutationNeedsReview = false;
+    // Never permit a new command before a successful actor-bound server check.
+    let mutationNeedsReview = durablePrepare && canManage;
     let reviewIncidentId = null;
     // Only opaque command identity is stored, never notes, evidence or payload.
     // This guard survives reloads within the same authenticated panel session.
@@ -240,7 +242,7 @@
         return '<span class="badge ' + cls + '">' + esc(text) + '</span>';
     };
 
-    async function call(payload) {
+    async function rawCall(payload) {
         const response = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
@@ -258,6 +260,18 @@
             throw error;
         }
         return json;
+    }
+
+    async function call(payload) {
+        if (durablePrepare && Object.hasOwn(commandTypes, payload.action)) {
+            // Same immutable payload: reserve it durably before sending the
+            // mutation. No automatic replay; failures keep the local marker.
+            const receipt = await rawCall({action: 'prepare', command: payload});
+            if (receipt.prepared !== true || receipt.retry_authorized !== false) {
+                throw new Error('No s’ha acreditat la preparació durable de la comanda.');
+            }
+        }
+        return rawCall(payload);
     }
 
     function showAlert(message, type = 'error') {
@@ -349,7 +363,9 @@
             // can safely bypass the mandatory review of the original incident.
             const definiteDenial = !writeAcknowledged
                 && [400, 401, 403, 404, 422].includes(error?.status);
-            if (definiteDenial && pendingOperation) {
+            // Once prepared durably, even a 4xx does not justify erasing the
+            // original identity. Only server reconciliation can free it.
+            if (definiteDenial && pendingOperation && !durablePrepare) {
                 if (!clearPendingOperation()) mutationNeedsReview = true;
             } else if (!definiteDenial
                 && (requestStarted || pendingOperation || pendingStorageError)) {
@@ -544,6 +560,22 @@
     async function refreshAll() {
         hideAlert();
         try {
+            if (durablePrepare && canManage) {
+                const durable = await rawCall({action: 'prepared_status'});
+                if (durable.retry_authorized !== false
+                    || !['READY', 'REVIEW_REQUIRED'].includes(durable.status)) {
+                    throw new Error('La revisió durable del SIF no és concloent.');
+                }
+                if (durable.status === 'REVIEW_REQUIRED') {
+                    mutationNeedsReview = true;
+                    reviewIncidentId = durable.incident_id || reviewIncidentId;
+                    showAlert('Hi ha una comanda registrada al servidor sense confirmació final. '
+                        + 'No es permet cap ordre nova fins a la conciliació.');
+                } else if (!pendingOperation && !pendingStorageError) {
+                    mutationNeedsReview = false;
+                    reviewIncidentId = null;
+                }
+            }
             await Promise.all([loadSummary(), loadList()]);
             let detailConfirmed = false;
             if (currentIncidentId) detailConfirmed = await loadDetail(currentIncidentId);
