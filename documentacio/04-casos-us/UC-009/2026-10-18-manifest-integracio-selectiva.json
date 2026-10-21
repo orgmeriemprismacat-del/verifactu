@@ -720,7 +720,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "02410dd234026221657627471484df4ee91efeb3",
     ".github/workflows/uc009-integration-offline.yml": "49d69e9be400144c06f9c3970a4f8ba41c75286e",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "2c168130e7b82ecb4e094b57af97c3b5dc49d65d",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "543434ff8b86327108e7e109024a4b6b86645181",
     "sif/config/pay-domain-deployment.json": "79c091920828b57bf8abb20568887ca0dbd646d1",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -938,6 +938,7 @@
     "owner_pr_924_head": "c034f93a19641e6efd4a215a75f6943739363d84",
     "note": "11 source/extra hash changes and 11 new UC054 support files recorded without changing functional code; source ownership unchanged.",
     "integrity_status": "all non-manifest paths enumerated at reviewed HEAD",
-    "merge_approved": false
+    "merge_approved": false,
+    "provenance_checker_count": 46
   }
 }
