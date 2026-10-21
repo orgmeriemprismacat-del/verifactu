@@ -56,3 +56,14 @@ Aquest sentinel és **TEMPORAL**: quan un cutover segur i expressament autoritza
 - **Estats:** DOCUMENTAT en aquest nou tall; IMPLEMENTAT només el gate offline additiu; PROVAT 14 fixtures i 2 lints locals; NO EXECUTAT E2E/DB/hosting; VERIFICAT tan sols la lectura estàtica de les fronteres; DESPLEGAT NO.
 
 **Conclusió:** UC-111 incompleta; NO-GO de l'ús real fins a integrar i verificar el recorregut. Aquest commit no és una autorització de merge, DDL, FTP ni flags.
+
+
+## Addenda de consolidació del gate — 21/10/2026 (mateixa PR #1196)
+
+**Defecte concret del primer gate, resolt a la seva pròpia branca:** el patró anterior considerava qualsevol aparició anterior de \`http_response_code(503)\` un senyal persistent, de manera que acceptava \`http_response_code(503); http_response_code(200); return;\` i una capçalera \`Location:\` després del 503. Una funció tolerada o un altre estat abans del \`return\` invaliden la prova d'una quarantena incondicional. La detecció per llista negra també era insuficient davant crides arbitràries que tinguessin efectes secundaris.
+
+**Solució:** \`scripts/uc111-cutover-no-go-gate.php\` substitueix la detecció de patró per un lector de tokens PHP d'acceptació estricta: etiqueta PHP inicial, \`declare(strict_types=1)\` opcional, una sola crida literal \`http_response_code(503)\`, només capçaleres JSON/no-cache/nosniff aprovades amb literales, cos \`json_encode()\` amb dades constants i \`ok => false\` booleà i \`return;\` top-level immediat. Qualsevol altra instrucció, segona modificació d'estat, redirecció, funció desconeguda, còpia HTML o valor dinàmic falla tancat. La revisió és estàtica, no executa ni publica documents ni desactiva rutes.
+
+**Regressions:** \`sif/tests/run-uc111-cutover-no-go-gate-offline.php\` amplia de **14 a 29 casos definits**, amb override a 200, status header, Location/Refresh, MIME de resposta, crides amb efectes, \`ok\` falsificat, arguments JSON no literals i prova positiva dels flags JSON. S'ha executat **PHP 8.4.24** sobre una còpia funcional local de l'analitzador i un harness equivalent de **28 casos purs: 28 PASS / 0 FAIL**, a més dels 19 casos preliminars (19 PASS); lints dels dos fitxers de prova locals PASS. **NO EXECUTAT:** runner publicat de 29 casos contra un checkout íntegre i hashes exactes de la PR, execució PHP dels handlers del hosting, MySQL/HTTP/HMAC/SMTP, CI fiable ni E2E. No presentar els 28 casos locals com 29 PASS de la PR.
+
+**SUPERADA PARCIALMENT** la fotografia anterior de \`14/14\` quant a la versió del gate: continua sent evidència històrica del HEAD anterior. Ni aquest canvi ni la quarantena constitueixen el flux funcional. No tocar \`#878\` ni \`#915\`; una futura autorització de cutover exigeix substituir aquesta regla temporal per proves del recorregut real.
