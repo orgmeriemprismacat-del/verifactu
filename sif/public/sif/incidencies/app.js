@@ -271,8 +271,13 @@
             // Same immutable payload: reserve it durably before sending the
             // mutation. No automatic replay; failures keep the local marker.
             const receipt = await rawCall({action: 'prepare', command: payload});
-            if (receipt.prepared !== true || receipt.retry_authorized !== false) {
-                throw new Error('No s’ha acreditat la preparació durable de la comanda.');
+            // A duplicate reservation is NOT proof that the previous command
+            // was never dispatched or is not still committing. Even an exact
+            // byte-for-byte replay may not issue a second mutation POST.
+            if (receipt.prepared !== true || receipt.reused !== false
+                || receipt.retry_authorized !== false) {
+                throw new Error('La preparació durable no és nova ni inequívoca. '
+                    + 'No s’ha enviat la mutació; reviseu la comanda anterior.');
             }
         }
         return rawCall(payload);
