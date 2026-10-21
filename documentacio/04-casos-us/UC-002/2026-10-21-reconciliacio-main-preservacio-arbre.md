@@ -1,0 +1,36 @@
+# UC-002 — Reconciliació estructural selectiva amb main (sense promoció)
+
+**Data:** 21/10/2026. **Branca:** `fix/uc002-confirmed-workspace-projection-20261015` / PR #903. **Estat:** merge de `main` **cap a la candidata**, no al revés. La PR continua **OPEN/DRAFT** i la funcionalitat encara és NO-GO.
+
+## SHA fixats i font de comparació
+
+| Objecte | SHA |
+| --- | --- |
+| HEAD anterior de #903 | `a0c4c85c11b7505660415298ebfe76762a9d07d5` |
+| main incorporat | `e97d239b3d015990aad70b7411b7ee55629d55ae` |
+| Merge-base anterior | `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54` |
+| Arbre anterior #903 | `71ccaa09a7fb35d880cdaf625481b4d6f74c7f98` |
+| Arbre main | `3d02e3474f3d70c1180811fffd740d9f503501bc` |
+| Arbre conjunt verificat | `5e46db9180fd69754f31ab7b0b5ac3136262a3dc` |
+| Merge commit en branca | `ad93b68e12620b89cb8ff7ad5379a988462112de` |
+
+El commit de merge té **primer pare #903** i **segon pare main**, i s'ha mogut el ref només amb avanç ràpid `force=false` i `expected_sha` corresponent al HEAD anterior. No s'ha canviat el ref `main`.
+
+## Procediment i prova efectiva de no pèrdua
+
+1. S'han comparat main i candidata des del merge-base, identificant **157 rutes canviades a main** i **171 a #903**, amb **0 rutes comunes**. La PR contenia 159 `added` i 12 `modified`, cap eliminació o rename.
+2. S'han llegit els arbres Git **recursius** dels dos commits des de GitHub, amb `truncated=false`. Arbre de main amb 21.139 entrades; arbre de #903 amb 21.172.
+3. S'ha construït un arbre nou basat **exactament en l'arbre de main**, aplicant-hi els 171 blobs de #903 amb mode i SHA idèntics.
+4. Abans de crear el commit, s'ha rellegit l'arbre resultant (`truncated=false`, **21.300 entrades**) i comprovat **171/171 SHAs de #903 idèntics** i **157/157 SHAs dels canvis de main idèntics**. No hi ha fitxers trepitjats ni absents en aquests conjunts.
+5. S'ha verificat que `intranet/ajax/alumnes/efectuarPagament.php` conserva l'HTTP **503 abans de carregar dependències**. Els altres read handlers `mostrarModalInfoPag.php` i `uc002ModalConsulta.php` continuen 503; els dos GET mutadors antics continuen **410** (blobs `2baa1dd17eef3a195bd03bd4cc4998771526647d`).
+6. Després de moure el ref, GitHub confirma #903 `ad93b68e...`, **105 commits ahead / 0 behind**, 171 paths respecte de main; PR encara `OPEN/DRAFT`, `merged=false`.
+
+Aquest control demostra **conservació estructural del codi**, no que les dependències funcionin conjuntament. No s'han copiat fonts de `original/` o `codi-drive/`, ni s'han suprimit correccions o restriccions de seguretat.
+
+## Encara NO-GO i proves exigides
+
+La branch inclou el codi propi candidat de cobrament, ACK, recuperació, consultes, projecció postcommit, tests i documentació, però continua amb barreres explícites. No s'han executat `bash intranet/tests/run-uc002-tombstones.sh` complet, CI fiable, HTTP/HMAC/CSRF/sessió/ACL, MySQL8/dues sessions, E2E d'intranet/SIF/WEB, AEAT o SMTP sobre **l'arbre combinat**. Tampoc hi ha decisió per aixecar el 503.
+
+Dependències pròpies d'altres PR: #929 (font bancària/comptable independent + emissor F1 manual atòmic en el fiscal owner), #1167/#1130 (modal original, notes i controls de GET), #969 (avisos CURS), #946 (journal/projecció) i la DEC-UC088 (un sol receptor fiscal per CHARGE; diferents destinataris exigeixen pagaments separats). La incorporació de main no considera integrada cap PR que només existeixi en branca.
+
+**Conclusió:** divergència de codi amb main resolta al SHA fixat i contractes originals preservats; **funcionalitat global UC-002 encara PARCIAL/NO-GO**. Cap merge de #903 a main, cap DDL/migració, flags, FTP, cobrament, factura, SMTP ni desplegament.
