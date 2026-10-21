@@ -107,6 +107,12 @@ final class LegacySummaryProjectionJournal
         }
         $this->transaction($db, function () use ($db, $key, $status, $outcomes, $errorCode): void {
             $row = $this->load($db, $key);
+            // A terminal result is valid only for the active attempt. Without
+            // this fence a stale caller can turn REVIEW_REQUIRED or SUPERSEDED
+            // back into VERIFIED without a reviewed reopen/new attempt.
+            if (($row['STATUS'] ?? null) !== 'PENDING') {
+                throw SifException::conflict('UC-047 terminal checkpoint requires a pending attempt');
+            }
             if (count($outcomes) !== count($row['payload']['relations'])) {
                 throw SifException::conflict('UC-047 checkpoint must cover every source relation');
             }
