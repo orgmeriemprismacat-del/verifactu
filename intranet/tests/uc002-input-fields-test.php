@@ -50,6 +50,39 @@ foreach ($keys as $key) {
         });
     }
 }
+foreach (['reference'=>120, 'bank'=>120, 'notes'=>500, 'correlation_id'=>120] as $field => $limit) {
+    $check("valid boundary length {$field}", static function () use ($field, $limit): void {
+        $value = str_repeat('é', $limit);
+        $out = Uc002PaymentInputFields::extract([$field => $value], [$field]);
+        if (($out[$field] ?? null) !== $value) throw new RuntimeException('Unicode limit changed');
+    });
+    $check("reject overlong {$field} before dispatch", static function () use ($field, $limit): void {
+        try {
+            Uc002PaymentInputFields::extract([$field => str_repeat('é', $limit + 1)], [$field]);
+        } catch (InvalidArgumentException $e) { if ($e->getCode() === 422) return; }
+        throw new RuntimeException('Oversized metadata accepted');
+    });
+    $check("reject invalid UTF-8 {$field}", static function () use ($field): void {
+        try {
+            Uc002PaymentInputFields::extract([$field => "\\xC3\\x28"], [$field]);
+        } catch (InvalidArgumentException $e) { if ($e->getCode() === 422) return; }
+        throw new RuntimeException('Invalid UTF-8 metadata accepted');
+    });
+}
+foreach (['reference', 'bank', 'correlation_id'] as $field) {
+    $check("reject embedded control characters {$field}", static function () use ($field): void {
+        foreach (["A\\nB", "A\\rB", "A\\x00B", "A\\tB"] as $value) {
+            try {
+                Uc002PaymentInputFields::extract([$field => $value], [$field]);
+            } catch (InvalidArgumentException $e) { if ($e->getCode() === 422) continue; }
+            throw new RuntimeException('Control characters accepted');
+        }
+    });
+}
+$check('notes preserve meaningful embedded newlines', static function (): void {
+    $out = Uc002PaymentInputFields::extract(['notes' => "primera\\nsegona"], ['notes']);
+    if ($out !== ['notes' => "primera\\nsegona"]) throw new RuntimeException('Notes changed');
+});
 $check('canonical workspace wires strict extraction in both builders', static function (): void {
     $workspace = file_get_contents(dirname(__DIR__) . '/SifPaymentWorkspace.php');
     if (!is_string($workspace)
