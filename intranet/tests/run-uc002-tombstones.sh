@@ -66,6 +66,11 @@ php "$root/tests/uc002-detail-read-boundary-test.php"
 php -l "$root/SifPaymentCommandResult.php" >/dev/null
 php "$root/tests/uc002-command-result-test.php"
 
+# An ACK mentioning a fiscal invoice must match the target invoice.
+# Credit compensation requires that UUID; ordinary register may omit it.
+php -l "$root/tests/uc002-ack-invoice-target-test.php" >/dev/null
+php "$root/tests/uc002-ack-invoice-target-test.php"
+
 # After SIF dispatch starts, even a controller exception is not rollback proof.
 # The explicit local 503 remains an independently verified pre-dispatch gate.
 php -l "$root/Uc002PaymentFailureOutcome.php" >/dev/null
