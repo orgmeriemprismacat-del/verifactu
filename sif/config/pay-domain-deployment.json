@@ -970,6 +970,7 @@
     "src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
     "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
     "src/Service/PackRecipientPaymentSlicePlanner.php",
+    "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
     "src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
     "src/Service/SharedPaymentFractionIngressBoundary.php",
     "src/Service/PackReturnFiscalProjectionPolicy.php",
