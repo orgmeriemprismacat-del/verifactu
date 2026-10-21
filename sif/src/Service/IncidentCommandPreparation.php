@@ -26,6 +26,23 @@ final class IncidentCommandPreparation
                 ['dev', 'development'], true);
     }
 
+    /** Verify the effective MySQL schema, not just a caller-provided SIF_ENV. */
+    private function assertDevelopmentDatabase(\PDO $db): void
+    {
+        if (!self::enabled()) {
+            throw SifException::unavailable('Durable incident preparation is disabled');
+        }
+        try {
+            $statement = $db->query('SELECT DATABASE()');
+            $schema = $statement === false ? false : $statement->fetchColumn();
+        } catch (\Throwable) {
+            throw SifException::unavailable('Durable incident database cannot be verified');
+        }
+        if (!is_string($schema) || !hash_equals('sif_dev', $schema)) {
+            throw SifException::unavailable('Durable incident database does not match DEV');
+        }
+    }
+
     private function actor(array $actor, array $manageRoles): string
     {
         $id = $actor['actor_id'] ?? null;
@@ -69,6 +86,7 @@ final class IncidentCommandPreparation
     public function prepare(\PDO $db, array $actor, array $manageRoles, array $command): array
     {
         $actorId = $this->actor($actor, $manageRoles);
+        $this->assertDevelopmentDatabase($db);
         $identity = $this->identity($command);
         $params = [
             $actorId, $identity['incident_id'], $identity['type'],
@@ -100,6 +118,7 @@ final class IncidentCommandPreparation
     public function assertPrepared(\PDO $db, array $actor, array $manageRoles, array $command): void
     {
         $actorId = $this->actor($actor, $manageRoles);
+        $this->assertDevelopmentDatabase($db);
         $identity = $this->identity($command);
         $stored = $this->findByKey($db, $identity['idempotency_key']);
         if ($stored === null || !$this->matches($stored, $actorId, $identity)
@@ -117,6 +136,7 @@ final class IncidentCommandPreparation
     public function status(\PDO $db, array $actor, array $manageRoles): array
     {
         $actorId = $this->actor($actor, $manageRoles);
+        $this->assertDevelopmentDatabase($db);
         if ($db->inTransaction()) {
             throw SifException::conflict('Cannot reconcile inside an unrelated transaction');
         }
