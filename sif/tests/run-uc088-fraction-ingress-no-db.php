@@ -93,6 +93,13 @@ for ($i = 1; $i <= 2000; ++$i) {
 Boundary::assertNoIgnoredSelection($large);
 $ok(true, 'bounded 2000-item trusted snapshot accepted');
 
+// Optional isolated execution for environments with a minimal exact-blob
+// checkout; CI without this flag additionally verifies real service wiring.
+if (in_array('--pure-only', $argv ?? [], true)) {
+    echo "UC-088 ignored fraction ingress (pure): {$checks} PASS, 0 FAIL (no DB)\n";
+    exit(0);
+}
+
 // Real integration points must call the guard BEFORE normalization/staging.
 $wires = [
     'RedsysPackPaymentIntentService.php' => [
