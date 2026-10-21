@@ -7,6 +7,7 @@ use Prisma\Sif\Http\IncidentPanelSession;
 use Prisma\Sif\Http\IncidentIntranetUrl;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\PanelLaunchAuthenticator;
+use Prisma\Sif\Service\IncidentCommandPreparation;
 
 $config = require dirname(__DIR__, 3) . '/config/sif.php';
 $panelConfig = $config['panel'] ?? [];
@@ -104,6 +105,7 @@ $pendingScope = substr(hash_hmac('sha256', json_encode([
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
       data-can-manage="<?= $canManage ? '1' : '0' ?>"
       data-pending-scope="<?= htmlspecialchars($pendingScope, ENT_QUOTES, 'UTF-8') ?>"
+      data-durable-prepare="<?= IncidentCommandPreparation::enabled() ? '1' : '0' ?>"
       data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
