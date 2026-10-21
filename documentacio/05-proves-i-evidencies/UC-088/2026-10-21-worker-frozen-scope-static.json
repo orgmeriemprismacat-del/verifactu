@@ -1,0 +1,23 @@
+{
+  "uc": "UC-088/UC-087",
+  "date": "2026-10-21",
+  "baseline_main": "a148f983bf7693ed1784b4f8af1153b3bc184c3a",
+  "owner_pr": 1099,
+  "source": "main SharedSingleRecipientWorkerBoundary strengthened selectively; not PR1099 whole merge",
+  "source_blobs": {
+    "guard": "6ef2df7458eb18dd1434b0fd40888b2d51cdede0",
+    "test": "9fbfe5fa25d74dfa562f2cf7b7e9810ce27230e4",
+    "runner": "f56815d6ef1c861becf90770104342e29dba2bde",
+    "bridge": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+    "intent": "fed747e73020d1699236c002f1c438674ba8d3e0"
+  },
+  "static": {
+    "pass": 17,
+    "fail": 0,
+    "method": "Exact JS source runner evaluated under isolated V8 with GitHub file-backed fs mocks, not Node CLI or PHP"
+  },
+  "php_native": "NOT EXECUTED / deferred",
+  "mysql_redsys_aeat": "NOT EXECUTED / deferred",
+  "coverage": "frozen root, pack/group scope, item, inscription, null presence, bridge pre-issuance",
+  "global_status": "PARTIAL/NO-GO independent per-receiver payment executor absent; no activation"
+}
