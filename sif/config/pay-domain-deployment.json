@@ -835,6 +835,8 @@
     "src/Service/SharedManualPaymentAttributionGuard.php",
     "src/Service/SharedOrderedReceiptAttributionGuard.php",
     "src/Service/SharedOrderedReceiptCommercialGuard.php",
+    "src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
+    "src/Service/SharedPaymentFractionIngressBoundary.php",
     "src/Service/SharedReceiptCheckoutPayerResolver.php",
     "src/Service/SharedReceiptCommercialParticipantPolicy.php",
     "src/Service/SharedReceiptDistributionCoordinator.php",
