@@ -46,6 +46,16 @@ final class RedsysPackPaymentIntentService
             throw SifException::validation('Invalid PACK Redsys terminal');
         }
 
+        // The old PACK writer is a ONE-receiver payment path; it cannot
+        // consume a per-recipient fiscal slice. Reject even before staging.
+        foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                  'selected_inscription_ids', 'recipient_key'] as $field) {
+            if (array_key_exists($field, $input)) {
+                throw SifException::conflict(
+                    'PACK per-recipient payment requires a separate SIF intent writer'
+                );
+            }
+        }
         $snapshot = $input['snapshot'] ?? null;
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
