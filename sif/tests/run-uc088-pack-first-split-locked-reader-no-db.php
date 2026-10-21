@@ -28,7 +28,7 @@ final class Uc088SplitFakePdo extends PDO
     {
         if (!$this->active || !str_starts_with(ltrim($query), 'SELECT')
             || !str_contains($query, 'FOR UPDATE')
-            || preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i', $query) === 1) {
+            || preg_match('/;\s*(?:UPDATE|DELETE|INSERT|REPLACE)\b/i', $query) === 1) {
             throw new RuntimeException('FAIL: unsafe or unlocked first-split query');
         }
         $this->queries[] = $query;
