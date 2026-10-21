@@ -37,4 +37,7 @@ check('pure output marked locked/reconciled', adapter.includes("'coverage_status
 check('planner cannot choose another receiver balance', planner.includes("if ($requested > $this->parts[$recipientKey]['cents'])"));
 check('synthetic tests exercise historical conflicts', ['existing CHARGE','legacy PACK invoice','legacy enrollment invoice','single PAYER historical','duplicate enrollment','in-flight intent'].every(x=>test.includes(x)));
 check('fake PDO refuses unlocked or write SQL', test.includes('!str_contains($query, \'FOR UPDATE\')') && test.includes('unsafe or unlocked first-split query'));
-console.log('UC088 first PACK split static: ' + count + '/20 PASS (no native PHP/PDO executed).');
+check('fake PDO allows SELECT FOR UPDATE without false positive', 
+  !test.includes("preg_match('/\\\\b(UPDATE|DELETE|INSERT|REPLACE)\\\\b/i', $query)")
+  && test.includes("preg_match('/;\\\\s*(?:UPDATE|DELETE|INSERT|REPLACE)\\\\b/i', $query)"));
+console.log('UC088 first PACK split static: ' + count + '/21 PASS (no native PHP/PDO executed).');
