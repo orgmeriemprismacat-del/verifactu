@@ -88,7 +88,7 @@ php -l "$root/Uc002PaymentActionPolicy.php" >/dev/null
 php -l "$root/tests/uc002-action-policy-test.php" >/dev/null
 php "$root/tests/uc002-action-policy-test.php"
 
-# JSON receipt metadata must be strings; arrays/numbers must never turn into "Array".
+# Receipt metadata must stay typed, bounded and valid UTF-8 before dispatch.
 php -l "$root/Uc002PaymentInputFields.php" >/dev/null
 php -l "$root/tests/uc002-input-fields-test.php" >/dev/null
 php "$root/tests/uc002-input-fields-test.php"
@@ -128,6 +128,13 @@ node "$root/tests/uc002-business-date-zone.test.cjs"
 # A locally missing CSRF token must not reserve a CHARGE as UNKNOWN.
 node --check "$root/tests/uc002-missing-csrf-preflight.test.cjs"
 node "$root/tests/uc002-missing-csrf-preflight.test.cjs"
+
+# Workspaces never authorize writes from incomplete reads, missing ACL,
+# or special fiscal families; the legacy modal stays read-only.
+for script in uc002-read-integrity-ui.test.cjs uc002-special-family-ui.test.cjs uc002-legacy-modal-ui.test.cjs; do
+  node --check "$root/tests/$script"
+  node "$root/tests/$script"
+done
 
 # WEB result buffering must never turn a failed SQL read into a false empty result.
 php -l "$root/Uc002PaymentWebLookup.php" >/dev/null
