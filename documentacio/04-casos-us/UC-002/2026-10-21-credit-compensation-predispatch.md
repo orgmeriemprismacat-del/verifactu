@@ -17,7 +17,7 @@ Nou helper pur `intranet/Uc002CreditApplicationInput.php@f9c5a4a953f0f1f53b46f49
 
 El controlador `intranet/ajax/alumnes/efectuarPagament.php@2a6002d9175a0a30f38efa919dd6aee3f4f0c16a` només substitueix la construcció permissiva del `paymentInput` en `APPLY_CREDIT` per `Uc002CreditApplicationInput::build(...)`, **abans** de la invocació `SifInternalApiClient::applyCredit`. La ruta 503 continua al principi, abans de carregar cap servei.
 
-Nou test `intranet/tests/uc002-credit-input-contract-test.php@85bf9bc0500a9b8c4668d34d8badb4db9549c6e9`, 37 escenaris previstos, i runner `intranet/tests/run-uc002-tombstones.sh@f1863201ae34a1360a8cb0777a5c3d3380366860` amb `php -l` i execució del test.
+Nou test `intranet/tests/uc002-credit-input-contract-test.php@85bf9bc0500a9b8c4668d34d8badb4db9549c6e9`, 38 escenaris previstos, i runner `intranet/tests/run-uc002-tombstones.sh@f1863201ae34a1360a8cb0777a5c3d3380366860` amb `php -l` i execució del test.
 
 ## Evidència i límits
 
