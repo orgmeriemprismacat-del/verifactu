@@ -2,6 +2,8 @@
 
 **Base immutable auditada:** main `829ac867d93b27bafeba83ed4f626545774589dc`. **Abast:** A111-01…12 i dependències immediates, no tota la plataforma. **Estat:** PARCIAL / NO-GO. Aquesta PR no fa merge, desplegament, FTP, SQL/DDL, migració, SMTP ni activació de flags.
 
+> **Actualització de baseline — 21/10/2026.** Després del tall inicial, main ha avançat de `829ac867d93b27bafeba83ed4f626545774589dc` a `0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d` (109 commits, 108 fitxers segons compare). Cap ruta UC-111, AGENTS.md ni registre de decisions no apareix al diff d'aquest interval. El paquet s'ha reconstruït selectivament sobre aquest darrer SHA, sense transportar commits antics. **SUPERADA PARCIALMENT** únicament la referència a main com a base de la PR; es conserva el SHA anterior com a tall de lectura i els blobs revalidats. La branca inicial queda sense PR com a rastre de treball.
+
 ## Governança
 
 Llegits AGENTS.md, README.md, documentacio/README.md, sif/README.md, registre i protocol de decisions del 11/10, decisió DEC-USOC-JASOM-SALDOS-2026-10-15-01, fitxa/README UC-111 i PR propietàries. No s'aprova cap regla nova: l'aprovació de Secretaria no dona saldo; només el JASOM íntegrament facturat, cobrat i conciliat habilita un dret nominatiu únic, aplicable parcialment a compres futures, amb caducitat preservada i codi opcional. No és un cobrament bancari. Qualificació fiscal i recuperacions econòmiques: validació independent quan correspongui.
