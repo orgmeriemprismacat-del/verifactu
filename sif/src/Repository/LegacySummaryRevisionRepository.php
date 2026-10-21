@@ -35,6 +35,16 @@ final class LegacySummaryRevisionRepository
             }
             $this->query($db, 'UPDATE sif_legacy_summary_revision SET VERSION_NO = ?, SNAPSHOT_HASH = ?,
                 LAST_CHECKED_AT = CURRENT_TIMESTAMP(6) WHERE UUID_FACTURA = ?', [$version, $hash, $invoice]);
+            // execute() can succeed with zero matching or changed rows. Prove
+            // the cursor is stored before COMMIT; callers must never project a
+            // revision that SIF has not actually persisted.
+            $persisted = $this->query($db, 'SELECT VERSION_NO, SNAPSHOT_HASH FROM sif_legacy_summary_revision
+                WHERE UUID_FACTURA = ? FOR UPDATE', [$invoice])->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($persisted) || (string) ($persisted['VERSION_NO'] ?? '') !== (string) $version
+                || !is_string($persisted['SNAPSHOT_HASH'] ?? null)
+                || !hash_equals($hash, $persisted['SNAPSHOT_HASH'])) {
+                throw SifException::conflict('UC-047 revision cursor postcondition failed');
+            }
             if (!$db->commit()) throw SifException::unavailable('UC-047 revision commit failed');
             return ['revision' => $version, 'snapshot_hash' => $hash];
         } catch (\Throwable $e) {
