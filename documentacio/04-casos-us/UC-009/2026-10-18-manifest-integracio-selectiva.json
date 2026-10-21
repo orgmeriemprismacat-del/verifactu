@@ -804,7 +804,7 @@
     "web/inc/PayPackStatusClient.php": "c683b52c265f20b2006bb661f1660557e026c98f",
     "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
     "web/respostaPagamentPack.php": "b7f6faee044986cb4a82b3048739589220572638",
-    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "c0752d32aea67c6053bc64e9b74efb7d39b21d83"
+    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "0ed0172022eeda64702b6a884e637d3850a33ea3"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1051,10 +1051,17 @@
   },
   "certification_20261021": {
     "file": "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md",
-    "sha": "c0752d32aea67c6053bc64e9b74efb7d39b21d83",
+    "sha": "0ed0172022eeda64702b6a884e637d3850a33ea3",
     "status": "BOUNDED_CODE_CANDIDATE_IMPLEMENTED; NOT_MAIN_MERGED; HTTP503_AND_PROD_DISABLED; FULL_MYSQL_AND_ENVIRONMENT_NOT_VERIFIED",
     "full_runtime_released": false,
     "tests": "official UC009 terminal pure runner 25/25 PASS on exact blobs, MySQL regressions pending",
-    "other_uc_decisions": "PROP-UC054-QUEUE-HEAD pending ratification; #723/#732 separate"
+    "other_uc_decisions": "PROP-UC054-QUEUE-HEAD pending ratification; #723/#732 separate",
+    "main_three_way_sha": "659f6d633f37f4b6ad07d196b7c41869fa020d3a",
+    "candidate_tree_reviewed": "28632f95294b20bcf07b9839e7c7605b4aa43b9f",
+    "shared_paths_changed": 21,
+    "shared_exact": 20,
+    "shared_divergent": 1,
+    "only_divergent": "sif/config/pay-domain-deployment.json",
+    "review_status": "BOUNDED_CANDIDATE_DEVELOPMENT_CODE_PREPARED; NOT_MERGED_NOT_ENVIRONMENT_VERIFIED"
   }
 }
