@@ -69,3 +69,19 @@ Recomposta la candidata sobre l'arbre Git de main `759c85abb1568d8d42e17f202ae56
 Commit amb **dos pares** `1415151b603f594bce2e56ba5c9049262df3a8d7`: pare 1 `2bf75fa92e26e02af86b15197e4d5e41f969a790` (UC-002 amb paritat del guard de factura), pare 2 `e831b3544c0802efbe96eec27be4b3f73d692acb` (main); actualització de ref amb `expected_sha` i `force=false`. GitHub confirma **138 commits ahead / 0 behind, 180 fitxers**, PR OPEN/DRAFT i `merged=false`; no s'ha actualitzat main.
 
 Aquest control de l'arbre no substitueix execució funcional després de la integració. El nou SIF/WEB amb dades reals, cobrament MANUAL F1, HMAC/CSRF/rols, Node/PHP natius amb checkout complet i MySQL8 de dues sessions **encara no s'han validat**. #929 continua sense atestació bancària real i emissor MANUAL fiscal canònic; #1167/#1130 i altres fronts no estan integrats. **UC-002 PARCIAL / NO-GO**, cap desplegament.
+
+## Segon tall de reconciliació (21/10/2026)
+
+Després de la primera incorporació a #903, `main` ha avançat fins a `8ad7eadac467e089cb1e672b240563f391288cc5`. La comparació des de la primera baseline `e97d239b3d015990aad70b7411b7ee55629d55ae` ha identificat **33 paths nous/modificats a main**, contra **183 paths de la PR** al segon tall: **0 solapaments**.
+
+**SHA de l'operació:**
+
+- HEAD previ #903: `66a06e65a0249ad3577293496917529c5a49f408`.
+- Arbre previ #903: `447033f9def67674d3f8f2cd8cf35097c6f44da4`.
+- Arbre de main incorporat: `7392427fed1ae0c3064867784b3bdb559a9ab1c5`.
+- Arbre combinat: `c2f1095ee72fbb40b6560e0e8623ed1d9fd575b8`.
+- Commit de merge **dins de la branca #903**: `41fe63f7e990be006d2bc96861fc8090f9f4461e` (pares ordenats: HEAD anterior, main).
+
+**Validacions realitzades:** els tres arbres Git recursius han retornat `truncated=false`, i l'arbre combinat preserva SHA exactes de **183/183 blobs UC-002 i 33/33 blobs del nou main**. El `503` del controlador anterior al bootstrap continua intacte. GitHub confirma després del `update_ref` ràpid amb `expected_sha`: **155 commits ahead / 0 behind**, **183 fitxers**, #903 `OPEN/DRAFT` i no merged; `main` no ha estat modificat.
+
+Aquest **segon** merge cap a la candidata torna a ser exclusivament estructural. No s'han executat proves MySQL8, navegador/HTTP/HMAC/CSRF, automatitzacions de CI ni desplegament sobre el nou arbre compost. Cal repetir-les abans de revisar GO i no aixecar 503/410. #929, #1167/#1130 i altres dependències pendents continuen sense ser part de `main` per aquesta operació.
