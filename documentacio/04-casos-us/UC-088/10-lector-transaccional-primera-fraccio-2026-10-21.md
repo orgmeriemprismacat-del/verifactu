@@ -1,5 +1,9 @@
 # UC-088 — Lector SIF bloquejat per al primer pagament d'un receptor (21/10/2026)
 
+> **ACTUALITZACIÓ VIGENT 21/10/2026:** lector `SharedPaymentFirstUnbilledScopeRepository.php@58d68df4c190d468f79f55e2ee8045cef3cfc77b`, runner PDO simulat `run-uc088-first-unbilled-locked-scope-fakepdo.php@017bd14fbbf0224fc11a4a41880962cb05e22278`. Els estats comercials també es validen contra els stagers existents: PACK `PRODUCT_TYPE=PACK, STATUS=READY_FOR_PAYMENT`; GRUP `PRODUCT_TYPE=GRUP, STATUS=READY_FOR_INVOICE`; moneda `EUR` i classificació `BILLABLE`. El test inclou denegacions per estats CANCELLED, tipus erroni, USD i classificació no facturable. **13/13 verificacions ESTÀTIQUES dels blobs reals PASS**, inventari PAY/SIF superconjunt de main, i runner de fake PDO connectat al CI. **No executat encara** el PHP natiu del runner nou ni MySQL/REDSYS. [Evidència estructurada](../../05-proves-i-evidencies/UC-088/2026-10-21-first-unbilled-locked-reader-static.json).
+
+> **No és un circuit de pagament implementat:** el lector encara no està connectat al checkout ni a la creació de `DS_ORDER`. Intencionadament falla per qualsevol historial. La segona fracció per un altre receptor del mateix `IDPAG` necessita conciliació real de factures i fons, no es pot activar per inferència.
+
 **Decisió vigent**: [DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01](../../../00-control/01-governanca/DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), integrada a `main`. Diverses compres poden mantenir el mateix `IDPAG`, però cada cobrament real ha de quedar limitat al receptor fiscal confirmat en aquell pas de pagament.
 
 **Estat**: IMPLEMENTAT EN BRANCA #1099 el lector bloquejat només per a **primera fracció sense cap F1, CHARGE ni intent anteriors**; proves PDO simulades versionades, **encara no executades en aquest tall**, cap connexió WEB/PAY→REDSYS→SIF o desplegament d'aquesta nova ruta. **UC-088 global PARCIAL/NO-GO**.
