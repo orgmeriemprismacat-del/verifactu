@@ -24,6 +24,12 @@ final class PackRecipientCommercialPartyWriter
      */
     public function apply(PDO $db, array $prepared, array $authorization): array
     {
+        // HARD NO-GO until SIF legal entitlement is actually persisted and
+        // checked independently of the caller's authorization array. A flag
+        // alone cannot transform an untrusted source label into fiscal proof.
+        throw SifException::conflict(
+            'UC088 fiscal party writer unavailable until trusted entitlement verification exists'
+        );
         if (getenv('SIF_UC088_FISCAL_PARTY_WRITER_ENABLED') !== '1') {
             throw SifException::conflict('UC088 fiscal party writer is disabled');
         }
