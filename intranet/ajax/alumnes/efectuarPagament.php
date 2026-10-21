@@ -212,7 +212,7 @@ try {
         static function () use ($client, $actorId, $roles, $uuidFactura): array {
             $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
             $status = $fresh['_http_status'] ?? null;
-            if (!is_int($status) || $status < 200 || $status >= 300
+            if (!is_int($status) || $status !== 200
                 || ($fresh['ok'] ?? null) !== true
                 || ($fresh['invoice']['uuid_factura'] ?? null) !== $uuidFactura
             ) {
