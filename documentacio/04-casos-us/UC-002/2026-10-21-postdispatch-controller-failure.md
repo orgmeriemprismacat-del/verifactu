@@ -19,7 +19,7 @@ El controlador `intranet/ajax/alumnes/efectuarPagament.php@151564a284518ae7e486a
 
 ## Proves executades i límits
 
-El helper i el test canònic `intranet/tests/uc002-dispatch-failure-outcome-test.php@f7898f47ddc39ea86d39eb24405c1f2805638902` s'han reproduït byte-idèntics als blobs de GitHub amb `git hash-object`. PHP CLI 8.4.24: **2 lints PASS**. Dels 23 escenaris del test canònic, **20 comprovacions de comportament pur executades: 20 PASS / 0 FAIL**, amb un test local derivat que exclou les tres assertions de lectura/inspecció de fitxers del checkout. El test canònic complet **NO EXECUTAT** sobre el checkout íntegre.
+El helper i el test canònic `intranet/tests/uc002-dispatch-failure-outcome-test.php@f7898f47ddc39ea86d39eb24405c1f2805638902` s'han reproduït byte-idèntics als blobs de GitHub amb `git hash-object`. PHP CLI 8.4.24: **2 lints PASS**. Dels 22 escenaris del test canònic, **20 comprovacions de comportament pur executades: 20 PASS / 0 FAIL**, amb un test local derivat que exclou les dues assercions de lectura/inspecció de fitxers del checkout. El test canònic complet **NO EXECUTAT** sobre el checkout íntegre.
 
 Inspecció addicional **de l'autèntic blob del controlador via GitHub**, 10/10 comprovacions ESTÀTIQUES PASS: 503 abans del bootstrap, dos punts de dispatch amb dos flags abans d'executar la comanda, helper importat i cridat, `catch` sense falsa no-mutació, guard de factura/credit preservat.
 
