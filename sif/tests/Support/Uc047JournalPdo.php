@@ -16,6 +16,7 @@ class Uc047JournalPdo extends \PDO
     public bool $dropAttemptUpdate = false;
     public bool $dropReopenUpdate = false;
     public bool $dropSupersedeUpdate = false;
+    public bool $dropRevisionUpdate = false;
     public int $commits = 0;
     public array $projections = [];
     public array $revisions = [];
@@ -72,7 +73,10 @@ final class Uc047JournalStatement extends \PDOStatement
             $this->result = $this->db->revisions[$p[0]] ?? false; return true;
         }
         if (str_starts_with($s, 'UPDATE sif_legacy_summary_revision SET VERSION_NO')) {
-            $this->db->revisions[$p[2]] = ['VERSION_NO'=>$p[0], 'SNAPSHOT_HASH'=>$p[1]]; return true;
+            if (!$this->db->dropRevisionUpdate) {
+                $this->db->revisions[$p[2]] = ['VERSION_NO'=>$p[0], 'SNAPSHOT_HASH'=>$p[1]];
+            }
+            return true;
         }
         if (str_starts_with($s, 'SELECT PROJECTION_KEY FROM sif_legacy_summary_projection')) {
             $this->result = $p[0]; return true;
