@@ -59,6 +59,8 @@
 
 - [Lectura WEB sense falsos positius quan falla el binding mysqli](2026-10-20-web-binding-fail-closed.md): 502 si `bind_param/bind_result` retorna `false` per DNI o regal; regressió offline 8/8, 503/410 intactes.
 
+- [Lectura WEB: error de `fetch()` no és final de resultat](2026-10-21-mysqli-fetch-false-termination.md): distingir `false` (502) de `null` (EOF), 8/8 RED/GREEN PHP offline i connexió tancada.
+
 - [ACL de pagaments: fallada tancada si falla binding o buffer SQL](2026-10-20-acl-permission-buffer-fail-closed.md): lectura completa i única de la política `apartats`, 9/9 regressions PHP offline, sense sessions o SQL reals.
 
 **Revalidació dels tests de binding:** el test WEB anterior tenia un `require_once` amb ruta incorrecta quan s'executava a `intranet/tests/`; reparat, executat de nou 8/8 i documentat amb evidència. Els fakes `mysqli_stmt` preexistents de cerca i ACL ara retornen `bool` coherent amb l'API real. La suite completa del runner continua NO EXECUTADA al HEAD.
