@@ -86,4 +86,29 @@ El runner comprova set barreres de seguretat existents, cinc senyals funcionals 
 
 ## 6. Conclusió
 
-**Promoció de codi funcional en aquesta branca: cap**, perquè els deltes necessaris localitzats tenen PR propietàries obertes. **Promoció d'instrumentació i documentació: sí**, en dos fitxers nous sense solapament amb #1176. Els treballs més importants són reconciliar #1176 sobre main i executar proves conjuntes i d'entorn un cop hi hagi autorització. La UC-008 **NO es declara acabada**. No s'ha fet merge, desplegament, FTP, DDL/DML ni activació de flags.
+**Promoció de codi funcional en aquesta branca: cap**, perquè els deltes necessaris localitzats tenen PR propietàries obertes. **Promoció d'instrumentació, proves i documentació: sí**, en quatre fitxers nous sense solapament amb #1176. Els treballs més importants són reconciliar #1176 sobre main i executar proves conjuntes i d'entorn un cop hi hagi autorització. La UC-008 **NO es declara acabada**. No s'ha fet merge, desplegament, FTP, DDL/DML ni activació de flags.
+
+
+## 7. Continuació 21/10: proves natives negatives i CI sense cutover
+
+En aquesta mateixa branca s'han afegit dos fitxers més, sense tocar el nucli PHP/JS del producte ni competir amb #1176:
+
+- **sif/tests/test-uc008-main-boundary-audit.cjs**: proves natives Node 22 de l'auditor sobre un arbre sintètic temporal. Verifica autoprova, detecció d'una barrera abans de sessió retirada, allowlist de lectura alterada, cinc absències de main com a PENDING (mai PASS) i cinc marcadors candidats sense declarar finalitzat el cas. Les quatre fonts codi-drive es verifiquen només si són presents al checkout complet; en una execució aïllada hi ha un SKIP justificat.
+- **.github/workflows/uc008-main-audit.yml**: disparadors PR/dispatch, permisos només de lectura, Node 22, PHP 8.4, sintaxi, autoproves, comprovacions negatives, diagnòstic del checkout complet i sis runners PHP offline preexistents sobre journal, AEAT, URL, privadesa i frontera Intranet. El workflow no és evidència de CI executada ni prova MySQL.
+
+### Evidència nova exacta, sense dades ni xarxa
+
+| Prova executada localment | Resultat | Límit |
+| --- | --- | --- |
+| Node --check del runner | PASS | Sintaxi del blob publicat |
+| Node runner --self-test | 5/5 PASS | Funcions pures sense aplicació |
+| Node --check del test de regressió | PASS | Sintaxi del blob publicat |
+| Node --test sobre els dos blobs publicats | **5 PASS / 0 FAIL / 1 SKIP** | Escenaris sintètics; SKIP de referències sense checkout |
+| PHP -l sobre IncidentIntranetUrl.php de main | PASS | Classe real extreta byte a byte |
+| 15 comprovacions dirigides PHP 8.4 amb la classe exacta | **15 PASS / 0 FAIL** | Entorns, hosts, esquemes, port, query; runner temporal no versionat |
+
+SHA Git dels fitxers idèntics als executats: auditor Node **018da4674985d764d3bc9d58cd23d3ac9277ee3d**, test Node **8ddd107b2a76a042eea63f24fd63156a222d6757**, classe PHP main **e1ad160aedb86c4c1137916c9d28f69238d3b704**. Versions: Node 22.16.0 i PHP 8.4.24. Els 15 PASS de classe no equivalen a haver executat totes les proves de la UC-008 ni els runners PHP versionats.
+
+**NO EXECUTAT:** workflow GitHub Actions de la nova revisió amb passos verificats, runners PHP conjunts del checkout integral, MySQL/concurrència, sessió/CSRF/rols/HTTP, recuperació entre dispositius, PRE/menú/bridge, sincronització i notificacions, SMTP, AEAT, Redsys, PDF i E2E. No es modifica cap ajornament preexistent.
+
+La integradora **#1176** ha avançat en paral·lel: incorpora el preflight de notificacions després del lock, sense activar el sync ni resoldre la reconciliació amb escriptors antics. No duplicar #1176 ni les fonts #920/#864/#1159/#1023/#1193. Aquesta PR #1204 és un lot complementari de verificació, NO la integració funcional de UC-008. Cap merge, DDL, flag, FTP ni deploy.
