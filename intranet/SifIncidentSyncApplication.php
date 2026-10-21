@@ -51,12 +51,6 @@ final class SifIncidentSyncApplication
             throw new RuntimeException('Unapproved SIF notification synchronization endpoint');
         }
 
-        // Issue #819: UUID-keyed and INCIDENT:<ID> projections may coexist
-        // historically. Refuse any sync before RBAC resolution or DML when
-        // origin mapping is ambiguous. This read-only check never migrates
-        // identities and never authorizes enabling this DEV-only writer.
-        SifIncidentNotificationOriginGuard::assertCompatible($db);
-
         $audienceRoles = NotificationAudienceResolver::parseRoleNames(
             (string) (getenv('INTRA_NOTIFICACIONS_SIF_ROLS') ?: '')
         );
@@ -86,7 +80,18 @@ final class SifIncidentSyncApplication
             return $response;
         };
 
-        $summary = SifIncidentSyncRunner::run($db, $fetch, $recipients, $sourceEnv);
+        // Issue #819: inspect the UUID/numeric origin mapping while holding
+        // the runner's advisory lock, before the first projection. A conflict
+        // fails closed, never migrates data or enables a production writer.
+        $summary = SifIncidentSyncRunner::run(
+            $db,
+            $fetch,
+            $recipients,
+            $sourceEnv,
+            afterLockPreflight: static function (mysqli $lockedDb): void {
+                SifIncidentNotificationOriginGuard::assertCompatible($lockedDb);
+            }
+        );
         $summary['recipient_count'] = count($recipients);
         return $summary;
     }
