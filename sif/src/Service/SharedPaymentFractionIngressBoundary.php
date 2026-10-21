@@ -46,12 +46,12 @@ final class SharedPaymentFractionIngressBoundary
 
     private static function inspect(array $node, int $depth, int $visited): int
     {
-        if ($depth > 8 || $visited > 10000) {
+        if ($depth > 20 || $visited > 100000) {
             throw SifException::validation('UC-088 payment selection exceeds the bounded input structure');
         }
         foreach ($node as $key => $value) {
             ++$visited;
-            if ($visited > 10000) {
+            if ($visited > 100000) {
                 throw SifException::validation('UC-088 payment selection exceeds the bounded input structure');
             }
             if (is_string($key) && in_array($key, self::UNSUPPORTED, true)) {
