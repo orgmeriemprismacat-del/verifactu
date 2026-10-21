@@ -22,6 +22,45 @@ final class PackRecipientLockedUnbilledScopeRepository
 
     public function lockFirstPaymentScope(PDO $db, string $uuidOperation, int $idpag): PackRecipientPaymentSlicePlanner
     {
+        // Original strict mode: every commercial line already has its fiscal
+        // recipient. Preserve it for previously reconciled complete scopes.
+        return $this->lockCompleteScope($db, $uuidOperation, $idpag, null, null);
+    }
+
+    /**
+     * First receipt with a single selected fiscal recipient, while OTHER
+     * commercial enrollments retain PAYER/unconfirmed fiscal ownership.
+     * Caller must hold a SIF transaction, verify PAY consent and entitlement.
+     * No bank intent, charge, invoice or commercial write is made.
+     *
+     * @param list<int> $selectedInscriptionIds
+     */
+    public function lockSelectedFirstPaymentScope(
+        PDO $db, string $uuidOperation, int $idpag,
+        string $recipientKey, array $selectedInscriptionIds
+    ): PackRecipientPaymentSlicePlanner {
+        if (preg_match('/^NIF:[A-Z0-9]{9}$/D', $recipientKey) !== 1
+            || !array_is_list($selectedInscriptionIds)
+            || $selectedInscriptionIds === [] || count($selectedInscriptionIds) > 500) {
+            throw SifException::validation('Invalid first PACK recipient selection');
+        }
+        $selected = [];
+        foreach ($selectedInscriptionIds as $id) {
+            if (!is_int($id) || $id <= 0 || isset($selected[$id])) {
+                throw SifException::validation('Invalid selected PACK enrollment identity');
+            }
+            $selected[$id] = true;
+        }
+        return $this->lockCompleteScope($db, $uuidOperation, $idpag,
+            $recipientKey, array_keys($selected));
+    }
+
+    /** @param ?list<int> $selectedIds */
+    private function lockCompleteScope(
+        PDO $db, string $uuidOperation, int $idpag,
+        ?string $selectedRecipient, ?array $selectedIds
+    ): PackRecipientPaymentSlicePlanner {
+
         if (!$db->inTransaction() || $idpag <= 0
             || preg_match(self::UUID, $uuidOperation) !== 1) {
             throw SifException::conflict('PACK split scope requires a locked canonical SIF operation');
@@ -119,11 +158,13 @@ final class PackRecipientLockedUnbilledScopeRepository
                 || ($line['LINE_TYPE'] ?? null) !== 'PRODUCT'
                 || ($line['TAX_REGIME'] ?? null) !== 'EXEMPT'
                 || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
-                || ($line['PARTY_ROLE'] ?? null) !== 'BILLING_RECIPIENT'
                 || !is_string($line['PARTICIPANT_PARTY_KEY'] ?? null)
                 || $line['PARTICIPANT_PARTY_KEY'] !== ($line['PARTY_KEY'] ?? null)
-                || !is_string($lineNif)
-                || preg_match('/^[A-Z0-9]{9}$/D', $lineNif) !== 1) {
+                || !in_array(($line['PARTY_ROLE'] ?? null),
+                    $selectedIds === null ? ['BILLING_RECIPIENT'] : ['BILLING_RECIPIENT', 'PAYER'], true)
+                || (($line['PARTY_ROLE'] ?? null) === 'BILLING_RECIPIENT'
+                    && (!is_string($lineNif)
+                        || preg_match('/^[A-Z0-9]{9}$/D', $lineNif) !== 1))) {
                 throw SifException::conflict('PACK split cannot infer a recipient from payer or learner');
             }
             $seenLines[$lineUuid] = true;
@@ -166,11 +207,21 @@ final class PackRecipientLockedUnbilledScopeRepository
                     throw SifException::conflict('PACK split has prior fiscal invoice outside verified scope');
                 }
             }
+            $fiscalKey = ($line['PARTY_ROLE'] ?? null) === 'BILLING_RECIPIENT'
+                ? 'NIF:' . $lineNif : null;
+            if ($selectedIds !== null && in_array($id, $selectedIds, true)
+                && $fiscalKey !== $selectedRecipient) {
+                // A payer-only commercial line is NOT a confirmed invoice
+                // receiver even when its NIF matches the checkout person.
+                throw SifException::conflict(
+                    'Selected PACK enrollment does not have verified fiscal recipient party'
+                );
+            }
             $result[] = [
                 'idpag' => $idpag,
                 'id_insc' => $id,
                 'uuid_line' => $lineUuid,
-                'recipient_key' => 'NIF:' . $lineNif,
+                'recipient_key' => $fiscalKey,
                 'pending_amount' => self::money($net),
                 'invoice_uuid' => null,
                 'coverage_status' => 'LOCKED_RECONCILED',
@@ -181,7 +232,11 @@ final class PackRecipientLockedUnbilledScopeRepository
         }
         // This plans separate receipts only. It is not a bank reservation,
         // and the caller MUST NOT trust it to authorize a Redsys intent.
-        return PackRecipientPaymentSlicePlanner::fromReconciledScope($idpag, $result);
+        return $selectedIds === null
+            ? PackRecipientPaymentSlicePlanner::fromReconciledScope($idpag, $result)
+            : PackRecipientPaymentSlicePlanner::fromSelectedUnbilledScope(
+                $idpag, $result, $selectedRecipient, $selectedIds
+            );
     }
 
     private function one(PDO $db, string $sql, array $args): ?array
