@@ -66,7 +66,17 @@ Additional canonical PHP test execution after syntax correction:
   The actual GitHub controller blob:
      39439e04db86a64c38bc51810c258aa8f03816ac
   Six independent static checks on its raw content PASS:
-     target invoice argument wired; APPY_CREDIT invoice requirement wired;
+     target invoice argument wired; APPLY_CREDIT invoice requirement wired;
      predispatch 503; 2 command wrappers; initial issue invoice UUID required;
      test is invoked by runner. The static checks do NOT replace a full
      canonical checkout test.
+
+GitHub Actions status on PR #903 HEAD 331e5ce4a805ed4fd94d0d9f02a95dd8998ad7e6:
+  18/18 workflow runs returned 'failure' (0 'success').
+  Focused examples: 'Staged web and intranet route checks' run 39577982531,
+  'SIF PHP MySQL tests' run 39577982565,
+  'PAY domain boundary' run 39577982614.
+  All three selected jobs have 0 steps returned by the GitHub job-steps API
+  (ids 119148172446, 119148171872, 119148172429).
+  This does NOT prove any PHP or JS assertion failed or ran. CI is NOT GREEN.
+  Do not count Actions as test evidence; release remains NO-GO.
