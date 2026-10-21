@@ -11,8 +11,10 @@ use Prisma\Sif\Service\IncidentCommandPreparation;
 
 final class Uc008SchemaStatement extends PDOStatement
 {
-    public function __construct(private Uc008PrepareDb $db) {}
-    public function fetchColumn(int $column = 0): mixed { return $this->db->schema; }
+    public function __construct(private Uc008PrepareDb $db, private string $sql) {}
+    public function fetchColumn(int $column = 0): mixed {
+        return $this->sql === 'SELECT @@SESSION.autocommit' ? $this->db->autocommit : $this->db->schema;
+    }
 }
 
 final class Uc008PrepareDb extends PDO
@@ -26,6 +28,8 @@ final class Uc008PrepareDb extends PDO
     public bool $failBegin = false;
     public bool $failCommit = false;
     public bool $failClaimExecute = false;
+    public int|string|null $autocommit = 1;
+    public bool $failAutocommitQuery = false;
     public int $commits = 0;
     public int $rollbacks = 0;
     public function __construct() {}
@@ -35,9 +39,14 @@ final class Uc008PrepareDb extends PDO
     public function rollBack(): bool { $this->transaction = false; $this->rollbacks++; return true; }
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
-        if ($query !== 'SELECT DATABASE()') throw new LogicException('Unexpected schema probe');
+        if ($query === 'SELECT @@SESSION.autocommit' && $this->failAutocommitQuery) {
+            throw new RuntimeException('Synthetic session autocommit unavailable');
+        }
+        if (!in_array($query, ['SELECT DATABASE()', 'SELECT @@SESSION.autocommit'], true)) {
+            throw new LogicException('Unexpected schema probe');
+        }
         $this->schemaProbes[] = $query;
-        return new Uc008SchemaStatement($this);
+        return new Uc008SchemaStatement($this, $query);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
@@ -395,6 +404,33 @@ $check('nonthrowing SQL claim failure remains unavailable', function () use ($le
     $db->failClaimExecute = true;
     $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 503);
     $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'false execution still wrote a claim');
+});
+$check('autocommit OFF refuses claim without consuming prepared slot', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->autocommit = 0;
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 503);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'claim written without autocommit');
+});
+$check('unknown autocommit refuses claim', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->autocommit = null;
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 503);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'unknown autocommit wrote claim');
+});
+$check('autocommit query failure refuses claim without leaking diagnostics', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->failAutocommitQuery = true;
+    try { $ledger->claimDispatch($db, $actor, $roles, $command); }
+    catch (Throwable $e) {
+        $expect((int)$e->getCode() === 503 && !str_contains($e->getMessage(), 'Synthetic'),
+            'autocommit error was leaked');
+        $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'autocommit failure wrote claim');
+        return;
+    }
+    throw new RuntimeException('Autocommit query failure did not reject');
 });
 $check('claimed command remains REVIEW_REQUIRED even with no journal', function () use ($ledger, $actor, $roles, $command, $expect): void {
     $db = new Uc008PrepareDb();
