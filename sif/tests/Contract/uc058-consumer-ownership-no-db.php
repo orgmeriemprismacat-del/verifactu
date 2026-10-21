@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /**
- * UC-058: offline guard against two SMTP workers owning the same template.
+ * UC-058 — contracte de propietat exclusiva dels consumidors SMTP.
  *
- * This is a source/packaging contract, NOT an SMTP, DB, concurrency or
- * delivery test. No application scripts are executed or included.
+ * Prova estructural sense connexions ni efectes externs: NO carrega el worker,
+ * NO fa SQL, NO executa cap CLI productiu, NO invoca PHPMailer i NO envia res.
+ * Una prova de font NO substitueix MySQL, concurrència, SMTP ni E2E.
  */
 $root = dirname(__DIR__, 2);
 $files = [
@@ -17,17 +18,17 @@ $files = [
     'manifest' => $root . '/config/pay-domain-deployment.json',
 ];
 $source = [];
-foreach ($files as $key => $file) {
+foreach ($files as $name => $file) {
     if (!is_file($file) || !is_readable($file)) {
-        fwrite(STDERR, "FAIL missing UC-058 contract source: {$key}\n");
+        fwrite(STDERR, "FAIL source missing/unreadable: {$name}\n");
         exit(1);
     }
-    $bytes = file_get_contents($file);
-    if (!is_string($bytes)) {
-        fwrite(STDERR, "FAIL unreadable UC-058 contract source: {$key}\n");
+    $value = file_get_contents($file);
+    if (!is_string($value)) {
+        fwrite(STDERR, "FAIL cannot read source: {$name}\n");
         exit(1);
     }
-    $source[$key] = $bytes;
+    $source[$name] = $value;
 }
 
 $manifest = json_decode($source['manifest'], true);
@@ -37,71 +38,140 @@ if (!is_array($manifest) || !isset($manifest['sifFiles'])
     exit(1);
 }
 
-$extractApprovedCodes = static function (string $php): array {
-    if (preg_match('/private const APPROVED_CODES\s*=\s*\[([^\]]*)\]/s', $php, $match) !== 1) {
+// Bounded method/CLI excerpts: a marker elsewhere in a file is not evidence
+// of a per-UUID guard. Return '' so missing/renamed boundaries fail closed.
+$section = static function (string $php, string $begin, string $end): string {
+    $start = strpos($php, $begin);
+    if ($start === false) {
+        return '';
+    }
+    $finish = strpos($php, $end, $start + strlen($begin));
+    return $finish === false ? '' : substr($php, $start, $finish - $start);
+};
+$batch = $section(
+    $source['supplemental'], 'public function runBatch(', 'public function processOne('
+);
+$one = $section(
+    $source['supplemental'], 'public function processOne(', 'private function nowMadrid('
+);
+$courseBatch = $section(
+    $source['course'], 'function nextCourseNotification(', 'function loadCourseNotification('
+);
+$courseLookup = $section(
+    $source['course'], 'function loadCourseNotification(', 'function resolveRecipient('
+);
+$deliveryClaim = $section(
+    $source['delivery'], 'public function claim(', 'public function cancelPending('
+);
+
+$extractCodes = static function (string $php): array {
+    if (preg_match('/private const APPROVED_CODES\s*=\s*\[([^\]]*)\]/s', $php, $found) !== 1) {
         return [];
     }
-    preg_match_all("/'([A-Z][A-Z0-9_]+)'/", $match[1], $codes);
-    return $codes[1] ?? [];
+    preg_match_all("/'([A-Z][A-Z0-9_]+)'/", $found[1], $matches);
+    return $matches[1] ?? [];
 };
-$codes = $extractApprovedCodes($source['supplemental']);
+$codes = $extractCodes($source['supplemental']);
 $courseCode = 'COURSE_PAYMENT_CONFIRMED';
-$courseExclusive = static fn (array $candidate): bool => !in_array($courseCode, $candidate, true);
-$releasePaths = [
+$exclusive = static fn (array $list): bool => $list !== []
+    && !in_array($courseCode, $list, true)
+    && count($list) === count(array_unique($list));
+
+$directGuard = "if (!in_array((string) \$row['TEMPLATE_CODE'], self::APPROVED_CODES, true))";
+$courseGuard = "(string) \$row['TEMPLATE_CODE'] !== 'COURSE_PAYMENT_CONFIRMED'";
+$checkDirect = static function (string $method) use ($directGuard): bool {
+    $guardAt = strpos($method, $directGuard);
+    $claimAt = strpos($method, '$this->delivery->claim(');
+    return $guardAt !== false && $claimAt !== false && $guardAt < $claimAt
+        && str_contains($method, "'UNSUPPORTED_TEMPLATE_REVIEW'");
+};
+$checkCourse = static function (string $method) use ($courseGuard): bool {
+    return str_contains($method, $courseGuard)
+        && str_contains($method, 'SifException::conflict(')
+        && str_contains($method, 'return $row;');
+};
+
+$requiredPaths = [
     'scripts/process-course-notification-outbox.php',
     'scripts/run-payment-notifications.php',
     'src/Service/PrivatePaymentNotificationWorker.php',
     'src/Service/NotificationOutboxDeliveryService.php',
 ];
-$releaseHasUnique = static function (string $path) use ($manifest): bool {
-    return count(array_filter(
-        $manifest['sifFiles'],
-        static fn (mixed $item): bool => $item === $path
-    )) === 1;
+$uniquePaths = static function (array $paths) use ($requiredPaths): bool {
+    foreach ($requiredPaths as $needed) {
+        if (count(array_filter($paths, static fn (mixed $v): bool => $v === $needed)) !== 1) {
+            return false;
+        }
+    }
+    return true;
 };
 
+$sendingAt = strpos($deliveryClaim, "if (\$status === 'SENDING')");
+$sendingBranch = $sendingAt === false ? '' : substr($deliveryClaim, $sendingAt, 500);
+
 $checks = [
-    'supplemental template set is parsed and unique' =>
-        $codes !== [] && count($codes) === count(array_unique($codes)),
-    'COURSE never belongs to the supplemental SMTP worker' =>
-        $courseExclusive($codes),
-    'a negative fixture would detect accidental COURSE ownership' =>
-        !$courseExclusive([...$codes, $courseCode]),
-    'supplemental batch filters by its approved templates' =>
-        str_contains($source['supplemental'], '$eligible = self::APPROVED_CODES;')
-        && str_contains($source['supplemental'], 'TEMPLATE_CODE IN ('),
-    'supplemental direct UUID entry validates template ownership' =>
-        str_contains($source['supplemental'], "in_array((string) $". "row['TEMPLATE_CODE'], self::APPROVED_CODES, true)"),
-    'supplemental runner only dispatches its dedicated worker' =>
-        str_contains($source['runner'], 'new PrivatePaymentNotificationWorker(')
-        && !str_contains($source['runner'], 'process-course-notification-outbox.php'),
-    'COURSE batch selects only its course template' =>
-        str_contains($source['course'], "TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'"),
-    'COURSE per-UUID lookup validates its course template' =>
-        str_contains($source['course'], "'COURSE_PAYMENT_CONFIRMED'"),
-    'both sending CLIs are private and CLI only' =>
+    'supplemental template set parses as a unique nonempty list' => $codes !== []
+        && count($codes) === count(array_unique($codes)),
+    'supplemental worker never owns COURSE' => $exclusive($codes),
+    'supplemental batch uses only its approved template list' => $batch !== ''
+        && str_contains($batch, '$eligible = self::APPROVED_CODES;')
+        && str_contains($batch, 'TEMPLATE_CODE IN ('),
+    'supplemental per-UUID guard precedes claim' => $checkDirect($one),
+    'CURS batch SQL restricts template to COURSE' => $courseBatch !== ''
+        && str_contains($courseBatch, "TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'"),
+    'CURS per-UUID loader rejects non-COURSE templates' => $checkCourse($courseLookup),
+    'two CLI entrypoints reject HTTP invocation' =>
         str_contains($source['course'], "PHP_SAPI !== 'cli'")
         && str_contains($source['runner'], "PHP_SAPI !== 'cli'"),
-    'SENDING is not a new automatic send opportunity' =>
-        str_contains($source['delivery'], "'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW'")
-        && str_contains($source['delivery'], "'should_send' => false"),
-    'existing delivery claim remains transactional' =>
-        str_contains($source['delivery'], '$db->beginTransaction();')
-        && str_contains($source['delivery'], 'FOR UPDATE'),
-    'current PAY release includes both CLIs and dependencies exactly once' =>
-        count(array_filter($releasePaths, $releaseHasUnique)) === count($releasePaths),
-    'sending CLIs are not HTTP/public release paths' =>
-        !in_array('public/process-course-notification-outbox.php', $manifest['sifFiles'], true)
-        && !in_array('public/run-payment-notifications.php', $manifest['sifFiles'], true),
+    'supplemental CLI delegates only to its dedicated worker' =>
+        str_contains($source['runner'], 'new PrivatePaymentNotificationWorker(')
+        && !str_contains($source['runner'], 'process-course-notification-outbox.php'),
+    'delivery claim uses transaction and row lock' => $deliveryClaim !== ''
+        && str_contains($deliveryClaim, '$db->beginTransaction();')
+        && str_contains($deliveryClaim, 'FOR UPDATE'),
+    'SENDING outcome is no-send and requires review' => $sendingBranch !== ''
+        && str_contains($sendingBranch, "'should_send' => false")
+        && str_contains($sendingBranch, 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW'),
+    'PAY manifest declares both private CLIs and their dependencies once' =>
+        $uniquePaths($manifest['sifFiles']),
+    'PAY manifest does not publish sending CLIs under public/' =>
+        count(array_filter($manifest['sifFiles'], static fn (mixed $path): bool =>
+            is_string($path) && preg_match(
+                '~(?:^|/)public/.*(?:process-course-notification-outbox|run-payment-notifications)\.php$~',
+                $path
+            ) === 1
+        )) === 0,
+
+    // Mutations are strictly IN MEMORY, never written or executed.
+    // These negative fixtures use exactly the production-check predicates,
+    // so an accidental regression of a predicate cannot silently PASS.
+    'negative fixture: adding COURSE to supplemental list is rejected' =>
+        $exclusive($codes) && !$exclusive([...$codes, $courseCode]),
+    'negative fixture: dropping per-UUID supplemental guard is rejected' =>
+        $checkDirect($one)
+        && !$checkDirect(str_replace($directGuard, 'if (false)', $one)),
+    'negative fixture: replacing per-UUID CURS template guard is rejected' =>
+        $checkCourse($courseLookup)
+        && !$checkCourse(str_replace(
+            $courseGuard,
+            "(string) \$row['TEMPLATE_CODE'] !== 'PACK_PAYMENT_CONFIRMED'",
+            $courseLookup
+        )),
+    'negative fixture: duplicate release path is rejected' =>
+        $uniquePaths($manifest['sifFiles'])
+        && !$uniquePaths([...$manifest['sifFiles'], $requiredPaths[0]]),
 ];
 
 $failed = 0;
-foreach ($checks as $name => $ok) {
-    echo ($ok ? 'PASS ' : 'FAIL ') . $name . PHP_EOL;
-    if (!$ok) {
+foreach ($checks as $name => $valid) {
+    echo ($valid ? 'PASS ' : 'FAIL ') . $name . PHP_EOL;
+    if (!$valid) {
         $failed++;
     }
 }
-echo sprintf("UC-058 consumer ownership: %d PASS / %d FAIL (source-only, no DB/SMTP)\n",
-    count($checks) - $failed, $failed);
+echo sprintf(
+    "UC-058 consumer ownership: %d PASS / %d FAIL (offline source contract)\n",
+    count($checks) - $failed,
+    $failed
+);
 exit($failed === 0 ? 0 : 1);
