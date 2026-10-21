@@ -118,3 +118,13 @@ El runner combinat `sif/tests/run-uc023-first-manual-atomic-offline.sh@4d4ee08d2
 | Runner agregat `run-uc023-first-manual-atomic-offline.sh` | `4ef3133b48c8f2b318627af79db1c29ae871bc89` |
 
 **El desenvolupament del contracte propi de #929 queda implementat en aquesta branca**, però la seva dependència crítica continua NO IMPLEMENTADA: font externa real i aprovada d'evidència del cobrament, custòdia/signador/grants i el mètode de l'emissor fiscal canònic dins de la transacció (propietat d'altres fronts). Tampoc no hi ha verificació InnoDB amb dues sessions, HTTP HMAC, PRE/PROD ni E2E. La configuració/flags continua OFF i les PR continuen sense merge. **UC-023 global: PARCIAL / NO-GO.**
+
+## Revalidació del graf fiscal de l'ALTA i cua AEAT (21/10/2026)
+
+**SUPERADA PER aquest increment només EN BRANCA** la versió de la postcondició que comprovava l'ALTA però no les peces de control/cadena/cua. Ara `ManualFirstFractionAtomicPostcondition` verifica, en una mateixa transacció, el `factura_registre_control` corresponent (incloses correlació i traça de registre anterior), `fiscal_chain_state` i una única `fiscal_queue` inicial amb el payload JSON idèntic al registre. No es delega cap nova escriptura a aquest servei.
+
+S'ha corregit la comparació JSON permissiva: **`2` numèric no és `"2"` cadena**, un objecte `{"0":"x"}` no és la llista `["x"]` i no es poden reordenar les llistes; únicament és admissible l'ordre diferent de claus d'un objecte. El fallback de `CORRELATION_ID` amb valor buit ara replica `InvoiceRepository`.
+
+**Provat en aquest tall:** PASS estàtic de 4 taules, totes les columnes implicades del bootstrap i les tres operacions canòniques `insertFiscalRecordControl`, `updateChainState`, `insertFiscalQueue`. PASS local PHP 8.4, **8 casos** del fragment de normalització JSON, 0 FAIL. Els tests de la PR estan preparats per **93 postcondicions i 169 casos agregats esperats**, però **NO EXECUTATS sobre aquest HEAD**; els 133 PASS històrics continuen associats als seus SHA, no s'extrapolen. [Dossier d'evidència i límits](../../05-proves-i-evidencies/UC-023/2026-10-21-integritat-alta-cadena-cua-static.md).
+
+**Pendents inalterats:** atestador bancari real aprovat, mètode fiscal MANUAL in-transaction del front propietari, MySQL 8 i CI útil. Cap nou writer, taula, flag, merge ni desplegament.
