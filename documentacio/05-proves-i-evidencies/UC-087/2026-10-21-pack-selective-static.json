@@ -7,11 +7,13 @@
   "method": "GitHub real-file blob source checks with exact JS test runner executed under isolated V8 fs/path/assert shims",
   "result": {
     "static_checks_pass": 8,
-    "static_checks_fail": 0
+    "static_checks_fail": 0,
+    "additional_source_invariants_pass": 4,
+    "additional_source_invariants_fail": 0
   },
   "sample_size": 15,
   "runtime": "NO EXECUTAT",
-  "post_text_adaptation": "TO RECHECK",
+  "post_text_adaptation": "PASS 8/8 source checks rerun; additionally 4/4 focused invariants of UC088 one recipient per payment, gate OFF, CSRF-before-normalization and no direct charge",
   "guard": "SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED OFF (source checks, hosting setting not read)",
   "scope": "selective gated-only screen and confirmation, not bank return or multi-recipient",
   "owner_remaining": 1006,
