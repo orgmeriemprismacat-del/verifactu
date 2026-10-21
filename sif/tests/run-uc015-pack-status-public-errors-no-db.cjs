@@ -99,7 +99,7 @@ async function run() {
   const php = spawn('php', [
     '-d', 'display_errors=0', '-S', '127.0.0.1:' + port,
     '-t', path.join(temp, 'public'),
-  ], { stdio: 'ignore', env: { ...process.env, SIF_ENV: 'development' } });
+  ], { stdio: 'ignore', env: { ...process.env, SIF_ENV: 'development', SIF_REDSYS_PACK_RETURN_READ_ENABLED: '1' } });
   let checks = 0;
   try {
     let ready = false;
