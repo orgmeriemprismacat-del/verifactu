@@ -111,8 +111,10 @@ final class ManualFirstFractionAtomicHandoff
             // The callback cannot be substituted by generic issueInvoice().
             // Owner must use its future dedicated canonical transaction method.
             $issued = $canonicalIssuer($db, $prepared['invoice_payload'], $prepared);
-            // Detect a COMMIT + restart even when inTransaction() is true.
-            $this->assertOwnerTransaction($db, false);
+            // Detect a COMMIT + restart even when inTransaction() is true,
+            // then re-anchor a fresh SAVEPOINT across audit and postconditions.
+            // Those components must not commit or replace the caller's tx.
+            $this->assertOwnerTransaction($db, true);
             $this->databaseTarget->assertStillSafeTarget($db, $environment);
             if (!is_array($issued)) {
                 throw SifException::conflict('UC023 fiscal writer returned no durable settlement result');
@@ -123,6 +125,10 @@ final class ManualFirstFractionAtomicHandoff
             if (($checked['durable_evidence_audit_verified'] ?? null) !== true) {
                 throw SifException::conflict('UC023 signed evidence is not durably linked before commit');
             }
+            // A future audit or postcondition implementation must not escape
+            // the fiscal transaction after the issuer returned successfully.
+            $this->assertOwnerTransaction($db, false);
+            $this->databaseTarget->assertStillSafeTarget($db, $environment);
             $commitAttempted = true;
             try {
                 if (!$db->commit()) {
@@ -142,10 +148,12 @@ final class ManualFirstFractionAtomicHandoff
                 throw SifException::unavailable('UC023 fiscal commit acknowledgement is ambiguous; reconcile without retry');
             }
 
-            return $issued + [
-                'atomic_fiscal_postcondition' => $checked['postcondition'],
-                'audit_evidence_verified' => true,
-            ];
+            // The canonical issuer result is not allowed to override the
+            // postcommit attestation. PHP's array union would prefer values
+            // supplied by $issued for these duplicate keys.
+            $issued['atomic_fiscal_postcondition'] = $checked['postcondition'];
+            $issued['audit_evidence_verified'] = true;
+            return $issued;
         } catch (\Throwable $error) {
             // Commit attempts are always ambiguous from the caller's side;
             // never translate them back into a safe-to-retry validation error.
