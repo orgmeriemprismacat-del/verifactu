@@ -214,3 +214,16 @@ PROD
 ```
 
 PRE no és un lloc de desenvolupament continu: ha de representar el candidat que es vol promoure a producció.
+
+
+## UC-008 · Claim d'enviament de reserva (PROTOTIP OFF/DEV, NO ACTIVAR)
+
+La branca integradora #1176 conté un prototip no aprovat de reserva persistent d'ordres del panell. **No forma part del procediment d'inicialització PAY-DEV anterior i no se n'ha d'executar la migració**, perquè no existeix cap model físic aprovat.
+
+- Flag: SIF_UC008_DURABLE_PREPARE_ENABLED. Només el valor literal 1 amb SIF_ENV=dev/development i el PDO real connectat a l'esquema exacte sif_dev permetrien entrar en aquesta via. El valor actual pressupostat és **desactivat**; no canviar-lo sense autorització.
+- La futura taula proposada sif_incident_command_prepare inclou una sola reserva activa per actor, hash del JSON preparat i DISPATCH_CLAIMED_AT nullable per a un **claim compare-and-set** que s'executaria abans de les cinc mutacions del panell. Una segona petició troba la reserva ja reclamada i ha de rebre 409, sense segon dispatch.
+- No és una transacció comuna amb el lifecycle de UC-081; si el dispatch falla, el claim es manté per impedir reintents incerts. Per això és imprescindible aprovar un procediment manual de revisió, retenció i el vincle de hash immutable amb el journal abans d'activar.
+- La consulta de metadades sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql és **només SELECT** i està publicada, però no s'ha executat en cap entorn.
+- Contrastos disponibles a #1176: PHP 8.4.24 amb FakePDO **30 PASS / 0 FAIL**, 3 lints PASS; auditor de fonts **41 PASS / 0 FAIL**. **NO EXECUTAT:** MySQL8/InnoDB amb dues connexions, DDL, HTTP/sessió/CSRF, PRE o E2E.
+
+**Estat:** proposta de decisió DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21 NO APROVADA. No fer SQL, toggle, FTP ni deploy. La UC-008 i #819/#920 continuen NO-GO.
