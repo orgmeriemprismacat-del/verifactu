@@ -67,3 +67,9 @@ La intranet ofereix lectura i launch autenticat; les mutacions del panell passen
 - [README històric](README-historic-2026-10-09.md): còpia exacta del blob `9f80f915b3278de62318ff56a2b6ae06d603f45d`, amb l'índex i els antecedents dels lots 04–13. **Les afirmacions antigues sobre absència/integració i els resultats d'aquest lot queden SUPERADES PER la revisió del 14/10, només en els punts revalidats.** La resta no es dona per validada de nou.
 
 La font #236 no està integrada íntegrament. Els deltes restants continuen a #733; la projecció alternativa de notificacions continua bloquejada i vinculada a #819. Aquest canvi no tanca cap de les dues incidències.
+
+## Tall complementari de seguretat — 21/10/2026
+
+En la candidata #1176 el camí opt-in durable ara identifica l'acció i rebutja entorns prohibits **abans** d'obrir la connexió, i normalitza qualsevol error inesperat 5xx de connexió, PDO, autoload o servei a una resposta genèrica sense revelar SQL/DSN. La classe PHP IncidentDurableRequestGuard s'ha verificat byte-idèntica al Git blob ce3a5b1643c03ae7f499bbb7cc739342b49bae47 i s'han executat 21 comprovacions locals dirigides amb PHP 8.4.24; hi ha un runner PHP versionat pendent d'executar íntegrament en checkout. El controlador HTTP real **no s'ha provat** en un servidor.
+
+Per al claim previ al lifecycle, la mateixa candidata exigeix SELECT @@SESSION.autocommit = 1; tres regressions FakePDO noves resten publicades però **no acreditades en execució nativa d'aquest HEAD**. El guard estructural de fonts comprovat sobre els blobs publicats suma **45 PASS / 0 FAIL**. El sistema segueix OFF per defecte i restringit a DEV, amb DEC PENDENT, DDL no aplicat, i sense GO de UC-008. [Detall de procedència i abast](24-claim-dispatch-unic-dev-proposta-2026-10-21.md).
