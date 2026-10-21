@@ -46,8 +46,29 @@ final class SifLegacyReconciliationService
         return $this->store->locked('ITEM|' . $uuid, function () use ($uuid, $expectedVersion, $action, $reason, $actor, $fingerprint, $eventId): array {
             $oldReceipt = $this->store->receipt($eventId);
             if ($oldReceipt !== null) {
-                if (!hash_equals($oldReceipt['fingerprint'], $fingerprint)) throw SifException::conflict('UC-053 request reused with a different decision');
-                return $oldReceipt['response'] + ['idempotency_reused' => true];
+                // A replay is historical evidence, not an implicit new read.
+                // Validate the complete terminal envelope before returning it:
+                // JSON can be internally forged without changing the request ID.
+                $response = $oldReceipt['response'] ?? null;
+                if (!is_string($oldReceipt['fingerprint'] ?? null)
+                    || !hash_equals($oldReceipt['fingerprint'], $fingerprint)
+                    || ($oldReceipt['uuid_item'] ?? null) !== $uuid
+                    || ($oldReceipt['uuid_event'] ?? null) !== $eventId
+                    || ($oldReceipt['expected_version'] ?? null) !== $expectedVersion
+                    || ($oldReceipt['action'] ?? null) !== $action
+                    || ($oldReceipt['reason'] ?? null) !== $reason
+                    || ($oldReceipt['actor']['actor_id'] ?? null) !== $actor['actor_id']
+                    || ($oldReceipt['actor']['request_id'] ?? null) !== $actor['request_id']
+                    || ($oldReceipt['actor']['correlation_id'] ?? null) !== $actor['correlation_id']
+                    || !in_array(($oldReceipt['result'] ?? null), ['RESOLVED', 'PENDING'], true)
+                    || !is_array($response)
+                    || ($response['uuid_item'] ?? null) !== $uuid
+                    || ($response['resolution_status'] ?? null) !== $oldReceipt['result']
+                    || !is_string($response['version'] ?? null)
+                    || ($oldReceipt['after_hash'] ?? null) !== $response['version']) {
+                    throw SifException::conflict('UC-053 terminal receipt does not match the original command');
+                }
+                return $response + ['idempotency_reused' => true];
             }
             $item = $this->find($uuid);
             if (!hash_equals($item['version'], $expectedVersion)) throw SifException::conflict('UC-053 item version changed');
