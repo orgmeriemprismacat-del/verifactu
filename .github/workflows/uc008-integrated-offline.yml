@@ -110,6 +110,7 @@ jobs:
         run: |
           node --check sif/public/sif/incidencies/app.js
           node --check sif/tests/run-uc008-panel-mutations.cjs
+          node --check sif/tests/run-uc008-durable-browser-contract.cjs
           node --check sif/tests/run-uc008-journal-receipt.cjs
           node --check sif/tests/run-uc008-logout-contract.cjs
           node --check sif/tests/run-uc008-pending-recovery.cjs
@@ -117,6 +118,7 @@ jobs:
           node --check intranet/js/sif-verifactu.js
           node --check intranet/tests/uc008-intranet-read-contract.test.cjs
           node sif/tests/run-uc008-panel-mutations.cjs
+          node sif/tests/run-uc008-durable-browser-contract.cjs
           node sif/tests/run-uc008-journal-receipt.cjs
           node sif/tests/run-uc008-logout-contract.cjs
           node sif/tests/run-uc008-pending-recovery.cjs
