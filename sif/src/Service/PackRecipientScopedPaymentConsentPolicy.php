@@ -44,8 +44,19 @@ final class PackRecipientScopedPaymentConsentPolicy
         // Reuses UC087 ID classification, Unicode/XML, name/address and payer
         // rules; explicit IDOtro continues OFF. Its PACK scope is a signed
         // commercial-snapshot fingerprint, not enrollment-level authority.
+        // The public PACK intent boundary must keep rejecting a receiver
+        // payment selection until an atomic per-recipient writer exists.
+        // This PURE binder is allowed to validate a proposed scoped consent:
+        // strip only the selector from the ordinary single-receiver billing
+        // normalization, then compare the ORIGINAL selector to the exact
+        // SIF-locked payment plan below. This grants no permission to charge.
+        if (!array_key_exists('recipient_payment_scope', $rawConfirmation)) {
+            throw SifException::conflict('PACK recipient payment scope has not been confirmed');
+        }
+        $ordinaryBillingConfirmation = $rawConfirmation;
+        unset($ordinaryBillingConfirmation['recipient_payment_scope']);
         $confirmed = PackBillingConfirmationPolicy::normalize(
-            $rawConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
+            $ordinaryBillingConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
         );
         $billing = $confirmed['billing'];
         $payer = $confirmed['payer'];
