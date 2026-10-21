@@ -1,5 +1,13 @@
 # UC-008 · Gestionar incidències SIF
 
+## Continuació de control de dispatch — 21/10/2026
+
+La integradora #1176 també rebutja al navegador qualsevol rebut pre-submit en què reused no sigui literalment false, encara que prepared=true i retry_authorized=false. **SUPERADA PARCIALMENT** la interpretació anterior segons la qual un rebut idempotent duplicat habilitava una nova mutació: una preparació que ja existeix pot correspondre a un POST encara en curs, confirmat o amb resposta perduda. No es reenvia la mutació i es conserva la revisió pendent.
+
+**Proves del tall:** 6 runners JS originals/actualitzats en V8 amb dobles de DOM/HTTP/Storage **149 PASS / 0 FAIL**; runner browser nou **17/17 PASS** i negatiu de l'app.js anterior amb els mateixos tests **15 PASS / 2 FAIL**. Gate de fonts actual **37/37 PASS**. PHP del ledger no s'ha modificat en aquesta subpassada: sobre blobs Git exactes reexecutats en PHP 8.4.24, **2 lint PASS i 24/24 FakePDO PASS**. Aquestes proves no acrediten la garantia at-most-once del servidor ni MySQL/HTTP real.
+
+L'aprovació del contracte de dispatch/retenció i del vincle immutable de payload amb UC-081/#920 continua **PENDENT DE DECISIÓ**. La #1176 resta DRAFT/NO-GO, sense DDL ni activació. Consulteu [dossier 23](23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md) i el document de DEC.
+ 
 ## Estat més recent revalidat — 21/10/2026
 
 **PR #1176 OPEN/DRAFT, NO-GO de UC-008.** A la branca integradora s'han consolidat els tests i documentació de #1204 i s'ha implementat el prototip de pre-submit durable limitat a DEV i desactivat per defecte. **No hi ha una migració autoritzada ni aplicada**: manca aprovar la decisió de custòdia/retenció, i el projector #819 encara no té cutover. No s'ha fet merge a main ni desplegament.
