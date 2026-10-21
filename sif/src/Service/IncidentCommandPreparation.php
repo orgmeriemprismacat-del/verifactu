@@ -128,6 +128,43 @@ final class IncidentCommandPreparation
     }
 
     /**
+     * One-use dispatch claim for the DEV-only proposed ledger.
+     *
+     * The write is an atomic compare-and-set on an already prepared identity.
+     * It is deliberately committed BEFORE the existing lifecycle transaction:
+     * a failed or uncertain lifecycle attempt never authorizes another POST.
+     * No journal writes, retries, resets or expiration here.
+     * The pending DDL must provide DISPATCH_CLAIMED_AT; absent schema fails.
+     */
+    public function claimDispatch(\PDO $db, array $actor, array $manageRoles, array $command): void
+    {
+        $this->assertPrepared($db, $actor, $manageRoles, $command);
+        if ($db->inTransaction()) {
+            throw SifException::conflict('Cannot claim dispatch inside another transaction');
+        }
+        $actorId = $this->actor($actor, $manageRoles);
+        $identity = $this->identity($command);
+        $statement = $db->prepare(
+            'UPDATE sif_incident_command_prepare
+             SET DISPATCH_CLAIMED_AT = CURRENT_TIMESTAMP(6)
+             WHERE ACTOR_ID = ? AND INCIDENT_ID = ? AND ACTION_TYPE = ?
+               AND CORRELATION_ID = ? AND IDEMPOTENCY_KEY = ?
+               AND PAYLOAD_SHA256 = ? AND COMPLETED_AT IS NULL
+               AND DISPATCH_CLAIMED_AT IS NULL'
+        );
+        if ($statement === false || $statement->execute([
+            $actorId, $identity['incident_id'], $identity['type'],
+            $identity['correlation_id'], $identity['idempotency_key'],
+            $identity['payload_hash'],
+        ]) !== true) {
+            throw SifException::unavailable('Incident dispatch claim not confirmed');
+        }
+        if ($statement->rowCount() !== 1) {
+            throw SifException::conflict('Incident command already dispatched or requires review');
+        }
+    }
+
+    /**
      * Reports the single active command without revealing its key. Until a
      * shared, atomic payload proof exists, matching journal identity remains
      * REVIEW_REQUIRED and never updates COMPLETED_AT or authorizes retry.
