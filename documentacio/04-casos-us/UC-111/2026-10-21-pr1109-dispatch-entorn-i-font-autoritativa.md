@@ -39,3 +39,10 @@ Un cop publicats guard, proves i dossier, `main` havia avançat fins a `cf72f8b3
 La candidata s'ha reconstruït **selectivament, sense merge** sobre el main citat: commit `227db8de6f23e077cdf9176fca9cdbd702c8296d` (arbre `63c4c46adb4b0f4c020b97cdba30a4a0bbe95dbc`), 32 paths exactes: 13 fonts WEB (incloent SQL read-only i alta), 12 proves i 7 dossiers. HEAD anterior `ecc2ebc11802d8da1e2a20c1aaf8a557a3b5d197` arxivat a `archive/uc111-pr1109-before-main-reconcile-ecc2ebc1-20261021`. La PR continua OPEN/DRAFT amb **1 ahead / 0 behind** en aquest tall; la publicació posterior d'aquesta addenda només actualitza documentació.
 
 **Cap test PHP/MySQL/HTTP del nou HEAD s'ha executat en aquesta reconciliació.** El tall acredita igualtat de blobs dels codis transportats, matriu de fitxers i absència de solapaments amb main, no resultats de QA dinàmica. SUPERADA PARCIALMENT la fotografia de base i SHA anterior, amb l'històric conservat. Continuen PENDENTS DE CODI la font autoritativa acordada (#1173) i el worker CLI que la consumeixi, després de la decisió; no posar en marxa el staging amb fonts sintètiques.
+
+
+## Segona bateria de proves que també consumia el coordinador
+
+La revisió posterior ha detectat que `web/tests/uc111_jasom_stage_dispatcher_offline.php` també invoca directament `dispatch()`. Sense declarar explícitament `SIF_ENV=test`, els seus casos positius deixarien de ser vàlids després de l'enduriment. El runner s'ha adaptat per preparar l'entorn TEST al `resetFixture()` i s'hi ha afegit una negativa de producció: sense lectures, claims ni transport. Blob nou d'aquesta prova: `4c59d557349c2a835c569c31913a73b0e89ed03e`. Juntament amb `web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php` (blob `b60661f5f910bae674dbdc096bdd76896ec8e9e9`), tots dos consumidors offline directes queden ajustats al mateix guard.
+
+**Revisió estàtica:** PASS sobre els camins dels dos fixtures i el guard. **Execució PHP dels runners actualitzats: NO EXECUTADA**; la compatibilitat final s'ha de comprovar amb `php -n` en un checkout íntegre abans de fusionar. No extrapolar els resultats de proves antics.
