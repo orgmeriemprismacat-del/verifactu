@@ -14,7 +14,7 @@ Si un POST de mutació té un resultat de transport incert, el COMMIT pot ser re
 1. El gestor autenticat i amb CSRF vàlid envia una preparació durable abans de la mutació. Només guarda actor, incident, tipus d'acció, correlació, clau d'idempotència i hash SHA-256 del JSON. **No persisteix notes, evidències ni credencials**.
 2. Una UNIQUE de BD impediria dues preparacions actives del mateix actor. Una mateixa clau i payload exacte es pot tornar a consultar; qualsevol col·lisió d'identitat, actor o hash retorna 409, independentment de la col·lació SQL.
 3. En mode activat l'endpoint mutador exigeix la preparació corresponent; els mètodes de lifecycle i journal són els de UC-081, sense nous escriptors fiscals.
-4. Un segon dispositiu del mateix actor demana prepared_status. Si el journal original confirma byte a byte clau, actor, acció i correlació, s'anota COMPLETED_AT i es retorna READY; si no, REVIEW_REQUIRED sense clau exposada ni retry autoritzat. La consulta no altera cap factura ni el journal.
+4. **Proposta futura NO APROVADA; SUPERADA COM A DESCRIPCIÓ DEL CODI ACTUAL:** un altre dispositiu consulta prepared_status. Fins disposar de prova atòmica del mateix payload pre-submit al journal, fins i tot una fila amb identitat exacta retorna REVIEW_REQUIRED i no escriu COMPLETED_AT. Només un contracte nou, aprovat i verificat, podria autoritzar reconciliació i READY. Ni clau exposada ni retry nou.
 5. La via només s'habilitaria amb SIF_UC008_DURABLE_PREPARE_ENABLED igual a 1 i SIF_ENV dev/development. Absència de flag, esquema o entorn correcte és una barrera, no un bypass. **PRE/PROD resten no habilitables** en el prototip.
 
 ## DDL de revisió (TEXT PROPOSAT; PROHIBIT EXECUTAR)
@@ -77,3 +77,8 @@ La inspecció dels blobs canònics revela una limitació de la prova intersessi�
 **Decisió tècnica pendent de validar conjuntament amb el front #920 (no implementació competidora):** definir un hash o token de procedència compartit entre ordre pre-POST i fila immutable journal, amb binding del payload exacte, actor, correlació i idempotència, i persistir-lo *atòmicament* amb la mutació original. Cal precisar la compatibilitat de hashes antics i la recuperació del pre-submit sense resultat. No s'ha creat cap columna/migració i no s'ha modificat IncidentActionRepository ni IncidentLifecycleService. El criteri de GO exigeix proves que una acció amb **identitat igual però contingut diferent** NO pot fer passar la preparació a READY.
 
 Aquest punt s'afegeix als bloquejos ja existents del model físic i procediment manual d'alliberament, MySQL/HTTP/PRE, rols i notificacions #819. La proposta de DEC continua NO APROVADA.
+
+
+## Addenda de seguretat — implementació fail-closed (21/10/2026)
+
+La proposta de reconciliar automàticament amb només la identitat del journal és **SUPERADA COM A CRITERI SEGUR**: el servei candidat retorna REVIEW_REQUIRED quan hi ha una reserva activa fins i tot si l'actor, l'acció, la clau, la correlació i el UUID_ACTION coincideixen. No actualitza COMPLETED_AT ni afirma que l'ordre original s'ha executat. L'equivalència de PAYLOAD_SHA256 del pre-submit i PAYLOAD_HASH del journal és **PENDENT DE DISSENY I APROVACIÓ** amb #920. El model proposat no ha estat migrat ni activat.
