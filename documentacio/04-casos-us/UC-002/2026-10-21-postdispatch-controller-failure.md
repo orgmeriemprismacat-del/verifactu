@@ -34,3 +34,16 @@ El runner `intranet/tests/run-uc002-tombstones.sh@0e1a85c5babc01674e284a6e8f50c6
 No se substitueix el propietari fiscal: #929 segueix sense emissor MANUAL F1 en la mateixa PDO i sense atestació bancària/comptable real aprovada; #1167/#1130 modal/notes, #969/#946 notificacions/projecció no fusionades. La DEC-UC088 exigeix un sol receptor fiscal per CHARGE i es manté com a dependència transversal. No s'han modificat `original/` o `codi-drive/`.
 
 **Estat:** defensa del `catch` exterior **IMPLEMENTADA EN BRANCA / PROVADA LOCALMENT EN PART**; UC-002 integral **PARCIAL / NO-GO**, PR #903 DRAFT. Sense merge, DDL/migració, flags, FTP, AEAT, SMTP, cobrament real ni desplegament.
+
+## Addenda — 503 predipatch provat, sense bloqueig UNKNOWN artificial (21/10)
+
+Un `503` del controlador **abans** d'invocar cap escriptor SIF (p. ex. connector UC-023 encara no disponible) és diferent d'un `503` després de l'inici del dispatch. Abans, el helper predispatch retornava `mutation_performed=false` però no emetia `status=UNAVAILABLE`/`boundary=UC002_PRE_DISPATCH_503`; per tant el guard JS de la pantalla no el reconeixia com a resposta de no-mutació verificable i podia deixar un `command_id` en UNKNOWN sense necessitat. No cal relaxar el guard del navegador.
+
+- Codi actualitzat: `intranet/Uc002PaymentFailureOutcome.php@2ea1c4e7acc2cf3d0509d9edc12e3ed69162b066`. Afegeix aquests dos camps **només** quan `$dispatchStarted === false && $status === 503`. Manté `mutation_performed=false`, `recovery_required=false`, `command_confirmed=false` per predispatch. Per qualsevol error postdispatch, conserva `mutation_performed=null`, `recovery_required=true`, HTTP 502 **sense** el marcador.
+- Regressió canònica actualitzada: `intranet/tests/uc002-dispatch-failure-outcome-test.php@26b95b3db9b81d7e6b008fa65837ec5447124297`; runner UC-002 ja n'executa el PHP/lint.
+- **RED/GREEN PHP 8.4.24 real:** helper antic `f5fce29d...`, prova enfocada de 23 casos: **22 PASS / 1 FAIL** (manca marcador predispatch 503). Helper nou `2ea1c4e7...`: **23 PASS / 0 FAIL**. `git hash-object` local coincideix amb els blobs GitHub del helper i test; dos lints PHP PASS.
+- **6/6 comprovacions estàtiques PASS** sobre els fitxers GitHub reals, incloent la compatibilitat del guard JS `sifUc002DefinitiveNoMutation`, la marca abans del dispatch i la barrera 503 incondicional. No són proves HTTP nadiues.
+
+La prova enfocada exclou les dues comprovacions del test canònic que llegeixen el controlador complet, perquè aquest no s'ha materialitzat al directori PHP local. El test canònic de **25** casos i el runner complet encara **NO EXECUTATS**. Evidència detallada al [log actualitzat](../../05-proves-i-evidencies/UC-002/2026-10-21-postdispatch-controller-failure.log).
+
+**Estat:** classificació d'errors predipatch/postdispatch més completa **EN BRANCA**, sense canvis al contracte fiscal ni desactivació dels 503/410. #929 i la resta d'integracions externes continuen NO-GO. Cap factura, moviment econòmic, DDL, flags ni desplegament.
