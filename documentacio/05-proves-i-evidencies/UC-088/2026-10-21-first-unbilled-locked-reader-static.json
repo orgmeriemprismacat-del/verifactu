@@ -7,11 +7,11 @@
   "files": [
     {
       "path": "sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
-      "sha": "58d68df4c190d468f79f55e2ee8045cef3cfc77b"
+      "sha": "f229923b33ff9f7daec296be4d6343e11c1553cc"
     },
     {
       "path": "sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php",
-      "sha": "017bd14fbbf0224fc11a4a41880962cb05e22278"
+      "sha": "d3191ff24deb8c619352c9e3d5a58e4875d7cea8"
     },
     {
       "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
@@ -19,7 +19,7 @@
     },
     {
       "path": "sif/config/pay-domain-deployment.json",
-      "sha": "6c6d496585728f0d8a600b425ae0e002e1db8217"
+      "sha": "35172ca495eb4dce2fb3dd44a14b2c825b098c81"
     },
     {
       "path": "sif/src/Service/PackRecipientPaymentSlicePlanner.php",
@@ -74,5 +74,48 @@
   ],
   "safety": "No DDL, flags, real payment, merge PR to main, FTP or deployment; always fail closed for incomplete lineage.",
   "global_uc088": "PARTIAL_NO_GO",
-  "notes": "The separated-recipient pure planner from main and locked first-unbilled reader in #1099 remain unconnected to live checkout/settlement. A source-only manifest check is not native PHP execution."
+  "notes": "The separated-recipient pure planner from main and locked first-unbilled reader in #1099 remain unconnected to live checkout/settlement. A source-only manifest check is not native PHP execution.",
+  "post_main_sync": {
+    "date": "2026-10-21",
+    "main_sha": "e97d239b3d015990aad70b7411b7ee55629d55ae",
+    "candidate_commit": "671ef38906c0935f340b9d83ca88437a319e6e0e",
+    "fixed_bug": "First unbilled split reader previously ignored commercial_operation.UUID_INTENT while checking global pending intents; a stale/partial operation-level pointer can no longer be treated as pristine first split.",
+    "exact_blobs": [
+      {
+        "path": "sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
+        "sha": "f229923b33ff9f7daec296be4d6343e11c1553cc"
+      },
+      {
+        "path": "sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php",
+        "sha": "d3191ff24deb8c619352c9e3d5a58e4875d7cea8"
+      },
+      {
+        "path": "sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+        "sha": "26b3a759aa8c6d20daab1ccabcf628354f717946",
+        "origin": "main / owner #856"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "sha": "35172ca495eb4dce2fb3dd44a14b2c825b098c81"
+      }
+    ],
+    "static_checks": {
+      "passed": 12,
+      "failed": 0,
+      "details": [
+        "UUID_INTENT selected with operation row FOR UPDATE",
+        "stale UUID_INTENT rejected before any enrollment line route",
+        "missing UUID_INTENT projection rejected",
+        "old redsys_payment_intent rows rejected globally under FOR UPDATE",
+        "PACK stale pointer negative case present",
+        "GRUP stale pointer negative case present",
+        "fake PDO refuses query omitting UUID_INTENT",
+        "latest first PACK reader blocks prior Redsys intent",
+        "SIF bundle contains both first-split readers, slice planner and guards"
+      ]
+    },
+    "native_php_execution": "NOT EXECUTED for modified fake-PDO runner; source-level assertions only",
+    "operational_status": "IN PR #1099 ONLY, not main, no real bank/SQL writes",
+    "global_uc": "PARCIAL / NO-GO: first split read only; commercial per-enrollment fiscal producer and second-split ledger + atomic Redsys settlement missing"
+  }
 }
