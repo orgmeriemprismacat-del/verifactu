@@ -30,6 +30,9 @@ $cases = [
     ['status in string is not a guard', '<?php echo "http_response_code(503)"; return;', $valid, false],
     ['unknown function before guard forbidden', "<?php send_mail(); http_response_code(503); return;", $valid, false],
     ['method before guard forbidden', "<?php \$service->run(); http_response_code(503); return;", $valid, false],
+    ['variable mutation before guard forbidden', "<?php \$_POST['x'] = 'y'; http_response_code(503); return;", $valid, false],
+    ['shell backtick before return forbidden', '<?php http_response_code(503); echo `id`; return;', $valid, false],
+    ['print before status forbidden', "<?php print 'oops'; http_response_code(503); return;", $valid, false],
     ['unsafe secretary forbidden', $valid, "<?php require 'db.php'; http_response_code(503); return;", false],
 ];
 
