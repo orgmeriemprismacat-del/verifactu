@@ -1,0 +1,41 @@
+# UC-009 — Certificació estàtica del desenvolupament a la branca candidata (21/10/2026)
+
+**Repositori:** orgmeriemprismacat-del/verifactu. **Candidata única:** PR #1147, branca `integration/uc009-consolidacio-selectiva-20261018`. **Punt de partida canònic:** main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6. **Tall main de referència del recompte de fonts:** ab6bed85cbab626661c80c9c4a422af69f9535a3; `main` ha continuat avançant en altres fronts. El HEAD real de la candidata i els pins de fitxers s'han de consultar al [manifest viu](2026-10-18-manifest-integracio-selectiva.json). No interpretar els SHAs d'aquest document com a publicació física.
+
+**Criteri aplicat:** DEC-GOV-UC-DEV-2026-10-16-01. Estat de **desenvolupament** independent de proves, verificació d'entorn, merge i desplegament. Aquest certificat és **del subrecorregut UC-009 de remissió serial, ledger, diagnòstic i conciliació**; no amplia la UC al disseny de subsanacions/anul·lacions, factures de productors d'altres UC ni l'operació del hosting.
+
+## Recorrregut executable i propietat
+
+| Pas | Fitxer i contracte de codi | Estat a la candidata |
+| --- | --- | --- |
+| Emissió del registre | `factura`, `factura_registres` + `fiscal_queue` de serveis emissors ja presents al main base; payload fiscal/ID idempotent immutable | INTEGRAT A BASE; no duplicat |
+| Entrada worker | `sif/scripts/run-aeat-worker.php`; parser runtime, preflight/schema/F3, entorn TEST/PROD i release amb error redactat | CODI CANDIDAT |
+| Serialització i flow control | `SerialWorker`, `FlowControlledTransport`, `FiscalQueueProcessor`: head de cua, GET_LOCK/fencing, HOLD persistent, resultats incerts i incidents abans de segon enviament | BASE + guards candidates UC-054, no worker paral·lel |
+| Ledger i evidència | `aeat_submission_attempt`, `EvidenceStore`, `EvidenceVerifier`, `ResponseParser` amb REQUEST_HASH, FISCAL_ORDER, ENVIRONMENT, RELEASE_ID i SHA-256 de bytes privats | INTEGRAT A BASE, consumidor revisat |
+| Terminal REVIEW | `AeatReviewReconciliationService` + `AeatTerminalResponseConsistency` + `AeatLatestSubmissionAttemptGuard` + `AeatReconciliationRecordGuard`: fila d'intent única i més recent, flags terminals coerents, cadena immutable, sense SOAP | DESENVOLUPAT EN BRANCA |
+| UNCERTAIN | `AeatEvidenceReconciliationService`, parell privat verificat i parser amb factura/operació/estat exactes; mateixa verificació de registre i darrera attempt, finalització dins transacció | DESENVOLUPAT EN BRANCA |
+| Consulta i preflight | `sif/public/api/aeat/operations.php`, autenticació HMAC+READ/RECONCILE, esquema/F3, head i alertes REVIEW/DEAD_LETTER/HOLD, errors genèrics redactats | DESENVOLUPAT EN BRANCA; política UC-054 encara pendent de ratificació |
+| Operació INTRANET | `SifAeatAccess`, pàgina, bridge, JS, menús de només lectura, CSRF de mutació, HMAC al servidor, `SENT` ≠ `ACCEPTED`; dos intents màxims empatats sense botó | COS PREPARAT EN BRANCA; **HTTP 503 incondicional**, no operatiu |
+
+Els errors del transport abans o després de resposta no provoquen un reenviament implícit de la mateixa factura. `REVIEW` reté el capçal fiscal; `UNCERTAIN` requereix prova privada i resposta correlacionada; `DEAD_LETTER` no és acceptació. La reconciliació requereix actor i rol del servidor i es registra en `operational_event`. `SENT` expressa processament de cua i pot coexistir amb `ESTAT_AEAT=REJECTED` o `ACCEPTED_WITH_ERRORS`. Una comprovació de preflight no és prova de recepció ni autorització de producció.
+
+## Correccions de codi consolidades en aquest perímetre
+
+- Resultat terminal persistit coherent amb `STATUS`, `estado_registro`, `RESPONSE_CODE`, `RESPONSE_CSV` i, quan són presents, projeccions booleanes `duplicate`/`requires_review`. `REJECTED` o duplicat no pot ocultar `requires_review=false`. Es manté la compatibilitat amb intents històrics sense aquestes projeccions i `ACCEPTED` que requereix revisió per advertència local.
+- En ambdues reconciliacions, darrer intent segons `ATTEMPT_NO DESC, ID DESC LIMIT 2 FOR UPDATE`. **Empat al número màxim = cap intent conciliable**; tampoc es pot associar l'intent a un altre registre fiscal vàlid o acceptar una cadena immòbil alterada.
+- Política de cua UC-054 amb snapshot read-only de capçal, HOLD i llindars estrictes, sense obrir un canal de reenviament. La classificació concreta de `DEAD_LETTER` no situat al capçal encara és **PROP-UC054-QUEUE-HEAD-2026-10-18-01 PENDENT DE RATIFICACIÓ**.
+- Empaquetatge de runtime de la branca recompost des de main sense sobreescriure fonts posteriors: manifest PAY/WEB actual de **972 SIF / 127 WEB / 676 WEB-runtime**, dependències privades PAY **81**, cap col·lisió entre els dos inventaris WEB. Fonts PACK de #1201/#1202 portades exactes de `main` només per paritat de paquet: **no** es modifica el cobrament PACK ni s'activa el seu retorn. La inspecció recursiva GitHub va confirmar **0 fonts declarades absents** en aquest tall.
+
+## Resultat per dimensió
+
+**DESENVOLUPAMENT:** els serveis, adaptadors i controls nous identificats dins d'aquest **subrecorregut acotat** estan CODIFICATS I COMPOSTOS A #1147. L'entrada d'INTRANET és intencionadament una implementació preparada i bloquejada; si el requisit inclou accés operatiu visible, **aquesta part NO ESTÀ ACTIVA**. No es pot certificar **UC-009 global acabada a main** perquè la candidata és DRAFT i hi ha dependències pendents de decisions i de fusió.
+
+**PROVES REALMENT EXECUTADES:** PHP CLI 8.4.24 i font Git exacta: `run-uc009-terminal-response-pure.php` **25/25 PASS**, `php -l` **4/4** per l'arbre aïllat necessari i SHA **4/4**. Els resultats UC-054, altres runners UC-009 i les proves locals històriques conserven l'atribució **als seus propis SHA** (vegeu evidències per runner), no es computen com a suite combinada del HEAD d'aquesta PR.
+
+**PROVES ESCRITES I NO EXECUTADES EN EL COMPOST:** dues regressions MySQL de banderes de revisió, proves de dos intents empatats/registre FK i hash, tests UI/Node, anàlisi de concurrència, base MySQL8, E2E, contractes HTTP/mTLS/HMAC/RBAC/CSRF de l'entorn. Els runs d'Actions sense passos són **infraestructura sense prova funcional**, ni PASS ni FAIL de codi.
+
+**VERIFICACIÓ D'ENTORN I DESPLEGAMENT:** NO EXECUTAT/NO AUTORITZAT. Dues entrades PHP d'INTRANET retornen 503 **abans de carregar sessió**. PROD desactivat per defecte. No s'ha modificat BD física, fet FTP, enviat AEAT o desplegat res. **NO-GO PRE/PROD.**
+
+**PENDENTS EXTERNS DE DESENVOLUPAMENT/DECISIÓ:** #723 per deltes fiscals documentals i procediments anul·lació/subsanació dels seus casos; #732 per seguiment de font #213 i evidència històrica; #924 per ratificació de política de capçal/HOLD; #922 UC-077 per recuperació de stale locks, si en calia la dependència segons el recorregut. Cap d'aquests fronts no es declara integrat a main per existència en aquesta PR.
+
+**Integració posterior:** abans d'autoritzar un merge, tornar a fixar HEAD de main i PR #1147, comparar els blobs divergents, impedir merge en paral·lel de les fonts #1026/#995/#979/#975/#877/#924/#922 sense reconciliació, i mantenir un gate de publicació independent. Aquest document no és una ordre de merge, activació ni deploy.
