@@ -64,6 +64,15 @@ uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'PAID'), 40
     'Corrupt revision type is rejected before mutation');
 uc047RevisionCheck($db->revisions[$newInvoice]['VERSION_NO'] === 'INVALID',
     'Corrupt cursor is not silently reset');
+$db->revisions[$newInvoice] = ['VERSION_NO'=>1, 'SNAPSHOT_HASH'=>''];
+uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'REFUNDED'), 409,
+    'Missing hash in existing cursor cannot invent a new revision');
+$db->revisions[$newInvoice] = ['VERSION_NO'=>1, 'SNAPSHOT_HASH'=>str_repeat('Z', 64)];
+uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'REFUNDED'), 409,
+    'Non-hex cursor hash cannot be silently rewritten');
+$db->revisions[$newInvoice] = ['VERSION_NO'=>0, 'SNAPSHOT_HASH'=>str_repeat('a', 64)];
+uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'PAID'), 409,
+    'Unallocated cursor must have the empty sentinel hash');
 $db->active = true;
 uc047RevisionReject(fn()=> $repo->capture($db, $invoice, $number, 'PAID'), 409,
     'Open SIF transaction cannot own a postcommit revision');
