@@ -85,7 +85,7 @@ try {
     if ($durablePrepare && in_array($action,
         ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
         try {
-            (new IncidentCommandPreparation())->assertPrepared($db, $actor,
+            (new IncidentCommandPreparation())->claimDispatch($db, $actor,
                 (array) ($incidentConfig['manage_roles'] ?? []), $payload);
         } catch (\PDOException) {
             throw SifException::unavailable('Durable incident command service unavailable');
