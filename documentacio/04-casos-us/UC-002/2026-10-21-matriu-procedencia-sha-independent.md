@@ -1,0 +1,47 @@
+# UC-002 — Auditoria independent i matriu executable de procedència (21/10/2026)
+
+**Abast:** registre manual sobre factura existent, modal de Consulta alumne, dependències estrictes UC-023/024/006 i recuperació d'errors. **Estat: PARCIAL / NO-GO**. Aquest increment no modifica cap writer, ni dades, ni entorns.
+
+## SHA i governança
+
+- Main: **8ad7eadac467e089cb1e672b240563f391288cc5** (21/10/2026).
+- AGENTS.md blob 8ece6077a291e927a528219a3fc70a4564fadaef; registre-decisions.md blob 334080c60b6196afdd782317c412134e278f18b3; protocol blob cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da; DECISIONS-FRACCIONAMENT blob 1138901b8c50c0509c0cb8d7f348af2787dd7a06.
+- [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903) HEAD c88afcfd20e218b9250c0d88f2f4c614721a8ae0, OPEN/DRAFT, 183 paths.
+- [#929](https://github.com/orgmeriemprismacat-del/verifactu/pull/929) HEAD 0a0751fe1a68fd19e22f0f60b9903735510fc0ed, OPEN/DRAFT, 69 paths.
+- Dependències obertes i separades: [#1167](https://github.com/orgmeriemprismacat-del/verifactu/pull/1167), [#1130](https://github.com/orgmeriemprismacat-del/verifactu/pull/1130), [#1016](https://github.com/orgmeriemprismacat-del/verifactu/pull/1016), [#1180](https://github.com/orgmeriemprismacat-del/verifactu/pull/1180), [#1185](https://github.com/orgmeriemprismacat-del/verifactu/pull/1185). [#657](https://github.com/orgmeriemprismacat-del/verifactu/pull/657) i [#821](https://github.com/orgmeriemprismacat-del/verifactu/pull/821) ja MERGED, sense que això tanqui la UC.
+
+## Recorregut real i recuperació
+
+1. A main, **intranet/alumnes-pagaments.php** (blob a8d690f9) i **intranet/ajax/alumnes/efectuarPagament.php** (blob d79af654) responen HTTP **503 incondicional abans de la mutació**. A #903 hi ha codi candidat de sessió/rol/CSRF, validació d'acció, ACK tipat, idempotència, recuperació i projecció; no està integrat ni usable mentre es manté el 503.
+2. **sif/public/api/payments/register.php** (blob 0dad5dad), **PaymentService.php** (7688c469) i el ledger SIF aporten validació i transacció per a rebuts; el registre genèric rebutja REFUND (UC-006). La seva existència no acredita el POST d'Intranet E2E.
+3. Els dos endpoints antics **guardarDadesPagament_ConsultaInformacio.php** i **guardarEnviarDadesPagament_ConsultaInformacio.php** són tombstones **HTTP 410** amb el blob 2baa1dd1, no vies a restaurar. El JS del modal antic només és a codi-drive en aquest main: #1130 el promociona i #1167 en protegeix save/save-send; cal composició i prova real de navegador.
+4. Primera fracció sense factura i INSTALLMENT_PAYMENT: propietari #929/UC-023; evidència bancària/comptable duradora i emissor manual F1 atòmic pendents de comprovació conjunta. Reclamacions UC-024, compensacions UC-006, projecció WEB #946 i notificacions #969 mantenen contractes propis.
+5. Timeout, excepció o ACK incomplet **després d'un possible dispatch** no acrediten rollback. La comanda conserva identitat fins a conciliació, sense duplicar cobraments; els tests focalitzats de #903 no equivalen a acceptació E2E.
+
+## Classificació per fitxer (main fixat)
+
+Les etiquetes són **procedència**, no completitud funcional. Diferència de codi-drive no vol dir error.
+
+| Destí canònic | Estat a main | Font / propietari |
+| --- | --- | --- |
+| intranet/SifPaymentWorkspace.php | Ja consolidat com a blob | codi-drive SHA 06d00741 idèntic; #903/#1016 |
+| intranet/alumnes-pagaments.php | Adaptat, HTTP 503 | codi-drive 70582a23 → main a8d690f9; #903 |
+| intranet/ajax/alumnes/efectuarPagament.php | Adaptat, HTTP 503 | codi-drive c8494ae6 → main d79af654; #903 |
+| intranet/js/alumnes-pagaments.js | Adaptat | codi-drive ae4c48f8 → main bb2e2f49; #903 |
+| intranet/alumnes-mostrar-alumne.php | Adaptat amb altres UC | codi-drive 83d6165b → main 7c047b73; #1167/#1130 |
+| intranet/js/alumnes-mostrar-alumne.js | Pendent de promoció | codi-drive e2c11a4d; #1130/#1167 |
+| intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php | Substituït per 410 | original 46d8277e → main 2baa1dd1 |
+| intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php | Substituït per 410 | original 627575a7 → main 2baa1dd1 |
+
+Altres fitxers de ledger/atribució, outbox, documents i migracions queden **pendents de determinar** per a una integració conjunta; no extrapolar d'una classe existent. **SUPERADA PARCIALMENT** la fotografia de paths i PR dels dossiers UC-002 del 9 i 13/10, sense invalidar-ne l'històric ni altres evidències.
+
+## Nou codi, proves i límits
+
+- **scripts/audit/uc002-source-matrix.php**: inspector read-only que calcula SHA de blob Git de les vuit parelles origen/destí. Classifica ja consolidat, adaptat, pendent de promoció, substituït o pendent de determinar. Si canvia un blob, retorna pendent de determinar fins a nova revisió; mai declara que una diferència és errònia per si sola.
+- **scripts/audit/uc002-source-matrix-test.php**: 7 fixtures sintètiques de classificació i drift SHA, sense BD ni xarxa.
+- Execució: php scripts/audit/uc002-source-matrix-test.php; php scripts/audit/uc002-source-matrix.php.
+- **PASS executat localment (PHP 8.4.24):** 2 lints i **7/7** fixtures. Blobs de codi publicats comparats amb Git hash-object, exactes.
+- **NO EXECUTAT:** l'inspector sobre checkout complet; runners del HEAD actual #903; MySQL8/concurrència; HTTP/HMAC/sessió/ACL/CSRF; navegador/DOM; SMTP, Redsys, AEAT; DEV/PRE/PROD. L'entorn local no disposa de mbstring, pdo_mysql ni mysqli.
+- **Estat de lliurament:** documentat i instrument de procedència implementat en branca, suite sintètica provada, UC global PARCIAL/NO-GO. El JSON sempre inclou runtime_acceptance=NO_GO; no és un gate de producció.
+
+Cap canvi a original, codi-drive, fitxers propietaris d'altres fronts, registre de decisions, secrets, dades, SQL/DDL, flags, FTP o servidors. No es modifica la decisió DEC-UC088 d'un únic receptor fiscal per pagament. No s'autoritza merge ni desplegament.
