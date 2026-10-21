@@ -65,7 +65,8 @@ final class RedsysPackPaymentStatusService
             if (count($charges) === 1) {
                 $statement = $db->prepare(
                     'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
-                           f.ESTAT_FACTURA, f.NUM_VISIBLE AS FISCAL_NUM_VISIBLE
+                           f.ESTAT_FACTURA, f.NUM_VISIBLE AS FISCAL_NUM_VISIBLE,
+                           f.BILLING_NIF_CIF AS FISCAL_RECIPIENT_NIF
                        FROM payment_allocation pa
                   LEFT JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
                       WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 10001'
