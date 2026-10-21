@@ -33,7 +33,7 @@ native focused 16-case test:
   EXIT 0.
 
 New canonical repository test, prepared but NOT EXECUTED in full checkout:
-ac5ce7d86b6d6003031aed0dc8eacc989633f428
+ea6fd78686e976548ac787e54c677650dc4f20a2
   intranet/tests/uc002-ack-invoice-target-test.php
 The canonical test adds one static controller-wiring assertion to 16 pure assertions.
 
@@ -49,3 +49,24 @@ Server original pre-dispatch 503 and old GET 410 remain unchanged.
 NOT EXECUTED: canonical full test, full runner/CI, MySQL8,
 HMAC/CSRF/sessions/roles, HTTP/browser, concurrency,
 SMTP, AEAT, DEV/PRE/PROD, migrations, flags or deploy.
+
+Additional canonical PHP test execution after syntax correction:
+  Original canonical test blob ac5ce7d86b6d6003031aed0dc8eacc989633f428
+  had a PHP parse error from interpolating $decision['action'] inside a
+  double-quoted assertion literal (line 83). No valid native runtime test
+  could be run on that test version; replaced only the assertion literal.
+  Corrected Git blob ea6fd78686e976548ac787e54c677650dc4f20a2
+  Native php -l => PASS, git hash-object EXACT MATCH with GitHub.
+  Executing the complete canonical PHP test script locally with exact
+  SifPaymentCommandResult source, without materializing the full controller:
+     16 PASS / 1 FAIL, only the static controller file_get_contents check
+     fails because intranet/ajax/alumnes/efectuarPagament.php is not mounted
+     in the isolated local fixture. This is NOT an economic logic failure,
+     nor a claimed canonical 17 PASS.
+  The actual GitHub controller blob:
+     39439e04db86a64c38bc51810c258aa8f03816ac
+  Six independent static checks on its raw content PASS:
+     target invoice argument wired; APPY_CREDIT invoice requirement wired;
+     predispatch 503; 2 command wrappers; initial issue invoice UUID required;
+     test is invoked by runner. The static checks do NOT replace a full
+     canonical checkout test.
