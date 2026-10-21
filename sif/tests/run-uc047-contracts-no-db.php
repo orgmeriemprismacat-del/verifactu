@@ -11,6 +11,7 @@ $scripts = [
     'Contract/uc047-worker-writer-preflight-no-db.php',
     'Contract/uc047-journal-checkpoint-postconditions-no-db.php',
     'Contract/uc047-journal-illegal-transition-no-db.php',
+    'Contract/uc047-journal-begin-item-no-db.php',
     'Contract/uc047-revision-postconditions-no-db.php',
     'Contract/uc047-projection-key-provenance-no-db.php',
     'Contract/uc047-web-orphan-history-no-db.php',
