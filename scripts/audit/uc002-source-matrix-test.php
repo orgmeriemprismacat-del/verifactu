@@ -54,6 +54,18 @@ try {
     file_put_contents($canonical, 'expected promotion');
     $check('adaptat', 'REVIEWED_CANONICAL_ADAPTATION', true);
 
+    // Matching hashes alone cannot validate a contradictory policy in the
+    // manifest. The former implementation returned pinned_match=true here.
+    $entry['policy'] = 'reviewed_exact';
+    $check('pendent de determinar', 'PINNED_POLICY_INCONSISTENT', false);
+    $entry['policy'] = 'needs_promotion';
+    $check('pendent de determinar', 'PINNED_POLICY_INCONSISTENT', false);
+    $entry['policy'] = 'unknown';
+    $check('pendent de determinar', 'PINNED_POLICY_INCONSISTENT', false);
+    $entry['policy'] = 'retired';
+    $check('substituït', 'REVIEWED_TOMBSTONE', true);
+    $entry['policy'] = 'reviewed_adaptation';
+
     unlink($source);
     $check('pendent de determinar', 'SOURCE_ABSENT', false);
     file_put_contents($source, 'source changed');
