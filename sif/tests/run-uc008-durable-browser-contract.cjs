@@ -115,7 +115,7 @@ test('duplicate prepare holds the original local marker through the full mutatio
     };
     const runner = new Function('app','canManage','sessionStorage','fetch',
         'showAlert','hideAlert','refreshAll','verifyMutationReceipt','csrf','endpoint',
-        'durablePrepare','commandTypes',
+        'durablePrepare',
         'let durableServerBlocked=false;let mutationNeedsReview=false;'
         + 'let mutationInFlight=false;let reviewIncidentId=null;'
         + 'let currentIncidentId=7;'
@@ -123,8 +123,7 @@ test('duplicate prepare holds the original local marker through the full mutatio
         + '\nreturn {runMutation, persistPendingOperation, call, state:()=>({mutationNeedsReview,pendingOperation,mutationInFlight})};');
     const panel = runner({dataset:{pendingScope:scope}},true,storage,fetch,
         (message,type)=>warnings.push({message,type}),()=>{},async()=>true,async()=>true,
-        'synthetic-csrf','./actions.php',true,{assign:'ASSIGN',evidence:'ADD_EVIDENCE',
-            resolve:'RESOLVE',dismiss:'DISMISS',reopen:'REOPEN'});
+        'synthetic-csrf','./actions.php',true);
     await panel.runMutation(() => {
         panel.persistPendingOperation(command);
         return panel.call(command);
