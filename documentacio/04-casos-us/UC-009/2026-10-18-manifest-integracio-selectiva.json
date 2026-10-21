@@ -464,8 +464,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7e6d0ef07af99e755bb68879a61bd4b70060e2a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "95b0467641ccfe6a8de0a35e38e14c20f70b9902",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+      "candidate_blob_sha": "5e43019e4ebc9e7c2d55d8c5fbd19b99c2e633f2",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen."
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
@@ -666,7 +666,7 @@
     "exact_git_blobs": 53,
     "adapted": 20,
     "manifest_files": 1,
-    "additional_integration_files": 46
+    "additional_integration_files": 48
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -714,7 +714,9 @@
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json",
     "sif/scripts/run-aeat-worker.php",
     "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini",
-    "sif/tests/run-uc054-worker-bootstrap-no-db.php"
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php",
+    "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
@@ -763,7 +765,9 @@
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
     "sif/scripts/run-aeat-worker.php": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
     "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
-    "sif/tests/run-uc054-worker-bootstrap-no-db.php": "690a03e60d2af82bf26ef68e5f27db74404cd6e4"
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
+    "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json": "a79de081cbf447d2ab1b48679115f3250e396ce7"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -942,5 +946,12 @@
     "provenance_checker_count": 46,
     "workflow_scope": "UC054 metrics/retry-budget/worker-bootstrap no-DB smoke included in consolidated offline gate",
     "tests_status": "written; not executed on composed HEAD"
+  },
+  "last_review": {
+    "date": "2026-10-21",
+    "pr_head_at_review": "0c1952441446fdf98ad66c9f0d8cba08b11875e2",
+    "main": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+    "scope": "Reconcile concurrent UC054 documentation only; 2 new evidence files and README SHA, no fiscal source changed by this commit",
+    "tests": "No new execution; GitHub tree inspected"
   }
 }
