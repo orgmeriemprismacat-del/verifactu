@@ -69,6 +69,7 @@ function uc023PostFixture(): array
             'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1',
             'ESTAT_FACTURA' => 'ISSUED', 'SOURCE_CHANNEL' => 'INTRANET',
             'TOTAL' => '40.00', 'BILLING_NIF_CIF' => 'B12345678',
+            'NUM_VISIBLE' => 'A2026/000001',
             'IMPORT_BASE' => '44.44', 'DESC_IMPORT' => '4.44',
             'BASE_IMPOSABLE' => '40.00', 'IVA_REGIM' => 'EXEMPT',
             'IVA_PCT' => '0.00', 'IVA_IMPORT' => '0.00',
@@ -163,7 +164,32 @@ function uc023PostFixture(): array
             ], JSON_THROW_ON_ERROR),
         ]],
     ];
+    $fiscalPayload = [
+        'uuid_factura' => UC023_INVOICE,
+        'num_visible' => $tables['invoice'][0]['NUM_VISIBLE'],
+        'fiscal_order' => 1,
+        'type' => 'F1',
+        'billing' => $prepared['invoice_payload']['billing'],
+        'totals' => $prepared['invoice_payload']['totals'],
+        'lines' => $prepared['invoice_payload']['lines'],
+    ];
+    uc023RebuildFiscalProof($tables, $fiscalPayload, null);
     return [$prepared, $issued, $tables];
+}
+
+/** Synthetic canonical InvoiceRepository payload, not a fabricated hash. */
+function uc023RebuildFiscalProof(array &$tables, array $payload, ?string $previous): void
+{
+    $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+    $tables['register'][0]['PAYLOAD_JSON'] = json_encode($payload, $jsonFlags);
+    $tables['register'][0]['FISCAL_ORDER'] = (string) $payload['fiscal_order'];
+    $tables['register'][0]['HASH_FACT_ANT'] = $previous;
+    $hash = (new \Prisma\Sif\Domain\HashCalculator())->calculate($payload, $previous);
+    $tables['register'][0]['HASH_FACT'] = $hash;
+    $tables['chain'][0]['LAST_HASH'] = $hash;
+    $tables['chain'][0]['LAST_FISCAL_ORDER'] = (string) $payload['fiscal_order'];
+    $tables['queue'][0]['PAYLOAD_JSON'] = json_encode(array_reverse($payload, true), $jsonFlags);
 }
 
 final class Uc023AtomicFakePdo extends PDO
@@ -260,10 +286,10 @@ uc023AtomicCheck('a single complete fiscal F1, CHARGE, lot and receipt claim pas
 });
 uc023AtomicCheck('a linked previous fiscal ALTA is valid if control and chain agree', static function(): void {
     [$out] = uc023AtomicRun(static function(&$prepared,&$issued,&$rows):void {
-        $rows['register'][0]['FISCAL_ORDER'] = '2';
-        $rows['register'][0]['HASH_FACT_ANT'] = str_repeat('c',64);
+        $payload = json_decode($rows['register'][0]['PAYLOAD_JSON'], true, 512, JSON_THROW_ON_ERROR);
+        $payload['fiscal_order'] = 2;
         $rows['control'][0]['PREVIOUS_REGISTRE_ID'] = '76';
-        $rows['chain'][0]['LAST_FISCAL_ORDER'] = '2';
+        uc023RebuildFiscalProof($rows, $payload, str_repeat('c',64));
     });
     if (($out['durable_evidence_audit_verified'] ?? null) !== true) {
         throw new RuntimeException('Previous fiscal ALTA could not be reconciled');
