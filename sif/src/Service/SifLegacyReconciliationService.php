@@ -78,6 +78,23 @@ final class SifLegacyReconciliationService
                     || ($oldReceipt['after_hash'] ?? null) !== $response['version']) {
                     throw SifException::conflict('UC-053 terminal receipt does not match the original command');
                 }
+                // An internally rehashed receipt must still belong to the
+                // frozen UC-082 item. Read the SIF item, never WEB, and do
+                // not compare with the newer mutable resolution status:
+                // historical receipts remain reusable after later rechecks.
+                $current = $this->find($uuid);
+                if (($state['contract'] ?? null) !== ($current['contract'] ?? null)
+                    || ($state['uuid_run'] ?? null) !== ($current['uuid_run'] ?? null)
+                    || !is_string($state['base_evidence_hash'] ?? null)
+                    || !hash_equals($state['base_evidence_hash'], (string) ($current['base_evidence_hash'] ?? ''))
+                    || !is_array($state['scope'] ?? null)
+                    || !is_array($state['target'] ?? null)
+                    || !is_array($state['diagnostic'] ?? null)
+                    || LegacyDivergenceContract::hash($state['scope']) !== LegacyDivergenceContract::hash($current['scope'])
+                    || LegacyDivergenceContract::hash($state['target']) !== LegacyDivergenceContract::hash($current['target'])
+                    || LegacyDivergenceContract::hash($state['diagnostic']) !== LegacyDivergenceContract::hash($current['diagnostic'])) {
+                    throw SifException::conflict('UC-053 replay is not anchored to the frozen UC-082 item');
+                }
                 return $response + ['idempotency_reused' => true];
             }
             $item = $this->find($uuid);
