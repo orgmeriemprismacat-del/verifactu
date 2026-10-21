@@ -461,6 +461,27 @@ try {
                 'Invalid CHARGE caused delivery side effects');
         });
     }
+    foreach ([
+        'fiscal link absent' => ['UC058_FIXTURE_LINK_MISSING' => '1'],
+        'foreign inscription' => ['UC058_FIXTURE_LINK_ID_INSC' => '999'],
+        'foreign invoice' => ['UC058_FIXTURE_LINK_INVOICE' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+        'fiscal amount mismatch' => ['UC058_FIXTURE_LINK_AMOUNT' => '10.01'],
+    ] as $name => $invalidLink) {
+        $check('preclaim rejects ' . $name, static function () use (
+            $baseRow, $run, $expect, $uuid, $invalidLink
+        ): void {
+            [$exit, $result, $events] = $run($baseRow, [$uuid], $invalidLink);
+            $expect($exit === 1 && ($result['reason'] ?? '') === 'PRECLAIM_FAILED',
+                'Invalid fiscal receipt link was not blocked before claim');
+            $expect(count(array_filter($events, static fn(string $event): bool =>
+                $event === 'SIF_SELECT')) === 3,
+                'Expected outbox, confirmed CHARGE and fiscal link SELECTs');
+            $expect(!in_array('CLAIM', $events, true)
+                && !in_array('SMTP_SEND', $events, true)
+                && !in_array('WRITE_SQL', $events, true),
+                'Invalid fiscal receipt link caused side effects');
+        });
+    }
     $check('dry-run deliberately does not certify the SIF CHARGE', static function () use (
         $baseRow, $run, $expect, $uuid
     ): void {
@@ -491,7 +512,7 @@ try {
         $expect(!in_array('SMTP_SEND', $events, true), 'SMTP send escaped claim failure');
     });
     // The stub never connects to a socket. These cases exercise the actual
-    // CLI worker with a synthetic successful claim followed by two reads.
+    // CLI worker with a synthetic successful claim and second SIF/WEB/fiscal checks.
     $smtpFixture = [
         'UC058_FIXTURE_CLAIM_OK' => '1',
         'SIF_SMTP_HOST' => 'smtp.example.test',
@@ -512,10 +533,28 @@ try {
             && in_array('COMPLETE', $events, true),
             'Known pre-SMTP CHARGE drift not recorded as failure');
         $expect(count(array_filter($events, static fn(string $s): bool =>
-            $s === 'SIF_SELECT')) === 4,
-            'Missing preclaim/postclaim reads of outbox and payment');
+            $s === 'SIF_SELECT')) === 5,
+            'Missing preclaim fiscal proof or postclaim CHARGE read');
         $expect(!in_array('SMTP_SEND', $events, true),
             'CHARGE drift reached SMTP');
+    });
+    $check('postclaim fiscal link drift completes FAILED before SMTP', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            $smtpFixture + [
+                'UC058_FIXTURE_POSTCLAIM_LINK_INVOICE' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            ]);
+        $expect($exit === 1
+            && ($result['reason'] ?? '') === 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'Changed fiscal link was not rejected after claim');
+        $expect(in_array('CLAIM', $events, true) && in_array('COMPLETE', $events, true),
+            'Known pre-SMTP fiscal discrepancy did not journal failure');
+        $expect(count(array_filter($events, static fn(string $event): bool =>
+            $event === 'SIF_SELECT')) === 6,
+            'Missing second fiscal link lookup before SMTP');
+        $expect(!in_array('SMTP_SEND', $events, true),
+            'Foreign fiscal invoice reached SMTP');
     });
     $check('postclaim SIF drift completes FAILED before SMTP', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
@@ -550,8 +589,8 @@ try {
             'Synthetic mailer was not invoked exactly once');
         $expect(!in_array('COMPLETE', $events, true), 'Ambiguous SMTP was completed');
         $expect(count(array_filter($events, static fn(string $s): bool =>
-            $s === 'SIF_SELECT')) === 4,
-            'Successful SMTP fixture must inspect outbox and CHARGE twice');
+            $s === 'SIF_SELECT')) === 6,
+            'Successful SMTP fixture must inspect outbox, CHARGE and fiscal link twice');
     });
     $check('SMTP false after handoff stays SENDING ambiguous', static function () use (
         $baseRow, $run, $expect, $uuid, $smtpFixture
