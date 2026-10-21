@@ -10,6 +10,7 @@
 **Estat:** CODIFICAT EN BRANCA #930; proves locals acotades; NO verificat a MySQL/HTTP/hosting ni desplegat. Cap tancament global acreditat.
 
 - [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
+- [Evidència PHP intranet: 12 PASS / 0 FAIL (ACL, CSRF, URL)](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).
 - [Evidència PHP V2 natiu: 11 PASS / 0 FAIL, i scope de reintents](../../05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log).
 - [Evidència V8 UI: 10 PASS, 0 FAIL](../../05-proves-i-evidencies/UC-044/2026-10-21-ui-v8-storage-csp.md).
 - [Evidència estàtica de compatibilitat: 10 PASS, no és execució PHP/MySQL](../../05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json).
