@@ -43,6 +43,20 @@ final class IncidentCommandPreparation
         }
     }
 
+    /** An uncommitted claim must never be mistaken for a one-use reservation. */
+    private function assertClaimAutocommit(\PDO $db): void
+    {
+        try {
+            $stmt = $db->query('SELECT @@SESSION.autocommit');
+            $setting = $stmt === false ? false : $stmt->fetchColumn();
+        } catch (\Throwable) {
+            throw SifException::unavailable('Incident dispatch autocommit cannot be verified');
+        }
+        if ($setting !== 1 && $setting !== '1') {
+            throw SifException::unavailable('Incident dispatch requires autocommit');
+        }
+    }
+
     private function actor(array $actor, array $manageRoles): string
     {
         $id = $actor['actor_id'] ?? null;
@@ -142,6 +156,9 @@ final class IncidentCommandPreparation
         if ($db->inTransaction()) {
             throw SifException::conflict('Cannot claim dispatch inside another transaction');
         }
+        // ConnectionFactory normally uses autocommit. Prove the effective
+        // SESSION setting before any claim write, even if the DSN overrides it.
+        $this->assertClaimAutocommit($db);
         $actorId = $this->actor($actor, $manageRoles);
         $identity = $this->identity($command);
         $statement = $db->prepare(
