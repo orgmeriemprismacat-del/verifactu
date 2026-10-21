@@ -113,6 +113,9 @@ namespace Prisma\Sif\Tests\Uc058 {
                 ];
             }
             if ($this->fiscalLink) {
+                if ($this->uuid !== '1234') {
+                    throw new \LogicException('Fiscal link SELECT not bound to frozen DS_ORDER');
+                }
                 if (getenv('UC058_FIXTURE_LINK_MISSING') === '1') {
                     return false;
                 }
@@ -124,9 +127,10 @@ namespace Prisma\Sif\Tests\Uc058 {
                 }
                 return [
                     'ID_INSC' => getenv('UC058_FIXTURE_LINK_ID_INSC') ?: (string) ($payload['inscription_id'] ?? ''),
-                    'IDPAG' => (string) ($payload['idpag'] ?? ''),
+                    'IDPAG' => getenv('UC058_FIXTURE_LINK_IDPAG') ?: (string) ($payload['idpag'] ?? ''),
                     'UUID_FACTURA' => $invoice,
-                    'UUID_PAYMENT' => (string) ($fixture['UUID_PAYMENT'] ?? ''),
+                    'UUID_PAYMENT' => getenv('UC058_FIXTURE_LINK_UUID_PAYMENT')
+                        ?: (string) ($fixture['UUID_PAYMENT'] ?? ''),
                     'IMPORT' => getenv('UC058_FIXTURE_LINK_AMOUNT') ?: '10.00',
                 ];
             }
@@ -277,6 +281,8 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_POSTCLAIM_CHARGE_STATE' => '',
         'UC058_FIXTURE_LINK_MISSING' => '0',
         'UC058_FIXTURE_LINK_ID_INSC' => '34',
+        'UC058_FIXTURE_LINK_IDPAG' => '',
+        'UC058_FIXTURE_LINK_UUID_PAYMENT' => '',
         'UC058_FIXTURE_LINK_INVOICE' => '',
         'UC058_FIXTURE_LINK_AMOUNT' => '10.00',
         'UC058_FIXTURE_POSTCLAIM_LINK_INVOICE' => '',
@@ -464,6 +470,8 @@ try {
     foreach ([
         'fiscal link absent' => ['UC058_FIXTURE_LINK_MISSING' => '1'],
         'foreign inscription' => ['UC058_FIXTURE_LINK_ID_INSC' => '999'],
+        'foreign IDPAG' => ['UC058_FIXTURE_LINK_IDPAG' => '999'],
+        'foreign payment' => ['UC058_FIXTURE_LINK_UUID_PAYMENT' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'],
         'foreign invoice' => ['UC058_FIXTURE_LINK_INVOICE' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
         'fiscal amount mismatch' => ['UC058_FIXTURE_LINK_AMOUNT' => '10.01'],
     ] as $name => $invalidLink) {
