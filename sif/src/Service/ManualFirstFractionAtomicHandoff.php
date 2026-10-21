@@ -80,6 +80,7 @@ final class ManualFirstFractionAtomicHandoff
         }
 
         $commitAttempted = false;
+        $ownerSavepointActive = false;
         try {
             // MySQL SAVEPOINT is bound to the physical transaction. It is
             // destroyed by COMMIT; a canonical writer that commits and opens
@@ -88,6 +89,7 @@ final class ManualFirstFractionAtomicHandoff
                 if ($db->exec('SAVEPOINT sif_uc023_atomic_owner') === false) {
                     throw new \RuntimeException('no transaction savepoint');
                 }
+                $ownerSavepointActive = true;
             } catch (\Throwable) {
                 throw SifException::unavailable('UC023 cannot anchor its fiscal transaction');
             }
@@ -128,6 +130,7 @@ final class ManualFirstFractionAtomicHandoff
             // A future audit or postcondition implementation must not escape
             // the fiscal transaction after the issuer returned successfully.
             $this->assertOwnerTransaction($db, false);
+            $ownerSavepointActive = false;
             $this->databaseTarget->assertStillSafeTarget($db, $environment);
             $commitAttempted = true;
             try {
@@ -160,6 +163,22 @@ final class ManualFirstFractionAtomicHandoff
             if ($commitAttempted) {
                 throw SifException::unavailable('UC023 fiscal commit acknowledgement is ambiguous; reconcile without retry');
             }
+            // An audit or a postcondition may itself COMMIT and start a new
+            // transaction before THROWING. In that case, catching only its
+            // original conflict would mislabel already-committed money as a
+            // safe validation failure. Verify the still-live SAVEPOINT before
+            // using the error's original meaning.
+            $lineageUncertain = false;
+            if ($ownerSavepointActive) {
+                try {
+                    if (!$db->inTransaction()
+                        || $db->exec('RELEASE SAVEPOINT sif_uc023_atomic_owner') === false) {
+                        $lineageUncertain = true;
+                    }
+                } catch (\Throwable) {
+                    $lineageUncertain = true;
+                }
+            }
             try {
                 if ($db->inTransaction()) {
                     if (!$db->rollBack()) {
@@ -169,6 +188,11 @@ final class ManualFirstFractionAtomicHandoff
             } catch (\Throwable) {
                 throw SifException::unavailable(
                     'UC023 fiscal rollback uncertain; reconcile original keys before any retry'
+                );
+            }
+            if ($lineageUncertain) {
+                throw SifException::unavailable(
+                    'UC023 fiscal transaction lineage uncertain; reconcile original keys before any retry'
                 );
             }
             throw $error;
