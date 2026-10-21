@@ -31,6 +31,8 @@
 
 - [Paritat d'ACK navegador/SIF: `mutation_performed` estrictament coherent](2026-10-21-browser-mutation-verdict.md): el navegador no desbloqueja la comanda amb resultat absent o contradictori; funció Node real RED 2/6, GREEN 8/8; suite JS completa no executada.
 
+- [Consolidació de 10 suites UI canòniques (171 comprovacions V8)](2026-10-21-js-fixture-and-runner-consolidation.md): correcció de dobles, ACK tipat, fences, famílies especials i modal read-only; executades 10/10 suites V8, però Node CLI/runner complet encara NO EXECUTATS.
+
 - [Validació Unicode i longitud de metadades manuals abans del dispatch](2026-10-21-metadata-predispatch-validation.md): `reference/bank/correlation_id` 120, notes 500; 18/18 proves enfocades PHP GREEN amb blobs exactes, suite completa encara NO EXECUTADA.
 
 - [HTTP 2xx provisional no acredita cobrament](2026-10-21-http-provisional-ack.md): no confirmar 202/204/206/299, admetre només 200/201 amb ACK tipat; 36/36 PHP natives, RED/GREEN amb SHA verificats.
