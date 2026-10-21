@@ -385,3 +385,8 @@ La [correcció del bootstrap del preflight CLI](2026-10-20-preflight-cli-config-
 ## Validació dels DATETIME al diagnòstic AEAT — 20/10/2026
 
 **Nou canvi en #1147, no a main:** el [repositori de mètriques](2026-10-20-datetime-diagnostics.md) valida dates de capçal, data accionable mínima i `aeat_worker_state.NEXT_SEND_AT` abans de retornar un preflight. `0000-00-00`, dies/hora inexistents i valors no textuals produeixen error fail-closed, mentre que `9999-12-31 23:59:59` continua representant el HOLD persistent. [SHA i proves acotades](../../05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json). Els 16/16 PASS corresponen a **l'algorisme PHP aïllat**; el runner PDO de 34 casos és **CODIFICAT, NO EXECUTAT**, com MySQL/AEAT/HTTP/PRE. Cap canvi d'operació fiscal, de 503 ni de decisions pendents.
+
+
+## CLI d'enviament AEAT — bootstrap redactat (21/10/2026)
+
+S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador privat, la configuració dels reintents, el gate de release i el preflight, **abans del transport**. [Contracte i tests sense BD](2026-10-21-worker-bootstrap-fail-closed.md). Aquest és un enduriment de gestió d'errors en la candidata #1147, no un canvi de semàntica de cua ni una autorització per enviar AEAT. Cap merge/entorn acreditat.

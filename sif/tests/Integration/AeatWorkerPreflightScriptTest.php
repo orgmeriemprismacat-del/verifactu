@@ -81,6 +81,20 @@ final class AeatWorkerPreflightScriptTest
             Assert::fail('AEAT test sending must not require the application environment to be preproduction');
         }
 
+        // Configuration, private INI and release gate exceptions are redacted
+        // without changing the authorized SOAP/claim execution path.
+        Assert::stringContainsString('AEAT worker configuration invalid; no record was sent.', $source);
+        Assert::stringContainsString('AEAT worker release gate denied; no record was sent.', $source);
+        Assert::stringContainsString('AEAT worker preflight failed; no record was sent.', $source);
+        $configTry = strpos($source, 'set_error_handler(');
+        $configRequire = strpos($source, "require dirname(__DIR__) . '/config/sif.php'");
+        $configRestore = strpos($source, 'restore_error_handler();');
+        Assert::same(true, $configTry !== false && $configRequire !== false && $configRestore !== false);
+        Assert::same(true, $configTry < $configRequire && $configRequire < $configRestore);
+        if (str_contains($source, '$exception->getMessage()')) {
+            Assert::fail('AEAT worker must not leak bootstrap/release exception details.');
+        }
+
         // This is the only authorized CLI transport route: the mandatory
         // AeatPreflight gate (including raw retry settings) must run before SOAP.
         $preflight = strpos($source, '(new AeatPreflight())->check($aeat)');

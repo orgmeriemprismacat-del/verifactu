@@ -1,8 +1,5 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Aeat\{
     AeatReleaseGate,
     ClientCertificate,
@@ -13,16 +10,31 @@ use Prisma\Sif\Aeat\{
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Service\{AeatPreflight, InvoiceTypeCoverageAuditService};
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-$aeat = $config['aeat'] ?? [];
-$appEnvironment = strtolower(trim((string) ($config['env'] ?? '')));
-$mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
-$allowedTestEnvironments = ['development', 'test', 'preproduction'];
-
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "AEAT worker requires CLI.\n");
     exit(1);
 }
+
+// UC-054: the canonical retry parser and private INI loader can fail before
+// transport starts. Never disclose private paths through PHP warnings/traces.
+set_error_handler(static function (int $severity): never {
+    throw new \ErrorException('AEAT worker configuration bootstrap failed.', 0, $severity);
+});
+try {
+    require dirname(__DIR__) . '/src/autoload.php';
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
+    $config = require dirname(__DIR__) . '/config/sif.php';
+} catch (\Throwable $exception) {
+    fwrite(STDERR, "AEAT worker configuration invalid; no record was sent.\n");
+    exit(1);
+} finally {
+    restore_error_handler();
+}
+
+$aeat = $config['aeat'] ?? [];
+$appEnvironment = strtolower(trim((string) ($config['env'] ?? '')));
+$mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
+$allowedTestEnvironments = ['development', 'test', 'preproduction'];
 
 $sendTest = in_array('--send-test', $argv, true);
 $sendProduction = in_array('--send-production', $argv, true);
@@ -54,8 +66,13 @@ if ($sendTest) {
         exit(1);
     }
     $expectedEndpoint = SoapTransport::PRODUCTION_ENDPOINT;
-    $releaseGate = AeatReleaseGate::fromConfig($aeat, $appEnvironment);
-    $releaseGate->assertProductionAllowed($expectedEndpoint);
+    try {
+        $releaseGate = AeatReleaseGate::fromConfig($aeat, $appEnvironment);
+        $releaseGate->assertProductionAllowed($expectedEndpoint);
+    } catch (\Throwable $exception) {
+        fwrite(STDERR, "AEAT worker release gate denied; no record was sent.\n");
+        exit(1);
+    }
 }
 
 $configuredEndpoint = trim((string) ($aeat['endpoint'] ?? ''));
@@ -69,7 +86,12 @@ $submissionEnvironment = $mode === 'production' ? 'production' : 'preproduction'
 $submissionReleaseId = $mode === 'production' && $releaseGate !== null
     ? $releaseGate->releaseId()
     : null;
-$preflight = (new AeatPreflight())->check($aeat);
+try {
+    $preflight = (new AeatPreflight())->check($aeat);
+} catch (\Throwable $exception) {
+    fwrite(STDERR, "AEAT worker preflight failed; no record was sent.\n");
+    exit(1);
+}
 if (($preflight['ready'] ?? false) !== true) {
     fwrite(STDERR, "AEAT preflight is not ready; no record was sent.\n");
     exit(1);
