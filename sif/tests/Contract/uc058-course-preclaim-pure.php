@@ -20,6 +20,7 @@ $markers = [
     'notification_lookup' => '    $row = loadCourseNotification($sifDb, $uuid);',
     'terminal_guard' => '    if (isset($terminalReasons[$status])) {',
     'version_guard' => 'COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED',
+    'due_guard' => "'reason' => 'NOT_DUE_YET'",
     'environment_guard' => 'COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED',
     'smtp_opt_in' => 'COURSE_NOTIFICATION_SMTP_DISABLED',
     'release_opt_in' => 'COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED',
@@ -44,7 +45,8 @@ foreach ($markers as $label => $marker) {
 }
 if (!($positions['notification_lookup'] < $positions['terminal_guard']
     && $positions['terminal_guard'] < $positions['version_guard']
-    && $positions['version_guard'] < $positions['environment_guard']
+    && $positions['version_guard'] < $positions['due_guard']
+    && $positions['due_guard'] < $positions['environment_guard']
     && $positions['environment_guard'] < $positions['smtp_opt_in']
     && $positions['smtp_opt_in'] < $positions['release_opt_in']
     && $positions['release_opt_in'] < $positions['legacy_setup']
@@ -89,6 +91,30 @@ if (strpos($source, "['development', 'preproduction', 'production']") === false
     || strpos($source, "strtolower(trim((string) (\$config['env'] ?? '')))") === false
 ) {
     fwrite(STDERR, "FAIL: missing normalized fail-closed SMTP environment guard\n");
+    exit(1);
+}
+
+// Terminal-only views must remain possible even for historical records
+// that predate invoice/payment UUID persistence; the mandatory UUID guard
+// applies strictly after the terminal return and before a PENDING delivery.
+// A future PENDING is a status observation without WEB/SMTP/claim.
+$terminalReturn = strpos($source, "    if (isset(\$terminalReasons[\$status])) {");
+$pendingFiscalGuard = strpos($source, "Pending course notification lacks fiscal identity");
+$loader = strpos($source, 'function loadCourseNotification(');
+$loaderEnd = strpos($source, 'function resolveRecipient(', $loader);
+$loaderBody = $loader !== false && $loaderEnd !== false
+    ? substr($source, $loader, $loaderEnd - $loader) : '';
+if ($terminalReturn === false || $pendingFiscalGuard === false
+    || !($terminalReturn < $pendingFiscalGuard
+        && $pendingFiscalGuard < $positions['version_guard'])
+    || $loaderBody === ''
+    || strpos($loaderBody, 'NEXT_ATTEMPT_AT') === false
+    || strpos($loaderBody, "trim((string) (\$row['UUID_FACTURA'] ?? ''))") !== false
+    || strpos($loaderBody, "trim((string) (\$row['UUID_PAYMENT'] ?? ''))") !== false
+    || strpos($source, "if (!\$dryRun && \$dueAt !== '' && \$dueAt > \$nowMadrid)") === false
+    || strpos($source, "new \\DateTimeZone('Europe/Madrid')") === false
+) {
+    fwrite(STDERR, "FAIL: terminal or future PENDING view reaches a delivery boundary\n");
     exit(1);
 }
 
