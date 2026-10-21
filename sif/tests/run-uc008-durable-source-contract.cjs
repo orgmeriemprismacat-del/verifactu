@@ -8,6 +8,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const source = p => fs.readFileSync(path.join(root,p), 'utf8');
 const ledger = source('src/Service/IncidentCommandPreparation.php');
+const errorGuard = source('src/Http/IncidentDurableRequestGuard.php');
+const errorTests = source('tests/run-uc008-durable-error-guard-no-db.php');
 const endpoint = source('public/sif/incidencies/actions.php');
 const page = source('public/sif/incidencies/index.php');
 const app = source('public/sif/incidencies/app.js');
@@ -33,6 +35,19 @@ const checks = [
     ['missing ledger status rolls back', tests.includes('failed journal/schema SELECT inside status rolls back') && ledger.includes('$db->rollBack()')],
     ['nonthrowing transaction begin/commit are denied', ledger.includes('if ($db->beginTransaction() !== true)') && (ledger.match(/if \(\$db->commit\(\) !== true\)/g)||[]).length === 2 && tests.includes('status transaction begin false never reports READY') && tests.includes('status transaction commit false never reports READY')],
 
+    ['durable action and ENV gates run before connecting to MySQL',
+        endpoint.indexOf("$action = strtolower(trim((string) ($payload['action'] ?? '')))") >= 0
+        && endpoint.indexOf("$action = strtolower(trim((string) ($payload['action'] ?? '')))") < endpoint.indexOf('$db = ConnectionFactory::make($config)')
+        && endpoint.indexOf("throw SifException::unavailable('Durable incident command preparation is disabled')") < endpoint.indexOf('$db = ConnectionFactory::make($config)')],
+    ['durable errors from connection and lifecycle are sanitized in final boundary',
+        endpoint.includes('IncidentDurableRequestGuard::isGuarded((string) ($action ?? \'\'))')
+        && endpoint.includes('IncidentDurableRequestGuard::sanitize($exception)')
+        && errorGuard.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")
+        && errorGuard.includes("SifException::unavailable('Durable incident command service unavailable')")],
+    ['error boundary preserves known functional denials, not raw 5xx',
+        errorGuard.includes('[400, 401, 403, 404, 409, 422]')
+        && errorTests.includes('sanitize confidential ')
+        && errorTests.includes('preserve functional SIF denial')],
     ['controller redacts PDO failures in both durable paths', (endpoint.match(/catch \(\\PDOException\)/g)||[]).length === 2 && endpoint.includes("throw SifException::unavailable('Durable incident command service unavailable')")],
 
     ['server status checks original journal', ledger.includes('FROM sif_incident_action WHERE INCIDENT_ID = ?')],
