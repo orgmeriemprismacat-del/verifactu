@@ -16,6 +16,8 @@ final class Uc088SplitFakePdo extends PDO
     public array $operation = [];
     public array $lines = [];
     public array $receipt = [];
+    public array $intents = [];
+    public array $callbacks = [];
     public array $links = [];
     public array $packOrigins = [];
     public array $fiscalLines = [];
@@ -46,6 +48,10 @@ final class Uc088SplitFakeStatement extends PDOStatement
         $s = $this->sql;
         if (str_contains($s, 'FROM commercial_operation' ) && !str_contains($s, 'commercial_operation_line')) {
             $this->result = $this->db->operation === [] ? [] : [$this->db->operation];
+        } elseif (str_contains($s, 'FROM redsys_payment_intent')) {
+            $this->result = $this->db->intents;
+        } elseif (str_contains($s, 'FROM redsys_notifications')) {
+            $this->result = $this->db->callbacks;
         } elseif (str_contains($s, 'FROM payment_transaction')) {
             $this->result = $this->db->receipt;
         } elseif (str_contains($s, 'FROM operation_line_invoice_link')) {
@@ -139,14 +145,16 @@ splitOk($first['allocations'][0]['id_insc'] === 701
     && $second['allocations'][0]['id_insc'] === 702, 'one recipient cannot consume other enrollment');
 splitOk(!array_key_exists('uuid_payment', $first)
     && !array_key_exists('ds_order', $second), 'reader never invents payment identifiers');
-splitOk(count($db->queries) === 9, 'locked full unbilled scope inspected');
+splitOk(count($db->queries) === 11, 'locked full unbilled scope and pending bank states inspected');
 foreach ($db->queries as $sql) {
     splitOk(str_contains($sql, 'FOR UPDATE'), 'no unlocked reads');
 }
 
 foreach ([
     'not in transaction' => static function (Uc088SplitFakePdo $db): void { $db->active = false; },
-    'existing CHARGE' => static function (Uc088SplitFakePdo $db): void { $db->receipt = [['UUID_PAYMENT'=>OP]]; },
+    'pending PACK intent' => static function (Uc088SplitFakePdo $db): void { $db->intents = [['UUID_INTENT'=>OP]]; },
+    'orphan signed callback' => static function (Uc088SplitFakePdo $db): void { $db->callbacks = [['DS_ORDER'=>'123456789012']]; },
+    'existing CHARGE' => static function (Uc088SplitFakePdo $db): void { $db->receipt = [['UUID_PAYMENT'=>OP]]; }
     'existing fiscal materialization' => static function (Uc088SplitFakePdo $db): void { $db->links = [['UUID_LINE'=>OP]]; },
     'legacy PACK invoice' => static function (Uc088SplitFakePdo $db): void { $db->packOrigins = [['UUID_FACTURA'=>OP]]; },
     'legacy enrollment invoice' => static function (Uc088SplitFakePdo $db): void { $db->fiscalLines['701'] = [['UUID_FACTURA'=>OP]]; },
