@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-20",
+  "uc": "UC-058",
+  "scope": "Private read-only inspector candidate PR #1020 on main0e2d",
+  "method": "JS/V8 structural checks against exact GitHub file blobs; NOT native PHP/Node or a deployment",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "source_shas": {
+    "inspector": "6b058ed2cd57db17af7dff7887e085c803e090ef",
+    "cli": "5440b7a9dc4e19a163541d45338d6b6eff286226",
+    "php_pdo_test": "1bd9f647a4d8be2b88262f54d71d0cc0533567d2",
+    "node_manifest_gate": "0e5465192b744be49e7c427d5001b97f7f9c6aeb",
+    "manifest": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b"
+  },
+  "checks": [
+    {
+      "name": "Exactly two SELECT",
+      "result": "PASS"
+    },
+    {
+      "name": "Only parametrized SELECTs",
+      "result": "PASS"
+    },
+    {
+      "name": "No SQL write statements",
+      "result": "PASS"
+    },
+    {
+      "name": "Attempts capped five",
+      "result": "PASS"
+    },
+    {
+      "name": "Payload excluded",
+      "result": "PASS"
+    },
+    {
+      "name": "Recipient hash excluded",
+      "result": "PASS"
+    },
+    {
+      "name": "Provider reference reduced to presence",
+      "result": "PASS"
+    },
+    {
+      "name": "SENT means channel only",
+      "result": "PASS"
+    },
+    {
+      "name": "SENDING remains ambiguous",
+      "result": "PASS"
+    },
+    {
+      "name": "Snapshot consistency caveat",
+      "result": "PASS"
+    },
+    {
+      "name": "Recipient receipt never claimed",
+      "result": "PASS"
+    },
+    {
+      "name": "Read only marker",
+      "result": "PASS"
+    },
+    {
+      "name": "CLI private only",
+      "result": "PASS"
+    },
+    {
+      "name": "CLI one UUID only",
+      "result": "PASS"
+    },
+    {
+      "name": "CLI uses inspector, not SMTP",
+      "result": "PASS"
+    },
+    {
+      "name": "PHP synthetic stub excludes writes",
+      "result": "PASS"
+    },
+    {
+      "name": "Gate expects unique two paths",
+      "result": "PASS"
+    },
+    {
+      "name": "Manifest unchanged in branch",
+      "result": "PASS"
+    },
+    {
+      "name": "Manifest distinct SIF paths",
+      "result": "PASS"
+    }
+  ],
+  "release_gate": {
+    "result": "BLOCKED",
+    "reason": "0 of 2 required inspector entries declared in shared PAY manifest",
+    "count_sif_files": 964,
+    "missing": [
+      "src/Service/NotificationOutboxStatusInspector.php",
+      "scripts/inspect-notification-outbox.php"
+    ],
+    "owner": "Shared manifest release front / issue #1165",
+    "native_runner_executed": false
+  },
+  "summary": {
+    "structural_pass": 19,
+    "structural_fail": 0,
+    "php_test": "NOT_EXECUTED",
+    "node_test": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "release_builder": "NOT_EXECUTED",
+    "hosting": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED"
+  },
+  "no_merge_ddl_flags_ftp_deploy": true
+}
