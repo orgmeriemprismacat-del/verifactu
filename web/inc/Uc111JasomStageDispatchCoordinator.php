@@ -35,6 +35,7 @@ final class Uc111JasomStageDispatchCoordinator
     public function dispatch(mysqli $webDb, int $idInsc): array
     {
         if (PHP_SAPI !== 'cli'
+            || !in_array((string) getenv('SIF_ENV'), ['development', 'test'], true)
             || getenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED') !== '1'
             || getenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED') !== '1') {
             throw new RuntimeException('UC111_STAGE_DISPATCH_DISABLED',503);
