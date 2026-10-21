@@ -5,6 +5,18 @@ on:
     paths:
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
+      - "sif/tests/run-uc023-confirmed-receipt-routing-audit-pure.php"
+      - "sif/src/Service/Uc023InstallmentEvidenceInspector.php"
+      - "sif/scripts/verify-manual-installment-evidence.php"
+      - "sif/tests/run-uc023-evidence-inspector-pure.php"
+      - "sif/tests/run-uc023-paired-audit-pure.php"
+      - "sif/tests/run-uc023-evidence-env-gate-pure.php"
+      - "sif/src/Service/Uc023EvidenceDatabaseTargetGate.php"
+      - "sif/tests/run-uc023-evidence-target-gate-pure.php"
+      - "sif/tests/run-uc023-origin-lineage-sql-no-db.php"
+      - "sif/src/Service/Uc023TerminalCorrelationPolicy.php"
+      - "sif/tests/run-uc023-terminal-correlation-pure.php"
+      - "sif/tests/Integration/ManualInstallmentPaymentEvidenceScriptTest.php"
       - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
       - "sif/tests/run-uc023-invoice-per-installment-pure.php"
       - "sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php"
@@ -17,6 +29,18 @@ on:
     paths:
       - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
       - "sif/tests/run-confirmed-receipt-fiscal-routing-pure.php"
+      - "sif/tests/run-uc023-confirmed-receipt-routing-audit-pure.php"
+      - "sif/src/Service/Uc023InstallmentEvidenceInspector.php"
+      - "sif/scripts/verify-manual-installment-evidence.php"
+      - "sif/tests/run-uc023-evidence-inspector-pure.php"
+      - "sif/tests/run-uc023-paired-audit-pure.php"
+      - "sif/tests/run-uc023-evidence-env-gate-pure.php"
+      - "sif/src/Service/Uc023EvidenceDatabaseTargetGate.php"
+      - "sif/tests/run-uc023-evidence-target-gate-pure.php"
+      - "sif/tests/run-uc023-origin-lineage-sql-no-db.php"
+      - "sif/src/Service/Uc023TerminalCorrelationPolicy.php"
+      - "sif/tests/run-uc023-terminal-correlation-pure.php"
+      - "sif/tests/Integration/ManualInstallmentPaymentEvidenceScriptTest.php"
       - "sif/src/Service/CourseInstallmentInvoicePolicy.php"
       - "sif/tests/run-uc023-invoice-per-installment-pure.php"
       - "sif/src/Repository/CommercialCourseInvoiceCoverageRepository.php"
@@ -40,5 +64,24 @@ jobs:
       - run: php -l sif/src/Service/InvoiceService.php
       - run: php -l sif/tests/Integration/CommercialCourseInstallmentInvoiceCoverageTest.php
       - run: php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
+      - run: php -l sif/tests/run-uc023-confirmed-receipt-routing-audit-pure.php
+      - run: php sif/tests/run-uc023-confirmed-receipt-routing-audit-pure.php
+      - run: php -l sif/src/Service/Uc023InstallmentEvidenceInspector.php
+      - run: php -l sif/scripts/verify-manual-installment-evidence.php
+      - run: php -l sif/tests/Integration/ManualInstallmentPaymentEvidenceScriptTest.php
+      - run: php -l sif/tests/run-uc023-evidence-inspector-pure.php
+      - run: php sif/tests/run-uc023-evidence-inspector-pure.php
+      - run: php -l sif/tests/run-uc023-paired-audit-pure.php
+      - run: php sif/tests/run-uc023-paired-audit-pure.php
+      - run: php -l sif/tests/run-uc023-evidence-env-gate-pure.php
+      - run: php sif/tests/run-uc023-evidence-env-gate-pure.php
+      - run: php -l sif/src/Service/Uc023EvidenceDatabaseTargetGate.php
+      - run: php -l sif/tests/run-uc023-evidence-target-gate-pure.php
+      - run: php sif/tests/run-uc023-evidence-target-gate-pure.php
+      - run: php -l sif/tests/run-uc023-origin-lineage-sql-no-db.php
+      - run: php sif/tests/run-uc023-origin-lineage-sql-no-db.php
+      - run: php -l sif/src/Service/Uc023TerminalCorrelationPolicy.php
+      - run: php -l sif/tests/run-uc023-terminal-correlation-pure.php
+      - run: php sif/tests/run-uc023-terminal-correlation-pure.php
       - run: php sif/tests/run-uc023-invoice-per-installment-pure.php
 
