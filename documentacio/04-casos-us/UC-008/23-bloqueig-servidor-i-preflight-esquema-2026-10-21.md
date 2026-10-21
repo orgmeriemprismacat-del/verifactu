@@ -73,3 +73,12 @@ El doble guard no substitueix l'aprovació de l'arquitectura, ni valida la gener
 - **NO EXECUTAT:** endpoint HTTP real amb sessió, resposta JSON de PDOException de servidor amb fixtures, connexions MySQL/InnoDB, col·lacions i dues sessions concurrents, DDL o E2E PRE. La protecció de resposta PDO està comprovada estàticament, no funcionalment amb HTTP.
 
 L'estat durable continua OFF/DEV i la decisió PREPSUBMIT encara no està aprovada. La taula no s'ha creat ni migrat. Cap merge, migració, flags, FTP, AEAT ni deploy.
+
+
+## Addenda — Prova de payload de la recuperació encara incompleta
+
+La revisió creuada de IncidentCommandPreparation.php (mètodes identity/journalMatches) i IncidentActionRepository.php (mètode append, PayloadIdempotencyValidator) demostra que els hashes actuals proven continguts **diferents**: el ledger conserva el SHA-256 del JSON original, mentre que el journal guarda el SHA-256 canònic d'una projecció servidor. El join només per actor, incident, tipus, clau byte-exacta, correlació i UUID_ACTION NO confirma semànticament totes les dades originals. **No interpretar el READY de la simulació FakePDO com a prova de payload complet**.
+
+Criteri pendent de reconciliar amb #920 abans de GO: hash immutable o prova de procedència comuna, escrita en la mateixa transacció que l'acció journal/lifecycle, compatible amb dades històriques, i prova negativa de mateix ID/key/actor però cos diferent. Aquesta passada no toca el repositori ni les classes de #920 i no aprova nous camps/DDL. El mode durable continua OFF/DEV i la DEC-UC008-PREPSUBMIT continua PENDENT DE DECISIÓ; no activar aquest prototip fins que l'invariant estigui resolt.
+
+Els resultats previs de 21 FakePDO PASS i 35 contractes estàtics són vàlids *dins el seu abast*, però no certifiquen aquesta equivalència semàntica ni MySQL real.
