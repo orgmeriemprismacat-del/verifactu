@@ -26,6 +26,7 @@ try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
     $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
+    $staleLockSeconds = AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'));
 } catch (\Throwable $exception) {
     echo json_encode([
         'ok' => false,
@@ -65,7 +66,7 @@ try {
 
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
-        AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_STALE_LOCK_SECONDS'), 900)
+        $staleLockSeconds
     );
     $result['queue'] = $metrics;
 

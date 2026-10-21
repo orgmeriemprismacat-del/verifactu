@@ -124,7 +124,7 @@ try {
         if ($schemaReady && $scopeReady) {
             $queueMetrics = (new FiscalQueueMetricsRepository())->snapshot(
                 $db,
-                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_STALE_LOCK_SECONDS'), 900)
+                AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'))
             );
             $queueHead = $queueMetrics['head'] ?? null;
             $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(

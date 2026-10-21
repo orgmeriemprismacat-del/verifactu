@@ -95,6 +95,21 @@ $cases = [
     ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED', 'AEAT_FLOW_CONTROL_HOLD']],
 ];
 
+$staleLockCases = [
+    ['name' => 'stale_default_unset', 'raw' => false, 'expected' => 900],
+    ['name' => 'stale_minimum_60', 'raw' => '60', 'expected' => 60],
+    ['name' => 'stale_explicit_900', 'raw' => '900', 'expected' => 900],
+    ['name' => 'stale_padded_60', 'raw' => '00060', 'expected' => 60],
+];
+$invalidStaleLockCases = [
+    ['name' => 'stale_1_rejected', 'raw' => '1'],
+    ['name' => 'stale_59_rejected', 'raw' => '59'],
+    ['name' => 'stale_0_rejected', 'raw' => '0'],
+    ['name' => 'stale_empty_rejected', 'raw' => ''],
+    ['name' => 'stale_bad_rejected', 'raw' => 'text'],
+    ['name' => 'stale_overflow_rejected', 'raw' => ((string) PHP_INT_MAX) . '0'],
+];
+
 $thresholdCases = [
     ['name' => 'threshold_default_unset', 'raw' => false, 'default' => 100, 'expected' => 100],
     ['name' => 'threshold_explicit', 'raw' => '3', 'default' => 1, 'expected' => 3],
@@ -110,6 +125,27 @@ $invalidThresholds = [
 ];
 
 $failed = 0;
+foreach ($staleLockCases as $case) {
+    try {
+        $actual = AeatQueueOperationalAlerts::staleLockSeconds($case['raw']);
+        if ($actual !== $case['expected']) {
+            throw new \RuntimeException('Invalid stale-lock threshold result.');
+        }
+        echo '[PASS] UC054 ' . $case['name'] . PHP_EOL;
+    } catch (\Throwable $error) {
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . PHP_EOL);
+        $failed++;
+    }
+}
+foreach ($invalidStaleLockCases as $case) {
+    try {
+        AeatQueueOperationalAlerts::staleLockSeconds($case['raw']);
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ' accepted' . PHP_EOL);
+        $failed++;
+    } catch (\InvalidArgumentException) {
+        echo '[PASS] UC054 ' . $case['name'] . PHP_EOL;
+    }
+}
 foreach ($thresholdCases as $case) {
     try {
         $actual = AeatQueueOperationalAlerts::positiveThreshold($case['raw'], $case['default']);

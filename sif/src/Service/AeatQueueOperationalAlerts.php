@@ -30,6 +30,21 @@ final class AeatQueueOperationalAlerts
         return (int) $digits;
     }
 
+    /**
+     * The read-only stale-lock snapshot rejects thresholds below 60 seconds.
+     * Validate the operational override at the CLI/API boundary as configuration,
+     * before any SQL or fiscal queue access; do not silently default "0".
+     */
+    public static function staleLockSeconds(string|false $raw, int $default = 900): int
+    {
+        $seconds = self::positiveThreshold($raw, $default);
+        if ($seconds < 60) {
+            throw new \InvalidArgumentException('AEAT stale lock threshold must be at least 60 seconds.');
+        }
+
+        return $seconds;
+    }
+
     public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3): array
     {
         if ($deadLetterThreshold < 1 || $dueThreshold < 1 || $maxAttempts < 1) {

@@ -416,3 +416,12 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 ## Reconciliació de codi i manifest amb main — 21/10/2026
 
 [Conciliació de les 120 rutes de #1147 i verificació física de 1.768/1.768 entrades SIF/WEB](2026-10-21-reconciliacio-candidata-main.md), amb [matriu de SHA tres-vies](../../05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json). Manifest de PAY adaptat de manera additiva a main, sense substitució. **Codi desenvolupat en PR draft, NO merge, NO-GO PRE/PROD**; validació d'entorn, UC-077 i política DEAD_LETTER pendents.
+
+
+## Gate coherent del llindar de lock obsolet — 21/10/2026
+
+**Correcció desenvolupada a #1147:** `SIF_AEAT_STALE_LOCK_SECONDS` es validava només amb un enter positiu al CLI/API, però `FiscalQueueMetricsRepository::snapshot` exigeix un mínim de **60 s**. Això feia que un valor explícit 1–59 arribés al lector i es classifiqués com a error d'accés a la base de dades, quan és configuració invàlida. `AeatQueueOperationalAlerts::staleLockSeconds` centralitza ara el mateix mínim del lector, rebutja zero, no numèrics, overflow i 1–59. El default absent continua sent 900.
+
+El **preflight CLI** valida el llindar en el seu `try/catch` de configuració, abans de `ConnectionFactory::make`, i retorna `CONFIGURATION_INVALID` sense tocar la BD. L'**API interna HMAC** utilitza el mateix parser dins la seva branca `preflight`, amb error genèric en una configuració invàlida, sense executar cap SOAP. Només canvia la classificació primerenca del diagnòstic; `SerialWorker`, `FiscalQueueProcessor`, l'algorisme de stale lock, els retries i els estats fiscals queden intactes.
+
+**Regressions:** deu casos purs nous al runner existent `run-uc054-queue-alerts-pure.php` (mínim 60 vàlid, 59 invàlid, absència 900 i entrades malformades), i reforç del contracte de font CLI/API. **No confondre la codificació d'aquests tests amb la seva execució:** proves PHP del nou commit pendents de certificar; també MySQL real, concurrència, HTTP i entorns. `PROP-UC054-QUEUE-HEAD-2026-10-18-01` continua pendent de ratificació. No merge, DDL, flags, SOAP ni desplegament.

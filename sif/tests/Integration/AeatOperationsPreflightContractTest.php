@@ -166,6 +166,13 @@ final class AeatOperationsPreflightContractTest
         $policy = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
         Assert::stringContainsString('public static function positiveThreshold(', $policy);
 
+        $policySource = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+        Assert::stringContainsString('public static function staleLockSeconds(', $policySource);
+        Assert::stringContainsString('if ($seconds < 60)', $policySource);
+        $cliSource = (string) file_get_contents($root . '/scripts/preflight-aeat-worker.php');
+        Assert::same(true, strpos($cliSource, 'staleLockSeconds(getenv(')
+            < strpos($cliSource, 'ConnectionFactory::make($config)'));
+
         foreach ([
             $root . '/scripts/preflight-aeat-worker.php',
             $root . '/public/api/aeat/operations.php',
@@ -179,10 +186,10 @@ final class AeatOperationsPreflightContractTest
                 'SIF_AEAT_DEAD_LETTER_ALERT' => 1,
                 'SIF_AEAT_DUE_ALERT' => 100,
             ] as $name => $default) {
-                Assert::stringContainsString(
-                    "AeatQueueOperationalAlerts::positiveThreshold(getenv('" . $name . "'), " . $default . ")",
-                    $source
-                );
+                $expectedCall = $name === 'SIF_AEAT_STALE_LOCK_SECONDS'
+                    ? "AeatQueueOperationalAlerts::staleLockSeconds(getenv('" . $name . "'))"
+                    : "AeatQueueOperationalAlerts::positiveThreshold(getenv('" . $name . "'), " . $default . ")";
+                Assert::stringContainsString($expectedCall, $source);
                 if (str_contains($source, "getenv('" . $name . "') ?:")) {
                     Assert::fail('AEAT threshold must not silently default an explicit zero: ' . $name);
                 }
