@@ -67,6 +67,10 @@ php -l "$root/SifPaymentCommandResult.php" >/dev/null
 php "$root/tests/uc002-command-result-test.php"
 
 php "$root/tests/uc002-search-and-channel-test.php"
+
+# A provisional HTTP response is never a complete SIF search or invoice read.
+php -l "$root/tests/uc002-sif-read-http-status-test.php" >/dev/null
+php "$root/tests/uc002-sif-read-http-status-test.php"
 php "$root/tests/uc002-explicit-discount-test.php"
 php "$root/tests/uc002-access-runtime-test.php"
 
