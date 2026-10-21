@@ -42,6 +42,33 @@ foreach ([0, 400, 401, 403, 409, 422, 500, 502, 503, 504] as $code) {
             && str_contains($out['error'], 'comanda originals'));
     });
 }
+checkFailure('predispatch 503 carries only the verified local no-mutation marker', static function (): void {
+    $result = Uc002PaymentFailureOutcome::fromThrowable(
+        new RuntimeException('UC-023 connector absent', 503), false
+    );
+    assertFailure($result['_http_status'] === 503
+        && $result['ok'] === false && $result['mutation_performed'] === false
+        && $result['recovery_required'] === false
+        && $result['status'] === 'UNAVAILABLE'
+        && $result['boundary'] === 'UC002_PRE_DISPATCH_503');
+});
+checkFailure('postdispatch 503 cannot carry a no-mutation release marker', static function (): void {
+    $result = Uc002PaymentFailureOutcome::fromThrowable(
+        new RuntimeException('SIF timeout after dispatch', 503), true
+    );
+    assertFailure($result['_http_status'] === 502 && $result['mutation_performed'] === null
+        && $result['recovery_required'] === true
+        && !array_key_exists('status', $result)
+        && !array_key_exists('boundary', $result));
+});
+checkFailure('predispatch 500 has no special 503 release marker', static function (): void {
+    $result = Uc002PaymentFailureOutcome::fromThrowable(
+        new RuntimeException('preflight failed', 500), false
+    );
+    assertFailure($result['_http_status'] === 500
+        && !array_key_exists('status', $result)
+        && !array_key_exists('boundary', $result));
+});
 checkFailure('predispatch 500 does not leak infrastructure exception', static function (): void {
     $out = Uc002PaymentFailureOutcome::fromThrowable(
         new RuntimeException('mysql://secret@server', 500), false
