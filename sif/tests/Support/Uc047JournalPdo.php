@@ -12,6 +12,7 @@ class Uc047JournalPdo extends \PDO
     public ?string $failQuery = null;
     public ?int $failCommitAt = null;
     public bool $dropItemCheckpointUpdate = false;
+    public bool $dropItemInsert = false;
     public bool $dropHeaderCheckpointUpdate = false;
     public bool $dropAttemptUpdate = false;
     public bool $dropReopenUpdate = false;
@@ -119,7 +120,9 @@ final class Uc047JournalStatement extends \PDOStatement
             return true;
         }
         if (str_starts_with($s, 'INSERT INTO sif_legacy_summary_projection_item ')) {
-            $this->db->items[$p[0] . ':' . $p[1] . ':' . $p[2]] ??= ['RESULT' => 'PENDING', 'LAST_ERROR_CODE' => null];
+            if (!$this->db->dropItemInsert) {
+                $this->db->items[$p[0] . ':' . $p[1] . ':' . $p[2]] ??= ['RESULT' => 'PENDING', 'LAST_ERROR_CODE' => null];
+            }
             return true;
         }
         if (str_starts_with($s, 'INSERT INTO sif_legacy_summary_projection_event ')) {
