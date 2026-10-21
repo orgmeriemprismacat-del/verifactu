@@ -176,7 +176,9 @@ function deliverPaymentResult(response) {
         attr: () => 'true',
         data(key, value) {
             if (key === 'sif-sending') return false;
-            if (value !== undefined) {command = value;}
+            // Writes to sif-sending / sif-recovery-required are not a new command.
+            if (value !== undefined && key === 'command') {command = value;}
+            if (key === 'sif-sending' || key === 'sif-recovery-required') return false;
             return key === 'command' ? command : '11111111-1111-4111-8111-111111111111';
         },
         find(selector) {
