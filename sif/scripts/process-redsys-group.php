@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -73,13 +74,6 @@ try {
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
         $legacySyncService = new LegacySyncService(new LegacySyncRepository());
-        $legacySyncService->syncAfterSifSuccess(
-            $legacyDb,
-            $legacySync['relations'] ?? [],
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
-        );
 
         if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
             $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
@@ -91,13 +85,26 @@ try {
                 );
             }
             $legacySyncService->syncGroupPaymentProjection(
+                $sifDb,
                 $legacyDb,
                 $legacySync['relations'] ?? [],
                 $paidTotal,
                 $movementDate,
-                $idpag
+                $idpag,
+                (string) $result['uuid_factura']
             );
         }
+
+        // Match the queue wrapper: monetary projection first, then summary.
+        $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
+            $legacySync['relations'] ?? [],
+            (string) $result['uuid_factura'],
+            (string) $result['num_visible'],
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
+        );
 
         $result['legacy_sync_executed'] = true;
     } else {
