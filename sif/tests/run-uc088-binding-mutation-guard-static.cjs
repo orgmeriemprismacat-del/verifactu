@@ -22,6 +22,7 @@ c('previous party freeze hash consistent',guard.includes("($stored['confirmed_sc
 c('explicit legacy payer association only',guard.includes("str_starts_with($current, 'legacy-nif-sha256:')"));
 c('pure guard contains zero PDO/SQL writes',!/->prepare\(|INSERT INTO|UPDATE commercial_operation|curl_exec\(|->commit\(/.test(guard));
 c('native runner covers replays and price tampering',test.includes('same frozen scope replay is immutable no-op')&&test.includes('partial receipt cannot rewrite commercial full net'));
+c('native runner also covers above-commercial-price allocations',test.includes('allocation above original full commercial line price'));
 c('native runner covers unselected complete family and conflicting recipient',test.includes('must account for full locked family')&&test.includes('already has a different fiscal recipient'));
 c('no DS_ORDER nor UUID_PAYMENT emitted',!guard.includes("'ds_order' =>")&&!guard.includes("'uuid_payment' =>"));
 console.log('UC088 fiscal party mutation collision guard static: '+n+'/'+n+' PASS (no native PHP).');
