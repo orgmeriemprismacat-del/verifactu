@@ -71,6 +71,11 @@ php "$root/tests/uc002-command-result-test.php"
 php -l "$root/tests/uc002-ack-invoice-target-test.php" >/dev/null
 php "$root/tests/uc002-ack-invoice-target-test.php"
 
+# Additional invoice identity scenarios: malformed targets, replay and refresh
+# are rejected or accepted only with the original typed SIF acknowledgement.
+php -l "$root/tests/uc002-expected-invoice-ack-contract-test.php" >/dev/null
+php "$root/tests/uc002-expected-invoice-ack-contract-test.php"
+
 # After SIF dispatch starts, even a controller exception is not rollback proof.
 # The explicit local 503 remains an independently verified pre-dispatch gate.
 php -l "$root/Uc002PaymentFailureOutcome.php" >/dev/null
