@@ -55,7 +55,7 @@ try {
     $response = (new SifInternalApiClient())->viewInvoice($actorId, $roles, $uuidFactura);
     $status = (int) ($response['_http_status'] ?? 0);
     unset($response['_http_status']);
-    if ($status < 200 || $status >= 300 || ($response['ok'] ?? null) !== true
+    if ($status !== 200 || ($response['ok'] ?? null) !== true
         || ($response['invoice']['uuid_factura'] ?? null) !== $uuidFactura) {
         throw new RuntimeException('No es pot rellegir el document al SIF', 502);
     }
