@@ -119,7 +119,8 @@ final class PackRecipientCommercialPartyMutationGuard
                 || !is_string($net) || !preg_match(self::MONEY, $net)
                 || !is_string($allocation) || !preg_match(self::MONEY, $allocation)
                 || $allocation === '0.00' || !isset($byId[$id])
-                || $byId[$id]['NET_AMOUNT'] !== $net) {
+                || $byId[$id]['NET_AMOUNT'] !== $net
+                || self::cents($allocation) > self::cents($net)) {
                 throw SifException::conflict('Selected fiscal binding changes immutable price or line');
             }
             $selected[$id] = true;
@@ -184,5 +185,11 @@ final class PackRecipientCommercialPartyMutationGuard
             'selected_ids' => $selectedIds,
             'untouched_ids' => $untouchedIds,
         ];
+    }
+
+    private static function cents(string $amount): int
+    {
+        [$euros, $fraction] = explode('.', $amount, 2);
+        return (int) $euros * 100 + (int) $fraction;
     }
 }
