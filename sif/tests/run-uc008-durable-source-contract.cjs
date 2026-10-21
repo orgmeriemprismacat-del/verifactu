@@ -36,7 +36,12 @@ const checks = [
     ['server status checks original journal', ledger.includes('FROM sif_incident_action WHERE INCIDENT_ID = ?')],
     ['server journal identity is byte-exact', ledger.includes('hash_equals($stored[$field], $journal[$field])')],
     ['ledger never authorizes retry', (ledger.match(/'retry_authorized' => false/g)||[]).length >= 3],
-    ['ledger completion requires matched journal', ledger.indexOf('journalMatches($stored, $journal)') < ledger.indexOf('UPDATE sif_incident_command_prepare')],
+    ['no identity-only completion until shared payload proof exists',
+        ledger.includes("'payload_provenance_confirmed' => false")
+        && ledger.includes("'journal_identity_confirmed' => $journalIdentityConfirmed")
+        && !ledger.includes('UPDATE sif_incident_command_prepare SET COMPLETED_AT')
+        && tests.includes('matching journal identity does not prove prepared HTTP payload')
+        && tests.includes('matching journal cannot be used to bypass payload-proof guard with another body')],
     ['server requires prepared identity before mutation', endpoint.includes('->assertPrepared($db, $actor')],
     ['server has both bounded new entry actions', endpoint.includes("$action === 'prepare'") && endpoint.includes("$action === 'prepared_status'")],
     ['explicit cross-environment opt-in fails closed', endpoint.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare")],
