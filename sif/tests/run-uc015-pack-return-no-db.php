@@ -312,6 +312,15 @@ foreach ($funds as $row) {
 }
 checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
     $allocation, $verifiedFunds);
+// Even when funds and bank evidence are internally consistent, the actual
+// invoice recipient must agree with the immutable confirmed fiscal receiver.
+$wrongRecipientSnapshot = $confirmedSnapshot;
+$wrongRecipientSnapshot['confirmed_billing']['nif'] = 'B12345678';
+$wrongRecipientIntent = array_replace($confirmedIntent, [
+    'SNAPSHOT_JSON'=>json_encode($wrongRecipientSnapshot, JSON_THROW_ON_ERROR),
+]);
+checkStatus('REVIEW', $wrongRecipientIntent, $notification, $job, $charge,
+    $allocation, $verifiedFunds);
 // One installment can be attributable only to a subset of frozen members.
 checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
     [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED','FISCAL_RECIPIENT_NIF'=>'12345678Z']],
