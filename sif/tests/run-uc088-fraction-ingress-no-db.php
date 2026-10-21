@@ -132,4 +132,20 @@ foreach ($wires as $filename => [$start, $needle, $after]) {
     $ok($later !== false && $position !== false && $later > $position,
         $filename . ' guard precedes commercial staging/normalization');
 }
+// The PAY release must include BOTH classes: the prebank ingress guard is
+// loaded from the intent services, and the selected-fraction policy is used
+// by the locked historical preview guard. Omission causes runtime fatals.
+$manifestPath = dirname(__DIR__) . '/config/pay-domain-deployment.json';
+$manifestText = file_get_contents($manifestPath);
+$manifest = is_string($manifestText) ? json_decode($manifestText, true) : null;
+$files = is_array($manifest) ? ($manifest['sifFiles'] ?? null) : null;
+$ok(is_array($files), 'release manifest exposes complete SIF file list');
+foreach ([
+    'src/Service/SharedPaymentFiscalRecipientScopePolicy.php',
+    'src/Service/SharedPaymentFractionIngressBoundary.php',
+] as $required) {
+    $ok(is_array($files) && count(array_filter(
+        $files, static fn ($item): bool => $item === $required
+    )) === 1, 'release includes exactly one ' . $required);
+}
 echo "UC-088 ignored fraction ingress: {$checks} PASS, 0 FAIL (pure/static, no DB)\n";
