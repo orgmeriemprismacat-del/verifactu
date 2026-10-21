@@ -9,8 +9,9 @@ use Prisma\Sif\Exception\SifException;
 /**
  * Fail closed while the shared PACK/GRUP worker supports a single fiscal
  * recipient. A map of recipients is not permission to collapse their invoices
- * onto the one confirmed_billing field. The future N-F1/one-CHARGE executor
- * must use its own fully verified, atomic route instead.
+ * onto the one confirmed_billing field. DEC-UC088 instead requires
+ * different recipients to have independent bank CHARGEs/UUID_PAYMENT.
+ * This one-recipient worker must not interpret a new selected scope.
  *
  * This guard does not infer fiscal recipients from student or payer identity.
  */
