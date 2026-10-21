@@ -15,6 +15,7 @@ use Prisma\Sif\Repository\PdoLegacyDivergenceStore;
 
 final class Uc053FullPdo extends PDO {
     public bool $active=false;
+    public bool $failTerminal=false;
     public array $row=[], $events=[], $queries=[];
     private ?array $checkpoint=null;
     public function __construct(){}
@@ -47,7 +48,9 @@ final class Uc053FullPdo extends PDO {
         }
         if(str_contains($sql,'INSERT INTO sif_audit_event')){
             if(!$this->active)throw new RuntimeException('audit outside transaction');
-            $this->events[]=json_decode($args[12],true,64,JSON_THROW_ON_ERROR);
+            $logged=json_decode($args[12],true,64,JSON_THROW_ON_ERROR);
+            if($this->failTerminal && ($logged['result']??'')!=='REQUESTED')throw new RuntimeException('simulated SIF terminal write failure',503);
+            $this->events[]=$logged;
             return [];
         }
         throw new RuntimeException('unknown SQL '.substr($sql,0,90));
@@ -104,5 +107,44 @@ ok($originalReplay['idempotency_reused']===true && $originalReplay['resolution_s
 ok($source->reads===4,'historic receipt does not read SIF/WEB snapshot again');
 $writes=array_filter($db->queries,static fn(array $row):bool=>preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP)/i',$row[0])===1);
 ok(count($writes)===6 && count(array_filter($writes,static fn(array $r):bool=>str_contains($r[0],'reconciliation_item')))===2,'only 2 operational item updates and 4 audit appends');
+// Dedicated UC-047 summary recovery path, still using exact UC-053 service and store.
+$summaryDb=new Uc053FullPdo();
+$summaryDb->row=$db->row;
+$summarySource=new Uc053FullSource([array_replace($inspectedItem,
+    ['checks_complete'=>false,'comparison_codes'=>['SUMMARY_MARKER_MISSING']])]);
+$summaryStore=new PdoLegacyDivergenceStore($summaryDb,'test');
+$summaryCalls=0;
+$recover=static function(array $diagnostic,array $actor)use(&$summaryCalls,$summarySource,$inspectedItem):array {
+    $summaryCalls++;
+    $summarySource->items=[$inspectedItem]; // Simulated committed WEB projection.
+    return ['status'=>'VERIFIED'];
+};
+$summarySvc=new SifLegacyReconciliationService($summarySource,$summaryStore,['TECH'],['TECH'],$recover);
+$summaryActor=['actor_id'=>'operator','roles'=>['TECH'],'request_id'=>'summary-request','correlation_id'=>'summary-case'];
+$summaryBefore=$summaryStore->item($uuid);
+$summaryResult=$summarySvc->resolve($uuid,$summaryBefore['version'],'RECOVER_SUMMARY','RECOVER',$summaryActor);
+ok($summaryResult['resolution_status']==='RESOLVED'&&$summaryCalls===1,'summary recovery delegated once to domain adapter');
+ok($summarySource->reads===3,'summary recovery has pre-read plus two postcommit observations');
+ok(count($summaryDb->events)===2&&$summaryDb->events[1]['result']==='RESOLVED','summary recovery terminal recorded');
+$summaryReplay=$summarySvc->resolve($uuid,$summaryBefore['version'],'RECOVER_SUMMARY','RECOVER',$summaryActor);
+ok($summaryReplay['idempotency_reused']===true&&$summaryCalls===1&&$summarySource->reads===3,'summary replay never repeats WEB projection');
+// Fail after the external WEB-like projection but before terminal SIF audit.
+$crashDb=new Uc053FullPdo();$crashDb->row=$db->row;$crashDb->failTerminal=true;
+$crashStore=new PdoLegacyDivergenceStore($crashDb,'test');
+$crashSource=new Uc053FullSource([array_replace($inspectedItem,['checks_complete'=>false,'comparison_codes'=>['SUMMARY_MARKER_MISSING']])]);
+$crashCalls=0;
+$crashRecover=static function(array $diagnostic,array $actor)use(&$crashCalls,$crashSource,$inspectedItem):array {
+    $crashCalls++;$crashSource->items=[$inspectedItem];return ['status'=>'VERIFIED'];
+};
+$crashSvc=new SifLegacyReconciliationService($crashSource,$crashStore,['TECH'],['TECH'],$crashRecover);
+$crashBefore=$crashStore->item($uuid);
+$crashed=false;
+try{$crashSvc->resolve($uuid,$crashBefore['version'],'RECOVER_SUMMARY','RECOVER',$summaryActor);}catch(Throwable $error){$crashed=$error->getCode()===503;}
+ok($crashed&&$crashCalls===1,'failure after WEB projection surfaces without false terminal');
+ok(count($crashDb->events)===1&&$crashDb->events[0]['result']==='REQUESTED'&&$crashDb->row['RESOLUTION_STATUS']==='PENDING','terminal rollback preserves durable intent and pending item');
+$crashDb->failTerminal=false;
+$recovered=$crashSvc->resolve($uuid,$crashBefore['version'],'RECOVER_SUMMARY','RECOVER',$summaryActor);
+ok($recovered['resolution_status']==='RESOLVED'&&$crashCalls===1,'replay after post-WEB crash rechecks instead of mutating twice');
+ok(count($crashDb->events)===2&&$crashDb->events[1]['result']==='RESOLVED','recovery eventually commits the terminal');
 echo "UC053_OPER_FLOW_EXACT_SERVICES: {$pass} PASS / 0 FAIL (PDO and inspector doubles; no MySQL)\n";
 }
