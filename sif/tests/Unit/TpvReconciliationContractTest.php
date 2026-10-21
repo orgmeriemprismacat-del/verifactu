@@ -43,17 +43,40 @@ final class TpvReconciliationContractTest
         )['result']);
     }
 
+    public function testNonRedsysPaymentCannotBecomeMatchedByOrderAmountAndIdpag(): void
+    {
+        foreach ([
+            ['TRANSFERENCIA', 'INTRANET'], ['REDSYS', 'INTRANET'],
+            ['TRANSFERENCIA', 'REDSYS'], ['', 'REDSYS'],
+            ['REDSYS', ''], [null, 'REDSYS'], ['REDSYS', null],
+        ] as [$method, $channel]) {
+            $item = $this->reconcileWithAllocations(
+                ['10.00'], 15, 15, $method, $channel
+            );
+            Assert::same('CONFLICT', $item['result']);
+            Assert::same('SIF_PAYMENT_ORIGIN_NOT_REDSYS', $item['difference_code']);
+            Assert::same('PENDING', $item['resolution_status']);
+        }
+        Assert::same('MATCHED', $this->reconcileWithAllocations(
+            ['10.00'], 15, 15, 'REDSYS', 'REDSYS'
+        )['result']);
+    }
+
     private function reconcileWithAllocations(
         array $amounts,
         int|string|null $paymentIdpag = 15,
-        int|string|null $notificationIdpag = 15
+        int|string|null $notificationIdpag = 15,
+        ?string $method = 'REDSYS',
+        ?string $channel = 'REDSYS'
     ): array
     {
-        $db = new class($amounts, $paymentIdpag, $notificationIdpag) extends \PDO {
+        $db = new class($amounts, $paymentIdpag, $notificationIdpag, $method, $channel) extends \PDO {
             public function __construct(
                 private array $amounts,
                 private int|string|null $paymentIdpag,
-                private int|string|null $notificationIdpag
+                private int|string|null $notificationIdpag,
+                private ?string $method,
+                private ?string $channel
             ) {}
             public function prepare(string $query, array $options = []): \PDOStatement|false
             {
@@ -65,7 +88,8 @@ final class TpvReconciliationContractTest
                 } elseif (str_contains($query, 'FROM payment_transaction')) {
                     $rows = [['UUID_PAYMENT' => 'payment-025', 'TIPUS_MOVIMENT' => 'CHARGE',
                         'ESTAT' => 'CONFIRMED', 'IMPORT' => '10.00',
-                        'IDPAG' => $this->paymentIdpag]];
+                        'IDPAG' => $this->paymentIdpag,
+                        'METODE' => $this->method, 'SOURCE_CHANNEL' => $this->channel]];
                 } elseif (str_contains($query, 'FROM payment_allocation')) {
                     $rows = array_map(static fn ($amount) => [
                         'UUID_FACTURA' => 'invoice-025', 'NUM_VISIBLE' => 'TEST/025',

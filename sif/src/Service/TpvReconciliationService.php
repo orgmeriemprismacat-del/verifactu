@@ -405,6 +405,20 @@ final class TpvReconciliationService
                 (string) $payment['UUID_PAYMENT']
             );
         }
+        // A DS_ORDER, IDPAG and amount match must not disguise a manual
+        // transfer or an unrelated SIF channel as a Redsys capture.
+        // Confirmed Redsys writers use both METODE and SOURCE_CHANNEL REDSYS.
+        if (strtoupper(trim((string) ($payment['METODE'] ?? ''))) !== 'REDSYS'
+            || strtoupper(trim((string) ($payment['SOURCE_CHANNEL'] ?? ''))) !== 'REDSYS') {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_ORIGIN_NOT_REDSYS',
+                'REVIEW_PAYMENT_ORIGIN',
+                ['automatic_settlement_allowed' => false],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
         if (!$this->sameMoney((string) $payment['IMPORT'], $row['amount'])) {
             return $this->item(
                 $row,

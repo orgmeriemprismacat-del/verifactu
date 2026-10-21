@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Origen Redsys del cobrament abans de MATCHED (21/10)](17-origen-redsys-cobrament-matched-2026-10-21.md): comprova mètode i canal, sense identificar transferències com a TPV.
 - [Cursor i JSON d'IDPAG sense arrodoniment JS (21/10)](16-idpag-json-js-safe-2026-10-21.md): preserva els identificadors per damunt de 2^53-1 als resultats, la pàgina següent i els snapshots.
 - [Seqüència de registres TPV (20/10)](15-sequencia-registres-signats-2026-10-20.md): número de registre no repetit, creixent i dins del màxim CSV abans de persistir.
 - [Identitat d'IDPAG en MATCHED (20/10)](14-coherencia-idpag-pagament-notificacio-2026-10-20.md): no considerar conciliat un cobrament d'una altra matrícula.
