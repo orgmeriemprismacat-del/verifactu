@@ -85,6 +85,18 @@ final class LegacySummaryProjectionJournal
                      VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE PROJECTION_KEY = PROJECTION_KEY',
                     [$key, $relation['source_type'], $relation['source_id']]
                 );
+                // A successful INSERT may still leave the item absent. Fail
+                // before any WEB write, instead of discovering it only after
+                // the independent WEB transaction has already committed.
+                $item = $this->query($db,
+                    'SELECT RESULT, LAST_ERROR_CODE FROM sif_legacy_summary_projection_item
+                     WHERE PROJECTION_KEY = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ? FOR UPDATE',
+                    [$key, $relation['source_type'], $relation['source_id']]
+                )->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($item) || !in_array($item['RESULT'] ?? null,
+                    ['PENDING', 'RETRY', 'REVIEW_REQUIRED', 'UPDATED', 'ALREADY_SYNCED'], true)) {
+                    throw SifException::conflict('UC-047 begin attempt item postcondition failed');
+                }
             }
             $this->query($db,
                 "UPDATE sif_legacy_summary_projection SET STATUS = 'PENDING', ATTEMPTS = ATTEMPTS + 1,
