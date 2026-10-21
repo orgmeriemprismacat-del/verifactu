@@ -106,6 +106,36 @@ try {
         $planner,$sourceMissing,$forged,$idpag,$packId,'0.40',$A
     ), 'SIF selected enrollment outside signed PACK member family');
 
+    // #1208 blocks scoped data in the legacy writer, not here. This
+    // independent pure binder validates the global billing base and the
+    // selected payment scope separately before any side effects.
+    $reject(static fn() => PackBillingConfirmationPolicy::normalize(
+        $a, $source, $idpag, $packId, '0.40'
+    ), 'legacy whole-PACK confirmation cannot accept selected payment scope');
+    $subset = $confirmed($A, '0.20', [702]);
+    $only702 = Consent::bind($planner, $source, $subset, $idpag, $packId, '0.20', $A);
+    $ok(array_column($only702['allocations'], 'id_insc') === [702],
+        'explicit same-recipient subset allocates only selected inscription 702');
+    $wrong = $confirmed($A, '0.20', [701, 702]);
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.20',$A),
+        'payment cannot claim an unallocated extra enrollment');
+    $wrong = $confirmed($A, '0.40', [702]);
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.40',$A),
+        'payment cannot use other same-receiver enrollment balance');
+    $wrong = $confirmed($A, '0.20', [703]);
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.20',$A),
+        'payment selection cannot include a different fiscal receiver');
+    $wrong = $confirmed($A, '0.20', [702]);
+    unset($wrong['recipient_payment_scope']['inscription_ids']);
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.20',$A),
+        'missing per-payment selected enrollment list is not legacy fallback');
+    $wrong = $confirmed($A, '0.20', [702,702]);
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.20',$A),
+        'duplicate selected enrollment not accepted');
+    $wrong = $a; $wrong['recipient_key'] = $A;
+    $reject(static fn() => Consent::bind($planner,$source,$wrong,$idpag,$packId,'0.40',$A),
+        'ambiguous root recipient selector');
+
     $missing = $a; unset($missing['recipient_payment_scope']);
     $reject(static fn() => Consent::bind($planner,$source,$missing,$idpag,$packId,'0.40',$A),
         'global PACK consent without scoped payment');

@@ -60,6 +60,30 @@ $ok(array_column($first['allocations'], 'amount') === ['0.30', '0.10'],
     'partial A allocation is exact and enrollment ordered');
 $ok(array_column($first['allocations'], 'id_insc') === [701,702], 'A stays within its own enrollments');
 
+// DEC-UC088 explicit selected enrollment subset: the same fiscal receiver
+// may own multiple enrollments, but a payment may select only one of them.
+$selected = $plan->selectPayment($A, '0.20', [702]);
+$ok(array_column($selected['allocations'], 'id_insc') === [702],
+    'explicit selection cannot debit earlier same-recipient enrollment');
+$ok(array_column($selected['allocations'], 'amount') === ['0.20'],
+    'selection transfers exactly its own cents');
+$ok($selected['remaining_for_recipient'] === '0.30',
+    'remaining amount includes all same-recipient enrollment debt');
+$reject(409, static fn() => $plan->selectPayment($A, '0.20', [703]),
+    'other recipient enrollment cannot enter selected subset');
+$reject(409, static fn() => $plan->selectPayment($A, '0.21', [702]),
+    'selected enrollment cannot overdraw another same-receiver balance');
+$reject(409, static fn() => $plan->selectPayment($A, '0.25', [701,702]),
+    'all explicitly selected enrollments must receive positive cents');
+$reject(422, static fn() => $plan->selectPayment($A, '0.20', []),
+    'empty selection invalid');
+$reject(422, static fn() => $plan->selectPayment($A, '0.20', ['702']),
+    'string-selected enrollment invalid');
+$reject(422, static fn() => $plan->selectPayment($A, '0.20', [702,702]),
+    'duplicate selected enrollment invalid');
+$reject(422, static fn() => $plan->selectPayment($A, '0.20', [702 => 702]),
+    'associative selection invalid');
+
 $second = $plan->selectPayment($B, '0.45');
 $ok($second['receipt_amount'] === '0.45', 'separate B full receipt');
 $ok($second['remaining_for_recipient'] === '0.00', 'B settled');
