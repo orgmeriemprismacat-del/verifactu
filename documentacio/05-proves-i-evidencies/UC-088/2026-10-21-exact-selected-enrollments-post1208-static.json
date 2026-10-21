@@ -1,0 +1,33 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "baseline_main": "659f6d633f37f4b6ad07d196b7c41869fa020d3a",
+  "owner_pr": 856,
+  "reference_pr": 1099,
+  "source": {
+    "planner": "sif/src/Service/PackRecipientPaymentSlicePlanner.php@11b13a3196e9e72b0599b1b754036b07a6618c2c",
+    "consent": "sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php@ed699363f42856327fa1a13cdc94804421dc9606",
+    "planner_php_runner": "sif/tests/run-uc088-recipient-separated-payment-slices-no-db.php@026e9d9eaa15e50595788e72a3921fb1088562a8",
+    "consent_php_runner": "sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php@caa013142ba829ca87ff3e877109e143850c8734",
+    "static_runner": "sif/tests/run-uc088-selected-enrollment-post1208-static.cjs@7954c024685691713881aedaa4bc43154753b029",
+    "main_fiscal_validator": "sif/src/Service/CourseBillingConfirmationPolicy.php@31f6d2ce7978003b9a6e4850e804476eb39d844d",
+    "legacy_writer_guard": "sif/src/Service/PackBillingConfirmationPolicy.php@339309962037ae02b5c07b659174b668977dd345"
+  },
+  "results": {
+    "source_static": "PASS 27/27",
+    "method": "Exact Node JS source runner evaluated in isolated V8 with fs/path/assert shim backed by eight exact GitHub integration branch files; not native Node/PHP",
+    "php_native": "NOT EXECUTED / deferred until full checkout",
+    "mysql_redsys_e2e": "NOT EXECUTED / deferred"
+  },
+  "boundaries": [
+    "only explicit integer unique enrollment subset",
+    "each selected enrollment must have positive applied cents",
+    "may not use other same-recipient enrollment pending funds",
+    "may not use other recipient at same IDPAG",
+    "signed full PACK family membership mandatory",
+    "fiscal base confirmation revalidated while legacy writer rejects scoped fields",
+    "no DS_ORDER/UUID_PAYMENT/payment/invoice side effects"
+  ],
+  "activation": "No flag set; no deployment, DDL, FTP, AEAT or bank activity",
+  "global_status": "UC087/088 PARTIAL; scoped selection code integrated but issuer/ledger writer not complete"
+}

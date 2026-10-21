@@ -44,8 +44,23 @@ final class PackRecipientScopedPaymentConsentPolicy
         // Reuses UC087 ID classification, Unicode/XML, name/address and payer
         // rules; explicit IDOtro continues OFF. Its PACK scope is a signed
         // commercial-snapshot fingerprint, not enrollment-level authority.
+        // The existing legacy PACK writer correctly rejects these scoped
+        // fields (UC088/#1208). Only this independent, PURE binder may
+        // separate the canonical whole-PACK billing validation from its
+        // mandatory per-payment selection, without ever calling the writer.
+        foreach (['confirmed_recipient_payment_scope', 'selected_inscription_ids',
+                  'recipient_key'] as $unsupported) {
+            if (array_key_exists($unsupported, $rawConfirmation)) {
+                throw SifException::conflict('Ambiguous PACK fiscal confirmation scope');
+            }
+        }
+        if (!is_array($rawConfirmation['recipient_payment_scope'] ?? null)) {
+            throw SifException::conflict('One-recipient PACK payment scope is required');
+        }
+        $baseConfirmation = $rawConfirmation;
+        unset($baseConfirmation['recipient_payment_scope']);
         $confirmed = PackBillingConfirmationPolicy::normalize(
-            $rawConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
+            $baseConfirmation, $trustedPackSnapshot, $idpag, $packId, $receiptAmount
         );
         $billing = $confirmed['billing'];
         $payer = $confirmed['payer'];
@@ -55,7 +70,11 @@ final class PackRecipientScopedPaymentConsentPolicy
                 'Selected PACK payment recipient differs from confirmed fiscal recipient'
             );
         }
-        $payment = $planner->selectPayment($recipientKey, $receiptAmount);
+        $selectedIds = $rawConfirmation['recipient_payment_scope']['inscription_ids'] ?? null;
+        if (!is_array($selectedIds)) {
+            throw SifException::conflict('PACK recipient payment requires explicit selected enrollments');
+        }
+        $payment = $planner->selectPayment($recipientKey, $receiptAmount, $selectedIds);
         if ($payment['idpag'] !== $idpag) {
             throw SifException::conflict('PACK payment belongs to another locked IDPAG');
         }
