@@ -36,3 +36,18 @@ La proposta física de la DEC-UC008-DURABLE-PREPSUBMIT-PENDENT incorpora ara DIS
 Aquest UPDATE hauria de confirmar-se abans de la transacció lifecycle original, no com una transacció conjunta. Una fallada posterior o resultat HTTP incert deixa la reserva reclamada sense reintent: cal acordar revisió manual, retenció, i quina evidència acredita la finalització. Encara no existeix un hash compartit immutable que vinculi PAYLOAD_SHA256 del JSON preparat i PAYLOAD_HASH del journal d'UC-081; #920 és el front propietari d'aquesta garantia.
 
 **Conclusió: nou claim implementat i provat offline en una candidata DEV/OFF, NO-GO d'activació ni de UC-008 completa.** Pendent decisió i migració autoritzada, concurrència MySQL, contracte de payload amb #920, #819 i validació PRE. Sense merge, DDL/DML, FTP ni desplegament.
+
+
+## Addenda 21/10 — errors de connexió sanititzats abans de tocar el ledger
+
+S'ha identificat un defecte de la frontera HTTP: el controlador establia ConnectionFactory::make abans de classificar l'acció i d'aplicar la restricció OFF/DEV. Una PDOException o RuntimeException de connexió podia arribar al JsonResponse::fromThrowable general, que mostra el missatge original, incloent eventuals dades del DSN, esquema o sentència SQL.
+
+**Correcció funcional publicada a la #1176:** l'acció es classifica després de validar la sessió/CSRF i abans de connectar a BD. L'opt-in explícit a fora de DEV per a una mutació es rebutja abans d'obrir PDO; les accions prepare/prepared_status desactivades també es rebutgen abans de connectar. La nova classe IncidentDurableRequestGuard defineix només les set operacions de mutació/preparació afectades; en aquest canal, la frontera d'errors final conserva les denegacions SifException 400/401/403/404/409/422 i converteix qualsevol altre Throwable intern, PDOException, error d'autoload/DSN i 5xx en 503 genèric, sense repetir el missatge original. No es canvia el JsonResponse compartit ni la resposta dels canals no experimentals.
+
+**Evidència:**
+- IncidentDurableRequestGuard.php Git blob ce3a5b1643c03ae7f499bbb7cc739342b49bae47, rellegit i reproduït byte-idèntic localment; PHP 8.4.24 lint PASS i 21 comprovacions locals dirigides PASS (flag estricta, set accions protegides, quatre excepcions internes censurades i cinc 4xx preservats).
+- Controller actions.php Git blob 207e831d1e18b449b5d60bde3b7f91a2b48f6026; el runner de polítiques versionat run-uc008-durable-error-guard-no-db.php té blob 050850697564d2e5258b37ec78c8ea85e68647f3. El workflow integrat incorpora lint i execució nativa del runner en un checkout.
+- Gate V8 de fonts actuals **44 PASS / 0 FAIL**, incloent comprovació que els guards precedeixen ConnectionFactory i l'error genèric protegeix el camí experimental.
+- **NO executat:** test HTTP real del controlador, el runner complet publicat en checkout integral, connexió MySQL, concurrència, E2E, migració ni cap flag. No es presumeix que el canvi del controlador o els tests del workflow hagin passat a GitHub Actions.
+
+Aquest increment és només seguretat additiva del prototip OFF/DEV. No resol el model de dades, el claim transaccional amb journal, el vincle immutable PAYLOAD_SHA256/PAYLOAD_HASH, la retenció/manual review, la dependència #819 ni les proves de PRE. **NO-GO i DEC PENDENT**. Cap merge, DDL/DML, FTP ni desplegament.
