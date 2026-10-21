@@ -15,7 +15,9 @@ final class SifPaymentCommandResult
 
         $status = is_array($response) ? ($response['_http_status'] ?? null) : null;
         if (!is_array($response)
-            || !is_int($status) || $status < 200 || $status >= 300
+            // A 202 Accepted, 204 No Content or partial/nonstandard 2xx
+            // response is not proof that money has been committed.
+            || !is_int($status) || !in_array($status, [200, 201], true)
             || ($response['ok'] ?? null) !== true
             || !is_string($response['uuid_payment'] ?? null)
             || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $response['uuid_payment']) !== 1
