@@ -91,6 +91,14 @@ final class Uc044MemoryPdo extends PDO
                     'UUID_FACTURA'=>'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee',
                     'INPUT_HASH'=>$command['INPUT_HASH'],'RESULT_JSON'=>'{"ok":true,"status":"APPLIED"}']],0];
             }
+            if ($this->fail==='receipt_bad_snapshot' && isset($this->data['events'][$p[0]])) {
+                $this->fail=null;
+                $receipt=$this->data['events'][$p[0]];
+                $after=json_decode($receipt['AFTER_JSON'],true,64,JSON_THROW_ON_ERROR);
+                $after['FACTURA_RELACIONADA']=999;
+                $receipt['AFTER_JSON']=json_encode($after,JSON_THROW_ON_ERROR);
+                return [[$receipt],0];
+            }
             if ($this->fail==='receipt_bad_result' && isset($this->data['events'][$p[0]])) {
                 $this->fail=null;
                 $receipt=$this->data['events'][$p[0]];
