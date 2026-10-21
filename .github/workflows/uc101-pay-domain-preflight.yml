@@ -1,0 +1,62 @@
+name: UC-101 PAY domain preflight (no DB)
+on:
+  pull_request:
+    paths:
+      - "sif/scripts/preflight-pay-domain.php"
+      - "sif/tests/run-uc101-pay-domain-preflight-no-db.php"
+      - "sif/tests/run-uc101-pay-runtime-boundary-no-db.php"
+      - "sif/public/pay-web.php"
+      - "sif/src/Http/PayWebRouter.php"
+      - "sif/config/load-runtime-secrets.php"
+      - "sif/tests/uc101_native_api_host_http_no_db.cjs"
+      - "sif/tests/uc101_private_secrets_boundary_no_db.cjs"
+      - "sif/tests/uc101_native_issue_callback_local.py"
+      - "sif/tests/uc101_preflight_config_errors_no_db.py"
+      - "sif/tests/uc101_apache_tls_local.py"
+      - "web/tests/pay_domain_release_test.cjs"
+      - "web/tests/pay_domain_apache_test.cjs"
+      - "web/tests/uc101_pay_http_host_no_db.cjs"
+      - ".github/workflows/uc101-pay-domain-preflight.yml"
+  workflow_dispatch:
+jobs:
+  origin-config-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint UC-101 code
+        run: |
+          php -l sif/scripts/preflight-pay-domain.php
+          php -l sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php -l sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+          php -l sif/src/Http/PayWebRouter.php
+          php -l sif/config/load-runtime-secrets.php
+          php -l sif/public/pay-web.php
+      - name: UC-101 host isolation regression (no DB/HTTP)
+        run: |
+          php sif/tests/run-uc101-pay-domain-preflight-no-db.php
+          php sif/tests/run-uc101-pay-runtime-boundary-no-db.php
+      - name: Validate PAY test files syntax
+        run: |
+          node --check web/tests/pay_domain_release_test.cjs
+          node --check web/tests/pay_domain_apache_test.cjs
+          node --check web/tests/uc101_pay_http_host_no_db.cjs
+          node --check sif/tests/uc101_native_api_host_http_no_db.cjs
+          node --check sif/tests/uc101_private_secrets_boundary_no_db.cjs
+      - name: PHP checkout Host vs SIF_ENV actual HTTP (loopback only)
+        run: node web/tests/uc101_pay_http_host_no_db.cjs
+      - name: UC-101 native SIF APIs and Redsys callbacks Host isolation (loopback only)
+        run: node sif/tests/uc101_native_api_host_http_no_db.cjs
+      - name: UC-101 private secrets realpath and symlink isolation (no DB/HTTP)
+        run: node sif/tests/uc101_private_secrets_boundary_no_db.cjs
+      - name: UC-101 real invoice and callback PHP host isolation (no DB, loopback)
+        run: python3 sif/tests/uc101_native_issue_callback_local.py
+      # Apache/mod_php TLS is a separate manual smoke; php-cgi and mod_php
+      # have different server requirements. See sif/tests/uc101_apache_tls_local.py.
+      - name: UC-101 private INI error envelope (synthetic, no DB/HTTP)
+        run: python3 sif/tests/uc101_preflight_config_errors_no_db.py

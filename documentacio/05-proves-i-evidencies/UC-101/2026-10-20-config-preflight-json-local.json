@@ -1,0 +1,90 @@
+{
+  "uc": "UC-101",
+  "date": "2026-10-20",
+  "scope": "PAY private secrets canonical read, deterministic preflight error envelope",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc101-pay-domain-host-preflight-20261020",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "candidate_blobs": {
+    "sif/config/load-runtime-secrets.php": "d0a69a1d7916323239834d20136e3069ea100a1e",
+    "sif/scripts/preflight-pay-domain.php": "080217bedc8d169e1c3c8ee22fe238f9c0ce4f13",
+    "sif/tests/uc101_preflight_config_errors_no_db.py": "2c49c3559d31e91eee1955a89ffefc5d0c459e6b",
+    "sif/tests/run-uc101-pay-domain-preflight-no-db.php": "03acbc8a2a8cefb0f587adc91598aac4e86a165a",
+    "sif/src/Http/PayWebRouter.php": "d529838ba972b9bf1e6d8d3ad96e85557b93d7e8"
+  },
+  "executed_tests": [
+    {
+      "command": "python3 sif/tests/uc101_preflight_config_errors_no_db.py",
+      "status": "PASS",
+      "assertions": 43,
+      "failed": 0,
+      "environment": "PHP 8.4.24 Python 3.13, copied code with isolated PayReleaseIntegrity and routes fixtures; private synthetic INI; no MySQL/HTTP",
+      "cases": [
+        "safe private INI",
+        "missing optional INI yields normal NO-GO",
+        "INI inside public returns safe JSON error",
+        "symlink into public returns safe JSON error",
+        "malformed INI error without PHP warnings",
+        "ambiguous private config paths rejected",
+        "no credential markers or filesystem paths echoed"
+      ]
+    },
+    {
+      "command": "php sif/tests/run-uc101-pay-domain-preflight-no-db.php",
+      "status": "PASS",
+      "assertions": 138,
+      "failed": 0,
+      "environment": "PHP 8.4.24, actual current preflight/loader/router and exact original runner; reduced PayReleaseIntegrity/routes fixtures; empty private runtime"
+    },
+    {
+      "command": "python3 test_exact_loader.py (temporary local driver)",
+      "status": "PASS",
+      "assertions": 320,
+      "failed": 0,
+      "environment": "Actual candidate loader and router, PHP loopback, process+INI environments, four PAY hosts, no DB"
+    },
+    {
+      "command": "node sif/tests/uc101_private_secrets_boundary_no_db.cjs",
+      "status": "PASS",
+      "assertions": 29,
+      "failed": 0,
+      "environment": "Exact node script and candidate loader/router in synthetic temporary copy"
+    },
+    {
+      "command": "python3 sif/tests/uc101_native_issue_callback_local.py",
+      "status": "PASS",
+      "assertions": 224,
+      "failed": 0,
+      "environment": "Actual SIF invoice and callback PHP copied into temp with synthetic database-disabled config, HTTP loopback"
+    },
+    {
+      "command": "python3 sif/tests/uc101_apache_tls_local.py",
+      "status": "PASS",
+      "assertions": 33,
+      "failed": 0,
+      "environment": "Apache 2.4.68, mod_php 8.4, local temporary self-signed TLS; no live hosting"
+    }
+  ],
+  "note": "Counts represent separate/overlapping local assertions, NOT independent UC E2E tests. The local driver test_exact_loader.py is not a separately versioned repository test. PHP file lint for the candidate loader, router, preflight, actual issue and Redsys callback also PASS.",
+  "total_local_assertions_across_tests": 787,
+  "total_local_failures": 0,
+  "github_actions": {
+    "functional_execution": "NOT_ACCREDITED",
+    "reason": "Previously observed failure runs with zero job steps; no CI PASS claimed"
+  },
+  "outstanding": [
+    "CI with executed job steps",
+    "complete native API test suite against the full repository",
+    "Apache PHP-FastCGI (local CGI binary unavailable)",
+    "real hosting DNS/TLS/SNI/certificates",
+    "real webroot and proxy",
+    "live environment secrets/DB grants",
+    "Redsys/AEAT/SMTP/E2E and cutover",
+    "formal release approval"
+  ],
+  "production_authorized": false,
+  "merged": false,
+  "deployed": false,
+  "database_changed": false,
+  "flags_changed": false
+}
