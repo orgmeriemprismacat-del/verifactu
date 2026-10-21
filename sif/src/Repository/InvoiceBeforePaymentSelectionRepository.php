@@ -42,11 +42,11 @@ final class InvoiceBeforePaymentSelectionRepository
             if (!$stmt instanceof \PDOStatement) {
                 throw SifException::unavailable('UC004 legacy inscription selection could not be prepared');
             }
-    
+
             if ($stmt->execute($ids) !== true) {
                 throw SifException::unavailable('UC004 legacy inscription selection could not be executed');
             }
-    
+
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
             if (!is_array($rows)) {
                 // A silent PDO failure is not evidence of a missing inscription.
