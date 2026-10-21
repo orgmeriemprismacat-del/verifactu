@@ -82,3 +82,17 @@ La primera versió del contracte de la #1220 només cercava la cadena literal `C
 **NO EXECUTAT per ajornament:** `php -l`, execució del contracte PHP, PHP/Node de #969/#1020, MySQL/PDO, concurrència, SMTP, builder PAY, PDF, E2E i hosting. Sense activacions, DDL, FTP ni desplegament.
 
 **Estat:** implementació i documentació d'aquest lot propi completades **en branca**, no integrades. PR #1220 OPEN/DRAFT fins a revisar i executar els gates ajornats. Les PR #969 i #1020 continuen com a fronts propietaris i la UC-058 global no es declara tancada.
+
+## Addenda de protecció dels retorns i estats terminals · 21/10/2026
+
+**SUPERADA PER aquesta addenda:** la versió anterior de la prova per UUID que només buscava el guard i la cadena `UNSUPPORTED_TEMPLATE_REVIEW` en qualsevol punt del mètode. Aquella comprovació podia passar malgrat que la branca del guard deixés de fer un `return` protector. També quedava insuficient el control específic del sol estat `SENDING`, que no revalidava conjuntament `SENT`, `FAILED`, `CANCELLED` ni `PENDING` futur.
+
+**Implementació pròpia publicada:** s'endureix `sif/tests/Contract/uc058-consumer-ownership-no-db.php` (commit `50131f9fdadab1c69cde845688f1782d3c26dd67`). Ara `checkDirect` inspecciona únicament la branca del guard de `PrivatePaymentNotificationWorker::processOne` i requereix que hi aparegui el `return` de `UNSUPPORTED_TEMPLATE_REVIEW` abans de qualsevol `claim`. La mateixa funció de comprovació rebutja en memòria retirar el guard o substituir el retorn per `PENDING`.
+
+`NotificationOutboxDeliveryService::claim` es contrasta amb un predicat per estat que exigeix, per separat, `should_send=false` i el motiu correcte per a `SENT`, `SENDING`, `FAILED`, `CANCELLED`, abans de l'INSERT de l'intent. També es comprova que un `PENDING` amb `NEXT_ATTEMPT_AT` futur retorni `NOT_DUE_YET` abans de crear cap intent i mantingui el rellotge Europe/Madrid. Una mutació negativa del motiu terminal ha de fallar.
+
+**Prova realment feta:** inspecció estructural JS/V8 sobre els blobs obtinguts de GitHub (12/12 PASS, 0 FAIL), incloent comparació del selector CURS i del guard per UUID de `main` i de #969, les quatre branques terminals i dues mutacions negatives addicionals. La prova PHP versionada té **25 assercions** identificables, però **no se n'ha executat cap amb PHP**. Aquest resultat de JS/V8 no és prova d'igualtat semàntica en totes les transformacions de codi ni d'un enviament SMTP.
+
+**Persistència i fronteres inalterades:** `NotificationOutboxRepository`, `NotificationOutboxDeliveryService`, el worker CURS, el worker suplementari, els seus manifests, la base de dades i qualsevol escriptura fiscal no s'han modificat. Es mantenen la propietat de #969/#1020, la documentació històrica i les decisions de les PR, sense promocionar-les a `main`.
+
+**NO EXECUTAT per ajornament exprés:** `php -l`, contracte PHP, altres runners PHP/Node, MySQL, concurrència, SMTP, E2E i entorns. Estat de la PR #1220: implementació de proves/documentació en branca, pendent d'aquestes verificacions i revisió; sense autorització de merge ni desplegament.
