@@ -53,3 +53,16 @@ La consulta preflight està fora del lock de sincronització; sense validar l'or
 **Accions deliberadament no realitzades:** merge, FTP, desplegament, DDL/DML, flags, execució del runner, correu SMTP, AEAT, secrets o backfill.
 
 **Criteri per fusionar i activar:** revisió del codi i comprovació dels tests natius, decisió d'identitat de #819 i pla d'acceptació d'entorn separats. Aquest control no és una autorització per operar.
+
+
+## Addenda 21/10/2026 — el preflight passa al bloqueig canònic
+
+**SUPERADA PARCIALMENT** la limitació anterior «la consulta preflight està fora del lock». El codi anterior de #1193 era una verificació read-only però tenia una finestra TOCTOU entre el SELECT i `SifIncidentSyncRunner::run`. Ara `SifIncidentSyncRunner::run` accepta **opcionalment** `?callable $afterLockPreflight = null` com a últim argument, sense modificar els sis arguments existents, i invoca aquest callable **dins del seu `try/finally`, després de `GET_LOCK('prisma_intra_sif_notificacions_v1', 0)` i abans de `$fetchSignedPage` o `projectAuthorizedPage`**. Qualsevol excepció allibera el lock al `finally` sense projectar ni consultar dades remotes.
+
+`SifIncidentSyncApplication` conserva els gates previs de feature flag desactivada, BD `intra_dev`, entorn de font development, HTTPS i path signat. Crida el runner amb `afterLockPreflight: static function (mysqli $lockedDb): void { SifIncidentNotificationOriginGuard::assertCompatible($lockedDb); }`. Així el guard inspecciona les categories `SIF_INCIDENCIA` (canònic) i `SIF_INCIDENT` (històric alternatiu) dins **del mateix lock que usa el sync canònic**. L'escriptor alternatiu continua en quarantena abans de dependències.
+
+**Nova prova preparada en branca:** `intranet/tests/test-uc081-notification-sync-under-lock.php`, que comprova l'ordre `GET_LOCK → preflight → fetch → RELEASE_LOCK`, la compatibilitat dels callers antics, i —només si no hi ha ext-mysqli— executa el runner PHP real amb dobles mysqli per acceptació d'una pàgina buida, rebuig d'origen `INCIDENT:15`, lock no disponible, alliberament del lock i zero fetch si falla el guard. Amb ext-mysqli la prova fa els controls estàtics sense obrir cap connexió real. La prova existent d'orígens ha estat adaptada al nou callback i ja no assumeix que el preflight corre abans del runner.
+
+**Estat de proves del HEAD nou:** fitxers publicats i hashes Git verificables, contracte funcional preparat. **No s'ha executat encara el test PHP natiu complet del HEAD** ni MySQL/HTTP/SMTP/entorns; cap número PASS històric de l'antic HEAD no es reutilitza com a prova d'aquest nou codi. La comprovació estàtica del contracte s'ha de tornar a executar abans d'autoritzar una fusió.
+
+**Límit important:** el lock evita la cursa **entre dos processos del runner canònic que comparteixen aquest mateix lock**, no protegeix automàticament contra un antic escriptor que l'ignori, ni contra migracions/canvis SQL externs. Per això l'issue #819 continua oberta, no hi ha cutover, reconciliació d'identitats, política RBAC nova ni GO de sincronització. **No s'ha fet merge, DDL, DML, FTP, flag ni desplegament.**
