@@ -60,7 +60,7 @@ final class SharedPaymentFirstUnbilledScopeRepository
                     l.SNAPSHOT_JSON, l.PARTICIPANT_PARTY_KEY,
                     p.PARTY_KEY, p.PARTY_ROLE, p.NIF_CIF
              FROM commercial_operation_line l
-             JOIN commercial_operation_party p
+             LEFT JOIN commercial_operation_party p
                ON p.UUID_OPERATION = l.UUID_OPERATION
               AND p.PARTY_KEY = l.PARTICIPANT_PARTY_KEY
              WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE FOR UPDATE', [$uuidOperation]);
@@ -82,7 +82,7 @@ final class SharedPaymentFirstUnbilledScopeRepository
             $key = $line['PARTY_KEY'] ?? null;
             $nif = $line['NIF_CIF'] ?? null;
             $net = $this->cents($line['NET_AMOUNT'] ?? null);
-            if ($id <= 0 || isset($seenIds[$id])
+            if ($id <= 0 || (isset($seenIds[$id]) && $seenIds[$id] !== $nif)
                 || !is_string($uuid) || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $uuid) !== 1
                 || isset($seenUuids[strtolower($uuid)])
                 || (int) ($line['ORDRE'] ?? 0) !== $i + 1
@@ -95,7 +95,7 @@ final class SharedPaymentFirstUnbilledScopeRepository
                 || $net <= 0) {
                 throw SifException::conflict('UC-088 has unverified immutable per-enrollment fiscal ownership');
             }
-            $seenIds[$id] = true;
+            $seenIds[$id] = $nif;
             $seenUuids[strtolower($uuid)] = true;
             $totalCents += $net;
             $locked[] = [
