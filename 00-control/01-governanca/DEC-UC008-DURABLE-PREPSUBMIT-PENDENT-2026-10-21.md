@@ -29,6 +29,7 @@ CREATE TABLE sif_incident_command_prepare (
   IDEMPOTENCY_KEY VARBINARY(140) NOT NULL,
   PAYLOAD_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   PREPARED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  DISPATCH_CLAIMED_AT DATETIME(6) NULL,
   COMPLETED_AT DATETIME(6) NULL,
   ACTIVE_ACTOR_HASH BINARY(32) GENERATED ALWAYS AS (
     CASE WHEN COMPLETED_AT IS NULL
@@ -91,3 +92,14 @@ La proposta de reconciliar automàticament amb només la identitat del journal �
 **PENDENT DE DECISIÓ (no dissenyar per omissió):** la garantia server-side d'un únic dispatch per preparació requeriria un estat/claim atòmic compartit amb el cicle real, el journal i les sessions, acompanyat de proves de dues connexions MySQL i recuperació amb missatge HTTP perdut. El ledger actual únicament conserva reserva i hash HTTP; no demostra que un client maliciós no pugui reenviar directament el POST d'una reserva activa. El tractament de preparacions perdudes i la compatibilitat amb #920 segueixen sense acord. Aquesta addenda no aprova nous camps, escriptures ni migracions.
 
 Proves del defecte JS: candidata actual 17/17 PASS, codi anterior 15 PASS / 2 FAIL amb els mateixos tests (tots en V8 simulat). Documentació: dossier UC-008/23. No GO, no flags, no DDL ni desplegament.
+
+
+## 21/10 — Proposta provisional de claim d'un sol dispatch (NO APROVADA)
+
+La lectura simple d'una reserva preparada no impedia que un client enviés repetidament la mateixa mutació. El control de la UI continua exigint un rebut nou (reused=false), però no és una garantia davant un client directe o dues peticions concurrents. **La mateixa #1176 incorpora, només en el prototip OFF/DEV, un claimDispatch que substitueix assertPrepared al controlador de les cinc mutacions.** Aquest mètode valida actor, rols, esquema efectiu sif_dev i identitat+hash original, després fa una sola UPDATE condicional que canvia DISPATCH_CLAIMED_AT de NULL a CURRENT_TIMESTAMP(6), sempre amb COMPLETED_AT IS NULL; si no s'actualitza exactament una fila, rebutja amb 409. L'UPDATE és un CAS proposat per a InnoDB però encara NO PROVAT sobre MySQL real.
+
+**No confondre aquesta reserva amb una transacció conjunta del lifecycle:** l'UPDATE està pensat per confirmar-se abans de la transacció existent del journal/UC-081; si aquesta última falla o si es perd la resposta, el claim persisteix i l'ordre no es torna a emetre. Això preserva la garantia conservadora de no repetir un intent, però exigeix una recuperació/procediment manual aprovat per a ordres reclamades sense acció. El claim no escriu al journal, no esborra dades, no genera cap retry i no resol la manca de vincle criptogràfic compartit del payload.
+
+**Model físic proposat, sense autorització ni execució:** s'ha afegit DISPATCH_CLAIMED_AT DATETIME(6) NULL al SQL orientatiu d'aquest document. No s'ha creat ni aplicat cap migració. Una taula antiga sense la columna falla tancada; no hi ha fallback d'esquema. La prova read-only d'information_schema inspecciona la columna sense fer DML. El requisit de release continua incloent validació real MySQL 8 amb dues connexions, unicitat d'actor, col·lacions, locks, rollback i interleaving de dos POST.
+
+**Evidència disponible:** els tres blobs de servei/controlador/test nous s'han publicat byte-idèntics a la còpia local; PHP CLI 8.4.24, 3 lints PASS i el runner FakePDO amb **30/30 PASS**. No és una prova de MySQL, cap decisió aprovada ni autorització d'activació. L'arquitectura, la retenció i el tractament de reserves ja reclamades continuen PENDENTS DE DECISIÓ.
