@@ -65,6 +65,14 @@ const checks = [
         && ledger.includes('public function claimDispatch(')
         && ledger.includes('SET DISPATCH_CLAIMED_AT = CURRENT_TIMESTAMP(6)')
         && ledger.includes('AND DISPATCH_CLAIMED_AT IS NULL')],
+    ['dispatch claim checks live MySQL session autocommit before UPDATE',
+        ledger.includes("db->query('SELECT @@SESSION.autocommit')")
+        && ledger.includes('$this->assertClaimAutocommit($db);')
+        && ledger.indexOf('$this->assertClaimAutocommit($db);')
+            < ledger.indexOf('SET DISPATCH_CLAIMED_AT = CURRENT_TIMESTAMP(6)')
+        && tests.includes('autocommit OFF refuses claim without consuming prepared slot')
+        && tests.includes('unknown autocommit refuses claim')
+        && tests.includes('autocommit query failure refuses claim without leaking diagnostics')],
     ['dispatch CAS enforces exactly one row changed',
         ledger.includes("$statement->rowCount() !== 1")
         && ledger.includes("Incident command already dispatched or requires review")
