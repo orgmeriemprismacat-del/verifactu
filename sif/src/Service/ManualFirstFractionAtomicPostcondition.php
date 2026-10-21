@@ -377,7 +377,26 @@ final class ManualFirstFractionAtomicPostcondition
         } catch (\JsonException) {
             return false;
         }
-        return is_array($a) && is_array($b) && $a == $b;
+        // PHP's loose array comparison considers JSON numbers equal to
+        // strings such as 2 == "2". For the immutable fiscal queue we must
+        // ignore only object-key order, NEVER differences in JSON types or
+        // array order. MySQL may reorder object keys when persisting JSON.
+        return is_array($a) && is_array($b)
+            && $this->canonicalFiscalJson($a) === $this->canonicalFiscalJson($b);
+    }
+
+    private function canonicalFiscalJson(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        if (!array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+        foreach ($value as $key => $child) {
+            $value[$key] = $this->canonicalFiscalJson($child);
+        }
+        return $value;
     }
 
     private function exactlyOne(PDO $db, string $sql, array $args): array
