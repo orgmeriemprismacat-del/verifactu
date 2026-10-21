@@ -63,12 +63,11 @@ final class ManualFirstFractionEvidenceAuditRecorder
                 throw SifException::forbidden('First manual fiscal issuer role is not authorized');
             }
         }
-        // If the authenticated envelope includes a full role set, it must
-        // corroborate the selected role rather than contradicting it.
-        if (array_key_exists('roles', $actor)) {
-            if (!is_array($actor['roles']) || !in_array($role, $actor['roles'], true)) {
-                throw SifException::forbidden('First manual actor roles do not match the authenticated envelope');
-            }
+        // This role must come from the authenticated envelope, not from
+        // an uncorroborated scalar selected by the caller. No role list =
+        // no authorization for a first manual fiscal write.
+        if (!is_array($actor['roles'] ?? null) || !in_array($role, $actor['roles'], true)) {
+            throw SifException::forbidden('First manual actor roles do not match the authenticated envelope');
         }
         return [
             'environment' => $env,
