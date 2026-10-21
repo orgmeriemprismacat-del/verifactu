@@ -61,6 +61,15 @@ final class PackRecipientScopedPaymentConsentPolicy
         }
         $ids = array_column($payment['allocations'], 'id_insc');
         sort($ids, SORT_NUMERIC);
+        // A SIF-locked operation and a valid PAY full-pack confirmation
+        // must also describe the SAME commercial family. A correctly
+        // formed receiver-only slice outside that signed family is foreign.
+        $signedMembers = $confirmed['pack_scope']['inscription_ids'];
+        foreach ($ids as $id) {
+            if (!in_array($id, $signedMembers, true)) {
+                throw SifException::conflict('Selected PACK recipient line is outside signed commercial scope');
+            }
+        }
         // Require an explicit SIF-verifiable selected-subset commitment.
         // An old global PACK confirmation has no such field and fails CLOSED.
         $expected = [
