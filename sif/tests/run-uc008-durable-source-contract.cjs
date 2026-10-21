@@ -1,0 +1,47 @@
+'use strict';
+
+// UC-008 DEV-only prototype: static contract gate, no DB/HTTP/flags.
+// Designed to fail when a required fail-closed path is removed.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const source = p => fs.readFileSync(path.join(root,p), 'utf8');
+const ledger = source('src/Service/IncidentCommandPreparation.php');
+const endpoint = source('public/sif/incidencies/actions.php');
+const page = source('public/sif/incidencies/index.php');
+const app = source('public/sif/incidencies/app.js');
+const tests = source('tests/run-uc008-durable-prepare-no-db.php');
+const decision = fs.readFileSync(path.join(root,'../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md'),'utf8');
+const checks = [
+    ['explicit flag is disabled unless exact 1', ledger.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")],
+    ['only development and dev allowed', ledger.includes("['dev', 'development']")],
+    ['management roles checked server side', ledger.includes('array_intersect($actual, $allowed)')],
+    ['exact case and byte identity compared', ledger.includes('hash_equals($expected, $row[$field])')],
+    ['prepared command hash includes original JSON', ledger.includes("hash('sha256', $serialized)")],
+    ['command never stored as JSON payload in SQL', !ledger.includes('INSERT INTO sif_incident_command_prepare (COMMAND_JSON')],
+    ['unique conflicts are not converted into new commands', ledger.includes("SifException::conflict('Another command requires reconciliation')")],
+    ['single active actor locked on status', ledger.includes('COMPLETED_AT IS NULL') && ledger.includes('FOR UPDATE')],
+    ['server status checks original journal', ledger.includes('FROM sif_incident_action WHERE INCIDENT_ID = ?')],
+    ['server journal identity is byte-exact', ledger.includes('hash_equals($stored[$field], $journal[$field])')],
+    ['ledger never authorizes retry', (ledger.match(/'retry_authorized' => false/g)||[]).length >= 3],
+    ['ledger completion requires matched journal', ledger.indexOf('journalMatches($stored, $journal)') < ledger.indexOf('UPDATE sif_incident_command_prepare')],
+    ['server requires prepared identity before mutation', endpoint.includes('->assertPrepared($db, $actor')],
+    ['server has both bounded new entry actions', endpoint.includes("$action === 'prepare'") && endpoint.includes("$action === 'prepared_status'")],
+    ['explicit cross-environment opt-in fails closed', endpoint.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare")],
+    ['panel capability derives from same PHP class', page.includes('IncidentCommandPreparation::enabled()')],
+    ['browser calls prepare before original transport', app.includes("await rawCall({action: 'prepare', command: payload})") && app.includes('return rawCall(payload);')],
+    ['browser checks server status before read refresh', app.indexOf("rawCall({action: 'prepared_status'})") < app.indexOf('await Promise.all([loadSummary(), loadList()])')],
+    ['browser defaults new session to blocked', app.includes('let mutationNeedsReview = durablePrepare && canManage;')],
+    ['browser never erases durable marker after 4xx', app.includes('if (definiteDenial && pendingOperation && !durablePrepare)')],
+    ['synthetic missing table remains an error', tests.includes('missing table fails closed before mutation')],
+    ['decision is explicitly pending', decision.includes('PENDENT DE DECISIÓ') && decision.includes('NO APROVADA')],
+    ['no SQL applied by source contract', !ledger.includes('CREATE TABLE') && !endpoint.includes('CREATE TABLE')],
+];
+let failed=0;
+for(const [name,passed] of checks){
+    console.log((passed?'PASS':'FAIL')+' '+name);
+    if(!passed)failed++;
+}
+console.log((checks.length-failed)+' PASS / '+failed+' FAIL / '+checks.length);
+process.exitCode=failed?1:0;
