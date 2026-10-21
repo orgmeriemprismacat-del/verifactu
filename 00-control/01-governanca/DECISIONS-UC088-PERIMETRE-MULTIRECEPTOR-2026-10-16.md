@@ -1,5 +1,7 @@
 # Decisions UC-088 — pagament conjunt, perímetre d'amics i venda històrica de llibres
 
+> **RECTIFICACIÓ FUNCIONAL EXPLÍCITA APROVADA EL 20/10/2026 — SUPERADA PARCIALMENT PER [DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01](DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md):** el plantejament històric d'**un sol CHARGE per a factures amb receptors fiscals diferents** queda **SUPERAT**. La regla vigent estableix **un receptor fiscal confirmat per cada pagament**, encara que el mateix `IDPAG` inclogui diverses compres. Per a receptors diferents cal **separar/fraccionar els pagaments per receptor**. Aquest acord no imposa una única factura quan el receptor és comú, ni invalida fraccionament per imports, cobertura fiscal prèvia i reintents. La resta d'aquest document conserva el text històric amb la seva data; **no llegir-ne els paràgrafs «N receptors/1 CHARGE» com una autorització vigent**. Nova decisió registrada a la PR #961, pendent de merge; validació fiscal encara necessària.
+
 > **Estat d'integració a main (17/10/2026):** acord funcional de 1 CHARGE/N factures documentat; #962 només inclou un guard fail-closed integrat. #856 i executor N F1/1 CHARGE pendents; la confirmació per inscripció i qualificació fiscal continuen PENDENT DE DECISIÓ / PENDENT VALIDACIÓ FISCAL. L'aparcament d'amics i la venda cessada de llibres no autoritzen eliminar històrics.
 
 
