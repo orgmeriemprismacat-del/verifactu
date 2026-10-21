@@ -89,6 +89,13 @@ tests.push(['storage_silent_drop_blocks_confirm_before_network',async()=>{
   assert.equal(b.storage.size,0);
   assert.equal(b.nodes.fields.disabled,false);
 }]);
+tests.push(['operator_page_denies_clickjacking_and_cross_origin_resources',async()=>{
+  const page=fs.readFileSync(require('node:path').join(__dirname,'../facturacio-relacions.php'),'utf8');
+  assert.match(page,/header\('X-Frame-Options: DENY'\)/);
+  assert.match(page,/frame-ancestors 'none'/);
+  assert.match(page,/script-src 'self'/);
+  assert.match(page,/connect-src 'self'/);
+}]);
 tests.push(['server_outage_never_claims_success',async()=>{
   const b=boot();await lookup(b);await preview(b);b.nodes.ack.checked=true;
   b.queue.push({status:503,data:{ok:false,retry_same_command:true}});await b.nodes.confirm.fire('click');
