@@ -58,3 +58,18 @@ La DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21 continua NO APROVADA. Cal aco
 **Proves PHP 8.4.24 reexecutades localment sobre les fonts exactes:** dos lint PASS; **19/19 PASS i exit 0**, incloent cinc negatives noves (DB efectiva factures, sif_pre, esquema buit, assertPrepared després de canvi a factures, opt-in desactivat). La prova utilitza FakePDO i substitueix SELECT DATABASE() per un doble de dades; **NO comprova la connexió PDO/MySQL real**, privileges, concurrència ni estat físic de sif_dev. El gate de font JS sobre la revisió actual: **32/32 PASS**, ara exigeix l'ús de SELECT DATABASE() als tres punts. El preflight de metadades segueix NO EXECUTAT.
 
 El doble guard no substitueix l'aprovació de l'arquitectura, ni valida la generació de l'índex ACTIVE_ACTOR_HASH en MySQL 8, ni acredita desplegament. La flag continua OFF, la migració no existeix/aplica, i la DEC continua **PENDENT DE DECISIÓ**.
+
+
+## Addenda — Sanitització d'errors SQL i límit de lectura bloquejada (21/10)
+
+**Defecte verificat per inspecció:** JsonResponse::fromThrowable publica el text del Throwable com a error JSON. Quan faltés la taula, els camins prepare, prepared_status o assertPrepared podien propagar PDOException amb dades internes SQL/esquema. Es corregeix al controlador d'incidències amb dos blocs catch(PDOException) que retornen un SifException 503 genèric. No canvia la semàntica de validació ni els codis 403/409/422 del servei, ni el JsonResponse compartit.
+
+**Limitació del SELECT bloquejant:** el status del ledger consulta com a màxim dues reserves amb LIMIT 2 FOR UPDATE, suficients per distingir 0, 1 o múltiples files actives de l'actor. Dues files continuen sent conflicte 409 i rollback. No equival a prova de locks MySQL real.
+
+**Proves executades amb fonts byte-idèntiques a GitHub:**
+- IncidentCommandPreparation.php blob **2b1dc83a5789e0ccc976fd68edb14ada1e384bf5** i runner run-uc008-durable-prepare-no-db.php blob **e50f7777c7b5cbb439aebb6756b5e75fcef01902**: dos lint PHP 8.4.24 **PASS**, runner de FakePDO **21 PASS / 0 FAIL**, exit 0. Nous escenaris de múltiples reserves actives artificials i d'error SQL durant status amb rollback.
+- Les sis suites JS del panell executades amb V8 i dobles DOM/HTTP/Storage: **146 PASS / 0 FAIL** (60+39+13+11+9+14).
+- Auditor estàtic run-uc008-durable-source-contract.cjs amb fonts exactes: **35 PASS / 0 FAIL** (inclou el control de PDOException/503 i LIMIT 2).
+- **NO EXECUTAT:** endpoint HTTP real amb sessió, resposta JSON de PDOException de servidor amb fixtures, connexions MySQL/InnoDB, col·lacions i dues sessions concurrents, DDL o E2E PRE. La protecció de resposta PDO està comprovada estàticament, no funcionalment amb HTTP.
+
+L'estat durable continua OFF/DEV i la decisió PREPSUBMIT encara no està aprovada. La taula no s'ha creat ni migrat. Cap merge, migració, flags, FTP, AEAT ni deploy.
