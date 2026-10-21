@@ -13,11 +13,17 @@ if (file_exists($missingSecretsFile)) {
 
 $cases = [
     ['attempts_zero', ['SIF_AEAT_MAX_ATTEMPTS' => '0']],
-    ['attempts_empty', ['SIF_AEAT_MAX_ATTEMPTS' => '']],
+    ['attempts_whitespace', ['SIF_AEAT_MAX_ATTEMPTS' => ' ']],
     ['attempts_text', ['SIF_AEAT_MAX_ATTEMPTS' => 'invalid']],
     ['attempts_overflow', ['SIF_AEAT_MAX_ATTEMPTS' => '99999999999999999999999999']],
     ['backoff_zero', ['SIF_AEAT_BASE_RETRY_SECONDS' => '0']],
     ['inverted_backoff', ['SIF_AEAT_BASE_RETRY_SECONDS' => '120', 'SIF_AEAT_MAX_RETRY_SECONDS' => '60']],
+    ['stale_seconds_1', ['SIF_AEAT_STALE_LOCK_SECONDS' => '1']],
+    ['stale_seconds_59', ['SIF_AEAT_STALE_LOCK_SECONDS' => '59']],
+    ['stale_seconds_0', ['SIF_AEAT_STALE_LOCK_SECONDS' => '0']],
+    ['stale_seconds_spaced', ['SIF_AEAT_STALE_LOCK_SECONDS' => ' 60 ']],
+    ['stale_seconds_non_numeric', ['SIF_AEAT_STALE_LOCK_SECONDS' => 'invalid']],
+    ['stale_seconds_overflow', ['SIF_AEAT_STALE_LOCK_SECONDS' => '99999999999999999999999999']],
     ['malformed_private_ini', ['SIF_RUNTIME_SECRETS_FILE' => __DIR__ . '/fixtures/uc054-malformed-runtime-secrets.ini']],
 ];
 $failed = 0;
@@ -27,7 +33,7 @@ foreach ($cases as [$name, $changes]) {
         fwrite(STDERR, '[FAIL] UC054 cannot inspect test environment.' . PHP_EOL);
         exit(1);
     }
-    foreach (['SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS', 'SIF_AEAT_MAX_RETRY_SECONDS'] as $key) {
+    foreach (['SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS', 'SIF_AEAT_MAX_RETRY_SECONDS', 'SIF_AEAT_STALE_LOCK_SECONDS'] as $key) {
         unset($env[$key]);
     }
     $env['SIF_ENV'] = 'local';
