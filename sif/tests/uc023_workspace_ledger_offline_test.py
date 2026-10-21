@@ -115,6 +115,10 @@ def run():
             ("UPDATE payment_transaction SET REFERENCIA_BANCARIA=' BANK-1'", ()),), {"D"}),
         ("direct-fabricated-ds-order", True, (
             ("UPDATE payment_transaction SET DS_ORDER='123456789'", ()),), {"D"}),
+        ("direct-whitespace-ds-order", True, (
+            ("UPDATE payment_transaction SET DS_ORDER='   '", ()),), {"D"}),
+        ("direct-trailing-reference", True, (
+            ("UPDATE payment_transaction SET REFERENCIA_BANCARIA='BANK-1   '", ()),), {"D"}),
         ("direct-no-allocation", True, (
             ("DELETE FROM payment_allocation", ()),), {"D"}),
         ("direct-no-fund", True, (

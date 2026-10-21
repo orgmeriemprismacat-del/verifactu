@@ -48,3 +48,14 @@ python3 sif/tests/uc023_workspace_ledger_offline_test.py
 - **Requisits d'entorn posteriors:** esquema SIF exacte (`sif_dev`/`sif_test`/`sif_pre`), dades sintètiques aïllades, grants de només lectura per a diagnòstic, comprovació de `DECIMAL`, comparació de collation i `fact_rels` migrat, autorització fiscal/operativa i proves reals abans de GO.
 
 **Estat:** implementació específica del **lot read-only #1022 preparada i publicada en branca**, pendent de verificació MySQL i promoció autoritzada. **UC-023 global PARCIAL / NO-GO**, primera F1 manual real, atestació bancària i consumidor sense integrar. Cap merge, desplegament, migració BD, flags, secrets, FTP o ús de dades reals.
+
+
+## Revalidació executada del runner remot i dos falsos negatius addicionals — 21/10/2026
+
+**SUPERADA PER AQUEST TALL** la frase d'aquest dossier segons la qual el runner exacte de GitHub no havia estat executat. Primer s'han reconstruït **byte-idènticament** al runtime de prova el SQL remot `5088dd7f49a70612b53b21a8298af7570826565a` i el runner remot `ba29ebe389c82068c64144a8eb59732ec6afd97e`, amb `git hash-object` coincident per a tots dos. El runner exacte anterior s'ha executat amb Python 3.13.5, SQLite `:memory:` i `PRAGMA query_only=ON`: **30 PASS / 0 FAIL**, sense MySQL, HTTP ni entorns PrisMa.
+
+S'ha reproduït el fals negatiu de `DS_ORDER = '   '` amb les cinc SELECT: la consulta D anterior retornava 0 files tot i que `ManualInstallmentReceiptIdentityPolicy` (#929, propietària) només accepta `ds_order` buit o absent en una **alta nova** directa. A més, `TRIM(referencia) <> referencia` depèn de la semàntica de comparació de cadenes del motor i de la collation (pot ignorar espais finals), i per això no és una detecció fiable per als espais finals a MySQL amb `PAD SPACE`.
+
+**Correcció del mateix diagnòstic, sense segon writer:** D ara comprova `(p.DS_ORDER IS NOT NULL AND LENGTH(p.DS_ORDER) > 0)` i `LENGTH(TRIM(p.REFERENCIA_BANCARIA)) <> LENGTH(p.REFERENCIA_BANCARIA)`. Dos nous fixtures cobreixen `DS_ORDER` només espais i referència amb espais finals. El test local amb els fitxers modificats ha donat **32 PASS / 0 FAIL** i `python3 -m py_compile` PASS; els blobs del lot actual han de coincidir amb els SHA publicats a GitHub abans de considerar la prova byte-idèntica. **No executat:** MySQL 8 amb la collation efectiva, execució de les cinc consultes a dades de DEV/PRE, concurrència, canal HTTP, banc i E2E. El resultat SQLite només prova semàntica de les fixtures, no comportament real de MySQL. Els 30 PASS previs continuen com a evidència del SHA anterior, no se sumen als 32.
+
+**Fronteres inalterades:** #929/#903/#1145/#1083/#1067; cap merge, DDL, dades reals, flags, FTP o desplegament. La branca #1022 només diagnostica; la UC-023 global continua PARCIAL / NO-GO.
