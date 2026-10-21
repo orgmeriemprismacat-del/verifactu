@@ -16,6 +16,8 @@ on:
       - 'sif/scripts/verify-incidents-panel-preproduction.php'
       - 'sif/tests/run-uc008-*.php'
       - 'sif/tests/run-uc008-*.cjs'
+      - 'sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql'
+      - '00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md'
       - 'sif/public/sif/incidencies/index.php'
       - 'sif/tests/run-uc081-*.php'
       - 'sif/tests/Integration/IncidentLifecycleRecoveryTest.php'
