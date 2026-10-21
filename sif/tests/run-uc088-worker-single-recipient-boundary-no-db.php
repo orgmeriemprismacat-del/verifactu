@@ -64,6 +64,28 @@ foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
     $scope['items'][1][$key] = 'NIF:B22222222';
     $reject('item ' . $key, 409, $scope);
 }
+// DEC-UC088: a persisted signed intent can predate ingress #1208, so the
+// single-recipient worker must reject the new per-payment selection itself.
+foreach ([
+    'recipient_payment_scope','confirmed_recipient_payment_scope',
+    'selected_inscription_ids','recipient_key','fiscal_recipients',
+] as $field) {
+    $scope = $normal;
+    $scope[$field] = null;
+    $reject('frozen root selected payment ' . $field, 409, $scope);
+    $scope = $normal;
+    $scope['confirmed_pack_scope'][$field] = null;
+    $reject('frozen nested selected payment ' . $field, 409, $scope);
+    $scope = $normal;
+    $scope['items'][0][$field] = null;
+    $reject('frozen item selected payment ' . $field, 409, $scope);
+    $scope = $normal;
+    $scope['items'][0]['inscription'][$field] = null;
+    $reject('frozen inscription selected payment ' . $field, 409, $scope);
+}
+$reject('frozen null items cannot bypass inspection', 422,
+    array_merge($normal, ['items' => null]));
+
 $reject('invalid frozen items', 422, array_merge($normal, ['items' => 'not-an-array']));
 $reject('invalid item entry', 422, array_merge($normal, ['items' => ['bad']]));
 $reject('invalid source type', 422, $normal, 'COURSE');
