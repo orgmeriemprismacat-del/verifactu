@@ -46,6 +46,9 @@ chk('no allocation may substitute another locked line',producer.includes("($byLi
 chk('duplicate allocations fail closed',producer.includes('isset($assigned[$id])'));
 chk('selected amount limited by per-line SIF pending cap',producer.includes("if ($cents > $maxCents)"));
 chk('selected exact aggregate reconciled',producer.includes('$total !== $totalExpected'));
+chk('producer envelope retains separate exact receipt total',
+  producer.includes("'receipt_amount' => $scope['receipt_amount']") && tests.includes('prepared envelope preserves separate exact payment amount'));
+
 chk('command order deterministic',producer.includes("usort($commands,"));
 chk('producer contains no writes or bank effects',!/->prepare\(|->execute\(|curl_exec\(|INSERT INTO|UPDATE commercial_operation|->commit\(|->beginTransaction\(/.test(producer));
 chk('real binder still verifies only selected lines',binder.includes('$planner->selectPayment($recipientKey, $receiptAmount, $selectedIds)'));

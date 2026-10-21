@@ -83,6 +83,8 @@ $ok(count($result['commands'])===1 && $result['commands'][0]['id_insc']===702,
 $ok($result['commands'][0]['receipt_allocation']==='0.20'
     && $result['commands'][0]['commercial_net_amount']==='0.40',
     'canonical selected cents');
+$ok($result['receipt_amount'] === '0.20',
+    'prepared envelope preserves separate exact payment amount');
 $ok($result['unselected_inscriptions']===[701,703],
     'other enrollments remain unresolved');
 $ok($result['party_key']!=='legacy-nif-sha256:'.hash('sha256','12345678Z'),
