@@ -30,3 +30,11 @@ S'ha actualitzat el guard per exigir **`expectedInvoiceUuid` vàlid** (UUID fisc
 #929 continua propietària de la primera F1 MANUAL sense factura prèvia, amb atestació bancària independent i emissor fiscal atòmic pendents. #1167/#1130 mantenen el modal/notes, i #969/#946 les notificacions/journal. DEC-UC088 exigeix un receptor fiscal per CHARGE. Aquest front no duplica els escriptors d'aquests propietaris.
 
 **Estat:** guard del navegador coherent amb ACK SIF IMPLEMENTAT I PROVAT AÏLLADAMENT a #903. **UC-002 global PARCIAL / NO-GO**. Sense merge a main, migració, DDL, flags, FTP, cobrament, SMTP ni desplegament.
+
+## Revalidació final del formulari — 182 comprovacions V8
+
+S'han afegit **dues proves al test canònic de lectura econòmica i registre**, no només al guard aïllat. Amb un acusament complet del SIF que inclou la mateixa `uuid_factura` que el formulari, el handler arriba a la confirmació tipada. Si l'acusament porta una `uuid_factura` aliena, el handler **no marca èxit, no substitueix el `command_id` original i mostra l'advertiment de conciliació**.
+
+El blob nou de `intranet/tests/uc002-read-integrity-ui.test.cjs` és `f25dbf8bff04bcbc8e0627d1f7f0808839c91748` i aquest test ha passat **19/19** (abans 17/17). Després, reexecutades les deu suites canòniques completes de V8, **182/182 PASS i 0 FAIL**. [Log del tall de 182 casos](../../05-proves-i-evidencies/UC-002/2026-10-21-invoice-ack-workspace-182-v8.log).
+
+**SUPERADA PARCIALMENT** l'evidència anterior de 180 proves V8. Cap canvi en l'estat de verificació d'entorn: aquestes proves encara no són Node natiu, navegador, HMAC ni MySQL. La PR continua DRAFT / NO-GO i els 503/410 es mantenen.
