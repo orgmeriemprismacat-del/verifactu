@@ -53,6 +53,12 @@ try {
     // A missing pre-submit table or an unknown environment never bypasses
     // durable preparation when the DEV-only opt-in is active.
     $durablePrepare = IncidentCommandPreparation::enabled();
+    // An explicit opt-in in PRE/PROD must never silently degrade to the old
+    // non-durable write path. This prototype is restricted to DEV only.
+    if (getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare
+        && in_array($action, ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
+        throw SifException::unavailable('Durable incident preparation is unavailable in this environment');
+    }
     if ($action === 'prepare' || $action === 'prepared_status') {
         if (!$durablePrepare) {
             throw SifException::unavailable('Durable incident command preparation is disabled');
