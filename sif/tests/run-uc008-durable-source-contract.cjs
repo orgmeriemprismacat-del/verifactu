@@ -55,6 +55,12 @@ const checks = [
         && browserTests.includes('missing or malformed reused field fails closed before the mutation')
         && browserTests.includes('duplicate prepare holds the original local marker through the full mutation handler')],
     ['browser checks server status before read refresh', app.indexOf("rawCall({action: 'prepared_status'})") < app.indexOf('await Promise.all([loadSummary(), loadList()])')],
+    ['obsolete server status cannot reset newer review result',
+        app.includes('let durableStatusSerial = 0;')
+        && app.includes('statusSerial = ++durableStatusSerial;')
+        && app.includes('if (statusSerial !== durableStatusSerial) return false;')
+        && browserTests.includes('stale READY cannot clear a newer REVIEW_REQUIRED server lock')
+        && browserTests.includes('obsolete status transport failure cannot overwrite latest READY')],
     ['browser starts with independent server review gate', app.includes('let durableServerBlocked = durablePrepare && canManage;') && app.includes('let mutationNeedsReview = durableServerBlocked;')],
     ['local receipt never clears server lock', app.includes('mutationNeedsReview = durableServerBlocked;') && app.includes('mutationNeedsReview = owned !== null || durableServerBlocked;')],
     ['server failure re-locks before request', app.includes('durableServerBlocked = true;') && app.indexOf('durableServerBlocked = true;') < app.indexOf("rawCall({action: 'prepared_status'})")],
