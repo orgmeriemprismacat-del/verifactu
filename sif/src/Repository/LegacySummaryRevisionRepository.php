@@ -30,7 +30,7 @@ final class LegacySummaryRevisionRepository
             $version = (int) $row['VERSION_NO'];
             $cursorHash = $row['SNAPSHOT_HASH'] ?? null;
             if (!is_string($cursorHash) || ($version === 0
-                ? $cursorHash !== '' : preg_match('/^[a-f0-9]{64}$/D', $cursorHash) !== 1)) {
+                ? rtrim($cursorHash, ' ') !== '' : preg_match('/^[a-f0-9]{64}$/D', $cursorHash) !== 1)) {
                 throw SifException::conflict('UC-047 revision cursor hash is corrupt');
             }
             $hash = self::hash($number, $state);
