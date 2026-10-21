@@ -12,7 +12,7 @@ if (is_file($missing)) {
 }
 $cases = [
     ['attempts_zero', ['SIF_AEAT_MAX_ATTEMPTS' => '0']],
-    ['attempts_empty', ['SIF_AEAT_MAX_ATTEMPTS' => '']],
+    ['attempts_whitespace', ['SIF_AEAT_MAX_ATTEMPTS' => ' ']],
     ['attempts_decimal', ['SIF_AEAT_MAX_ATTEMPTS' => '1.5']],
     ['attempts_overflow', ['SIF_AEAT_MAX_ATTEMPTS' => '999999999999999999999999999']],
     ['base_retry_zero', ['SIF_AEAT_BASE_RETRY_SECONDS' => '0']],
