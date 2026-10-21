@@ -91,6 +91,21 @@ try {
     $ok($selectionB['snapshot_sha256'] !== $selectionA['snapshot_sha256'],
         'different fiscal recipient cannot reuse immutable plan hash');
 
+    // A valid signed PAY pack scope must include every SIF-frozen member
+    // receiving this payment; the lock reader and PAY snapshot are separate
+    // authorities and cannot quietly describe different enrollment families.
+    $sourceMissing = $source;
+    array_splice($sourceMissing['items'], 1, 1);
+    $forged = $a;
+    $forged['pack_scope'] = PackBillingConfirmationPolicy::scope(
+        $sourceMissing, $idpag, $packId, '0.40'
+    );
+    $forged['recipient_payment_scope']['snapshot_sha256'] =
+        $forged['pack_scope']['snapshot_sha256'];
+    $reject(static fn() => Consent::bind(
+        $planner,$sourceMissing,$forged,$idpag,$packId,'0.40',$A
+    ), 'SIF selected enrollment outside signed PACK member family');
+
     $missing = $a; unset($missing['recipient_payment_scope']);
     $reject(static fn() => Consent::bind($planner,$source,$missing,$idpag,$packId,'0.40',$A),
         'global PACK consent without scoped payment');
