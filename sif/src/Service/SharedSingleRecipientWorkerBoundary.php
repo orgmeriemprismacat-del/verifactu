@@ -63,7 +63,8 @@ final class SharedSingleRecipientWorkerBoundary
             $itemFiscalFields = ['billing_recipient', 'fiscal_recipient', 'recipient_key'];
             if ($sourceType === 'PACK') {
                 $itemFiscalFields = array_merge($itemFiscalFields, [
-                    'recipient_payment_scope', 'selected_inscription_ids',
+                    'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                    'selected_inscription_ids',
                     'recipient_map', 'recipient_partitions', 'billing_recipients',
                     'fiscal_recipients', 'billing_by_inscription',
                     'recipient_by_inscription', 'recipient',
