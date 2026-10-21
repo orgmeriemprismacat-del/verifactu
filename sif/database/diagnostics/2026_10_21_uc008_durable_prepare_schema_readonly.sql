@@ -35,7 +35,7 @@ WHERE TABLE_SCHEMA = DATABASE()
       TABLE_NAME = 'sif_incident_command_prepare'
       OR COLUMN_NAME IN ('ID', 'INCIDENT_ID', 'UUID_ACTION', 'ACTOR_ID',
                          'CORRELATION_ID', 'IDEMPOTENCY_KEY', 'ACTION_TYPE',
-                         'PAYLOAD_HASH', 'PAYLOAD_SHA256', 'COMPLETED_AT')
+                         'PAYLOAD_HASH', 'PAYLOAD_SHA256', 'DISPATCH_CLAIMED_AT', 'COMPLETED_AT')
   )
 ORDER BY TABLE_NAME, ORDINAL_POSITION;
 
