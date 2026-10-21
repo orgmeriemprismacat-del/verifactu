@@ -143,7 +143,37 @@ final class StageClientFake {
 $passed=0;
 function yes(bool $x,string $msg):void {global $passed;if(!$x)throw new RuntimeException('FAILED '.$msg);++$passed;}
 function denied(callable $fn,string $msg):void {global $passed;try{$fn();}catch(Throwable $e){++$passed;return;}throw new RuntimeException('Unexpected acceptance '.$msg);}
-function resetRun():void {putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');}
+function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');}
+// The public BatchProcessor has a DEV/TEST guard, but a direct caller can
+// instantiate this coordinator. Both entrypoints must reject non-test env
+// before source/authority/claim, never send a signed PAY request.
+foreach (['production','preproduction','local','', 'TEST'] as $environment) {
+    resetRun();putenv('SIF_ENV='.$environment);
+    $db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+    $sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+    try {
+        $sut->dispatch($db,77);
+        throw new RuntimeException('unexpected direct dispatch accepted');
+    } catch (RuntimeException $denial) {
+        yes($denial->getMessage()==='UC111_STAGE_DISPATCH_DISABLED'
+            && $denial->getCode()===503,'invalid environment rejects direct dispatch');
+    }
+    yes($db->sql===[] && $source->calls===0 && $client->calls===0,
+        'invalid environment never queries WEB or contacts PAY');
+}
+// An unset environment must reject direct calls even if both flags are enabled.
+resetRun();putenv('SIF_ENV');
+$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+denied(static fn()=>$sut->dispatch($db,77),'missing environment');
+yes($db->sql===[] && $source->calls===0 && $client->calls===0,
+    'unset environment never reads WEB or contacts PAY');
+// Explicit DEV is allowed, using the same guarded fake and no real transport.
+resetRun();putenv('SIF_ENV=development');
+$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+yes($sut->dispatch($db,77)===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],
+    'development direct dispatch remains available only with both flags');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
 $sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 $result=$sut->dispatch($db,77);
