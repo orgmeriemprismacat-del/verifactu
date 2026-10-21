@@ -133,3 +133,7 @@ php "$root/tests/uc002-web-buffer-guard-test.php"
 # A failed mysqli parameter/result bind cannot produce a credible WEB search.
 php -l "$root/tests/uc002-web-binding-guard-test.php" >/dev/null
 php "$root/tests/uc002-web-binding-guard-test.php"
+
+# mysqli fetch false must never be accepted as normal EOF, even after all rows.
+php -l "$root/tests/uc002-web-fetch-termination-test.php" >/dev/null
+php "$root/tests/uc002-web-fetch-termination-test.php"
