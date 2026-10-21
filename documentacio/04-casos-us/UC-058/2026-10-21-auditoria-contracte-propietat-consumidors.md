@@ -110,3 +110,11 @@ La primera versió del contracte de la #1220 només cercava la cadena literal `C
 **NO EXECUTAT explícitament:** PHP natiu, lint, 25 assercions del contracte, proves MySQL/SMTP, concurrència, E2E, builder/host i desplegament. El runner no s'ha executat ni ha certificat cap connexió. La PR #969 és propietària del worker CURS i la #1020 de l'inspector/manifest; aquest canvi és exclusivament de cobertura i accés a les proves de #1220.
 
 **Estat d'implementació d'aquest lot:** codi, runner i documentació completats **en branca**, pendents de proves PHP ajornades i revisió abans de merge. No es declara finalitzada UC-058 global ni integrada #969/#1020. Sense merge, flags, SMTP, FTP, BD ni desplegament.
+
+## Revalidació final independent del contracte offline · 21/10/2026
+
+Amb HEAD de la branca anterior a aquesta nota `5fe0f149813308680bac2e68bd8d5b16b27278b9` i main `38b9f05253c668960c848f3a91224ff63683ff0a`, s'han llegit novament via GitHub els blobs exactes del contracte, els dos workers, el servei de claim i el manifest PAY. S'ha reconstruït independentment en JavaScript/V8 el predicat de **cadascuna de les 25 assercions estàtiques** del contracte PHP: resultat **25/25 PASS, 0 FAIL**. Això cobreix selectors per lot i UUID, guards i retorns, bloqueig de `SENDING`, `PENDING` futur, separació CURS/PACK/GRUP/REGAL, packaging pre/post #1020 i les fixtures negatives de mutació.
+
+**Límit d'aquesta evidència:** la comprovació JS és reproducció estructural dels predicats sobre fitxers llegits, no execució de l'intèrpret PHP ni evidència CI, runtime, MySQL, SMTP, concurrència o hosting. El fitxer natiu manté l'estat **25 assercions PHP NO EXECUTADES** per ajornament expressament preservat. El runner offline `sif/tests/run-uc058-contracts-no-db.php` queda preparat i documentat sense contacte amb bases de dades.
+
+**Tancament de la revisió d'implementació pròpia:** no s'identifiquen altres defectes de codi del lot #1220 en aquesta revalidació; la PR es conserva OPEN/DRAFT amb execució nativa i revisió pendents. Això no aprova un merge ni qualifica la UC-058 global o els fronts #969/#1020. No s'ha fet cap canvi de configuració, facturació, SMTP, migració ni desplegament.
