@@ -70,7 +70,16 @@ function uc002SourceRow(string $root, array $entry): array
     $canonicalMatch = $expectedDst === null
         ? $dst['status'] === 'absent'
         : $dst['status'] === 'present' && $dst['sha'] === $expectedDst;
-    $pinnedMatch = $sourceMatch && $canonicalMatch;
+    // A matching pair of blobs does not validate contradictory inventory
+    // metadata. Refuse a green snapshot when the policy cannot describe them.
+    $policyConsistent = match ($entry['policy']) {
+        'needs_promotion' => $expectedDst === null,
+        'reviewed_exact' => $expectedDst !== null && $expectedDst === $expectedSrc,
+        'reviewed_adaptation', 'retired' =>
+            $expectedDst !== null && $expectedDst !== $expectedSrc,
+        default => false,
+    };
+    $pinnedMatch = $sourceMatch && $canonicalMatch && $policyConsistent;
 
     $state = 'pendent de determinar';
     $reason = 'UNREVIEWED_COMBINATION';
@@ -86,6 +95,8 @@ function uc002SourceRow(string $root, array $entry): array
         $reason = 'CANONICAL_' . strtoupper($dst['status']);
     } elseif (!$canonicalMatch) {
         $reason = 'CANONICAL_BLOB_DRIFT';
+    } elseif (!$policyConsistent) {
+        $reason = 'PINNED_POLICY_INCONSISTENT';
     } elseif ($entry['policy'] === 'retired') {
         $state = 'substituït';
         $reason = 'REVIEWED_TOMBSTONE';
