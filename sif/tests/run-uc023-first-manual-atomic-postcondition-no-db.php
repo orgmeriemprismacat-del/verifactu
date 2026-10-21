@@ -269,6 +269,22 @@ uc023AtomicCheck('a linked previous fiscal ALTA is valid if control and chain ag
         throw new RuntimeException('Previous fiscal ALTA could not be reconciled');
     }
 });
+uc023AtomicCheck('blank correlation falls back to fiscal idempotency like canonical writer', static function():void {
+    [$out]=uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['correlation_id']='';});
+    if (($out['durable_evidence_audit_verified'] ?? null) !== true) throw new RuntimeException('Blank canonical correlation fallback rejected');
+});
+uc023AtomicCheck('explicit fiscal correlation must be exact in record control', static function():void {
+    [$out]=uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $p['invoice_payload']['correlation_id']='UC023|ACCOUNTING|777';
+        $rows['control'][0]['CORRELATION_ID']='UC023|ACCOUNTING|777';
+    });
+    if (($out['durable_evidence_audit_verified'] ?? null) !== true) throw new RuntimeException('Canonical explicit correlation rejected');
+});
+uc023AtomicCheck('conflicting fiscal correlation cannot pass control', static function():void {
+    uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){
+        $p['invoice_payload']['correlation_id']='UC023|FOREIGN|999';
+    }));
+});
 uc023AtomicCheck('missing open transaction refuses all reads', static fn() =>
     uc023AtomicReject(static fn() => uc023AtomicRun(null, false)));
 foreach (array_keys(uc023PostFixture()[2]) as $table) {
@@ -387,4 +403,4 @@ uc023AtomicCheck('subcent amount in payload fails closed', static function():voi
     uc023AtomicReject(static fn()=>uc023AtomicRun(static function(&$p,&$i,&$rows){$p['invoice_payload']['totals']['total']='40.001';}));
 });
 printf("UC023 atomic postcondition: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===90 ? 0 : 1);
+exit($failed===0 && $passed===93 ? 0 : 1);
