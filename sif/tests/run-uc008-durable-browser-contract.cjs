@@ -159,7 +159,7 @@ function browserStatus(enabled, result, manage=true, localMarker=null, recovery=
     };
     const compiled=new Function('app','canManage','sessionStorage','rawCall','call',
         'showAlert','hideAlert','loadSummary','loadList','loadDetail','durablePrepare',
-        'let durableServerBlocked=durablePrepare && canManage;let mutationNeedsReview=durableServerBlocked;let reviewIncidentId=null;'
+        'let durableServerBlocked=durablePrepare && canManage;let durableStatusSerial=0;let mutationNeedsReview=durableServerBlocked;let reviewIncidentId=null;'
         + 'let mutationInFlight=false;let currentIncidentId=null;'
         + pending + refresh
         + '\nreturn {refreshAll,state:()=>({mutationNeedsReview,reviewIncidentId,pendingOperation,pendingStorageError})};');
@@ -223,6 +223,39 @@ test('a later server read failure re-locks a previously READY session', async ()
     assert.equal(f.state().mutationNeedsReview,false);
     assert.equal(await f.refreshAll(),false);
     assert.equal(f.state().mutationNeedsReview,true);
+});
+
+test('stale READY cannot clear a newer REVIEW_REQUIRED server lock', async () => {
+    const controls=[];
+    const first=new Promise(resolve=>controls[0]=resolve);
+    const second=new Promise(resolve=>controls[1]=resolve);
+    const promises=[first,second];
+    const f=browserStatus(true,()=>promises.shift());
+    const older=f.refreshAll(),newer=f.refreshAll();
+    controls[1]({ok:true,status:'REVIEW_REQUIRED',retry_authorized:false,incident_id:9});
+    assert.equal(await newer,true);
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(f.state().reviewIncidentId,9);
+    controls[0]({ok:true,status:'READY',retry_authorized:false});
+    assert.equal(await older,false);
+    assert.equal(f.state().mutationNeedsReview,true);
+    assert.equal(f.state().reviewIncidentId,9);
+    assert.equal(f.requests.length,2);
+});
+test('obsolete status transport failure cannot overwrite latest READY', async () => {
+    const controls=[];
+    const olderStatus=new Promise((resolve,reject)=>controls[0]=reject);
+    const newerStatus=new Promise(resolve=>controls[1]=resolve);
+    const promises=[olderStatus,newerStatus];
+    const f=browserStatus(true,()=>promises.shift());
+    const older=f.refreshAll(),newer=f.refreshAll();
+    controls[1]({ok:true,status:'READY',retry_authorized:false});
+    assert.equal(await newer,true);
+    assert.equal(f.state().mutationNeedsReview,false);
+    controls[0](new Error('Obsolete transport failure'));
+    assert.equal(await older,false);
+    assert.equal(f.state().mutationNeedsReview,false);
+    assert.equal(f.alerts.length,0);
 });
 
 test('feature disabled does not consult missing ledger', async () => {
