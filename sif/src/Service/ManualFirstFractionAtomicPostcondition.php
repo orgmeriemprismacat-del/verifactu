@@ -101,13 +101,60 @@ final class ManualFirstFractionAtomicPostcondition
         // or a second funded enrollment despite an unchanged net amount.
         $this->assertFiscalLines($db, $invoice, $inscription, $payload['lines'] ?? null, $totals);
 
-        $reg = $this->exactlyOne($db, 'SELECT TIPUS_REGISTRE, FISCAL_ORDER, HASH_FACT
+        $reg = $this->exactlyOne($db, 'SELECT ID, TIPUS_REGISTRE, FISCAL_ORDER,
+                HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON
                 FROM factura_registres WHERE UUID_FACTURA = ? LIMIT 2 FOR UPDATE', [$invoice]);
         if (($reg['TIPUS_REGISTRE'] ?? null) !== 'ALTA'
             || $this->id($reg['FISCAL_ORDER'] ?? null) <= 0
             || !is_string($reg['HASH_FACT'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/Di', $reg['HASH_FACT']) !== 1) {
             throw SifException::conflict('UC023 fiscal F1 lacks immutable ALTA/chain registration');
+        }
+        // The canonical InvoiceRepository writes the record control, chain
+        // pointer and AEAT outbox in the SAME invoice transaction. A fiscal
+        // ALTA row alone does not prove that a valid immutable invoice can
+        // be dispatched, or that the hash-chain tail has been advanced.
+        $recordId = $this->id($reg['ID'] ?? null);
+        $order = $this->id($reg['FISCAL_ORDER']);
+        $control = $this->exactlyOne($db,
+            'SELECT FACTURA_REGISTRE_ID, PREVIOUS_REGISTRE_ID, RECORD_ACTION,
+                    REJECTION_PREVIOUS, WITHOUT_PREVIOUS_RECORD, GENERATOR_VERSION,
+                    CORRELATION_ID
+             FROM factura_registre_control WHERE FACTURA_REGISTRE_ID = ?
+             LIMIT 2 FOR UPDATE', [$recordId]);
+        if ($this->id($control['FACTURA_REGISTRE_ID'] ?? null) !== $recordId
+            || ($control['RECORD_ACTION'] ?? null) !== 'ALTA'
+            || (int) ($control['REJECTION_PREVIOUS'] ?? -1) !== 0
+            || (int) ($control['WITHOUT_PREVIOUS_RECORD'] ?? -1) !== 0
+            || !is_string($control['GENERATOR_VERSION'] ?? null)
+            || trim($control['GENERATOR_VERSION']) === ''
+            || ($control['CORRELATION_ID'] ?? null) !== ($payload['correlation_id'] ?? $key)
+            || ($order === 1 && ($control['PREVIOUS_REGISTRE_ID'] ?? null) !== null)
+            || ($order > 1 && $this->id($control['PREVIOUS_REGISTRE_ID'] ?? null) < 1)
+            || ($order === 1 && ($reg['HASH_FACT_ANT'] ?? null) !== null)
+            || ($order > 1 && (!is_string($reg['HASH_FACT_ANT'] ?? null)
+                || preg_match('/^[a-f0-9]{64}$/Di', $reg['HASH_FACT_ANT']) !== 1))) {
+            throw SifException::conflict('UC023 fiscal ALTA lacks matching immutable record control');
+        }
+        $chain = $this->exactlyOne($db,
+            'SELECT ID, LAST_FISCAL_ORDER, LAST_HASH FROM fiscal_chain_state
+             WHERE ID = 1 FOR UPDATE', []);
+        if ($this->id($chain['ID'] ?? null) !== 1
+            || $this->id($chain['LAST_FISCAL_ORDER'] ?? null) !== $order
+            || !hash_equals(strtolower($reg['HASH_FACT']),
+                strtolower((string) ($chain['LAST_HASH'] ?? '')))) {
+            throw SifException::conflict('UC023 fiscal chain tail differs from the new ALTA');
+        }
+        $queue = $this->exactlyOne($db,
+            'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, STATUS, ATTEMPTS, PAYLOAD_JSON
+             FROM fiscal_queue WHERE UUID_FACTURA = ? LIMIT 2 FOR UPDATE', [$invoice]);
+        if (($queue['UUID_FACTURA'] ?? null) !== $invoice
+            || ($queue['IDEMPOTENCY_KEY'] ?? null) !== 'AEAT|' . $key
+            || ($queue['STATUS'] ?? null) !== 'PENDING'
+            || (int) ($queue['ATTEMPTS'] ?? -1) !== 0
+            || !$this->sameJsonPayload($queue['PAYLOAD_JSON'] ?? null,
+                $reg['PAYLOAD_JSON'] ?? null)) {
+            throw SifException::conflict('UC023 fiscal AEAT outbox differs from the immutable ALTA');
         }
 
         $p = $this->exactlyOne($db, 'SELECT UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT,
@@ -316,6 +363,21 @@ final class ManualFirstFractionAtomicPostcondition
             return -$this->cents($value);
         }
         return $this->cents($value);
+    }
+
+    /** MySQL JSON may normalize object-key order independently of PHP encoding. */
+    private function sameJsonPayload(mixed $left, mixed $right): bool
+    {
+        if (!is_string($left) || !is_string($right)) {
+            return false;
+        }
+        try {
+            $a = json_decode($left, true, 512, JSON_THROW_ON_ERROR);
+            $b = json_decode($right, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+        return is_array($a) && is_array($b) && $a == $b;
     }
 
     private function exactlyOne(PDO $db, string $sql, array $args): array
