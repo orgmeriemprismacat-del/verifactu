@@ -122,3 +122,32 @@ El lot propi incorpora `intranet/tests/run-uc036-entrypoints-http-offline.php` (
 **CI observada:** run `39388693272`, job `118514691604`, conclusió `failure`, però els passos recuperats són `[]`. És un estat **NO ACREDITAT** de la suite, no un FAIL de PHP observat. Les proves d'entorn, sessió/rol habilitat, HMAC, MySQL, permisos de custòdia, QR òptic i crash #696 (ajornat) segueixen sense executar. Veure [evidència amb fidelitat separada](../../05-proves-i-evidencies/UC-036/2026-10-20-intranet-off-legacy-regression.json).
 
 Cap canvi als endpoints productius, `original/`, `codi-drive/`, JS/pin de la #1183 o serveis i proves de la #1184. El lot **queda implementat en la seva branca**, encara subjecte a execució CI real/checkout i revisió per integrar; **la UC-036 global no es considera completada ni desplegada**.
+
+## 8. 21/10/2026 · Regressions natives sobre tres endpoints COMPLETS
+
+**Baseline real revalidada:** main SHA c9b69d6da6f746131402725da030fc81cc83a681. Els tres endpoints documentals mantenen els blobs Git exactes del tall anterior, i cap dels sis fitxers propis de #1190 consta a main. Main ha avançat 136 commits des de la base original de la branca, corresponents a altres fronts. Sense merge ni rebase.
+
+### Defecte reproduït i corregit en el runner
+
+Una execució **real** amb les fonts COMPLETES va reproduir una fallada al runner anterior (blob a4888045ceb8dfac4ef55b66c3249af69fca5a45): **PHP Fatal error: Cannot redeclare function enrollmentIdsByIdentity()** perquè requeria diverses vegades sifFactures.php dins el mateix procés CLI. Les funcions PHP globals es compilen encara que un endpoint retorni anticipadament. És un **defecte del test**, no acreditació d'un defecte del canal productiu; podia quedar ocult usant prefixos reduïts.
+
+**Correcció publicada:** commit 41e188e9112b206d5621b306c987f0d366a8533a; runner nou blob a427f0724da84195424546700e10ae52d7ac9f44. Ara cada cas executa un **procés fill PHP independent**, entorn estèril sense secrets heretats, flags UC007 i UC080 desactivats. Retorna un sobre estructurat JSON amb status i body64. No s'ha editat cap endpoint productiu ni activat cap flag.
+
+### Execució exacta PHP 8.4.24
+
+Els sis fitxers següents s'han descarregat a un arbre aïllat i contrastat individualment amb git hash-object, amb coincidència exacta del blob GitHub:
+
+| Font | SHA Git |
+| --- | --- |
+| sifDocument.php | d25ced18f9fc9e6973d2e0d614b222e5c0608f52 |
+| sifFactures.php | fa0a317449b1de00a159991e89f029825be6790e |
+| descarregaFactura.php | a5c495f433b250f890861d8ebc919e6dff6da100 |
+| run-uc036-entrypoints-http-offline.php | 2f75e4f9449897313a4d9ff33c981abed1d01d10 |
+| run-uc036-document-disabled-gates-pure.php | a427f0724da84195424546700e10ae52d7ac9f44 |
+| run-uc036-retired-legacy-download-pure.php | e9784da59a069b5855a9adbee158bb703b855baf |
+
+**Resultats natius nous:** els 6 lints PHP PASS; **6/6 PASS** runner de loopback HTTP sobre endpoints complets, **11/11 PASS** runner de gates OFF corregit sobre endpoints complets i **2/2 PASS** de retirada legacy. Total **19 PASS / 0 FAIL** i **6 lints PASS**. El resultat anterior amb prefixos reduïts queda **SUPERAT PER la reexecució exacta del 21/10** per aquestes tres suites, sense esborrar la traça ni el FAIL inicial reproduït.
+
+[Evidència d'execució exacta, amb SHAs, fallada original, correcció i límits](../../05-proves-i-evidencies/UC-036/2026-10-21-checkout-exact-native-php.json).
+
+**Estat propi #1190:** implementació de tests i documentació completada i comprovada localment contra el codi íntegre del perímetre INTRANET desactivat; falta CI remot amb passos i verificació d'entorn. **UC-036 global encara NO-GO**, ja que la UI és propietat de #1183 DRAFT, les altres proves SIF de #1184 DRAFT i falten HTTP/HMAC ON, permisos reals, MySQL, custòdia PDF, QR òptic, DEV/PRE. Crash PDF #696 ajornat expressament. Cap merge, FTP, DDL, desplegament ni activació.
