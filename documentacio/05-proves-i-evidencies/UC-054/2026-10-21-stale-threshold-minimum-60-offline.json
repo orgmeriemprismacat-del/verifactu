@@ -1,0 +1,86 @@
+{
+  "uc": "UC-054",
+  "observed_date": "2026-10-21",
+  "pr": 1147,
+  "pr_head_before_evidence": "1434c04f38fbd8501098ef7db94948fd4ac1088d",
+  "branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "base_code_commit": "1434c04f38fbd8501098ef7db94948fd4ac1088d",
+  "problem": "Operational stale-lock threshold accepted 1-59 seconds while FiscalQueueMetricsRepository requires >=60. CLI misclassified invalid configuration as database error after connecting.",
+  "solution": "AeatQueueOperationalAlerts::staleLockSeconds validates positive int and minimum 60. CLI parses within redacted bootstrap prior to ConnectionFactory::make; API uses same parser.",
+  "sha": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "sif/tests/run-uc054-queue-head-no-db.php": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "sif/tests/run-uc054-release-manifest-no-db.cjs": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+    "sif/scripts/preflight-aeat-worker.php": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+    "sif/public/api/aeat/operations.php": "6b2df428d9a45527cec9e5f1e6adf2c6e8aac2c7",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "536d38fcd337b3ebba3a791edc4245066136167e"
+  },
+  "executed": {
+    "php_version": "8.4.24",
+    "node_version": "22.16.0",
+    "git_hash_object": "8/8 matched for locally materialized exact Git blobs",
+    "php_lint": "7/7 PASS",
+    "node_check": "1/1 PASS",
+    "runners": [
+      {
+        "command": "php sif/tests/run-uc054-queue-alerts-pure.php",
+        "passed": 64,
+        "failed": 0,
+        "exit": 0
+      },
+      {
+        "command": "php sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+        "passed": 38,
+        "failed": 0,
+        "exit": 0
+      },
+      {
+        "command": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+        "passed": 9,
+        "failed": 0,
+        "exit": 0
+      },
+      {
+        "command": "php sif/tests/run-uc054-queue-head-no-db.php",
+        "passed": 6,
+        "failed": 0,
+        "exit": 0
+      },
+      {
+        "command": "node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test",
+        "passed": 5,
+        "failed": 0,
+        "exit": 0
+      }
+    ],
+    "totals": {
+      "official_runners": 5,
+      "passed": 122,
+      "failed": 0
+    },
+    "additional_source_contract_static": {
+      "checks": 8,
+      "passed": 8
+    }
+  },
+  "scope": "Existing official pure runners against exact code via isolated filesystem, fake PDO where needed. Source-contract static checks in JS are not the PHP source-contract runner. No real DB/AEAT calls.",
+  "not_executed": [
+    "Real CLI/API request simulation with canonical runtime config and complete checkout",
+    "Full official source-contract runner on full checkout",
+    "MySQL and concurrent worker locks",
+    "Actual PAY build and --check-current on physical release tree",
+    "HTTP/HMAC/RBAC/CSRF, AEAT TEST/PROD, SMTP, intranet browser and hosting",
+    "GitHub Actions steps"
+  ],
+  "status": "CANDIDATE_DRAFT_NO_MERGE_NO_DEPLOYMENT_NO_GO",
+  "pending": [
+    "PROP-UC054-QUEUE-HEAD-2026-10-18-01 ratification",
+    "UC-077/#922 owns active stale lock recovery",
+    "UC-009 integrated branch with main"
+  ]
+}

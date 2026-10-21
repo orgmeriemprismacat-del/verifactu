@@ -425,3 +425,10 @@ S'ha protegit `sif/scripts/run-aeat-worker.php` davant excepcions del carregador
 El **preflight CLI** valida el llindar en el seu `try/catch` de configuració, abans de `ConnectionFactory::make`, i retorna `CONFIGURATION_INVALID` sense tocar la BD. L'**API interna HMAC** utilitza el mateix parser dins la seva branca `preflight`, amb error genèric en una configuració invàlida, sense executar cap SOAP. Només canvia la classificació primerenca del diagnòstic; `SerialWorker`, `FiscalQueueProcessor`, l'algorisme de stale lock, els retries i els estats fiscals queden intactes.
 
 **Regressions:** deu casos purs nous al runner existent `run-uc054-queue-alerts-pure.php` (mínim 60 vàlid, 59 invàlid, absència 900 i entrades malformades), i reforç del contracte de font CLI/API. **No confondre la codificació d'aquests tests amb la seva execució:** proves PHP del nou commit pendents de certificar; també MySQL real, concurrència, HTTP i entorns. `PROP-UC054-QUEUE-HEAD-2026-10-18-01` continua pendent de ratificació. No merge, DDL, flags, SOAP ni desplegament.
+
+
+### Evidència executada del llindar mínim de 60 segons — 21/10/2026
+
+La correcció de `SIF_AEAT_STALE_LOCK_SECONDS` del commit [`1434c04f`](https://github.com/orgmeriemprismacat-del/verifactu/commit/1434c04f38fbd8501098ef7db94948fd4ac1088d) està verificada amb els **5 runners oficials** reproduïts amb SHA Git exactes: **64/64 alertes (10 nous casos del llindar), 38/38 mètriques, 9/9 intents, 6/6 capçal i HOLD, 5/5 fixtures del manifest = 122/122 PASS** (PHP 8.4.24 / Node 22.16.0). PHP lint **7/7** i Node sintaxi **1/1 PASS**. Verificació estàtica CLI/API del cablejat **8/8**; el runner de contracte PHP complet encara NO EXECUTAT. [Evidència amb SHA i límits](../../05-proves-i-evidencies/UC-054/2026-10-21-stale-threshold-minimum-60-offline.json).
+
+Les proves no inclouen MySQL real, HTTP, certificat ni enviament AEAT. Es manté la proposta DEAD_LETTER pendent de ratificació, el front UC-077 propi, 503 Intranet i NO-GO PRE/PROD. Cap merge, migració, FTP, flags ni desplegament.
