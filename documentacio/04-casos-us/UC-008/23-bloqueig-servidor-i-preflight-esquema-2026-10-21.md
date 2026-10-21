@@ -1,0 +1,45 @@
+# UC-008 — Bloqueig independent d'estat durable i recuperació local (21/10/2026)
+
+**Estat:** correcció implementada i versionada dins #1176 OPEN/DRAFT. En aquesta passada no s'ha activat el protocol, creat cap taula, fet DDL/DML, merge o desplegament. La decisió del ledger continua **PENDENT**.
+
+## Defecte reproduït
+
+La versió anterior compartia un únic booleà mutationNeedsReview entre el registre local de sessionStorage i la reserva durable actor-bound del SIF. Si prepared_status indicava REVIEW_REQUIRED per un altre comandament pendent, la recuperació d'una ordre local anterior amb una fila journal exacta podia executar clearPendingOperation o reconcilePreviousSessionPending i posar mutationNeedsReview=false. Això desfeia la barrera visual del servidor; encara que la unicitat de BD hauria de rebutjar la nova preparació, no és admissible basar la protecció del panell només en aquest segon control.
+
+**Exemple sintètic:** actor amb comanda antiga ASSIGN de la incidència 7, journal confirmat; reserva durable activa de la incidència 9 sense journal; resposta prepared_status = REVIEW_REQUIRED. La neteja de la primera ordre **no** pot autoritzar una nova mutació mentre la segona continuï pendent.
+
+## Correcció aplicada, sense modificar el contracte de negoci aprovat
+
+- sif/public/sif/incidencies/app.js introdueix durableServerBlocked independent del marcador local.
+- Una fallada de prepared_status torna a bloquejar les mutacions abans de la consulta, encara que la lectura anterior fos READY.
+- clearPendingOperation només neteja la seva identitat local, no allibera el bloqueig servidor. reconcilePreviousSessionPending exigeix les dues condicions per a permetre una ordre nova.
+- Si el journal local es confirma mentre el servidor roman REVIEW_REQUIRED, la UI conserva un avís de revisió i no mostra èxit com a alliberament de la cua ni restableix el formulari de forma que amagui el pendent.
+- No s'ha retocat el servei PHP d'incidències, els workers AEAT/Redsys/PDF ni el projector #819. La lògica de servidor continua tenint la seva pròpia barrera 409.
+
+## Proves exactes d'aquesta passada
+
+Amb els fitxers llegits del HEAD Git de #1176 i executats en V8 amb Node builtins i DOM/HTTP/Storage simulats:
+
+| Runner | PASS | FAIL |
+| --- | ---: | ---: |
+| run-uc008-panel-mutations.cjs | 60 | 0 |
+| run-uc008-pending-recovery.cjs | 39 | 0 |
+| run-uc008-journal-receipt.cjs | 13 | 0 |
+| run-uc008-previous-session-refresh.cjs | 11 | 0 |
+| run-uc008-logout-contract.cjs | 9 | 0 |
+| run-uc008-durable-browser-contract.cjs | 14 | 0 |
+| **Total V8** | **146** | **0** |
+
+Tres regressions dirigides noves comproven recuperació local simultània amb reserva de servidor REVIEW_REQUIRED, recuperació de marcador d'una sessió anterior amb bloqueig servidor i error de lectura després d'un READY anterior. El gate run-uc008-durable-source-contract.cjs comprova **29/29 PASS**, incloent que el preflight SQL conté exactament tres SELECT sense instruccions d'escriptura.
+
+**PHP natiu revalidat sobre còpies byte-idèntiques de GitHub** amb PHP 8.4.24: IncidentCommandPreparation.php blob 575c734d0bbb21e665ebde132314c30ed19e4341, actions.php blob 2672779e25c49bc4aed2f11f4b9a3c47bd5958fe i runner de FakePDO blob b3839372d421e924e0fb2a5fa1b2a3eaca4262ac: 3 lint PASS; **14/14 PASS, exit 0** del runner amb PDO simulat. Aquesta comprovació revalida el PHP que no s'ha modificat durant la correcció del JS, però no és prova de MySQL real, concurrència o HTTP.
+
+## Preflight de dades de només lectura publicat, NO EXECUTAT
+
+sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql consulta exclusivament information_schema.TABLES, information_schema.COLUMNS i information_schema.STATISTICS de les tres taules pertinents. No consulta registres, actors, claus ni imports. **No s'ha executat contra sif_dev, sif_pre o producció.** La nova taula proposada no s'ha creat i la seva existència i estructura no es pressuposen.
+
+## Pendents que bloquegen la declaració de completitud
+
+La DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21 continua NO APROVADA. Cal acordar model de dades, migració autoritzada i provada sobre entorn aïllat, política de neteja manual de preparacions sense journal, durada de retenció, concurrència real de dues connexions MySQL/InnoDB, sessió/CSRF/roles, enllaços i menú PRE, dependència de notificacions #819 i E2E de recuperació. L'estratègia conservadora impedeix alliberament sense prova; no improvisar un autoritzador de retry.
+
+**Estat de la branca:** codi corrector + regressions + diagnòstic de dades només de lectura IMPLEMENTATS A #1176; SIMULACIÓ i PHP offline PROVATS; ENTORN/BD/CI amb passos verificats NO ACREDITATS; DESPLEGAT NO. Sense merge ni activació.
