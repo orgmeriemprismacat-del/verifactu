@@ -82,3 +82,12 @@ La revisió creuada de IncidentCommandPreparation.php (mètodes identity/journal
 Criteri pendent de reconciliar amb #920 abans de GO: hash immutable o prova de procedència comuna, escrita en la mateixa transacció que l'acció journal/lifecycle, compatible amb dades històriques, i prova negativa de mateix ID/key/actor però cos diferent. Aquesta passada no toca el repositori ni les classes de #920 i no aprova nous camps/DDL. El mode durable continua OFF/DEV i la DEC-UC008-PREPSUBMIT continua PENDENT DE DECISIÓ; no activar aquest prototip fins que l'invariant estigui resolt.
 
 Els resultats previs de 21 FakePDO PASS i 35 contractes estàtics són vàlids *dins el seu abast*, però no certifiquen aquesta equivalència semàntica ni MySQL real.
+
+
+## Addenda — correcció del fals READY per identitat sense payload (21/10)
+
+**Defecte confirmat i corregit, SUPERADA PARCIALMENT la simulació de READY anterior:** la presència de UUID_ACTION i coincidència byte-exacta d'actor, tipus, correlació i clau al journal no pot demostrar que l'ordre HTTP preparada sigui la mateixa que el payload executat pel lifecycle d'UC-081. Aquest servei conserva PAYLOAD_SHA256 del JSON del navegador; el journal d'UC-081 desa el hash de la projecció validada pel servidor. La funció status no té una prova comuna i, per tant, ara mai escriu COMPLETED_AT en presència d'una preparació activa; retorna REVIEW_REQUIRED i retry_authorized=false. Pot indicar journal_identity_confirmed=true, però payload_provenance_confirmed=false. READY segueix sent possible quan no existeix cap reserva activa de l'actor.
+
+**Evidència executable sobre Git blobs:** IncidentCommandPreparation.php SHA 38e186393969117a0872ab6f0eab2f3f7afd805c, runner FakePDO SHA 6514612ce0106f95ecbe5c1940218971c2eda500. PHP 8.4.24: 2 lint PASS i **22/22 PASS** (exit 0). Control negatiu executat amb el servei anterior SHA 2b1dc83a5789e0ccc976fd68edb14ada1e384bf5 i els tests actuals: **20 PASS / 2 FAIL**, exclusivament pels dos casos de fals READY. Contracte estructural publicat: **35/35 PASS**. No MySQL/InnoDB/HTTP real executat.
+
+**Límit:** el prototip és estrictament fail-closed i no apte per a activació operativa. Per desbloquejar reserves legítimament executades manca definir i aprovar amb #920 un hash o token de procedència escrit de forma immutable i atòmica amb el journal, més política de revisió manual de preparacions sense resultat. Cap codi competidor dins IncidentActionRepository o lifecycle, ni DDL, flags, merge o desplegament. La DEC roman PENDENT DE DECISIÓ.
