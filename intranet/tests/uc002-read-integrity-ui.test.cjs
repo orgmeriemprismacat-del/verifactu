@@ -18,6 +18,7 @@ function functionSource(name, following) {
 const sandbox = {
     sifUuidV4: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     sifTodayLocal: () => '2026-10-16',
+    sifUc002ExistingCommand: () => null,
     sifEscape: value => String(value),
     sifMoney: value => String(value),
     paymentRowsHtml: () => '<p>history</p>',
