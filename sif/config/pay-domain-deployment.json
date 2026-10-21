@@ -472,6 +472,7 @@
     "src/Repository/OperationLineInvoiceLinkRepository.php",
     "src/Repository/OperationalEventRepository.php",
     "src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+    "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
     "src/Repository/PaymentActionEventRepository.php",
     "src/Repository/PaymentActionEventWriter.php",
     "src/Repository/PaymentLinkRepository.php",
