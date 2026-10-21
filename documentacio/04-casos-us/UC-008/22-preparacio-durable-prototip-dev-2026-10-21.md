@@ -31,7 +31,7 @@ Les vies d'incidència SIF/AEAT/Redsys ja existents i la implementació propiet�
 1. La sessió PAY valida actor/rol/CSRF; el panell mostra funcionalitat durable NOMÉS si SIF_UC008_DURABLE_PREPARE_ENABLED és literal 1 i SIF_ENV és dev/development.
 2. La UI desa identitat no sensible de la comanda en sessionStorage segons el contracte anterior; el transport fa primer POST prepare amb exactament el JSON que s'enviarà després. La reserva al servidor guarda només actor, clau, correlació, tipus, incident i hash del JSON original, mai notes ni referències d'evidència.
 3. Si i només si la reserva té resposta vàlida, s'envia el POST original. Al servidor, les mutacions de gestor exigeixen l'ordre preparada amb mateixa identitat, actor i hash. No es crea una segona implementació del lifecycle.
-4. Després de COMMIT, una consulta prepared_status pot confirmar al journal original la clau, tipus, correlació i actor exactes, marcar la preparació com a reconciliada i retornar READY. No retorna clau sensible.
+4. **SUPERADA PER la correcció de prova de payload del 21/10:** preparada_status comprova la identitat del journal, però mentre no existeixi un vincle criptogràfic comú per al contingut original manté REVIEW_REQUIRED, conserva COMPLETED_AT=NULL i no allibera la reserva. READY només indica que aquest actor no té una preparació activa. No retorna la clau.
 5. En un dispositiu diferent del mateix actor, sense sessionStorage original, el primer refresh exigeix consultar prepared_status ABANS d'autoritzar noves ordres. Una preparació sense journal confirmat retorna REVIEW_REQUIRED i bloqueja; cap absència de journal no permet crear una nova clau.
 6. Error de preparació, BD no disponible, esquema no aplicat, error de sessió/CSRF, desajust de hash/actor, col·lació o estat desconegut: NO s'envia una ordre nova en la UI del prototip.
 7. Un opt-in explícit a fora de DEV retorna indisponibilitat davant mutacions, en lloc de fer fallback al writer anterior. La flag NO ha estat activada ni cap env modificat.
@@ -76,3 +76,10 @@ La suite offline nova queda **PROVADA NATIVAMENT EN AQUEST ABAST**, però no can
 ### Verificació de sintaxi addicional de l'endpoint exacte
 
 També s'ha reproduït la font íntegra de sif/public/sif/incidencies/actions.php amb hash Git **2672779e25c49bc4aed2f11f4b9a3c47bd5958fe**, coincident amb el blob publicat de #1176. PHP 8.4.24 amb php -l: **PASS**. Això valida la sintaxi de l'endpoint que distribueix prepare/prepared_status, però no és un test HTTP amb sessió/CSRF/BD. El servei i el runner continuen amb els dos lint PASS i **14/14 proves PHP simulades PASS**.
+
+
+## Addenda — recuperació sense fals positiu de payload, 21/10/2026
+
+El codi anterior de IncidentCommandPreparation::status marcava COMPLETED_AT després de trobar al journal la mateixa identitat. **SUPERADA PER** la correcció publicada: la identitat sola no prova el hash de contingut; el servei no escriu COMPLETED_AT en aquest prototip i retorna REVIEW_REQUIRED, fins i tot amb journal_identity_confirmed=true. PAYLOAD_SHA256 correspon al JSON HTTP; el PAYLOAD_HASH d'UC-081 correspon a la projecció del lifecycle, no al mateix missatge. L'actor no queda desbloquejat sense una futura prova comuna aprovada. Cap regla de retry nou introduïda.
+
+SHA del servei revisat: 38e186393969117a0872ab6f0eab2f3f7afd805c; del runner FakePDO: 6514612ce0106f95ecbe5c1940218971c2eda500. PHP 8.4.24 natiu sobre aquests blobs byte-idèntics: sintaxi PASS, **22 PASS / 0 FAIL**. Control negatiu substituint només el servei pel blob anterior 2b1dc83a5789e0ccc976fd68edb14ada1e384bf5: **20 PASS / 2 FAIL**, els dos casos de fals READY. Contracte estàtic sobre fonts actuals: **35 PASS / 0 FAIL**. Aquestes proves no són MySQL real, concurrència ni HTTP. Decisions i migració segueixen PENDENTS; flag OFF/DEV.
