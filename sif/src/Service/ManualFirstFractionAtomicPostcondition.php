@@ -372,8 +372,11 @@ final class ManualFirstFractionAtomicPostcondition
             return false;
         }
         try {
-            $a = json_decode($left, true, 512, JSON_THROW_ON_ERROR);
-            $b = json_decode($right, true, 512, JSON_THROW_ON_ERROR);
+            // Keep JSON objects separate from lists. Associative decoding
+            // would collapse an object with key "0" into the same PHP array
+            // as a JSON list, even under a strict PHP comparison.
+            $a = json_decode($left, false, 512, JSON_THROW_ON_ERROR);
+            $b = json_decode($right, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             return false;
         }
@@ -381,22 +384,27 @@ final class ManualFirstFractionAtomicPostcondition
         // strings such as 2 == "2". For the immutable fiscal queue we must
         // ignore only object-key order, NEVER differences in JSON types or
         // array order. MySQL may reorder object keys when persisting JSON.
-        return is_array($a) && is_array($b)
+        return $a instanceof \stdClass && $b instanceof \stdClass
             && $this->canonicalFiscalJson($a) === $this->canonicalFiscalJson($b);
     }
 
     private function canonicalFiscalJson(mixed $value): mixed
     {
-        if (!is_array($value)) {
-            return $value;
+        if ($value instanceof \stdClass) {
+            $fields = get_object_vars($value);
+            ksort($fields, SORT_STRING);
+            foreach ($fields as $key => $child) {
+                $fields[$key] = $this->canonicalFiscalJson($child);
+            }
+            return ['OBJECT', $fields];
         }
-        if (!array_is_list($value)) {
-            ksort($value, SORT_STRING);
+        if (is_array($value)) {
+            return ['ARRAY', array_map(
+                fn (mixed $child): mixed => $this->canonicalFiscalJson($child),
+                $value
+            )];
         }
-        foreach ($value as $key => $child) {
-            $value[$key] = $this->canonicalFiscalJson($child);
-        }
-        return $value;
+        return ['SCALAR', get_debug_type($value), $value];
     }
 
     private function exactlyOne(PDO $db, string $sql, array $args): array
