@@ -15,6 +15,19 @@ final class PackBillingConfirmationPolicy
 {
     public static function normalize(mixed $raw, array $trustedSnapshot, int $idpag, int $packId, string $amount): array
     {
+        // DEC-UC088: the existing single-receiver PACK intent MUST NOT
+        // silently discard a newly supplied per-receiver payment scope.
+        // The separate DS_ORDER/UUID_PAYMENT writer is not connected.
+        if (is_array($raw)) {
+            foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                      'selected_inscription_ids', 'recipient_key'] as $field) {
+                if (array_key_exists($field, $raw)) {
+                    throw SifException::conflict(
+                        'Per-recipient PACK consent requires independent payment staging'
+                    );
+                }
+            }
+        }
         $confirmation = CourseBillingConfirmationPolicy::normalize($raw);
         // Signed PAY -> SIF boundary: reject an otherwise valid 150-char
         // checkout name that AEAT NombreRazon (120 Unicode chars) cannot
