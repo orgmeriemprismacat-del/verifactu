@@ -6,6 +6,8 @@ on:
       - 'sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php'
       - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
       - 'sif/config/pay-domain-deployment.json'
+      - 'sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php'
+      - 'sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php'
       - 'sif/tests/run-uc088-fraction-ingress-no-db.php'
       - 'sif/src/Service/RedsysPackPaymentIntentService.php'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
@@ -37,6 +39,8 @@ jobs:
       - name: Exact single-recipient scope syntax
         run: |
           php -l sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php
+          php -l sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php
+          php -l sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php
           php -l sif/src/Service/SharedPaymentFractionIngressBoundary.php
           php -l sif/tests/run-uc088-fraction-ingress-no-db.php
           php -l sif/src/Service/RedsysPackPaymentIntentService.php
@@ -52,6 +56,8 @@ jobs:
         run: php sif/tests/run-uc088-fraction-ingress-no-db.php
       - name: Existing frozen intents reject ignored partial fiscal selections
         run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: UC-088 first unbilled per-enrollment SIF ownership under fake PDO
+        run: php sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php
       - name: UC-088 approved rule: one payment per fiscal recipient (pure)
         run: php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
       - name: Old multi-recipient CHARGE plan must remain fail-closed
