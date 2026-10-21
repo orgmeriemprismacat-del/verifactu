@@ -128,10 +128,9 @@ final class IncidentCommandPreparation
     }
 
     /**
-     * Reconciles the single active command for this actor without revealing
-     * its key. A missing journal is NOT an authorization to retry or clear.
-     *
-     * The historical PREPARED row is retained after setting COMPLETED_AT.
+     * Reports the single active command without revealing its key. Until a
+     * shared, atomic payload proof exists, matching journal identity remains
+     * REVIEW_REQUIRED and never updates COMPLETED_AT or authorizes retry.
      */
     public function status(\PDO $db, array $actor, array $manageRoles): array
     {
@@ -140,7 +139,9 @@ final class IncidentCommandPreparation
         if ($db->inTransaction()) {
             throw SifException::conflict('Cannot reconcile inside an unrelated transaction');
         }
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('Durable incident status transaction unavailable');
+        }
         try {
             $query = $db->prepare(
                 'SELECT ID, ACTOR_ID, INCIDENT_ID, ACTION_TYPE, CORRELATION_ID,
@@ -155,7 +156,9 @@ final class IncidentCommandPreparation
                 throw SifException::conflict('Multiple prepared commands need manual review');
             }
             if ($rows === []) {
-                $db->commit();
+                if ($db->commit() !== true) {
+                    throw SifException::unavailable('Durable incident status transaction not confirmed');
+                }
                 return ['ok' => true, 'status' => 'READY', 'retry_authorized' => false];
             }
             $stored = $rows[0];
@@ -170,7 +173,9 @@ final class IncidentCommandPreparation
             // Matching actor/key/action/correlation alone CANNOT prove that the
             // prepared payload was executed. Never mark COMPLETED_AT or release
             // an actor's unique active slot without an approved atomic proof.
-            $db->commit();
+            if ($db->commit() !== true) {
+                throw SifException::unavailable('Durable incident status transaction not confirmed');
+            }
             return ['ok' => true, 'status' => 'REVIEW_REQUIRED',
                 'incident_id' => (int) $stored['INCIDENT_ID'],
                 'journal_identity_confirmed' => $journalIdentityConfirmed,
