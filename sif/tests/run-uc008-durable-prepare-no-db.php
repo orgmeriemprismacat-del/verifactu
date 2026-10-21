@@ -25,6 +25,7 @@ final class Uc008PrepareDb extends PDO
     public bool $transaction = false;
     public bool $failBegin = false;
     public bool $failCommit = false;
+    public bool $failClaimExecute = false;
     public int $commits = 0;
     public int $rollbacks = 0;
     public function __construct() {}
@@ -75,7 +76,7 @@ final class Uc008PrepareStmt extends PDOStatement
                 'ACTOR_ID' => $actor, 'INCIDENT_ID' => $incident,
                 'ACTION_TYPE' => $action, 'CORRELATION_ID' => $correlation,
                 'IDEMPOTENCY_KEY' => $key, 'PAYLOAD_SHA256' => $hash,
-                'COMPLETED_AT' => null,
+                'COMPLETED_AT' => null, 'DISPATCH_CLAIMED_AT' => null,
             ];
             $this->affected = 1;
         } elseif (str_contains($this->sql, 'FROM sif_incident_command_prepare WHERE IDEMPOTENCY_KEY')) {
@@ -95,6 +96,24 @@ final class Uc008PrepareStmt extends PDOStatement
                 fn ($r) => $r['INCIDENT_ID'] === $this->args[0]
                   && strcasecmp($r['IDEMPOTENCY_KEY'], $this->args[1]) === 0));
             $this->rows = array_slice($this->rows, 0, 1);
+        } elseif (str_starts_with($this->sql, 'UPDATE sif_incident_command_prepare')
+                  && str_contains($this->sql, 'SET DISPATCH_CLAIMED_AT')) {
+            if ($this->db->failClaimExecute) return false;
+            [$actor, $incident, $type, $correlation, $key, $hash] = $this->args;
+            foreach ($this->db->prepared as &$row) {
+                if ($row['ACTOR_ID'] === $actor
+                    && $row['INCIDENT_ID'] === $incident
+                    && $row['ACTION_TYPE'] === $type
+                    && $row['CORRELATION_ID'] === $correlation
+                    && $row['IDEMPOTENCY_KEY'] === $key
+                    && $row['PAYLOAD_SHA256'] === $hash
+                    && $row['COMPLETED_AT'] === null
+                    && $row['DISPATCH_CLAIMED_AT'] === null) {
+                    $row['DISPATCH_CLAIMED_AT'] = '2026-10-21 12:31:00.000000';
+                    $this->affected++;
+                }
+            }
+            unset($row);
         } elseif (str_starts_with($this->sql, 'UPDATE sif_incident_command_prepare')) {
             foreach ($this->db->prepared as &$row) {
                 if ($row['ID'] === $this->args[0]
@@ -343,6 +362,48 @@ $check('status transaction commit false never reports READY', function () use ($
     $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
     $expect($db->commits === 0 && $db->rollbacks === 1 && !$db->transaction,
         'Failed commit was not rolled back');
+});
+
+$check('no command can dispatch before durable preparation', function () use ($ledger, $actor, $roles, $command, $errCode): void {
+    $errCode(fn () => $ledger->claimDispatch(new Uc008PrepareDb(), $actor, $roles, $command), 409);
+});
+$check('first exact dispatch claim succeeds and duplicate fails closed', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $ledger->claimDispatch($db, $actor, $roles, $command);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] !== null, 'claim not persisted');
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 409);
+    $expect(count($db->prepared) === 1 && $db->journal === [], 'duplicate dispatch changed journal');
+});
+$check('payload mismatch cannot consume prepared dispatch', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles,
+        array_replace($command, ['assignee_id' => 'other'])), 409);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'wrong payload claimed dispatch');
+});
+$check('other actor cannot consume dispatch claim', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $errCode(fn () => $ledger->claimDispatch($db,
+        ['actor_id' => 'second-actor', 'roles' => ['SIF_ADMIN']], $roles, $command), 409);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'second actor claimed dispatch');
+});
+$check('nonthrowing SQL claim failure remains unavailable', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->failClaimExecute = true;
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 503);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'false execution still wrote a claim');
+});
+$check('claimed command remains REVIEW_REQUIRED even with no journal', function () use ($ledger, $actor, $roles, $command, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $ledger->claimDispatch($db, $actor, $roles, $command);
+    $status = $ledger->status($db, $actor, $roles);
+    $expect($status['status'] === 'REVIEW_REQUIRED'
+        && $status['retry_authorized'] === false
+        && $db->prepared[0]['COMPLETED_AT'] === null, 'claim authorized retry or completion');
 });
 
 $oldEnv = getenv('SIF_ENV');
