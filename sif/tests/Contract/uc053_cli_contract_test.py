@@ -37,6 +37,22 @@ class CliBoundary(unittest.TestCase):
                                   'uuid_item': '00000000-0000-4000-8000-000000000001',
                                   'request_id': 'r1', 'correlation_id': 'c1'}), ('--apply',))
 
+    def test_apply_rejected_for_shared_economic_before_configuration(self):
+        self.rejected(json.dumps({'action': 'preview_shared_economic',
+                                  'source_type': 'PACK', 'idpag': 5,
+                                  'uuid_operation': '00000000-0000-4000-8000-000000000001',
+                                  'required_uuid_payment': '00000000-0000-4000-8000-000000000002',
+                                  'request_id': 'r1', 'correlation_id': 'c1'}), ('--apply',))
+
+    def test_inspect_rejects_invalid_uuid_before_configuration(self):
+        self.rejected(json.dumps({'action': 'inspect', 'uuid_item': 'not-a-uuid',
+                                  'request_id': 'r1', 'correlation_id': 'c1'}))
+
+    def test_unknown_secret_field_is_not_logged(self):
+        self.rejected(json.dumps({'action': 'preview', 'scope': {'enrollment_ids': [5]},
+                                  'request_id': 'r1', 'correlation_id': 'c1',
+                                  'secret': 'sentinel-secret'}))
+
     def test_array_is_not_command(self):
         self.rejected('[]')
 
