@@ -160,6 +160,9 @@ foreach ([
     'duplicate commercial UUID' => static function (Uc088SplitFakePdo $db): void { $db->lines[1]['UUID_LINE']=$db->lines[0]['UUID_LINE']; },
     'tampered net' => static function (Uc088SplitFakePdo $db): void { $db->lines[0]['NET_AMOUNT']='0.31'; },
     'in-flight intent' => static function (Uc088SplitFakePdo $db): void { $db->operation['UUID_INTENT']=OP; },
+    'wrong operation row' => static function (Uc088SplitFakePdo $db): void { $db->operation['UUID_OPERATION']='22222222-2222-4222-8222-222222222222'; },
+    'noncanonical ordinal' => static function (Uc088SplitFakePdo $db): void { $db->lines[0]['ORDRE']='01'; },
+    'unsupported tax classification' => static function (Uc088SplitFakePdo $db): void { $db->lines[0]['EXEMPTION_OR_NON_SUBJECT_REASON']='E2'; },
 ] as $label => $tamper) {
     $fake = splitFixtures();
     $tamper($fake);
