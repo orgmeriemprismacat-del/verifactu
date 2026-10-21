@@ -145,6 +145,14 @@ $src->snapshot['legacy_inscriptions'][0]['paid_amount'] = '99.99';
 $current = $svc->inspect($item['uuid_item'], $actor);
 $result = $svc->resolve($item['uuid_item'], $current['version'], 'RECHECK', 'STATE_CHANGED', $freshActor);
 $assert($result['resolution_status'] === 'PENDING' && count($db->events) === 2, 'new disagreement reopens with new append-only evidence');
+// UC053-REPLAY-IMMUTABLE-ANCHOR-02 must not incorrectly invalidate an older
+// terminal receipt just because a NEW recheck has since observed a difference.
+$readsBeforeHistoricReplay = $src->reads;
+$historic = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED', $actor);
+$assert($historic['idempotency_reused'] === true
+    && $historic['resolution_status'] === 'RESOLVED'
+    && $src->reads === $readsBeforeHistoricReplay,
+    'original terminal receipt remains historical after a newer PENDING recheck');
 
 [$svc, $src, $db] = $factory(); $item = $seed($db, $src, $scope);
 $src->hook = static function (Uc053FakeSource $s): void { if ($s->reads === 2) $s->snapshot['legacy_inscriptions'][0]['paid_amount'] = '99.99'; };
