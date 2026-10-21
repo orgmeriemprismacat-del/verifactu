@@ -43,7 +43,7 @@ A GitHub, #900 figura **MERGED**. S'han comprovat **OPEN/DRAFT, no fusionades** 
 
 `php scripts/uc111-cutover-no-go-gate.php` llegeix només els dos handlers legacy del checkout, n'emet la ruta, el Git blob SHA i un diagnòstic JSON. Exigeix HTTP 503 literal i primer return top-level incondicional abans d'includes, condicionals o crides arbitràries. **Resultat 0:** rutes quarantinades estàticament, mai funcionalitat validada; **2:** exposició/no acreditat/absència; **1:** invocació incorrecta. `safe_to_activate=false` sempre.
 
-`php sif/tests/run-uc111-cutover-no-go-gate-offline.php`: **11/11 fixtures PASS**, incloent ruta segura, legacy sense guard, condicional, include, comentari i string falsos, crida arbitrària, manca de return i handler absent. **PHP 8.4.24:** 2/2 lints PASS; SHA de blobs executats coincideix amb els fitxers publicats a la branca. **Main per inspecció de font:** WEB upload continua insegur; INTRA Secretaria 503. **No s'ha executat el gate contra un checkout íntegre de main**, ni CI/HTTP/MySQL.
+`php sif/tests/run-uc111-cutover-no-go-gate-offline.php`: **14/14 fixtures PASS**, incloent ruta segura, legacy sense guard, condicional, include, comentari/string falsos, crida arbitrària, escriptura variable, backtick de shell, print anterior al 503, manca de return i handler absent. **PHP 8.4.24:** 2/2 lints PASS; SHA de blobs executats coincideix amb els fitxers publicats a la branca. **Main per inspecció de font:** WEB upload continua insegur; INTRA Secretaria 503. **No s'ha executat el gate contra un checkout íntegre de main**, ni CI/HTTP/MySQL.
 
 Aquest sentinel és **TEMPORAL**: quan un cutover segur i expressament autoritzat substitueixi un 503, retirar/substituir el gate al mateix canvi amb tests HTTP/ACL/HMAC/CSRF/identitat/MIME/retenció + E2E. No convertir el 503 en una regla funcional permanent.
 
@@ -51,6 +51,6 @@ Aquest sentinel és **TEMPORAL**: quan un cutover segur i expressament autoritza
 
 - **Codi i dependències:** integrar selectivament les PR propietàries, amb proves de compatibilitat entre bases i amb el checkout vigent, sense activació implícita.
 - **Entorn:** estructura i migracions efectives WEB/PAY/INTRA; sessions simultànies; rols; HMAC i URL per entorn; ownership documental; filesystem privat fora DocumentRoot, MIME, antivirus i retenció; sortida SMTP incerta/reconciliació; callbacks Redsys i refunds; dades reals/fixtures segures; E2E DEV/PRE; revisió fiscal de l'ús i la devolució.
-- **Estats:** DOCUMENTAT en aquest nou tall; IMPLEMENTAT només el gate offline additiu; PROVAT 11 fixtures i 2 lints locals; NO EXECUTAT E2E/DB/hosting; VERIFICAT tan sols la lectura estàtica de les fronteres; DESPLEGAT NO.
+- **Estats:** DOCUMENTAT en aquest nou tall; IMPLEMENTAT només el gate offline additiu; PROVAT 14 fixtures i 2 lints locals; NO EXECUTAT E2E/DB/hosting; VERIFICAT tan sols la lectura estàtica de les fronteres; DESPLEGAT NO.
 
 **Conclusió:** UC-111 incompleta; NO-GO de l'ús real fins a integrar i verificar el recorregut. Aquest commit no és una autorització de merge, DDL, FTP ni flags.
