@@ -8,7 +8,31 @@ $code = file_get_contents($worker);
 if (!is_string($code)) {
     fwrite(STDERR, "[FAIL] UC047_WORKER_BOOTSTRAP_NOT_FOUND\n"); exit(1);
 }
-$tokens = token_get_all($code);
+// Ignore comments and whitespace before checking gates: documentation and
+// commented-out wiring must never make an incomplete release look safe.
+$tokens = array_values(array_filter(token_get_all($code),
+    static fn ($token): bool => !is_array($token)
+        || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
+$canonical = implode('', array_map(static fn ($token): string => is_array($token) ? $token[1] : $token, $tokens));
+
+// Require the exact opt-in guard to enclose the writer assignment, not merely
+// a reference to the environment variable elsewhere in the file.
+$gatePrefix = "if(getenv('SIF_UC047_WEB_WRITE_ENABLED')==='1'){";
+$gateStart = strpos($canonical, $gatePrefix);
+$gatedOpen = false;
+$openStatement = '$summaryWriterDb=Uc047LegacyWebWriterConnection::open($config,$legacyDb);';
+if ($gateStart !== false) {
+    $opening = $gateStart + strlen($gatePrefix) - 1;
+    $depth = 1;
+    for ($end = $opening + 1; $end < strlen($canonical); $end++) {
+        if ($canonical[$end] === '{') $depth++;
+        elseif ($canonical[$end] === '}' && --$depth === 0) break;
+    }
+    $body = substr($canonical, $opening + 1, $end - $opening - 1);
+    $gatedOpen = $depth === 0 && str_contains($body, $openStatement);
+}
+$openCount = substr_count($canonical, $openStatement);
+$initializationPosition = strpos($canonical, '$summaryWriterDb=null;');
 $arguments = [];
 $found = 0;
 foreach ($tokens as $i => $token) {
@@ -52,10 +76,10 @@ $checks = [
     'one worker constructor' => $found === 1,
     'sixth dedicated writer argument' => count($arguments) === 6,
     'reader kept separate from summary writer' => ($arguments[1] ?? null) === '$legacyDb'
-        && isset($arguments[5])
-        && !in_array($arguments[5], ['null','$legacyDb','$db','$sifDb'], true),
-    'UC047 opt-in gate in bootstrap' => str_contains($code, 'SIF_UC047_WEB_WRITE_ENABLED'),
-    'UC047 dedicated writer opened in bootstrap' => str_contains($code, 'Uc047LegacyWebWriterConnection::open'),
+        && ($arguments[5] ?? null) === '$summaryWriterDb',
+    'UC047 opt-in gate in bootstrap' => $gatedOpen,
+    'UC047 dedicated writer opened in bootstrap' => $gatedOpen && $openCount === 1
+        && $initializationPosition !== false && $initializationPosition < $gateStart,
 ];
 $fail = 0;
 foreach ($checks as $name => $ok) {
