@@ -103,7 +103,7 @@ final class PackRecipientPaymentSlicePlanner
      *   allocations:list<array{id_insc:int,uuid_line:string,amount:string}>,
      *   remaining_for_recipient:string}
      */
-    public function selectPayment(string $recipientKey, string $amount): array
+    public function selectPayment(string $recipientKey, string $amount, ?array $selectedInscriptionIds = null): array
     {
         if (!isset($this->parts[$recipientKey])) {
             throw SifException::conflict('Fiscal recipient has no verified payable PACK share');
@@ -112,9 +112,39 @@ final class PackRecipientPaymentSlicePlanner
         if ($requested > $this->parts[$recipientKey]['cents']) {
             throw SifException::conflict('PACK receipt exceeds this recipient pending coverage');
         }
+        // A scoped PAY confirmation may select SOME enrollments sharing
+        // this recipient. Never allocate into the other enrollments merely
+        // because they have the same NIF. A legacy/null selection retains
+        // the preexisting deterministic oldest-enrollment behavior.
+        $entries = $this->parts[$recipientKey]['entries'];
+        $selected = null;
+        if ($selectedInscriptionIds !== null) {
+            if (!array_is_list($selectedInscriptionIds)
+                || $selectedInscriptionIds === [] || count($selectedInscriptionIds) > 500) {
+                throw SifException::validation('Invalid selected PACK payment enrollment list');
+            }
+            $selected = [];
+            foreach ($selectedInscriptionIds as $id) {
+                if (!is_int($id) || $id <= 0 || isset($selected[$id])) {
+                    throw SifException::validation('PACK payment enrollment must be unique canonical ID');
+                }
+                $selected[$id] = true;
+            }
+            $entries = array_values(array_filter(
+                $entries, static fn (array $line): bool => isset($selected[$line['id_insc']])
+            ));
+            if (count($entries) !== count($selected)) {
+                throw SifException::conflict('PACK selected enrollment belongs to another recipient or is fully covered');
+            }
+            $selectable = array_sum(array_column($entries, 'cents'));
+            if ($requested > $selectable) {
+                throw SifException::conflict('PACK payment exceeds selected enrollment pending balance');
+            }
+        }
+
         $remaining = $requested;
         $allocations = [];
-        foreach ($this->parts[$recipientKey]['entries'] as $entry) {
+        foreach ($entries as $entry) {
             if ($remaining === 0) break;
             $applied = min($remaining, $entry['cents']);
             $allocations[] = [
@@ -126,6 +156,15 @@ final class PackRecipientPaymentSlicePlanner
         }
         if ($remaining !== 0) {
             throw SifException::conflict('PACK recipient funds cannot be allocated exactly');
+        }
+        if ($selected !== null) {
+            $appliedIds = array_column($allocations, 'id_insc');
+            sort($appliedIds, SORT_NUMERIC);
+            $confirmedIds = array_keys($selected);
+            sort($confirmedIds, SORT_NUMERIC);
+            if ($appliedIds !== $confirmedIds) {
+                throw SifException::conflict('PACK payment must allocate positive cents to every selected enrollment');
+            }
         }
         return [
             'idpag' => $this->idpag,
