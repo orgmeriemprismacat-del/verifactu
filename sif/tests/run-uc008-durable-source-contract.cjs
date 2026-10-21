@@ -29,6 +29,10 @@ const checks = [
     ['command never stored as JSON payload in SQL', !ledger.includes('INSERT INTO sif_incident_command_prepare (COMMAND_JSON')],
     ['unique conflicts are not converted into new commands', ledger.includes("SifException::conflict('Another command requires reconciliation')")],
     ['single active actor locked on status', ledger.includes('COMPLETED_AT IS NULL') && ledger.includes('FOR UPDATE')],
+    ['bounded two-row active status scan', ledger.includes('LIMIT 2 FOR UPDATE') && tests.includes('multiple active actor reservations fail closed with bounded locking read')],
+    ['missing ledger status rolls back', tests.includes('failed journal/schema SELECT inside status rolls back') && ledger.includes('$db->rollBack()')],
+    ['controller redacts PDO failures in both durable paths', (endpoint.match(/catch \(\\PDOException\)/g)||[]).length === 2 && endpoint.includes("throw SifException::unavailable('Durable incident command service unavailable')")],
+
     ['server status checks original journal', ledger.includes('FROM sif_incident_action WHERE INCIDENT_ID = ?')],
     ['server journal identity is byte-exact', ledger.includes('hash_equals($stored[$field], $journal[$field])')],
     ['ledger never authorizes retry', (ledger.match(/'retry_authorized' => false/g)||[]).length >= 3],
