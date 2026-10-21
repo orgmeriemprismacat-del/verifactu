@@ -1,0 +1,54 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_head_before_evidence": "9c857db21af03a9bd0483da008775810d1bdc3d0",
+  "merge_performed": false,
+  "deploy_performed": false,
+  "owner_dependency": {
+    "pr": 976,
+    "source_repo_blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+    "source_test_blob": "2b830e4094d89124eb6bb6a512e9e7b76a527223",
+    "byte_exact": true,
+    "owner_still_open_draft": true
+  },
+  "candidate": {
+    "runner_blob": "21fc558758a73cdbbb088ce7ea8c04a65f154cb5",
+    "fake_pdo_blob": "42d2465c67ef58a67f82c48784cdd90f445cc818",
+    "source_paths_checked": true,
+    "source_paths_missing": 0,
+    "offline_expected": {
+      "focus": {
+        "lints": 11,
+        "runners": 5,
+        "total": 16
+      },
+      "all": {
+        "lints": 18,
+        "runners": 17,
+        "timezone_runs": 6,
+        "total": 41
+      }
+    },
+    "executed_full_runner": false
+  },
+  "smoke": {
+    "php_version": "8.4.24",
+    "kind": "minimal stand-alone PDOStatement construction / errorCode override",
+    "old_reproduced": "Error: X object is uninitialized",
+    "fixed_return": "00000",
+    "not_native_runner": true
+  },
+  "main_overlap": {
+    "CourseBillingConfirmationPolicy": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+    "matches_candidate": true
+  },
+  "no_go": [
+    "MySQL8 concurrent integration",
+    "Redsys sandbox signed callback and bank reconciliation",
+    "worker/payment CHARGE/F1",
+    "PDF/AEAT/SMTP",
+    "DEV/PRE/PROD cutover and flags",
+    "UC-115 capacity paused"
+  ]
+}

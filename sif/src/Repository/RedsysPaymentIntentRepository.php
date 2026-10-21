@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Exception\SifException;
+
 final class RedsysPaymentIntentRepository
 {
     public function findByDsOrder(\PDO $db, string $dsOrder, bool $forUpdate = false): ?array
@@ -11,11 +13,7 @@ final class RedsysPaymentIntentRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$dsOrder]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return $this->one($db, $sql, [$dsOrder]);
     }
 
     public function findByUuid(\PDO $db, string $uuidIntent, bool $forUpdate = false): ?array
@@ -25,11 +23,7 @@ final class RedsysPaymentIntentRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidIntent]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return $this->one($db, $sql, [$uuidIntent]);
     }
 
     /**
@@ -82,14 +76,22 @@ final class RedsysPaymentIntentRepository
                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
                 WHERE {$where} AND n.ID IS NULL{$retired}
                 ORDER BY i.DS_ORDER LIMIT 2" . ($forUpdate ? ' FOR UPDATE' : ''));
-            $stmt->execute($params);
-            return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Redsys pending intent lookup unavailable');
+            }
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Redsys pending intent lookup unavailable');
+            }
+            return $rows;
         } catch (\PDOException $error) {
             // Missing additive retirement schema preserves the original block.
             // Never swallow a connection, permission or unrelated SQL failure.
-            if (!$excludeVerifiedRetired || (string) ($error->errorInfo[0] ?? '') !== '42S02'
-                || (int) ($error->errorInfo[1] ?? 0) !== 1146) throw $error;
-            return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, false, $forUpdate);
+            if ($excludeVerifiedRetired && (string) ($error->errorInfo[0] ?? '') === '42S02'
+                && (int) ($error->errorInfo[1] ?? 0) === 1146) {
+                return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, false, $forUpdate);
+            }
+            throw SifException::unavailable('Redsys pending intent lookup unavailable');
         }
     }
 
@@ -98,38 +100,61 @@ final class RedsysPaymentIntentRepository
         string $sourceType,
         string $sourceId
     ): bool {
-        $stmt = $db->prepare(
+        $stmt = $this->required(
+            $db,
             "SELECT 1
              FROM redsys_payment_intent i
              INNER JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
              WHERE i.SOURCE_TYPE = ?
                AND i.SOURCE_ID = ?
                AND n.STATUS = 'VALIDATED'
-             LIMIT 1"
+             LIMIT 1",
+            [$sourceType, $sourceId]
         );
-        $stmt->execute([$sourceType, $sourceId]);
-
-        return $stmt->fetchColumn() !== false;
+        try {
+            $value = $stmt->fetchColumn();
+            if ($value === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Redsys validated notification lookup unavailable');
+                }
+                return false;
+            }
+            return true;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Redsys validated notification lookup unavailable');
+        }
     }
 
     public function markReviewByDsOrder(\PDO $db, string $dsOrder): void
     {
-        $stmt = $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ?");
-        $stmt->execute([$dsOrder]);
-        if ($stmt->rowCount() > 1) {
-            throw new \RuntimeException('Multiple Redsys intents updated for one DS_ORDER');
+        $stmt = $this->required(
+            $db, "UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ?", [$dsOrder]
+        );
+        try {
+            $affected = $stmt->rowCount();
+            if ($affected < 0) {
+                throw SifException::unavailable('Redsys intent review update unavailable');
+            }
+            if ($affected > 1) {
+                throw new \RuntimeException('Multiple Redsys intents updated for one DS_ORDER');
+            }
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Redsys intent review update unavailable');
         }
     }
 
     public function insert(\PDO $db, array $intent): array
     {
-        $db->prepare(
+        // Preserve PDOException for duplicate-key winner recovery in the
+        // owning RedsysPaymentIntentService; false in silent mode still 503.
+        $stmt = $db->prepare(
             'INSERT INTO redsys_payment_intent (
                 UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
                 EXPECTED_AMOUNT, CURRENCY, TERMINAL, SNAPSHOT_JSON,
                 STATUS, CREATED_BY, EXPIRES_AT
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+        );
+        if ($stmt === false || $stmt->execute([
             $intent['uuid_intent'],
             $intent['ds_order'],
             $intent['idpag'],
@@ -142,7 +167,9 @@ final class RedsysPaymentIntentRepository
             $intent['status'],
             $intent['created_by'],
             $intent['expires_at'],
-        ]);
+        ]) !== true) {
+            throw SifException::unavailable('Redsys intent insert unavailable');
+        }
 
         return [
             'uuid_intent' => $intent['uuid_intent'],
@@ -150,5 +177,38 @@ final class RedsysPaymentIntentRepository
             'status' => $intent['status'],
             'idempotency_reused' => false,
         ];
+    }
+
+    private function one(\PDO $db, string $sql, array $params): ?array
+    {
+        $stmt = $this->required($db, $sql, $params);
+        try {
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Redsys intent lookup unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('Redsys intent lookup unavailable');
+            }
+            return $row;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Redsys intent lookup unavailable');
+        }
+    }
+
+    private function required(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Redsys intent persistence unavailable');
+            }
+            return $stmt;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Redsys intent persistence unavailable');
+        }
     }
 }

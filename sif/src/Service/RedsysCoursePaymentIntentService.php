@@ -358,6 +358,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // A newly staged payment event may differ from the operation
+            // previously retired for this enrollment. Recheck ALL retired
+            // bank orders before a fresh CURS checkout, not only this event.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
             // Repeat UC116 lineage under this owner-held SIF transaction and
             // enrollment payment lock. The earlier read-only preflight alone
             // must not authorize a new bank intent after a concurrent change.
@@ -437,6 +443,35 @@ final class RedsysCoursePaymentIntentService
                 $fractional,
                 $createdBy
             );
+
+            // Direct internal callers of create() bypass the PAY named-lock
+            // preflight. Under the enrollment transaction, reject a different
+            // unnotified CURS/USOC bank order before any NEW DS_ORDER.
+            // A matching saved PENDING intent may proceed only to the
+            // independent five-source bank-custody gate below.
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'CURS', $staged['uuid_intent'] ?? null
+            );
+
+            // A reused CURS commercial operation may be READY_FOR_PAYMENT
+            // only after a definitively bank-verified unpaid retirement.
+            // Check every retired DS_ORDER for late evidence before creating
+            // a replacement: source-state alone does not authorize renewal.
+            if (($staged['operation_created'] ?? null) === false
+                && ($staged['uuid_intent'] ?? null) === null) {
+                $previous = $this->commercialOperations->findByUuid(
+                    $sifDb, (string) $staged['uuid_operation'], true
+                );
+                if ($previous === null
+                    || (string) ($previous['STATUS'] ?? '') !== 'READY_FOR_PAYMENT'
+                    || trim((string) ($previous['UUID_INTENT'] ?? '')) !== '') {
+                    throw SifException::conflict('CURS bank renewal state requires reconciliation');
+                }
+                $this->assertVerifiedIndividualRetirementStillUnpaid(
+                    $sifDb, $previous, $idpag, (int) $inscription['ID'], 'CURS'
+                );
+            }
 
             if ($staged['uuid_intent'] !== null) {
                 $existingIntent = $this->intentRecords->findByUuid(
@@ -702,6 +737,27 @@ final class RedsysCoursePaymentIntentService
             && $expiry > new \DateTimeImmutable('now', $utc);
     }
 
+    /**
+     * UC-112: only an explicit historical SQL NULL may omit an expiry.
+     * Missing, empty or malformed values cannot silently become legacy NULL.
+     * The PAY checkout wrapper remains stricter: it requires a bounded TTL.
+     */
+    private function assertSpecializedReuseExpiry(array $intent): void
+    {
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Stored course bank intent has no expiry field');
+        }
+        $expiry = $intent['EXPIRES_AT'];
+        if ($expiry === null) {
+            return;
+        }
+        if (!is_string($expiry) || !$this->futureUtcExpiry($expiry)) {
+            throw SifException::conflict(
+                'Stored course bank intent expired or has an invalid UTC deadline'
+            );
+        }
+    }
+
     private function existingIntentResult(
         \PDO $db,
         ?array $intent,
@@ -756,14 +812,11 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            if (!$this->futureUtcExpiry($expiresAt)) {
-                throw SifException::conflict(
-                    'Course payment intent expired and requires reconciliation before retry'
-                );
-            }
-        }
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -844,6 +897,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            // The same enrollment may have prior CURS or USOC_ALUMNE orders.
+            // Any late signed receipt on a bank-verified retirement blocks
+            // this USOC checkout, even with a newly staged commercial UUID.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -866,8 +925,16 @@ final class RedsysCoursePaymentIntentService
             if ($operation === null) {
                 throw SifException::conflict('USOC commercial operation disappeared');
             }
-            if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
-                throw SifException::conflict('USOC student obligation is already invoiced');
+            // A confirmed USOC receipt can exist while its fiscal invoice is
+            // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
+            $this->assertUsocCommercialUnsettled($operation);
+            if ((string) ($operation['STATUS'] ?? '') === 'READY_FOR_PAYMENT') {
+                // A syntactically payable state is not proof of an unpaid
+                // retired bank order. Require the immutable bank-verification
+                // ledger and recheck EVERY retired DS_ORDER before renewal.
+                $this->assertVerifiedIndividualRetirementStillUnpaid(
+                    $sifDb, $operation, $idpag, (int) $inscription['ID'], 'USOC_ALUMNE'
+                );
             }
 
             $snapshot['operation'] = [
@@ -876,6 +943,10 @@ final class RedsysCoursePaymentIntentService
             ];
 
             $existingIntentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'USOC_ALUMNE', $existingIntentUuid === '' ? null : $existingIntentUuid
+            );
             if ($existingIntentUuid !== '') {
                 $intent = $this->intentRecords->findByUuid(
                     $sifDb,
@@ -957,6 +1028,89 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /**
+     * UC-112: do not reissue a USOC student bank checkout after any
+     * confirmed commercial payment or invoice, including invoice REVIEW.
+     * This is checked under the existing operation FOR UPDATE transaction.
+     */
+    private function assertUsocCommercialUnsettled(array $operation): void
+    {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            throw SifException::conflict(
+                'USOC student obligation already paid or invoiced; reconcile before retry'
+            );
+        }
+
+        // New USOC staging uses READY_FOR_INVOICE. A bank-verified retired
+        // attempt is reset to READY_FOR_PAYMENT. Only INTENT_CREATED may
+        // still refer to an active saved Redsys intent. REVIEW, terminal
+        // states or a mismatched pointer must never restart checkout.
+        $status = (string) ($operation['STATUS'] ?? '');
+        $intentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+        if (!in_array($status, [
+            'READY_FOR_INVOICE', 'READY_FOR_PAYMENT', 'INTENT_CREATED',
+        ], true)
+            || ($status === 'INTENT_CREATED' && $intentUuid === '')
+            || ($status !== 'INTENT_CREATED' && $intentUuid !== '')) {
+            throw SifException::conflict(
+                'USOC commercial state and intent pointer require reconciliation'
+            );
+        }
+    }
+
+    /**
+     * The public create() entrypoint does not run the PAY named-lock query.
+     * Do not create a competing DS_ORDER while another CURS/USOC intent for
+     * the same enrollment remains unnotified and not verified-retired.
+     *
+     * Keep the exact enrollment transaction/lock held by the caller. A
+     * confirmed historic receipt with a legacy notification is not an
+     * unresolved order here: it is reconciled by the SIF balance/fiscal
+     * checks, preserving legitimate later installments. A same-UUID PENDING
+     * replay continues to the stricter five-source bank custody verifier.
+     */
+    private function assertNoCompetingUnnotifiedCourseIntent(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId,
+        string $expectedSourceType,
+        ?string $linkedIntentUuid
+    ): void {
+        $this->intents->assertNoCompetingUnnotifiedCourseIntent(
+            $db, $idpag, $inscriptionId, $expectedSourceType, $linkedIntentUuid
+        );
+    }
+
+    /**
+     * Audit every retired CURS/USOC bank order for this enrollment, even
+     * if a commercial price change creates a different operation UUID.
+     * The source lock + canonical enrollment row must already be held.
+     *
+     * Select via the indexed (SOURCE_TYPE, SOURCE_ID) intent scope and
+     * the immutable retirement's UUID_INTENT PK. Never scan and lock the
+     * full retirement ledger or infer bank clearance from a missing row.
+     */
+    private function assertRetiredEnrollmentOrdersStillUnpaid(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId
+    ): void {
+        $this->intents->assertRetiredEnrollmentOrdersStillUnpaid($db, $idpag, $inscriptionId);
+    }
+
+    private function assertVerifiedIndividualRetirementStillUnpaid(
+        \PDO $db,
+        array $operation,
+        int $idpag,
+        int $inscriptionId,
+        string $sourceType
+    ): void {
+        $this->intents->assertVerifiedIndividualRetirementStillUnpaid(
+            $db, $operation, $idpag, $inscriptionId, $sourceType
+        );
+    }
+
     private function reuseUsocIntent(
         \PDO $db,
         ?array $intent,
@@ -1012,14 +1166,11 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            if (!$this->futureUtcExpiry($expiresAt)) {
-                throw SifException::conflict(
-                    'Existing USOC Redsys intent expired and requires reconciliation'
-                );
-            }
-        }
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],

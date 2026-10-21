@@ -15,6 +15,62 @@ $read = static function (string $file) use ($root): string {
     }
     return $data;
 };
+/**
+ * F-03: the merged guard REVOKES old CURS/GRUP checkout after a committed
+ * school takeover. Its mere presence does not enable the F-03 fiscal path.
+ * The signed generic endpoint must still reject both CURS and GRUP.
+ */
+function uc112F03OriginalLinkGuarded(
+    string $generic,
+    string $schoolGuard,
+    string $genericSourceGuard,
+    string $endpoint
+): bool {
+    return str_contains($generic, 'new GroupSchoolPayerTakeoverGuard()')
+        && str_contains($generic, 'assertOriginalIndividualCheckoutAllowed(')
+        && str_contains($generic, 'assertOriginalGroupCheckoutAllowed(')
+        && str_contains($schoolGuard, 'group_school_payer_assumption')
+        && str_contains($schoolGuard, "'COMMITTED'")
+        && str_contains($schoolGuard, 'assertOriginalIndividualCheckoutAllowed(')
+        && str_contains($schoolGuard, 'assertOriginalGroupCheckoutAllowed(')
+        && str_contains(
+            $genericSourceGuard,
+            "private const GENERIC_SOURCES = ['PACK', 'WITHDRAWN_COURSE_DEBT'];"
+        )
+        && str_contains($endpoint, 'new RedsysGenericIntentSourceGuard()')
+        && str_contains($endpoint, 'assertAllowed($sourceType)');
+}
+
+// This pure regression is runnable even when the full PAY source tree is
+// unavailable. It tests the gate itself, not any database or bank.
+if (in_array('--self-test-f03-boundary', $argv ?? [], true)) {
+    $generic = 'new GroupSchoolPayerTakeoverGuard() '
+        . 'assertOriginalIndividualCheckoutAllowed( assertOriginalGroupCheckoutAllowed(';
+    $school = "group_school_payer_assumption 'COMMITTED' "
+        . 'assertOriginalIndividualCheckoutAllowed( assertOriginalGroupCheckoutAllowed(';
+    $sources = "private const GENERIC_SOURCES = ['PACK', 'WITHDRAWN_COURSE_DEBT'];";
+    $endpoint = 'new RedsysGenericIntentSourceGuard() assertAllowed($sourceType)';
+    $cases = [
+        ['revocation guarded and generic channel bounded', true, $generic, $school, $sources, $endpoint],
+        ['missing original individual guard', false, str_replace('assertOriginalIndividualCheckoutAllowed(', '', $generic), $school, $sources, $endpoint],
+        ['missing original GRUP guard', false, str_replace('assertOriginalGroupCheckoutAllowed(', '', $generic), $school, $sources, $endpoint],
+        ['missing committed-ledger enforcement', false, $generic, str_replace("'COMMITTED'", '', $school), $sources, $endpoint],
+        ['generic endpoint exposes CURS/GRUP', false, $generic, $school, str_replace("'PACK', 'WITHDRAWN_COURSE_DEBT'", "'PACK', 'CURS', 'GRUP'", $sources), $endpoint],
+        ['generic endpoint lacks the source boundary', false, $generic, $school, $sources, 'assertAllowed($sourceType)'],
+    ];
+    $errors = 0;
+    foreach ($cases as [$label, $expected, $g, $s, $allowed, $e]) {
+        $actual = uc112F03OriginalLinkGuarded($g, $s, $allowed, $e);
+        if ($actual !== $expected) {
+            ++$errors;
+            fwrite(STDERR, '[FAIL] ' . $label . PHP_EOL);
+        } else {
+            echo '[PASS] ' . $label . PHP_EOL;
+        }
+    }
+    exit($errors === 0 ? 0 : 1);
+}
+
 $passed = 0; $failed = 0;
 $check = static function (string $label, bool $ok) use (&$passed, &$failed): void {
     echo ($ok ? '[PASS] ' : '[FAIL] ') . $label . PHP_EOL;
@@ -34,8 +90,15 @@ try {
         JSON_THROW_ON_ERROR
     );
     $check('Four production recovery services readable', true);
-    $check('F-03 school takeover implementation NOT imported into generic',
-        !str_contains($generic, 'GroupSchoolPayerTakeoverGuard'));
+    // #1151 merged the F-03 REVOKED-LINK guard into main, not a generic
+    // fiscal checkout permission. The old "must be absent" assertion became
+    // obsolete: require the restrictive guard AND signed source allowlist.
+    $schoolGuard = $read('src/Service/GroupSchoolPayerTakeoverGuard.php');
+    $genericSources = $read('src/Service/RedsysGenericIntentSourceGuard.php');
+    $check('F-03 original links revoked, generic CURS/GRUP remains forbidden',
+        uc112F03OriginalLinkGuarded(
+            $generic, $schoolGuard, $genericSources, $endpoint
+        ));
     $check('F-01 multi-recipient fiscal implementation NOT imported into PACK',
         !str_contains($pack, 'confirmed_pack_recipients')
         && !str_contains($pack, 'billing_by_inscription')

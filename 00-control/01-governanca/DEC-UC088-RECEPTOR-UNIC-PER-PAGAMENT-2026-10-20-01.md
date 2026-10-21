@@ -3,9 +3,11 @@
 **Data d'aprovació:** 20/10/2026.  
 **Aprova:** responsable del projecte PrisMa, aclariment explícit en la conversa de la UC-088.  
 **Estat de decisió:** **ACORDADA FUNCIONALMENT**.  
-**Estat d'integració:** DOCUMENTADA EN BRANCA, **NO INTEGRADA A MAIN** fins a merge autoritzat; codi/entorn encara no acreditats.  
+**Estat d'integració:** **DECISIÓ INTEGRADA A MAIN** per commit `829ac867d93b27bafeba83ed4f626545774589dc` (20/10/2026). Implementació transversal de fraccionament per receptor, proves i entorn **PENDENTS**; no s'han activat flags ni fet desplegament.  
 **Base revisada:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`.  
 **Abast:** UC-088, UC-015 PACK, UC-016 GRUP, WEB/PAY i SIF, `IDPAG`, `DS_ORDER`, `UUID_PAYMENT`, factures i assignacions.
+
+> **Traça històrica conservada:** al tall `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`, aquest text encara constava com a «documentada en branca / pendent de merge»; **SUPERADA PER** la integració `829ac867d93b27bafeba83ed4f626545774589dc`. [#1194](https://github.com/orgmeriemprismacat-del/verifactu/pull/1194) només ha integrat la pantalla/nonce PACK amb gate OFF, **no** ha implementat el fraccionament bancari; #856 i la resta de #1006 continuen pendents de reconciliació contra aquesta regla. Cap canvi de decisió funcional.
 
 ## Aclariment exprés de la responsable
 

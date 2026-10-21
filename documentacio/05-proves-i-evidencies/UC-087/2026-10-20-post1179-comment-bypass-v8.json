@@ -1,0 +1,86 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1192,
+  "base_main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_commit": "7054a7b826f29854341280527cefa3bf704c5910",
+  "purpose": "Prevent false PASS when a guarded source string appears only in a disabled PHP comment",
+  "method": "Execute both exact JavaScript runners under isolated V8 with memory-only Node fs/path/assert/vm shims. PHP source supplied as the exact 18 main GitHub blob contents; both JS scripts supplied as branch blobs. This is not native Node or PHP execution.",
+  "results": {
+    "static_contract_invariants": 17,
+    "primary_mutants": 17,
+    "additional_comment_bypass_mutants": 3,
+    "baseline": 1,
+    "checks": 21,
+    "pass": 21,
+    "fail": 0
+  },
+  "new_technique": {
+    "name": "activePhp lexical scan",
+    "notes": "Exclude //, # and /* ... */ PHP comments while retaining normal single-/double-quoted string literals. Check raw byte-for-byte parity separately. Scanner does not parse PHP syntax/attributes/heredocs; a textual tripwire, not semantic proof."
+  },
+  "additional_mutants": [
+    {
+      "target": "sif/src/Service/InvoiceService.php",
+      "changed": "issueInvoice validator line retained literally but commented with //",
+      "expected": "ordinary issuer validates before transaction"
+    },
+    {
+      "target": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "changed": "F2 120-length assert placed inside block comment",
+      "expected": "F2 postal exception retains AEAT name-length guard"
+    },
+    {
+      "target": "sif/src/Service/FiscalTextXmlGuard.php",
+      "changed": "preg_match Cf expression placed inside block comment",
+      "expected": "XML 1.0 guard still excludes invisible format controls"
+    }
+  ],
+  "source": {
+    "blob_count": 20,
+    "blob_sha_git": {
+      "sif/tests/run-uc087-postmerge-contract-static.cjs": "12d8df6c7d4d490f394a5fa554a6f07ce3d6cbbf",
+      "sif/tests/run-uc087-postmerge-contract-selftest.cjs": "787680e2f5b9d9254382ecf34a7bf9980817d59a",
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "sif/src/Service/InvoiceService.php": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+      "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+      "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+      "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e",
+      "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "sif/src/Aeat/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+      "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+    }
+  },
+  "historical_evidence": "Previous 18/18 V8 result remains valid for previous runner blobs; superseded for current-branch check coverage, not promoted to native PHP/Node",
+  "not_executed": [
+    "native Node 8.2/8.4 and PHP runner in full checkout",
+    "MySQL, HTTP/TLS/CSRF/HMAC, Redsys, fiscal PDF/QR physical, AEAT/XSD, SMTP, DEV/PRE",
+    "F2 direct snapshot PHP tripwire and all issue #1150 postponed gates"
+  ],
+  "dependencies": {
+    "F2": "#945",
+    "PACK": "#1006",
+    "multirecipient": "#856",
+    "deferred": "#1150"
+  },
+  "controls": {
+    "runtime_code_modified": false,
+    "original_modified": false,
+    "codi_drive_modified": false,
+    "merge": false,
+    "deploy": false,
+    "migrations": false,
+    "flags": false
+  }
+}

@@ -78,7 +78,7 @@ try {
             || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
-        // PACK's session confirmator is owned by a separate closed/unmerged PR.
+        // Preserve the PACK confirmation owner #1006 session/nonce contract.
         // Do not create a competing confirmator; reject an invisible payer
         // before a PAY page can display confirmation/nonce.
         $declaredPayerName = $_POST['payer_name'] ?? null;
@@ -162,7 +162,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 </style></head><body><main>
 <h1>Confirma la facturació del pack</h1>
 <p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
-<p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen destinataris fiscals diferents, aquest checkout es bloqueja i cal conciliació administrativa. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen receptors fiscals diferents, cal fer pagaments separats per receptor. Aquest cobrament conjunt queda bloquejat fins que es puguin preparar les fraccions corresponents. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
 <?php if ($billingError !== null): ?>
 <p role="alert"><?= packBillingEscape($billingError) ?></p>
 <?php endif; ?>

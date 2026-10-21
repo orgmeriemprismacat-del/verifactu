@@ -1,5 +1,7 @@
 # UC-087/21 — Promoció selectiva del límit AEAT de receptor als tres checkouts (20/10/2026)
 
+> **ADDENDA POSTERIOR / SUPERADA PARCIALMENT LA FOTOGRAFIA DE BRANCA:** #1179 s'ha fusionat a `main` el 20/10/2026, merge `0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`. Tot el text següent descriu el moment **anterior al merge** i es preserva per procedència, no és estat actual de deploy/proves. Veure [UC-087/22](22-reconciliacio-main-post1179-2026-10-20.md): PACK #1006 i multireceptor #856 encara no integrats; tests de PHP/Node/entorn ajornats.
+
 **Codi implementat només a PR #1179. No és una nova decisió fiscal, ni prova d'entorn, ni activació.**
 
 ## Procedència i base
