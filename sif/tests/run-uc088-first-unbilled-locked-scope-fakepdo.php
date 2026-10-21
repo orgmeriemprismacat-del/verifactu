@@ -201,6 +201,14 @@ $db->operation['SOURCE_ID'] = 'IDPAG:71';
 $db->operation['PRODUCT_TYPE'] = 'GRUP';
 $db->operation['STATUS'] = 'READY_FOR_INVOICE';
 $group = $plan($db,'NIF:A11111111','50.00',[13]);
+$groupStale = new Uc088FirstLockedPdo();
+$groupStale->operation['SOURCE_TYPE'] = 'GRUP_INVOICE';
+$groupStale->operation['SOURCE_ID'] = 'IDPAG:71';
+$groupStale->operation['PRODUCT_TYPE'] = 'GRUP';
+$groupStale->operation['STATUS'] = 'READY_FOR_INVOICE';
+$groupStale->operation['UUID_INTENT'] = '22222222-2222-4222-8222-222222222222';
+$deny($groupStale, 'GRUP residual UUID_INTENT blocks first split');
+
 $check($group['source_type'] === 'GRUP_INVOICE' && $group['receipt_amount'] === '50.00',
     'GRUP first-payment scope uses same locked fiscal invariant');
 
