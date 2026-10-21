@@ -13,6 +13,7 @@ $scripts = [
     'Contract/uc047-projection-key-provenance-no-db.php',
     'Contract/uc047-web-orphan-history-no-db.php',
     'run-uc047-strict-reader-no-db.php',
+    'run-uc047-web-reader-no-db.php',
     'Contract/uc047-web-writer-credentials-no-db.php',
 ];
 $total = 0;
