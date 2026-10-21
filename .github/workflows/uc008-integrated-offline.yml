@@ -19,6 +19,9 @@ on:
       - 'sif/tests/run-uc081-*.php'
       - 'sif/tests/Integration/IncidentLifecycleRecoveryTest.php'
       - 'intranet/SifIncidentMenuPreflight.php'
+      - 'intranet/SifIncidentSyncRunner.php'
+      - 'intranet/SifIncidentSyncApplication.php'
+      - 'intranet/SifIncidentNotificationOriginGuard.php'
       - 'intranet/SifUc008BridgeEvidence.php'
       - 'intranet/js/sif-verifactu.js'
       - 'intranet/sif-verifactu.php'
@@ -65,6 +68,11 @@ jobs:
             sif/tests/run-uc081-recovery-no-db.php \
             intranet/SifUc008BridgeEvidence.php \
             intranet/SifIncidentMenuPreflight.php \
+            intranet/SifIncidentSyncRunner.php \
+            intranet/SifIncidentSyncApplication.php \
+            intranet/SifIncidentNotificationOriginGuard.php \
+            intranet/tests/test-uc081-notification-origin-guard.php \
+            intranet/tests/test-uc081-notification-sync-under-lock.php \
             intranet/scripts/uc008-bridge-preflight.php \
             intranet/scripts/uc081-menu-preflight.php \
             intranet/sif-verifactu.php \
@@ -86,6 +94,14 @@ jobs:
           php intranet/tests/test-uc081-menu-preflight.php
           php intranet/tests/test-uc008-bridge-evidence.php
           php intranet/tests/test-uc008-session-handoff.php
+      - name: Intranet SIF notification origin preflight under runner lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          # -n disables ext-mysqli so the test uses only its fake mysqli and
+          # proves actual runner control flow without a database connection.
+          php -n intranet/tests/test-uc081-notification-origin-guard.php
+          php -n intranet/tests/test-uc081-notification-sync-under-lock.php
       - name: SIF and Intranet JS contracts
         run: |
           node --check sif/public/sif/incidencies/app.js
