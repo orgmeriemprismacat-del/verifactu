@@ -64,14 +64,14 @@ foreach (['reference'=>120, 'bank'=>120, 'notes'=>500, 'correlation_id'=>120] as
     });
     $check("reject invalid UTF-8 {$field}", static function () use ($field): void {
         try {
-            Uc002PaymentInputFields::extract([$field => "\\xC3\\x28"], [$field]);
+            Uc002PaymentInputFields::extract([$field => "\xC3\x28"], [$field]);
         } catch (InvalidArgumentException $e) { if ($e->getCode() === 422) return; }
         throw new RuntimeException('Invalid UTF-8 metadata accepted');
     });
 }
 foreach (['reference', 'bank', 'correlation_id'] as $field) {
     $check("reject embedded control characters {$field}", static function () use ($field): void {
-        foreach (["A\\nB", "A\\rB", "A\\x00B", "A\\tB"] as $value) {
+        foreach (["A\nB", "A\rB", "A\x00B", "A\tB"] as $value) {
             try {
                 Uc002PaymentInputFields::extract([$field => $value], [$field]);
             } catch (InvalidArgumentException $e) { if ($e->getCode() === 422) continue; }
@@ -80,8 +80,8 @@ foreach (['reference', 'bank', 'correlation_id'] as $field) {
     });
 }
 $check('notes preserve meaningful embedded newlines', static function (): void {
-    $out = Uc002PaymentInputFields::extract(['notes' => "primera\\nsegona"], ['notes']);
-    if ($out !== ['notes' => "primera\\nsegona"]) throw new RuntimeException('Notes changed');
+    $out = Uc002PaymentInputFields::extract(['notes' => "primera\nsegona"], ['notes']);
+    if ($out !== ['notes' => "primera\nsegona"]) throw new RuntimeException('Notes changed');
 });
 $check('canonical workspace wires strict extraction in both builders', static function (): void {
     $workspace = file_get_contents(dirname(__DIR__) . '/SifPaymentWorkspace.php');
