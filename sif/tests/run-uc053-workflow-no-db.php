@@ -103,6 +103,9 @@ $assert(count($db->events) === 1 && count($db->intents) === 1 && $src->reads ===
 $replay = $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED', $actor);
 $assert($replay['idempotency_reused'] && $src->reads === 3, 'resolve replay never repeats action');
 $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'DIFFERENT', $actor), 409, 'same request incompatible decision rejected');
+$throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'VERIFIED',
+    array_replace($actor, ['correlation_id' => 'other-case'])), 409,
+    'same request and decision with changed correlation ID rejected');
 $freshActor = array_replace($actor, ['request_id' => 'request-2']);
 $throws(fn() => $svc->resolve($item['uuid_item'], $item['version'], 'RECHECK', 'CHECK', $freshActor), 409, 'stale item version rejected');
 $assert($svc->inspect($item['uuid_item'], $actor)['resolution_status'] === 'RESOLVED', 'item inspection preserves recorded resolution');
