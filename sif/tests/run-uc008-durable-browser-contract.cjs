@@ -19,7 +19,7 @@ const refresh = slice('    async function refreshAll() {', '    rows.addEventLis
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-function api(enabled, prepareResponse = {ok:true,prepared:true,retry_authorized:false}) {
+function api(enabled, prepareResponse = {ok:true,prepared:true,reused:false,retry_authorized:false}) {
     const requests = [];
     const fetch = async (_url, options) => {
         const body = JSON.parse(options.body);
@@ -57,7 +57,7 @@ test('DEV enabled prepares EXACT payload before original write', async () => {
     assert.deepEqual(f.requests[1],command);
 });
 test('missing preparation acknowledgement blocks the mutation', async () => {
-    const f = api(true,{ok:true,prepared:false,retry_authorized:false});
+    const f = api(true,{ok:true,prepared:false,reused:false,retry_authorized:false});
     await assert.rejects(f.call(command),/preparació durable/);
     assert.equal(f.requests.length,1);
 });
@@ -68,9 +68,30 @@ test('503 preparation denial never sends original write', async () => {
     assert.equal(f.requests[0].action,'prepare');
 });
 test('a false retry-authorized receipt cannot be broadened', async () => {
-    const f=api(true,{ok:true,prepared:true,retry_authorized:true});
+    const f=api(true,{ok:true,prepared:true,reused:false,retry_authorized:true});
     await assert.rejects(f.call(command));
     assert.equal(f.requests.length,1);
+});
+
+test('reused identical durable reservation is NOT a permit to send the mutation', async () => {
+    const f = api(true,{ok:true,prepared:true,reused:true,retry_authorized:false});
+    await assert.rejects(f.call(command),/preparació durable/);
+    assert.deepEqual(f.requests.map(request => request.action),['prepare']);
+});
+test('missing or malformed reused field fails closed before the mutation', async () => {
+    for (const value of [undefined, null, 'false', 0]) {
+        const receipt={ok:true,prepared:true,retry_authorized:false};
+        if (value !== undefined) receipt.reused=value;
+        const f=api(true,receipt);
+        await assert.rejects(f.call(command),/preparació durable/);
+        assert.equal(f.requests.length,1);
+        assert.equal(f.requests[0].action,'prepare');
+    }
+});
+test('acknowledged fresh reservation requires literal reused=false', async () => {
+    const f=api(true,{ok:true,prepared:true,reused:false,retry_authorized:false});
+    await f.call(command);
+    assert.deepEqual(f.requests.map(req=>req.action),['prepare','assign']);
 });
 
 function browserStatus(enabled, result, manage=true, localMarker=null, recovery=null) {
