@@ -80,7 +80,8 @@ ackInvoiceCase('existing 3-argument receipt mode stays backwards compatible', st
 ackInvoiceCase('staged handler wires expected invoice for all two command families', static function (): void {
     $source = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/efectuarPagament.php');
     ackInvoiceAssert(is_string($source)
-        && str_contains($source, '($decision[\'action\'] ?? \'\') === \'APPLY_CREDIT\',')
+        && str_contains($source, "($decision['action'] ?? '') === 'APPLY_CREDIT',\n        $uuidFactura\n    );")
+        && str_contains($source, '), null, true);')
         && str_contains($source, '$uuidFactura' . "\n    );")
         && str_contains($source, "http_response_code(503);")
         && substr_count($source, 'SifPaymentCommandResult::execute(')===2
