@@ -222,7 +222,11 @@ try {
                 throw new RuntimeException('No es pot rellegir la factura SIF', 502);
             }
             return ['ok' => true, 'can_register_payment' => true] + SifPaymentWorkspace::projectInvoiceView($fresh);
-        }
+        },
+        // UC-006 returns a fiscal UUID and must prove it is this invoice.
+        // Ordinary registerPayment may omit it but must never contradict it.
+        ($decision['action'] ?? '') === 'APPLY_CREDIT',
+        $uuidFactura
     );
     $status = (int) $response['_http_status'];
     unset($response['_http_status']);
