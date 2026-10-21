@@ -1,0 +1,46 @@
+UC-002 / invoice-bound browser ACK & SIF PHP parity
+Date: 2026-10-21
+GitHub PR #903, branch fix/uc002-confirmed-workspace-projection-20261015
+No real money operation, browser, MySQL, SMTP, AEAT, HMAC network or flags.
+
+V8 harness: evaluated 10 complete canonical .test.cjs source files
+fetched from GitHub, with minimal Node fs/path/vm/assert/strict/process shims.
+No changes to test assertions beyond the two code updates in #903.
+JS production SHA:
+  05c4d4a17c09c925d04adff706bfbf4acec7b351 intranet/js/alumnes-pagaments.js
+  65e60443fed1b31f1ea66bdd9adf375216f8615f intranet/js/uc002-legacy-modal-consumer.js
+PHP staged controller used as static fixture:
+  39439e04db86a64c38bc51810c258aa8f03816ac intranet/ajax/alumnes/efectuarPagament.php
+
+  1487fda9bc86763332dfca5d5bad2d43eeb5d26c uc002-confirmed-browser-ack.test.cjs: 33 PASS
+  9ecb8d720e0515fe1adc29a5c26fdc67879bca9b uc002-ambiguous-payment-ui.test.cjs: 33 PASS
+  f8795f4da91b741eb83609d9579543469a7e0da2 uc002-inflight-reopen.test.cjs: 30 PASS
+  a3401b2453ff2a4616176d0caf497304987d72e4 uc002-business-date-zone.test.cjs: 6 PASS
+  afaa822029320dd17f3d71d71e65d9cd4997ffcd uc002-missing-csrf-preflight.test.cjs: 9 PASS
+  4c276c6957f560e5f41fc630dbece6f22946e53c uc002-money-view-exact.test.cjs: 19 PASS
+  5e05c5d0dedc39fc908ec73e0ec08ee4874a89e3 uc002-read-integrity-ui.test.cjs: 17 PASS
+  8df3f387aaa5994330832174de592dfe51702ba1 uc002-special-family-ui.test.cjs: 11 PASS
+  193c4081f32d9592feeddabc0affa88063fc7e14 uc002-search-incomplete-ui.test.cjs: 10 PASS
+  2fe30c8f0241910be3c3adc07ed5a5dae9deaea5 uc002-legacy-modal-ui.test.cjs: 12 PASS
+
+RESULT 10 suites PASS / 0 FAIL; 180 assertions PASS / 0 FAIL.
+A first V8 pass detected a stale assertion in the ambiguous-payment UI
+test (looked for the old browser guard invocation without expected invoice).
+Fixed fixture now explicitly requires ACK(response, uuid); rerun passed 33/33.
+
+Native isolated PHP:
+  php -l /mnt/data/uc002-invoice-ack/intranet/SifPaymentCommandResult.php -> PASS
+  php -l /mnt/data/uc002-invoice-ack/intranet/tests/native-invoice-binding.php -> PASS
+  php /mnt/data/uc002-invoice-ack/intranet/tests/native-invoice-binding.php -> 16 PASS / 0 FAIL
+  git hash-object /mnt/data/uc002-invoice-ack/intranet/SifPaymentCommandResult.php
+    -> 5e46769b634a3f9c478525ae0d1ac042391ed518
+  GitHub SifPaymentCommandResult.php source blob: same SHA, byte-identical.
+  GitHub canonical uc002-ack-invoice-target-test.php:
+    ea6fd78686e976548ac787e54c677650dc4f20a2
+  Full canonical 17th filesystem/controller assertion NOT RUN in native PHP,
+  controller wiring verified via GitHub fetch_file separately.
+
+NOT EXECUTED: native node process on complete checkout, shell full suite,
+MySQL 8, signed HTTP, session/ACL/CSRF, concurrent transfers, browser DOM,
+SMTP, AEAT, DEV/PRE/PROD, payment, invoice or deploy.
+503/410 release barriers still enabled.
