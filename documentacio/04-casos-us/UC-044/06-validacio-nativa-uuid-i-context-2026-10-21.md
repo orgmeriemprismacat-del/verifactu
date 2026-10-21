@@ -32,7 +32,7 @@ Ara `SifFactRelationAccess::storageScopeHash` calcula un digest SHA-256 de l'act
 
 ## 4. Evidència nova, distingint execució i inspecció
 
-[Evidència detallada — PHP V2 natiu i V8](../../05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log).
+[Evidència detallada — PHP V2 natiu i V8](../../05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log) i [ACL PHP nativa 12 PASS](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).
 
 | Prova | Estat real |
 |---|---|
@@ -49,7 +49,7 @@ Ara `SifFactRelationAccess::storageScopeHash` calcula un digest SHA-256 de l'act
 
 Per a l'abast **manteniment documental WEB**, es conserva l'orquestració ja codificada: GET intranet → proxy autenticat → API signada → validació SIF/WEB → intent PREPARED → UPDATE acotat amb rebut WEB immutable → finalització auditada SIF → recuperació idempotent sense escriptures fiscals. No s'han identificat després d'aquesta correcció altres fitxers executables propietat d'UC-044 pendents de promoció; els fronts històrics, econòmics i d'emissió queden als seus UC/PR.
 
-**IMPLEMENTAT EN BRANCA** només acredita els fitxers versionats. **PROVAT:** 11 casos de política PHP, 10 V8 UI i un probe natiu de scope; no el store complet. **INTEGRAT A MAIN, E2E, ENTORN, DESPLEGAT:** no. La PR #930 ha de continuar DRAFT/NO-GO operatiu fins a l'acceptació separada. Sense merge, FTP, SQL/GRANT, desplegament ni flags.
+**IMPLEMENTAT EN BRANCA** només acredita els fitxers versionats. **PROVAT:** 11 casos de política PHP, 12 casos d'ACL PHP, 10 V8 UI i el probe natiu de scope; no el store complet. **INTEGRAT A MAIN, E2E, ENTORN, DESPLEGAT:** no. La PR #930 ha de continuar DRAFT/NO-GO operatiu fins a l'acceptació separada. Sense merge, FTP, SQL/GRANT, desplegament ni flags.
 
 ## 6. Composició publicada sobre `main` sense merge (21/10)
 
@@ -58,3 +58,7 @@ Per a l'abast **manteniment documental WEB**, es conserva l'orquestració ja cod
 - **Procedència:** 36 blobs exactes dels 36 fitxers propis de `#930@a8d6ad17fd0345926a5ddf82e7d70ded8c5021f9`. Comprovacions de trees Git: 36/36 blobs trobats; 0 paths que col·lideixin amb `main`; 0 sobreescriptures d'altres fronts. Comparació publicada: **1 ahead / 0 behind** del main fixat, els 36 paths en estat `added`.
 - **Conservació de millores externes:** el commit de composició té només `main` com a pare; `InvoiceRepository` i `InternalApiAuthenticator` actuals provenen de main, no de versions històriques de la PR.
 - **No és un merge:** ni main ni la branca propietària #930 s'han reescrit o fusionat. Aquesta és una fotografia additiva per a revisió de codi sobre `main` fixat. Si `main` torna a avançar, cal comparar de nou abans de qualsevol integració autoritzada.
+
+## 7. Verificació nativa addicional — frontera intranet
+
+Amb els **6 blobs Git exactes** del control intranet i les dependències (llistats al [log 12/12](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log)), s'ha executat `php intranet/tests/uc044-access.php`: **12 PASS / 0 FAIL**, més `php -l` dels sis fitxers, tots PASS. S'han exercitat permisos de consulta i edició independents, refresc de rols, denegacions, CSRF, Same Origin, selecció d'endpoint intern i scope de reintent per actor/entorn/destinació. El runner només dobla la consulta ACL acadèmica; no ha enviat peticions HTTP ni accedit a bases de dades. **SUPERADA PER aquest resultat** la casella anterior de `uc044-access.php` no executada; es conserva l'històric del tall anterior.
