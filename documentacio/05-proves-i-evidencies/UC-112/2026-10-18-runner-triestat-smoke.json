@@ -1,0 +1,53 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "scope": "manual offline runner status classification only",
+  "source_head": "2ea08e22b7a5078143f9756b106f18fd21846c1e",
+  "source_blob_before": "ffe8f08314f1df65bfeb3d306b77a2bfcb78fe41",
+  "change": "separate exit 2 NOT_EXECUTED from exit 1 FAIL",
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "method": "isolated exact uc112OfflineExitStatus function smoke; not full source checkout",
+    "lint": "PASS",
+    "cases": [
+      [
+        "all passed",
+        0
+      ],
+      [
+        "one failed",
+        1
+      ],
+      [
+        "one unavailable",
+        2
+      ],
+      [
+        "failure and unavailable",
+        1
+      ],
+      [
+        "incomplete accounting",
+        2
+      ],
+      [
+        "no checks configured",
+        2
+      ]
+    ],
+    "passed": 6,
+    "failed": 0
+  },
+  "not_executed": [
+    "full original 34 subprocess runner",
+    "new full-file PHP lint",
+    "MySQL",
+    "Redsys",
+    "bank",
+    "HTTP HMAC",
+    "CHARGE/AEAT/PDF/SMTP",
+    "DEV/PRE/PROD",
+    "deploy"
+  ],
+  "policy": "No merge, DDL, flags, FTP, bank, fiscal writes or deployment"
+}
