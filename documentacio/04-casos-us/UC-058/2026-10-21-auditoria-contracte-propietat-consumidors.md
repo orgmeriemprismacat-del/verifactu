@@ -1,0 +1,51 @@
+# UC-058 — Auditoria de consolidació i contracte d'exclusivitat de consumidors
+
+**Tall:** 21/10/2026 · **main** `38b9f05253c668960c848f3a91224ff63683ff0a` · AGENTS.md blob `8ece6077a291e927a528219a3fc70a4564fadaef`.
+**Àmbit d'aquesta PR:** únicament regressió offline additiva i traça de consolidació; ni worker nou, ni servei fiscal, ni canvi de manifest, ni activació. La UC global segueix **PARCIAL / NO-GO**.
+
+## Governança i propietat
+
+Llegits `AGENTS.md`, `README.md`, `documentacio/README.md`, `sif/README.md`, `sif/config/ENVIRONMENTS.md`, `00-control/01-governanca/registre-decisions.md` (main blob `334080c60b6196afdd782317c412134e278f18b3`) i `PROTOCOL-DECISIONS-2026-10-11.md`. La fitxa històrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-058.md` (blob `fd190dfb5fb0fef7edbb65b70a729db25792e5fb`) i l'UML `.../07-uml-integrat/uc-058-gestionar-outbox-notificacions.md` són antecedents, **no promocionats sense revalidació**.
+
+- **PR #969, CURS**: OPEN/DRAFT, HEAD `0c453c9540709fc103aab0f225e39085a5aa853e`. El worker, productor CURS, proves, documentació i les decisions `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02` són del seu front. Aquestes decisions consten en branca; **no** en el registre integrat a main d'aquest tall.
+- **PR #1020, inspecció privada**: OPEN/DRAFT, HEAD `dc16d5ead813c8b548d273bdd910b38a5a4e5d8d`. Lector, CLI, tests i dues entrades addicionals del manifest PAY pertanyen a aquesta PR; issue #1165 identifica el gate de publicació.
+- Compare GitHub main→#969: **35 ahead / 56 behind, 30 paths**; main→#1020: **16 ahead / 56 behind, 16 paths**, merge-base `e97d239b3d015990aad70b7411b7ee55629d55ae`. Entre aquest merge-base i main, 56 commits/49 paths sense solapament de path amb les dues PR al tall consultat. Això **no és aprovació de merge** ni prova de compatibilitat funcional.
+- **#902, #909 i #951** ja fusionades; **#841** tancada sense merge. **#882** encara oberta per la dependència de productor GRUP; no se n'assumeix la integració.
+- No es creen implementacions competidores ni s'editen les branques #969/#1020.
+
+## Recorregut contrastat (lectura de font, no E2E)
+
+1. Després del fet econòmic/fiscal confirmat, els productors especialitzats encolen amb `NotificationOutboxRepository::enqueue` (`notification_outbox`, `IDEMPOTENCY_KEY`, plantilla/versió, hash de destinatari, payload i correlació). **Una fila encolada no demostra un cobrament ni el lliurament SMTP.**
+2. El `NotificationOutboxDeliveryService::claim` integrat a main (`635a8767f80a9d8749b7c7062c2bfe478f0f28ad`) valida estat i venciment sota transacció/lock; registra `notification_delivery_attempt` i `SENDING`. `complete` només marca `SENT` quan s'acredita acceptació del transport; el resultat SMTP ambigu queda `SENDING` i requereix revisió.
+3. **CURS:** `process-course-notification-outbox.php` a main (blob `191537d9479b36836d36429fbec5cd25cd6c3162`) selecciona només `COURSE_PAYMENT_CONFIRMED`. #969 proposa lot màxim 20, `--dry-run`, gates opt-in d'entorn, terminal i pendent futur read-only, rebut històric immutable, doble relectura SIF de `CHARGE/CONFIRMED` i `course_payment_fiscal_link` abans/després del claim, comprovació WEB de receptor/hash i tractament conservador de resultats SMTP ambigus. Cap d'aquests increments és encara a main.
+4. **PACK/GRUP/compra REGAL:** `run-payment-notifications.php` (blob `97380ad456a3082632f93f93e4121efb3f856c34`) delega a `PrivatePaymentNotificationWorker` (blob `a8010159691ac8535b056471772ad7f711c0dd4f`), que **exclou CURS** de `APPROVED_CODES`, tant al selector de lot com per UUID. El worker deixa en revisió l'ambigüitat i requereix aprovació explícita per l'enviament real.
+5. **Inspecció/recuperació:** #1020 ofereix un inspector amb dos SELECTs i màxim 5 intents, sense payload ni destinatari; `SENT` significa acceptació del canal, no recepció. `FAILED` només admet reintent manual quan hi ha evidència pre-SMTP; `SENDING` incert no s'allibera automàticament. No hi ha endpoint HTTP d'inspecció.
+6. **Dependències no certificades per aquest lot:** permisos reals de CLI, productor GRUP #882, reserva/bescanvi REGAL en els seus canals, USOC, UC-111, disponibilitat documental PDF/QR i autorització d'accés, configuració WEB/SIF, curses concurrent i acceptació de preproducció.
+
+## Matriu de procedència / acció
+
+| Fitxer o família | Blob/main o branca | Estat i acció |
+| --- | --- | --- |
+| `sif/src/Repository/NotificationOutboxRepository.php` | main `40e45329` | **Ja consolidat**; no duplicar taules ni `enqueue` |
+| `sif/src/Service/NotificationOutboxDeliveryService.php` | main `635a8767` | **Ja consolidat**; preservar bloqueig, UC-111 i estats ambigus |
+| `sif/scripts/run-payment-notifications.php`, `PrivatePaymentNotificationWorker.php` | main `97380ad4`, `a8010159` | **Ja consolidats**, consumidor complementari, exclusió CURS |
+| `sif/scripts/process-course-notification-outbox.php`, `CoursePaymentNotificationService.php` | main `191537d9`, `945c7c8b`; #969 `9c3c0325`, `1203153a` | **Adaptats a #969; pendents de promoció**, propietat del front CURS |
+| `NotificationOutboxStatusInspector.php`, `inspect-notification-outbox.php` | absents a main; #1020 | **Pendents de promoció**, propietat de l'inspector |
+| `sif/config/pay-domain-deployment.json` | main `5472b4dc` (965 rutes); #1020 `b4e86dd7` (967) | **Adaptat en branca**; 2 entrades privades addicionals, sense sobrescriure manifest compartit |
+| `codi-drive/web-actual/MailSMTPComvive.php`, `original/web/MailSMTPComvive.php` | `8fd9d1f6`, `012059c0` | **Substituïts com a patró SIF**: `send()` al constructor i sense claim; fonts intactes |
+| `documentacio-pendent-validacio/.../uc-058.md` i UML | `fd190dfb`, `8946000b` | **Històric a revalidar**, sense promoció cega |
+| `sif/tests/Contract/uc058-consumer-ownership-no-db.php` | nova branca d'aquest lot | **Afegit**: gate de codi/packaging que falla si dos consumidors comparteixen CURS |
+
+## Canvi executable mínim i evidència
+
+S'afegeix `sif/tests/Contract/uc058-consumer-ownership-no-db.php`: contracte purament estàtic que llegeix els PHP i el manifest existents, comprova la separació de `APPROVED_CODES`, les dues rutes CLI privades, el filtre CURS, el claim transaccional, el bloqueig de `SENDING` i la unicitat de les rutes al release. **No carrega els workers, no connecta cap BD, no escriu, no envia SMTP i no necessita secrets**. És una cobertura offline complementària a `PrivatePaymentNotificationWorkerTest::testDryRunAndCourseOwnershipLeaveOutboxUnchanged`, que sí requereix MySQL.
+
+- **PASS / revisió estructural executada amb JS/V8 sobre blobs GitHub**: 19 comprovacions / 0 FAIL, incloent separació dels consumidors, exclusivitat CURS, gates #969, propietats read-only #1020, 965→967 entrades del manifest i comparació del patró legacy.
+- **NO EXECUTAT expressament**: PHP -l, el nou contracte PHP complet, runners PHP/Node de #969/#1020, MySQL/PDO/PHPMailer sintètics, dos workers reals, builder PAY, SMTP, PDF, Redsys/AEAT i E2E. Aquestes verificacions consten com ajornades als fronts propietaris. Quan es reprenguin: `php sif/tests/Contract/uc058-consumer-ownership-no-db.php`, després els runners dels fronts i les suites d'entorn.
+- **FAIL reproduït:** cap en les 19 comprovacions estructurals; no deduir-ne que no hi hagi defectes d'execució.
+
+## Condicions per a una futura integració / entorn
+
+Revalidar SHA de main i compare de #969/#1020, resolució de comentaris/revisions, conservar el registre de decisions amb addicions de #969 (no substituir el de main), comprovar totes les entrades addicionals del manifest PAY i els fitxers privats reals, executar PHP/Node natius quan es permeti i proves sintètiques MySQL/SMTP sense enviament real. Després, amb autorització independent: fixtures aïllades DEV/TEST, doble worker, error preclaim, SMTP acceptat però ACK BD fallit, destinatari canviat, document READY/hash, gates de PRE i permisos d'operador.
+
+**NO-GO:** aquest canvi no fa merge, FTP, migracions, flags ni enviaments. La fitxa antiga `UC-058/README.md` manté antecedents **SUPERATS PER** les notes posteriors de #969/#1020, però no es modifica aquí perquè #969 n'és propietària. Cap decisió funcional o fiscal nova introduïda.
