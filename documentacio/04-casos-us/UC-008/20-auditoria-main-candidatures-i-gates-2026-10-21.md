@@ -112,3 +112,8 @@ SHA Git dels fitxers idèntics als executats: auditor Node **018da4674985d764d3b
 **NO EXECUTAT:** workflow GitHub Actions de la nova revisió amb passos verificats, runners PHP conjunts del checkout integral, MySQL/concurrència, sessió/CSRF/rols/HTTP, recuperació entre dispositius, PRE/menú/bridge, sincronització i notificacions, SMTP, AEAT, Redsys, PDF i E2E. No es modifica cap ajornament preexistent.
 
 La integradora **#1176** ha avançat en paral·lel: incorpora el preflight de notificacions després del lock, sense activar el sync ni resoldre la reconciliació amb escriptors antics. No duplicar #1176 ni les fonts #920/#864/#1159/#1023/#1193. Aquesta PR #1204 és un lot complementari de verificació, NO la integració funcional de UC-008. Cap merge, DDL, flag, FTP ni deploy.
+
+
+### Resultat del primer CI publicat
+
+Run de GitHub Actions **39573856810** (UC-008 main audit regression, 21/10/2026), job **119134396124** (offline-audit): **completed/failure** amb **steps=null**. No hi ha cap pas de checkout, sintaxi, test Node o PHP acreditat; els logs del job no s'han pogut recuperar mitjançant el connector. **NO EXECUTAT / infraestructura pendent de diagnosi**, sense deduir regressió del codi. Aquest estat és posterior als PASS locals dels blobs exactes i no els invalida, però tampoc els amplia a la suite de CI.
