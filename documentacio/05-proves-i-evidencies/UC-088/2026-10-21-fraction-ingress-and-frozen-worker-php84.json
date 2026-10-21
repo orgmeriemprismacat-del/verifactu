@@ -94,6 +94,18 @@
         "GRUP confirmation normalization",
         "frozen-intent PACK/GRUP worker"
       ]
+    },
+    {
+      "kind": "PHP 8.4.24 exact-blob owner worker historical PACK/GRUP regression",
+      "result": "PASS",
+      "passed": 48,
+      "failed": 0,
+      "sha": "cc63ed8272598f12df84d331a5bca5bf2de7c730",
+      "topics": [
+        "full PACK/GRUP compatible",
+        "historic fiscal selectors refused in root/pack scope/item/inscription"
+      ],
+      "note": "Local ad hoc runner reproducing existing historic rejection matrix; not claimed to be the exact published repository historical runner."
     }
   ],
   "workflow": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
