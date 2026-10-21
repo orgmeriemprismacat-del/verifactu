@@ -93,6 +93,12 @@ php -l "$root/Uc002PaymentInputFields.php" >/dev/null
 php -l "$root/tests/uc002-input-fields-test.php" >/dev/null
 php "$root/tests/uc002-input-fields-test.php"
 
+# Credit compensation is UC-006-owned; the UC-002 adapter must never coerce
+# forged enrollment ids or receipt metadata before SIF dispatch.
+php -l "$root/Uc002CreditApplicationInput.php" >/dev/null
+php -l "$root/tests/uc002-credit-input-contract-test.php" >/dev/null
+php "$root/tests/uc002-credit-input-contract-test.php"
+
 # Typed SIF invoice snapshots must remain consistent when searches overlap.
 php -l "$root/tests/uc002-search-duplicate-consistency-test.php" >/dev/null
 php "$root/tests/uc002-search-duplicate-consistency-test.php"
