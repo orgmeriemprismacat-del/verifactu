@@ -120,7 +120,7 @@ final class Uc002LegacyPaymentModalReadModel
     {
         if (!is_array($response)
             || !is_int($response['_http_status'] ?? null)
-            || $response['_http_status'] < 200 || $response['_http_status'] >= 300
+            || $response['_http_status'] !== 200
             || ($response['ok'] ?? null) !== true) {
             throw new RuntimeException('No es pot acreditar la consulta SIF', 502);
         }
