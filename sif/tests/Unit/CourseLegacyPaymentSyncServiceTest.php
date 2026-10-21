@@ -143,6 +143,9 @@ final class CourseLegacySyncSifPdo extends \PDO
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
+        if (str_contains($query, 'SELECT DISTINCT pa.UUID_FACTURA')) {
+            return new CourseLegacySyncSifStatement('0', null, 'manual_detection', $this);
+        }
         if (str_contains($query, 'GET_LOCK')) {
             return new CourseLegacySyncSifStatement(
                 $this->lockAvailable ? '1' : '0', $this->trace, 'lock_acquire', $this
@@ -178,6 +181,7 @@ final class CourseLegacySyncSifStatement extends \PDOStatement
     }
 
     public function fetchColumn(int $column = 0): mixed { return $this->sum; }
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return []; }
 }
 
 final class CourseLegacySyncLegacyPdo extends \PDO

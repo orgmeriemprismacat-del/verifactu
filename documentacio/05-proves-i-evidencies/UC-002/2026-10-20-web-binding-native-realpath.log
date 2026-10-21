@@ -1,0 +1,33 @@
+UC-002 / WEB mysqli binding guard / 2026-10-20
+Host: isolated PHP CLI 8.4.24 (no real mysqli extension/connection).
+Layout: intranet/tests/uc002-web-binding-guard-test.php, intranet/Uc002PaymentWebLookup.php.
+Dependencies: test doubles for ConnexioWeb and Uc002PaymentSearch::positiveId (NOT full checkout).
+Pre-correction: running test under intranet/tests/ failed with PHP fatal include error (wrong __DIR__).
+Correction: require_once dirname(__DIR__) . '/Uc002PaymentWebLookup.php';
+Previous isolated test used a flatter directory layout: its 8 PASS did NOT validate the canonical test path.
+A preexisting search-and-channel-test.php fake also had void bind_param/bind_result; updated to bool true per mysqli_stmt API. The complete search/channel suite was NOT run here.
+
+Commands:
+  php -l intranet/Uc002PaymentWebLookup.php
+  php -l intranet/tests/uc002-web-binding-guard-test.php
+  php intranet/tests/uc002-web-binding-guard-test.php
+  git hash-object intranet/Uc002PaymentWebLookup.php intranet/tests/uc002-web-binding-guard-test.php
+
+Output:
+No syntax errors detected in intranet/Uc002PaymentWebLookup.php
+No syntax errors detected in intranet/tests/uc002-web-binding-guard-test.php
+PASS enrollments: valid binding
+PASS enrollments: legitimate empty read
+PASS enrollments: failed bind_param must abort before execute
+PASS enrollments: failed bind_result must abort before fetch
+PASS gift: valid binding
+PASS gift: legitimate empty read
+PASS gift: failed bind_param must abort before execute
+PASS gift: failed bind_result must abort before fetch
+UC002 WEB binding guard: 8 PASS / 0 FAIL
+3bb930fa4e9ffeeb9ff0a166c1ee3096c5bf65be
+9d8c938cec111385b03939b62f4122ef9b8b5704
+
+PASS: two PHP syntax checks + 8 PHP fake-connection assertions from canonical relative test path.
+NO EXECUTAT: full checkout runner, actual mysqli/MySQL8, SIF finance, web HTTP, HMAC/CSRF/session, SMTP, browser, CI, deployment.
+No DB mutation, flags, CHARGE, merge or release.

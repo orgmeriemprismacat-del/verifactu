@@ -1,0 +1,115 @@
+UC-002 · SIF ACK invoice target binding · 2026-10-21
+Owner: PR #903. Pure PHP 8.4.24 CLI. No MySQL/HTTP/fiscal writes.
+
+RED original GitHub blob / local exact git hash-object:
+b1ac99b3ed14dac8c75455c7347d2388f75c9fa9 intranet/SifPaymentCommandResult.php
+php -l: No syntax errors detected
+native focused 16-case test:
+  PASS ordinary omitted optional invoice
+  PASS casefold and reuse (x4)
+  FAIL wrong invoice no refresh/retry (x2)
+  PASS credit matched
+  PASS credit missing invoice unknown
+  FAIL invalid optional invoice (x4)
+  FAIL invalid expected invoice (x2)
+  PASS compat three args
+  UC002 invoice-binding focused native: 8 PASS / 8 FAIL
+  EXIT 1 (expected RED).
+
+GREEN corrected GitHub blob / local exact git hash-object:
+5e46769b634a3f9c478525ae0d1ac042391ed518 intranet/SifPaymentCommandResult.php
+php -l: No syntax errors detected
+php -l of focused local test: No syntax errors detected
+native focused 16-case test:
+  PASS ordinary omitted optional invoice
+  PASS casefold and reuse (x4)
+  PASS wrong invoice no refresh/retry (x2)
+  PASS credit matched
+  PASS credit missing invoice unknown
+  PASS invalid optional invoice (x4)
+  PASS invalid expected invoice (x2)
+  PASS compat three args
+  UC002 invoice-binding focused native: 16 PASS / 0 FAIL
+  EXIT 0.
+
+New canonical repository test, prepared but NOT EXECUTED in full checkout:
+ea6fd78686e976548ac787e54c677650dc4f20a2
+  intranet/tests/uc002-ack-invoice-target-test.php
+The canonical test adds one static controller-wiring assertion to 16 pure assertions.
+
+Controller and runner GitHub blob paths:
+39439e04db86a64c38bc51810c258aa8f03816ac
+  intranet/ajax/alumnes/efectuarPagament.php
+0b477d22997c50ac2a616992b26909f8da5f6307
+  intranet/tests/run-uc002-tombstones.sh
+Controller passes expected UUID for all register/compensation calls;
+credit requires invoice UUID; ISSUE_AND_PAY preserves requireInvoice=true.
+Server original pre-dispatch 503 and old GET 410 remain unchanged.
+
+NOT EXECUTED: canonical full test, full runner/CI, MySQL8,
+HMAC/CSRF/sessions/roles, HTTP/browser, concurrency,
+SMTP, AEAT, DEV/PRE/PROD, migrations, flags or deploy.
+
+Additional canonical PHP test execution after syntax correction:
+  Original canonical test blob ac5ce7d86b6d6003031aed0dc8eacc989633f428
+  had a PHP parse error from interpolating $decision['action'] inside a
+  double-quoted assertion literal (line 83). No valid native runtime test
+  could be run on that test version; replaced only the assertion literal.
+  Corrected Git blob ea6fd78686e976548ac787e54c677650dc4f20a2
+  Native php -l => PASS, git hash-object EXACT MATCH with GitHub.
+  Executing the complete canonical PHP test script locally with exact
+  SifPaymentCommandResult source, without materializing the full controller:
+     16 PASS / 1 FAIL, only the static controller file_get_contents check
+     fails because intranet/ajax/alumnes/efectuarPagament.php is not mounted
+     in the isolated local fixture. This is NOT an economic logic failure,
+     nor a claimed canonical 17 PASS.
+  The actual GitHub controller blob:
+     39439e04db86a64c38bc51810c258aa8f03816ac
+  Six independent static checks on its raw content PASS:
+     target invoice argument wired; APPLY_CREDIT invoice requirement wired;
+     predispatch 503; 2 command wrappers; initial issue invoice UUID required;
+     test is invoked by runner. The static checks do NOT replace a full
+     canonical checkout test.
+
+GitHub Actions status on PR #903 HEAD 331e5ce4a805ed4fd94d0d9f02a95dd8998ad7e6:
+  18/18 workflow runs returned 'failure' (0 'success').
+  Focused examples: 'Staged web and intranet route checks' run 39577982531,
+  'SIF PHP MySQL tests' run 39577982565,
+  'PAY domain boundary' run 39577982614.
+  All three selected jobs have 0 steps returned by the GitHub job-steps API
+  (ids 119148172446, 119148171872, 119148172429).
+  This does NOT prove any PHP or JS assertion failed or ran. CI is NOT GREEN.
+  Do not count Actions as test evidence; release remains NO-GO.
+
+Additional correction + re-execution on 2026-10-21 (supersedes obsolete test SHA ea6fd786...):
+  Canonical test wiring assertion contained a PHP double-quoted expression
+  that would interpolate $decision and $uuidFactura instead of checking
+  the literal source. Changed only its source-code assertion to use
+  single-quoted fragments plus explicit newline concatenation.
+  Final canonical test blob:
+    dcc5b01d32048eb53a3d5436b37827544960c54a
+    intranet/tests/uc002-ack-invoice-target-test.php
+  Native PHP 8.4.24: php -l PASS; git hash-object EXACT MATCH GitHub.
+  Native isolated canonical script: 16 pure assertions PASS, 1 file-reading
+  assertion FAIL only because the actual PHP controller isn't mounted
+  at intranet/ajax/alumnes/efectuarPagament.php in the local fixture.
+  This 1 FAIL is NOT a contradiction of the fiscal binding in GitHub.
+  Checked actual published controller via GitHub fetch_file, SHA:
+    39439e04db86a64c38bc51810c258aa8f03816ac
+  7/7 independent static checks on exact source PASS:
+    APPLY_CREDIT branch immediately followed by $uuidFactura in ACK args;
+    ISSUE_AND_PAY uses null,true for requireInvoice;
+    exactly 2 command wrappers;
+    local pre-dispatch 503 remains before requires;
+    generic expected invoice passed;
+    normalization accepts optional expectedInvoiceUuid;
+    bypass marker unchanged.
+  Companion canonical test (full local pure execution):
+    84c2f7dbd55c0127f75a4807d91b7ea29751a41b
+    uc002-expected-invoice-ack-contract-test.php
+    Native PHP 8.4.24: 27 PASS / 0 FAIL, exit 0.
+  All three local source blobs (class + 2 tests) have hashes equal to
+  GitHub SHA. 3 syntax lints PASS.
+  Interpretation: 27 confirmed native cases + 16 separate native pure cases
+  + 7 static source checks, NOT 44 native canonical cases.
+  Complete checkout / native runner / real MySQL and HTTP remain NOT RUN.

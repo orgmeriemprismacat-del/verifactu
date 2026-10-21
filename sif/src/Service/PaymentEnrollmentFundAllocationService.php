@@ -102,11 +102,19 @@ final class PaymentEnrollmentFundAllocationService
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
         foreach ($plan as &$item) {
-            $line = $this->movements->findInvoiceLineForInscription(
+            $line = $this->movements->findNetInvoiceLineForInscription(
                 $db,
                 $item['uuid_factura'],
                 $item['id_insc']
             );
+            foreach (($line['DISCOUNT_LINE_IDS'] ?? []) as $discountLineId) {
+                foreach ($this->movements->findFundAllocationsForInvoiceLine($db, $discountLineId, true) as $discountMovement) {
+                    if ((int) ($discountMovement['ID_FACTURA_LINIA'] ?? 0) === $discountLineId
+                        && in_array(strtoupper((string) ($discountMovement['MOVEMENT_TYPE'] ?? '')), ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
+                        throw SifException::conflict('Discount line has historical fund movements; explicit review required');
+                    }
+                }
+            }
             $item['invoice_line_id'] = (int) ($line['ID'] ?? 0);
             $item['line_total_cents'] = $this->cents($line['TOTAL'] ?? null);
             if ($item['invoice_line_id'] <= 0

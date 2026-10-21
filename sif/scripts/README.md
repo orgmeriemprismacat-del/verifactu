@@ -25,6 +25,12 @@ Per a la separació WWW/PAY:
 - `go-no-go-preproduction.php`: agregador tècnic de preproducció.
 - `local-test.ps1`: helper de l'entorn local.
 
+## Recuperació UC-023 de múltiples F1, sense segon cobrament
+
+`recover-uc023-web-family.php` és una CLI privada, sense ruta HTTP ni scheduler. Fa només SELECT a SIF per defecte (`--list`, `--list --after=ID_INSC` o `ID_INSC`). Per executar `ID_INSC --apply` cal una autorització operativa separada, `SIF_UC023_WEB_PAYMENT_PROJECTION_ENABLED=1`, parella d'entorn development/test/preproduction i writer WEB privat amb permisos mínims. Producció està bloquejada.
+
+`--apply` reutilitza `CourseInstallmentFamilyWebProjection`; només revalida F1 i lots confirmats i substitueix el resum de pagament WEB. **No crea ni reintenta CHARGE, F1, PDF, correu o moviments de fons.** Errors => `PENDING_OR_REVIEW` i `retry_payment=false`. Regressions sense BD: `bash sif/tests/run-uc023-family-recovery-args.sh`; proves de polítiques i PDO simulat en els tres runners descrits al [dossier](../../documentacio/04-casos-us/UC-002/2026-10-18-projeccio-familia-f1-uc023.md). MySQL real i permisos d'entorn segueixen NO EXECUTATS.
+
 ## Regla d'ús
 
 Els scripts no són dreceres per saltar-se els serveis del SIF. Han d'usar les mateixes regles de domini, validacions, transaccions i auditoria que l'API.

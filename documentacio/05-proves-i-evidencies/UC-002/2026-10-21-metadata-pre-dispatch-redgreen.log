@@ -1,0 +1,57 @@
+UC-002 / optional receipt metadata before SIF dispatch / 2026-10-21
+PHP 8.4.24 CLI. Focused local test of 18 input conditions with exact source classes.
+Git hash-object locally matched the blobs published by GitHub.
+No filesystem reads by the class, no network/SQL/CHARGE/SMTP/AEAT.
+
+RED (old exact code)
+5cb8618a861eebd4a746d93ef8646b045797c126 intranet/Uc002PaymentInputFields.php
+PASS reference accepts Unicode maximum
+FAIL reference refuses Unicode overlimit
+FAIL reference refuses invalid UTF8
+PASS bank accepts Unicode maximum
+FAIL bank refuses Unicode overlimit
+FAIL bank refuses invalid UTF8
+PASS notes accepts Unicode maximum
+FAIL notes refuses Unicode overlimit
+FAIL notes refuses invalid UTF8
+PASS correlation_id accepts Unicode maximum
+FAIL correlation_id refuses Unicode overlimit
+FAIL correlation_id refuses invalid UTF8
+FAIL reference rejects embedded CRLF/TAB/NUL
+FAIL bank rejects embedded CRLF/TAB/NUL
+FAIL correlation_id rejects embedded CRLF/TAB/NUL
+PASS notes keep an intentional newline
+PASS plain required strings preserved
+PASS non-string reference blocked
+UC002 optional fields focused: 7 PASS / 11 FAIL
+red_exit=1
+
+GREEN (new exact code)
+257777a247cb44ccf2cad9b17b422ab62ecdc6c7 intranet/Uc002PaymentInputFields.php
+No syntax errors detected in intranet/Uc002PaymentInputFields.php
+PASS reference accepts Unicode maximum
+PASS reference refuses Unicode overlimit
+PASS reference refuses invalid UTF8
+PASS bank accepts Unicode maximum
+PASS bank refuses Unicode overlimit
+PASS bank refuses invalid UTF8
+PASS notes accepts Unicode maximum
+PASS notes refuses Unicode overlimit
+PASS notes refuses invalid UTF8
+PASS correlation_id accepts Unicode maximum
+PASS correlation_id refuses Unicode overlimit
+PASS correlation_id refuses invalid UTF8
+PASS reference rejects embedded CRLF/TAB/NUL
+PASS bank rejects embedded CRLF/TAB/NUL
+PASS correlation_id rejects embedded CRLF/TAB/NUL
+PASS notes keep an intentional newline
+PASS plain required strings preserved
+PASS non-string reference blocked
+UC002 optional fields focused: 18 PASS / 0 FAIL
+green_exit=0
+
+Updated canonical suite test file:
+6319439a7986469718b99490420b74f7184f464b
+intranet/tests/uc002-input-fields-test.php
+It was extended but NOT EXECUTED as a complete test this run.
+No browser, signed HTTP, MySQL, AEAT, SMTP, production, FTP or migrations.
