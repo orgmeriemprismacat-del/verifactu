@@ -73,3 +73,30 @@ Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortid
 
 La porta productiva és deliberadament doble: el script worker valida l'autorització i `SoapTransport` la revalida. Un preflight verd, per si sol, no obre producció.
 
+## UC-058 · inspecció de notificació CURS (candidata)
+
+`process-course-notification-outbox.php [UUID] [--dry-run]`:
+
+- Sense --dry-run, conserva el consumidor CLI existent, subjecte als guards d'entorn/DEV i al claim. No invocar-lo com una consulta.
+- Amb --dry-run, només llegeix SIF/WEB i valida versió v1, destinatari/hash i renderitzadors; retorna DRY_RUN_READY sense PHPMailer, credencials SMTP, claim, complete, intents ni enviament.
+- Local/TEST no permeten enviament; sí inspecció explícita. Sense UUID es mira el següent PENDING del selector; amb UUID es mira aquella notificació.
+- Els estats SENT/SENDING/FAILED/CANCELLED es consulten abans de requerir WEB/SMTP. Una versió no suportada en PENDING falla abans de WEB i sense crear intent.
+- DRY_RUN_READY té abast TEMPLATE_AND_RECIPIENT_ONLY: no comprova PDF, acceptació SMTP, venciment sota lock ni autoritza l'enviament. No exposa l'email ni el payload.
+
+Canvis en candidata #969, no desplegats. [Dossier i proves ajornades](../../documentacio/04-casos-us/UC-058/2026-10-16-implementacio-versio-dry-run.md). Regressió CLI aïllada prevista: `php sif/tests/run-uc058-worker-preflight-pure.php` (NO EXECUTADA).
+
+**Continuació aprovada UC-058 (16/10):** sense UUID explícit es selecciona un lot fixat de fins a 20 PENDING vençuts. Un error preclaim informa PRECLAIM_FAILED i continua, sense alterar la fila; qualsevol fallada des de l'inici del claim atura el lot. La sortida automàtica és BATCH_COMPLETED/BATCH_STOPPED amb selected/processed/failed/results i codi no-zero si hi ha fallades. Amb UUID explícit es conserva el resultat individual. El correu identifica la fotografia històrica del cobrament. [Decisions i límits](../../documentacio/04-casos-us/UC-058/2026-10-16-decisions-lot-rebut-historic.md). L'afirmació anterior «sense UUID es mira el següent» queda **SUPERADA PER aquest lot limitat**.
+
+
+### UC-058 · guard de transport i SMTP ambigu (candidata #969, 20/10/2026)
+
+La invocació CURS sense `--dry-run` requereix `SIF_NOTIFICATION_SMTP_ENABLED=1` com el runner suplementari i, en `preproduction` o `production`, també `SIF_NOTIFICATION_ALLOW_PRODUCTION=1`. Sense autorització, aborta abans d'obrir WEB, carregar PHPMailer o executar `claim`; **no s'activa cap flag amb el codi**. `development` manté la bústia QA `SIF_DEV_SMTP_TEST_RECIPIENT`, i `local`/`test` no envien. Consultes `SENT/SENDING/FAILED/CANCELLED` i `--dry-run` continuen només de lectura encara que no hi hagi els flags. L'UUID explícit ha de ser canònic.
+
+Després del primer handoff al mètode `send()`, tant un `throw` com un retorn `false` són resultats **ambigus**, no prova de rebuig del proveïdor: la fila segueix `SENDING`, no s'executa `complete(FAILED)` i el lot s'atura per investigació. Un conflicte **abans** de SMTP, després del claim, continua marcant `FAILED/PRE_SEND_CONFLICT` amb intent existent. La prova sintètica `sif/tests/run-uc058-worker-preflight-pure.php` i el contracte `sif/tests/Contract/uc058-course-preclaim-pure.php` inclouen els casos i continuen **NO EXECUTATS** per ajornament. [Traça UC-058](../../documentacio/04-casos-us/UC-058/2026-10-20-guard-smtp-false-optin.md). No habilitar transport, fer FTP, DDL o deploy en aplicar aquest canvi.
+
+
+### UC-058 · prova SIF del CHARGE abans de SMTP (20/10/2026 · branca #969)
+
+Per a un `PENDING` que es vulgui enviar, el worker exigeix un `payment_transaction` del SIF `CHARGE/CONFIRMED` amb `DS_ORDER`, `IDPAG`, import en cèntims exacte, `UUID_PAYMENT` i mètode Redsys coherents amb el missatge persistent; la lectura és només `SELECT`. Es comprova **abans del `claim`** i es repeteix **després de `claim` i abans de SMTP**, perquè una deriva en el cobrament tampoc no autoritzi un email. Error preclaim: `PENDING` sense mutacions; deriva postclaim coneguda: `FAILED/PRE_SEND_CONFLICT` i revisió, sense SMTP. Un resultat SMTP ambigu segueix `SENDING` sense reintent automàtic.
+
+`--dry-run` manté explícitament l'abast `TEMPLATE_AND_RECIPIENT_ONLY` i **no** consulta `payment_transaction` ni certifica la transacció. El runner `sif/tests/run-uc058-worker-preflight-pure.php` conté nous casos PDO/PHPMailer sintètics sense xarxa: CHARGE absent/pendent, import/ordre erronis, deriva postclaim i camí estable amb dues lectures. Proves PHP/BD/SMTP **NO EXECUTADES** per ajornament. [Dossier UC-058](../../documentacio/04-casos-us/UC-058/2026-10-20-charge-confirmed-double-read.md). No activar flags ni desplegar pel fet d'afegir aquest guard.
