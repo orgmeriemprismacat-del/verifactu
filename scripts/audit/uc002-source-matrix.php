@@ -27,10 +27,21 @@ function uc002ReadCheckoutBlob(string $root, string $relative): array
     }
 
     $path = $base;
-    foreach ($parts as $part) {
+    $lastIndex = count($parts) - 1;
+    foreach ($parts as $index => $part) {
         $path .= DIRECTORY_SEPARATOR . $part;
         if (is_link($path)) {
             return ['status' => 'symlink', 'sha' => null];
+        }
+        // Missing an intermediate directory means an incomplete checkout,
+        // not proof that the expected destination file was never promoted.
+        if ($index < $lastIndex) {
+            if (!file_exists($path)) {
+                return ['status' => 'parent_absent', 'sha' => null];
+            }
+            if (!is_dir($path)) {
+                return ['status' => 'parent_not_directory', 'sha' => null];
+            }
         }
     }
     if (!file_exists($path)) {
