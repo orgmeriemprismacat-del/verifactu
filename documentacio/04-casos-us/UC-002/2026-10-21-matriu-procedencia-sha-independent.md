@@ -38,10 +38,21 @@ Altres fitxers de ledger/atribució, outbox, documents i migracions queden **pen
 ## Nou codi, proves i límits
 
 - **scripts/audit/uc002-source-matrix.php**: inspector read-only que calcula SHA de blob Git de les vuit parelles origen/destí. Classifica ja consolidat, adaptat, pendent de promoció, substituït o pendent de determinar. Si canvia un blob, retorna pendent de determinar fins a nova revisió; mai declara que una diferència és errònia per si sola.
-- **scripts/audit/uc002-source-matrix-test.php**: 7 fixtures sintètiques de classificació i drift SHA, sense BD ni xarxa.
-- Execució: php scripts/audit/uc002-source-matrix-test.php; php scripts/audit/uc002-source-matrix.php.
-- **PASS executat localment (PHP 8.4.24):** 2 lints i **7/7** fixtures. Blobs de codi publicats comparats amb Git hash-object, exactes.
+- **scripts/audit/uc002-source-matrix-test.php**: 99 assercions natives sobre estats, integritat SHA, absències esperades/inesperades, directoris, symlinks i informes. **SUPERADA PER aquesta ampliació** la cobertura inicial de 7 fixtures.
+- Execució: php scripts/audit/uc002-source-matrix-test.php; php scripts/audit/uc002-source-matrix.php; php scripts/audit/uc002-source-matrix.php --verify-snapshot. Aquesta última opció només verifica la fotografia fixada, no l'aptitud funcional de desplegament.
+- **PASS executat localment (PHP 8.4.24):** 2 lints, **99/99** assercions sintètiques i 3 comprovacions CLI de codis de sortida. Els dos blobs de codi publicats coincideixen amb el resultat de git hash-object local: a398855c14c31298dc317b1b0b8a40dcb179ff8d i 0fedfedc3e758278e92530df10d23d4a06ea9121.
 - **NO EXECUTAT:** l'inspector sobre checkout complet; runners del HEAD actual #903; MySQL8/concurrència; HTTP/HMAC/sessió/ACL/CSRF; navegador/DOM; SMTP, Redsys, AEAT; DEV/PRE/PROD. L'entorn local no disposa de mbstring, pdo_mysql ni mysqli.
 - **Estat de lliurament:** documentat i instrument de procedència implementat en branca, suite sintètica provada, UC global PARCIAL/NO-GO. El JSON sempre inclou runtime_acceptance=NO_GO; no és un gate de producció.
 
 Cap canvi a original, codi-drive, fitxers propietaris d'altres fronts, registre de decisions, secrets, dades, SQL/DDL, flags, FTP o servidors. No es modifica la decisió DEC-UC088 d'un únic receptor fiscal per pagament. No s'autoritza merge ni desplegament.
+
+## Tancament del lot de procedència — 21/10/2026
+
+**SUPERADA PER aquest increment** la classificació original que podia comunicar «pendent de promoció» quan desapareixia un fitxer que ja havia d'existir al destí, o pinned_match=true amb aquest fitxer esperat absent. El nou contracte distingeix:
+- absència **esperada a la baseline**: únic supòsit «pendent de promoció» (canonical_sha=null, policy=needs_promotion i font pinneada);
+- absència inesperada, SHA desviat, directori, symlink o ruta insegura: **pendent de determinar** amb codi de causa, sense seguir enllaços ni promoure fitxers;
+- coincidència exacta dels SHA fixats: només acredita procedència. El JSON conserva runtime_acceptance=NO_GO.
+
+**Proves pròpies, reexecutades** en PHP CLI 8.4.24: 2 php -l PASS i 99/99 assercions sintètiques PASS. Verificació del CLI amb checkout fictici incomplet: --verify-snapshot retorna exit 1 amb snapshot_drift=8; execució informativa retorna exit 0 amb JSON i NO_GO; arrel inexistent retorna exit 2. Ni aquesta prova ni els SHA equivalen a una execució sobre el checkout complet o una transacció de cobrament.
+
+**Estat d'aquest lot:** implementat i provat localment a la branca de #1214; merge pendent d'autorització. **UC-002 global PARCIAL / NO-GO**. Es mantenen intactes les PR propietàries de cobrament, primera fracció, modal, notificacions i projecció WEB.
