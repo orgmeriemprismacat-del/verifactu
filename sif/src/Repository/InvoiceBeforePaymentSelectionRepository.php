@@ -11,47 +11,52 @@ final class InvoiceBeforePaymentSelectionRepository
         $ids = $this->normaliseIds($ids);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
 
-        $stmt = $legacyDb->prepare(
-            'SELECT
-                i.ID,
-                i.IDPAG,
-                i.`ANY`,
-                i.MES,
-                i.CURS,
-                i.NOM,
-                i.COGNOMS,
-                i.DNI,
-                i.CORREU,
-                i.A_PAGAR,
-                i.PAGAMENT,
-                i.FACTURA_RELACIONADA,
-                i.`INSC CURS` AS INSC_CURS,
-                c.NOM_CURS,
-                c.HORES,
-                c.DATAI,
-                c.DATAF
-             FROM inscripcions AS i
-             INNER JOIN curs AS c
-               ON i.`ANY` = c.`ANY`
-              AND i.MES = c.MES
-              AND i.CURS = c.CURS
-             WHERE i.ID IN (' . $placeholders . ')
-             ORDER BY i.ID'
-        );
-        if (!$stmt instanceof \PDOStatement) {
-            throw SifException::unavailable('UC004 legacy inscription selection could not be prepared');
+        try {
+            $stmt = $legacyDb->prepare(
+                'SELECT
+                    i.ID,
+                    i.IDPAG,
+                    i.`ANY`,
+                    i.MES,
+                    i.CURS,
+                    i.NOM,
+                    i.COGNOMS,
+                    i.DNI,
+                    i.CORREU,
+                    i.A_PAGAR,
+                    i.PAGAMENT,
+                    i.FACTURA_RELACIONADA,
+                    i.`INSC CURS` AS INSC_CURS,
+                    c.NOM_CURS,
+                    c.HORES,
+                    c.DATAI,
+                    c.DATAF
+                 FROM inscripcions AS i
+                 INNER JOIN curs AS c
+                   ON i.`ANY` = c.`ANY`
+                  AND i.MES = c.MES
+                  AND i.CURS = c.CURS
+                 WHERE i.ID IN (' . $placeholders . ')
+                 ORDER BY i.ID'
+            );
+            if (!$stmt instanceof \PDOStatement) {
+                throw SifException::unavailable('UC004 legacy inscription selection could not be prepared');
+            }
+    
+            if ($stmt->execute($ids) !== true) {
+                throw SifException::unavailable('UC004 legacy inscription selection could not be executed');
+            }
+    
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                // A silent PDO failure is not evidence of a missing inscription.
+                throw SifException::unavailable('UC004 legacy inscription selection returned no usable result');
+            }
+        } catch (\PDOException) {
+            // Both ERRMODE_EXCEPTION and ERRMODE_SILENT must fail closed.
+            // Never misreport an unavailable WEB DB as an absent inscription.
+            throw SifException::unavailable('UC004 legacy inscription selection query failed');
         }
-
-        if ($stmt->execute($ids) !== true) {
-            throw SifException::unavailable('UC004 legacy inscription selection could not be executed');
-        }
-
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows)) {
-            // A silent PDO failure is not evidence of a missing inscription.
-            throw SifException::unavailable('UC004 legacy inscription selection returned no usable result');
-        }
-
         if (count($rows) !== count($ids)) {
             throw SifException::conflict(
                 'One or more selected legacy inscriptions no longer exist or have no matching course'
