@@ -38,6 +38,7 @@ namespace Prisma\Sif\Service {
     }
     final class ManualFirstFractionEvidenceAuditRecorder {
         public bool $fail = false;
+        public bool $commitAndRestart = false;
         public function requireAuthorizedActor(array $actor, string $env): array {
             if (($actor['authenticated_internal'] ?? false) !== true
                 || ($actor['actor_id'] ?? '') === ''
@@ -49,6 +50,7 @@ namespace Prisma\Sif\Service {
         }
         public function append(\PDO $db, array $prepared, array $issued, array $actor, string $env): string {
             $db->log[] = 'audit';
+            if ($this->commitAndRestart) { $db->commit(); $db->beginTransaction(); }
             if ($this->fail) throw new \RuntimeException('fiscal audit not durable');
             return 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
         }
@@ -56,8 +58,10 @@ namespace Prisma\Sif\Service {
     final class ManualFirstFractionAtomicPostcondition {
         public bool $fail = false;
         public bool $verified = true;
+        public bool $commitAndRestart = false;
         public function assertPersisted(\PDO $db, array $prepared, array $issued): array {
             $db->log[] = 'verify';
+            if ($this->commitAndRestart) { $db->commit(); $db->beginTransaction(); }
             if ($this->fail) throw new \RuntimeException('fiscal CHARGE/lot incomplete');
             return [
                 'durable_evidence_audit_verified' => $this->verified,
@@ -184,7 +188,7 @@ namespace {
         putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=1');
         uc023HandoffCheck('single issuer, audit, read-only postcondition and COMMIT',static function():void {
             [$out,$db]=uc023HandoffRun(uc023HandoffFixture());
-            if($db->log!==['begin','savepoint','gate','release','savepoint','writer','release','audit','verify','commit']
+            if($db->log!==['begin','savepoint','gate','release','savepoint','writer','release','savepoint','audit','verify','release','commit']
                 ||$out['audit_evidence_verified']!==true
                 ||$out['atomic_fiscal_postcondition']!=='FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION')throw new \RuntimeException('Invalid atomic sequence');
         });
@@ -204,6 +208,48 @@ namespace {
                 $db->log[]='writer';throw new \RuntimeException('fiscal writer failed');
             }));
             if($parts[0]->log!==['begin','savepoint','gate','release','savepoint','writer','rollback'])throw new \RuntimeException('Partial fiscal writer escaped');
+        });
+        uc023HandoffCheck('issuer cannot override verified postcommit audit status',static function():void {
+            [$out,$db]=uc023HandoffRun(uc023HandoffFixture(),
+                static function(\PDO $db):array {
+                    $db->log[]='writer';
+                    return [
+                        'ok'=>true,
+                        'uuid_payment'=>'22222222-2222-4222-8222-222222222222',
+                        'audit_evidence_verified'=>false,
+                        'atomic_fiscal_postcondition'=>'FORGED_BY_CALLBACK',
+                    ];
+                });
+            if (($out['audit_evidence_verified']??null)!==true
+                || ($out['atomic_fiscal_postcondition']??null)!=='FISCAL_LEDGER_RECONCILED_WITHIN_TRANSACTION'
+                || end($db->log)!=='commit') {
+                throw new \RuntimeException('Untrusted callback overrode verified commit result');
+            }
+        });
+        uc023HandoffCheck('audit COMMIT and restart is rejected before postcondition',static function():void {
+            $parts=uc023HandoffFixture();$parts[2]->commitAndRestart=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503
+                    || in_array('verify',$parts[0]->log,true)
+                    || count(array_filter($parts[0]->log,fn($x)=>$x==='writer'))!==1) {
+                    throw new \RuntimeException('Accepted second audit transaction');
+                }
+                return;
+            }
+            throw new \RuntimeException('Audit escaped original transaction');
+        });
+        uc023HandoffCheck('postcondition COMMIT and restart cannot become a success',static function():void {
+            $parts=uc023HandoffFixture();$parts[3]->commitAndRestart=true;
+            try { uc023HandoffRun($parts); }
+            catch (SifException $e) {
+                if ($e->getCode()!==503
+                    || count(array_filter($parts[0]->log,fn($x)=>$x==='writer'))!==1) {
+                    throw new \RuntimeException('Postcondition caused unsafe second writer');
+                }
+                return;
+            }
+            throw new \RuntimeException('Postcondition replaced original transaction');
         });
         uc023HandoffCheck('audit failure rolls back ledger',static function():void {
             $parts=uc023HandoffFixture();$parts[2]->fail=true;
@@ -430,5 +476,5 @@ namespace {
         if($priorFlag===false)putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED');else putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED='.$priorFlag);
     }
     printf("UC023 first manual atomic owner handoff: %d PASS / %d FAIL\n",$pass,$fail);
-    exit($fail===0 && $pass===30 ? 0 : 1);
+    exit($fail===0 && $pass===33 ? 0 : 1);
 }
