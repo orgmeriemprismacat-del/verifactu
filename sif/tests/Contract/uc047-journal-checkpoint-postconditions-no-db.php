@@ -102,5 +102,68 @@ uc047CheckpointCheck($retryDb->projections[$retryKey]['LAST_ERROR_CODE'] === 'DE
     && $retryDb->items[$retryKey . ':INSCRIPCIO:11']['LAST_ERROR_CODE'] === 'DEPENDENCY_UNAVAILABLE',
     'Retry status and exact error code are persisted on parent and items');
 
+
+ // An attempt that did not advance the counter cannot publish an ATTEMPT event.
+ $attemptDb = new Uc047JournalPdo();
+ $attemptDb->dropAttemptUpdate = true;
+ uc047CheckpointReject(static fn () => $journal->beginAttempt($attemptDb, $payload),
+     'Silent beginAttempt counter update');
+ uc047CheckpointCheck($attemptDb->projections === [] && $attemptDb->items === []
+     && $attemptDb->events === [],
+     'Failed attempt counter rolls back the inserted request, items and event');
+ $attemptDb->dropAttemptUpdate = false;
+ $attemptKey = $journal->beginAttempt($attemptDb, $payload);
+ $journal->beginAttempt($attemptDb, $payload);
+ uc047CheckpointCheck($attemptDb->projections[$attemptKey]['ATTEMPTS'] === 2
+     && count($attemptDb->events) === 2,
+     'Nominal repeated attempt increments durable counter and appends history');
+
+ // Explicit reviewed reopen must persist RETRY and clear the error before
+ // appending a REOPEN event. It must not erase the unresolved source outcomes.
+ [$reviewDb, $reviewKey] = $newAttempt();
+ $reviewOutcomes = [
+     ['source_type' => 'INSCRIPCIO', 'source_id' => 11, 'result' => 'REVIEW_REQUIRED'],
+     ['source_type' => 'INSCRIPCIO', 'source_id' => 12, 'result' => 'REVIEW_REQUIRED'],
+ ];
+ $journal->finish($reviewDb, $reviewKey, 'REVIEW_REQUIRED', $reviewOutcomes, 'SUMMARY_CONFLICT');
+ $reviewDb->dropReopenUpdate = true;
+ uc047CheckpointReject(static fn () => $journal->reopen($reviewDb, $reviewKey, 'qa', 'SOURCE_FIXED'),
+     'Silent reviewed reopen update');
+ uc047CheckpointCheck($reviewDb->projections[$reviewKey]['STATUS'] === 'REVIEW_REQUIRED'
+     && $reviewDb->projections[$reviewKey]['LAST_ERROR_CODE'] === 'SUMMARY_CONFLICT'
+     && count($reviewDb->events) === 2,
+     'Failed reopen leaves reviewed conflict and history intact');
+ $reviewDb->dropReopenUpdate = false;
+ $journal->reopen($reviewDb, $reviewKey, 'qa', 'SOURCE_FIXED');
+ uc047CheckpointCheck($reviewDb->projections[$reviewKey]['STATUS'] === 'RETRY'
+     && $reviewDb->projections[$reviewKey]['LAST_ERROR_CODE'] === null
+     && end($reviewDb->events)['action'] === 'REOPEN',
+     'Reviewed reopen commits transition before append-only event');
+
+ // An old request is SUPERSEDED only if a newer VERIFIED version exists
+ // and its replacement link is really persisted in the parent checkpoint.
+ [$supDb, $oldKey] = $newAttempt();
+ $journal->finish($supDb, $oldKey, 'VERIFIED', $outcomes, null);
+ $newPayload = $payload;
+ $newPayload['revision'] = 2;
+ $newPayload['estat_cobrament'] = 'REFUNDED';
+ $newPayload['snapshot_hash'] = hash('sha256', json_encode(['A2026/7', 'REFUNDED'], JSON_THROW_ON_ERROR));
+ $newKey = $journal->beginAttempt($supDb, $newPayload);
+ $journal->finish($supDb, $newKey, 'VERIFIED', $outcomes, null);
+ $beforeSupersedeEvents = count($supDb->events);
+ $supDb->dropSupersedeUpdate = true;
+ uc047CheckpointReject(static fn () => $journal->supersede($supDb, $oldKey, $newKey),
+     'Silent supersede replacement link update');
+ uc047CheckpointCheck($supDb->projections[$oldKey]['STATUS'] === 'VERIFIED'
+     && ($supDb->projections[$oldKey]['SUPERSEDED_BY'] ?? null) === null
+     && count($supDb->events) === $beforeSupersedeEvents,
+     'Failed supersede neither rewrites old result nor appends an event');
+ $supDb->dropSupersedeUpdate = false;
+ $journal->supersede($supDb, $oldKey, $newKey);
+ uc047CheckpointCheck($supDb->projections[$oldKey]['STATUS'] === 'SUPERSEDED'
+     && $supDb->projections[$oldKey]['SUPERSEDED_BY'] === $newKey
+     && end($supDb->events)['action'] === 'SUPERSEDED',
+     'Nominal supersede commits verified newer link before event');
+
 echo "UC-047 journal checkpoint postconditions: {$passed} PASS / {$failed} FAIL\n";
 exit($failed === 0 ? 0 : 1);
