@@ -130,10 +130,34 @@ function processCourseNotification(
         throw SifException::conflict('Course notification is not in a sendable state');
     }
 
+    // The fiscal UUIDs are mandatory only on a sendable PENDING notice.
+    // Historical SENT/SENDING/FAILED/CANCELLED rows can be inspected without
+    // treating missing old fiscal fields as permission to send or retry.
+    if (trim((string) ($row['UUID_FACTURA'] ?? '')) === ''
+        || trim((string) ($row['UUID_PAYMENT'] ?? '')) === '') {
+        throw SifException::conflict('Pending course notification lacks fiscal identity');
+    }
+
     // A persisted template version is part of the immutable message contract.
     // Terminal observations remain read-only, even for historical versions.
     if (($row['TEMPLATE_VERSION'] ?? null) !== 'v1') {
         throw new RuntimeException('COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED');
+    }
+
+    // A targeted status lookup of a future PENDING notice must not require
+    // WEB/SMTP access or attempt a claim before the frozen due time. This is
+    // only an optimistic early return; the locked claim still enforces due.
+    $dueAt = trim((string) ($row['NEXT_ATTEMPT_AT'] ?? ''));
+    $nowMadrid = (new \DateTimeImmutable(
+        'now', new \DateTimeZone('Europe/Madrid')
+    ))->format('Y-m-d H:i:s.u');
+    if (!$dryRun && $dueAt !== '' && $dueAt > $nowMadrid) {
+        return ['exit_code' => 0, 'result' => [
+            'ok' => true,
+            'status' => 'PENDING',
+            'reason' => 'NOT_DUE_YET',
+            'uuid_notification' => $uuid,
+        ]];
     }
 
     // Only terminal status lookup or explicit dry-run is allowed in local/test.
@@ -380,7 +404,7 @@ function loadCourseNotification(\PDO $db, string $uuid): array
         "SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, CORRELATION_ID,
                 TEMPLATE_CODE, TEMPLATE_VERSION,
                 RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON,
-                UUID_FACTURA, UUID_PAYMENT, STATUS
+                UUID_FACTURA, UUID_PAYMENT, STATUS, NEXT_ATTEMPT_AT
          FROM notification_outbox
          WHERE UUID_NOTIFICATION = ?"
     );
@@ -389,8 +413,6 @@ function loadCourseNotification(\PDO $db, string $uuid): array
     if (!is_array($row)
         || (string) $row['TEMPLATE_CODE'] !== 'COURSE_PAYMENT_CONFIRMED'
         || (string) $row['RECIPIENT_TYPE'] !== 'ALUMNE'
-        || trim((string) ($row['UUID_FACTURA'] ?? '')) === ''
-        || trim((string) ($row['UUID_PAYMENT'] ?? '')) === ''
     ) {
         throw SifException::conflict('Notification is not an executable course payment message');
     }
