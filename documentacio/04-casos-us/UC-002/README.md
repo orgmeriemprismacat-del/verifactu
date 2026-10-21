@@ -31,6 +31,8 @@
 
 - [HTTP 2xx provisional no acredita cobrament](2026-10-21-http-provisional-ack.md): no confirmar 202/204/206/299, admetre només 200/201 amb ACK tipat; 36/36 PHP natives, RED/GREEN amb SHA verificats.
 
+- [Lectures de cerca, modal i detall SIF: HTTP 200 obligatori](2026-10-21-lectures-sif-http-200-estricte.md): 5 punts de validació HTTP endurits, 31 escenaris PHP preparats (**NO EXECUTATS**) i 11/11 comprovacions estàtiques sobre blobs reals; 503/410 intactes.
+
 - [Recuperació de resultat ambigu sense reintentar diners a la UI](2026-10-20-ambiguous-payment-ui-recovery.md): bloqueig de formulari i preservació del command_id, regressions Node sense navegador.
 
 - [ACK tipificat al navegador abans de marcar cobrament confirmat](2026-10-20-browser-typed-ack.md): confirmació estricta, conservació de command_id i prova Node sense servidor.
