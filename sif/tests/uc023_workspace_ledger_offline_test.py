@@ -89,6 +89,14 @@ def run():
         ("workspace-extra-allocation", False, (
             ("INSERT INTO payment_allocation VALUES (?,?,?,?,?)",
              (2, "P", "F", 0, "OTHER")),), {"A"}),
+        ("workspace-duplicate-external-receipt", False, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "CONFIRMED")),), {"A"}),
+        ("workspace-other-payment-unconfirmed", False, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "PENDING")),), set()),
         ("workspace-no-fund", False, (
             ("DELETE FROM enrollment_fund_movement", ()),), {"B"}),
         ("workspace-two-funds", False, (
@@ -119,6 +127,14 @@ def run():
             ("UPDATE payment_transaction SET DS_ORDER='   '", ()),), {"D"}),
         ("direct-trailing-reference", True, (
             ("UPDATE payment_transaction SET REFERENCIA_BANCARIA='BANK-1   '", ()),), {"D"}),
+        ("direct-duplicate-external-receipt", True, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "CONFIRMED")),), {"D"}),
+        ("direct-other-payment-separate-reference", True, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-DIFFERENT", None, "CONFIRMED")),), set()),
         ("direct-no-allocation", True, (
             ("DELETE FROM payment_allocation", ()),), {"D"}),
         ("direct-no-fund", True, (

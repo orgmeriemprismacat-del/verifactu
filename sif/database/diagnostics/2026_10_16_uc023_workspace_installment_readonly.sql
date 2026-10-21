@@ -37,6 +37,14 @@ HAVING p.IMPORT <= 0
     OR INVOICE_COUNT <> 1
     OR INSTALLMENT_ROWS <> 1
     OR ALLOCATED_AMOUNT <> PAYMENT_AMOUNT
+    -- A confirmed external bank receipt must not identify two payments.
+    OR EXISTS (
+        SELECT 1 FROM payment_transaction other
+        WHERE other.UUID_PAYMENT <> p.UUID_PAYMENT
+          AND other.ESTAT = 'CONFIRMED'
+          AND other.REFERENCIA_BANCARIA IS NOT NULL
+          AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
+    )
 ORDER BY p.UUID_PAYMENT;
 
 -- B. Una assignació implica un únic lot EXTERNAL_ALLOCATION del mateix import i matrícula.
@@ -136,6 +144,13 @@ WHERE p.ESTAT = 'CONFIRMED'
     OR a.MIN_INVOICE <> a.MAX_INVOICE OR m.MIN_INVOICE <> m.MAX_INVOICE
     OR a.MIN_INVOICE <> m.MIN_INVOICE
     OR m.MIN_INSC IS NULL OR m.MIN_INSC <> m.MAX_INSC
+    OR EXISTS (
+        SELECT 1 FROM payment_transaction other
+        WHERE other.UUID_PAYMENT <> p.UUID_PAYMENT
+          AND other.ESTAT = 'CONFIRMED'
+          AND other.REFERENCIA_BANCARIA IS NOT NULL
+          AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
+    )
   )
 ORDER BY p.UUID_PAYMENT;
 
