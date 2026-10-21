@@ -1,0 +1,135 @@
+{
+  "use_case": "UC-112",
+  "date": "2026-10-20",
+  "main_reviewed": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "integration_pr": 1181,
+  "candidate_before_evidence": "c0231561a3555eff525076a716c0bb00478e6fb8",
+  "owner_branch": "integration/uc112-course-bank-owners-20261019",
+  "implemented": {
+    "component": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+    "prior_blob": "e64c75152faf7b8e4dfb52ea881f28a7f6019368",
+    "current_blob": "5d2f12f01dd4c24c9d87e2f1de6ff47904861459",
+    "commits": [
+      "dfe6987397c994b23feabf5f0d75a249872928cb",
+      "c0231561a3555eff525076a716c0bb00478e6fb8"
+    ],
+    "method": "assertNoCompetingUnnotifiedCourseIntent",
+    "exact_method_chars": 1774,
+    "exact_method_fnv1a32": "83d8a3c4",
+    "algorithm": "Under the existing SIF enrollment transaction and lock, query unnotified bank intents in CURS and USOC_ALUMNE via existing RedsysPaymentIntentRepository::findUnnotifiedBySource with excludeVerifiedRetired=true and forUpdate=true. A new event requires zero outstanding records. A linked replay admits exactly one record with identical UUID/IDPAG/SOURCE_ID/SOURCE_TYPE and PENDING status; five-source bank custody is checked subsequently by the specialized generic guard. SQL errors propagate. Entries already notified do not block legitimate next installments by this predicate; the SIF balance/settlement preflight remains responsible.",
+    "sites": [
+      "createUsingTrustedContext after CoursePaymentCommercialStager::stage before existing/new intent branch",
+      "createUsocIntent after operation lock and unsettled verification before reuse/new intent"
+    ],
+    "no_schema_changes": true
+  },
+  "regression": {
+    "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+    "blob": "624e4cee103a031cedad350296124d2a611a8e8f",
+    "commits": [
+      "d8972410c3670d458766ec353dfd3a258fbd1cf2",
+      "635be3a6cad42d3cc6e666445c4e09ee11c42fad"
+    ],
+    "cases": "Cross-channel pending, different IDPAG, different linked UUID, zero/one/multiple unnotified bank intents, REVIEW/CANCELLED, absent transaction, SQL error, order of guard before bank attempt, source SQL predicates and locking. The full original runner has not yet been executed on this updated blob.",
+    "tests_added_to_existing_runner": true
+  },
+  "tests_executed": {
+    "native_php": {
+      "version": "PHP 8.4.24 CLI",
+      "technique": "Exact production method source copied into an isolated PHP test class with synthetic repository and PDO subclass; FNV-1a hash and byte length verified against the GitHub production method before evaluating.",
+      "source_verified": true,
+      "source_method_hash": "83d8a3c4",
+      "pass": 16,
+      "fail": 0,
+      "exit_code": 0,
+      "syntax_lint": "PASS",
+      "local_harness_sha256": "89249e8175a29c6a8d7f544ed77399bcadb86f442b5eaa7385431bec3eb37052",
+      "scenarios": [
+        "new enrollment with no unnotified order",
+        "same CURS PENDING UUID",
+        "different CURS UUID denied",
+        "new order with previous CURS pending denied",
+        "wrong IDPAG denied",
+        "wrong source type denied",
+        "same USOC PENDING UUID",
+        "cross-channel CURS after USOC pending denied",
+        "two outstanding intents denied",
+        "REVIEW denied",
+        "unverified CANCELLED denied",
+        "transaction absent denies before SQL",
+        "no reads outside transaction",
+        "empty saved UUID denied",
+        "SQL error propagated",
+        "previous notified or retired attempt absent from query does not block new installment"
+      ]
+    },
+    "mutation": {
+      "wrong_uuid_mutant": {
+        "pass": 15,
+        "fail": 1,
+        "exit_code": 1,
+        "expected_failure": "different CURS UUID cannot create competing attempt"
+      },
+      "transaction_bypass_mutant": {
+        "pass": 14,
+        "fail": 2,
+        "exit_code": 1,
+        "expected_failures": [
+          "transaction required before SQL",
+          "no SQL outside transaction"
+        ]
+      },
+      "restored_original": {
+        "pass": 16,
+        "fail": 0,
+        "exit_code": 0
+      },
+      "mutants_only_in_temporary_local_files": true
+    },
+    "source_static": {
+      "checks_pass": 8,
+      "checks_fail": 0,
+      "code_paths": "verified exact GitHub source blobs service 625be96e, regression runner 624e4cee, canonical intent repository 735edecb",
+      "includes": [
+        "CURS & USOC placement",
+        "locked reads for both channels",
+        "verified retirement exclusion",
+        "same-payer and UUID scope",
+        "negative and positive regression cases",
+        "SQL error path"
+      ]
+    },
+    "pre_tpv_gate": {
+      "status": "PASS",
+      "checks_pass": 11,
+      "checks_gap": 0,
+      "checks_not_executed": 0,
+      "exact_script_blob": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+      "method": "Original JavaScript body executed in isolated V8 with file read/path shims backed by 9 GitHub blobs, NOT Node CLI on a checkout"
+    }
+  },
+  "not_executed": [
+    "Updated complete PHP specialized bank reuse runner against all classes and real repositories",
+    "Parent 12/37-process offline suite on complete checkout",
+    "MySQL8 two-session racing intents, locks, rollback",
+    "Redsys signed callback/real bank proof",
+    "worker CHARGE, receipt settlement and invoice/AEAT/PDF/SMTP",
+    "DEV/PRE/PROD and physical release build"
+  ],
+  "policy": [
+    "DEC-UC112-RENEWAL-2026-10-16-01 unchanged; no reissue solely from silence, expiry or browser KO",
+    "UC-106 enrollment persists unpaid",
+    "UC-115 capacity reservation explicitly PAUSED",
+    "F-01/F-03/GRUP/PACK owners not duplicated"
+  ],
+  "status": "Code fix + synthetic regressions in draft PR #1181; implementation candidate not merged, not deployed; UC-112 NO-GO E2E until outstanding environment and owner gates",
+  "forbidden_operations_not_done": [
+    "merge to main",
+    "database migration",
+    "flag activation",
+    "deployment",
+    "FTP",
+    "real payment",
+    "AEAT request"
+  ]
+}

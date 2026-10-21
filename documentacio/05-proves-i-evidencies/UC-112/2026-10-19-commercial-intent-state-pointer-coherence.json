@@ -1,0 +1,287 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "pr_number": 1096,
+  "pr_owner": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "implementation": {
+    "defect": "Commercial CURS operation STATUS=INTENT_CREATED + UUID_INTENT NULL could pass frozen snapshot replay, causing the caller to create a new DS_ORDER; READY_FOR_PAYMENT with leftover UUID_INTENT could likewise be reattached despite inconsistent retirement state.",
+    "consistent_states": [
+      {
+        "status": "READY_FOR_PAYMENT",
+        "uuid_intent": null,
+        "meaning": "no current bank attempt, including after verified retirement"
+      },
+      {
+        "status": "INTENT_CREATED",
+        "uuid_intent": "present",
+        "meaning": "bank order already linked"
+      }
+    ],
+    "no_self_heal": "Mismatch throws SifException::conflict (409), requiring reconciliation; never create/relink another order by inferring unpaid from an inconsistent record.",
+    "service": "sif/src/Service/CoursePaymentCommercialStager.php",
+    "old_service_blob": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+    "new_service_blob": "199970d1217543f5f30ff684262428f27803157c",
+    "service_commit": "461432ae52f3cc85fc5add62fe315538ab7b0f08",
+    "guard_method": "assertIntentStateCoherent",
+    "callsites": [
+      "stage -> assertOperationMatches",
+      "attachIntent -> immediately before repository linkIntent"
+    ],
+    "retirement_reference": {
+      "path": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "main_blob": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+      "atomic_transition": "UUID_INTENT=NULL, STATUS=READY_FOR_PAYMENT"
+    },
+    "regression": {
+      "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "old_blob": "581b06de8fa035747922e0fe2a8e49005450e32b",
+      "new_blob": "ed2a4cb00c57ba5a3481c51da0d73d2f804abf8a",
+      "commit": "2d36161ec74568584a67ab138e4a1b8507b6fe94",
+      "added_assertions": 6,
+      "full_runner_status": "NOT_EXECUTED_NATIVE_ON_NEW_SOURCE"
+    },
+    "source_gate": {
+      "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "old_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+      "new_blob": "707bb4eb0bf7390eaa77fd358d8cd88b0161ffdf",
+      "commit": "519dabcb3ca48fd028b0fbeb5b978835e3374399"
+    }
+  },
+  "executed": {
+    "native_php_version": "8.4.24 CLI",
+    "php_extracted_methods": {
+      "note": "Native PHP executed on faithful method excerpts extracted from the authenticated production GitHub blob, within an isolated local stub class for exception/constructor dependencies. NOT full original stager class execution.",
+      "methods": [
+        {
+          "name": "assertIntentStateCoherent",
+          "length_chars": 528,
+          "fnv1a32": "1c7cf65e",
+          "matches_github_exactly": true
+        },
+        {
+          "name": "nullableString",
+          "length_chars": 165,
+          "fnv1a32": "eaee9707",
+          "matches_github_exactly": true
+        }
+      ],
+      "original_fixtures": {
+        "pass": 8,
+        "fail": 0,
+        "exit": 0,
+        "cases": [
+          "READY/null PASS",
+          "READY/empty PASS",
+          "INTENT_CREATED/valid-intent PASS",
+          "INTENT_CREATED/null deny409",
+          "INTENT_CREATED/empty deny409",
+          "INTENT_CREATED/blank deny409",
+          "READY/stale-intent deny409",
+          "READY/stale-numeric-intent deny409"
+        ]
+      },
+      "mutation_red_green": {
+        "mutant": "READY_FOR_PAYMENT && linked === null (reversed check, local copy only)",
+        "mutant_result": {
+          "pass": 4,
+          "fail": 4,
+          "exit": 1
+        },
+        "restored_result": {
+          "pass": 8,
+          "fail": 0,
+          "exit": 0
+        },
+        "source_branch_unmodified_by_mutation": true
+      },
+      "php_lint": {
+        "local_excerpt": true,
+        "local_fixtures": true
+      },
+      "php_84_with_default_extensions": {
+        "pass": 8,
+        "fail": 0,
+        "exit": 0
+      },
+      "php_84_without_extensions": {
+        "command": "php -n -d error_reporting=-1 check-intent-coherence.php",
+        "pass": 8,
+        "fail": 0,
+        "exit": 0,
+        "stderr_bytes": 0
+      },
+      "reproducible_local_files": {
+        "extracted_methods_php_sha256": "4c08ae6c2d1f9a34c5e15f08a5c2149f78b1f548a60aad0a3c9f80beb141ccbb",
+        "fixture_php_sha256": "95dcbb192833b4096061d350feee359ac3cd9b4e2fc5a5467492a2ff37267b89",
+        "scope": "Local temporary isolated test files only; not new tracked repository files"
+      },
+      "second_mutation_red_green": {
+        "mutant": "INTENT_CREATED && linked !== null (reversed missing-link guard in a temporary local copy)",
+        "mutant_result": {
+          "pass": 4,
+          "fail": 4,
+          "exit": 1
+        },
+        "failed_fixture_names": [
+          "linked/nonempty-intent",
+          "orphan-intent-null",
+          "orphan-intent-empty",
+          "orphan-intent-whitespace"
+        ],
+        "restored_original": {
+          "pass": 8,
+          "fail": 0,
+          "exit": 0,
+          "with_no_extensions": true
+        },
+        "source_branch_unchanged_by_mutation": true
+      }
+    },
+    "structural_js_gate": {
+      "execution": "Original gate JS body evaluated in V8 using fs/path/assert shims backed by 19 exact GitHub repository source blobs; not a Node CLI checkout.",
+      "source": {
+        "pass": 52,
+        "fail": 0,
+        "exit": 0
+      },
+      "self_test": {
+        "pass": 6,
+        "fail": 0,
+        "exit": 0
+      },
+      "mutations": [
+        {
+          "mutation": "remove guard from attachIntent in isolated source",
+          "result": {
+            "pass": 51,
+            "fail": 1,
+            "exit": 1
+          }
+        },
+        {
+          "mutation": "invert READY_FOR_PAYMENT pointer predicate in isolated source",
+          "result": {
+            "pass": 51,
+            "fail": 1,
+            "exit": 1
+          }
+        }
+      ],
+      "refetch_source_restored": true
+    },
+    "php_extracted_attach_intent": {
+      "mode": "PHP 8.4.24 CLI, byte-exact method body extracted from the same production GitHub blob into a standalone namespaced test class, with a synthetic PDO subclass and fake commercial operation repository. This is not execution of the complete original stager class/repositories/MySQL.",
+      "extracted_methods": [
+        {
+          "name": "attachIntent",
+          "chars": 1396,
+          "fnv1a32": "82943f1c",
+          "verified_against_github": true
+        },
+        {
+          "name": "assertIntentStateCoherent",
+          "chars": 528,
+          "fnv1a32": "1c7cf65e",
+          "verified_against_github": true
+        }
+      ],
+      "synthetic_pdo_transaction_and_repository": {
+        "pass": 12,
+        "fail": 0,
+        "exit_code": 0,
+        "cases": [
+          "READY + SQL NULL -> link and status transitions",
+          "INTENT_CREATED + same UUID -> idempotent relink",
+          "INTENT_CREATED + null UUID -> 409 no writes",
+          "INTENT_CREATED + blank UUID -> 409 no writes",
+          "READY + stale foreign UUID -> 409 no writes",
+          "READY + same stale UUID -> 409 no writes",
+          "terminal state -> 409 no writes",
+          "already invoiced -> 409 no writes",
+          "confirmed payment -> 409 no writes",
+          "different previously linked intent -> repository CAS 409 no writes",
+          "no SQL transaction -> 409 before any SELECT",
+          "missing commercial operation -> 409 no writes"
+        ]
+      },
+      "native_mutation": {
+        "mutant": "Locally omit `$this->assertIntentStateCoherent($operation);` from byte-exact attachIntent body; do not modify GitHub.",
+        "result": {
+          "pass": 10,
+          "fail": 2,
+          "exit_code": 1,
+          "failed_cases": [
+            "created-orphan",
+            "ready-same-stale"
+          ]
+        },
+        "restored": {
+          "pass": 12,
+          "fail": 0,
+          "exit_code": 0,
+          "github_source_unchanged": true
+        }
+      },
+      "php_lint": "PASS for extracted class and test harness; native PDO extension enabled",
+      "php_without_extensions": "NOT_EXECUTED successfully: php -n lacks PDO; pure helper fixture passes 8/8 with php -n, attachment harness requires PDO stub subclass"
+    }
+  },
+  "not_executed": [
+    "Updated original 57+6 assertion synthetic PDO runner using complete GitHub PHP class and repository set (its six new assertions are published, not yet PASS natively)",
+    "Full 34-subprocess multichannel native offline gate on complete checkout",
+    "Real MySQL 8 concurrent sessions/locking/rollback",
+    "Redsys signed callback, bank reconciliation, HTTP HMAC",
+    "worker CHARGE, invoice/AEAT/PDF/QR, outbox/SMTP, DEV/PRE/PROD and physical release"
+  ],
+  "historical_results_note": "20,379 native PHP PASS applied to previous CURS stager blob b7d58f... and cannot be attributed to new blob 199970d...",
+  "dependencies": {
+    "direct_CUR_USOC_bank_custody": "Open owner PR #1098, not changed here",
+    "uc_115": "PAUSADA",
+    "bank_renewal": "DEC-UC112-RENEWAL-2026-10-16-01 unchanged"
+  },
+  "status": "PARCIAL / NO-GO E2E; corrections published only in draft PR #1096",
+  "side_effects": "No merge, deployment, FTP, data mutation, migration, bank operation or flag activation",
+  "ci_visibility": {
+    "checked_commit": "9f0f2fcbd176abdcc1eef48bfe39345dc544eab5",
+    "workflow_runs": [
+      {
+        "id": 39181564406,
+        "name": "UC-112 selective verified bank recovery (no DB)",
+        "conclusion": "failure"
+      },
+      {
+        "id": 39181564318,
+        "name": "UC-014 SIF course checks",
+        "conclusion": "failure"
+      },
+      {
+        "id": 39181564432,
+        "name": "UC-004 SIF secure flow checks",
+        "conclusion": "failure"
+      }
+    ],
+    "inspected_jobs": [
+      {
+        "job_id": 117835215270,
+        "steps": 0,
+        "logs": "unavailable (404 BlobNotFound)"
+      },
+      {
+        "job_id": 117835215408,
+        "steps": 0
+      },
+      {
+        "job_id": 117835214864,
+        "steps": 0,
+        "logs": "unavailable (404 BlobNotFound)"
+      },
+      {
+        "job_id": 117835215164,
+        "steps": 0
+      }
+    ],
+    "interpretation": "GitHub reports failure but affected jobs expose no executed steps and unavailable logs, so neither PHP PASS nor a reproducible product FAIL can be established from CI. Local source/native excerpt results must be kept separate."
+  }
+}

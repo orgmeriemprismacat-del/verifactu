@@ -18,6 +18,280 @@ final class RedsysPaymentIntentService
         $this->courseSnapshots ??= new CourseIntentSnapshotValidator();
     }
 
+    /**
+     * UC-112: the specialized CURS/USOC checkout cannot bypass the generic
+     * signed-bank-evidence gate when returning an already-created intent.
+     * Caller holds the SIF transaction; reread the current bank order under
+     * lock to close the gap between its prior query and signed callback.
+     */
+    public function assertNoBankEvidenceForCourseReuse(\PDO $db, array $existing): void
+    {
+        $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'PENDING');
+    }
+
+    /**
+     * UC-112: after a verified unpaid retirement, the former CANCELLED
+     * Redsys order must STILL be clear of late signed callbacks or charges.
+     */
+    public function assertNoBankEvidenceForRetiredCourseOrder(\PDO $db, array $existing): void
+    {
+        $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'CANCELLED');
+    }
+
+    private function assertSpecializedBankEvidenceForStatus(
+        \PDO $db,
+        array $existing,
+        string $expectedStatus
+    ): void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course bank intent requires a locked transaction');
+        }
+        $order = $existing['DS_ORDER'] ?? null;
+        $uuid = $existing['UUID_INTENT'] ?? null;
+        if (!is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || $uuid === '') {
+            throw SifException::conflict('Course bank order identity is unavailable');
+        }
+        $locked = $this->intents->findByDsOrder($db, $order, true);
+        if ($locked === null) {
+            throw SifException::conflict('Course bank order disappeared before reuse');
+        }
+        // Do not convert an altered order/snapshot/payer into a new payment.
+        foreach ([
+            'UUID_INTENT', 'DS_ORDER', 'IDPAG', 'SOURCE_TYPE', 'SOURCE_ID',
+            'EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL', 'SNAPSHOT_JSON',
+            'EXPIRES_AT', 'STATUS',
+        ] as $field) {
+            if (!array_key_exists($field, $existing)
+                || !array_key_exists($field, $locked)
+                || $locked[$field] !== $existing[$field]) {
+                throw SifException::conflict(
+                    'Course bank intent changed before evidence verification'
+                );
+            }
+        }
+        if ($locked['STATUS'] !== $expectedStatus
+            || !in_array($locked['SOURCE_TYPE'], ['CURS', 'USOC_ALUMNE'], true)) {
+            throw SifException::conflict('Course bank intent is not eligible for reuse');
+        }
+        // Reuse the *same* five-table guard as generic idempotency (including
+        // SQL errors, claims and queued callbacks), not another SQL copy.
+        $this->assertNoBankEvidenceForReuse($db, $locked);
+    }
+
+    /**
+     * UC-112: shared CURS/USOC/AP bank custody, only inside the caller's
+     * enrollment-locked SIF transaction. All retired orders remain immutable.
+     * A bank callback arriving after retirement must block new checkout.
+     */
+    public function assertNoCompetingUnnotifiedCourseIntent(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId,
+        string $expectedSourceType,
+        ?string $linkedIntentUuid
+    ): void {
+        if (!$db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0
+            || !in_array($expectedSourceType, ['CURS', 'USOC_ALUMNE'], true)
+            || ($linkedIntentUuid !== null && trim($linkedIntentUuid) === '')) {
+            throw SifException::conflict('Course bank retry requires a locked enrollment and intent');
+        }
+
+        $sourceId = (string) $inscriptionId;
+        $outstanding = array_merge(
+            $this->intents->findUnnotifiedBySource(
+                $db, 'CURS', $sourceId, true, null, true
+            ),
+            $this->intents->findUnnotifiedBySource(
+                $db, 'USOC_ALUMNE', $sourceId, true, null, true
+            )
+        );
+        if (count($outstanding) > 1) {
+            throw SifException::conflict('Multiple unresolved enrollment bank attempts require reconciliation');
+        }
+        foreach ($outstanding as $intent) {
+            if ($linkedIntentUuid === null
+                || !is_string($intent['UUID_INTENT'] ?? null)
+                || !hash_equals($linkedIntentUuid, $intent['UUID_INTENT'])
+                || (string) ($intent['IDPAG'] ?? '') !== (string) $idpag
+                || ($intent['SOURCE_TYPE'] ?? null) !== $expectedSourceType
+                || (string) ($intent['SOURCE_ID'] ?? '') !== $sourceId
+                || ($intent['STATUS'] ?? null) !== 'PENDING') {
+                throw SifException::conflict(
+                    'Another unresolved course bank attempt must be reconciled before checkout'
+                );
+            }
+        }
+    }
+
+
+    /**
+     * Keep silent PDO failures from turning bank evidence into an empty ledger.
+     * The caller already owns the canonical enrollment SIF transaction/lock.
+     *
+     * @param array<int, string> $parameters
+     * @return array<int, array<string, mixed>>
+     */
+    private function readVerifiedRetirementRows(\PDO $db, string $sql, array $parameters): array
+    {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Verified bank retirement read requires enrollment transaction');
+        }
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Verified bank retirement ledger unavailable');
+            }
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Verified bank retirement ledger unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            // A database exception is never evidence that an order was unpaid.
+            // No SQL text, credential or customer data is exposed by the API.
+            throw SifException::unavailable('Verified bank retirement ledger unavailable');
+        }
+    }
+
+    public function assertRetiredEnrollmentOrdersStillUnpaid(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId
+    ): void {
+        if (!$db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
+            throw SifException::conflict(
+                'Retired course bank scope requires a locked enrollment transaction'
+            );
+        }
+        $retired = $this->readVerifiedRetirementRows(
+            $db,
+            "SELECT r.UUID_OPERATION, r.SOURCE_TYPE,
+                    i.SOURCE_TYPE AS INTENT_SOURCE_TYPE
+             FROM redsys_payment_intent i
+             INNER JOIN redsys_verified_intent_retirement r
+                 ON r.UUID_INTENT = i.UUID_INTENT
+             WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
+               AND i.SOURCE_ID = ?
+             ORDER BY r.UUID_OPERATION, r.UUID_INTENT FOR UPDATE",
+            [(string) $inscriptionId]
+        );
+        $checked = [];
+        foreach ($retired as $item) {
+            $operationUuid = $item['UUID_OPERATION'] ?? null;
+            $sourceType = $item['SOURCE_TYPE'] ?? null;
+            if (!is_string($operationUuid) || $operationUuid === ''
+                || !is_string($sourceType)
+                || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+                || $sourceType !== ($item['INTENT_SOURCE_TYPE'] ?? null)) {
+                throw SifException::conflict('Retired course bank source has inconsistent ownership');
+            }
+            $key = $sourceType . '|' . $operationUuid;
+            if (isset($checked[$key])) {
+                continue;
+            }
+            $checked[$key] = true;
+            $this->assertVerifiedIndividualRetirementStillUnpaid(
+                $db, ['UUID_OPERATION' => $operationUuid],
+                $idpag, $inscriptionId, $sourceType
+            );
+        }
+    }
+
+
+    public function assertVerifiedIndividualRetirementStillUnpaid(
+        \PDO $db,
+        array $operation,
+        int $idpag,
+        int $inscriptionId,
+        string $sourceType
+    ): void {
+        if (!in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            throw SifException::conflict('Unsupported individual retirement channel');
+        }
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('USOC renewal requires an active transaction');
+        }
+        $operationUuid = trim((string) ($operation['UUID_OPERATION'] ?? ''));
+        if ($operationUuid === '' || $idpag <= 0 || $inscriptionId <= 0) {
+            throw SifException::conflict('USOC renewal has no verified commercial identity');
+        }
+        $retired = $this->readVerifiedRetirementRows(
+            $db,
+            "SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE,
+                    SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256,
+                    BANK_VERIFIED_AT, VERIFIED_BY
+             FROM redsys_verified_intent_retirement
+             WHERE UUID_OPERATION = ? AND SOURCE_TYPE = ?
+             ORDER BY UUID_INTENT FOR UPDATE",
+            [$operationUuid, $sourceType]
+        );
+        if ($retired === []) {
+            throw SifException::conflict(
+                'Individual READY_FOR_PAYMENT requires verified unpaid bank retirement'
+            );
+        }
+
+        foreach ($retired as $proof) {
+            $oldUuid = $proof['UUID_INTENT'] ?? null;
+            $oldOrder = $proof['DS_ORDER'] ?? null;
+            if (!is_string($oldUuid) || $oldUuid === ''
+                || !is_string($oldOrder) || $oldOrder === ''
+                || (string) ($proof['IDPAG'] ?? '') !== (string) $idpag
+                || (string) ($proof['SOURCE_ID'] ?? '') !== (string) $inscriptionId
+                || ($proof['SOURCE_TYPE'] ?? null) !== $sourceType) {
+                throw SifException::conflict('Individual verified retirement identity is inconsistent');
+            }
+            $oldIntent = $this->intents->findByUuid($db, $oldUuid, true);
+            if ($oldIntent === null
+                || (string) ($oldIntent['DS_ORDER'] ?? '') !== $oldOrder
+                || (string) ($oldIntent['IDPAG'] ?? '') !== (string) $idpag
+                || (string) ($oldIntent['SOURCE_ID'] ?? '') !== (string) $inscriptionId
+                || ($oldIntent['SOURCE_TYPE'] ?? null) !== $sourceType
+                || ($oldIntent['STATUS'] ?? null) !== 'CANCELLED') {
+                throw SifException::conflict(
+                    'Individual retired order changed or is no longer terminal'
+                );
+            }
+            // A matching DS_ORDER alone is not an auditable bank clearance.
+            // Revalidate the immutable proof fields written by the approved
+            // retirement CLI and bind the digest to the original snapshot.
+            $snapshotHash = $proof['SNAPSHOT_SHA256'] ?? null;
+            $bankDigest = $proof['BANK_EVIDENCE_SHA256'] ?? null;
+            $bankReference = $proof['BANK_REFERENCE'] ?? null;
+            $verifiedBy = $proof['VERIFIED_BY'] ?? null;
+            $verifiedRaw = $proof['BANK_VERIFIED_AT'] ?? null;
+            $expiryRaw = $oldIntent['EXPIRES_AT'] ?? null;
+            $utc = new \DateTimeZone('UTC');
+            $verifiedAt = is_string($verifiedRaw)
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $verifiedRaw, $utc)
+                : false;
+            $expiresAt = is_string($expiryRaw)
+                ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiryRaw, $utc)
+                : false;
+            if (!is_string($snapshotHash)
+                || preg_match('/^[a-f0-9]{64}$/D', $snapshotHash) !== 1
+                || !hash_equals($snapshotHash, hash('sha256', (string) ($oldIntent['SNAPSHOT_JSON'] ?? '')))
+                || !is_string($bankDigest)
+                || preg_match('/^[a-f0-9]{64}$/D', $bankDigest) !== 1
+                || !is_string($bankReference) || trim($bankReference) === ''
+                || !is_string($verifiedBy) || trim($verifiedBy) === ''
+                || !$verifiedAt || $verifiedAt->format('Y-m-d H:i:s') !== $verifiedRaw
+                || !$expiresAt || $expiresAt->format('Y-m-d H:i:s') !== $expiryRaw
+                || $verifiedAt < $expiresAt
+                || $verifiedAt > new \DateTimeImmutable('now', $utc)) {
+                throw SifException::conflict(
+                    'Individual bank retirement lacks valid immutable verification evidence'
+                );
+            }
+
+            // One late signed callback, payment, claim or queue on ANY retired
+            // attempt requires reconciliation, not another payable order.
+            $this->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
+        }
+    }
+
     public function create(\PDO $db, array $input): array
     {
         $snapshot = $input['snapshot'] ?? [];
@@ -201,45 +475,67 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Bank intent is not locked for safe replay');
         }
 
-        // The named sources are constants, never user-supplied table names.
-        // A missing migration is an error, not proof of an empty bank journal.
+        // Five authoritative bank sources, none optional. Never infer no
+        // payment from a failed SQL query under PDO::ERRMODE_SILENT.
         foreach ([
             'redsys_signed_callback_evidence',
             'redsys_notifications',
             'payment_transaction',
         ] as $table) {
-            $stmt = $db->prepare(
+            $this->assertBankEvidenceSourceEmpty(
+                $db,
                 'SELECT 1 FROM ' . $table
-                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+                    . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE',
+                [$order, $order],
+                'Signed Redsys evidence or payment requires reconciliation'
             );
-            $stmt->execute([$order, $order]);
-            if ($stmt->fetchColumn() !== false) {
-                throw SifException::conflict(
-                    'Signed Redsys evidence or payment requires reconciliation'
-                );
-            }
         }
 
-        $claim = $db->prepare(
+        $this->assertBankEvidenceSourceEmpty(
+            $db,
             'SELECT 1 FROM payment_external_receipt_claim'
-            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+                . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE',
+            ['DS_ORDER|' . $order],
+            'Bank receipt claim prevents idempotent intent replay'
         );
-        $claim->execute(['DS_ORDER|' . $order]);
-        if ($claim->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'Bank receipt claim prevents idempotent intent replay'
-            );
-        }
+        $this->assertBankEvidenceSourceEmpty(
+            $db,
+            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE',
+            [$uuid],
+            'Queued Redsys callback requires reconciliation before retry'
+        );
+    }
 
-        $job = $db->prepare(
-            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
-        );
-        $job->execute([$uuid]);
-        if ($job->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'Queued Redsys callback requires reconciliation before retry'
-            );
+    /**
+     * A failed bank-evidence query can never be interpreted as no receipt.
+     * On real PDO an empty successful SELECT has SQLSTATE 00000/02000.
+     */
+    private function assertBankEvidenceSourceEmpty(
+        \PDO $db,
+        string $sql,
+        array $params,
+        string $conflictMessage
+    ): void {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Redsys bank evidence cannot be verified');
+            }
+            $evidence = $stmt->fetchColumn();
+            if ($evidence === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Redsys bank evidence cannot be verified');
+                }
+                return;
+            }
+            if ($evidence === null) {
+                throw SifException::unavailable('Redsys bank evidence cannot be verified');
+            }
+        } catch (\PDOException $error) {
+            // Never leak raw SQL / private receipt details to the HTTP caller.
+            throw SifException::unavailable('Redsys bank evidence cannot be verified');
         }
+        throw SifException::conflict($conflictMessage);
     }
 
     /** An unchanged PENDING status does not extend an expired bank intent. */
