@@ -62,3 +62,18 @@ Cap canvi a original, codi-drive, fitxers propietaris d'altres fronts, registre 
 S'ha llegit per API GitHub cada font i destí de les **8 parelles** contra el commit immutable main@8ad7eadac467e089cb1e672b240563f391288cc5, incloent la constatació explícita de l'absència del JS canònic de Consulta alumne. **8/8 parelles coincideixen** amb el SHA esperat (15 blobs presents validats i una absència esperada). Aquest control és independent de les 99 assercions PHP sintètiques. **No** s'ha executat l'inspector sobre un checkout complet ni s'ha validat cap entorn operatiu.
 
 Per tant, la matriu està **completada i revalidada per procedència al SHA fixat**. Qualsevol main posterior exigeix nova lectura abans de conservar aquesta classificació. La integració de la UC-002 i la retirada del 503/410 no formen part d'aquest lot.
+
+
+## Addenda de tancament — directoris intermedis, regressió i main avançat (21/10/2026)
+
+**Defecte addicional reproduït en fixtures:** l'inspector distingia la falta del fitxer final, però no comprovava que existissin **tots els directoris intermedis**. Si la font d'origen era present però el checkout parcial no contenia la carpeta intranet/js/, podia donar EXPECTED_PROMOTION_GAP i pinned_match=true per a un JS canònic no present, sense poder assegurar que la carpeta final havia estat consultada. **SUPERADA PER aquesta correcció** l'afirmació genèrica anterior que tota absència esperada de fitxer ja estava coberta.
+
+**Codi actualitzat:**
+- scripts/audit/uc002-source-matrix.php: comprova cada component del camí sense seguir symlinks. Un directori intermedi absent causa CANONICAL_PARENT_ABSENT, un component que no és directori causa CANONICAL_PARENT_NOT_DIRECTORY, i un symlink continua causant CANONICAL_SYMLINK. Només l'absència del **fitxer final amb el directori pare real** pot ser EXPECTED_PROMOTION_GAP.
+- scripts/audit/uc002-source-matrix-test.php: regressió addicional de carpeta absent, fitxer que suplanta una carpeta, carpeta symlink i absència final legítima. Tot amb arxius temporals sintètics, sense BD/HTTP.
+
+**Proves executades sobre blobs PHP exactament iguals als publicats (PHP CLI 8.4.24):** dos php -l PASS, **111/111 assercions PASS** del runner local. Blobs Git: inspector 4a4fa1c87db9797e3cc60314a3895fa043e02c00, prova b937eed1494319ac93825a1e19a6965958d50ce6. Control real del CLI amb checkout incomplet sintètic: --verify-snapshot → exit 1, JSON snapshot_drift=8 i runtime_acceptance=NO_GO; mode informatiu → exit 0; arrel inexistent → exit 2. **SUPERADA PER aquesta addenda** la xifra anterior de 99/99 proves: és la mateixa suite ampliada, no s'han de sumar els dos totals.
+
+**Verificació remota nova:** main@8d50a5822eb363e53344d78c0cb55428779c98e4 revisat després de quatre commits concurrents d'UC-087/088. **16/16 entrades de la matriu** contrastades directament per GitHub API (15 blobs exactes i una absència explícitament prevista); les vuit parelles mantenen els SHA fixats a l'anterior snapshot de main. Aquesta lectura de blobs **no és executar l'inspector sobre un checkout complet** ni equival a provar el flux de cobrament.
+
+**Conclusions:** la branca #1214 té la matriu documentada, el codi de classificació corregit i les proves locals actualitzades. El seu resultat és exclusivament **PROCEDÈNCIA REVALIDADA / IMPLEMENTADA EN BRANCA**. La UC-002 funcional segueix **PARCIAL / NO-GO** i són pendents #903, #929, #1130/#1167, #946/#969, MySQL/HTTP/DOM i validacions d'entorn. Cap merge, DDL, FTP, flags, SMTP o activació fiscal.
