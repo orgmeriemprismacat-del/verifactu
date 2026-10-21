@@ -49,6 +49,7 @@ function fixture(entries, response = async () => recorded(), scope = scopeB) {
         'loadSummary', 'loadList', 'loadDetail',
         'let mutationNeedsReview=false;let reviewIncidentId=null;'
         + 'let mutationInFlight=false;let currentIncidentId=null;'
+        + 'const durablePrepare=false;'
         + helpers + refresh
         + '\nreturn {refreshAll, state:()=>({mutationNeedsReview,reviewIncidentId,pendingStorageError,pendingOperation})};'
     );
