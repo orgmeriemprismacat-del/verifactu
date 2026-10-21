@@ -26,6 +26,15 @@ final class SifFactRelationAccess
         }
         return ['actor_id'=>$id,'roles'=>$normalized,'can_write'=>$canWrite];
     }
+    /** Isolate a pending browser command by authenticated actor and PAY target. */
+    public static function storageScopeHash(string $actorId): string
+    {
+        return hash('sha256',implode("\n",[
+            $actorId,
+            strtolower(trim((string)(getenv('SIF_ENV')?:getenv('PRISMA_ENV')?:'local'))),
+            trim((string)(getenv('SIF_UC044_API_URL')?:'')),
+        ]));
+    }
     public static function token(): string
     {
         if (!isset($_SESSION['uc044_csrf'],$_SESSION['uc044_csrf_at']) || time()-(int)$_SESSION['uc044_csrf_at']>7200) {
