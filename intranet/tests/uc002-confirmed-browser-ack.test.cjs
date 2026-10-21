@@ -4,10 +4,12 @@ const path = require('path');
 const vm = require('vm');
 // Focused policy + wiring test. No DOM/browser, money, HTTP or database.
 const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'alumnes-pagaments.js'), 'utf8');
-const match = src.match(/function sifUc002HasConfirmedPaymentAck\(response\) \{[\s\S]*?\n\}/);
+const match = src.match(/function sifUc002HasConfirmedPaymentAck\(response, expectedInvoiceUuid\) \{[\s\S]*?\n\}/);
 if (!match) throw new Error('Missing strict browser ACK guard');
 const valid = vm.runInNewContext('(' + match[0] + ')');
 const uuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const invoiceUuid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const otherInvoiceUuid = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const acknowledged = {
     ok: true, command_confirmed: true, recovery_required: false,
     uuid_payment: uuid, idempotency_reused: false, mutation_performed: true
@@ -17,10 +19,16 @@ function check(label, condition) {
     if (!condition) throw new Error('FAIL ' + label);
     ++passes; process.stdout.write('PASS ' + label + '\n');
 }
-check('typed ACK is accepted', valid(acknowledged) === true);
-check('idempotent replay ACK accepted', valid({...acknowledged, idempotency_reused: true, mutation_performed: false}) === true);
+check('typed ACK is accepted with expected invoice', valid(acknowledged, invoiceUuid) === true);
+check('matching invoice in ACK is accepted', valid({...acknowledged, uuid_factura: invoiceUuid}, invoiceUuid) === true);
+check('same invoice UUID with uppercase hex is accepted', valid({...acknowledged, uuid_factura: invoiceUuid.toUpperCase()}, invoiceUuid) === true);
+check('idempotent replay ACK accepted', valid({...acknowledged, idempotency_reused: true, mutation_performed: false}, invoiceUuid) === true);
 for (const [name, change] of Object.entries({
     'missing response': null,
+    'other invoice UUID': {uuid_factura: otherInvoiceUuid},
+    'invalid returned invoice UUID': {uuid_factura: 'not-a-uuid'},
+    'null returned invoice UUID': {uuid_factura: null},
+    'numeric returned invoice UUID': {uuid_factura: 1},
     'mere ok=true': {ok: true},
     'missing command_confirmed': {command_confirmed: undefined},
     'false command_confirmed': {command_confirmed: false},
@@ -42,12 +50,15 @@ for (const [name, change] of Object.entries({
 })) {
     // An isolated ok=true fixture must not inherit receipt/confirmation fields.
     const reply = change === null ? null : (name === 'mere ok=true' ? {ok: true} : {...acknowledged, ...change});
-    check(name + ' cannot claim confirmed money', valid(reply) === false);
+    check(name + ' cannot claim confirmed money', valid(reply, invoiceUuid) === false);
 }
+check('missing invoice context blocks an otherwise typed ACK', valid(acknowledged) === false);
+check('invalid invoice context blocks an otherwise typed ACK', valid(acknowledged, 'wrong-invoice') === false);
+check('foreign current invoice context blocks returned UUID', valid({...acknowledged, uuid_factura: invoiceUuid}, otherInvoiceUuid) === false);
 const start = src.indexOf('function registerWorkspacePayment($form) {');
 const end = src.indexOf('\nfunction renderReconciliation', start);
 const code = src.slice(start, end);
-const proof = code.indexOf('sifUc002HasConfirmedPaymentAck(response)');
+const proof = code.indexOf('sifUc002HasConfirmedPaymentAck(response, uuid)');
 const rotate = code.indexOf("$form.data('command', sifUuidV4());");
 check('strict ACK occurs before command rotation', proof >= 0 && rotate > proof);
 check('untrusted ok=true freezes the form', code.slice(proof, rotate).includes('sifUc002HoldUnknownPayment($form)'));
