@@ -46,3 +46,41 @@ NO EXECUTAT: canonical full 22-case test with complete GitHub controller
 materialized, complete runner or Node/HTTP/DB integration, actual SIF
 dispatch, CSRF/HMAC/session/ACL, browser, SMTP/AEAT or DEV/PRE/PROD.
 No payment, fiscal issue, DDL, FTP, flags, merge or deployment.
+
+Additional RED/GREEN — verified predispatch HTTP 503 identity (2026-10-21)
+  OLD helper  f5fce29d695a0b77fadb2908a0817b499fd281a9
+  NEW helper  2ea1c4e7acc2cf3d0509d9edc12e3ed69162b066
+  TEST        26b95b3db9b81d7e6b008fa65837ec5447124297
+  All three copied from or reconstructed byte-for-byte to published GitHub
+  blobs, compared with local git hash-object.
+
+  PHP 8.4.24:
+    php -l Uc002PaymentFailureOutcome.php       PASS
+    php -l uc002-dispatch-failure-outcome-test.php PASS
+    Focused canonical test without 2 repository-file checks, with OLD helper:
+      22 PASS / 1 FAIL (missing verified predispatch-503 marker), expected RED
+    Same 23 focused tests with NEW helper:
+      23 PASS / 0 FAIL, exit 0.
+
+  Behavioral contract:
+    Before dispatch, error status 503 gets status=UNAVAILABLE,
+    boundary=UC002_PRE_DISPATCH_503, mutation_performed=false,
+    recovery_required=false. Only this typed marker releases browser command.
+    After dispatch, ANY exception including 503 yields HTTP 502,
+    mutation_performed=null, recovery_required=true,
+    and NO special no-mutation release marker.
+    Predispatch HTTP 500 also never carries the special 503 marker.
+
+  Additional exact GitHub source checks: 6/6 PASS.
+    helper marker conditional on $status === 503
+    postdispatch branch returns before optional marker
+    controller 503 release gate remains before bootstrap
+    controller catch delegates with $dispatchStarted
+    browser guard demands typed predispatch marker
+    canonical runner includes updated test.
+
+  NOT EXECUTED: both file-inspection assertions of complete canonical
+  25-case test (controller absent in isolated local folder);
+  full checkout runner, native Node CLI, real HTTP/HMAC/CSRF, MySQL8,
+  browsers, SMTP/AEAT, DEV/PRE/PROD, deployment, bank or fiscal writes.
+  Do not report 25/25 canonical PASS.
