@@ -47,3 +47,15 @@ Dependències pròpies d'altres PR: #929 (font bancària/comptable independent +
 - La DEC-UC088 queda incorporada via main només en les peces ja efectivament fusionades. Les decisions i els codis de les PR encara obertes no es consideren integrats.
 
 **La distinció GO/NO-GO del dossier es manté:** la preservació de blobs no executa tests MySQL/HTTP ni resol la font bancària/manual F1.
+
+
+## Segona sincronització de main després del contracte d'ACK — 21/10/2026
+
+- HEAD anterior de #903 `9f14ab7347b9fde9b1d0777eece2833348b1b63f`. Main de la segona sincronització `659f6d633f37f4b6ad07d196b7c41869fa020d3a`, relatiu al main incorporat abans `e97d239b3d015990aad70b7411b7ee55629d55ae`.
+- GitHub compare: **12 fitxers nous o modificats a main** (especialment UC-088 receptor fiscal i intents PACK), **175 fitxers canviats a #903**, amb **0 coincidències de ruta**.
+- Arbre anterior de #903 `f87fc59f284d2c4802ab745b83d7d0b3cbacefca`; main `e4a0853f917dfc1b175e65cb3981f42cd92ecbbf`; arbre combinat `d2a2eaf80fbe53a09a5cf4b7eee6e7d6a9365386`.
+- Recerca recursiva d'arbres `truncated=false`, comparació de tots els SHA dels conjunts canviats: **175/175 blobs de la candidata idèntics**, **12/12 blobs de main idèntics**. Verificació de 503 abans del bootstrap de `efectuarPagament.php`.
+- Commit de merge de dos pares `4ccc51de0a6eedb6a5388ccda878bee2f8594c42`: primer pare `9f14ab7...`, segon pare `659f6d6...`. Ref de #903 mogut en fast-forward amb `expected_sha`, `force=false`. `main` no s'ha escrit ni fusionat amb #903.
+- Després de publicar, GitHub confirma **121 ahead / 0 behind**, 175 paths, PR **OPEN/DRAFT, merged=false**.
+
+Aquesta reconciliació és **de codi i arbre**, no de funcionalitat. Els nous guards UC-088 de main només són integrats en el grau que realment estaven a main. El nou contracte del rebut d'UC-002, amb `uuid_factura` coincident, segueix implementat en branca; el test canònic de 17 casos ha requerit corregir la sintaxi d'una assert i queda **16 PHP funcionals PASS + verificacions del controlador separades**, no 17/17 de checkout. Les dependències #929, #1167/#1130, MySQL8/HTTP/E2E i GO continuen pendents; barreres 503/410 intactes.
