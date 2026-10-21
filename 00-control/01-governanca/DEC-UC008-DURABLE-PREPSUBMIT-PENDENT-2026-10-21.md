@@ -1,0 +1,54 @@
+# DEC-UC008-2026-10-21-PREPSUBMIT — Custòdia durable d'ordres del panell
+
+**ESTAT: PENDENT DE DECISIÓ. NO APROVADA. NO ACTIVAR.**  
+Data de proposta: 21/10/2026. Autoritat: responsable del projecte.  
+Abast: UC-008, UC-081, PAY/SIF. Font de codi: PR #1176 OPEN/DRAFT, no main.  
+Governança: DEC-GOV-2026-10-11-01, AGENTS.md i registre-decisions.md.
+
+## Defecte
+
+Si un POST de mutació té un resultat de transport incert, el COMMIT pot ser real. La identificació pre-POST en sessionStorage desapareix en altres pestanyes o dispositius. Una lectura absent del journal no autoritza a generar una clau nova ni a reintentar.
+
+## Proposta funcional OFF/DEV a validar
+
+1. El gestor autenticat i amb CSRF vàlid envia una preparació durable abans de la mutació. Només guarda actor, incident, tipus d'acció, correlació, clau d'idempotència i hash SHA-256 del JSON. **No persisteix notes, evidències ni credencials**.
+2. Una UNIQUE de BD impediria dues preparacions actives del mateix actor. Una mateixa clau i payload exacte es pot tornar a consultar; qualsevol col·lisió d'identitat, actor o hash retorna 409, independentment de la col·lació SQL.
+3. En mode activat l'endpoint mutador exigeix la preparació corresponent; els mètodes de lifecycle i journal són els de UC-081, sense nous escriptors fiscals.
+4. Un segon dispositiu del mateix actor demana prepared_status. Si el journal original confirma byte a byte clau, actor, acció i correlació, s'anota COMPLETED_AT i es retorna READY; si no, REVIEW_REQUIRED sense clau exposada ni retry autoritzat. La consulta no altera cap factura ni el journal.
+5. La via només s'habilitaria amb SIF_UC008_DURABLE_PREPARE_ENABLED igual a 1 i SIF_ENV dev/development. Absència de flag, esquema o entorn correcte és una barrera, no un bypass. **PRE/PROD resten no habilitables** en el prototip.
+
+## DDL de revisió (TEXT PROPOSAT; PROHIBIT EXECUTAR)
+
+```sql
+CREATE TABLE sif_incident_command_prepare (
+  ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ACTOR_ID VARBINARY(120) NOT NULL,
+  INCIDENT_ID BIGINT UNSIGNED NOT NULL,
+  ACTION_TYPE VARCHAR(30) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  CORRELATION_ID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  IDEMPOTENCY_KEY VARBINARY(140) NOT NULL,
+  PAYLOAD_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PREPARED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  COMPLETED_AT DATETIME(6) NULL,
+  ACTIVE_ACTOR_HASH BINARY(32) GENERATED ALWAYS AS (
+    CASE WHEN COMPLETED_AT IS NULL
+      THEN UNHEX(SHA2(ACTOR_ID, 256)) ELSE NULL END
+  ) STORED,
+  PRIMARY KEY (ID),
+  UNIQUE KEY uq_uc008_prepare_key (IDEMPOTENCY_KEY),
+  UNIQUE KEY uq_uc008_active_actor (ACTIVE_ACTOR_HASH),
+  KEY ix_uc008_prepare_actor_time (ACTOR_ID, PREPARED_AT)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Aquesta proposta física NO s'ha executat, no és una migració aprovada i no certifica les taules reals. Cal revisar a MySQL 8 la generació/indexació, concurrència real, transaccions, consistència de journal, col·lacions i permisos.
+
+## Alternatives i pendents d'aprovació
+
+- Recuperació només administrativa sense ledger: menys complexa, no prova completitud si la identitat s'ha perdut.
+- Custodiar payload xifrat per fer replay: requereix un contracte de protecció de dades i recuperació que no s'ha aprovat.
+- Custodiar només identitat i hash: fail-closed, però una preparació sense POST queda bloquejada fins a un **procediment manual de revisió encara no definit**.
+
+Cal decidir aquest procediment, política de retenció/purga i dades personals, model físic, tall de clients antics, rols, proves d'entorn, esquema INTRA/avisos #819 i autorització d'activació. Cap caducitat automàtica, backfill o retry amb clau nova. No inventar aprovació funcional, fiscal, de desplegament ni de DDL.
+
+**Traçabilitat:** PR #1176, IncidentCommandPreparation.php, actions.php, index.php, app.js i runners offline de UC-008. DOCUMENTAT=proposta; IMPLEMENTAT=candidat en branca; PROVAT=simulació i controls parcials; MySQL/HTTP/E2E=NO EXECUTAT; DESPLEGAT=NO. UC-008 no està acabada operativament. Històric anterior SUPERAT PARCIALMENT només en els punts explícits, sense retirar-lo.
