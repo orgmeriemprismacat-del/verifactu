@@ -46,6 +46,7 @@ final class Uc088FirstLockedPdo extends PDO
             'UUID_OPERATION' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             'SOURCE_TYPE' => 'PACK_PAYMENT', 'SOURCE_ID' => 'IDPAG:71|PACK:21',
             'NET_AMOUNT' => '250.00', 'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
+            'CURRENCY'=>'EUR','PRODUCT_TYPE'=>'PACK','CLASSIFICATION'=>'BILLABLE','STATUS'=>'READY_FOR_PAYMENT',
         ];
         $this->lines = [
             $this->line('11111111-1111-4111-8111-111111111111', 1, 11, 'A11111111', '100.00'),
@@ -136,6 +137,16 @@ $check($db->calls === 0, 'no reads outside transaction');
 $db = new Uc088FirstLockedPdo();
 $db->operation['SOURCE_ID'] = 'IDPAG:72|PACK:21';
 $deny($db, 'operation must match IDPAG');
+foreach ([
+    ['CURRENCY','USD'],
+    ['PRODUCT_TYPE','WRONG'],
+    ['CLASSIFICATION','NON_BILLABLE'],
+    ['STATUS','CANCELLED'],
+] as [$field, $value]) {
+    $db = new Uc088FirstLockedPdo();
+    $db->operation[$field] = $value;
+    $deny($db, 'operation fiscal or lifecycle invalid: ' . $field);
+}
 $db = new Uc088FirstLockedPdo();
 $db->lines[0]['PARTY_ROLE'] = 'PAYER';
 $deny($db, 'historic whole-IDPAG PAYER cannot be inferred as fiscal owner');
@@ -181,6 +192,8 @@ $deny($db, 'float fiscal line money rejected', 422);
 $db = new Uc088FirstLockedPdo();
 $db->operation['SOURCE_TYPE'] = 'GRUP_INVOICE';
 $db->operation['SOURCE_ID'] = 'IDPAG:71';
+$db->operation['PRODUCT_TYPE'] = 'GRUP';
+$db->operation['STATUS'] = 'READY_FOR_INVOICE';
 $group = $plan($db,'NIF:A11111111','50.00',[13]);
 $check($group['source_type'] === 'GRUP_INVOICE' && $group['receipt_amount'] === '50.00',
     'GRUP first-payment scope uses same locked fiscal invariant');
