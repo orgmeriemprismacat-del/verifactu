@@ -48,6 +48,23 @@ final class PackRecipientLockedUnbilledScopeRepository
         }
         $total = self::cents($operation['NET_AMOUNT'] ?? null, false);
 
+        // Reconcile the entire physical payment family, not merely the
+        // operation UUID's current pointer. A prior PENDING intent or signed
+        // callback can represent money already being processed even before
+        // payment_transaction exists. Retrying in that window risks a second
+        // bank charge. The first-split adapter is intentionally fail-closed.
+        if ($this->one($db,
+            "SELECT UUID_INTENT FROM redsys_payment_intent
+              WHERE IDPAG = ? AND SOURCE_TYPE = 'PACK'
+              ORDER BY UUID_INTENT LIMIT 1 FOR UPDATE", [$idpag]) !== null) {
+            throw SifException::conflict('PACK prior bank intent requires payment reconciliation');
+        }
+        if ($this->one($db,
+            'SELECT DS_ORDER FROM redsys_notifications
+              WHERE IDPAG = ? ORDER BY DS_ORDER LIMIT 1 FOR UPDATE', [$idpag]) !== null) {
+            throw SifException::conflict('PACK prior bank callback requires payment reconciliation');
+        }
+
         // Never infer that the first split is unpaid from the absence of a
         // pointer on the operation. A previous charge by the same IDPAG
         // requires a fully ledger-aware second-installment implementation.
