@@ -6,6 +6,7 @@ namespace Prisma\Sif\Repository;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PackRecipientCommercialPartyMutationGuard;
+use Prisma\Sif\Service\PackRecipientCommercialPartyReferenceGuard;
 
 /**
  * UC-088: read-only transactional preparation. This verifies rows from SIF,
@@ -80,6 +81,20 @@ final class PackRecipientCommercialPartyLockedPreviewRepository
                FROM commercial_operation_party
               WHERE UUID_OPERATION = ? AND PARTY_KEY = ?
               ORDER BY PARTY_ROLE FOR UPDATE', [$operation, $partyKey]);
+
+        // Validate the REFERENCES of every commercial line, including
+        // unselected lines, against actual locked SIF party rows. A legacy
+        // PAYER marker is NOT a fiscal recipient, but must still refer to a
+        // real PAYER; a BILLING_RECIPIENT marker must refer to the matching
+        // frozen recipient identity. Never trust key prefixes alone.
+        $allParties = $this->read($db,
+            'SELECT UUID_OPERATION, PARTY_KEY, PARTY_ROLE, NIF_CIF, NOM_RAO
+               FROM commercial_operation_party
+              WHERE UUID_OPERATION = ?
+              ORDER BY PARTY_KEY, PARTY_ROLE FOR UPDATE', [$operation]);
+        PackRecipientCommercialPartyReferenceGuard::assertComplete(
+            $operation, $lines, $allParties
+        );
 
         // Always inspect the complete SIF family, not only selected rows.
         foreach ($lines as $line) {
