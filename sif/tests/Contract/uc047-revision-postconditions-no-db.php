@@ -73,6 +73,10 @@ uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'REFUNDED')
 $db->revisions[$newInvoice] = ['VERSION_NO'=>0, 'SNAPSHOT_HASH'=>str_repeat('a', 64)];
 uc047RevisionReject(fn()=> $repo->capture($db, $newInvoice, $number, 'PAID'), 409,
     'Unallocated cursor must have the empty sentinel hash');
+$db->revisions[$newInvoice] = ['VERSION_NO'=>0, 'SNAPSHOT_HASH'=>str_repeat(' ', 64)];
+$fromPadded = $repo->capture($db, $newInvoice, $number, 'PAID');
+uc047RevisionCheck($fromPadded === ['revision'=>1,'snapshot_hash'=>$hashPaid],
+    'MySQL CHAR padding of the empty initial hash is accepted');
 $db->active = true;
 uc047RevisionReject(fn()=> $repo->capture($db, $invoice, $number, 'PAID'), 409,
     'Open SIF transaction cannot own a postcommit revision');
