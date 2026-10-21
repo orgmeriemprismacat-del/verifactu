@@ -83,12 +83,22 @@ $exclusive = static fn (array $list): bool => $list !== []
     && count($list) === count(array_unique($list));
 
 $directGuard = "if (!in_array((string) \$row['TEMPLATE_CODE'], self::APPROVED_CODES, true))";
+$directReturn = "return ['uuid_notification' => \$uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];";
 $courseGuard = "(string) \$row['TEMPLATE_CODE'] !== 'COURSE_PAYMENT_CONFIRMED'";
-$checkDirect = static function (string $method) use ($directGuard): bool {
+$checkDirect = static function (string $method) use ($directGuard, $directReturn): bool {
     $guardAt = strpos($method, $directGuard);
     $claimAt = strpos($method, '$this->delivery->claim(');
-    return $guardAt !== false && $claimAt !== false && $guardAt < $claimAt
-        && str_contains($method, "'UNSUPPORTED_TEMPLATE_REVIEW'");
+    if ($guardAt === false || $claimAt === false || $guardAt >= $claimAt) {
+        return false;
+    }
+    // The guard must return UNSUPPORTED immediately from its own branch.
+    // A status string elsewhere in processOne() is not enough.
+    $endAt = strpos($method, "\n        }", $guardAt);
+    if ($endAt === false || $endAt > $claimAt) {
+        return false;
+    }
+    $branch = substr($method, $guardAt, $endAt - $guardAt);
+    return str_contains($branch, $directReturn);
 };
 $checkCourse = static function (string $method) use ($courseGuard): bool {
     return str_contains($method, $courseGuard)
@@ -145,8 +155,46 @@ $withoutInspector = array_values(array_filter(
     static fn (mixed $value): bool => !in_array($value, $inspectorPaths, true)
 ));
 
-$sendingAt = strpos($deliveryClaim, "if (\$status === 'SENDING')");
-$sendingBranch = $sendingAt === false ? '' : substr($deliveryClaim, $sendingAt, 500);
+// Verify the four terminal outbox states are individually non-sendable.
+// A reason string appearing elsewhere is not evidence that a terminal branch
+// returns without creating another attempt.
+$terminalNoSend = static function (string $claim, string $status, string $reason): bool {
+    $needle = "if (\$status === '" . $status . "')";
+    $start = strpos($claim, $needle);
+    if ($start === false) {
+        return false;
+    }
+    $end = strpos($claim, "\n            }", $start);
+    $firstInsert = strpos($claim, "'INSERT INTO notification_delivery_attempt");
+    if ($end === false || ($firstInsert !== false && $end >= $firstInsert)) {
+        return false;
+    }
+    $branch = substr($claim, $start, $end - $start);
+    return str_contains($branch, "'should_send' => false")
+        && str_contains($branch, "'status' => '" . $status . "'")
+        && str_contains($branch, "'reason' => '" . $reason . "'");
+};
+$terminalReasons = [
+    'SENT' => 'ALREADY_SENT',
+    'SENDING' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+    'FAILED' => 'FAILED_REQUIRES_REVIEW',
+    'CANCELLED' => 'CANCELLED_OBSOLETE',
+];
+$terminalsProtected = true;
+foreach ($terminalReasons as $state => $reason) {
+    $terminalsProtected = $terminalsProtected && $terminalNoSend($deliveryClaim, $state, $reason);
+}
+$dueAt = strpos($deliveryClaim, "if (\$nextAttemptAt !== ''");
+$dueBranch = $dueAt === false ? '' : substr(
+    $deliveryClaim, $dueAt,
+    (strpos($deliveryClaim, "\n            }", $dueAt) ?: $dueAt) - $dueAt
+);
+$firstAttemptInsert = strpos($deliveryClaim, "'INSERT INTO notification_delivery_attempt");
+$futurePendingProtected = $dueAt !== false
+    && $firstAttemptInsert !== false && $dueAt < $firstAttemptInsert
+    && str_contains($dueBranch, "'should_send' => false")
+    && str_contains($dueBranch, "'reason' => 'NOT_DUE_YET'")
+    && str_contains($deliveryClaim, "new \\DateTimeZone('Europe/Madrid')");
 
 $checks = [
     'supplemental template set parses as a unique nonempty list' => $codes !== []
@@ -168,9 +216,13 @@ $checks = [
     'delivery claim uses transaction and row lock' => $deliveryClaim !== ''
         && str_contains($deliveryClaim, '$db->beginTransaction();')
         && str_contains($deliveryClaim, 'FOR UPDATE'),
-    'SENDING outcome is no-send and requires review' => $sendingBranch !== ''
-        && str_contains($sendingBranch, "'should_send' => false")
-        && str_contains($sendingBranch, 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW'),
+    'every terminal state is a no-send path with its own reason' => $terminalsProtected,
+    'future PENDING is not claimed before NEXT_ATTEMPT_AT' => $futurePendingProtected,
+    'negative fixture: terminal reason changes are detected' =>
+        $terminalNoSend($deliveryClaim, 'SENT', 'ALREADY_SENT')
+        && !$terminalNoSend(str_replace(
+            "'reason' => 'ALREADY_SENT'", "'reason' => 'WRONG_REASON'", $deliveryClaim
+        ), 'SENT', 'ALREADY_SENT'),
     'PAY manifest declares both private CLIs and their dependencies once' =>
         $uniquePaths($manifest['sifFiles']),
     'PAY manifest does not publish sending CLIs under public/' =>
@@ -210,6 +262,11 @@ $checks = [
     'negative fixture: dropping per-UUID supplemental guard is rejected' =>
         $checkDirect($one)
         && !$checkDirect(str_replace($directGuard, 'if (false)', $one)),
+    'negative fixture: guard without early UNSUPPORTED return is rejected' =>
+        $checkDirect($one)
+        && !$checkDirect(str_replace(
+            $directReturn, "return ['status' => 'PENDING'];", $one
+        )),
     'negative fixture: replacing per-UUID CURS template guard is rejected' =>
         $checkCourse($courseLookup)
         && !$checkCourse(str_replace(
