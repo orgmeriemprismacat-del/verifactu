@@ -11,6 +11,11 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'");
+// Never suggest a confirmed payment when return consultation is disabled.
+if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+    http_response_code(503);
+    exit('La consulta d’aquest rebut no està disponible. Contacta amb secretaria; no tornis a pagar.');
+}
 try { $contact = PrismaPayUrls::webUrl('/contacte'); }
 catch (Throwable) { $contact = null; }
 ?>
