@@ -20,6 +20,9 @@ const render = vm.runInNewContext(
     {
         sifUuidV4: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         sifTodayLocal: () => '2026-10-18',
+        // Renderer reads the invoice-local in-flight fence. This read-only UI
+        // test has no pending command and must supply the same global helper.
+        sifUc002ExistingCommand: () => null,
         sifEscape: value => String(value === null || value === undefined ? '' : value),
         sifMoney: value => String(value),
         paymentRowsHtml: () => '<p>confirmed payment history</p>',
