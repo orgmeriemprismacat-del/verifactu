@@ -22,6 +22,16 @@ final class PackMultiRecipientLockedCoverageRepository
 {
     public function planLocked(PDO $db, string $uuidOperation, string $dsOrder): array
     {
+        // SUPERADA PER DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01:
+        // this historical F-01 adapter plans multiple recipients under ONE
+        // DS_ORDER/CHARGE, expressly disallowed. Do not let an old DEV flag,
+        // callback, or direct caller bypass the newer per-payment boundary.
+        // A replacement needs separate verified payment identities, amounts,
+        // locks and allocations for each recipient; this is not that executor.
+        throw SifException::conflict(
+            'PACK multi-recipient one-charge planner retired; split payment per fiscal recipient'
+        );
+
         if (!$db->inTransaction()) {
             throw SifException::conflict('PACK multi-recipient planning requires an enclosing transaction');
         }
