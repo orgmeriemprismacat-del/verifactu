@@ -23,3 +23,7 @@
 ## Evidència local posterior al commit (21/10/2026)
 
 **8 PASS / 0 FAIL** en `python sif/tests/uc025a-signed-order-literal-sqlite-test.py`: `redsys_signed_callback_evidence` i cadascuna de quatre fonts de comandes amb col·lació `NOCASE`, exigint literalment `AbC019` i descartant `abc019` i un IDPAG aliè. Fitxer executat `git hash-object` = blob GitHub `93b1c99a1b96fb48eadb462dd93988d66a7f412a`. No és una prova de MySQL real; el nou runner PHP del repositori continua no executat. [Evidència](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-literal-sqlite.json).
+
+## Ampliació de la prova conjunta (21/10/2026)
+
+S'ha ampliat el runner Python amb la consulta completa combinada de quatre `EXISTS` i quatre paràmetres de l'IDPAG, mantenint els vuit casos independents. Resultat real sobre SQLite `NOCASE`: **10 PASS / 0 FAIL**. Per a l'IDPAG 19 només retorna `AbC019`; per a l'IDPAG 20 només `abc019`. Fitxer executat byte-idèntic al blob `1757bb3562d619de48f797d7d192f44c7b0a7d1f`. **SUPERADA PARCIALMENT** la suficiència de la prova de 8 casos anterior, que queda preservada. [Evidència d'ampliació](../../05-proves-i-evidencies/UC-025/2026-10-21-dsorder-combined-sqlite.json). No és una prova MySQL o HTTP.

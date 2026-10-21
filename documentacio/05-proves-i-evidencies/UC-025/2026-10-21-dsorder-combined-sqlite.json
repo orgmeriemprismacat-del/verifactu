@@ -1,0 +1,34 @@
+{
+  "uc": "UC-025a",
+  "date": "2026-10-21",
+  "base_code_commit": "1a022168e6ef9293c55fb73171a37de6a099051c",
+  "script": "sif/tests/uc025a-signed-order-literal-sqlite-test.py",
+  "git_blob_sha": "1757bb3562d619de48f797d7d192f44c7b0a7d1f",
+  "local_hash_object_equal": true,
+  "status": "PASS",
+  "passed": 10,
+  "failed": 0,
+  "breakdown": {
+    "individual_provenance": 8,
+    "combined_four_exists": 2
+  },
+  "sources": [
+    "payment_transaction",
+    "redsys_notifications",
+    "fact_rels",
+    "redsys_payment_intent"
+  ],
+  "engine": "Python sqlite3 in-memory, NOCASE columns with explicit COLLATE BINARY comparisons",
+  "non_executed": [
+    "MySQL 8 runtime",
+    "PHP SIF HTTP endpoint",
+    "PDO SQLite full workflow",
+    "HMAC/ACL and role sessions",
+    "real bank/statement",
+    "integration #927 and release #976"
+  ],
+  "merge": false,
+  "deploy": false,
+  "flags": false,
+  "migrations": false
+}
