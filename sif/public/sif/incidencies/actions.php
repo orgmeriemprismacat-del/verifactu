@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\IncidentActionRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Service\IncidentLifecycleService;
+use Prisma\Sif\Service\IncidentCommandPreparation;
 use Prisma\Sif\Service\IncidentOperationRecovery;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
@@ -49,6 +50,31 @@ try {
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    // A missing pre-submit table or an unknown environment never bypasses
+    // durable preparation when the DEV-only opt-in is active.
+    $durablePrepare = IncidentCommandPreparation::enabled();
+    if ($action === 'prepare' || $action === 'prepared_status') {
+        if (!$durablePrepare) {
+            throw SifException::unavailable('Durable incident command preparation is disabled');
+        }
+        $ledger = new IncidentCommandPreparation();
+        if ($action === 'prepare') {
+            if (!is_array($payload['command'] ?? null)) {
+                throw SifException::validation('Invalid prepared command');
+            }
+            JsonResponse::send($ledger->prepare($db, $actor,
+                (array) ($incidentConfig['manage_roles'] ?? []), $payload['command']));
+        } else {
+            JsonResponse::send($ledger->status($db, $actor,
+                (array) ($incidentConfig['manage_roles'] ?? [])));
+        }
+        return;
+    }
+    if ($durablePrepare && in_array($action,
+        ['assign', 'evidence', 'resolve', 'dismiss', 'reopen'], true)) {
+        (new IncidentCommandPreparation())->assertPrepared($db, $actor,
+            (array) ($incidentConfig['manage_roles'] ?? []), $payload);
+    }
     if ($action === 'recover') {
         // A missing row is NOT permission to retry. Actor, manager role and
         // the original idempotency key are verified by the read-only service.
