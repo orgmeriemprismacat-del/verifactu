@@ -22,6 +22,11 @@ final class SharedSingleRecipientWorkerBoundary
             throw SifException::validation('Unsupported shared receipt source');
         }
 
+        // A preexisting immutable intent may predate today's ingress guard.
+        // An explicit per-payment selection cannot be silently treated as
+        // a full commercial obligation by the one-receiver worker.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($snapshot);
+
         foreach ([
             'confirmed_pack_recipients',
             'confirmed_group_recipients',
