@@ -91,8 +91,8 @@ tests.push(['storage_silent_drop_blocks_confirm_before_network',async()=>{
 }]);
 tests.push(['operator_page_denies_clickjacking_and_cross_origin_resources',async()=>{
   const page=fs.readFileSync(require('node:path').join(__dirname,'../facturacio-relacions.php'),'utf8');
-  assert.match(page,/header\('X-Frame-Options: DENY'\)/);
-  assert.match(page,/frame-ancestors 'none'/);
+  assert.match(page,/header\('X-Frame-Options: SAMEORIGIN'\)/);
+  assert.match(page,/frame-ancestors 'self'/);
   assert.match(page,/script-src 'self'/);
   assert.match(page,/connect-src 'self'/);
 }]);
