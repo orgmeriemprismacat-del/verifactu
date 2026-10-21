@@ -66,6 +66,12 @@ php "$root/tests/uc002-detail-read-boundary-test.php"
 php -l "$root/SifPaymentCommandResult.php" >/dev/null
 php "$root/tests/uc002-command-result-test.php"
 
+# After SIF dispatch starts, even a controller exception is not rollback proof.
+# The explicit local 503 remains an independently verified pre-dispatch gate.
+php -l "$root/Uc002PaymentFailureOutcome.php" >/dev/null
+php -l "$root/tests/uc002-dispatch-failure-outcome-test.php" >/dev/null
+php "$root/tests/uc002-dispatch-failure-outcome-test.php"
+
 php "$root/tests/uc002-search-and-channel-test.php"
 
 # A provisional HTTP response is never a complete SIF search or invoice read.
