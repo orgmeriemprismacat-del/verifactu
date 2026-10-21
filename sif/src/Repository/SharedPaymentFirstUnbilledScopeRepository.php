@@ -37,7 +37,8 @@ final class SharedPaymentFirstUnbilledScopeRepository
         }
         $uuidOperation = strtolower($uuidOperation);
         $operation = $this->row($db,
-            'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA, UUID_PAYMENT
+            'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA, UUID_PAYMENT,
+                    CURRENCY, PRODUCT_TYPE, CLASSIFICATION, STATUS
              FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE', [$uuidOperation]);
         if ($operation === null) {
             throw SifException::conflict('UC-088 fiscal operation not found in SIF');
@@ -49,7 +50,13 @@ final class SharedPaymentFirstUnbilledScopeRepository
                 && preg_match('/^IDPAG:' . $idpag . '\|PACK:[1-9][0-9]*$/D', $source) === 1)
             || ($type === 'GRUP_INVOICE' && $source === 'IDPAG:' . $idpag)
         );
+        $expectedProduct = $type === 'PACK_PAYMENT' ? 'PACK' : 'GRUP';
+        $expectedStatus = $type === 'PACK_PAYMENT' ? 'READY_FOR_PAYMENT' : 'READY_FOR_INVOICE';
         if (!$matchesSource
+            || ($operation['CURRENCY'] ?? null) !== 'EUR'
+            || ($operation['PRODUCT_TYPE'] ?? null) !== $expectedProduct
+            || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
+            || ($operation['STATUS'] ?? null) !== $expectedStatus
             || trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
             || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
             throw SifException::conflict('UC-088 operation already has fiscal/payment identity or mismatched IDPAG');
