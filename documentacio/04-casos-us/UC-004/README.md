@@ -1,5 +1,12 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Revisió 21/10/2026 — selector WEB fail-closed (EN BRANCA)
+
+**Main contrastat:** `bf492db536817dd200d075a8308df656cd75fb84`. **PR #1143 OPEN/DRAFT**: el selector WEB diferencia `prepare/execute/fetchAll=false` (**503**) d'inscripcions realment absents o inconsistents (**409**). Mateix SELECT i contracte d'IDs (màxim 200), sense escriure fiscalment ni activar les entrades 503. Proves PHP executades sobre blobs exactes: **10/10 PASS** entre sis PDO simulades i quatre regressions d'ID; suite MySQL/HTTP/E2E no executada. [Recorregut, propietat, SHA i dependències](2026-10-21-seleccio-pdo-failclosed-i-portes.md) · [evidència](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-failclosed-no-db.json).
+
+**SUPERADA PER aquesta revisió només quant a la comprovació de fallades PDO del selector i els resultats d'aquest sublot** la fotografia del 18/10. #944 UC-069 conserva propietat de confirmació fiscal/HTTP i gates 503. PDF crash continua expressament ajornat. **UC-004 GLOBAL PARCIAL / NO-GO**; sense merge, DDL, flags, FTP ni desplegament.
+
+
 ## Revisió 18/10/2026 — SQL fail-closed i decisions ja a main (EN BRANCA)
 
 La #939 està **fusionada a main** i les decisions `FACTURA_RELACIONADA` són canòniques: **SUPERADA PER aquesta nota**, només pel seu estat, la indicació «#939 pendent» dels antecedents. La #944 continua oberta. La #1143 també comprova `prepare/execute/fetchAll` a coverage perquè un error PDO silenciós no es confongui amb claim escrit o consulta sense cobertura. [Recorregut, dependències i prova](2026-10-18-zero-relacio-legacy-i-estat-main.md). Sense activar HTTP 503 ni fer DDL.
