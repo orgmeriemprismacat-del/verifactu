@@ -85,6 +85,7 @@ WHERE p.ESTAT = 'CONFIRMED'
           WHERE r.UUID_FACTURA = a.UUID_FACTURA
             AND r.SOURCE_TYPE = 'INSCRIPCIO'
             AND r.SOURCE_ID = m.ID_INSC_DESTI
+            AND r.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA
             AND r.RELATION_TYPE = 'ORIGIN'
       )
   )
@@ -149,6 +150,7 @@ WHERE p.ESTAT = 'CONFIRMED'
         WHERE rel.UUID_FACTURA = m.UUID_FACTURA
           AND rel.SOURCE_TYPE = 'INSCRIPCIO'
           AND rel.SOURCE_ID = m.ID_INSC_DESTI
+          AND rel.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA
           AND rel.RELATION_TYPE = 'ORIGIN'
     )
   )
