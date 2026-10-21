@@ -31,6 +31,9 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        // UC-088: cannot silently turn a selected recipient fraction into
+        // an operation-wide GRUP charge.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
         $requestedAmount = $this->positiveMoney(
             $input['requested_amount'] ?? null,
