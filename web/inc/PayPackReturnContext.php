@@ -40,6 +40,9 @@ final class PayPackReturnContext
     /** Only after the server has validated the canonical SIF intent response. */
     public static function remember(array $intent, int $idpag): string
     {
+        if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+            throw new RuntimeException('PACK_RETURN_DISABLED', 503);
+        }
         self::assertSameOriginPost();
         $dsOrder = $intent['ds_order'] ?? null;
         if ($idpag < 1 || !is_string($dsOrder)
@@ -96,6 +99,9 @@ final class PayPackReturnContext
     /** No fallback to a different attempt, including a reused DS_ORDER/IDPAG. */
     public static function resolve(mixed $view): array
     {
+        if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+            throw new RuntimeException('PACK_RETURN_DISABLED', 503);
+        }
         self::assertPayHost();
         if (!is_string($view) || preg_match('/^[a-f0-9]{32}$/D', $view) !== 1) {
             throw new RuntimeException('PACK_RETURN_CONTEXT_UNAVAILABLE', 410);
