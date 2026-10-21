@@ -44,3 +44,8 @@ El diagnòstic anterior acceptava un `head.STATUS='PROCESSING'` amb `LOCKED_AT=N
 `FiscalQueueMetricsRepository::snapshot` ara llança `UnexpectedValueException` genèrica per a aquesta projecció impossible, conservant tots els SELECT, el capçal per ID i el rellotge MySQL. El CLI/API converteixen l'excepció en diagnòstic no preparat/redactat. **No es modifica** `FiscalQueueProcessor`, `SerialWorker`, `claimNext`, estats ni drets de reintent.
 
 Proves **codificades** al runner existent de PDO simulat: un capçal `PROCESSING/LOCKED_AT=NULL` ha de fallar tancat i un capçal `PROCESSING/LOCKED_AT` vàlid s'ha de continuar llegint; el contracte de font exigeix el guard. **NO EXECUTADES sobre un checkout íntegre** en aquesta addenda. MySQL, concurrència i AEAT continuen ajornats. La proposta pendent `PROP-UC054-QUEUE-HEAD-2026-10-18-01` no s'interpreta com a ratificada.
+
+
+### Addenda de reclamacions amb zero intents — 21/10/2026
+
+**SUPERADA PER aquest refinament** la formulació que només comprovava el timestamp: `FiscalQueueRepository::claimNext` canònic incrementa `ATTEMPTS` en la mateixa instrucció SQL que fixa `STATUS='PROCESSING'` i `LOCKED_AT=NOW()`. Per tant, `PROCESSING/ATTEMPTS=0` també és un capçal inconsistent encara que `LOCKED_AT` sigui una data vàlida. El diagnòstic UC-054 el rebutja amb excepció genèrica, sense modificar la cua ni insinuar acceptació AEAT. La regressió PDO incorpora el cas negatiu amb lock existent i intents zero; també es preserva el cas positiu amb intents no nuls. Tests de branca **CODIFICATS, NO EXECUTATS** en aquest lot.

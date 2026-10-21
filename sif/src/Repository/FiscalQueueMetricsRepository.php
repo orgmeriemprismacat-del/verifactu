@@ -80,8 +80,9 @@ final class FiscalQueueMetricsRepository
             }
             // SerialWorker sets LOCKED_AT=NOW() while claiming a job and
             // clears it only when leaving PROCESSING. A PROCESSING head with
-            // no lock timestamp is an inconsistent queue state, not READY.
-            if ($status === 'PROCESSING' && $headRow['LOCKED_AT'] === null) {
+            // no lock timestamp or zero attempts is inconsistent, not READY.
+            if ($status === 'PROCESSING'
+                && ($headRow['LOCKED_AT'] === null || $attempts < 1)) {
                 throw new \UnexpectedValueException('Invalid AEAT processing head lock.');
             }
             $head = [
