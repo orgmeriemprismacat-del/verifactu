@@ -13,6 +13,9 @@ class Uc047JournalPdo extends \PDO
     public ?int $failCommitAt = null;
     public bool $dropItemCheckpointUpdate = false;
     public bool $dropHeaderCheckpointUpdate = false;
+    public bool $dropAttemptUpdate = false;
+    public bool $dropReopenUpdate = false;
+    public bool $dropSupersedeUpdate = false;
     public int $commits = 0;
     public array $projections = [];
     public array $revisions = [];
@@ -128,14 +131,20 @@ final class Uc047JournalStatement extends \PDOStatement
         if (str_starts_with($s, 'UPDATE sif_legacy_summary_projection ')) {
             $key = $p[count($p) - 1];
             if (str_contains($s, "STATUS = 'PENDING'")) {
-                $this->db->projections[$key]['STATUS'] = 'PENDING';
-                $this->db->projections[$key]['ATTEMPTS']++;
+                if (!$this->db->dropAttemptUpdate) {
+                    $this->db->projections[$key]['STATUS'] = 'PENDING';
+                    $this->db->projections[$key]['ATTEMPTS']++;
+                }
             } elseif (str_contains($s, "STATUS = 'SUPERSEDED'")) {
-                $this->db->projections[$key]['STATUS'] = 'SUPERSEDED';
-                $this->db->projections[$key]['SUPERSEDED_BY'] = $p[0];
+                if (!$this->db->dropSupersedeUpdate) {
+                    $this->db->projections[$key]['STATUS'] = 'SUPERSEDED';
+                    $this->db->projections[$key]['SUPERSEDED_BY'] = $p[0];
+                }
             } elseif (str_contains($s, "STATUS = 'RETRY'")) {
-                $this->db->projections[$key]['STATUS'] = 'RETRY';
-                $this->db->projections[$key]['LAST_ERROR_CODE'] = null;
+                if (!$this->db->dropReopenUpdate) {
+                    $this->db->projections[$key]['STATUS'] = 'RETRY';
+                    $this->db->projections[$key]['LAST_ERROR_CODE'] = null;
+                }
             } elseif (!$this->db->dropHeaderCheckpointUpdate) {
                 $this->db->projections[$key]['STATUS'] = $p[0];
                 $this->db->projections[$key]['LAST_ERROR_CODE'] = $p[1];
