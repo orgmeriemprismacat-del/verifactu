@@ -15,6 +15,9 @@ final class PackBillingConfirmationPolicy
 {
     public static function normalize(mixed $raw, array $trustedSnapshot, int $idpag, int $packId, string $amount): array
     {
+        if (is_array($raw)) {
+            SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($raw);
+        }
         // F-01: the single-recipient settlement must not silently discard a
         // fiscal-recipient map submitted by PAY. A true multi-recipient
         // confirmation needs its own SIF-verified immutable scope and worker.
