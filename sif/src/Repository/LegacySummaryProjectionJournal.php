@@ -69,6 +69,16 @@ final class LegacySummaryProjectionJournal
             if (!in_array($row['STATUS'], ['PENDING', 'RETRY', 'VERIFIED'], true)) {
                 throw SifException::conflict('UC-047 projection requires an explicit reviewed reopen');
             }
+            // Retried attempts must advance the durable counter before the
+            // ATTEMPT event is allowed to claim a new execution.
+            $attempts = $row['ATTEMPTS'] ?? null;
+            if ((!is_int($attempts) && !is_string($attempts))
+                || !ctype_digit((string) $attempts)
+                || strlen((string) $attempts) > 18
+                || (int) $attempts >= PHP_INT_MAX) {
+                throw SifException::conflict('UC-047 journal attempt counter is invalid');
+            }
+            $expectedAttempts = (int) $attempts + 1;
             foreach ($payload['relations'] as $relation) {
                 $this->query($db,
                     'INSERT INTO sif_legacy_summary_projection_item (PROJECTION_KEY, SOURCE_TYPE, SOURCE_ID)
@@ -80,6 +90,11 @@ final class LegacySummaryProjectionJournal
                 "UPDATE sif_legacy_summary_projection SET STATUS = 'PENDING', ATTEMPTS = ATTEMPTS + 1,
                  UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ?", [$key]
             );
+            $after = $this->load($db, $key);
+            if (($after['STATUS'] ?? null) !== 'PENDING'
+                || (string) ($after['ATTEMPTS'] ?? '') !== (string) $expectedAttempts) {
+                throw SifException::conflict('UC-047 begin attempt postcondition failed');
+            }
             $this->event($db, $key, 'ATTEMPT', 'uc047-summary-projector', 'POSTCOMMIT_SUMMARY', null);
         });
         return $key;
@@ -152,6 +167,11 @@ final class LegacySummaryProjectionJournal
                 "UPDATE sif_legacy_summary_projection SET STATUS = 'RETRY', LAST_ERROR_CODE = NULL,
                  UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ?", [$key]
             );
+            $after = $this->load($db, $key);
+            if (($after['STATUS'] ?? null) !== 'RETRY'
+                || ($after['LAST_ERROR_CODE'] ?? null) !== null) {
+                throw SifException::conflict('UC-047 reviewed reopen postcondition failed');
+            }
             // Do not erase the item evidence of the unresolved conflict.
             $this->event($db, $key, 'REOPEN', trim($actor), trim($reason), null);
         });
@@ -174,6 +194,11 @@ final class LegacySummaryProjectionJournal
             }
             $this->query($db, "UPDATE sif_legacy_summary_projection SET STATUS = 'SUPERSEDED', SUPERSEDED_BY = ?,
                 UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ?", [$newKey, $oldKey]);
+            $after = $this->load($db, $oldKey);
+            if (($after['STATUS'] ?? null) !== 'SUPERSEDED'
+                || ($after['SUPERSEDED_BY'] ?? null) !== $newKey) {
+                throw SifException::conflict('UC-047 supersede postcondition failed');
+            }
             // Keep the original per-relation outcomes and add the replacement link.
             $this->event($db, $oldKey, 'SUPERSEDED', 'uc047-summary-projector', 'LATEST_SIF_STATE', ['projection_key' => $newKey]);
         });
