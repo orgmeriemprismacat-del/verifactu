@@ -466,7 +466,10 @@ function sifUc002HasConfirmedPaymentAck(response) {
         && response.recovery_required === false
         && typeof response.uuid_payment === 'string'
         && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(response.uuid_payment)
-        && typeof response.idempotency_reused === 'boolean');
+        && typeof response.idempotency_reused === 'boolean'
+        // The server's typed mutation verdict must agree with the replay bit.
+        // Otherwise the receipt is not a definitive ACK and its command ID stays held.
+        && response.mutation_performed === !response.idempotency_reused);
 }
 
 function sifUc002HoldUnknownPayment($form) {
