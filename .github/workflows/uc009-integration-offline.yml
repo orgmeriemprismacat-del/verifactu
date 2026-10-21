@@ -79,6 +79,9 @@ jobs:
           php -l sif/src/Repository/FiscalQueueMetricsRepository.php
           php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
           php -l sif/tests/run-uc054-queue-head-no-db.php
+          php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php
+          php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php -l sif/tests/run-uc054-worker-bootstrap-no-db.php
           php -l sif/src/Service/AeatReviewReconciliationService.php
           php -l sif/src/Service/AeatEvidenceReconciliationService.php
           php -l sif/src/Repository/AeatOperationsReadRepository.php
@@ -127,4 +130,7 @@ jobs:
           php sif/tests/run-uc009-latest-attempt-pure.php
           php sif/tests/run-uc054-queue-alerts-pure.php
           php sif/tests/run-uc054-queue-head-no-db.php
+          php sif/tests/run-uc054-metrics-fail-closed-no-db.php
+          php sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php sif/tests/run-uc054-worker-bootstrap-no-db.php
           php sif/tests/run-uc054-preflight-contract-no-db.php
