@@ -21,7 +21,7 @@ function create(response, options = {}) {
     };
     const compiled = new Function('call', 'showAlert', 'hideAlert', 'refreshAll', 'options',
         'let currentIncidentId = 7; let mutationInFlight = false;'
-        + 'let mutationNeedsReview = false; let reviewIncidentId = null;'
+        + 'let mutationNeedsReview = false; let reviewIncidentId = null; let durableServerBlocked = false;'
         + 'const commandTypes = {assign: "ASSIGN"};'
         + 'let pendingOperation = options.pending ? {incident_id:7,action:"assign",correlation_id:"synthetic-correlation"} : null;'
         + 'let pendingStorageError = null;'
