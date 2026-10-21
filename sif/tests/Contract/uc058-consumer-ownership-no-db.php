@@ -111,6 +111,40 @@ $uniquePaths = static function (array $paths) use ($requiredPaths): bool {
     return true;
 };
 
+// The inspector #1020 is deliberately absent from main for now. Once its
+// two private PHP files arrive, BOTH must be in the PAY release manifest.
+// The transition must be atomic at the packaging boundary; never put the CLI
+// under public/. All synthetic alternatives below are in memory only.
+$inspectorPaths = [
+    'scripts/inspect-notification-outbox.php',
+    'src/Service/NotificationOutboxStatusInspector.php',
+];
+$inspectorPresent = array_map(
+    static fn (string $path): bool => is_file($root . '/' . $path),
+    $inspectorPaths
+);
+$inspectorPackageValid = static function (array $paths, array $present) use ($inspectorPaths): bool {
+    if (count($present) !== count($inspectorPaths)) {
+        return false;
+    }
+    $counts = array_map(
+        static fn (string $path): int => count(array_filter(
+            $paths, static fn (mixed $v): bool => $v === $path
+        )),
+        $inspectorPaths
+    );
+    $noneInstalled = !in_array(true, $present, true);
+    $noneDeclared = $counts === [0, 0];
+    if ($noneInstalled && $noneDeclared) {
+        return true; // Before #1020 is integrated.
+    }
+    return $present === [true, true] && $counts === [1, 1];
+};
+$withoutInspector = array_values(array_filter(
+    $manifest['sifFiles'],
+    static fn (mixed $value): bool => !in_array($value, $inspectorPaths, true)
+));
+
 $sendingAt = strpos($deliveryClaim, "if (\$status === 'SENDING')");
 $sendingBranch = $sendingAt === false ? '' : substr($deliveryClaim, $sendingAt, 500);
 
@@ -146,6 +180,27 @@ $checks = [
                 $path
             ) === 1
         )) === 0,
+
+    'inspector packaging is complete or intentionally absent' =>
+        $inspectorPackageValid($manifest['sifFiles'], $inspectorPresent),
+    'inspector CLI is never in PAY public/' =>
+        count(array_filter($manifest['sifFiles'], static fn (mixed $p): bool =>
+            is_string($p) && str_starts_with($p, 'public/')
+            && str_contains($p, 'inspect-notification-outbox.php')
+        )) === 0,
+    'synthetic inspector absence is supported' =>
+        $inspectorPackageValid($withoutInspector, [false, false]),
+    'synthetic inspector complete integration is supported' =>
+        $inspectorPackageValid([...$withoutInspector, ...$inspectorPaths], [true, true]),
+    'negative fixture: a single inspector manifest entry fails closed' =>
+        !$inspectorPackageValid([...$withoutInspector, $inspectorPaths[0]], [false, false])
+        && !$inspectorPackageValid([...$withoutInspector, $inspectorPaths[0]], [true, false]),
+    'negative fixture: partial inspector files or duplicate manifest entry fail' =>
+        !$inspectorPackageValid([...$withoutInspector, ...$inspectorPaths], [true, false])
+        && !$inspectorPackageValid(
+            [...$withoutInspector, ...$inspectorPaths, $inspectorPaths[0]],
+            [true, true]
+        ),
 
     // Mutations are strictly IN MEMORY, never written or executed.
     // These negative fixtures use exactly the production-check predicates,
