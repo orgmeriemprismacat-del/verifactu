@@ -116,3 +116,8 @@ S'han incorporat a la **PR propietària #918** dos runners nous, independents, q
 - `php sif/tests/run-uc053-frozen-ledger-isolated-no-db.php`: **13 PASS / 0 FAIL**, `php -l` PASS (PHP 8.4.24). Exercita el repositori real `PdoLegacyDivergenceStore` contra dobles PDO, amb JSON reordenat, camps físics discordants, codi resegellat i incoherència d'estat/event terminal. [Evidència exacta](../../05-proves-i-evidencies/UC-053/2026-10-21-frozen-ledger-pdo-php84.json).
 
 **Abast estricte:** aquests 29 PASS són dels dos runners focals, **no** dels runners més extensos `run-uc053-workflow-no-db.php` o `run-uc053-pdo-boundaries-no-db.php`, de MySQL/InnoDB real, de la UI o de la integració #992/#946/#1027. Les suites integrals, #1021, entorns DEV/PRE, permisos i l'E2E continuen **NO EXECUTATS**. El codi de runtime, el codi de tests i les evidències es distingeixen clarament; no hi ha merge, rebase, migració ni desplegament.
+
+
+### Execució focalitzada del 21/10/2026 — 49 PASS
+
+La PR propietària #918 inclou tres nous runners reproduïbles de PHP 8.4.24 (`sif/tests/run-uc053-replay-frozen-isolated-no-db.php`, `run-uc053-frozen-ledger-isolated-no-db.php`, `run-uc053-operational-flow-isolated-no-db.php`): **16 + 13 + 20 = 49 PASS / 0 FAIL**, sobre serveis i repositoris exactes, amb dobles per a l'inspector i/o PDO. La tercera suite comprova el flux de `RECOVER_SUMMARY` amb fallada de terminal SIF després de la projecció WEB simulada, preservació d'intent i represa sense doble mutació. Les proves d'entorn i la composició amb #992/#946/#1027 continuen pendents. [Dossier amb matriu d'evidències i límits](02-implementacio-items-2026-10-16.md).
