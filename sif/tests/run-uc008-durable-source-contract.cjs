@@ -49,6 +49,10 @@ const checks = [
     ['explicit cross-environment opt-in fails closed', endpoint.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1' && !$durablePrepare")],
     ['panel capability derives from same PHP class', page.includes('IncidentCommandPreparation::enabled()')],
     ['browser calls prepare before original transport', app.includes("await rawCall({action: 'prepare', command: payload})") && app.includes('return rawCall(payload);')],
+    ['duplicate prepared receipts cannot authorize a second HTTP mutation',
+        app.includes('receipt.reused !== false')
+        && browserTests.includes('reused identical durable reservation is NOT a permit to send the mutation')
+        && browserTests.includes('missing or malformed reused field fails closed before the mutation')],
     ['browser checks server status before read refresh', app.indexOf("rawCall({action: 'prepared_status'})") < app.indexOf('await Promise.all([loadSummary(), loadList()])')],
     ['browser starts with independent server review gate', app.includes('let durableServerBlocked = durablePrepare && canManage;') && app.includes('let mutationNeedsReview = durableServerBlocked;')],
     ['local receipt never clears server lock', app.includes('mutationNeedsReview = durableServerBlocked;') && app.includes('mutationNeedsReview = owned !== null || durableServerBlocked;')],
