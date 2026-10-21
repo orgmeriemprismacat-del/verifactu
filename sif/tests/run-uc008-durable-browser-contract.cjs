@@ -15,6 +15,7 @@ function slice(start, end) {
 const transport = slice('    async function rawCall(payload) {', '    function showAlert(');
 const pending = slice('    const pendingScope = ', '    const esc = ');
 const refresh = slice('    async function refreshAll() {', '    rows.addEventListener(');
+const mutation = slice('    async function runMutation(', '    // Summary and list shapes');
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -92,6 +93,48 @@ test('acknowledged fresh reservation requires literal reused=false', async () =>
     const f=api(true,{ok:true,prepared:true,reused:false,retry_authorized:false});
     await f.call(command);
     assert.deepEqual(f.requests.map(req=>req.action),['prepare','assign']);
+});
+
+test('duplicate prepare holds the original local marker through the full mutation handler', async () => {
+    const requests = [], warnings = [], map = new Map(), scope = 'a'.repeat(32);
+    const storage = {
+        get length(){return map.size},
+        key(i){return [...map.keys()][i] ?? null},
+        getItem(k){return map.get(k) ?? null},
+        setItem(k,v){map.set(k,v)},
+        removeItem(k){map.delete(k)}
+    };
+    const fetch = async (_url, options) => {
+        const packet=JSON.parse(options.body);
+        requests.push(packet);
+        if (packet.action!=='prepare') throw Error('Unsafe mutation POST was sent');
+        return {
+            ok:true,status:200,
+            json:async()=>({ok:true,prepared:true,reused:true,retry_authorized:false})
+        };
+    };
+    const runner = new Function('app','canManage','sessionStorage','fetch',
+        'showAlert','hideAlert','refreshAll','verifyMutationReceipt','csrf','endpoint',
+        'durablePrepare','commandTypes',
+        'let durableServerBlocked=false;let mutationNeedsReview=false;'
+        + 'let mutationInFlight=false;let reviewIncidentId=null;'
+        + 'let currentIncidentId=7;let pendingStorageError=null;'
+        + pending + transport + mutation
+        + '\nreturn {runMutation, persistPendingOperation, call, state:()=>({mutationNeedsReview,pendingOperation,mutationInFlight})};');
+    const panel = runner({dataset:{pendingScope:scope}},true,storage,fetch,
+        (message,type)=>warnings.push({message,type}),()=>{},async()=>true,async()=>true,
+        'synthetic-csrf','./actions.php',true,{assign:'ASSIGN',evidence:'ADD_EVIDENCE',
+            resolve:'RESOLVE',dismiss:'DISMISS',reopen:'REOPEN'});
+    await panel.runMutation(() => {
+        panel.persistPendingOperation(command);
+        return panel.call(command);
+    },'Unexpected success');
+    assert.deepEqual(requests.map(p=>p.action),['prepare']);
+    assert.equal(panel.state().mutationNeedsReview,true);
+    assert.equal(panel.state().mutationInFlight,false);
+    assert.equal(panel.state().pendingOperation.incident_id,7);
+    assert.equal(map.size,1);
+    assert.match(warnings.at(-1).message,/preparació durable/);
 });
 
 function browserStatus(enabled, result, manage=true, localMarker=null, recovery=null) {
