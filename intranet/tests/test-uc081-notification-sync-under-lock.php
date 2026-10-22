@@ -56,6 +56,9 @@ if (!class_exists('mysqli', false)) {
             return new Uc081LockStatement($this);
         }
         public function query(string $sql): object {
+            if ($sql === 'SELECT DATABASE()') {
+                return new Uc081LockResult([['intra_dev']]);
+            }
             if ($sql === "SELECT RELEASE_LOCK('prisma_intra_sif_notificacions_v1')") {
                 if ($this->held !== 1) throw new RuntimeException('Release without lock');
                 --$this->held;
@@ -91,6 +94,9 @@ if (!class_exists('mysqli', false)) {
         }
         public function close(): void {}
         public function free(): void {}
+        public function fetch_row(): ?array {
+            return $this->fetch_assoc();
+        }
     }
 
     // The real runner loads its normal production bridge, but projects an
@@ -149,6 +155,64 @@ if (!class_exists('mysqli', false)) {
     }
     $check($denied->projectionReads === 0 && $denied->releases === 0,
         'No read or release when lock acquisition fails');
+
+    // Exercise the real application endpoint validation with synthetic env
+    // before any role query, HMAC request, GET_LOCK or notification DML.
+    // The allowlisted hostname alone is not enough: a different explicit port
+    // must not redirect HMAC-signed calls to a noncanonical service.
+    require_once $applicationFile;
+    $originalEnv = [];
+    $env = [
+        'INTRA_NOTIFICACIONS_SYNC_ENABLED' => '1',
+        'INTRA_NOTIFICACIONS_EXPECTED_DB' => 'intra_dev',
+        'INTRA_NOTIFICACIONS_EXPECTED_SIF_ENV' => 'development',
+        'INTRA_NOTIFICACIONS_ALLOWED_SIF_HOST' => 'pay-dev.prisma.cat',
+        'SIF_INTERNAL_INCIDENT_SIGNED_PATH' => '/api/incidents/manage.php',
+        'SIF_INTERNAL_INCIDENTS_URL' => '',
+        'INTRA_NOTIFICACIONS_SIF_ROLS' => '',
+        'SIF_INTERNAL_SYNC_ROLES' => '',
+        'SIF_INTERNAL_SYNC_ACTOR' => '',
+    ];
+    foreach ($env as $key => $value) {
+        $originalEnv[$key] = getenv($key);
+        putenv($key . '=' . $value);
+    }
+    try {
+        foreach ([
+            'https://pay-dev.prisma.cat:8443/api/incidents/manage.php',
+            'https://pay-dev.prisma.cat:443/api/incidents/manage.php',
+            'https://pay-dev.prisma.cat/api/incidents/manage.php?debug=1',
+            'https://user@pay-dev.prisma.cat/api/incidents/manage.php',
+            'http://pay-dev.prisma.cat/api/incidents/manage.php',
+        ] as $url) {
+            putenv('SIF_INTERNAL_INCIDENTS_URL=' . $url);
+            $invalid = new mysqli();
+            try {
+                SifIncidentSyncApplication::run($invalid);
+                throw new RuntimeException('Invalid endpoint unexpectedly authorized');
+            } catch (RuntimeException $error) {
+                $check($error->getMessage() === 'Unapproved SIF notification synchronization endpoint',
+                    'Invalid explicit port / URL must fail before any sync');
+            }
+            $check($invalid->acquires === 0 && $invalid->projectionReads === 0,
+                'Invalid endpoint never acquires lock or touches projection');
+        }
+        putenv('SIF_INTERNAL_INCIDENTS_URL=https://pay-dev.prisma.cat/api/incidents/manage.php');
+        $validEndpoint = new mysqli();
+        try {
+            SifIncidentSyncApplication::run($validEndpoint);
+            throw new RuntimeException('Empty audience unexpectedly authorized');
+        } catch (RuntimeException $error) {
+            $check($error->getMessage() === 'Missing configured SIF sync actor or recipient audience',
+                'Canonical HTTPS host and path passes endpoint check; RBAC still fail-closed');
+        }
+        $check($validEndpoint->acquires === 0 && $validEndpoint->projectionReads === 0,
+            'RBAC rejection happens before sync lock and projection');
+    } finally {
+        foreach ($originalEnv as $key => $value) {
+            if ($value === false) putenv($key); else putenv($key . '=' . $value);
+        }
+    }
 
     $old = new mysqli();
     $fetches = 0;
