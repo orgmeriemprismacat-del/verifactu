@@ -39,6 +39,15 @@ final class Uc111JasomStageOutboxDelivery {
         if(self::$denyReview)throw new RuntimeException('review failure');
     }
 }
+final class Uc111JasomStageSessionGuard {
+    public static int $checks=0;
+    public static int $failAt=0;
+    public static function assertOutsideTransaction(mysqli $db):void {
+        ++self::$checks;
+        if (self::$checks===self::$failAt)
+            throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
+    }
+}
 require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
 
 final class TrustedStageFixture implements Uc111JasomStageTrustedContextSource {
@@ -150,6 +159,8 @@ function resetFixture():void {
     Uc111JasomStageOutboxDelivery::$denyClaim=false;
     Uc111JasomStageOutboxDelivery::$denyAck=false;
     Uc111JasomStageOutboxDelivery::$denyReview=false;
+    Uc111JasomStageSessionGuard::$checks=0;
+    Uc111JasomStageSessionGuard::$failAt=0;
     putenv('SIF_ENV=test');
     putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');
     putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');
@@ -170,10 +181,32 @@ check(Uc111JasomStageSourceInspector::$events===$beforeEvents
     && $transport->calls===0,'production denies before reads, claims or PAY');
 resetFixture();$result=$svc->dispatch($db,77);
 check($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ack');
+check(Uc111JasomStageSessionGuard::$checks===3,'session checked at every boundary');
 check($source->calls===3,'three source resolutions including post-PAY');
 check($transport->calls===1,'one send');
 check(Uc111JasomStageSourceInspector::$events===['read:PENDING','read:PROCESSING','read:PROCESSING'],'pre/post-PAY read order');
 check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','ack'],'transitions');
+resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomStageSessionGuard::$failAt=1;
+$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'uncommitted session before source');
+check(Uc111JasomStageSourceInspector::$events===[]
+    && Uc111JasomStageOutboxDelivery::$events===[]
+    && $tx->calls===0,'session denial before WEB and PAY');
+resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomStageSessionGuard::$failAt=2;
+$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'new transaction before PAY');
+check($tx->calls===0
+    && Uc111JasomStageOutboxDelivery::$events===['claim','review:SOURCE_CHANGED'],
+    'session drift before PAY requires review');
+resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomStageSessionGuard::$failAt=3;
+$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'transaction before ACK');
+check($tx->calls===1
+    && Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:NETWORK_OUTCOME_UNKNOWN'],
+    'post-PAY session drift never ACKs');
 resetFixture();$source=new TrustedStageFixture();$source->unavailable=true;$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
 denies(static fn()=>$svc->dispatch($db,77),'unavailable authority');
 check(Uc111JasomStageOutboxDelivery::$events===[]&&$tx->calls===0,'no claim before proof');
