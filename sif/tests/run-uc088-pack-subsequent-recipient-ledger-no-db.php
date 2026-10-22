@@ -87,6 +87,33 @@ $reordered=nextPlan([array_reverse($data[0]),array_reverse($data[1]),
 $check($reordered['allocations']===$multi['allocations'],
     'locked row order cannot change allocation');
 
+// Two fully reconciled prior physical bank receipts can share an IDPAG
+// only when they have separate UUID_PAYMENT/DS_ORDER and fiscal recipients.
+$twice=$data;
+$twice[2][]=[
+    'uuid_payment'=>U3,'ds_order'=>'123456789013','idpag'=>940,
+    'recipient_key'=>B,'amount'=>'20.00','status'=>'PROCESSED',
+];
+$twice[3][]=[
+    'uuid_payment'=>U3,'uuid_factura'=>F3,'uuid_line'=>U2,'amount'=>'20.00',
+];
+$afterTwo=nextPlan($twice,A,[11],'30.00');
+$check($afterTwo['previous_charge_count']===2,'separate already settled receivers under one IDPAG');
+$check($afterTwo['paid_before']==='60.00','old distinct CHARGEs sum only when allocated');
+$check($afterTwo['recipient_remaining_after']==='80.00',
+    'A remains unaffected by fully allocated B receipt');
+$nextB=nextPlan($twice,B,[12],'40.00');
+$check($nextB['selected_available_before']==='60.00',
+    'B second receipt begins after its own 20.00 payment');
+$check($nextB['recipient_remaining_after']==='20.00',
+    'B third receipt exact remaining after 20.00 and 40.00');
+$bad=$twice;
+$bad[2][1]['uuid_payment']=P1;
+$deny($bad,A,[11],'30.00',409,'duplicate UUID_PAYMENT across historical receptors');
+$bad=$twice;
+$bad[3][1]['amount']='30.00';
+$deny($bad,A,[11],'30.00',409,'B old CHARGE cannot have unbalanced allocation');
+
 $bad=$data; $bad[4]=[['uuid_intent'=>U3]];
 $deny($bad,A,[11],'30.00',409,'outstanding bank intent blocks next CHARGE');
 $bad=$data; $bad[2][0]['status']='PENDING';
