@@ -17,6 +17,17 @@ check('all existing lines checked, not just selected',reader.includes('foreach (
 check('operation identity matches for every fiscal party',guard.includes('$operation !== $uuidOperation'));
 check('only PAYER and BILLING_RECIPIENT accepted',guard.includes("['PAYER', 'BILLING_RECIPIENT']"));
 check('legacy payer keys must be canonical SHA256',guard.includes('legacy-nif-sha256:[a-f0-9]{64}'));
+check('PAYER key hash verified against normalized actual stored NIF',
+  guard.includes("hash('sha256', $canonicalNif)") &&
+  guard.includes("$key !== 'legacy-nif-sha256:'"));
+check('PAYER NIF normalization matches stager punctuation rule',
+  guard.includes("preg_replace('/[\\\\s.\\\\-]+/u'"));
+check('PAYER invalid UTF8 fails closed',
+  guard.includes("$canonicalNif === ''") && pure.includes('invalid UTF-8 PAYER identifier'));
+check('spoofed historical PAYER rejected',
+  pure.includes('spoofed PAYER NIF does not match frozen legacy hash'));
+check('equivalent punctuation allowed for same legacy hash',
+  pure.includes('historical PAYER displayed punctuation normalized before SHA comparison'));
 check('fiscal key SHA256 must match stored NIF',guard.includes("hash('sha256', 'NIF:' . $nif)"));
 check('fiscal NIF must be 9 ASCII',guard.includes("preg_match('/^[A-Z0-9]{9}$/D', $nif)"));
 check('fiscal XML name guarded',guard.includes('FiscalTextXmlGuard::hasMeaningfulXmlCharacters'));
