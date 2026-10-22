@@ -12,6 +12,9 @@ if (!class_exists('Uc111JasomStageOutboxDelivery', false)) {
 if (!class_exists('Uc111JasomStageSourceInspector', false)) {
     require_once __DIR__.'/Uc111JasomStageSourceInspector.php';
 }
+if (!class_exists('Uc111JasomStageSessionGuard', false)) {
+    require_once __DIR__.'/Uc111JasomStageSessionGuard.php';
+}
 
 /**
  * Backend-only orchestration for #1109 outbox and #1018 HMAC client.
@@ -45,6 +48,9 @@ final class Uc111JasomStageDispatchCoordinator
         // expose a reliable portable inTransaction() property to test here.
         // The consumer must NOT create a receipt, invoice, person or fiscal
         // payload; these are fully persisted/approved prerequisites.
+        // A caller cannot bypass the selector's clean WEB session contract.
+        // No reads, claim or remote request under uncommitted WEB writes.
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         $first=Uc111JasomStageSourceInspector::inspect($webDb,$idInsc);
         $raw=$this->source->resolve($webDb,$idInsc,$first['idpag'],$first['fingerprint']);
         $context=Uc111JasomStageTrustedContext::validate(
@@ -67,6 +73,14 @@ final class Uc111JasomStageDispatchCoordinator
             if (!hash_equals($context['seal'],$checked['seal'])) {
                 throw new RuntimeException('UC111_STAGE_TRUSTED_CONTEXT_CHANGED');
             }
+        } catch (Throwable $failure) {
+            $this->review($webDb,$idInsc,$token,'SOURCE_CHANGED');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
+        // The trusted resolver may have changed this mysqli session while
+        // checking identity/price: recheck immediately before the PAY POST.
+        try {
+            Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         } catch (Throwable $failure) {
             $this->review($webDb,$idInsc,$token,'SOURCE_CHANGED');
             throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
@@ -115,6 +129,9 @@ final class Uc111JasomStageDispatchCoordinator
             throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
         }
         try {
+            // Never stage an ACK in an implicit transaction opened by the
+            // final post-PAY source/authority verification.
+            Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
             Uc111JasomStageOutboxDelivery::acknowledge($webDb,$idInsc,$token,$operation);
         } catch (Throwable $failure) {
             // ACK might have committed before the connection failed. Do not
