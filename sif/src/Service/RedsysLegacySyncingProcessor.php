@@ -11,13 +11,36 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         private \PDO $legacyDb,
         private LegacySyncService $legacySync,
         private ?CourseLegacyPaymentSyncService $coursePaymentSync = null,
-        private ?CoursePaymentNotificationService $courseNotifications = null
+        private ?CoursePaymentNotificationService $courseNotifications = null,
+        private ?\PDO $summaryWriterDb = null
     ) {
     }
 
     public function process(\PDO $sifDb, array $job): array
     {
         $result = $this->inner->process($sifDb, $job);
+
+        $source = strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
+        $projects = is_array($result['legacy_sync'] ?? null) || is_array($result['shared_receipt_sync'] ?? null)
+            || $source === 'WITHDRAWN_COURSE_DEBT' || ($source === 'CURS' && $this->coursePaymentSync !== null);
+        if ($projects && (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
+            || !is_string($result['uuid_factura'] ?? null) || trim($result['uuid_factura']) === ''
+            || !is_string($result['uuid_payment'] ?? null) || trim($result['uuid_payment']) === '')) {
+            throw SifException::conflict('UC-047 projection requires committed invoice/payment success');
+        }
+
+        if ($projects) {
+            // Require a distinct, non-transactional WEB summary writer *before*
+            // any commercial legacy update. Otherwise a settled SIF receipt
+            // could leave WEB money projected while the summary is blocked.
+            $writer = $this->summaryWriter();
+            if ($writer === $sifDb || $this->legacyDb === $sifDb) {
+                throw SifException::conflict('UC047_WEB_SESSION_MUST_DIFFER_FROM_SIF');
+            }
+            if ($this->legacyDb->inTransaction()) {
+                throw SifException::conflict('UC047_WEB_COMMERCIAL_READER_TRANSACTION_ACTIVE');
+            }
+        }
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
@@ -40,6 +63,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                     (string) ($result['uuid_payment'] ?? ''),
                     (string) ($debt['amount'] ?? '')
                 );
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
+            );
             $result['legacy_sync_executed'] = true;
             return $result;
         }
@@ -51,11 +77,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             // emits a second invoice/CHARGE.
             $result['legacy_shared_receipt_sync'] = (new SharedReceiptLegacyProjectionService())
                 ->sync($sifDb, $this->legacyDb, $shared);
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
+            );
             $result['legacy_sync_executed'] = true;
             return $result;
         }
         $sync = $result['legacy_sync'] ?? null;
-
         if (!is_array($sync)) {
             if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS'
                 || $this->coursePaymentSync === null
@@ -88,6 +116,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 (int) $idInscRaw,
                 $uuidFactura,
                 $numVisible
+            );
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
             );
             $result['legacy_sync_executed'] = true;
 
@@ -147,16 +178,33 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
-        $this->legacySync->syncAfterSifSuccess(
-            $this->legacyDb,
+        $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
+            $this->summaryWriter(),
             $relations,
             $uuidFactura,
             $numVisible,
-            $estatCobrament
+            $estatCobrament,
+            $sifDb,
+            $result['uuid_payment']
         );
 
         $result['legacy_sync_executed'] = true;
 
         return $result;
+    }
+
+    /** Summary persistence has its own WEB credentials; never reuse the snapshot reader. */
+    private function summaryWriter(): \PDO
+    {
+        if ($this->summaryWriterDb === null) {
+            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_CONFIGURED');
+        }
+        if ($this->summaryWriterDb === $this->legacyDb) {
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER');
+        }
+        if ($this->summaryWriterDb->inTransaction()) {
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_TRANSACTION_ACTIVE');
+        }
+        return $this->summaryWriterDb;
     }
 }
