@@ -31,7 +31,7 @@ check('equivalent punctuation allowed for same legacy hash',
 check('fiscal key SHA256 must match stored NIF',guard.includes("hash('sha256', 'NIF:' . $nif)"));
 check('fiscal NIF must be 9 ASCII',guard.includes("preg_match('/^[A-Z0-9]{9}$/D', $nif)"));
 check('fiscal XML name guarded',guard.includes('FiscalTextXmlGuard::hasMeaningfulXmlCharacters'));
-check('missing historical PAYER cannot silently pass',guard.includes('UC088 legacy PAYER evidence is incomplete'));
+check('missing historical PAYER cannot silently pass',guard.includes('UC088 legacy PAYER document differs from frozen key'));
 check('party key cannot carry contradictory roles',guard.includes('party key has conflicting roles'));
 check('duplicated party role rejected',guard.includes('duplicated or foreign SIF fiscal party'));
 check('two or more lines required',guard.includes('count($lines) < 2'));
