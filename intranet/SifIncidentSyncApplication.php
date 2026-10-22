@@ -46,6 +46,9 @@ final class SifIncidentSyncApplication
             || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || strtolower((string) ($parts['host'] ?? '')) !== $host
             || (string) ($parts['path'] ?? '') !== $signedPath
+            // An explicit port could silently route the signed request to
+            // an unintended service despite an exact HTTPS host/path match.
+            || isset($parts['port'])
             || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['fragment']) || isset($parts['query'])) {
             throw new RuntimeException('Unapproved SIF notification synchronization endpoint');
