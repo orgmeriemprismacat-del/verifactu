@@ -1,6 +1,7 @@
 <?php
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -114,6 +115,12 @@ try {
 
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    // UC-047: WEB reader stays read-only. Open a separate least-privilege
+    // writer only under the explicit pre-release opt-in; never reuse the reader.
+    $summaryWriterDb = null;
+    if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+        $summaryWriterDb = Uc047LegacyWebWriterConnection::open($config, $legacyDb);
+    }
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
@@ -228,7 +235,8 @@ try {
         new CourseLegacyPaymentSyncService(),
         new CoursePaymentNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
-        )
+        ),
+        $summaryWriterDb
     );
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
