@@ -28,9 +28,14 @@ try {
     putenv('SIF_ENV=development');
     putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=0');
     $tests['disabled issuer cannot create F1'] = static function () use ($issuer, $db): bool {
-        try { $issuer->issueInTransaction($db, [], []); }
-        catch (SifException $e) { return $e->getCode() === 503; }
-        return false;
+        putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=0');
+        try {
+            try { $issuer->issueInTransaction($db, [], []); }
+            catch (SifException $e) { return $e->getCode() === 503; }
+            return false;
+        } finally {
+            putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=1');
+        }
     };
     putenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED=1');
     $prepared = [
