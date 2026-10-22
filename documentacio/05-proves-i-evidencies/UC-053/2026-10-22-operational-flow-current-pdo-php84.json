@@ -1,0 +1,42 @@
+{
+  "uc": "UC-053",
+  "date": "2026-10-22",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "checked_head": "c7487094c28ec52b275628f7ddf23e5129a6f66b",
+  "focus": "Native PHP 8.4.24 service + operational repository, with synthetic PDO and inspector boundaries",
+  "result": "20 PASS / 0 FAIL",
+  "exit_code": 0,
+  "verified_git_blobs": {
+    "sif/src/Service/SifLegacyReconciliationService.php": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+    "sif/src/Repository/PdoLegacyDivergenceStore.php": "0ea05b8de8b87949a3aa168d2b9307f8cb2e1d67",
+    "sif/tests/run-uc053-operational-flow-isolated-no-db.php": "3ed15eb9669244d82cfcf274d6e123d9d359ae58",
+    "sif/src/Service/LegacyDivergenceSource.php": "59888ae06f4d66714fbde280123de47ec9b87915",
+    "sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "sif/src/Repository/LegacyDivergenceStore.php": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "verification": [
+    "Checked matching git hash-object for all listed executable GitHub source files",
+    "php -l on service, repository and test runner: PASS",
+    "Run php sif/tests/run-uc053-operational-flow-isolated-no-db.php: 20 PASS / 0 FAIL, exit 0"
+  ],
+  "notable_checks": [
+    "RECHECK writes durable REQUESTED and terminal audit",
+    "RESOLVED reconstructed by current operational repository with physical terminal event columns",
+    "Repeat requests are idempotent and do not read WEB",
+    "Later mismatch transitions to PENDING and preserves historical RESOLVED receipt",
+    "Write queries limited to reconciliation_item resolution updates and sif_audit_event",
+    "RECOVER_SUMMARY delegates once",
+    "Fail after simulated WEB commit before SIF terminal rolls back terminal but preserves REQUESTED",
+    "Retry rechecks and does not perform the WEB projection twice"
+  ],
+  "limits": [
+    "No real MySQL, InnoDB lock, grants, separate hosts, SMTP, Redsys, fiscal chain, AEAT or E2E",
+    "LegacyDivergenceSnapshotInspector is an intentional test double, not the production inspector",
+    "Run does not validate all original UC-053 regression scripts, #1021, #992/#946 live composition",
+    "No merge, deploy, FTP, migrations or feature flags"
+  ],
+  "prior": "Prior 2026-10-21 20 PASS evidence used older repository blob 4f01f066...; this 20 PASS rerun uses the latest modified repository and physically anchored audit select."
+}
