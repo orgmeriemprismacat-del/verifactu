@@ -1,0 +1,97 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-19",
+  "action": "SELECTIVE_REBUILD_CANDIDATE_ON_CURRENT_MAIN_WITHOUT_MERGE",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "base_main_tree": "12cc1e74e4843dcc7f6fd946b56f555fb83e7342",
+  "old_candidate_head": "e933fc6d947bee9d505af6aa2be3f51010809dbd",
+  "archived_at": "archive/uc047-before-main-reconcile-20261019-e933fc6d",
+  "new_candidate_commit": "3bc33ad994c0a3c88d43bb959934179225f5a28f",
+  "new_candidate_tree": "f653b376c585e3815b0fefa1be4ec10d70781e14",
+  "git_ops": "created isolated Git tree with base current main plus exactly 63 original UC047 blobs, created single-parent commit, updated PR branch with force-with-lease; main not written and no PR merged",
+  "validation": {
+    "base_vs_candidate": {
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "changed_files": 63,
+      "added": 47,
+      "modified": 16
+    },
+    "base_main_vs_old_branch_shared_paths": [
+      "00-control/01-governanca/registre-decisions.md"
+    ],
+    "registry": "current main verbatim plus one approved DEC-UC047-STATE-2026-10-16-01 entry; sha d825b27aa8d96525978f12a58c260955f75b2db0",
+    "archive": "old HEAD verified at archived ref before branch update",
+    "paths": "all 63 exact source blobs read with GitHub, SHA-verified and placed into candidate tree",
+    "pr946": {
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "mergeable": true
+    }
+  },
+  "offline": {
+    "exact_php_method": "LegacySummaryProjectionJournal::finish()",
+    "code_blob": "3e727c200042d8608b9b56f824870a5896037cc7",
+    "method_fnv1a64": "e12830010e859d1b",
+    "method_bytes": 3314,
+    "old": {
+      "pass": 2,
+      "fail": 4,
+      "exit": 1
+    },
+    "new": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    },
+    "limitations": "method-only local PHP 8.4.24 harness; does not execute full class/official runner against entire repository"
+  },
+  "ci": {
+    "run_id": 39319092062,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39319092062",
+    "jobs": [
+      {
+        "name": "uc047-offline",
+        "conclusion": "failure",
+        "executed_steps": 0
+      },
+      {
+        "name": "uc047-release",
+        "conclusion": "failure",
+        "executed_steps": 0
+      }
+    ],
+    "interpretation": "No PHP commands executed; the workflow status is not an executable PHP test failure"
+  },
+  "dependencies": {
+    "pr976_head": "279ba83da0d7b57c93eb39dad19f5848f2c865a2",
+    "missing_release_manifest": {
+      "sif": 8,
+      "web": 1
+    },
+    "missing_worker_writer_injection": true,
+    "no_legacy_db_privilege_escalation": true
+  },
+  "not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "MySQL schema migrations",
+    "config flags",
+    "cron",
+    "production data access",
+    "payment issuance"
+  ],
+  "remaining": [
+    "full checkout PHP offline suite",
+    "release manifest composition on owner #976",
+    "native MySQL transactional multi-session",
+    "worker grant/DSN validation",
+    "HTTP REGAL/Redsys E2E",
+    "AEAT/SMTP only as dependent flows"
+  ],
+  "status": "IMPLEMENTED_IN_PR_DRAFT_RECONCILED_NO_GO"
+}

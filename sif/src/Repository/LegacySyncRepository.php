@@ -14,20 +14,27 @@ final class LegacySyncRepository
     ): void {
         $marker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
 
-        $legacyDb->prepare(
+        $stmt = $legacyDb->prepare(
             'UPDATE inscripcions
-             SET FACTURA_RELACIONADA = COALESCE(FACTURA_RELACIONADA, ?),
+             SET FACTURA_RELACIONADA = CASE
+                     WHEN FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA = 0
+                     THEN COALESCE(?, FACTURA_RELACIONADA)
+                     ELSE FACTURA_RELACIONADA
+                 END,
                  OBSERVACIONS = CASE
                      WHEN LOCATE(?, COALESCE(OBSERVACIONS, \'\')) > 0 THEN OBSERVACIONS
                      ELSE CONCAT(COALESCE(OBSERVACIONS, \'\'), ?)
                  END
              WHERE ID = ?'
-        )->execute([
+        );
+        if ($stmt === false || !$stmt->execute([
             $facturaRelacionada,
             $uuidFactura,
             $marker,
             $idInsc,
-        ]);
+        ])) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('UC-047 WEB enrollment summary update failed');
+        }
     }
 
     public function syncGiftSummary(
@@ -39,18 +46,21 @@ final class LegacySyncRepository
     ): void {
         $marker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
 
-        $legacyDb->prepare(
+        $stmt = $legacyDb->prepare(
             'UPDATE regal
              SET OBSERVACIONS = CASE
                  WHEN LOCATE(?, COALESCE(OBSERVACIONS, \'\')) > 0 THEN OBSERVACIONS
                  ELSE CONCAT(COALESCE(OBSERVACIONS, \'\'), ?)
              END
              WHERE ID = ?'
-        )->execute([
+        );
+        if ($stmt === false || !$stmt->execute([
             $uuidFactura,
             $marker,
             $giftId,
-        ]);
+        ])) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('UC-047 WEB gift summary update failed');
+        }
     }
 
     public function groupPaymentState(\PDO $legacyDb, int $idInsc): ?array

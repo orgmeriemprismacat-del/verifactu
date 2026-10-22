@@ -1,0 +1,90 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-22",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 946,
+  "main": "0f26c771c20e01863a66637d59e715ebeece1566",
+  "reconciliation": {
+    "new_commit": "bbbf2b81d874907a2e1c3650a4c00b0afe5b03f9",
+    "parent_main": "0f26c771c20e01863a66637d59e715ebeece1566",
+    "previous_head": "e5e57bc537e0da6eda8db65ee262bb0466932787",
+    "archive": "archive/uc047-before-main-reconcile-20261022-e5e57bc5",
+    "file_count": 94,
+    "commits_ahead": 1,
+    "commits_behind": 0,
+    "overlap_with_current_main": 0
+  },
+  "source": {
+    "path": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+    "old_blob": "a6d6530832ef721d52f9d723738c810b41b98897",
+    "new_blob": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+    "commit": "bc5a6a403644da7b6dde6f656ee85f9e19872a18",
+    "sql_schema": "LAST_ERROR_CODE VARCHAR(40) in sif_legacy_summary_projection and sif_legacy_summary_projection_item",
+    "change": "VERIFIED requires null LAST_ERROR_CODE; RETRY and REVIEW_REQUIRED require uppercase ASCII reason code [A-Z][A-Z0-9_]{0,39}. Validation occurs before starting SIF transaction."
+  },
+  "test": {
+    "path": "sif/tests/Contract/uc047-journal-error-code-no-db.php",
+    "sha": "d93975cd76b0abac62e358020c3616d001230a89",
+    "create_commit": "aec212a303ec5e1c7c85379ff3e746b09835d818",
+    "php_lint": "PASS, exact local blob matched Github git SHA",
+    "full_test_executed": false,
+    "wiring": {
+      "core_runner": "sif/tests/run-uc047-contracts-no-db.php",
+      "offline_runner": "sif/tests/run-uc047-offline.php",
+      "workflow": ".github/workflows/uc047-offline.yml"
+    }
+  },
+  "method_prefix_probe": {
+    "runtime": "PHP 8.4.24 CLI",
+    "scope": "Exactly verified PHP code from the start of finish() to before the transaction() call, rest of class and PDO replaced with a local stub",
+    "baseline": {
+      "git_blob": "a6d6530832ef721d52f9d723738c810b41b98897",
+      "fnv1a64": "049002a53eb18bc8",
+      "method_bytes": 287,
+      "pass": 4,
+      "fail": 8,
+      "exit": 1
+    },
+    "fixed": {
+      "git_blob": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+      "fnv1a64": "110b709a04a70013",
+      "method_bytes": 824,
+      "pass": 12,
+      "fail": 0,
+      "exit": 0
+    },
+    "assertions": "8 invalid combinations rejected before transaction and 4 valid combinations accepted by the preflight guard",
+    "limitations": "Method-prefix only; the full production journal transaction, real DB, official contract and complete UC047 offline suite are NOT exercised by this specific probe."
+  },
+  "ci": {
+    "run_id": 39717401982,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39717401982",
+    "jobs": [
+      {
+        "name": "uc047-release",
+        "status": "failure",
+        "steps": 0
+      },
+      {
+        "name": "uc047-offline",
+        "status": "failure",
+        "steps": 0
+      }
+    ],
+    "php_executed": false
+  },
+  "dependencies": {
+    "external_pr": 976,
+    "manifest_missing_sif": 8,
+    "manifest_missing_web": 1,
+    "worker_sixth_writer_missing": true
+  },
+  "not_performed": [
+    "PR merge",
+    "DDL or schema migrations",
+    "FTP/deploy",
+    "flags/secrets/grants",
+    "real money, Redsys or AEAT operations"
+  ],
+  "global_release": "NO-GO; owned branch reconciled and new guard implemented, full integration tests outstanding"
+}

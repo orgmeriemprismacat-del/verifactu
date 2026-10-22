@@ -1,0 +1,113 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "scope": "Seven real UC047 PHP no-DB contracts executed independently in an isolated sparse checkout with exact GitHub blobs",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 946,
+  "runner": {
+    "path": "sif/tests/run-uc047-contracts-no-db.php",
+    "sha": "127a7bc5dac26099363c7c10d0b3c69d69cafabe",
+    "commit": "4ea4c42acbfa6c93a74bf729cf675243ca65b74f"
+  },
+  "runtime": "PHP 8.4.24 CLI",
+  "command": "php sif/tests/run-uc047-contracts-no-db.php",
+  "exit_code": 0,
+  "passes": 111,
+  "failures": 0,
+  "groups": [
+    {
+      "path": "sif/tests/Contract/uc047-worker-release-mutations-no-db.php",
+      "blob_sha": "0a2448ba6ef3a66f1739bc05b8cc27093f7db59d",
+      "passes": 11,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/Contract/uc047-worker-writer-preflight-no-db.php",
+      "blob_sha": "0b3700cc9c25cede935bc08ce1350ded6389b9e8",
+      "passes": 17,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php",
+      "blob_sha": "ff4febf5cf0ca644664d5b3f1e3cf3a31d4aae94",
+      "passes": 18,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/Contract/uc047-projection-key-provenance-no-db.php",
+      "blob_sha": "121a6789106b7254ea0e2d32e609b993d4b5f4a9",
+      "passes": 7,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/Contract/uc047-web-orphan-history-no-db.php",
+      "blob_sha": "224330bbb1903ec4ad58f1ee523a016ad0f612ff",
+      "passes": 18,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/run-uc047-strict-reader-no-db.php",
+      "blob_sha": "9f3bfd6d9d119fd0c919a0c460389b1c9753aea4",
+      "passes": 26,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    },
+    {
+      "path": "sif/tests/Contract/uc047-web-writer-credentials-no-db.php",
+      "blob_sha": "6d8b0c54764b843c80db6d1df249e3973bbe1af2",
+      "passes": 14,
+      "failures": 0,
+      "exit_code": 0,
+      "verified_with_git_hash_object": true
+    }
+  ],
+  "sources_verified": {
+    "web/inc/SifLegacySummaryReader.php": "c975d17abf2205d75d5fcdb107ee0e1c6042af19",
+    "sif/src/Repository/VersionedLegacySummaryRepository.php": "bd890c23baffd27674f68167570d2d2edf26f890",
+    "sif/src/Repository/LegacySummaryRevisionRepository.php": "f5586836d5d28f53d3e332eb2e2ea056da226d33",
+    "sif/src/Repository/LegacySummaryProjectionJournal.php": "05da80138930fd19739d740c93e3950e66296ede",
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "dbf9ebbc0f7c61c29f5e8ef59df9cdd5fb7eb8ff",
+    "sif/src/Database/Uc047LegacyWebWriterConnection.php": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Uc047JournalPdo.php": "7309ecfc5f8f4c140d4da3a50a997deac51e5b74"
+  },
+  "console": [
+    "[PASS] Contract/uc047-worker-release-mutations-no-db.php: 11 assertions",
+    "[PASS] Contract/uc047-worker-writer-preflight-no-db.php: 17 assertions",
+    "[PASS] Contract/uc047-journal-checkpoint-postconditions-no-db.php: 18 assertions",
+    "[PASS] Contract/uc047-projection-key-provenance-no-db.php: 7 assertions",
+    "[PASS] Contract/uc047-web-orphan-history-no-db.php: 18 assertions",
+    "[PASS] run-uc047-strict-reader-no-db.php: 26 assertions",
+    "[PASS] Contract/uc047-web-writer-credentials-no-db.php: 14 assertions",
+    "UC-047 core contract runner: 111 PASS / 0 FAIL"
+  ],
+  "console_sha256": "1b9fb9470869064e059ba8ccdb6b434da48b521737331708b9fd73cb99c745e5",
+  "ci_workflow": "ci/.github/workflows/uc047-offline.yml is updated in PR #946 to run focused contracts before full offline suite; job runners still may fail before steps",
+  "limitations": [
+    "The local filesystem is a sparse reconstruction containing exactly verified GitHub blobs required by these seven contracts, not a complete git clone",
+    "PDO and mysqli fake interfaces do not establish MySQL locks, grants or durability",
+    "Real Redsys worker is never executed by tests; bank operations/fiscal writes absent",
+    "Full sif/tests/run-uc047-offline.php (many integration runners) was not executed",
+    "Manifest/worker integration in PR #976 remains uncomposed and unverified",
+    "GitHub Actions may report failure with zero executable steps"
+  ],
+  "not_performed": [
+    "merge",
+    "deploy/FTP",
+    "DDL/migration",
+    "SIF or WEB real database writes",
+    "secrets, flags or grants",
+    "fiscal processing, Redsys or AEAT"
+  ]
+}
