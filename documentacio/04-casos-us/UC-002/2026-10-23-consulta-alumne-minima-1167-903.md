@@ -18,3 +18,13 @@
 4. Una resposta SIF incompleta, duplicada, mutable o d'una altra matrícula es rebutja; cap reintent automàtic, escriptura, reserva de cobrament o notificació.
 
 **Evidència a executar a la branca:** `node --check` dels dos JS; `node intranet/tests/uc002-legacy-modal-guard.test.cjs`; `node intranet/tests/uc002-legacy-modal-ui.test.cjs`; `php -l` dels PHP nous i pàgina. **Pendent:** navegador real amb cerca/modal #1130, sessió+permisos+CSRF+HMAC, tests MySQL8, GET HTTP 410, POST HTTP 503, navegació i comprovar zero writes en WEB/SIF. No activar flags, no integrar #903/#1130 sencers, no fer merge o desplegament com a resultat d'aquest dossier.
+
+
+## Evidència local reproduïda sobre els blobs publicats (23/10/2026)
+
+- **12/12 PASS** de l'script original `intranet/tests/uc002-legacy-modal-ui.test.cjs` (codi #903 adaptat: validacions de lectura i bloqueig legacy); **guard #1167 PASS** amb totes les seves assertions, incloent click, submit/Enter, pantalla aliena i absència de transport.
+- **13/13 assertions PASS** al simulador V8 del modal: registre de captura, absència de cercador competidor, panell dins la modal, identificador de matrícula, enllaç workspace, reobertura idempotent, POST de lectura amb CSRF, gestió explícita del 503, desbloqueig del botó i bloqueig dels antics controls. Prova pròpia `intranet/tests/uc002-consulta-alumne-minimal-bridge.test.cjs` **executada amb emulació de `node:fs`, `node:vm` i `assert` sobre bytes GitHub exactes: PASS**.
+- Els tests indicats s'han executat en **V8 aïllat amb mòduls Node simulats**, no sota el procés binari `node`. El PHP no s'ha sotmès a `php -l` en aquest tall. No declarar això com a navegador real, navegador amb jQuery, HTTP, MySQL, permisos, CSRF de sessió, HMAC, E2E o CI.
+- **Blobs comprovats**: guard `03cb55cc08bf` (#1167); consumidor `ce106b0f4969` (adaptació de #903); pàgina `8fff08694f4c`; endpoint 503 `91be85be7ee1`. Els dos GET antics són 410 a `main` sense edició en aquesta branca.
+
+**NO-GO funcional pendent:** integrar amb garanties el cercador i el modal de #1130, verificar el JS original en navegador real, mantenir la retallada de funcions de l'Intranet i l'endpoint SIF/workspace 503. Cap prova anterior autoritza la retirada dels 503, la modificació de cobraments ni el merge a main.
