@@ -77,7 +77,9 @@ final class PackRecipientCommercialPartyReferenceGuard
                         . substr(hash('sha256', 'NIF:' . $nif), 0, 32)
                     || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters(
                         $party['NOM_RAO'] ?? null
-                    )) {
+                    )
+                    || preg_match_all('/./us', $party['NOM_RAO']) < 2
+                    || preg_match_all('/./us', $party['NOM_RAO']) > 120) {
                     throw SifException::conflict('UC088 frozen fiscal recipient party is inconsistent');
                 }
             }
