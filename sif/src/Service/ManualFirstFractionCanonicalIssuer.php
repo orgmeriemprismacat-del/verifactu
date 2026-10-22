@@ -122,6 +122,11 @@ final class ManualFirstFractionCanonicalIssuer
         $resolved = (new CourseCommercialReceiptScope())->resolve(
             $operation, $inscription, $idpag, (string) $payload['payment']['amount']
         );
+        // Confirm the gross, approved discounts and fractional net directly
+        // against the locked commercial source, not the caller's frozen flag.
+        (new ManualFirstFractionCommercialAmountGuard())->assertMatches(
+            $operation, $resolved, $payload
+        );
         $receiver = trim((string) ($payload['billing']['nif'] ?? ''));
         if ($resolved['source_type'] !== 'CURS'
             || $resolved['source_id'] !== (string) $inscription
