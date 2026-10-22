@@ -44,7 +44,7 @@ final class Uc025DiagnosticWorkflowTest
 
     public function testParserPreservesOrderAndExactLocalizedAmount(): void
     {
-        $bytes = $this->csv([8 => '1.234,56']);
+        $bytes = $this->csv([6 => '1.234,56', 8 => '1.234,56']);
         $result = (new \TpvStatementParser())->parse($bytes);
         Assert::same(hash('sha256', $bytes), $result['input_hash']);
         Assert::same('000123AB', $result['rows'][0]['ds_order']);
@@ -65,7 +65,7 @@ final class Uc025DiagnosticWorkflowTest
             Assert::throws(\InvalidArgumentException::class,
                 fn () => (new \TpvStatementParser())->parse($invalidHeader . "\n" . $body), 422);
         }
-        Assert::same('REDSYS13-EXACT-V2', (new \TpvStatementParser())->parse($this->csv())['parser_version']);
+        Assert::same('REDSYS13-EXACT-V3', (new \TpvStatementParser())->parse($this->csv())['parser_version']);
     }
 
     public function testParserHandlesWindowsEncodingAndBom(): void
@@ -80,6 +80,22 @@ final class Uc025DiagnosticWorkflowTest
         $result = (new \TpvStatementParser())->parse($this->csv([3 => 'Devolución', 10 => "Text\nsegona línia"]));
         Assert::same('REFUND', $result['rows'][0]['movement_type']);
         Assert::same(2, $result['rows'][0]['source_line']);
+    }
+
+    public function testParserFailClosedOnUnsupportedCurrencyAndIncoherentEuros(): void
+    {
+        $parser = new \TpvStatementParser();
+        $good = $parser->parse($this->csv([6 => '1.234,56', 7 => 'EUR', 8 => '1234.56']));
+        Assert::same('1234.56', $good['rows'][0]['amount']);
+        Assert::same('REDSYS13-EXACT-V3', $good['parser_version']);
+        foreach ([
+            [7 => 'USD'], [7 => ''], [7 => 'GBP'], [7 => '978'],
+            [6 => '22,00'], [8 => '22,00'], [6 => '23,41'],
+            [6 => '-23,40'],
+        ] as $bad) {
+            Assert::throws(\InvalidArgumentException::class,
+                fn () => $parser->parse($this->csv($bad)), 422);
+        }
     }
 
     public function testParserRejectsMalformedAuthorizedMovements(): void
@@ -111,7 +127,7 @@ final class Uc025DiagnosticWorkflowTest
     public function testParserLimitsIncludeIgnoredMovementsAndExactMaximum(): void
     {
         $parser = new \TpvStatementParser();
-        Assert::same('9999999999.99', $parser->parse($this->csv([8 => '9999999999.99']))['rows'][0]['amount']);
+        Assert::same('9999999999.99', $parser->parse($this->csv([6 => '9999999999.99', 8 => '9999999999.99']))['rows'][0]['amount']);
         Assert::throws(\InvalidArgumentException::class, fn () => $parser->parse(str_repeat('x', \TpvStatementParser::MAX_BYTES + 1)), 422);
         $row = explode("\n", trim($this->csv([5 => 'Denegada'])))[1] . "\n";
         Assert::throws(\InvalidArgumentException::class, fn () => $parser->parse($this->csv() . str_repeat($row, 5000)), 422);

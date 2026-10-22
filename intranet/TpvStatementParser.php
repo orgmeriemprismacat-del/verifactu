@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 final class TpvStatementParser
 {
-    public const VERSION = 'REDSYS13-EXACT-V2';
+    public const VERSION = 'REDSYS13-EXACT-V3';
     // Strict positional profile from the documented 13-column fixture.
     // Unknown bank-export variants must be revalidated, never guessed.
     private const HEADER = [
@@ -51,7 +51,7 @@ final class TpvStatementParser
                     // Names and order matter: otherwise positional fields could be misread as money.
                     $header = array_map(fn ($field): string => $this->ascii(trim((string) $field)), $fields);
                     if ($header !== self::HEADER) {
-                        throw new InvalidArgumentException('Capçalera TPV incompatible amb REDSYS13-EXACT-V2', 422);
+                        throw new InvalidArgumentException('Capçalera TPV incompatible amb REDSYS13-EXACT-V3', 422);
                     }
                     continue;
                 }
@@ -77,9 +77,21 @@ final class TpvStatementParser
                 if ($date === false || $date->format('d/m/Y') !== $dateText) {
                     throw new InvalidArgumentException('Data TPV no vàlida al registre ' . $record, 422);
                 }
+                // This positional profile may be reconciled only in EUR.
+                // Comparing converted "Euros" without validating original
+                // currency and amount could manufacture a false MATCHED.
+                $currency = $this->ascii(trim((string) $fields[7]));
+                if ($currency !== 'EUR') {
+                    throw new InvalidArgumentException('Moneda TPV fora del perfil EUR al registre ' . $record, 422);
+                }
+                $originalAmount = $this->money($fields[6]);
+                $euroAmount = $this->money($fields[8]);
+                if ($originalAmount !== $euroAmount) {
+                    throw new InvalidArgumentException('Imports TPV incoherents al registre ' . $record, 422);
+                }
                 $rows[] = [
                     'source_line' => $record, 'ds_order' => $order,
-                    'movement_type' => $type, 'amount' => $this->money($fields[8]),
+                    'movement_type' => $type, 'amount' => $euroAmount,
                     'movement_date' => $date->format('Y-m-d'),
                 ];
             }
