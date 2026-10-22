@@ -1,0 +1,971 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr918_parent": "f9e673df00c8a704079ff2bd5102675ba1a3878d",
+  "pr918_original": "cc978ddd4b160e174550ae29a6935f50f4d6ab03",
+  "pr992": "21735f894adb49a445c935ef04f169132a0feb99",
+  "pr946": "84d82173272f09ab0ff763a6fbb9472f2e7e3592",
+  "scope": "directed local files; no real SQL, HTTP, environment, migration or deployment",
+  "git_blobs": {
+    "uc053/sif/scripts/diagnose-uc053-offline.php": "ca747ecd9a2103e16c350fc5014acf8799bd82bc",
+    "uc053/sif/scripts/reconcile-legacy-divergences.php": "a867060f47913d0aa5c3fd391af2464aea2ef2d1",
+    "uc053/sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "uc053/sif/src/Domain/PaymentStatusCalculator.php": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+    "uc053/sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "uc053/sif/src/Repository/LegacyDivergenceStore.php": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "uc053/sif/src/Repository/PdoLegacyDivergenceStore.php": "90315cf8e2649474abc2eb649fe4b53bc7ea2077",
+    "uc053/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php": "38a7ece70b50caf514ad508cef122f5808651f3c",
+    "uc053/sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "uc053/sif/src/Service/LegacyDivergenceSnapshotInspector.php": "f9200dd3b362d171d632bfbe63a19298e44653a0",
+    "uc053/sif/src/Service/LegacyDivergenceSource.php": "59888ae06f4d66714fbde280123de47ec9b87915",
+    "uc053/sif/src/Service/LegacyDivergenceSummaryRecovery.php": "c65ca2fce6fa72986d1a8f3e9cccfa89fe9db456",
+    "uc053/sif/src/Service/PdoLegacyDivergenceSource.php": "4dc257902e607cd911c1fca7c5e03410f2a626e4",
+    "uc053/sif/src/Service/SifLegacyReconciliationService.php": "ebe948a8be4931385a8377ae886ae90b7f74a36e",
+    "uc053/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "uc053/sif/tests/Contract/uc053_cli_contract_test.py": "ee5a952deca2bd8f41854e1efe02819601d17f2e",
+    "uc053/sif/tests/fixtures/uc053-inspector-v1.json": "3423a105f32fdeaf937eba49ad45c6cdfe62440a",
+    "uc053/sif/tests/run-uc053-inspector-compatibility-no-db.php": "c9518eb2c43a721b6b52211c704409c22641cfed",
+    "uc053/sif/tests/run-uc053-pdo-boundaries-no-db.php": "0366d3f0e44c247fb72d2d4df6ac822bb730df11",
+    "uc053/sif/tests/run-uc053-snapshot-no-db.php": "d6762f7f0570ab99da0bcf5ba9053a6e944ab854",
+    "uc053/sif/tests/run-uc053-uc082-compatibility-no-db.php": "0315e903560cf91b349f6bcc747ecfbcecc26ab8",
+    "uc053/sif/tests/run-uc053-workflow-no-db.php": "f71cf1fe041b49edab58942cb6b5976d9b75c075",
+    "dependency992/sif/src/Contract/LegacyReconciliationStore.php": "82edc51d34ca46978d4e67c3e9bac0e0cea2387d",
+    "dependency992/sif/src/Repository/LegacyReconciliationRunRepository.php": "82fbda59bc6128657ab57b03d4a866af6c53d44e",
+    "candidate/sif/scripts/diagnose-uc053-offline.php": "55c7be1081008ca0363deefd35509c1873579e0b",
+    "candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php": "7a070cf93eff8661fa3d309735763fceb4608e95",
+    "candidate/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "candidate/sif/tests/run-uc053-snapshot-no-db.php": "664ab43ea6ecd688e3a7973e62c0562e5825f458",
+    "changes/sif/tests/acceptance/uc053-inventory-coverage.php": "1cd17445e5a2794fbfeb3cbe47a98d7366113585"
+  },
+  "runs": [
+    {
+      "label": "PHP version",
+      "argv": [
+        "php",
+        "-v"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)\nCopyright (c) The PHP Group\nZend Engine v4.3.6, Copyright (c) Zend Technologies\n    with Zend OPcache v8.3.6, Copyright (c), by Zend Technologies\n",
+      "stderr": ""
+    },
+    {
+      "label": "Python version",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "--version"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "Python 3.12.14\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/scripts/diagnose-uc053-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/scripts/reconcile-legacy-divergences.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/scripts/reconcile-legacy-divergences.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Domain/DecimalAmount.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Domain/DecimalAmount.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Domain/PaymentStatusCalculator.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Domain/PaymentStatusCalculator.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Exception/SifException.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Exception/SifException.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Repository/LegacyDivergenceStore.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Repository/LegacyDivergenceStore.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Repository/PdoLegacyDivergenceStore.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Repository/PdoLegacyDivergenceStore.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/LegacyDivergenceContract.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/LegacyDivergenceContract.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/LegacyDivergenceSnapshotInspector.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/LegacyDivergenceSnapshotInspector.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/LegacyDivergenceSource.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/LegacyDivergenceSource.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/LegacyDivergenceSummaryRecovery.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/LegacyDivergenceSummaryRecovery.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/PdoLegacyDivergenceSource.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/PdoLegacyDivergenceSource.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/Service/SifLegacyReconciliationService.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/Service/SifLegacyReconciliationService.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/src/autoload.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/src/autoload.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/tests/run-uc053-inspector-compatibility-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/tests/run-uc053-inspector-compatibility-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/tests/run-uc053-pdo-boundaries-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/tests/run-uc053-pdo-boundaries-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/tests/run-uc053-snapshot-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/tests/run-uc053-snapshot-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/tests/run-uc053-uc082-compatibility-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/tests/run-uc053-uc082-compatibility-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "uc053/sif/tests/run-uc053-workflow-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in uc053/sif/tests/run-uc053-workflow-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "snapshot",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-snapshot-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "UC-053 snapshot inspection: 15 PASS, 0 FAIL (offline PHP)\nUC-053 expanded inventory: 19 PASS, 0 FAIL (offline PHP)\n",
+      "stderr": ""
+    },
+    {
+      "label": "inspector-compatibility",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-inspector-compatibility-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PASS concurrent FULL output: base\nPASS frozen historical mode: base\nPASS concurrent FULL output: missing\nPASS frozen historical mode: missing\nPASS concurrent FULL output: duplicate\nPASS frozen historical mode: duplicate\nPASS concurrent FULL output: family\nPASS frozen historical mode: family\nPASS concurrent FULL output: unlinked\nPASS frozen historical mode: unlinked\nUC-053 inspector compatibility: 10 PASS / 0 FAIL.\n",
+      "stderr": ""
+    },
+    {
+      "label": "workflow",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-workflow-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PASS preview never creates a competing UC-082 run or item\nPASS unauthorized preview rejected\nPASS denied preview never reads source\nPASS existing batch item remains pending before recheck\nPASS unauthorized resolution rejected before intent\nPASS denied resolution cannot create durable intent\nPASS two-source stable recheck resolves supported dimensions\nPASS intent and terminal evidence recorded\nPASS resolve replay never repeats action\nPASS same request incompatible decision rejected\nPASS stale item version rejected\nPASS item inspection preserves recorded resolution\nPASS new disagreement reopens with new append-only evidence\nPASS state change between reads blocks resolution\nPASS source outage not called resolved\nPASS interrupted intent remains recoverable\nPASS same request recovers interrupted read\nPASS intent failure blocks external repair\nPASS no WEB mutation before durable intent\nPASS journal failure after WEB commit remains visible\nPASS repair performed once, no false terminal\nPASS postcommit retry rechecks rather than repeating repair\nPASS repair receipt idempotent\nPASS amount conflict cannot use summary repair\nPASS group conflict cannot use summary repair\nPASS stale summary state cannot use summary repair\nPASS shared funds cannot use summary repair\nPASS lifecycle history cannot use summary repair\nPASS unverified bridge cannot use summary repair\nPASS SIF state conflicts with balance cannot use summary repair\nPASS overpaid amount without classification cannot use summary repair\nPASS absent #946 dependency stays pending\nPASS source hash mismatch rejected\nPASS invalid source never persisted\nPASS coverage reports invoice and enrollment without bridges\nPASS explicit missing identities are retained\nPASS WEB-only bridge is visible without inventing its invoice\nPASS duplicate snapshot relation visible for per-item review\nPASS cent difference exact at large values\nPASS floating monetary input rejected\nPASS ambiguous enrollment ID rejected\nPASS unbounded scan rejected\nPASS unknown scope rejected\nUC-053 workflow: 43 PASS / 0 FAIL (in-memory store, synthetic two-source adapter).\n",
+      "stderr": ""
+    },
+    {
+      "label": "pdo-boundaries",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-pdo-boundaries-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PASS separate source read transactions finish\nPASS enrollment scope expands to linked invoice\nPASS free-text notes never escape source adapter\nPASS unpaid issued invoice and zero legacy payment are coherent\nPASS source state hash covers exact minimized snapshot\nPASS reader performs no data mutations\nPASS source cannot join fiscal transaction\nPASS source rejects same SIF/WEB session\nPASS nontransactional source rejected\nPASS missing source tables rejected\nPASS read outage surfaces\nPASS both reads roll back on source outage\nPASS truncated relation export never complete\nPASS existing UC-082 identity item is consumed unchanged\nPASS item provides explicit source scope\nPASS JSON member order does not invalidate UC-053 source evidence\nPASS journal writes require owned transaction\nPASS journal lock cannot join fiscal transaction\nPASS journal named-lock lifecycle and commit execute\nPASS journal callback failure surfaces\nPASS journal callback failure rolls back\nPASS occupied named lock fails closed\nPASS journal commit failure surfaces\nPASS failed commit rolls back operational transaction\nPASS actual repository writes intent and terminal audit\nPASS resolution state reloads from immutable audit event\nPASS mutation restricted to per-item state/audit: sif_audit_event\nPASS UC-082 frozen evidence is never updated\nPASS mutation restricted to per-item state/audit: reconciliation_item\nPASS UC-082 frozen evidence is never updated\nPASS mutation restricted to per-item state/audit: sif_audit_event\nPASS UC-082 frozen evidence is never updated\nPASS foreign environment item rejected\nPASS batch plan evidence hash unchanged after UC-053 resolution\nUC-053 PDO boundaries: 34 PASS / 0 FAIL (PDO doubles, no MySQL).\n",
+      "stderr": ""
+    },
+    {
+      "label": "FULL inventory acceptance, exact #997 driver",
+      "argv": [
+        "php",
+        "changes/sif/tests/acceptance/uc053-inventory-coverage.php",
+        "uc053/sif/src/Service/LegacyDivergenceSnapshotInspector.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PASS diagnostic safety contract and unchanged input\nPASS diagnostic safety contract and unchanged input\nPASS COV-01: nonempty inventories without bridges must expose a review item\nPASS diagnostic safety contract and unchanged input\nPASS COV-02: extra unlinked invoice must be visible for scope/history review\nPASS diagnostic safety contract and unchanged input\nPASS COV-03: extra unlinked enrollment must be visible for scope/history review\nPASS diagnostic safety contract and unchanged input\nPASS incomplete export cannot establish a missing legacy row\nPASS diagnostic safety contract and unchanged input\nPASS multiple fiscal documents retain identity and require history, not duplicate charge\nUC-053 acceptance: 11 PASS / 0 FAIL; synthetic offline, no environment certification.\n",
+      "stderr": ""
+    },
+    {
+      "label": "private CLI input boundary only",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "uc053/sif/tests/Contract/uc053_cli_contract_test.py"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "",
+      "stderr": "test_array_is_not_command (__main__.CliBoundary.test_array_is_not_command) ... ok\ntest_caller_cannot_supply_identity_or_roles (__main__.CliBoundary.test_caller_cannot_supply_identity_or_roles) ... ok\ntest_invalid_json (__main__.CliBoundary.test_invalid_json) ... ok\ntest_oversized_input (__main__.CliBoundary.test_oversized_input) ... ok\ntest_resolve_requires_apply_before_configuration (__main__.CliBoundary.test_resolve_requires_apply_before_configuration) ... ok\ntest_unbounded_preview_rejected_before_configuration (__main__.CliBoundary.test_unbounded_preview_rejected_before_configuration) ... ok\ntest_unknown_action (__main__.CliBoundary.test_unknown_action) ... ok\ntest_unknown_arguments (__main__.CliBoundary.test_unknown_arguments) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.095s\n\nOK\n"
+    },
+    {
+      "label": "UC082 owner validator: known JSON order FAIL",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-uc082-compatibility-no-db.php",
+        "dependency992/sif"
+      ],
+      "exit": 1,
+      "expected_exit": 1,
+      "stdout": "PASS #992 validator accepts immutable evidence after UC-053 resolution\nPASS #992 validator detects forbidden changes to frozen evidence\nFAIL UC082-JSON-ORDER-01: equivalent JSON member order rejected by #992 validator\nUC-053/UC-082 compatibility: 2 PASS / 1 FAIL (owner validator only, no MySQL).\n",
+      "stderr": ""
+    },
+    {
+      "label": "UC082 dependency absent is not PASS",
+      "argv": [
+        "php",
+        "uc053/sif/tests/run-uc053-uc082-compatibility-no-db.php"
+      ],
+      "exit": 77,
+      "expected_exit": 77,
+      "stdout": "",
+      "stderr": "NO EXECUTAT: #992 repository dependency absent.\n"
+    },
+    {
+      "label": "offline v1 CLI diagnostic only",
+      "argv": [
+        "php",
+        "uc053/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 3,
+      "expected_exit": 3,
+      "stdout": "{\"ok\":true,\"diagnostic_only\":true,\"inspector_version\":\"UC053-IDENTITY-V2\",\"inventory_mode\":\"FULL\",\"uc053_complete\":false,\"creates_invoices\":false,\"creates_payments\":false,\"writes_any_database\":false,\"scope_complete_as_declared_by_exporter\":true,\"skipped_non_inscription_relations\":0,\"summary\":{\"REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED\":1},\"items\":[{\"source_type\":\"INSCRIPCIO\",\"source_id\":\"5\",\"uuid_factura\":\"00000000-0000-4000-8000-000000000001\",\"relation_type\":\"SOURCE\",\"diagnostic_code\":\"REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED\",\"resolution_status\":\"NOT_VERIFIED\"}]}\n",
+      "stderr": ""
+    },
+    {
+      "label": "offline CLI invalid JSON",
+      "argv": [
+        "php",
+        "uc053/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 2,
+      "expected_exit": 2,
+      "stdout": "",
+      "stderr": "UC053_INVALID_SNAPSHOT: Syntax error\n"
+    }
+  ],
+  "ownership": {
+    "open_prs": 110,
+    "collisions": "owning PR 918 only; concurrent f9e673df preserved",
+    "snapshot": [
+      {
+        "number": 1005,
+        "head": "0f0c424273e9ed6d91e27150771172da91e28a80",
+        "file_count": 8
+      },
+      {
+        "number": 1004,
+        "head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+        "file_count": 48
+      },
+      {
+        "number": 1003,
+        "head": "7f8c2a4cbcb5acabc2bc6d6dfc4582258fcc615c",
+        "file_count": 4
+      },
+      {
+        "number": 1002,
+        "head": "349425d708532cf2d81c220427839ec467e431b9",
+        "file_count": 17
+      },
+      {
+        "number": 1001,
+        "head": "ef5ad7bf543b2d78fe17466710091ace9adaab72",
+        "file_count": 26
+      },
+      {
+        "number": 1000,
+        "head": "1170147cce2b03f10428d81005f46a9a11ba007a",
+        "file_count": 5
+      },
+      {
+        "number": 999,
+        "head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+        "file_count": 47
+      },
+      {
+        "number": 998,
+        "head": "c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc",
+        "file_count": 8
+      },
+      {
+        "number": 997,
+        "head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+        "file_count": 5
+      },
+      {
+        "number": 996,
+        "head": "6d3940b0d21d2483691e1afb1ff51d27ab3b29cd",
+        "file_count": 8
+      },
+      {
+        "number": 995,
+        "head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+        "file_count": 22
+      },
+      {
+        "number": 994,
+        "head": "8a490c8e3e452db1742441c437ba773bae659e06",
+        "file_count": 15
+      },
+      {
+        "number": 993,
+        "head": "1a8c7a4cc246d554912ddefede5ec62a6807f3dc",
+        "file_count": 11
+      },
+      {
+        "number": 992,
+        "head": "21735f894adb49a445c935ef04f169132a0feb99",
+        "file_count": 12
+      },
+      {
+        "number": 991,
+        "head": "3857c259e0218b86d8863c31aaa5c8be21c7ff96",
+        "file_count": 6
+      },
+      {
+        "number": 990,
+        "head": "948475e2c53193938b207dc54d0fa2a4dfeb2087",
+        "file_count": 34
+      },
+      {
+        "number": 983,
+        "head": "912c3d17e8e7e8981b3f9cb3c19201d5ed322b1f",
+        "file_count": 3
+      },
+      {
+        "number": 980,
+        "head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+        "file_count": 3
+      },
+      {
+        "number": 979,
+        "head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+        "file_count": 3
+      },
+      {
+        "number": 978,
+        "head": "7ed3f80d36da99f687250771e83a852a44bef6e9",
+        "file_count": 13
+      },
+      {
+        "number": 976,
+        "head": "b10b22b6b40cc185760ac214c1a9b15a5d0c6bb0",
+        "file_count": 37
+      },
+      {
+        "number": 975,
+        "head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+        "file_count": 3
+      },
+      {
+        "number": 974,
+        "head": "423019b22f148b08739bfb3d555513f582410111",
+        "file_count": 2
+      },
+      {
+        "number": 973,
+        "head": "809da117eaaa8010901d9aefe6fc1d64a3319d08",
+        "file_count": 9
+      },
+      {
+        "number": 972,
+        "head": "841bcd9bf7923a3eed8013f639de32a73ccf649d",
+        "file_count": 19
+      },
+      {
+        "number": 970,
+        "head": "395abedb1a970d8c707e7a897ef9ca7b8470caab",
+        "file_count": 5
+      },
+      {
+        "number": 969,
+        "head": "fcdc879fcf33d2548b53a648577750b0c07a04a5",
+        "file_count": 14
+      },
+      {
+        "number": 968,
+        "head": "71025aacda14bacfa356e7d035ce8f19e5bb5d24",
+        "file_count": 21
+      },
+      {
+        "number": 967,
+        "head": "8745c181a9b56b7f645ee8b14eea81c913604c70",
+        "file_count": 14
+      },
+      {
+        "number": 966,
+        "head": "ae913b93b98c28476c595889f4d951b75115c60d",
+        "file_count": 4
+      },
+      {
+        "number": 965,
+        "head": "29788f8fda59443240e55fc4ea09554b5b6c07c8",
+        "file_count": 6
+      },
+      {
+        "number": 964,
+        "head": "1abf0c9d854a5081244fc7762741f1a946c79734",
+        "file_count": 7
+      },
+      {
+        "number": 963,
+        "head": "ca179c0d8b96e835677a244196a9e8fadee17728",
+        "file_count": 9
+      },
+      {
+        "number": 962,
+        "head": "477a20406560a09c3128502e1ec09039702ba989",
+        "file_count": 10
+      },
+      {
+        "number": 961,
+        "head": "24353785c3ab056099d55afcd5029f7934c954d8",
+        "file_count": 3
+      },
+      {
+        "number": 958,
+        "head": "dd43d489da3cba41fb1275fd50c0b29a8fc5b7c7",
+        "file_count": 11
+      },
+      {
+        "number": 957,
+        "head": "720256a4b805d1f6c1547b44838570e31968a998",
+        "file_count": 9
+      },
+      {
+        "number": 956,
+        "head": "eadcba5974cb4b6247509aacfab3e7d8a3f9d223",
+        "file_count": 5
+      },
+      {
+        "number": 955,
+        "head": "8400d34f4ef16a9605361881b50445f5c792f853",
+        "file_count": 1
+      },
+      {
+        "number": 954,
+        "head": "eaa257cded13e621769ad017926ae97ce19ad886",
+        "file_count": 16
+      },
+      {
+        "number": 953,
+        "head": "05c1c6d63a9de8eed5f6d9bf06c60136e50485fd",
+        "file_count": 4
+      },
+      {
+        "number": 950,
+        "head": "827cce4788b5be0fe0fb11e2f90b145870df6a34",
+        "file_count": 5
+      },
+      {
+        "number": 948,
+        "head": "cd7ec608da134beb768f7cb124efc0bf8473103d",
+        "file_count": 4
+      },
+      {
+        "number": 946,
+        "head": "84d82173272f09ab0ff763a6fbb9472f2e7e3592",
+        "file_count": 24
+      },
+      {
+        "number": 945,
+        "head": "06b8515994f54e8af0fc84c29173d2bcc098867e",
+        "file_count": 26
+      },
+      {
+        "number": 944,
+        "head": "e98e248b72fad40668926d84f45f5465604be24d",
+        "file_count": 46
+      },
+      {
+        "number": 943,
+        "head": "eb674ffda12ceffa8a7434f5d3418ad9d51ccf76",
+        "file_count": 9
+      },
+      {
+        "number": 942,
+        "head": "6904acab761c5d378ad7c766a31d7da28de05f94",
+        "file_count": 23
+      },
+      {
+        "number": 941,
+        "head": "0ffecf26cc28ab852640c7df5aaae30b38d42104",
+        "file_count": 1
+      },
+      {
+        "number": 940,
+        "head": "6459b5d9babe73dbde25089d8179717d90506132",
+        "file_count": 1
+      },
+      {
+        "number": 939,
+        "head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+        "file_count": 48
+      },
+      {
+        "number": 936,
+        "head": "7291f73c1b5651a2d761671c300605195d5c8530",
+        "file_count": 5
+      },
+      {
+        "number": 934,
+        "head": "93cba9cab2d0abb96fb7882e8382e84150aea419",
+        "file_count": 2
+      },
+      {
+        "number": 932,
+        "head": "dc05f6c61752cc5d3d91215e06c94bd93317edad",
+        "file_count": 3
+      },
+      {
+        "number": 930,
+        "head": "d4b311af4a512af45450d71039631c2ef715cf5d",
+        "file_count": 25
+      },
+      {
+        "number": 929,
+        "head": "28289e9004adef212c078ba75b03e0a1150735fb",
+        "file_count": 22
+      },
+      {
+        "number": 928,
+        "head": "707dba677d75cf4e948f6132f225fab05966f64f",
+        "file_count": 16
+      },
+      {
+        "number": 927,
+        "head": "ec980dd3f5818b4a9ee541d6adad5e7e6f2b25ab",
+        "file_count": 25
+      },
+      {
+        "number": 926,
+        "head": "c6ebaaa49a3158c29a49a6f3156fe6d5890ec281",
+        "file_count": 4
+      },
+      {
+        "number": 925,
+        "head": "0aa6b5b72f53515f1f595b1659bc1c9a8d36faac",
+        "file_count": 3
+      },
+      {
+        "number": 924,
+        "head": "a723ec05eb4929b9a6e41ada8f2b311bf1c5e30f",
+        "file_count": 5
+      },
+      {
+        "number": 923,
+        "head": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+        "file_count": 6
+      },
+      {
+        "number": 922,
+        "head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+        "file_count": 3
+      },
+      {
+        "number": 921,
+        "head": "adb5395567eaa5c8fe190eaa042c681e20426418",
+        "file_count": 11
+      },
+      {
+        "number": 920,
+        "head": "4d12e3512a0116877e3ecf4cc6f9bdd8010f39fb",
+        "file_count": 13
+      },
+      {
+        "number": 919,
+        "head": "79df62650dae26e1fefddb3b0214724e1654e394",
+        "file_count": 16
+      },
+      {
+        "number": 918,
+        "head": "cc978ddd4b160e174550ae29a6935f50f4d6ab03",
+        "file_count": 4
+      },
+      {
+        "number": 917,
+        "head": "88847014ed728f15c038e2f35b82086c7a3f8a96",
+        "file_count": 1
+      },
+      {
+        "number": 916,
+        "head": "c7da4780f64e8f3af393ed658a2db9f390ab572a",
+        "file_count": 7
+      },
+      {
+        "number": 915,
+        "head": "4c9b53b3c2827c694e62927b0bd0a0e93f62f9ef",
+        "file_count": 14
+      },
+      {
+        "number": 912,
+        "head": "3120334969490190757f7f5da59eebe434e61fcb",
+        "file_count": 3
+      },
+      {
+        "number": 911,
+        "head": "a864ca1881b2f4d49245587249d0ca4ac48f0de7",
+        "file_count": 7
+      },
+      {
+        "number": 910,
+        "head": "dc8a4d0c92e6e0cdd5bdf86347a7741a42f909ff",
+        "file_count": 4
+      },
+      {
+        "number": 908,
+        "head": "8372ecb0cb490743ac89d3965de600f250e8a756",
+        "file_count": 4
+      },
+      {
+        "number": 907,
+        "head": "f48183b7f8bde6d1bb8be59fe2f95c347ec0aa18",
+        "file_count": 3
+      },
+      {
+        "number": 906,
+        "head": "7dc2e281f34fa69df6eca12eb577f3dc7e3d455c",
+        "file_count": 4
+      },
+      {
+        "number": 905,
+        "head": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+        "file_count": 5
+      },
+      {
+        "number": 903,
+        "head": "dd66ea88ceba755f9bd52375ba3baf192489a0b2",
+        "file_count": 43
+      },
+      {
+        "number": 902,
+        "head": "7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1",
+        "file_count": 16
+      },
+      {
+        "number": 899,
+        "head": "389b28aabfac7bf73a3e223b7c324ab48db8a330",
+        "file_count": 11
+      },
+      {
+        "number": 885,
+        "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+        "file_count": 47
+      },
+      {
+        "number": 884,
+        "head": "9bf1f2cbda1f571980d517050b862abc334aeb95",
+        "file_count": 4
+      },
+      {
+        "number": 883,
+        "head": "6a109a837d86187440950c818f682768c66928a6",
+        "file_count": 5
+      },
+      {
+        "number": 882,
+        "head": "2eadce6db2aa0f5c8c7e531a8e16fb552a156231",
+        "file_count": 5
+      },
+      {
+        "number": 880,
+        "head": "bbceb557cb9e16bd15a85731f5d789eb27d10fbc",
+        "file_count": 11
+      },
+      {
+        "number": 879,
+        "head": "d760ec7afeef9246fb624a3485ecc8c07aa0c4f7",
+        "file_count": 6
+      },
+      {
+        "number": 878,
+        "head": "7988c02f3adf5465aebc54a06b8defa8abfecb2c",
+        "file_count": 11
+      },
+      {
+        "number": 877,
+        "head": "54c9980f68500bd334650874fa40d980b0b80212",
+        "file_count": 9
+      },
+      {
+        "number": 876,
+        "head": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+        "file_count": 7
+      },
+      {
+        "number": 874,
+        "head": "574c6c11839bfd9e91da0140596a3ab7dbf7833e",
+        "file_count": 6
+      },
+      {
+        "number": 873,
+        "head": "0e16c152273f6c2983a4542e23b32a5cd6351ef0",
+        "file_count": 8
+      },
+      {
+        "number": 872,
+        "head": "753e44b60d529dc941f855e95509c139f7bc2db3",
+        "file_count": 5
+      },
+      {
+        "number": 871,
+        "head": "a0704acd9bbe533e1d621c8165d2dc0d55d7b4db",
+        "file_count": 8
+      },
+      {
+        "number": 870,
+        "head": "b74f72a418bb115815e8e269adb5c6e19fd30e31",
+        "file_count": 5
+      },
+      {
+        "number": 869,
+        "head": "392a65910b7b4e4b5daba05085472c4c7465ee97",
+        "file_count": 11
+      },
+      {
+        "number": 868,
+        "head": "96ae7ec919ca0958d020e93e295057b677d294cf",
+        "file_count": 5
+      },
+      {
+        "number": 867,
+        "head": "2021e1031c1e86dfd1d1babcef700ec31dec5a67",
+        "file_count": 7
+      },
+      {
+        "number": 865,
+        "head": "a97bac263af3d61a9fda8a578622e0b9d46fbdf9",
+        "file_count": 6
+      },
+      {
+        "number": 864,
+        "head": "d9a3e6d8234129812216122fda9e689268d4eb78",
+        "file_count": 6
+      },
+      {
+        "number": 862,
+        "head": "a876f93e44c43fbddb2c61458db3963ba12c49db",
+        "file_count": 7
+      },
+      {
+        "number": 860,
+        "head": "71a5cb452172f7114a2bb206f54ac22eac2a0c95",
+        "file_count": 10
+      },
+      {
+        "number": 859,
+        "head": "5cec76b1c3f47d84cee51096d5b63077aa62437d",
+        "file_count": 3
+      },
+      {
+        "number": 858,
+        "head": "a6332e656a874ba7ebbecdda4968b66717e61e97",
+        "file_count": 1
+      },
+      {
+        "number": 856,
+        "head": "b60bcc7e8040c741872f428c2a6f050d4156f3a3",
+        "file_count": 16
+      },
+      {
+        "number": 853,
+        "head": "4561491dfbb224eabc99681881d6c3d1a9acd568",
+        "file_count": 2
+      },
+      {
+        "number": 852,
+        "head": "1add568874580e5fdd287662d0e344de9dbefbdb",
+        "file_count": 32
+      },
+      {
+        "number": 851,
+        "head": "b0416d667a2897ed71989fca63b09d49f159948f",
+        "file_count": 1
+      },
+      {
+        "number": 849,
+        "head": "dd1675702f0ce233bc35e9dd76d607c233e62835",
+        "file_count": 2
+      },
+      {
+        "number": 843,
+        "head": "8489d15f885dc17a0d3e16dc3b6da3d1369de8b0",
+        "file_count": 6
+      },
+      {
+        "number": 837,
+        "head": "38702e7f6657b93ccf4a1f5ab1c8a218c9794f5f",
+        "file_count": 12
+      }
+    ]
+  }
+}

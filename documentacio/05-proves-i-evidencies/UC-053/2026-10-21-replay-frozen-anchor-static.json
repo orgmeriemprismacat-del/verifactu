@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-21",
+  "uc": "UC-053",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "candidate_sha": "a2ef10b940abc09b57255afe45a7c7ec30d9766c",
+  "classification": "STATIC_GITHUB_BLOB_INSPECTION_ONLY",
+  "status": "PASS",
+  "checks_total": 8,
+  "checks_pass": 8,
+  "checks_fail": 0,
+  "checks": [
+    "Cached terminal branch calls store->item() but does not call SIF+WEB source->read()",
+    "Terminal replay compares original UUID_RUN against SIF ledger item",
+    "Terminal replay compares immutable base_evidence_hash",
+    "Terminal replay matches canonical scope and target against SIF ledger item",
+    "Terminal replay matches original frozen diagnostic",
+    "Workflow runner includes two fully rehashed forged evidence fixtures",
+    "Historical receipt validation does not require matching the item's mutable current resolution status",
+    "Documentation explicitly records limitations and no runtime verification"
+  ],
+  "sources": {
+    "sif/src/Service/SifLegacyReconciliationService.php": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+    "sif/tests/run-uc053-workflow-no-db.php": "5c108dc61e2bad8bef47b69fdbe70013a38dc8e6",
+    "sif/src/Repository/PdoLegacyDivergenceStore.php": "4f01f066c02db219d8e98b17663b4d50a293287b",
+    "documentacio/04-casos-us/UC-053/02-implementacio-items-2026-10-16.md": "99d8010bc202dc190181ed06dbae0f1f97c35452"
+  },
+  "not_executed": [
+    "php -l full PHP files",
+    "run-uc053-workflow-no-db.php",
+    "run-uc053-pdo-boundaries-no-db.php",
+    "MySQL locks and transactions",
+    "two-host SIF/WEB connectivity",
+    "E2E and CI with runnable steps",
+    "deployment"
+  ],
+  "constraints": "No merge, FTP, migrations, secrets, PROD or flags. Other PRs remain owners."
+}

@@ -1,0 +1,65 @@
+{
+  "uc": "UC-053",
+  "type": "STATIC_CONTRACT_READ_ONLY",
+  "date": "2026-10-21",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "commit": "ffb3f11ddde2d9e5ee1fb9cdbf645ee3d4866584",
+  "baseline_main": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+  "runtime_executed": false,
+  "tests_executed": false,
+  "mysql_executed": false,
+  "ci_verified": false,
+  "checks": {
+    "passed": 12,
+    "failed": 0,
+    "kind": "String/contract presence checks over exact fetched GitHub UTF-8 blobs; not PHP lint or semantic E2E",
+    "cases": [
+      "UC082 independent frozen column SELECT",
+      "UC082 strict frozen column and diagnostic cross-check",
+      "canonical migration contains required columns",
+      "PDO regression code covers mismatches",
+      "correlation bound into fingerprint",
+      "cached receipt state SHA256 check",
+      "cached receipt terminal envelope guard",
+      "workflow regression code covers forged receipt",
+      "UC047 recovery method signature unchanged",
+      "UC047 journal item schema present",
+      "per enrollment journal reader/result guards",
+      "nonfiscal audit schema required columns present"
+    ]
+  },
+  "blobs": {
+    "sif/src/Repository/PdoLegacyDivergenceStore.php": "4f01f066c02db219d8e98b17663b4d50a293287b",
+    "sif/src/Service/SifLegacyReconciliationService.php": "2ec4319b3cbe44495913d753de2260f9d6d4d4e9",
+    "sif/tests/run-uc053-pdo-boundaries-no-db.php": "6037698940ccb83b1581d6920d8bc6c2f9d84a47",
+    "sif/tests/run-uc053-workflow-no-db.php": "24940799df8d590ba63272ac7bdc76dbf8e6c16e",
+    "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "sif/src/Service/LegacySummaryRecoveryService.php": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+    "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql": "d4b64210f99b39e90242aab32f4c0bc7113d8aca",
+    "sif/src/Service/PdoLegacyDivergenceSource.php": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
+    "sif/src/Service/LegacyVersionedSummaryEvidence.php": "fc7a35ff422aab06a08534b3e345ac21a6103a57"
+  },
+  "external_dependences": [
+    "#992",
+    "#926",
+    "#946",
+    "#1027",
+    "#1021",
+    "#997",
+    "#980"
+  ],
+  "prohibited_operations_not_run": [
+    "merge",
+    "rebase",
+    "DDL",
+    "data migration",
+    "FTP",
+    "deployment",
+    "runtime flag"
+  ],
+  "static_checks_executed": true,
+  "php_tests_executed": false,
+  "main_rechecked": "bf492db536817dd200d075a8308df656cd75fb84",
+  "main_change_note": "Four main commits since audit baseline, no UC053 or LegacyDivergence path overlaps in compare."
+}

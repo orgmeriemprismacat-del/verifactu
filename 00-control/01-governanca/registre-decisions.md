@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01 · Preu per inscrit i cobrament compartit per ordre ID
+
+**ACORDADA / RATIFICADA expressament per la responsable.** Les inscripcions GRUP tenen A_PAGAR individual calculat des de descomptes_grup segons el nombre d'inscrits; els PACK conserven el desglossament comercial per inscripció. El total del mateix IDPAG és SUM(A_PAGAR). Cada cobrament real confirmat s'imputa per inscripcions.ID **ASC numèric**, omplint el primer saldo pendent abans de passar al següent, en cèntims, sense sobreescriure imports ja atribuïts ni inventar moviments.
+
+**Evidència i regla vigent:** [DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01](DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01.md). A main ja hi ha GroupPaymentAllocationPlanner, GroupConfirmedReceiptFundAttributionService i els guards/planners ordered. Els callbacks originals GRUP no imposaven ORDER BY i els de PACK feien A_PAGAR DESC; no restaurar tampoc la branca parcial de PAGAMENT. **SUPERADA PER** aquesta ratificació queda només la inferència que falta un algoritme de repartiment en el codi canònic. Continua pendent connectar verificació read-only econòmica/històrica a UC-082 (#992/#918/#903/#946), verificar MySQL/E2E i solucionar la cobertura global; cap merge/DDL/flags/desplegament autoritzat.
+
 ## 2026-10-20 · DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 — un únic receptor fiscal per pagament, fraccions per destinataris diferents
 
 **ACORDADA EXPRESSAMENT per la responsable 20/10/2026:** un mateix `IDPAG` pot representar més d'una compra, però **cada pagament** és per al receptor fiscal confirmat a la pantalla de facturació. Si les compres corresponen a **receptors fiscals diferents, els pagaments s'han de fraccionar/separar per receptor**. No s'autoritza un únic CHARGE que cobreixi dues factures amb destinataris fiscals diferents. **SUPERADA PARCIALMENT per aquesta decisió** la regla `DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01` sobre 1 CHARGE/N receptors; preservar la resta de decisions sobre cobertura, imports, fraccions i traçabilitat. [Decisió amb exemples, alternatives, procedència i abast](DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), front documental [#961](https://github.com/orgmeriemprismacat-del/verifactu/pull/961).

@@ -1,0 +1,66 @@
+UC-082 UUID_RUN economic review connector — LOCAL / NO DB
+Date: 18 October 2026. Candidate branch: audit/uc082-cli-contract-reaudit-20261016.
+Original pinned #992 head: 9dc911ed87ff75d72165596f442a6e9c2bb04e56
+Baseline main at start: 2d5d100555bb26e1e9e84a96ce5d5136bb31c919
+
+Dependencies checked (NOT integrated at main):
+  #918 HEAD 3cc5db9a261bd50de21d6a2da4a9cc72f4d12900:
+    LegacySharedEnrollmentEconomicVerifier b41029c92b9806b8e57e12a77fd2bd6124e4e99c
+    PdoLegacySharedEnrollmentEconomicSource f39b3c5aa608b54544cfd9df325d57e50e36de97
+  #1027 LegacyReconciliationEconomicCoverageGate ed46d320a1384f315f9345a9dac9034c94a3acd4
+
+Source blobs published to GitHub and identical to PHP sources linted/tested locally:
+  sif/src/Service/LegacyReconciliationEconomicRunService.php
+    d893d8d1f028bb68a128619e384f6d7965b9d821
+  sif/src/Repository/LegacyReconciliationEconomicEvidenceRepository.php
+    ffdbe32ffbe0f086e634ed76f7ec7a482c7d8622
+
+Additional modified code blobs confirmed at PR head:
+  sif/scripts/reconcile-sif-legacy-batch.php e0b314fb31d80d1ac3c4824cf56ad31462668a29
+  sif/src/Repository/LegacyReconciliationRunRepository.php e5112f1d6d393908f92bba546b36a8d689c1a9fe
+  sif/public/sif/reconciliacio/app.js 713f3ff2acb2dfc0feed6723b7199fcfa1f2696e
+  sif/tests/run-uc082-batch-no-db.php 46b9885479f2208b7089dd6d3f008bf1cddcac43
+
+PHP CLI 8.4.24:
+  php -l sif/src/Service/LegacyReconciliationEconomicRunService.php
+    No syntax errors detected — PASS
+  php -l sif/src/Repository/LegacyReconciliationEconomicEvidenceRepository.php
+    No syntax errors detected — PASS
+  php sif/tests/run-uc082-economic-link-no-db.php
+    PASS successfully binds only server previews to frozen UUID_RUN
+    PASS rejects other UUID_RUN before previews
+    PASS rejects RUNNING run before previews
+    PASS rejects different frozen scope hash
+    PASS rejects unsorted scope ID before read
+    PASS rejects wrong environment actor
+    PASS rejects duplicate IDPAG from different family
+    PASS rejects unrecognized family type
+    PASS rejects client supplied proof in input
+    PASS rejects empty family set
+    10 PASS / 0 FAIL (real connector, synthetic query/reader/gate/audit)
+  php sif/tests/run-uc082-economic-evidence-pdo-doubles.php
+    PASS writes technical audit bound to same UUID_RUN and no other data
+    PASS same proof replay reuses event
+    PASS status history shows bound event
+    PASS rejects read run with foreign UUID
+    PASS rejects swapped source digests
+    PASS refuses previously resolved sentinel
+    PASS refuses to record a globally verified result
+    7 PASS / 0 FAIL (real repository, synthetic PDO)
+
+The local runnable files use the exact two source blobs published in the PR.
+Test scripts are also versioned in the PR. Their published scripts contain
+equivalent focused cases; their published blobs were inspected but not
+re-executed from a full remote working tree on this host.
+These are genuine local PHP executions against synthetic dependencies,
+NOT integration tests with actual #918, #1027, #992 SQL or production data.
+
+NOT EXECUTED: real MySQL/InnoDB, 2 MySQL connections, live SIF+WEB reads,
+authorization on hosting, CLI full nominal config, CREATE or INSERT on
+real audit schema, concurrent workers, HMAC/CSRF/session, browser,
+global CI and E2E. No database migrations, flags, FTP, deployment,
+fiscal registration, payment/invoice/refund modifications or merge to main.
+
+NO GO: event only provides append-only diagnostic evidence for a frozen UUID_RUN.
+financially_verified_globally=false, can_resolve_economic_sentinel=false,
+proof_source_authenticated=false, uc082_complete=false.
