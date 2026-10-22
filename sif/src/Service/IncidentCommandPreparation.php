@@ -101,6 +101,12 @@ final class IncidentCommandPreparation
     {
         $actorId = $this->actor($actor, $manageRoles);
         $this->assertDevelopmentDatabase($db);
+        // A pre-submit acknowledgement must represent a COMMITTED row,
+        // not a pending transaction or an unconfirmed INSERT.
+        if ($db->inTransaction()) {
+            throw SifException::conflict('Cannot prepare command inside another transaction');
+        }
+        $this->assertClaimAutocommit($db);
         $identity = $this->identity($command);
         $params = [
             $actorId, $identity['incident_id'], $identity['type'],
@@ -108,9 +114,14 @@ final class IncidentCommandPreparation
             $identity['payload_hash'],
         ];
         try {
-            $db->prepare('INSERT INTO sif_incident_command_prepare
+            $stmt = $db->prepare('INSERT INTO sif_incident_command_prepare
                 (ACTOR_ID, INCIDENT_ID, ACTION_TYPE, CORRELATION_ID, IDEMPOTENCY_KEY, PAYLOAD_SHA256)
-                VALUES (?, ?, ?, ?, ?, ?)')->execute($params);
+                VALUES (?, ?, ?, ?, ?, ?)');
+            if ($stmt === false || $stmt->execute($params) !== true || $stmt->rowCount() !== 1) {
+                // PDO with a nonexception error mode may silently return false.
+                // Never issue a prepared=true receipt without exactly one row.
+                throw SifException::unavailable('Incident command preparation not confirmed');
+            }
         } catch (\PDOException $e) {
             if ((int) ($e->errorInfo[1] ?? 0) !== 1062) {
                 throw $e;
@@ -204,8 +215,13 @@ final class IncidentCommandPreparation
                  WHERE ACTOR_ID = ? AND COMPLETED_AT IS NULL
                  LIMIT 2 FOR UPDATE'
             );
-            $query->execute([$actorId]);
+            if ($query === false || $query->execute([$actorId]) !== true) {
+                throw SifException::unavailable('Durable incident status lookup unavailable');
+            }
             $rows = $query->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Durable incident status result unavailable');
+            }
             if (count($rows) > 1) {
                 throw SifException::conflict('Multiple prepared commands need manual review');
             }
@@ -248,7 +264,9 @@ final class IncidentCommandPreparation
                     IDEMPOTENCY_KEY, PAYLOAD_SHA256, COMPLETED_AT
              FROM sif_incident_command_prepare WHERE IDEMPOTENCY_KEY = ? LIMIT 1'
         );
-        $stmt->execute([$key]);
+        if ($stmt === false || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('Durable incident identity lookup unavailable');
+        }
         $value = $stmt->fetch(\PDO::FETCH_ASSOC);
         return is_array($value) ? $value : null;
     }
@@ -272,7 +290,9 @@ final class IncidentCommandPreparation
             'SELECT UUID_ACTION, ACTION_TYPE, ACTOR_ID, CORRELATION_ID, IDEMPOTENCY_KEY
              FROM sif_incident_action WHERE INCIDENT_ID = ? AND IDEMPOTENCY_KEY = ? LIMIT 1'
         );
-        $stmt->execute([$incidentId, $key]);
+        if ($stmt === false || $stmt->execute([$incidentId, $key]) !== true) {
+            throw SifException::unavailable('Durable incident journal lookup unavailable');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
