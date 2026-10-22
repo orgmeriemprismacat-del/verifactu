@@ -26,6 +26,7 @@ on:
       - 'intranet/SifIncidentSyncRunner.php'
       - 'intranet/SifIncidentSyncApplication.php'
       - 'intranet/SifIncidentNotificationOriginGuard.php'
+      - 'intranet/scripts/uc081-notification-origin-preflight.php'
       - 'intranet/SifUc008BridgeEvidence.php'
       - 'intranet/js/sif-verifactu.js'
       - 'intranet/sif-verifactu.php'
@@ -81,6 +82,8 @@ jobs:
             intranet/SifIncidentNotificationOriginGuard.php \
             intranet/tests/test-uc081-notification-origin-guard.php \
             intranet/tests/test-uc081-notification-sync-under-lock.php \
+            intranet/tests/test-uc081-notification-origin-cli-no-db.php \
+            intranet/scripts/uc081-notification-origin-preflight.php \
             intranet/scripts/uc008-bridge-preflight.php \
             intranet/scripts/uc081-menu-preflight.php \
             intranet/sif-verifactu.php \
@@ -112,6 +115,7 @@ jobs:
           # proves actual runner control flow without a database connection.
           php -n intranet/tests/test-uc081-notification-origin-guard.php
           php -n intranet/tests/test-uc081-notification-sync-under-lock.php
+          php -n intranet/tests/test-uc081-notification-origin-cli-no-db.php
       - name: SIF and Intranet JS contracts
         run: |
           node --check sif/public/sif/incidencies/app.js
@@ -138,7 +142,7 @@ jobs:
           SIF_ENV: production
         run: |
           set -euo pipefail
-          for script in intranet/scripts/uc008-bridge-preflight.php intranet/scripts/uc081-menu-preflight.php
+          for script in intranet/scripts/uc008-bridge-preflight.php intranet/scripts/uc081-menu-preflight.php intranet/scripts/uc081-notification-origin-preflight.php
           do
             set +e
             output=$(php "$script")
