@@ -44,6 +44,8 @@ class NetCapacityPdo extends PDO {
     public bool $active = true;
     public bool $reused = false;
     public bool $discountFunded = false;
+    public string $fundCurrency = 'EUR';
+    public int $fundOrder = 1;
     public function __construct(public array $lines, public string $amount = '90.00') {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false {
@@ -61,6 +63,7 @@ class NetCapacityStatement extends PDOStatement {
         if (str_contains($this->query, 'WHERE UUID_PAYMENT =') && $this->db->reused) return [[
             'UUID_FACTURA' => 'invoice-1', 'ID_INSC_DESTI' => 10, 'IMPORT' => $this->db->amount,
             'ID_FACTURA_LINIA' => 1, 'UUID_MOVEMENT' => 'movement-1',
+            'ORDRE' => $this->db->fundOrder, 'CURRENCY' => $this->db->fundCurrency,
         ]];
         if (str_contains($this->query, 'FROM enrollment_fund_movement m') && $this->db->discountFunded && ($this->params[0] ?? null) === 2)
             return [['ID_FACTURA_LINIA' => 2, 'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '1.00']];
@@ -98,6 +101,24 @@ netCheck('confirmed replay with original net plan preserves movement without INS
     $result = $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']);
     netAssert($result['idempotency_reused'] === true && $result['movements'][0]['uuid_movement'] === 'movement-1');
 });
+netCheck('replayed charge with lost fund lot cannot be backfilled', function () use ($rows): void {
+    $db = new NetCapacityPdo($rows, '80.00');
+    $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+        'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true]), 409);
+    foreach ($db->queries as $query) netAssert(!str_starts_with(trim($query), 'INSERT'));
+});
+foreach (['wrong currency' => ['fundCurrency' => 'USD'], 'wrong order' => ['fundOrder' => 2]] as $case => $fields) {
+    netCheck('historical lot ' . $case . ' cannot be accepted as replay', function () use ($rows, $fields): void {
+        $db = new NetCapacityPdo($rows, '80.00'); $db->reused = true;
+        foreach ($fields as $field => $value) $db->$field = $value;
+        $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+        $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+            'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
+        netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true]), 409);
+    });
+}
 netCheck('money attributed directly to a discount line requires review before reuse', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00'); $db->reused = true; $db->discountFunded = true;
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
