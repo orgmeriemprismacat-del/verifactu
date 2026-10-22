@@ -86,9 +86,15 @@ $badPayload=new FakeLedgerPdo(static function(array $r):array{
     $original['hash']=str_repeat('f',64);$r['DIFFERENCE_JSON']=json_encode($original,JSON_THROW_ON_ERROR);return $r;
 });$badPayload->row=$row;
 rejects(fn()=>(new PdoLegacyDivergenceStore($badPayload,'test'))->item($uuid),'corrupt original hash rejected');
+// Missing terminal evidence must not silently imply a resolved item.
+$db->row['RESOLUTION_STATUS']='RESOLVED';
+rejects(fn()=> $store->item($uuid),'resolved item without any terminal event rejected');
+$db->row['RESOLUTION_STATUS']='PENDING';
 $terminal=$item;$terminal['sequence']++;$terminal['result']='MATCHED';$terminal['resolution_status']='RESOLVED';
 unset($terminal['version']);$terminal['version']=C::hash($terminal);
-$event=['item_state'=>$terminal,'after_hash'=>$terminal['version']];$db->events[]=$event;
+$event=['uuid_item'=>$uuid,'result'=>'RESOLVED',
+    'response'=>['uuid_item'=>$uuid,'resolution_status'=>'RESOLVED','version'=>$terminal['version']],
+    'item_state'=>$terminal,'after_hash'=>$terminal['version']];$db->events[]=$event;
 rejects(fn()=> $store->item($uuid),'terminal event without matching persisted state is rejected');
 $db->row['RESOLUTION_STATUS']='RESOLVED';
 check($store->item($uuid)['version']===$terminal['version'],'matching persisted status loads terminal snapshot');
@@ -101,4 +107,15 @@ $db->events=[$forgedEvent];
 rejects(fn()=> $store->item($uuid),'rehashed terminal target differing from frozen item rejected');
 $db->events=[$event];
 check($store->item($uuid)['version']===$terminal['version'],'original terminal remains recoverable after rejected forged event');
+foreach (['result','item_id','response_status'] as $corruption) {
+    $changed=$event;
+    if($corruption==='result')$changed['result']='PENDING';
+    if($corruption==='item_id')$changed['uuid_item']=C::stableUuid('foreign');
+    if($corruption==='response_status')$changed['response']['resolution_status']='PENDING';
+    $db->events=[$changed];
+    rejects(fn()=> $store->item($uuid),'terminal envelope rejects '.$corruption);
+}
+$db->events=[$event];
+check($store->item($uuid)['version']===$terminal['version'],
+    'valid immutable terminal preserved after all negative cases');
 echo "UC053_PDO_STORE_FROZEN: {$pass} PASS / 0 FAIL (PDO doubles, no MySQL)\n";
