@@ -5,6 +5,7 @@ Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/ver
 - [Evidència signada IDPAG per DS_ORDER literal (21/10)](21-evidencia-signada-ordre-literal-2026-10-21.md): elimina associacions per col·lació de caixa i conserva les fonts WEB/SIF separades.
 - [Identitat literal DS_ORDER a MySQL (21/10)](20-ds-order-exact-mysql-2026-10-21.md): les tres lectures TPV apliquen BINARY com la font Redsys canònica; prova no-DB i adaptació SQLite dels fixtures.
 
+- [Contracte de resposta JSON tancat (22/10)](24-resposta-idpag-sense-metadades-internes-2026-10-22.md): bloqueja metadades i camps addicionals a l'arrel de la resposta.
 - [Perfil TPV EUR amb imports coherents (22/10)](23-perfil-tpv-eur-import-original-2026-10-22.md): rebutja moneda no EUR i divergència Importe/Euros, parser V3 i regressions.
 - [Llista tancada de camps consultables a IDPAG (22/10)](22-limit-camps-lectura-idpag-2026-10-22.md): impedeix que camps privats o fonts inesperades travessin el canal.
 - [Validació de resposta completa UC-025a (21/10)](19-contracte-resposta-idpag-2026-10-21.md): evita fals èxit i camps sensibles inesperats al consumidor INTRANET.

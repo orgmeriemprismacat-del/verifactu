@@ -30,6 +30,16 @@ final class IdpagInspectionResponseGuard
         'allocations' => ['UUID_PAYMENT', 'UUID_FACTURA', 'IMPORT_ASSIGNAT', 'TIPUS_ASSIGNACIO'],
         'receipt_claims' => ['UUID_PAYMENT', 'RECEIPT_TYPE'],
     ];
+    /** Only these top-level envelopes may be serialized to INTRANET. */
+    private const SEARCH_FIELDS = [
+        'ok', 'diagnostic_only', 'candidates', 'next_after_idpag',
+        'classification', 'creates_payments', 'creates_invoices', '_http_status',
+    ];
+    private const INSPECT_FIELDS = [
+        'ok', 'idpag', 'diagnostic_only', 'classification', 'truncated_sources',
+        'findings', 'snapshot', 'bank_settlement_verified', 'sources_atomic_together',
+        'observed_at', 'creates_payments', 'creates_invoices', '_http_status',
+    ];
     private const FORBIDDEN_FIELDS = [
         'SNAPSHOT_JSON', 'LAST_ERROR', 'RESULT_JSON', 'RECEIPT_KEY',
         'PAYLOAD', 'PAYLOAD_JSON', 'RAW_PAYLOAD', 'RAW_BODY',
@@ -46,8 +56,10 @@ final class IdpagInspectionResponseGuard
 
         $action = $request['action'] ?? null;
         if ($action === 'search_idpag_candidates') {
+            self::checkAllowedFields($response, self::SEARCH_FIELDS);
             self::validateCandidates($response, $request);
         } elseif ($action === 'inspect_idpag') {
+            self::checkAllowedFields($response, self::INSPECT_FIELDS);
             self::validateSnapshot($response, $request);
         } else {
             self::fail();

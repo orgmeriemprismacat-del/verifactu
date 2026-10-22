@@ -85,6 +85,12 @@ $x = $snapshot; $x['snapshot']['intents'][] = ['EXTRA_CONTEXT' => 'SHOULD_NOT_LE
 $cases['intent unknown column'] = [$x, $inspectRequest];
 $x = $snapshot; $x['snapshot']['unreviewed_extra_source'] = [];
 $cases['extra snapshot source'] = [$x, $inspectRequest];
+$x = $search; $x['debug_bank_payload'] = 'SHOULD_NOT_LEAK';
+$cases['search unexpected root field'] = [$x, $searchRequest];
+$x = $snapshot; $x['raw_receipt'] = 'SHOULD_NOT_LEAK';
+$cases['snapshot unexpected root field'] = [$x, $inspectRequest];
+$x = $snapshot; $x['payment_audit_changeset'] = ['secret' => 'SHOULD_NOT_LEAK'];
+$cases['internal audit changeset leaked'] = [$x, $inspectRequest];
 foreach ($cases as $case => [$receipt, $request]) {
     $reject($receipt, $request, $case);
 }

@@ -1,0 +1,24 @@
+{
+  "uc": "UC-025a",
+  "date": "2026-10-22",
+  "parent_sha": "d6b75c9bf34489cbac1e1731b15fc0a7e821a0d3",
+  "test": "intranet/tests/uc025a-response-guard-no-db.php",
+  "test_sha": "df672c4461f9f79d0d59bc3d338fe5de01574ec5",
+  "guard": "intranet/IdpagInspectionResponseGuard.php",
+  "guard_sha": "852d5e47841d364ba92cb846580a64c1141b91f3",
+  "exact_bytes": true,
+  "php": "8.4.24",
+  "pass": 28,
+  "fail": 0,
+  "lint_pass": 2,
+  "notes": "Native PHP whole guard, 4 valid + 24 rejected (includes unexpected root-level response keys)",
+  "no_executat": [
+    "MySQL 8",
+    "HTTP/HMAC/ACL/session",
+    "browser",
+    "real bank export",
+    "cross-PR #927/#976 composition",
+    "deployment"
+  ],
+  "forbidden_actions_performed": []
+}
