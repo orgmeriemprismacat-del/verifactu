@@ -1,0 +1,31 @@
+{
+  "uc": "UC-025",
+  "date": "2026-10-22",
+  "version": "REDSYS13-EXACT-V3",
+  "base_commit": "9c745e39aeb0039e564cae5016ec7377d38a0220",
+  "parser_blob": "5ded59113c241bfc2f9d6faee1d16b88de74961f",
+  "runner_blob": "a47d4c25181db43897cae18ed01a3d9317aba967",
+  "runner": "intranet/tests/uc025-parser-currency-no-db.php",
+  "parser": "intranet/TpvStatementParser.php",
+  "exact_local_hash_object_matches": true,
+  "runtime": "PHP 8.4.24 CLI; mbstring absent; test-only UTF8/iconv shims",
+  "pass": 24,
+  "fail": 0,
+  "parser_php_lint": "PASS",
+  "runner_php_lint": "PASS",
+  "cases": {
+    "currency_amount": 13,
+    "additional_structural": 11
+  },
+  "not_executed": [
+    "full SIF/INTRANET HTTP",
+    "native mbstring behavior",
+    "MySQL/PDO SQLite integrations",
+    "Redsys real export layout and settlement",
+    "permissions/host DEV-PRE",
+    "integration UC-086 #927 and release #976"
+  ],
+  "mutations": [
+    "source branch code and tests only"
+  ]
+}
