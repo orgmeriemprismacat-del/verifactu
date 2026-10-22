@@ -1,0 +1,40 @@
+name: UC-082 economic review offline
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/LegacyReconciliationEconomicRunService.php'
+      - 'sif/src/Repository/LegacyReconciliationEconomicEvidenceRepository.php'
+      - 'sif/src/Repository/LegacyReconciliationRunRepository.php'
+      - 'sif/scripts/reconcile-sif-legacy-batch.php'
+      - 'sif/tests/run-uc082-economic-link-no-db.php'
+      - 'sif/tests/run-uc082-economic-evidence-pdo-doubles.php'
+      - '.github/workflows/uc082-economic-review-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  economic-review-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP runtime
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint new bridge and changed consumers
+        run: |
+          php -l sif/src/Service/LegacyReconciliationEconomicRunService.php
+          php -l sif/src/Repository/LegacyReconciliationEconomicEvidenceRepository.php
+          php -l sif/src/Repository/LegacyReconciliationRunRepository.php
+          php -l sif/scripts/reconcile-sif-legacy-batch.php
+          php -l sif/tests/run-uc082-economic-link-no-db.php
+          php -l sif/tests/run-uc082-economic-evidence-pdo-doubles.php
+      - name: UUID_RUN and forged-proof fail-closed unit contract (no DB)
+        run: php sif/tests/run-uc082-economic-link-no-db.php
+      - name: Replay, hashes and history unit contract (synthetic PDO)
+        run: php sif/tests/run-uc082-economic-evidence-pdo-doubles.php

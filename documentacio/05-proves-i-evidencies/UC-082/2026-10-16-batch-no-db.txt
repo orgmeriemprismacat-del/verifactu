@@ -1,0 +1,64 @@
+UC-082 local synthetic fixtures, 2026-10-16
+Base main: ac7ca979e6e9019bf425f60054038c9f60a8b6d4
+PHP 8.3.6; PDO fixture, no PDO MySQL driver; not CI or live SQL.
+Command: php sif/tests/run-uc082-batch-no-db.php
+Result: exit 0, 42 PASS / 0 FAIL
+sif/scripts/reconcile-sif-legacy-batch.php git_blob=e20a9f6739f9b716e881a1a8c76545b8d7f00217
+sif/src/Contract/LegacyReconciliationStore.php git_blob=82edc51d34ca46978d4e67c3e9bac0e0cea2387d
+sif/src/Repository/LegacyReconciliationRunRepository.php git_blob=82fbda59bc6128657ab57b03d4a866af6c53d44e
+sif/src/Service/LegacyReconciliationBatchPlan.php git_blob=73ac9ef319caf0bbf6b3b11a0ffbb71e447b5747
+sif/src/Service/LegacyReconciliationBatchService.php git_blob=0a0443eb41b32cffd432426d7b6a6119e36f7944
+sif/src/Service/LegacyReconciliationSnapshotCapture.php git_blob=b5b2e37c562acc05c9e569f3ec15d24df244fea3
+sif/tests/run-uc082-batch-mysql.php git_blob=13141c8a01f9233bc5dbf9aa422072f9bf07ca2a
+sif/tests/run-uc082-batch-no-db.php git_blob=7cab7bf651418bc2aa5c5b580fbd8f1749ebfc07
+sif/src/Contract/PayloadIdempotencyValidatorInterface.php git_blob=68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a
+sif/src/Domain/UuidGenerator.php git_blob=7576a02193023ac92b6385964a7a40986fac3d23
+sif/src/Exception/SifException.php git_blob=666b776e462322f5112b52908a178e9a026cc979
+sif/src/Repository/IncidentActionRepository.php git_blob=285e01c16ac21b2cdb6be0cccb8007c9e4598203
+sif/src/Repository/IncidentRepository.php git_blob=83812c081f6a68509af86a91faa70a171a2ce19f
+sif/src/Service/LegacyDivergenceSnapshotInspector.php git_blob=7a070cf93eff8661fa3d309735763fceb4608e95
+sif/src/Service/PayloadIdempotencyValidator.php git_blob=6d2403e986e3e9e552bab898b6eaa24a7e13d109
+
+PASS interruption surfaces after two committed items
+PASS partial run remains resumable
+PASS partial run has one UC081 incident and opening journal
+PASS retry completes same run without duplicate items
+PASS confirmed UC053 resolution preserved
+PASS completed replay idempotent
+PASS completed replay preserves original incident reference
+PASS replay never reopens a closed UC081 incident
+PASS authorized status includes evidence for UC053 handoff
+PASS completion never asserts economic resolution
+PASS same key different scope rejected
+PASS conflict preserves original run
+PASS new key preserves old history
+PASS unauthorized role rejected
+PASS permission checked before persistence
+PASS cross environment run rejected
+PASS cross environment status rejected
+PASS incomplete capture rejected before run
+PASS consumer rejects unsupported submicrosecond precision
+PASS descriptor cursor must bind real snapshot bytes
+PASS corrupted evidence prevents successful replay
+PASS completed run missing an item is not silently repaired
+PASS duplicate semantic item is detected without pretending schema uniqueness
+PASS audit failure blocks run creation
+PASS audit and ledger creation share rollback
+PASS audit failure also rolls back incident and opening journal
+PASS failed commit never reports success
+PASS failed commit rolls back fixture
+PASS incident unavailable blocks untracked run
+PASS incident failure leaves no orphan run
+PASS real capture service composes with real dependency inspector
+PASS source transactions closed after capture
+PASS source capture executes no data mutations
+PASS second source failure returns no partial bundle
+PASS failed source capture rolled back
+PASS source database pair mismatch rejected
+PASS duplicate scope rejected
+PASS empty scope rejected
+PASS out of range enrollment rejected
+PASS out of scope WEB rows rejected
+PASS production actor rejected
+PASS TPV run cannot be reused by UC082
+UC082_LOCAL_FIXTURES_COMPLETE; MYSQL_AND_CROSS_HOST_NOT_EXECUTED
