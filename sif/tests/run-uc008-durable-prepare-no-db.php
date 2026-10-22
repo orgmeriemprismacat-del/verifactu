@@ -28,6 +28,13 @@ final class Uc008PrepareDb extends PDO
     public bool $failBegin = false;
     public bool $failCommit = false;
     public bool $failClaimExecute = false;
+    public bool $failInsertExecute = false;
+    public bool $zeroInsertAffected = false;
+    public bool $failStatusExecute = false;
+    public bool $failKeyExecute = false;
+    public bool $failJournalExecute = false;
+    public bool $failPrepareInsert = false;
+    public bool $failPrepareStatus = false;
     public int|string|null $autocommit = 1;
     public bool $failAutocommitQuery = false;
     public int $commits = 0;
@@ -50,6 +57,10 @@ final class Uc008PrepareDb extends PDO
     }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (($this->failPrepareInsert && str_starts_with($query, 'INSERT INTO sif_incident_command_prepare'))
+            || ($this->failPrepareStatus && str_contains($query, 'FOR UPDATE'))) {
+            return false;
+        }
         if ($this->missingTable) {
             $e = new PDOException('Synthetic missing table', 0);
             $e->errorInfo = ['42S02', 1146, 'Table missing'];
@@ -70,6 +81,11 @@ final class Uc008PrepareStmt extends PDOStatement
         $this->args = $params ?? [];
         $this->rows = [];
         $this->affected = 0;
+        if ($this->db->failInsertExecute && str_starts_with($this->sql, 'INSERT INTO sif_incident_command_prepare')) return false;
+        if ($this->db->zeroInsertAffected && str_starts_with($this->sql, 'INSERT INTO sif_incident_command_prepare')) return true;
+        if ($this->db->failStatusExecute && str_contains($this->sql, 'FOR UPDATE')) return false;
+        if ($this->db->failKeyExecute && str_contains($this->sql, 'FROM sif_incident_command_prepare WHERE IDEMPOTENCY_KEY')) return false;
+        if ($this->db->failJournalExecute && str_contains($this->sql, 'FROM sif_incident_action')) return false;
         if (str_starts_with($this->sql, 'INSERT INTO sif_incident_command_prepare')) {
             [$actor, $incident, $action, $correlation, $key, $hash] = $this->args;
             foreach ($this->db->prepared as $row) {
@@ -440,6 +456,65 @@ $check('claimed command remains REVIEW_REQUIRED even with no journal', function 
     $expect($status['status'] === 'REVIEW_REQUIRED'
         && $status['retry_authorized'] === false
         && $db->prepared[0]['COMPLETED_AT'] === null, 'claim authorized retry or completion');
+});
+
+$check('prepare rejects nonthrowing INSERT failure without acknowledgement', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failInsertExecute = true;
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared === [], 'False INSERT acknowledged or persisted');
+});
+$check('prepare rejects successful INSERT with zero rows affected', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->zeroInsertAffected = true;
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared === [], 'Zero-row INSERT acknowledged');
+});
+$check('prepare rejects PDO prepare returning false', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failPrepareInsert = true;
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared === [], 'Missing INSERT statement acknowledged');
+});
+$check('prepare requires autocommit and no outer transaction', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->autocommit = 0;
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared === [], 'Uncommitted pre-submit accepted');
+    $db->autocommit = 1;
+    $db->beginTransaction();
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 409);
+    $expect($db->prepared === [], 'Nested prepare accepted');
+    $db->rollBack();
+});
+$check('status execute=false cannot report READY and rolls back', function () use ($ledger, $actor, $roles, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failStatusExecute = true;
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect($db->commits === 0 && $db->rollbacks === 1 && !$db->transaction,
+        'False SELECT was treated as an empty active ledger');
+});
+$check('status PDO prepare=false cannot report READY', function () use ($ledger, $actor, $roles, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $db->failPrepareStatus = true;
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect($db->rollbacks === 1 && !$db->transaction, 'Missing SELECT statement unlocked actor');
+});
+$check('failed journal SELECT returns 503, never proves absence', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->failJournalExecute = true;
+    $errCode(fn () => $ledger->status($db, $actor, $roles), 503);
+    $expect($db->rollbacks === 1 && $db->prepared[0]['COMPLETED_AT'] === null,
+        'Journal error was treated as a legitimate absence');
+});
+$check('failed key lookup cannot permit dispatch or duplicate replay', function () use ($ledger, $actor, $roles, $command, $errCode, $expect): void {
+    $db = new Uc008PrepareDb();
+    $ledger->prepare($db, $actor, $roles, $command);
+    $db->failKeyExecute = true;
+    $errCode(fn () => $ledger->claimDispatch($db, $actor, $roles, $command), 503);
+    $errCode(fn () => $ledger->prepare($db, $actor, $roles, $command), 503);
+    $expect($db->prepared[0]['DISPATCH_CLAIMED_AT'] === null, 'Failed lookup allowed a claim');
 });
 
 $oldEnv = getenv('SIF_ENV');
