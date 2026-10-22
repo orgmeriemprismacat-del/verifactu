@@ -136,3 +136,6 @@ Fitxers reproduïbles: `sif/tests/run-uc053-replay-frozen-isolated-no-db.php`, `
 
 
 **Evidència nova UC053-TERMINAL-PHYSICAL-01 (22/10/2026):** [prova PHP real del repositori amb PDO dobles, 23 PASS / 0 FAIL](../../05-proves-i-evidencies/UC-053/2026-10-22-terminal-physical-pdo-php84.json), blobs Git exactes; juntament amb [25 PASS del classificador pur](../../05-proves-i-evidencies/UC-053/2026-10-22-versioned-journal-pending-php84.json). Aquestes execucions superen només els recomptes anteriors dels mateixos runners; els tests complets, MySQL i entorn resten NO EXECUTATS.
+
+
+**Tall de proves reexecutades el 22/10/2026 (codi actual):** [25 PASS del classificador pur](../../05-proves-i-evidencies/UC-053/2026-10-22-versioned-journal-pending-php84.json), [23 PASS del repositori PDO amb dobles](../../05-proves-i-evidencies/UC-053/2026-10-22-terminal-physical-pdo-php84.json) i [20 PASS del recorregut operatiu servei + repositori real amb dobles](../../05-proves-i-evidencies/UC-053/2026-10-22-operational-flow-current-pdo-php84.json): **68 verificacions acotades**, sense MySQL o E2E. Els PASS de versions anteriors es preserven com a històric; no es donen per actuals automàticament. No s'autoritza cap merge o desplegament.
