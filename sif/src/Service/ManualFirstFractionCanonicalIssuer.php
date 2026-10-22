@@ -78,6 +78,24 @@ final class ManualFirstFractionCanonicalIssuer
             throw SifException::conflict('UC023 fiscal origin and payment identity are incomplete');
         }
 
+        // Never trust the callback's "prepared" array alone: a direct
+        // in-process caller cannot bypass the external attestation even if
+        // feature flags are enabled. Reverify the durable HMAC-backed source
+        // under a row lock on THIS transaction before any new fiscal record.
+        $external = ManualFirstFractionSignedEvidenceSource::fromEnvironment(
+            (new ManualFirstFractionLockedEvidenceReader())->asLoader(),
+            $operationId
+        )->loadLocked($db, $inscription, $payload['payment']['reference']);
+        if ($external['evidence_id'] !== strtolower($prepared['evidence_id'])
+            || $external['evidence_sha256'] !== $prepared['evidence_sha256']
+            || $external['idpag'] !== $idpag
+            || $external['amount'] !== $payload['payment']['amount']
+            || $external['movement_date'] !== $payload['payment']['movement_date']
+            || $external['method'] !== $payload['payment']['method']
+            || ($external['bank'] ?? null) !== ($payload['payment']['bank'] ?? null)) {
+            throw SifException::conflict('UC023 issuer cannot bypass locked independent payment evidence');
+        }
+
         $uuids = new UuidGenerator();
         $invoices = new InvoiceRepository($uuids, new HashCalculator());
         $payments = new PaymentRepository($uuids, new PaymentStatusCalculator());
