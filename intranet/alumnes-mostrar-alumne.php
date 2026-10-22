@@ -85,6 +85,15 @@ else {
                 </label>
                 <button class="btn btn-outline-primary" type="submit">Consultar descompte</button>
             </form>
+            <?php if (getenv('SIF_UC002_LEGACY_MODAL_READ_ENABLED') === '1'): ?>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <button id="uc002-open-from-existing-search" type="button" class="btn btn-outline-primary">
+                    Consultar pagaments SIF de la matrícula seleccionada
+                </button>
+                <a href="/alumnes/pagaments/" rel="nofollow">Obrir workspace de pagaments</a>
+            </div>
+            <output id="uc002-existing-search-status" role="status" aria-live="polite"></output>
+            <?php endif; ?>
             <output id="uc116-discount-direct-result" role="status" aria-live="polite"></output>
             <p class="small text-muted mt-2">Inclou matrícules antigues sense UC116_DOC. La consulta no modifica cap descompte ni permet consultar documents privats.</p>
         </section>
