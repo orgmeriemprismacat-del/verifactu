@@ -72,8 +72,23 @@ final class ManualInstallmentCliArguments
         if (!isset($options['user'], $options['id_insc'])) {
             throw SifException::validation('Manual installment CLI requires --user and --id-insc');
         }
-        if (!ctype_digit($options['id_insc']) || (int) $options['id_insc'] <= 0) {
+        // A positive but out-of-range decimal must not silently saturate when
+        // the domain builder casts the string to an integer.
+        if (!ctype_digit($options['id_insc'])) {
             throw SifException::validation('Invalid manual installment inscription');
+        }
+        $normalizedId = ltrim($options['id_insc'], '0');
+        $maxId = (string) PHP_INT_MAX;
+        if ($normalizedId === ''
+            || strlen($normalizedId) > strlen($maxId)
+            || (strlen($normalizedId) === strlen($maxId) && strcmp($normalizedId, $maxId) > 0)
+        ) {
+            throw SifException::validation('Invalid manual installment inscription');
+        }
+        // A manual fraction always has the INSTALLMENT_PAYMENT ledger type.
+        // Never let an option reclassify the same CHARGE as another movement.
+        if (isset($options['allocation_type']) && $options['allocation_type'] !== 'INSTALLMENT_PAYMENT') {
+            throw SifException::validation('Invalid manual installment allocation type');
         }
         $date = trim($positionals[1]);
         if ($date === '') {
