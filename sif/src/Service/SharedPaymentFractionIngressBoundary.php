@@ -28,6 +28,7 @@ final class SharedPaymentFractionIngressBoundary
         'confirmed_payment_scope',
         'payment_scope',
         'recipient_payment_scope',
+        'confirmed_recipient_payment_scope',
         'payment_recipient_key',
         'receipt_recipient_key',
         'fraction_recipient_key',
