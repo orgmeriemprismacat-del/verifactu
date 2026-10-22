@@ -13,6 +13,23 @@ final class IdpagInspectionResponseGuard
         'enrollments', 'intents', 'jobs', 'payments', 'notifications',
         'signed_evidence', 'relations', 'allocations', 'receipt_claims',
     ];
+    /**
+     * Exact read model contract from IdpagInspectionRepository::snapshot().
+     * Fail closed when a future SELECT accidentally adds private columns.
+     * The database reader, not arbitrary PHP response content, defines the
+     * fields operators may see.
+     */
+    private const SOURCE_COLUMNS = [
+        'enrollments' => ['ID', 'IDPAG', 'TIPUS_INSC', 'ANY', 'MES', 'CURS', 'ACADEMIC_STATUS'],
+        'intents' => ['UUID_INTENT', 'DS_ORDER', 'SOURCE_TYPE', 'EXPECTED_AMOUNT', 'CURRENCY', 'STATUS', 'EXPIRES_AT'],
+        'jobs' => ['UUID_JOB', 'UUID_INTENT', 'DS_ORDER', 'STATUS', 'ATTEMPTS', 'UUID_PAYMENT', 'UUID_FACTURA'],
+        'payments' => ['UUID_PAYMENT', 'TIPUS_MOVIMENT', 'ESTAT', 'IMPORT', 'DS_ORDER'],
+        'notifications' => ['DS_ORDER', 'STATUS', 'SIGNATURE_VALID', 'IMPORT', 'RESPONSE_CODE'],
+        'signed_evidence' => ['DS_ORDER', 'STATUS', 'IMPORT', 'RESPONSE_CODE'],
+        'relations' => ['UUID_FACTURA', 'SOURCE_TYPE', 'SOURCE_ID', 'DS_ORDER'],
+        'allocations' => ['UUID_PAYMENT', 'UUID_FACTURA', 'IMPORT_ASSIGNAT', 'TIPUS_ASSIGNACIO'],
+        'receipt_claims' => ['UUID_PAYMENT', 'RECEIPT_TYPE'],
+    ];
     private const FORBIDDEN_FIELDS = [
         'SNAPSHOT_JSON', 'LAST_ERROR', 'RESULT_JSON', 'RECEIPT_KEY',
         'PAYLOAD', 'PAYLOAD_JSON', 'RAW_PAYLOAD', 'RAW_BODY',
@@ -50,6 +67,7 @@ final class IdpagInspectionResponseGuard
 
         foreach ($rows as $row) {
             self::check(is_array($row));
+            self::checkAllowedFields($row, ['IDPAG', 'ENROLLMENT_COUNT']);
             $current = self::idpag($row['IDPAG'] ?? null);
             self::check(self::compare($current, $cursor) > 0);
             $count = $row['ENROLLMENT_COUNT'] ?? null;
@@ -86,11 +104,13 @@ final class IdpagInspectionResponseGuard
         self::check(($response['classification'] ?? null)
             === ($truncated === [] ? 'REVIEW_REQUIRED' : 'INCOMPLETE_SCOPE'));
 
+        self::checkAllowedFields($snapshot, self::SOURCES);
         foreach (self::SOURCES as $source) {
             $rows = $snapshot[$source] ?? null;
             self::check(is_array($rows) && array_is_list($rows) && count($rows) <= 200);
             foreach ($rows as $row) {
                 self::check(is_array($row));
+                self::checkAllowedFields($row, self::SOURCE_COLUMNS[$source]);
                 foreach (self::FORBIDDEN_FIELDS as $field) {
                     self::check(!array_key_exists($field, $row));
                 }
@@ -115,6 +135,14 @@ final class IdpagInspectionResponseGuard
     private static function compare(string $left, string $right): int
     {
         return strlen($left) <=> strlen($right) ?: strcmp($left, $right);
+    }
+
+    /** Only documented columns may cross from PAY to the browser. */
+    private static function checkAllowedFields(array $row, array $allowed): void
+    {
+        foreach (array_keys($row) as $column) {
+            self::check(is_string($column) && in_array($column, $allowed, true));
+        }
     }
 
     private static function check(bool $condition): void

@@ -77,6 +77,14 @@ $x = $snapshot; $x['bank_settlement_verified'] = true; $cases['false settlement 
 $x = $snapshot; $x['truncated_sources'] = ['enrollments']; $cases['false complete scope'] = [$x, $inspectRequest];
 $x = $snapshot; $x['truncated_sources'] = ['invalid']; $cases['unknown source'] = [$x, $inspectRequest];
 $x = $snapshot; $x['findings'] = 'review'; $cases['invalid findings'] = [$x, $inspectRequest];
+$x = $search; $x['candidates'][0]['DNI'] = 'SHOULD_NOT_LEAK';
+$cases['candidate private column'] = [$x, $searchRequest];
+$x = $snapshot; $x['snapshot']['enrollments'][0]['EMAIL'] = 'SHOULD_NOT_LEAK';
+$cases['enrollment unknown column'] = [$x, $inspectRequest];
+$x = $snapshot; $x['snapshot']['intents'][] = ['EXTRA_CONTEXT' => 'SHOULD_NOT_LEAK'];
+$cases['intent unknown column'] = [$x, $inspectRequest];
+$x = $snapshot; $x['snapshot']['unreviewed_extra_source'] = [];
+$cases['extra snapshot source'] = [$x, $inspectRequest];
 foreach ($cases as $case => [$receipt, $request]) {
     $reject($receipt, $request, $case);
 }
