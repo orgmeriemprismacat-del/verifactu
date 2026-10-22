@@ -115,7 +115,9 @@ $handler = static function(string $q, array $a) use ($meta, $u, $frozenBytes, &$
         'SUMMARY_JSON' => '{"environment":"test"}']];
     if (str_contains($q, 'SELECT CHANGESET_JSON')) {
         if (str_contains($q, 'ORDER BY ID DESC')) {
-            foreach (array_reverse($events) as $e) if (in_array($e['result'], ['RESOLVED', 'PENDING'], true)) return [['CHANGESET_JSON' => C::json($e)]];
+            foreach (array_reverse($events) as $e) if (in_array($e['result'], ['RESOLVED', 'PENDING'], true)) return [[
+                'CHANGESET_JSON'=>C::json($e),'UUID_EVENT'=>$e['uuid_event'],'RESOURCE_ID'=>$e['uuid_item'],
+                'RESULT'=>$e['result'],'AFTER_HASH'=>$e['after_hash']??null]];
             return [];
         }
         foreach ($events as $e) if ($e['uuid_event'] === $a[0]) return [['CHANGESET_JSON' => C::json($e)]];

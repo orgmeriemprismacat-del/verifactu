@@ -7,6 +7,7 @@ use Prisma\Sif\Repository\PdoLegacyDivergenceStore;
 final class FakeLedgerPdo extends PDO {
     public bool $active=false;
     public array $events=[], $row=[], $log=[];
+    public ?Closure $tamperAudit = null;
     public function __construct(public ?Closure $mutate=null) {}
     public function prepare(string $query,array $options=[]): PDOStatement|false { return new FakeLedgerStatement($this,$query); }
     public function inTransaction():bool { return $this->active; }
@@ -24,7 +25,11 @@ final class FakeLedgerPdo extends PDO {
             return [$row];
         }
         if(str_contains($query,'SELECT CHANGESET_JSON')&&str_contains($query,'ORDER BY ID DESC')){
-            return $this->events===[]?[]:[['CHANGESET_JSON'=>C::json(end($this->events))]];
+            if($this->events===[])return [];
+            $e=end($this->events);
+            $row=['CHANGESET_JSON'=>C::json($e),'UUID_EVENT'=>$e['uuid_event'],
+                'RESOURCE_ID'=>$e['uuid_item'],'RESULT'=>$e['result'],'AFTER_HASH'=>$e['after_hash']];
+            return [$this->tamperAudit===null ? $row : ($this->tamperAudit)($row)];
         }
         if(str_contains($query,'SELECT CHANGESET_JSON'))return [];
         throw new RuntimeException('Unexpected mock query '.$query);
@@ -92,7 +97,7 @@ rejects(fn()=> $store->item($uuid),'resolved item without any terminal event rej
 $db->row['RESOLUTION_STATUS']='PENDING';
 $terminal=$item;$terminal['sequence']++;$terminal['result']='MATCHED';$terminal['resolution_status']='RESOLVED';
 unset($terminal['version']);$terminal['version']=C::hash($terminal);
-$event=['uuid_item'=>$uuid,'result'=>'RESOLVED',
+$event=['uuid_event'=>C::stableUuid('terminal'), 'uuid_item'=>$uuid,'result'=>'RESOLVED',
     'response'=>['uuid_item'=>$uuid,'resolution_status'=>'RESOLVED','version'=>$terminal['version']],
     'item_state'=>$terminal,'after_hash'=>$terminal['version']];$db->events[]=$event;
 rejects(fn()=> $store->item($uuid),'terminal event without matching persisted state is rejected');
@@ -118,4 +123,14 @@ foreach (['result','item_id','response_status'] as $corruption) {
 $db->events=[$event];
 check($store->item($uuid)['version']===$terminal['version'],
     'valid immutable terminal preserved after all negative cases');
+foreach (['UUID_EVENT','RESOURCE_ID','RESULT','AFTER_HASH'] as $field) {
+    $db->tamperAudit = static function(array $row)use($field):array {
+        $row[$field]=$field==='RESULT'?'PENDING':'invalid';
+        return $row;
+    };
+    rejects(fn()=> $store->item($uuid),'physical audit '.$field.' cannot disagree with frozen terminal');
+}
+$db->tamperAudit=null;
+check($store->item($uuid)['version']===$terminal['version'],
+    'correct physical audit envelope remains readable');
 echo "UC053_PDO_STORE_FROZEN: {$pass} PASS / 0 FAIL (PDO doubles, no MySQL)\n";

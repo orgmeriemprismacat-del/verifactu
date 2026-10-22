@@ -30,7 +30,9 @@ final class Uc053FullPdo extends PDO {
         if(str_contains($sql,'GET_LOCK')||str_contains($sql,'RELEASE_LOCK'))return [[1]];
         if(str_contains($sql,'FROM reconciliation_item i'))return [$this->row];
         if(str_contains($sql,'SELECT CHANGESET_JSON')&&str_contains($sql,'ORDER BY ID DESC')) {
-            foreach(array_reverse($this->events) as $event){if(in_array($event['result'],['RESOLVED','PENDING'],true))return [['CHANGESET_JSON'=>C::json($event)]];}
+            foreach(array_reverse($this->events) as $event){if(in_array($event['result'],['RESOLVED','PENDING'],true))return [[
+                'CHANGESET_JSON'=>C::json($event),'UUID_EVENT'=>$event['uuid_event'],
+                'RESOURCE_ID'=>$event['uuid_item'],'RESULT'=>$event['result'],'AFTER_HASH'=>$event['after_hash']??null]];}
             return [];
         }
         if(str_contains($sql,'SELECT CHANGESET_JSON')){
