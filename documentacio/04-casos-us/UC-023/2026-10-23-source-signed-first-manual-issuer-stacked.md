@@ -41,7 +41,7 @@ DEC-FRAC-2026-10-11-01..06 i el registre canònic de decisions: només una F1 pe
 
 - Runner pur nou `sif/tests/run-uc023-independent-signature-no-db.php`: fixture Ed25519 sintètic, atestació comptable i bancària vàlida, negatius de falsificació, modificació d'import, entorn, identificador de clau, dades buides i signatura absent.
 - Runner nou `sif/tests/run-uc023-first-manual-issuer-preflight-no-db.php`: comprovacions negatives abans de fer SQL, utilitzant PDO sintètic que no disposa de connexió.
-- **Revisió estàtica feta**: sis paths additius sobre #929, comprovació SQL vs INSERT (**22 columnes, 22 placeholders, totes presents al DDL**), mateixa transacció sense COMMIT/BEGIN a l'emissor, dependències canòniques invocades. **No són tests PHP executats.**
+- **Revisió estàtica feta**: nou fitxers additius sobre #929, comprovació SQL vs INSERT (**22 columnes, 22 placeholders, totes presents al DDL**), mateixa transacció sense COMMIT/BEGIN a l'emissor, dependències canòniques invocades. **No són tests PHP executats.**
 - **NO EXECUTAT:** lints PHP dels nous fitxers en checkout real; runners PHP, MySQL 8, dos processos, índexs/permisos reals, prova amb firma d'un banc real, integració signada HTTP, callbacks, fixtures bancàries reals, emissió F1 efectiva, AEAT/QR/PDF/SMTP, DEV/PRE/PROD.
 - `main` i #929 estan divergits; la PR apilada no incorpora canvis de #903, #1022, #1145 ni desplegaments. Cal provar/conciliar les modificacions d'InvoicePayloadValidator de main abans de qualsevol GO.
 
