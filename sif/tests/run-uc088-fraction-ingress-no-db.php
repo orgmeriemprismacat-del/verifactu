@@ -54,7 +54,7 @@ $ok(true, 'normal full-group snapshot accepted');
 $forbidden = [
     'selected_inscription_ids', 'selected_line_uuids', 'line_allocations',
     'selected_payment_scope', 'confirmed_payment_scope', 'payment_scope',
-    'recipient_payment_scope', 'payment_recipient_key',
+    'recipient_payment_scope', 'confirmed_recipient_payment_scope', 'payment_recipient_key',
     'receipt_recipient_key', 'fraction_recipient_key',
     'payment_inscription_ids', 'fraction_inscription_ids',
     'fiscal_payment_recipient',
