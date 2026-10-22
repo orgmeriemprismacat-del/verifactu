@@ -1,0 +1,176 @@
+{
+  "id": "UC058-COURSE-FISCAL-LINK-20261021",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc058-course-env-failclosed-20261016",
+  "main_reviewed": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+  "mode": "Executed JavaScript/V8 static/structural assertions over exact fetched GitHub blobs, no PHP/Node native, no DB or SMTP",
+  "sources": {
+    "sif/scripts/process-course-notification-outbox.php": "03f780f159c691f27ab00987d0b89d6c1c650308",
+    "sif/tests/Contract/uc058-course-preclaim-pure.php": "a2652a6e162b7045eff569b7a3f274599ab9794e",
+    "sif/tests/run-uc058-worker-preflight-pure.php": "9a5d66745a6739dd341a0ed1ee6520553700eeb7",
+    "sif/src/Service/CoursePaymentNotificationService.php": "1203153a67ea95d7d502e8fe83210497f621d4fe",
+    "main:sif/src/Service/RedsysCourseSettlementHandler.php": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74"
+  },
+  "checks": [
+    {
+      "name": "guard function exists",
+      "status": "PASS"
+    },
+    {
+      "name": "two invocations pre/postclaim",
+      "status": "PASS"
+    },
+    {
+      "name": "first proof follows dryrun",
+      "status": "PASS"
+    },
+    {
+      "name": "first proof precedes PHPMailer",
+      "status": "PASS"
+    },
+    {
+      "name": "first proof precedes claim",
+      "status": "PASS"
+    },
+    {
+      "name": "second proof after claim",
+      "status": "PASS"
+    },
+    {
+      "name": "second proof before SMTP",
+      "status": "PASS"
+    },
+    {
+      "name": "postclaim rereads WEB first",
+      "status": "PASS"
+    },
+    {
+      "name": "CHARGE proof SELECT param",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal proof SELECT param",
+      "status": "PASS"
+    },
+    {
+      "name": "two SELECT and no DML",
+      "status": "PASS"
+    },
+    {
+      "name": "exact UUID for factura",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal ID_INSC equality",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal IDPAG equality",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal invoice equality",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal payment equality",
+      "status": "PASS"
+    },
+    {
+      "name": "fiscal amount exact cents",
+      "status": "PASS"
+    },
+    {
+      "name": "real economic CHARGE confirmed",
+      "status": "PASS"
+    },
+    {
+      "name": "same invoice IDs in persisted settlement",
+      "status": "PASS"
+    },
+    {
+      "name": "producer payload includes inscription/idpag",
+      "status": "PASS"
+    },
+    {
+      "name": "producer outbox includes both UUIDs",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture maps fiscal table",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture binds fiscal DS_ORDER",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests missing fiscal link",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests foreign invoice",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests foreign IDPAG",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests foreign payment",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests wrong enrollment",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests wrong amount",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture tests postclaim link drift",
+      "status": "PASS"
+    },
+    {
+      "name": "fixture requires six selects stable",
+      "status": "PASS"
+    },
+    {
+      "name": "contract covers fiscal table",
+      "status": "PASS"
+    },
+    {
+      "name": "contract covers payment UUID/amount",
+      "status": "PASS"
+    },
+    {
+      "name": "no SMTP in inspector test",
+      "status": "PASS"
+    },
+    {
+      "name": "readme documents no DDL",
+      "status": "PASS"
+    },
+    {
+      "name": "runbook documents link",
+      "status": "PASS"
+    },
+    {
+      "name": "dossier versioned",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "structural_pass": 37,
+    "structural_fail": 0,
+    "native_php": "NO_EXECUTAT",
+    "mysql": "NO_EXECUTAT",
+    "smtp": "NO_EXECUTAT",
+    "builder": "NO_EXECUTAT",
+    "hosting": "NO_EXECUTAT",
+    "e2e": "NO_EXECUTAT"
+  },
+  "limits": "These checks assert syntax fragments and contract boundaries only. They do not prove runtime behavior, DB schema application, concurrency, SMTP acceptance or deployment. Shared fiscal link must exist in environment."
+}

@@ -1,0 +1,145 @@
+{
+  "date": "2026-10-20",
+  "case": "UC-058",
+  "head_scope": "reconcile/uc058-course-main0e2d-20261020",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "method": "JS/V8 structural assertions evaluated over fetched, exact GitHub file blobs",
+  "source_blobs": {
+    "worker": "50a06533d96619b5d0bfd60fc31d603129e0ed48",
+    "producer": "1203153a67ea95d7d502e8fe83210497f621d4fe",
+    "contract": "dfdf6e9288a221f2542e6589207454b9819eeffc",
+    "fixture": "227217d4ad117c5de7d9fa5a9878367416a76f64",
+    "decisions": "5259aef231eaf3ba9cd7c64f9aad71fd1ab05b8f",
+    "main_decisions": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712"
+  },
+  "checks": [
+    {
+      "name": "CLI is private",
+      "status": "PASS"
+    },
+    {
+      "name": "UUID canonical",
+      "status": "PASS"
+    },
+    {
+      "name": "Terminal no WEB",
+      "status": "PASS"
+    },
+    {
+      "name": "Strict version guard",
+      "status": "PASS"
+    },
+    {
+      "name": "Environment guard before WEB",
+      "status": "PASS"
+    },
+    {
+      "name": "SMTP optin before WEB",
+      "status": "PASS"
+    },
+    {
+      "name": "Release optin before WEB",
+      "status": "PASS"
+    },
+    {
+      "name": "Dry run has early return",
+      "status": "PASS"
+    },
+    {
+      "name": "DEV QA gate before claim",
+      "status": "PASS"
+    },
+    {
+      "name": "Mailer prepared before claim",
+      "status": "PASS"
+    },
+    {
+      "name": "Claim before SIF reread",
+      "status": "PASS"
+    },
+    {
+      "name": "WEB reread before send",
+      "status": "PASS"
+    },
+    {
+      "name": "PreSMTP drift failed",
+      "status": "PASS"
+    },
+    {
+      "name": "False SMTP stays ambiguous",
+      "status": "PASS"
+    },
+    {
+      "name": "False SMTP never completed",
+      "status": "PASS"
+    },
+    {
+      "name": "Only one SMTP send",
+      "status": "PASS"
+    },
+    {
+      "name": "Bounded batch",
+      "status": "PASS"
+    },
+    {
+      "name": "Madrid clock",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical receipt",
+      "status": "PASS"
+    },
+    {
+      "name": "Replay freezes aggregate",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture flag tests",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture return false",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture false no-complete regression",
+      "status": "PASS"
+    },
+    {
+      "name": "Static contract opt-in",
+      "status": "PASS"
+    },
+    {
+      "name": "Static contract false posthandoff",
+      "status": "PASS"
+    },
+    {
+      "name": "Documentation guard",
+      "status": "PASS"
+    },
+    {
+      "name": "Decision block found",
+      "status": "PASS"
+    },
+    {
+      "name": "Main decisions intact",
+      "status": "PASS"
+    },
+    {
+      "name": "Two decisions unique",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "structural_pass": 29,
+    "structural_fail": 0,
+    "native_php_tests": "NOT_EXECUTED",
+    "node_tests": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED",
+    "hosting": "NOT_EXECUTED"
+  },
+  "no_fiscal_actions": true,
+  "notes": "Structural PASS is not native PHP lint/unit/integration. Opt-in gates were read/inspected but never enabled; no mail sent, no DB connections."
+}

@@ -1,0 +1,144 @@
+{
+  "uc": "UC-058",
+  "checked_at": "2026-10-21",
+  "source": "GitHub private repo orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc058-course-env-failclosed-20261016",
+  "mode": "JS/V8 structural checks over fetched GitHub blobs, not PHP runtime/Node/MySQL/SMTP execution",
+  "main_claim_service_blob": "635a8767f80a9d8749b7c7062c2bfe478f0f28ad",
+  "source_blobs": {
+    "sif/scripts/process-course-notification-outbox.php": "9c3c032568bccd3961509f6bd61c1d66c9476c72",
+    "sif/tests/Contract/uc058-course-preclaim-pure.php": "79e1d2be453750e9ace8295dc7c0ad4726833514",
+    "sif/tests/run-uc058-worker-preflight-pure.php": "565035240fb4d030c813b4169f3ce57c142ea41b"
+  },
+  "checks": [
+    {
+      "name": "terminal return before PENDING fiscal UUID guard",
+      "result": "PASS"
+    },
+    {
+      "name": "terminal return before version guard",
+      "result": "PASS"
+    },
+    {
+      "name": "terminal return before WEB",
+      "result": "PASS"
+    },
+    {
+      "name": "terminal return before SMTP optin",
+      "result": "PASS"
+    },
+    {
+      "name": "loader requires CURS code and ALUMNE type",
+      "result": "PASS"
+    },
+    {
+      "name": "loader selects fiscal UUID without requiring them",
+      "result": "PASS"
+    },
+    {
+      "name": "PENDING fiscal UUID guard before version",
+      "result": "PASS"
+    },
+    {
+      "name": "loader selects due timestamp",
+      "result": "PASS"
+    },
+    {
+      "name": "due check only without dryrun",
+      "result": "PASS"
+    },
+    {
+      "name": "due has read-only PENDING response",
+      "result": "PASS"
+    },
+    {
+      "name": "due before WEB",
+      "result": "PASS"
+    },
+    {
+      "name": "due before SMTP optin",
+      "result": "PASS"
+    },
+    {
+      "name": "due uses Europe Madrid",
+      "result": "PASS"
+    },
+    {
+      "name": "claim authority uses Europe Madrid",
+      "result": "PASS"
+    },
+    {
+      "name": "PENDING batch selector due filter",
+      "result": "PASS"
+    },
+    {
+      "name": "dryrun no claim or SMTP",
+      "result": "PASS"
+    },
+    {
+      "name": "historical fixture has empty fiscal UUID",
+      "result": "PASS"
+    },
+    {
+      "name": "historical fixture tests four terminal statuses",
+      "result": "PASS"
+    },
+    {
+      "name": "future fixture uses non-due date",
+      "result": "PASS"
+    },
+    {
+      "name": "future fixture denies SMTP",
+      "result": "PASS"
+    },
+    {
+      "name": "future fixture expects no WEB",
+      "result": "PASS"
+    },
+    {
+      "name": "future dryrun fixture allows preview",
+      "result": "PASS"
+    },
+    {
+      "name": "pending UUID missing fixture asserts no WEB",
+      "result": "PASS"
+    },
+    {
+      "name": "contract enforces due before environment",
+      "result": "PASS"
+    },
+    {
+      "name": "contract enforces terminal-before-fiscal",
+      "result": "PASS"
+    },
+    {
+      "name": "contract enforces nonmandatory UUID loader",
+      "result": "PASS"
+    },
+    {
+      "name": "contract enforces dryRun exclusion on due",
+      "result": "PASS"
+    },
+    {
+      "name": "dossier and readmes written",
+      "result": "PASS"
+    },
+    {
+      "name": "no unrelated fiscal DDL in worker",
+      "result": "PASS"
+    }
+  ],
+  "summary": {
+    "structural_pass": 29,
+    "structural_fail": 0,
+    "php_lint": "NOT_EXECUTED",
+    "php_contract": "NOT_EXECUTED",
+    "php_fake_runner": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "builder": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED"
+  },
+  "no_merge_ddl_flags_ftp_deploy": true,
+  "limits": "Code is on draft PR #969. Read-only terminal and future PENDING result do not bypass full send prerequisites. The locked claim still owns delivery due verification."
+}

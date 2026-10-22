@@ -1,0 +1,180 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-20",
+  "branch": "audit/uc058-course-env-failclosed-20261016",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "method": "JavaScript/V8 structural comparisons over GitHub file blobs, not execution of PHP, Node, MySQL or SMTP",
+  "source_blobs": {
+    "worker": "c7734df49e1764e3629fb2013414929dd4868830",
+    "contract": "467f5c765fb53a804b83ce62836fba6313e7dd1f",
+    "fixture": "4733b724f30c6296a98f191b8fee38bfc8ae66b0",
+    "producer": "1203153a67ea95d7d502e8fe83210497f621d4fe",
+    "decision_register": "5259aef231eaf3ba9cd7c64f9aad71fd1ab05b8f",
+    "main_register": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712"
+  },
+  "checks": [
+    {
+      "name": "Function defined in worker",
+      "status": "PASS"
+    },
+    {
+      "name": "Exactly two call sites",
+      "status": "PASS"
+    },
+    {
+      "name": "Dry-run precedes monetary proof",
+      "status": "PASS"
+    },
+    {
+      "name": "Monetary proof precedes PHPMailer",
+      "status": "PASS"
+    },
+    {
+      "name": "Monetary proof precedes claim",
+      "status": "PASS"
+    },
+    {
+      "name": "Second proof after locked claim",
+      "status": "PASS"
+    },
+    {
+      "name": "Second proof after WEB reread",
+      "status": "PASS"
+    },
+    {
+      "name": "Second proof before SMTP handoff",
+      "status": "PASS"
+    },
+    {
+      "name": "SIF proof uses parametrized payment SELECT",
+      "status": "PASS"
+    },
+    {
+      "name": "Proof does not write money",
+      "status": "PASS"
+    },
+    {
+      "name": "Payment identity strict UUID",
+      "status": "PASS"
+    },
+    {
+      "name": "Order format canonical",
+      "status": "PASS"
+    },
+    {
+      "name": "Correlator frozen",
+      "status": "PASS"
+    },
+    {
+      "name": "Idempotency key frozen",
+      "status": "PASS"
+    },
+    {
+      "name": "Confirmed CHARGE enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "IDPAG and DS_ORDER checked",
+      "status": "PASS"
+    },
+    {
+      "name": "Money exact cents no float",
+      "status": "PASS"
+    },
+    {
+      "name": "Provider amount matched to payload",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid CHARGE preclaim yields PENDING unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid CHARGE postclaim routes PRE_SEND_CONFLICT",
+      "status": "PASS"
+    },
+    {
+      "name": "Exception leaves SENDING ambiguous",
+      "status": "PASS"
+    },
+    {
+      "name": "send(false) stays SENDING without complete",
+      "status": "PASS"
+    },
+    {
+      "name": "Dry-run scope recipient/template only",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture recognizes payment queries",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture links mock DS_ORDER",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture covers missing CHARGE",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture covers pending CHARGE",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture covers payment amount mismatch",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture covers order mismatch",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture covers postclaim drift",
+      "status": "PASS"
+    },
+    {
+      "name": "Fixture stable sentinels require four reads",
+      "status": "PASS"
+    },
+    {
+      "name": "Static PHP contract validates two calls",
+      "status": "PASS"
+    },
+    {
+      "name": "Static PHP contract enforces select-only",
+      "status": "PASS"
+    },
+    {
+      "name": "Course producer idempotent historical frozen",
+      "status": "PASS"
+    },
+    {
+      "name": "Dossier exists",
+      "status": "PASS"
+    },
+    {
+      "name": "UC README points to dossier",
+      "status": "PASS"
+    },
+    {
+      "name": "CLI README points to dossier",
+      "status": "PASS"
+    },
+    {
+      "name": "Canonical decisions intact",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "structural_pass": 38,
+    "structural_fail": 0,
+    "php_lint": "NO EXECUTAT",
+    "php_pdo_fixture": "NO EXECUTAT",
+    "mysql_concurrency": "NO EXECUTAT",
+    "smtp": "NO EXECUTAT",
+    "e2e": "NO EXECUTAT",
+    "hosting": "NO EXECUTAT"
+  },
+  "notes": "The new SELECT-only SIF CHARGE proof runs preclaim and postclaim before SMTP in candidate code. A structural PASS is not an executed PHP test. No real connections, bank transaction, email, DDL, deploy, merge or flag changes occurred."
+}
