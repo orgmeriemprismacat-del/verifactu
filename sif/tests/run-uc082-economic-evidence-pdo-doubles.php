@@ -159,6 +159,21 @@ namespace {
             $reject('UC082_ECONOMIC_EXISTING_EVIDENCE_CONFLICT',$read,$view,$evidence,$actor);
         }finally{$db->audit[0]['CHANGESET_JSON']=$original;}
     };
+    $tests['idempotent replay refuses a changed audit reason code']=static function()use($db,$read,$view,$evidence,$actor,$reject):void{
+        $original=$db->audit[0]['REASON_CODE'];
+        try{
+            $db->audit[0]['REASON_CODE']='UC082_FOREIGN_DIAGNOSTIC';
+            $reject('UC082_ECONOMIC_EXISTING_EVIDENCE_CONFLICT',$read,$view,$evidence,$actor);
+        }finally{$db->audit[0]['REASON_CODE']=$original;}
+    };
+    $tests['idempotent replay refuses duplicate economic audit rows']=static function()use($db,$read,$view,$evidence,$actor,$reject):void{
+        $cloned=$db->audit[0];
+        $cloned['UUID_EVENT']='ffffffff-ffff-4fff-8fff-ffffffffffff';
+        $db->audit[]=$cloned;
+        try{
+            $reject('UC082_ECONOMIC_EXISTING_EVIDENCE_CONFLICT',$read,$view,$evidence,$actor);
+        }finally{array_pop($db->audit);}
+    };
     $tests['idempotent replay rejects corrupt stored input hash']=static function()use($db,$read,$view,$evidence,$actor,$reject):void{
         $original=$db->audit[0]['CHANGESET_JSON'];
         try{

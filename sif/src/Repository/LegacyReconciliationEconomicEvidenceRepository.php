@@ -97,15 +97,24 @@ final class LegacyReconciliationEconomicEvidenceRepository
             // Digest includes run identity + exact proof bytes; do not persist
             // raw WEB rows, PII, payment payloads or the unverified proofs.
             $digest = hash('sha256', json_encode($evidence, JSON_THROW_ON_ERROR));
-            $old = $this->one("SELECT UUID_EVENT,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
+            // A digest is not sufficient to trust previously persisted audit
+            // metadata. Reject duplicated identical evidence rather than
+            // silently choosing the most recent copy.
+            $existing = $this->rows("SELECT UUID_EVENT,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON,REASON_CODE
+                FROM sif_audit_event
                 WHERE ACTION='UC082_ECONOMIC_REVIEW' AND RESULT='RECORDED'
                   AND RESOURCE_TYPE='RECONCILIATION_RUN' AND RESOURCE_ID=? AND AFTER_HASH=?
-                ORDER BY ID DESC LIMIT 1 FOR UPDATE", [$uuidRun, $digest]);
+                ORDER BY ID DESC LIMIT 2 FOR UPDATE", [$uuidRun, $digest]);
+            if (count($existing) > 1) {
+                throw new \DomainException('UC082_ECONOMIC_EXISTING_EVIDENCE_CONFLICT');
+            }
+            $old = $existing[0] ?? null;
             if ($old !== null) {
                 // Same digest is not enough if the stored append-only event
                 // was corrupted or belongs to a different plan/capture.
                 $change = json_decode((string)($old['CHANGESET_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
                 if (!self::eventMatches($old, $change, $uuidRun, $meta, $digest)
+                    || ($old['REASON_CODE'] ?? null) !== $code
                     || ($change['status'] ?? null) !== $status
                     || ($change['code'] ?? null) !== $code
                     || ($change['preview_count'] ?? null) !== count($evidence['proofs'])
