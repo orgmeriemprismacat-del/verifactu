@@ -46,3 +46,13 @@ DEC-FRAC-2026-10-11-01..06 i el registre canònic de decisions: només una F1 pe
 - `main` i #929 estan divergits; la PR apilada no incorpora canvis de #903, #1022, #1145 ni desplegaments. Cal provar/conciliar les modificacions d'InvoicePayloadValidator de main abans de qualsevol GO.
 
 **Estat distingit:** CONTRACTE I CODI D'ADAPTACIÓ IMPLEMENTATS EN BRANCA; PROVAT EN ENTORN = NO; FONT BANCÀRIA REAL AUTORITZADA = NO; VALIDACIÓ FISCAL = PENDENT; INTEGRAT/DEPLOY = NO; UC-023 GLOBAL = PARCIAL / NO-GO.
+
+## Revalidació de desenvolupament del 23/10 — consistència de dades i reintents
+
+**Nou guard de contracte comercial:** `ManualFirstFractionCommercialAmountGuard.php`, amb runner pur `run-uc023-commercial-amount-guard-pure.php`. Recalcula, abans de la seqüència fiscal, el repartiment exactament en cèntims de l'import base, descompte i net des dels imports comercials bloquejats per `CURS`. Per a `CURS_PAYMENT`, exigeix `PRICE_SNAPSHOT_JSON` amb `source=legacy_pending_balance`, `contract_total`, `contract_gross` i `contract_discount`; una instantània llegada sense els dos últims camps és **REVIEW_REQUIRED/409**, no un preu inventat. Comprova una sola línia producte d'INSCRIPCIO, destinatari de matrícula, net i cèntims exactes.
+
+**Importació durable:** `ManualFirstFractionIndependentReceiptIntake::persist` no interpreta un `commit() === false` o una excepció durant COMMIT (inclòs replay) com un reintent segur. Resposta `503/RECONCILE` amb verificació de referència; l'INSERT comprova el resultat i la lectura anterior comprova la forma de files. Aquesta defensa no substitueix índexs únics ni privilegis SQL.
+
+**Ordre verificat estàticament en el HEAD:** revalidació externa bloquejada → lock d'INSCRIPCIO i contracte comercial → paritat gross/discount/net → consulta d'històric / idempotència → validador fiscal → numeració/graph ALTA+cua → claim de cobertura → CHARGE+claim bancari → assignació → lot EXTERNAL_ALLOCATION → outbox PDF → auditoria F1 → auditoria PAYMENT/postcondició #929 → únic COMMIT del handoff. Cap nova ruta HTTP, cap segon COMMIT de l'emissor.
+
+**Estat diferenciat de tancament:** implementat en branca el servei F1+CHARGE/assignacions i el **contracte d'ingesta d'evidència signada**; no hi ha defectes addicionals detectats per la revisió estàtica actual. No és una font bancària *operativa i autoritzada* sense un emissor extern independent amb identitat/grants/custòdia validats. La integració de UI/consumidor de #903 i snapshots CURS_PAYMENT històrics continua fora d'aquest lot. **Les proves d'entorn continuen expressament AJORNADES**, sense convertir-les en PASS. La PR és DRAFT i no s'ha fet merge ni activació.
