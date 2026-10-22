@@ -1,0 +1,38 @@
+{
+  "uc": "UC-053",
+  "date": "2026-10-22",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "checked_head": "d70ff1c198090f6d145fa8c82a5995869a743531",
+  "scope": "LegacyVersionedSummaryEvidence::classify, versioned UC-047 journal states; pure PHP test",
+  "runtime": "PHP 8.4.24 CLI",
+  "result": "25 PASS / 0 FAIL",
+  "exit_code": 0,
+  "source": {
+    "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+    "blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+    "git_hash_object_verified": true
+  },
+  "runner": {
+    "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+    "blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+    "git_hash_object_verified": true
+  },
+  "method": "Ran official repository pure-test source copied exactly to an isolated local folder with the native autoloader. Verified Git blobs of source and test, php -l for both, then invoked PHP CLI; no stubs for the classifier.",
+  "coverage": [
+    "Existing VERIFIED state and item checkpoint accepted",
+    "Never-projected SIF+WEB absence distinguished",
+    "WEB state missing with SIF PENDING journal => SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED",
+    "WEB state missing with SIF RETRY journal => SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED",
+    "WEB state missing with SIF REVIEW_REQUIRED journal => SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED",
+    "Previously VERIFIED/SUPERSEDED journal prevents fresh blind projection",
+    "Corruption, staleness, duplicate checkpoints, history and source hashes remain fail-closed"
+  ],
+  "warnings": [
+    "PHP class pure only; no PDO, MySQL, network or cross-server verification",
+    "Other modified tests including PDO doubles not executed against latest head",
+    "No release, merge, DDL, FTP, feature flags, DEV/PRE/PROD or fiscal acceptance"
+  ],
+  "related_runtime_commit": "104a686364d8975fea199be86aec5c4d07827425",
+  "related_tests_commit": "d70ff1c198090f6d145fa8c82a5995869a743531"
+}
