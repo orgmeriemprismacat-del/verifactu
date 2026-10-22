@@ -216,3 +216,14 @@ La consulta només llegeix `ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF` per a les cate
 - **Verificacions:** PHP natiu offline de HEAD, MySQL locks/col·lacions/rollback, HTTP/HMAC/CSRF, navegador, concurrència, outbox, SMTP i E2E.
 
 **Estat:** codi implementat i present en candidata conjunta, no integrat a `main`, no validat en entorn; NO-GO d'activació. Sense flag, deploy, DDL/DML, FTP, dades reals ni segon writer.
+
+
+## 22/10/2026 — inventari d'origen sense escriptures, URL signada estricta i proves natives
+
+Nou lot additiu de la #1176, seleccionat des de [#1193](https://github.com/orgmeriemprismacat-del/verifactu/pull/1193): `SifIncidentSyncApplication.php` blinda host/path HTTPS i rebutja ports explícits en el SIF signed URL; `intranet/scripts/uc081-notification-origin-preflight.php` permet un **inventari CLI DEV, només SELECT**, sobre `intra_dev` amb el lector canònic. Consulta max 1001 files de categories `SIF_INCIDENCIA` i `SIF_INCIDENT`, retorna només recomptes i codis d'error redaccionats. Fora de `SIF_ENV=development`, exit 2 `ENVIRONMENT_BLOCKED` abans de dependències. A DEV sense BD autoritzada, exit 2 `QUERY_FAILED`. Cap operació d'alta/rectificació, notificació, correu ni sincronització real.
+
+`intranet/tests/test-uc081-notification-origin-cli-no-db.php` executa sis entorns sintètics i verifica absència de secrets/DSN, denegació del CLI i no-DML; `test-uc081-notification-sync-under-lock.php` prova, amb fake mysqli, el guard de port i que una URL normal es continua sotmetent a RBAC. El workflow offline de la integradora inclou el lint/runner/denegació en producció.
+
+**PROVA EXECUTADA LOCAL PHP 8.4.24** amb **set fitxers byte-idèntics a GitHub**: `test-uc081-notification-origin-guard.php` 46/46, `test-uc081-notification-sync-under-lock.php` 28/28, `test-uc081-notification-origin-cli-no-db.php` 39/39, total **113 PASS / 0 FAIL**, i 7/7 lint PASS. Control negatiu: app pre-correcció port, blob `8d5db09a481bc0470cba1734bccf802b500bce61`, exit 255; app corregida blob `ad6aedb83437f81c653557bb65979093b7c97c04`, test 28/28 PASS. La llista completa de SHA correctes i les limitacions es troben a [l'evidència versionada](../../05-proves-i-evidencies/UC-081/2026-10-22-notification-native-underlock-cli.json).
+
+**Limitacions concretes:** es varen substituir els components de prova `mysqli`, bridge de pàgina buida, audience resolver i dos fitxers de categories, **no** la classe canònica del runner/guard/app ni els tres scripts de test. Sense dades personals, MySQL/InnoDB/locks reals, HMAC/HTTP, SMTP, navegació Intranet o E2E. Passar un inventari **NO** autoritza flags o migració ni resol l'issue #819. Continua PENDENT l'aprovació del ledger durable UC008, payload/procedència atòmica amb #920, rols/menú PRE i política de notificacions. PR DRAFT, no merge, no deploy, no DDL/DML.
