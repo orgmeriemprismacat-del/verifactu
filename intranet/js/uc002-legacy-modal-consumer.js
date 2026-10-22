@@ -117,7 +117,8 @@
         showStatus('El formulari econòmic llegat està retirat. Consulta el SIF; no es poden guardar pagaments per GET.');
     }
 
-    async function querySif(id, output, button) {
+    async function querySif(id, output, button, isCurrent) {
+        if (!isCurrent()) return false;
         const meta = document.querySelector('meta[name="csrf-token-uc002-legacy-modal"]');
         const csrf = meta && meta.getAttribute('content');
         if (typeof csrf !== 'string' || !/^[a-f0-9]{64}$/.test(csrf)) {
@@ -146,7 +147,11 @@
             if (!validReadOnlyResult(payload, id)) {
                 throw new Error('La resposta del SIF no acredita una consulta de només lectura.');
             }
+            // The enrollment may have changed while the SIF request was in flight.
+            // Never paint an old invoice or success message into a reused modal.
+            if (!isCurrent()) return false;
             render(output, payload);
+            return true;
         } finally {
             button.disabled = false;
         }
@@ -158,14 +163,18 @@
         const modal = document.getElementById('modalConsultaInformacio');
         if (!modal || typeof modal.querySelector !== 'function') return;
         const parent = modal.querySelector('.modal-body');
-        if (!parent || parent.querySelector('#uc002-legacy-modal-panel')) return;
+        if (!parent) return;
 
-        // This ID is a navigation hint only. The SIF endpoint independently
-        // authorizes each requested enrollment. Never infer money from DOM.
+        // Revalidate the ID on EVERY open. Original search reuses this modal
+        // for many students. A cached button closure must never query an old ID.
         const enrollment = modal.querySelector('#id-insc');
         const id = enrollment ? positiveId(String(enrollment.textContent || '').trim()) : null;
+        const oldPanel = parent.querySelector('#uc002-legacy-modal-panel');
+        if (oldPanel && oldPanel.getAttribute('data-uc002-enrollment-id') === String(id || '')) return;
+        if (oldPanel) oldPanel.remove();
         const section = node('section');
         section.id = 'uc002-legacy-modal-panel';
+        section.setAttribute('data-uc002-enrollment-id', String(id || ''));
         section.setAttribute('aria-label', 'Consulta econòmica SIF de només lectura');
         section.appendChild(node('h3', 'Situació econòmica SIF · només lectura'));
         section.appendChild(node('p',
@@ -192,18 +201,24 @@
         section.appendChild(status);
         section.appendChild(output);
         parent.appendChild(section);
+        function isCurrent() {
+            const current = modal.querySelector('#id-insc');
+            const currentId = current ? positiveId(String(current.textContent || '').trim()) : null;
+            return parent.querySelector('#uc002-legacy-modal-panel') === section && currentId === id;
+        }
         form.addEventListener('submit', function (event) {
             event.preventDefault();
+            if (!isCurrent()) return;
             output.replaceChildren();
             if (id === null) {
                 showStatus('Identificador de matrícula absent o invàlid. Obre el workspace.');
                 return;
             }
             showStatus('Llegint l’estat del SIF…');
-            querySif(id, output, button).then(function () {
-                showStatus('Consulta SIF completada sense cap mutació.');
+            querySif(id, output, button, isCurrent).then(function (applied) {
+                if (applied && isCurrent()) showStatus('Consulta SIF completada sense cap mutació.');
             }).catch(function (error) {
-                showStatus(error && error.message ? error.message : 'Consulta SIF no disponible.');
+                if (isCurrent()) showStatus(error && error.message ? error.message : 'Consulta SIF no disponible.');
             });
         });
     }
