@@ -97,7 +97,8 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
             'diagnostic' => $d, 'sequence' => 0, 'result' => 'NOT_VERIFIED',
             'resolution_status' => $r['RESOLUTION_STATUS']];
         if (($d['source_type'] ?? '') !== 'INSCRIPCIO') unset($base['target']['source_id']);
-        $latest = $this->query("SELECT CHANGESET_JSON FROM sif_audit_event
+        $latest = $this->query("SELECT CHANGESET_JSON, UUID_EVENT, RESOURCE_ID, RESULT, AFTER_HASH
+            FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC053_ITEM' AND RESOURCE_ID=? AND RESULT IN ('RESOLVED','PENDING')
             ORDER BY ID DESC LIMIT 1", [$uuid])->fetch(PDO::FETCH_ASSOC);
         if (is_array($latest)) {
@@ -114,7 +115,11 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
             }
             $v = $state['version'] ?? ''; unset($state['version']);
             if (!is_string($v) || !hash_equals($v, C::hash($state))
-                || ($event['after_hash'] ?? null) !== $v) {
+                || ($event['after_hash'] ?? null) !== $v
+                || ($latest['AFTER_HASH'] ?? null) !== $v
+                || ($latest['UUID_EVENT'] ?? null) !== ($event['uuid_event'] ?? null)
+                || ($latest['RESOURCE_ID'] ?? null) !== $uuid
+                || ($latest['RESULT'] ?? null) !== $r['RESOLUTION_STATUS']) {
                 throw SifException::conflict('UC-053 resolution evidence corrupt');
             }
             // A matching self-hash is not sufficient: tie each terminal state
