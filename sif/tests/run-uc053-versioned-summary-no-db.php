@@ -52,6 +52,16 @@ $cases = [
         => [static fn(array $s): array => $s, []],
     'WEB state absent and never historically projected is recoverable'
         => [static function(array $s): array { $s['web_summary_states'] = []; $s['web_summary_history_latest'] = []; $s['sif_summary_projections'] = []; return $s; }, ['SUMMARY_VERSIONED_MISSING']],
+    'WEB absent with UC-047 RETRY journal is not never-projected'
+        => [static function(array $s): array {
+            $s['web_summary_states']=[]; $s['web_summary_history_latest']=[];
+            $s['sif_summary_projections'][0]['status']='RETRY'; return $s;
+        }, ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED']],
+    'WEB absent with UC-047 REVIEW_REQUIRED journal is not never-projected'
+        => [static function(array $s): array {
+            $s['web_summary_states']=[]; $s['web_summary_history_latest']=[];
+            $s['sif_summary_projections'][0]['status']='REVIEW_REQUIRED'; return $s;
+        }, ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED']],
     'WEB current and history lost but VERIFIED SIF journal remains blocks recovery'
         => [static function(array $s): array { $s['web_summary_states'] = []; $s['web_summary_history_latest'] = []; return $s; }, ['SUMMARY_VERSIONED_STATE_LOST']],
     'WEB current missing but history survives is never reprojected blindly'

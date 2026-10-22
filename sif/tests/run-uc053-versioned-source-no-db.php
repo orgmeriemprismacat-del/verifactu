@@ -126,6 +126,14 @@ $historyVisible = false;
 [$observation, $sifReader, $webReader, $result] = $inspect();
 $check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_STATE_LOST'],
     'previously VERIFIED SIF journal prevents an unsafe reproject after WEB data loss');
+$journalStatus = 'RETRY';
+[$observation, $sifReader, $webReader, $result] = $inspect();
+$check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED'],
+    'previously RETRY SIF journal blocks a second UC-053 projection after WEB loss');
+$journalStatus = 'REVIEW_REQUIRED';
+[$observation, $sifReader, $webReader, $result] = $inspect();
+$check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED'],
+    'previously REVIEW_REQUIRED SIF journal requires UC-047 review rather than blind recovery');
 $journalStatus = 'NONE';
 [$observation, $sifReader, $webReader, $result] = $inspect();
 $check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_MISSING']
