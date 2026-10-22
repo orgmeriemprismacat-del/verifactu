@@ -17,6 +17,7 @@ on:
       - 'sif/scripts/verify-incidents-panel-preproduction.php'
       - 'sif/tests/run-uc008-*.php'
       - 'sif/tests/run-uc008-*.cjs'
+      - 'sif/config/pay-domain-deployment.json'
       - 'sif/database/diagnostics/2026_10_21_uc008_durable_prepare_schema_readonly.sql'
       - '00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md'
       - 'sif/public/sif/incidencies/index.php'
@@ -119,6 +120,7 @@ jobs:
       - name: SIF and Intranet JS contracts
         run: |
           node --check sif/public/sif/incidencies/app.js
+          node --check sif/tests/run-uc008-pay-manifest-gate.cjs
           node --check sif/tests/run-uc008-panel-mutations.cjs
           node --check sif/tests/run-uc008-durable-browser-contract.cjs
           node --check sif/tests/run-uc008-durable-source-contract.cjs
@@ -128,6 +130,9 @@ jobs:
           node --check sif/tests/run-uc008-previous-session-refresh.cjs
           node --check intranet/js/sif-verifactu.js
           node --check intranet/tests/uc008-intranet-read-contract.test.cjs
+          # Diagnostic only; --require-ready is the strict release gate
+          # and remains BLOCKED until the shared PAY manifest owner adds paths.
+          node sif/tests/run-uc008-pay-manifest-gate.cjs
           node sif/tests/run-uc008-panel-mutations.cjs
           node sif/tests/run-uc008-durable-browser-contract.cjs
           node sif/tests/run-uc008-durable-source-contract.cjs
