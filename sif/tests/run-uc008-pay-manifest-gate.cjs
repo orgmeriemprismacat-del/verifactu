@@ -71,6 +71,6 @@ if (result) console.log(JSON.stringify({
     production_runtime_verified: false,
     mysql_verified: false,
 }));
-if (process.argv.includes('--require-ready') && !result.manifest_ready) {
+if (process.argv.includes('--require-ready') && (!result || !result.manifest_ready)) {
     process.exitCode = 2;
 }
