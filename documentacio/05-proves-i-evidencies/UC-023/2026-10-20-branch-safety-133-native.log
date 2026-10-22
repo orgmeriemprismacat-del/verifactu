@@ -1,0 +1,65 @@
+UC-023 — first MANUAL F1 branch-owned safety gates / 20-10-2026
+PR #929 (DRAFT) | PHP CLI 8.4.24 | isolated local source mirror
+No real bank, PDO MySQL, DDL, AEAT, HTTP, SMTP, deployment or changed flags.
+
+EXACT GIT BLOB CHECKS — locally executed source bytes vs published #929:
+0c7cbcb57c5b6c7be2d1a25a5cc124941295e2c9  sif/src/Service/ManualFirstFractionAtomicHandoff.php
+de37ecef1e67f08cdbaf7d981624213d3aa96741  sif/src/Service/ManualFirstFractionRuntimeDatabaseGuard.php
+76f7acb2127b9e7786a00b0b7ec5d058ed8c9587  sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
+4a8f32eecfeb4b6b21edac472d4c6d285fe8ccfa  sif/tests/run-uc023-first-manual-db-target-no-db.php
+4ef3133b48c8f2b318627af79db1c29ae871bc89  sif/tests/run-uc023-first-manual-atomic-offline.sh
+Previous exact code unchanged in this run:
+60960cbb0c0b6c39b9261c661949fc7737e6a3b3  sif/src/Service/ManualFirstFractionAtomicPostcondition.php
+ca8a068466f5743a868ac252c71850f3ec79275e  sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
+62145de9aa7fc78d83124c56a9f445f7fe1f4457  sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php
+ca0b0091212a135b029acd45f5323fe251e73072  sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
+
+ACTUAL CLI EXECUTION:
+  bash -n sif/tests/run-uc023-first-manual-atomic-offline.sh
+  bash sif/tests/run-uc023-first-manual-atomic-offline.sh
+  -> 8 PHP files: syntax PASS
+  UC023 atomic postcondition: 68 PASS / 0 FAIL
+  UC023 first manual immutable evidence audit: 21 PASS / 0 FAIL
+  UC023 first manual atomic owner handoff: 29 PASS / 0 FAIL
+  UC023 first manual isolated database target: 15 PASS / 0 FAIL
+  UC023 atomic offline: expected 68 + 21 + 29 + 15 = 133 PASS
+  EXIT 0.
+
+REPRODUCED / FIXED:
+- A configured-looking injected test reader previously could reach the writer:
+  private handoff now requires real environment-qualified source factory.
+- Evidence gate could COMMIT/restart before invoking writer: SAVEPOINT
+  lineage is verified AND re-anchored BEFORE any fiscal writer effects.
+- SIF_ENV=test did not prove PDO actually selected sif_test:
+  pre-BEGIN driver/mysql + SELECT DATABASE() check for exact isolated SIF DB.
+- Reader or writer could USE another database during the same transaction:
+  SELECT DATABASE() rechecked after evidence and after fiscal callback,
+  before audit/COMMIT; mismatches force fail-closed rollback.
+- Test PDO fakes now reproduce all these mutations, reject wrong driver,
+  missing selected database, private source SQL failure and cross-environment
+  DB names without ever opening real connections.
+
+NEW FILES VERSIONED BUT NOT EXECUTED AS NATIVE FULL-CHECKOUT TESTS:
+b12fdd0018c602d0f46d3a923a82d05d9a0c6874  sif/src/Service/ManualFirstFractionTrustedReceiptGate.php
+5cfecf1889d7a1a13d981cd56ddd418494e8a3e0  sif/tests/run-uc023-first-manual-source-factory-no-db.php
+Seven explicit factory/revocation tests were authored in the PR and their
+source/guard clauses inspected statically, but the whole real gate fixture
+was not available in this local mirrored test tree. Do NOT include these
+seven in 133 PASS. They are wired in Actions for the next runnable CI.
+
+LIMITS:
+All 133 PASS use fake PDO SQL and a stub fiscal writer/gate for handoff
+ordering. MySQL 8 transaction semantics, two concurrent users, a verified
+bank reconciliation feed, HMAC signer key custody, fiscal issuance,
+payment_transaction writes, PDF/QR/AEAT, WEB projection, SMTP, PRE/PROD
+and full checkout combined tests remain NOT EXECUTED.
+Feature flags OFF, no external table provisioned, no migrations, DDL,
+GitHub merge, FTP, release or deployment. #929 still DRAFT.
+
+LATEST REMOTE CI CHECK AT HEAD eb597b04b40d5de32578a661c4a61d33c31b9027:
+- Workflow "UC-023 first manual F1 atomic offline", run 39397784756:
+  conclusion=failure, job atomic-no-db/118544698306: steps=null.
+- No actual PHP step or executable failing assertion identified. Therefore
+  GitHub CI=FAIL/NOT ACCREDITED, distinct from local 133 PASS.
+- A separate source factory runner with 7 tests is versioned and wired to
+  CI, but is NOT among the 133 locally executed tests.
