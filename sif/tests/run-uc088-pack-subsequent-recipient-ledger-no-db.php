@@ -86,6 +86,12 @@ $reordered=nextPlan([array_reverse($data[0]),array_reverse($data[1]),
     $data[2],$data[3],[]],A,[11,13],'70.00');
 $check($reordered['allocations']===$multi['allocations'],
     'locked row order cannot change allocation');
+$reversedIds=nextPlan($data,A,[13,11],'70.00');
+$check($reversedIds['allocations']===$multi['allocations'],
+    'selected input order does not alter actual fund allocation');
+$check($reversedIds['selected_inscription_ids']===[11,13],
+    'selected enrollment identity canonical sorted');
+
 
 // Two fully reconciled prior physical bank receipts can share an IDPAG
 // only when they have separate UUID_PAYMENT/DS_ORDER and fiscal recipients.
