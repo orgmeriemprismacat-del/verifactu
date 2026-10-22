@@ -12,7 +12,7 @@ SQL_FILE = (Path(__file__).resolve().parents[1] / "database" / "diagnostics"
             / "2026_10_16_uc023_workspace_installment_readonly.sql")
 SCHEMA = """
 CREATE TABLE payment_transaction (
- UUID_PAYMENT TEXT, IDEMPOTENCY_KEY TEXT, TIPUS_MOVIMENT TEXT,
+ UUID_PAYMENT TEXT PRIMARY KEY, IDEMPOTENCY_KEY TEXT, TIPUS_MOVIMENT TEXT,
  SOURCE_CHANNEL TEXT, METODE TEXT, IMPORT NUMERIC,
  REFERENCIA_BANCARIA TEXT, DS_ORDER TEXT, ESTAT TEXT);
 CREATE TABLE payment_allocation (
@@ -22,6 +22,10 @@ CREATE TABLE enrollment_fund_movement (
  ID INTEGER, UUID_MOVEMENT TEXT, UUID_PAYMENT TEXT, UUID_FACTURA TEXT,
  ID_FACTURA_LINIA INTEGER, ID_INSC_DESTI INTEGER, IMPORT NUMERIC,
  MOVEMENT_TYPE TEXT);
+CREATE TABLE payment_external_receipt_claim (
+ RECEIPT_KEY TEXT PRIMARY KEY, RECEIPT_TYPE TEXT, RECEIPT_VALUE TEXT,
+ UUID_PAYMENT TEXT REFERENCES payment_transaction(UUID_PAYMENT),
+ UNIQUE (RECEIPT_TYPE, RECEIPT_VALUE));
 CREATE TABLE factura_linia (ID INTEGER, UUID_FACTURA TEXT);
 CREATE TABLE fact_rels (
  UUID_FACTURA TEXT, SOURCE_TYPE TEXT, SOURCE_ID INTEGER,
@@ -47,6 +51,7 @@ def read_queries():
 
 def fixture(direct, changes):
     db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys=ON")
     db.executescript(SCHEMA)
     key = ("MANUAL|FRACCIO|EVENT:uuid-1" if direct
            else "INTRANET|PAGAMENT|COMMAND:uuid-1")
@@ -101,6 +106,24 @@ def run():
             ("UPDATE payment_transaction SET DS_ORDER='123456789'", ()),), {"A"}),
         ("workspace-blank-ds-order", False, (
             ("UPDATE payment_transaction SET DS_ORDER='   '", ()),), {"A"}),
+        ("workspace-foreign-bank-reference-claim", False, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "PENDING")),
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "OTHER")),), {"A"}),
+        ("workspace-foreign-legacy-bank-ref-claim", False, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "PENDING")),
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REF|BANK-1", "BANK_REF", "BANK-1", "OTHER")),), {"A"}),
+        ("workspace-own-bank-reference-claim", False, (
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "P")),), set()),
+        ("workspace-other-bank-claim", False, (
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|DIFFERENT", "BANK_REFERENCE", "DIFFERENT", "OTHER")),), set()),
         ("workspace-no-fund", False, (
             ("DELETE FROM enrollment_fund_movement", ()),), {"B"}),
         ("workspace-two-funds", False, (
@@ -145,6 +168,24 @@ def run():
             ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
              ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
               50, "BANK-DIFFERENT", None, "CONFIRMED")),), set()),
+        ("direct-foreign-bank-reference-claim", True, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "PENDING")),
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "OTHER")),), {"D"}),
+        ("direct-foreign-legacy-bank-ref-claim", True, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "BANK-1", None, "PENDING")),
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REF|BANK-1", "BANK_REF", "BANK-1", "OTHER")),), {"D"}),
+        ("direct-own-bank-reference-claim", True, (
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "P")),), set()),
+        ("direct-other-bank-claim", True, (
+            ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
+             ("BANK_REFERENCE|DIFFERENT", "BANK_REFERENCE", "DIFFERENT", "OTHER")),), set()),
         ("direct-no-allocation", True, (
             ("DELETE FROM payment_allocation", ()),), {"D"}),
         ("direct-no-fund", True, (

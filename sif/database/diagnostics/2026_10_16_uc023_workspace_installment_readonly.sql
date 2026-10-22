@@ -46,6 +46,12 @@ HAVING p.IMPORT <= 0
           AND other.REFERENCIA_BANCARIA IS NOT NULL
           AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
     )
+    OR EXISTS (
+        SELECT 1 FROM payment_external_receipt_claim claim
+        WHERE claim.RECEIPT_TYPE IN ('BANK_REFERENCE', 'BANK_REF')
+          AND claim.RECEIPT_VALUE = TRIM(p.REFERENCIA_BANCARIA)
+          AND claim.UUID_PAYMENT <> p.UUID_PAYMENT
+    )
 ORDER BY p.UUID_PAYMENT;
 
 -- B. Una assignació implica un únic lot EXTERNAL_ALLOCATION del mateix import i matrícula.
@@ -156,6 +162,12 @@ WHERE p.ESTAT = 'CONFIRMED'
           AND other.ESTAT = 'CONFIRMED'
           AND other.REFERENCIA_BANCARIA IS NOT NULL
           AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
+    )
+    OR EXISTS (
+        SELECT 1 FROM payment_external_receipt_claim claim
+        WHERE claim.RECEIPT_TYPE IN ('BANK_REFERENCE', 'BANK_REF')
+          AND claim.RECEIPT_VALUE = TRIM(p.REFERENCIA_BANCARIA)
+          AND claim.UUID_PAYMENT <> p.UUID_PAYMENT
     )
   )
 ORDER BY p.UUID_PAYMENT;
