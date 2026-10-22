@@ -1,0 +1,196 @@
+-- UC-023 | Diagnòstic de ledger de fraccions manual workspace | 2026-10-16
+-- SELECT ONLY, MySQL 8. NO executar en PROD sense autorització separada.
+-- Seleccionar una BD SIF aïllada de l'entorn correcte a phpMyAdmin.
+-- Preparat per al contracte pendent d'integració #929 + #903.
+-- Cada fila és una anomalia per revisar, mai autoritza reparar dades o retornar diners.
+-- Només detecta files tipificades INSTALLMENT_PAYMENT: no pot inferir què
+-- volia fer el navegador si un registre es va etiquetar erròniament.
+-- Per al lifecycle general consulteu els diagnòstics del 11/10 i 12/10.
+
+-- A. CHARGE manual confirmat: una assignació, factura única, import i referència íntegres.
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, p.TIPUS_MOVIMENT,
+       p.SOURCE_CHANNEL, p.METODE, p.IMPORT AS PAYMENT_AMOUNT,
+       p.REFERENCIA_BANCARIA,
+       COUNT(a.ID) AS ALLOCATION_ROWS,
+       COUNT(DISTINCT a.UUID_FACTURA) AS INVOICE_COUNT,
+       SUM(a.IMPORT_ASSIGNAT) AS ALLOCATED_AMOUNT,
+       SUM(CASE WHEN UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+                THEN 1 ELSE 0 END) AS INSTALLMENT_ROWS
+FROM payment_transaction p
+LEFT JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND EXISTS (
+      SELECT 1 FROM payment_allocation selected
+      WHERE selected.UUID_PAYMENT = p.UUID_PAYMENT
+        AND UPPER(TRIM(selected.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+  )
+GROUP BY p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, p.TIPUS_MOVIMENT,
+         p.SOURCE_CHANNEL, p.METODE, p.IMPORT, p.REFERENCIA_BANCARIA
+HAVING p.IMPORT <= 0
+    OR p.TIPUS_MOVIMENT <> 'CHARGE'
+    OR p.SOURCE_CHANNEL <> 'INTRANET'
+    OR p.METODE NOT IN ('TRANSFERENCIA', 'MANUAL')
+    OR p.REFERENCIA_BANCARIA IS NULL
+    OR TRIM(p.REFERENCIA_BANCARIA) = ''
+    OR ALLOCATION_ROWS <> 1
+    OR INVOICE_COUNT <> 1
+    OR INSTALLMENT_ROWS <> 1
+    OR ALLOCATED_AMOUNT <> PAYMENT_AMOUNT
+    OR (p.DS_ORDER IS NOT NULL AND LENGTH(p.DS_ORDER) > 0)
+    -- A confirmed external bank receipt must not identify two payments.
+    OR EXISTS (
+        SELECT 1 FROM payment_transaction other
+        WHERE other.UUID_PAYMENT <> p.UUID_PAYMENT
+          AND other.ESTAT = 'CONFIRMED'
+          AND other.REFERENCIA_BANCARIA IS NOT NULL
+          AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
+    )
+    OR EXISTS (
+        SELECT 1 FROM payment_external_receipt_claim claim
+        WHERE claim.RECEIPT_TYPE IN ('BANK_REFERENCE', 'BANK_REF')
+          AND claim.RECEIPT_VALUE = TRIM(p.REFERENCIA_BANCARIA)
+          AND claim.UUID_PAYMENT <> p.UUID_PAYMENT
+    )
+ORDER BY p.UUID_PAYMENT;
+
+-- B. Una assignació implica un únic lot EXTERNAL_ALLOCATION del mateix import i matrícula.
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, a.UUID_FACTURA,
+       a.IMPORT_ASSIGNAT AS ALLOCATED_AMOUNT,
+       COUNT(m.ID) AS FUND_LOTS,
+       COALESCE(SUM(m.IMPORT), 0.00) AS FUND_AMOUNT,
+       MIN(m.ID_INSC_DESTI) AS MIN_INSCRIPTION,
+       MAX(m.ID_INSC_DESTI) AS MAX_INSCRIPTION
+FROM payment_transaction p
+INNER JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+LEFT JOIN enrollment_fund_movement m
+       ON m.UUID_PAYMENT = p.UUID_PAYMENT
+      AND m.UUID_FACTURA = a.UUID_FACTURA
+      AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.TIPUS_MOVIMENT = 'CHARGE'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+GROUP BY p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, a.ID,
+         a.UUID_FACTURA, a.IMPORT_ASSIGNAT
+HAVING FUND_LOTS <> 1
+    OR FUND_AMOUNT <> ALLOCATED_AMOUNT
+    OR MIN_INSCRIPTION IS NULL
+    OR MIN_INSCRIPTION <> MAX_INSCRIPTION
+    OR (
+        SELECT COUNT(*) FROM enrollment_fund_movement all_lots
+        WHERE all_lots.UUID_PAYMENT = p.UUID_PAYMENT
+          AND all_lots.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+    ) <> 1
+ORDER BY p.UUID_PAYMENT, a.UUID_FACTURA;
+
+-- C. El lot apunta a una línia real i a un fact_rels ORIGIN de la matrícula.
+SELECT m.UUID_MOVEMENT, p.UUID_PAYMENT, a.UUID_FACTURA,
+       m.ID_FACTURA_LINIA, m.ID_INSC_DESTI, m.IMPORT,
+       fl.UUID_FACTURA AS LINE_INVOICE
+FROM payment_transaction p
+INNER JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+INNER JOIN enrollment_fund_movement m
+        ON m.UUID_PAYMENT = p.UUID_PAYMENT
+       AND m.UUID_FACTURA = a.UUID_FACTURA
+       AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+LEFT JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'INTRANET|PAGAMENT|COMMAND:%'
+  AND UPPER(TRIM(a.TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+  AND (
+      m.ID_INSC_DESTI IS NULL OR m.ID_INSC_DESTI <= 0
+      OR fl.ID IS NULL OR fl.UUID_FACTURA <> a.UUID_FACTURA
+      OR NOT EXISTS (
+          SELECT 1 FROM fact_rels r
+          WHERE r.UUID_FACTURA = a.UUID_FACTURA
+            AND r.SOURCE_TYPE = 'INSCRIPCIO'
+            AND r.SOURCE_ID = m.ID_INSC_DESTI
+            AND r.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA
+            AND r.RELATION_TYPE = 'ORIGIN'
+      )
+  )
+ORDER BY p.UUID_PAYMENT, m.UUID_MOVEMENT;
+
+-- D. MANUAL|FRACCIO|EVENT direct receipts: immutable CHARGE, exactly one
+-- invoice allocation and one EXTERNAL_ALLOCATION lot. Aggregate each table
+-- separately to avoid duplicating amounts in joined totals. The old
+-- MANUAL|FRACCIO|ID_INSC:* keys are historical replay-only (review separately).
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, p.IMPORT, p.METODE,
+       p.SOURCE_CHANNEL, COALESCE(a.N, 0) AS ALLOCATIONS,
+       COALESCE(a.INSTALLMENTS, 0) AS INSTALLMENTS,
+       COALESCE(a.AMOUNT, 0.00) AS ALLOCATED,
+       COALESCE(m.N, 0) AS LOTS,
+       COALESCE(m.AMOUNT, 0.00) AS FUND_AMOUNT,
+       a.MIN_INVOICE AS ALLOC_INVOICE, m.MIN_INVOICE AS FUND_INVOICE,
+       m.MIN_INSC AS FUND_INSCRIPTION
+FROM payment_transaction p
+LEFT JOIN (
+    SELECT UUID_PAYMENT, COUNT(*) AS N, SUM(IMPORT_ASSIGNAT) AS AMOUNT,
+           SUM(CASE WHEN UPPER(TRIM(TIPUS_ASSIGNACIO)) = 'INSTALLMENT_PAYMENT'
+                    THEN 1 ELSE 0 END) AS INSTALLMENTS,
+           MIN(UUID_FACTURA) AS MIN_INVOICE, MAX(UUID_FACTURA) AS MAX_INVOICE
+    FROM payment_allocation GROUP BY UUID_PAYMENT
+) a ON a.UUID_PAYMENT = p.UUID_PAYMENT
+LEFT JOIN (
+    SELECT UUID_PAYMENT, COUNT(*) AS N, SUM(IMPORT) AS AMOUNT,
+           MIN(UUID_FACTURA) AS MIN_INVOICE, MAX(UUID_FACTURA) AS MAX_INVOICE,
+           MIN(ID_INSC_DESTI) AS MIN_INSC, MAX(ID_INSC_DESTI) AS MAX_INSC
+    FROM enrollment_fund_movement
+    WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION' GROUP BY UUID_PAYMENT
+) m ON m.UUID_PAYMENT = p.UUID_PAYMENT
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'MANUAL|FRACCIO|EVENT:%'
+  AND (
+       p.TIPUS_MOVIMENT <> 'CHARGE'
+    OR p.METODE <> 'MANUAL' OR p.SOURCE_CHANNEL <> 'INTRANET'
+    OR p.IMPORT <= 0
+    OR p.REFERENCIA_BANCARIA IS NULL
+    OR TRIM(p.REFERENCIA_BANCARIA) = ''
+    OR LENGTH(TRIM(p.REFERENCIA_BANCARIA)) <> LENGTH(p.REFERENCIA_BANCARIA)
+    OR p.REFERENCIA_BANCARIA LIKE 'FRACCIO|%'
+    OR (p.DS_ORDER IS NOT NULL AND LENGTH(p.DS_ORDER) > 0)
+    OR COALESCE(a.N, 0) <> 1 OR COALESCE(a.INSTALLMENTS, 0) <> 1
+    OR COALESCE(m.N, 0) <> 1
+    OR a.AMOUNT <> p.IMPORT OR m.AMOUNT <> p.IMPORT
+    OR a.MIN_INVOICE <> a.MAX_INVOICE OR m.MIN_INVOICE <> m.MAX_INVOICE
+    OR a.MIN_INVOICE <> m.MIN_INVOICE
+    OR m.MIN_INSC IS NULL OR m.MIN_INSC <> m.MAX_INSC
+    OR EXISTS (
+        SELECT 1 FROM payment_transaction other
+        WHERE other.UUID_PAYMENT <> p.UUID_PAYMENT
+          AND other.ESTAT = 'CONFIRMED'
+          AND other.REFERENCIA_BANCARIA IS NOT NULL
+          AND TRIM(other.REFERENCIA_BANCARIA) = TRIM(p.REFERENCIA_BANCARIA)
+    )
+    OR EXISTS (
+        SELECT 1 FROM payment_external_receipt_claim claim
+        WHERE claim.RECEIPT_TYPE IN ('BANK_REFERENCE', 'BANK_REF')
+          AND claim.RECEIPT_VALUE = TRIM(p.REFERENCIA_BANCARIA)
+          AND claim.UUID_PAYMENT <> p.UUID_PAYMENT
+    )
+  )
+ORDER BY p.UUID_PAYMENT;
+
+-- E. Direct installment lot must point to a real fiscal line and enrollment.
+SELECT p.UUID_PAYMENT, p.IDEMPOTENCY_KEY, m.UUID_MOVEMENT,
+       m.UUID_FACTURA, m.ID_FACTURA_LINIA, m.ID_INSC_DESTI
+FROM payment_transaction p
+JOIN enrollment_fund_movement m ON m.UUID_PAYMENT = p.UUID_PAYMENT
+    AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+LEFT JOIN factura_linia fl ON fl.ID = m.ID_FACTURA_LINIA
+WHERE p.ESTAT = 'CONFIRMED'
+  AND p.IDEMPOTENCY_KEY LIKE 'MANUAL|FRACCIO|EVENT:%'
+  AND (
+       m.ID_INSC_DESTI IS NULL OR m.ID_INSC_DESTI <= 0
+    OR fl.ID IS NULL OR fl.UUID_FACTURA <> m.UUID_FACTURA
+    OR NOT EXISTS (
+        SELECT 1 FROM fact_rels rel
+        WHERE rel.UUID_FACTURA = m.UUID_FACTURA
+          AND rel.SOURCE_TYPE = 'INSCRIPCIO'
+          AND rel.SOURCE_ID = m.ID_INSC_DESTI
+          AND rel.ID_FACTURA_LINIA = m.ID_FACTURA_LINIA
+          AND rel.RELATION_TYPE = 'ORIGIN'
+    )
+  )
+ORDER BY p.UUID_PAYMENT, m.UUID_MOVEMENT;
