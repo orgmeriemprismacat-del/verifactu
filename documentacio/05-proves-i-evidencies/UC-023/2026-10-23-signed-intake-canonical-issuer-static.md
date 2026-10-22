@@ -43,3 +43,12 @@
 - **Sense merge, DDL aplicat, flags, secrets, dades reals, FTP o deploy.**
 
 **Conclusió precisa:** adaptador fiscal i ingesta signada = **IMPLEMENTATS EN BRANCA**; validació conjunta, font bancària real i GO = **PENDENTS / NO EXECUTATS**. UC-023 global = PARCIAL/NO-GO.
+
+## Revalidació additiva (23/10/2026) — controls estàtics sobre blobs remots
+
+- Emissor `ManualFirstFractionCanonicalIssuer.php` blob `c03d9fdae25e648f614ba919deea7aa639f71b41`: emissió F1 canònica, CHARGE, claim, cobertura i lot sobre **el mateix PDO**; cap `beginTransaction()`/`commit()` propi. Relectura bloquejant HMAC externa i guard comercial `ManualFirstFractionCommercialAmountGuard` **abans** de `FiscalSequenceRepository::next`.
+- Guard comercial blob `23f1b6f13f71aeeb33cc930b0cac629221862836`: comprova quantia neta, import base, descompte i origen de matrícula contra el contracte comercial sota lock. El runner `run-uc023-commercial-amount-guard-pure.php` blob `2781b41029767b24edffb3f7e9c76cc9508e3b69` aporta casos positius i negatius, **NO EXECUTAT**.
+- Importador `ManualFirstFractionIndependentReceiptIntake.php` blob `5e98eac7c4212f4e896b587dfd9c0d16340ba68e`: signatura externa Ed25519, clau pública autoritzada, importador segregat, sense secrets, COMMIT ambigu (inclòs replay) → `503/RECONCILE` i verificació de resultat INSERT.
+- **24 comprovacions estructurals inspeccionades, 24 PASS de lectura estàtica**: cap connexió externa o mutació sobre dades reals; no equivalen a `php -l` ni a suite funcional. L'afirmació de 24 PASS es refereix a inspecció de fragments/ordre i fitxers GitHub i **no** a casos PHP executats.
+
+**Límits respectats:** les proves d'entorn estan AJORNADES per instrucció expressa. No s'ha executat el SQL, MySQL8, dues sessions, HMAC real, bank provider, emissió contra BD, AEAT/PDF/QR, FTP ni desplegament. Els runners purs es deixen versionats per execució posterior; **sense PASS funcional atribuït**. La signatura d'un col·lector no acredita per si sola que existeixi un moviment real fins que l'operador bancari/comptable estigui autoritzat i provisionat.
