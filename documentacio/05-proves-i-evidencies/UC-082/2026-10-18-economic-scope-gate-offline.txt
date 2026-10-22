@@ -1,0 +1,92 @@
+UC-082 | Scoped economic proof join without database writes | 18/10/2026
+Baseline consulted main: f6bb6fc926494f4ce4bb77bff9c37a749f186116
+UC-082 owner #992 HEAD eee554dcd4680e009a7c9c343bed34aec9505451
+UC-053 owner #918 HEAD f0d4dbf7351f0854e134366e182b3b2e16de92db
+Gate/test candidate branch: audit/uc082-static-candidate-gate-20261016
+
+PHP version: 8.4.24 CLI
+Exact bytes matched GitHub blobs after publishing:
+  ed46d320a1384f315f9345a9dac9034c94a3acd4 sif/src/Service/LegacyReconciliationEconomicCoverageGate.php
+  2e94da2885c5a7c9c743682fcbdea365231e8e18 sif/tests/run-uc082-economic-scope-coverage-no-db.php
+
+Dependency Git blobs verified locally:
+  b41029c92b9806b8e57e12a77fd2bd6124e4e99c #918 LegacySharedEnrollmentEconomicVerifier.php
+  f39b3c5aa608b54544cfd9df325d57e50e36de97 #918 PdoLegacySharedEnrollmentEconomicSource.php
+  f68b507afe64b0cf991944999ed808514d5600b1 main GroupPaymentAllocationPlanner.php
+  779eed96bd87e5df9c6475197eecce4a095f9652 main SharedReceiptLegacyLedgerPolicy.php
+  12cd4fdb297eb595ad9792a5aa441c20af46d3ac #992 LegacyReconciliationBatchService.php
+
+COMMAND php -l sif/src/Service/LegacyReconciliationEconomicCoverageGate.php
+  No syntax errors detected
+COMMAND php -l sif/tests/run-uc082-economic-scope-coverage-no-db.php
+  No syntax errors detected
+
+COMMAND php sif/tests/run-uc082-economic-scope-coverage-no-db.php
+  PASS one complete family maps every enrolled ID but never returns fiscal GO
+  PASS separate families can cover a full wider scope
+  PASS incomplete predecessor cannot produce a positive coverage view
+  PASS original legacy V1 inventory is not silently upgraded
+  PASS missing monetary sentinel blocks implicit financial closure
+  PASS previously resolved monetary sentinel is not silently reused
+  PASS different scope fingerprint refuses foreign proof set
+  PASS scope IDs must be canonical strings in numeric order
+  PASS identity source descriptor incomplete cannot be interpreted as complete
+  PASS JSON object key reorder cannot invalidate correct frozen source evidence
+  PASS receipt preview predating identities cannot be used
+  PASS untrusted or write-capable economic preview is rejected
+  PASS nonmatching UC053 finding must stay REVIEW_REQUIRED
+  PASS no proofs never closes the monetary sentinel
+  PASS duplicates of same IDPAG are rejected
+  PASS foreign enrollment prevents accepting the economic preview
+  PASS missing scoped inscription means partial coverage
+  PASS misordered rows cannot masquerade as ordered verification
+  PASS one cent discrepancy is rejected at join
+  PASS float or invalid money never enters exact-cents join
+  PASS global paid total must equal covered enrollment cents
+  PASS times without timezone or invalid dates are rejected
+  UC082_ECONOMIC_SCOPE_GATE: 22 PASS / 0 FAIL
+  LIVE UC053 VERIFIER, FAKE UC082 RUN, no MySQL/HTTP/authorization
+
+COMMAND php tests/run-uc053-shared-economic-no-db.php [#918 exact source bytes]
+  UC053_UC082_SHARED_ECONOMIC: 18 PASS / 0 FAIL
+COMMAND php tests/run-uc053-shared-source-no-db.php [#918 exact source bytes]
+  UC053_SHARED_SOURCE_READONLY: 7 PASS / 0 FAIL (PDO doubles)
+COMMAND php tests/run-uc082-recheck-predecessor-pure.php [#1027 independent test blob 3793302bb7c91d3ee7cabc80c73d05b2971eb47d; #992 exact service]
+  UC082_PREDECESSOR_PURE: 2 PASS / 0 FAIL
+
+Runtime invocation with only main is not tested or supported: #918 dependency
+LegacySharedEnrollmentEconomicVerifier is not integrated on main.
+The new gate always returns proof_source_authenticated=false,
+financially_verified_globally=false, can_resolve_economic_sentinel=false,
+uc082_complete=false and writes_any_database=false.
+
+STATIC: reviewed main, #992, #918 and relevant original WEB variants.
+NO EXECUTAT: combined real UC082 storage, MySQL/InnoDB, two real databases,
+concurrency, LIVE evidence authentication/signing, HTTP, CSRF, HMAC, panel,
+SMTP, AEAT, PDF, host, production, deployment, DDL/migrations, flags, E2E.
+Previous environment verification deferrals remain in force.
+
+
+ADDITIONAL OFFLINE CLI DELIVERY (18/10)
+  fab22bc1e0e71ac05da9a94b649e48bb4b5d6083 sif/scripts/inspect-uc082-economic-coverage.php
+  ca3e44c19f5250fd86ff6d317cf5faf0a510232a sif/tests/Contract/uc082_economic_coverage_cli_test.py
+COMMAND php -l sif/scripts/inspect-uc082-economic-coverage.php
+  No syntax errors detected
+COMMAND python3 -m py_compile sif/tests/Contract/uc082_economic_coverage_cli_test.py
+  PASS
+COMMAND python3 sif/tests/Contract/uc082_economic_coverage_cli_test.py -v
+  test_advisory_complete_never_returns_process_go ... ok
+  test_arguments_cannot_enable_mutation ... ok
+  test_empty_input_is_rejected ... ok
+  test_extra_top_level_fields_are_rejected ... ok
+  test_incomplete_scope_is_visible_review_not_success ... ok
+  test_invalid_json_is_rejected_without_echo ... ok
+  test_json_list_root_is_rejected ... ok
+  test_missing_fields_are_rejected ... ok
+  test_old_preview_is_blocked ... ok
+  test_oversized_input_is_rejected ... ok
+  test_wrong_scope_hash_cannot_pass ... ok
+  Ran 11 tests; OK; PASS 11/11
+  Exit 3 is EXPECTED for any diagnostic (NO-GO); invalid input exits 2.
+  No PDO, authentication, live data, MySQL, hosting, invoices or mutations.
+  The test fixture constructs an artificial run/proof and does NOT certify source authenticity.

@@ -1,0 +1,50 @@
+UC-082 | Independent static candidate gate | 2026-10-16
+Baseline main: d86dbe48e24dc3156296b071f99cc0354ad4f418
+External owner refs at review:
+ #992 4b7e247e631d60553028d61a434d094bf7e798d8 (OPEN/DRAFT)
+ #926 c6ebaaa49a3158c29a49a6f3156fe6d5890ec281 (OPEN/DRAFT)
+ #918 83c09190fd998131f7d7dea368efbc1c64392b7c (OPEN/DRAFT)
+Environment: PHP 8.4.24 CLI, local isolated fixture only; no private checkout.
+
+Git blobs of the EXACT source and test bytes executed locally:
+ 642c51d1897979592382c1c095131f9552b35f10 sif/src/Service/Uc082CandidateInventoryGate.php
+ df29a2db64d87ad94198330800b28fe5d302e530 sif/scripts/inspect-uc082-candidate.php
+ d3ae954c08def84ee14aabbc5a4a0fa04ade6f44 sif/tests/run-uc082-inventory-gate-no-db.php
+Fetched GitHub file blobs after publishing match those three local git hash-object results.
+
+Commands:
+ php -l sif/src/Service/Uc082CandidateInventoryGate.php
+ php -l sif/scripts/inspect-uc082-candidate.php
+ php -l sif/tests/run-uc082-inventory-gate-no-db.php
+ => 3/3 PASS, no syntax errors
+
+ php sif/tests/run-uc082-inventory-gate-no-db.php
+ PASS absent candidate dependencies are reported
+ PASS missing dependencies cannot yield GO
+ PASS no offline environment or economic assertions
+ PASS all files still do not mean runtime GO
+ PASS complete fixture reports present paths only
+ PASS present files have bounded source digests
+ PASS zero-byte candidate is not present
+ PASS symlink candidate cannot escape the fixture tree
+ PASS pending real integration obligations always explicit
+ PASS invalid checkout root rejected
+ PASS parent directory symlink rejected
+ => UC082_INVENTORY_GATE: 11 PASS / 0 FAIL
+
+ php sif/scripts/inspect-uc082-candidate.php
+ => expected exit 3; assessment CODE_DEPENDENCIES_INCOMPLETE, required_count 20,
+ missing_count 20, unsafe_count 0, go false, uc082_complete false.
+ IMPORTANT: executed from an isolated fixture tree that contains only the new files;
+ missing_count=20 MUST NOT be presented as the count on main or any merged candidate.
+
+Revision of existing code: STATIC only. Potential defect UC082-RECHECK-PREVIOUS-PARTIAL-01
+in #992: previous RUNNING run is not explicitly rejected by revalidate/linkRevalidation;
+comment sent to owning PR with requested regression; no test executed here.
+
+NOT EXECUTED in this batch: full #992/#918/#926 tests, MySQL/InnoDB, two live
+source PDOs, transactions, HTTP/HMAC/CSRF/session, concurrency, SMTP, AEAT, PDF,
+Redsys, browser, DEV/PRE/PROD, global CI, deploy, migration or flag changes.
+Historical PASS counts published by owner PRs are not attributed to this execution.
+Status: DOCUMENTED + IMPLEMENTED IN SEPARATE BRANCH + LOCALLY TESTED STATIC GATE.
+NOT MAIN-INTEGRATED, NOT ENVIRONMENT-VERIFIED, NOT DEPLOYED. UC-082: PARTIAL / NO-GO.
