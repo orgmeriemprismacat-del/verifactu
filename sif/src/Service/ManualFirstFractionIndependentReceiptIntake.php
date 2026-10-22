@@ -129,13 +129,19 @@ final class ManualFirstFractionIndependentReceiptIntake
             throw SifException::conflict('Attestation changed between signature check and persistence');
         }
 
+        $commitAttempted = false;
         try {
-            $db->beginTransaction();
+            if (!$db->beginTransaction()) {
+                throw SifException::unavailable('UC023 independent receipt import cannot open an atomic transaction');
+            }
             $select = $db->prepare('SELECT EVIDENCE_ID, ATTESTATION_MAC, EXTERNAL_SIGNATURE, EXTERNAL_KEY_ID
                 FROM manual_first_fraction_attested_receipt
                 WHERE RECEIPT_REFERENCE = ? OR EVIDENCE_ID = ? FOR UPDATE');
             $select->execute([$row['reference'], $row['evidence_id']]);
             $existing = $select->fetchAll(PDO::FETCH_ASSOC);
+            if (!is_array($existing)) {
+                throw SifException::unavailable('UC023 independent receipt registry returned an unreadable result');
+            }
             if ($existing !== []) {
                 if (count($existing) !== 1 || $existing[0]['EVIDENCE_ID'] !== $row['evidence_id']
                     || !hash_equals((string) $existing[0]['ATTESTATION_MAC'], $confirmed['mac'])
@@ -143,7 +149,10 @@ final class ManualFirstFractionIndependentReceiptIntake
                     || $existing[0]['EXTERNAL_KEY_ID'] !== $confirmed['external_key_id']) {
                     throw SifException::conflict('Independent bank receipt reference is already claimed');
                 }
-                $db->commit();
+                $commitAttempted = true;
+                if (!$db->commit()) {
+                    throw SifException::unavailable('UC023 receipt replay COMMIT ambiguous; reconcile original reference');
+                }
                 return ['ok' => true, 'idempotency_reused' => true, 'evidence_id' => $row['evidence_id']];
             }
             $insert = $db->prepare('INSERT INTO manual_first_fraction_attested_receipt
@@ -152,19 +161,30 @@ final class ManualFirstFractionIndependentReceiptIntake
                  AMOUNT, MOVEMENT_DATE, BANK_NAME, EVIDENCE_SHA256, VERIFIED_BY, VERIFIED_AT,
                  ATTESTATION_MAC, EXTERNAL_SIGNATURE, EXTERNAL_KEY_ID, IMPORTED_BY)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-            $insert->execute([
+            if (!$insert->execute([
                 $row['evidence_id'], $row['version'], $row['key_id'], $row['environment'],
                 $row['status'], $row['provenance'], $row['uuid_operation'],
                 $row['inscription_id'], $row['idpag'], $row['reference'], $row['method'],
                 $row['source_channel'], $row['amount'], $row['movement_date'], $row['bank'],
                 $row['evidence_sha256'], $row['verified_by'], $row['verified_at'],
                 $confirmed['mac'], $confirmed['external_signature'], $confirmed['external_key_id'], $importActor,
-            ]);
+            ])) {
+                throw SifException::unavailable('UC023 independent receipt insert was not confirmed');
+            }
+            $commitAttempted = true;
             if (!$db->commit()) {
                 throw SifException::unavailable('UC023 attestation COMMIT is ambiguous; reconcile without reimport');
             }
             return ['ok' => true, 'idempotency_reused' => false, 'evidence_id' => $row['evidence_id']];
         } catch (\Throwable $error) {
+            // A failed/false COMMIT acknowledgement may conceal a committed
+            // bank evidence row. Never describe it as an ordinary retry.
+            if ($commitAttempted) {
+                try {
+                    if ($db->inTransaction()) { $db->rollBack(); }
+                } catch (\Throwable) { /* connection must be discarded */ }
+                throw SifException::unavailable('UC023 independent receipt COMMIT ambiguous; reconcile without reimport');
+            }
             try {
                 if ($db->inTransaction()) {
                     $db->rollBack();
