@@ -16,7 +16,8 @@
     var selector = [
         '#modalConsultaInformacio #dades-pagament .editar-apartat',
         '#modalConsultaInformacio #dades-pagament .save-result',
-        '#modalConsultaInformacio #dades-pagament .send-result'
+        '#modalConsultaInformacio #dades-pagament .send-result',
+        '#modalConsultaInformacio #dades-pagament #recordatoriPagament-insc'
     ].join(', ');
 
     function renderBlocked(control) {
@@ -50,20 +51,43 @@
         }
     }
 
+    function cancel(event, control) {
+        // Cancellation must happen during capture, before any legacy handler.
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        renderBlocked(control);
+    }
+
     document.addEventListener('click', function (event) {
         var target = event.target;
         if (!target || typeof target.closest !== 'function') {
             return;
         }
         var button = target.closest(selector);
-        if (!button) {
-            return;
+        if (button) {
+            cancel(event, button);
         }
+    }, true);
 
-        // Must happen in CAPTURE, before the legacy save / save-send handler.
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        renderBlocked(button);
+    document.addEventListener('submit', function (event) {
+        // Catch Enter/programmatic requestSubmit as well as submit buttons.
+        // A parent form may wrap several modal sections, so only guard when
+        // the form, submitter, or focused control is in the economic section.
+        var target = event.target;
+        var submitter = event.submitter;
+        var active = document.activeElement;
+        var candidates = [target, submitter, active];
+        for (var i = 0; i < candidates.length; i++) {
+            var candidate = candidates[i];
+            if (!candidate || typeof candidate.closest !== 'function') {
+                continue;
+            }
+            var inPayment = candidate.closest('#modalConsultaInformacio #dades-pagament');
+            if (inPayment) {
+                cancel(event, candidate);
+                return;
+            }
+        }
     }, true);
 }());
