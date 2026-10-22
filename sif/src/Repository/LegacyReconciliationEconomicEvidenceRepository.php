@@ -163,8 +163,13 @@ final class LegacyReconciliationEconomicEvidenceRepository
     }
 
     /** Read the bounded append-only audit history for the same frozen run. */
-    public function history(string $uuidRun, array $frozenSummary): array
+    public function history(string $uuidRun, array $frozenSummary, string $frozenInputHash): array
     {
+        // Unlike a plan hash, the INPUT_HASH is in reconciliation_run, not
+        // SUMMARY_JSON. Revalidate the identity binding on every readback.
+        if (!self::digest($frozenInputHash)) {
+            throw new \DomainException('UC082_ECONOMIC_HISTORY_CORRUPTED');
+        }
         $events = $this->rows("SELECT UUID_EVENT,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON,REASON_CODE,RESULT
             FROM sif_audit_event
             WHERE ACTION='UC082_ECONOMIC_REVIEW' AND RESULT='RECORDED'
@@ -178,6 +183,7 @@ final class LegacyReconciliationEconomicEvidenceRepository
             if (!is_array($change)
                 || !self::eventMatches($event, $change, $uuidRun, $frozenSummary,
                     (string)($event['AFTER_HASH'] ?? ''))
+                || ($change['identity_input_hash'] ?? null) !== $frozenInputHash
                 || ($event['REASON_CODE'] ?? null) !== ($change['code'] ?? null)
                 || ($event['RESULT'] ?? null) !== 'RECORDED') {
                 throw new \DomainException('UC082_ECONOMIC_HISTORY_CORRUPTED');

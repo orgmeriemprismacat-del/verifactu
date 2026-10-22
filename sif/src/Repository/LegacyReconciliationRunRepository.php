@@ -238,7 +238,7 @@ final class LegacyReconciliationRunRepository implements LegacyReconciliationSto
         // to this exact UUID_RUN. They never change frozen identity items,
         // their RESOLUTION_STATUS, or the economic NO-GO sentinel.
         $economic = (new LegacyReconciliationEconomicEvidenceRepository($this->db, $this->uuids))
-            ->history($run, $meta);
+            ->history($run, $meta, (string)$row['INPUT_HASH']);
         return ['uuid_run' => $run, 'status' => $row['STATUS'], 'items' => $items,
             'summary' => $meta,
             'revalidations' => $history, 'more_revalidations' => $historyMore,

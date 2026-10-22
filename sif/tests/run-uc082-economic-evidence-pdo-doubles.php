@@ -111,7 +111,7 @@ namespace {
         if(!$x['reused']||count($db->audit)!==1)throw new \RuntimeException('Replay duplicated audit');
     };
     $tests['status history shows bound event']=static function()use($repo,$uuid,$summary):void{
-        $x=$repo->history($uuid,$summary);
+        $x=$repo->history($uuid,$summary,str_repeat('e',64));
         if($x['more']||count($x['reviews'])!==1
             ||$x['reviews'][0]['can_resolve_economic_sentinel']!==false
             ||$x['reviews'][0]['code']!=='UC082_ECONOMIC_ALL_SCOPED_IDS_HAVE_PREVIEW')
@@ -184,15 +184,36 @@ namespace {
     };
     $tests['history rejects event with another frozen plan']=static function()use($repo,$uuid,$summary):void{
         $wrong=$summary;$wrong['plan_hash']=str_repeat('f',64);
-        try{$repo->history($uuid,$wrong);}
+        try{$repo->history($uuid,$wrong,str_repeat('e',64));}
         catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
         throw new \RuntimeException('Foreign frozen plan accepted by history');
+    };
+    $tests['history rejects a forged stored identity input hash']=static function()use($db,$repo,$uuid,$summary):void{
+        $original=$db->audit[0]['CHANGESET_JSON'];
+        try{
+            $change=json_decode($original,true,64,JSON_THROW_ON_ERROR);
+            $change['identity_input_hash']=str_repeat('9',64);
+            $db->audit[0]['CHANGESET_JSON']=json_encode($change,JSON_THROW_ON_ERROR);
+            try{$repo->history($uuid,$summary,str_repeat('e',64));}
+            catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
+            throw new \RuntimeException('Corrupt persisted identity hash accepted on readback');
+        }finally{$db->audit[0]['CHANGESET_JSON']=$original;}
+    };
+    $tests['history rejects mismatch with authoritative run input hash']=static function()use($repo,$uuid,$summary):void{
+        try{$repo->history($uuid,$summary,str_repeat('9',64));}
+        catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
+        throw new \RuntimeException('Foreign run identity hash accepted on readback');
+    };
+    $tests['history requires valid input hash even without events']=static function()use($repo,$uuid,$summary):void{
+        try{$repo->history($uuid,$summary,'bad-hash');}
+        catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
+        throw new \RuntimeException('Malformed run input hash accepted');
     };
     $tests['history rejects manipulated before hash']=static function()use($db,$repo,$uuid,$summary):void{
         $original=$db->audit[0]['BEFORE_HASH'];
         try{
             $db->audit[0]['BEFORE_HASH']=str_repeat('f',64);
-            try{$repo->history($uuid,$summary);}
+            try{$repo->history($uuid,$summary,str_repeat('e',64));}
             catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
             throw new \RuntimeException('Tampered before hash accepted');
         }finally{$db->audit[0]['BEFORE_HASH']=$original;}
@@ -201,7 +222,7 @@ namespace {
         $original=$db->audit[0]['REASON_CODE'];
         try{
             $db->audit[0]['REASON_CODE']='UC082_FOREIGN_DIAGNOSTIC';
-            try{$repo->history($uuid,$summary);}
+            try{$repo->history($uuid,$summary,str_repeat('e',64));}
             catch(\DomainException $e){if($e->getMessage()==='UC082_ECONOMIC_HISTORY_CORRUPTED')return;throw $e;}
             throw new \RuntimeException('Tampered reason accepted');
         }finally{$db->audit[0]['REASON_CODE']=$original;}
