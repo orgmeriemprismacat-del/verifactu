@@ -2,6 +2,8 @@
 
 **Estat global: PARCIAL / NO-GO.** Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
 
+**Subflux cobrament ordinari sobre factura SIF F1/A ja emesa: DESENVOLUPAMENT COMPLET EN BRANCA al tall del 23/10/2026; proves de regressió i acceptació conjunta pendents.** [Certificació acotada i traça dels SHA](2026-10-23-certificacio-desenvolupament-factura-existent.md). Es conserven els 503/410, els flags OFF i el NO-GO de release.
+
 - [23/10 — Replay de cobrament sobre factura existent: lot original, moneda, ordre i recuperació](2026-10-23-cobrament-factura-existent-replay-lot.md): codi en #903 amb mirall exacte #1218; regressions escrites, execució conjunta pendent, 503/410 intactes.
 
 - [Implementació actual del canal ordinari, cerca i repartiment transaccional](2026-10-16-canal-ordinari-i-repartiment.md): components, regles, proves i bloquejos.
