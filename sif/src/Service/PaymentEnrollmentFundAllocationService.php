@@ -147,6 +147,14 @@ final class PaymentEnrollmentFundAllocationService
             ];
         }
 
+        // A confirmed replay must carry its ORIGINAL durable fund lot. Never
+        // repair an older charge by inventing enrollment movements on replay.
+        if (($paymentResult['idempotency_reused'] ?? false) === true) {
+            throw SifException::conflict(
+                'Confirmed payment replay has no original enrollment fund attribution'
+            );
+        }
+
         $results = [];
         foreach ($plan as $item) {
             $alreadyFundedCents = 0;
@@ -330,6 +338,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => (int) ($row['ID_INSC_DESTI'] ?? 0),
                 'amount_cents' => $this->cents($row['IMPORT'] ?? null),
                 'invoice_line_id' => (int) ($row['ID_FACTURA_LINIA'] ?? 0),
+                'order' => (int) ($row['ORDRE'] ?? 0),
+                'currency' => $row['CURRENCY'] ?? null,
             ],
             $existing
         );
@@ -339,6 +349,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => $item['id_insc'],
                 'amount_cents' => $item['amount_cents'],
                 'invoice_line_id' => $item['invoice_line_id'],
+                'order' => $item['order'],
+                'currency' => 'EUR',
             ],
             $plan
         );
