@@ -194,7 +194,7 @@ final class ManualFirstFractionCanonicalIssuer
             'INVOICE-PDF:' . hash('sha256', strtolower($invoice['uuid_factura']))
         );
 
-        return [
+        $result = [
             'ok' => true,
             'idempotency_reused' => false,
             'uuid_factura' => $invoice['uuid_factura'],
@@ -203,6 +203,11 @@ final class ManualFirstFractionCanonicalIssuer
             'evidence_id' => strtolower($prepared['evidence_id']),
             'evidence_sha256' => $prepared['evidence_sha256'],
         ];
+        // A fiscal graph with no issuance audit is not an operable F1.
+        // Reuse the canonical operational and SIF audit repositories before
+        // returning to the handoff's separate PAYMENT evidence postcondition.
+        (new ManualFirstFractionCanonicalInvoiceAudit())->append($db, $payload, $result);
+        return $result;
     }
 
     private static function positiveId(mixed $v): ?int
