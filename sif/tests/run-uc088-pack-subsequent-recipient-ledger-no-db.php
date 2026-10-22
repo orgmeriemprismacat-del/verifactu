@@ -47,6 +47,10 @@ function fixture(): array {
     ];
     return [$lines,$fiscal,$charges,$allocations,[]];
 }
+/** PHP does not permit positional args after an unpacked array. */
+function nextPlan(array $data, string $recipient, array $ids, string $amount): array {
+    return Ledger::planNext(...array_merge([940], $data, [$recipient, $ids, $amount]));
+}
 $passes=0;
 $check=static function(bool $truth, string $label) use (&$passes):void{
     if (!$truth) throw new RuntimeException('FAIL ledger '.$label);
@@ -54,12 +58,12 @@ $check=static function(bool $truth, string $label) use (&$passes):void{
 };
 $deny=static function(array $data, string $receiver, array $ids, string $amount,
     int $code, string $label) use($check):void{
-    try {Ledger::planNext(940,...$data,$receiver,$ids,$amount);}
+    try {nextPlan($data,$receiver,$ids,$amount);}
     catch(SifException $e){$check($e->getCode()===$code,$label);return;}
     throw new RuntimeException('Accepted invalid ledger '.$label);
 };
 $data=fixture();
-$next=Ledger::planNext(940,...$data,A,[11],'30.00');
+$next=nextPlan($data,A,[11],'30.00');
 $check($next['paid_before']==='40.00','historic physical CHARGE total');
 $check($next['selected_available_before']==='60.00','A enrollment 11 old paid removed');
 $check($next['receipt_amount']==='30.00','next payment amount');
@@ -69,17 +73,17 @@ $check($next['previous_charge_count']===1,'one historical bank CHARGE');
 $check($next['selected_inscription_ids']===[11],'selected enrollment only');
 $check($next['allocations']=== [['id_insc'=>11,'uuid_line'=>U1,'amount'=>'30.00']],
     'one selected immutable commercial line');
-$other=Ledger::planNext(940,...$data,B,[12],'50.00');
+$other=nextPlan($data,B,[12],'50.00');
 $check($other['recipient_key']===B && $other['recipient_remaining_after']==='30.00',
     'B separate CHARGE under same IDPAG');
 $check($other['allocations'][0]['uuid_line']===U2,'B never borrows A invoice');
-$multi=Ledger::planNext(940,...$data,A,[11,13],'70.00');
+$multi=nextPlan($data,A,[11,13],'70.00');
 $check(array_column($multi['allocations'],'amount')===['60.00','10.00'],
     'A next partial distributes exact cents in selected order');
 $check($multi['selected_remaining_after']==='40.00',
     'A selected two enrollments remaining verified');
-$reordered=Ledger::planNext(940,array_reverse($data[0]),array_reverse($data[1]),
-    $data[2],$data[3],[],A,[11,13],'70.00');
+$reordered=nextPlan([array_reverse($data[0]),array_reverse($data[1]),
+    $data[2],$data[3],[]],A,[11,13],'70.00');
 $check($reordered['allocations']===$multi['allocations'],
     'locked row order cannot change allocation');
 
