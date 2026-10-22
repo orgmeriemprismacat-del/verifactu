@@ -32,6 +32,21 @@ final class LegacySummaryProjectionJournal
         if (!is_array($payload) || !hash_equals($key, $this->key($payload))) {
             throw SifException::conflict('UC-047 projection payload hash mismatch');
         }
+        // The indexed SIF header is a second copy of immutable payload identity.
+        // Do not claim a VALID/VERIFIED projection when UUID_FACTURA or the
+        // initiating payment disagree with the hashed source of truth.
+        $headerInvoice = $row['UUID_FACTURA'] ?? null;
+        $payloadInvoice = $payload['uuid_factura'] ?? null;
+        $headerPayment = $row['UUID_PAYMENT'] ?? null;
+        $payloadPayment = $payload['uuid_payment'] ?? null;
+        if (!is_string($headerInvoice) || !is_string($payloadInvoice)
+            || strcasecmp($headerInvoice, $payloadInvoice) !== 0
+            || !array_key_exists('uuid_payment', $payload)
+            || ($payloadPayment !== null && (!is_string($payloadPayment)
+                || !is_string($headerPayment) || strcasecmp($headerPayment, $payloadPayment) !== 0))
+            || ($payloadPayment === null && $headerPayment !== null)) {
+            throw SifException::conflict('UC-047 projection header/payload identity mismatch');
+        }
         return $row + ['payload' => $payload];
     }
 
