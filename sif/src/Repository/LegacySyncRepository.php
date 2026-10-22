@@ -12,6 +12,8 @@ final class LegacySyncRepository
         string $numVisible,
         string $estatCobrament
     ): void {
+        // Use the full state marker as deduplication key: the same invoice may
+        // legitimately progress through PARTIAL, PAID and REFUNDED.
         $marker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
 
         $stmt = $legacyDb->prepare(
@@ -29,7 +31,7 @@ final class LegacySyncRepository
         );
         if ($stmt === false || !$stmt->execute([
             $facturaRelacionada,
-            $uuidFactura,
+            $marker,
             $marker,
             $idInsc,
         ])) {
@@ -55,7 +57,7 @@ final class LegacySyncRepository
              WHERE ID = ?'
         );
         if ($stmt === false || !$stmt->execute([
-            $uuidFactura,
+            $marker,
             $marker,
             $giftId,
         ])) {
