@@ -193,11 +193,34 @@ unset($next['version']); $next['version'] = C::hash($next);
 $event = ['uuid_event' => C::stableUuid('event'), 'uuid_item' => $u, 'expected_version' => $current['version'],
     'action' => 'RECHECK', 'result' => 'RESOLVED', 'reason' => 'CHECK', 'actor' => $actor,
     'fingerprint' => str_repeat('d', 64), 'after_hash' => $next['version'],
-    'response' => ['resolution_status' => 'RESOLVED'], 'item_state' => $next];
+    'response' => ['uuid_item' => $u, 'resolution_status' => 'RESOLVED', 'version' => $next['version']], 'item_state' => $next];
 $store->atomic(fn() => $store->requested($event));
 $store->atomic(fn() => $store->finish($next, $event));
 $check(count($events) === 2 && $events[0]['result'] === 'REQUESTED' && $events[1]['result'] === 'RESOLVED', 'actual repository writes intent and terminal audit');
 $check($store->item($u)['version'] === $next['version'], 'resolution state reloads from immutable audit event');
+foreach ([
+    'event_result' => static function (array &$e): void { $e['result']='PENDING'; },
+    'event_item' => static function (array &$e): void { $e['uuid_item']=C::stableUuid('foreign'); },
+    'response_status' => static function (array &$e): void { $e['response']['resolution_status']='PENDING'; },
+] as $mode => $tamper) {
+    $badEventHandler=static function (string $q,array $args) use ($handler,$tamper): array {
+        $rows=$handler($q,$args);
+        if (str_contains($q,'SELECT CHANGESET_JSON') && str_contains($q,'ORDER BY ID DESC') && $rows!==[]) {
+            $decoded=json_decode($rows[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
+            $tamper($decoded);
+            $rows[0]['CHANGESET_JSON']=C::json($decoded);
+        }
+        return $rows;
+    };
+    $reject(fn() => (new PdoLegacyDivergenceStore(new Uc053Pdo($badEventHandler),'test'))->item($u),
+        'inconsistent terminal evidence rejected: '.$mode);
+}
+$eventlessHandler=static function (string $q,array $args) use ($handler): array {
+    if(str_contains($q,'SELECT CHANGESET_JSON') && str_contains($q,'ORDER BY ID DESC')) return [];
+    return $handler($q,$args);
+};
+$reject(fn() => (new PdoLegacyDivergenceStore(new Uc053Pdo($eventlessHandler),'test'))->item($u),
+    'RESOLVED row without immutable terminal event cannot be accepted');
 // UC053-AUDIT-ANCHOR-01: a forged event may have an internally valid hash
 // but must never change the immutable UC-082 target on terminal replay.
 $forgedSource = static function(string $mode) use ($handler): Uc053Pdo {
