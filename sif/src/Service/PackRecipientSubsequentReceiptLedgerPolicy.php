@@ -231,6 +231,79 @@ final class PackRecipientSubsequentReceiptLedgerPolicy
         ];
     }
 
+    /**
+     * Narrow, lossless bridge from the real SIF invoice-level allocation shape
+     * to the existing subsequent-receipt ledger contract. SIF has no UUID_LINE
+     * in payment_allocation; only single-line invoices can be projected.
+     *
+     * The caller MUST supply COMPLETE, SIF-locked, bank/fiscally verified
+     * families. This method neither proves those sources nor writes money.
+     *
+     * @param list<array<string,mixed>> $invoiceLinks verified complete fiscal links
+     * @param list<array<string,mixed>> $invoiceLevelAllocations verified CHARGE allocations
+     */
+    public static function planNextFromInvoiceAllocations(
+        int $idpag,
+        array $lines,
+        array $invoices,
+        array $charges,
+        array $invoiceLinks,
+        array $invoiceLevelAllocations,
+        array $unsettledIntents,
+        string $recipientKey,
+        array $selectedIds,
+        string $amount
+    ): array {
+        if (!self::bounded($invoiceLinks, 1, 2000)
+            || !self::bounded($invoices, 1, 2000)
+            || count($invoiceLinks) !== count($invoices)) {
+            throw SifException::conflict(
+                'UC088 invoice-to-line fiscal family is missing or incomplete'
+            );
+        }
+        $fiscalMap = [];
+        foreach ($invoices as $invoice) {
+            $uuidFactura = is_array($invoice) ? ($invoice['uuid_factura'] ?? null) : null;
+            $uuidLine = is_array($invoice) ? ($invoice['uuid_line'] ?? null) : null;
+            $coveredAmount = is_array($invoice) ? ($invoice['covered_amount'] ?? null) : null;
+            if (!self::uuid($uuidFactura) || !self::uuid($uuidLine)
+                || !is_string($coveredAmount)
+                || preg_match(self::MONEY, $coveredAmount) !== 1
+                || $coveredAmount === '0.00') {
+                throw SifException::conflict('UC088 canonical invoice coverage missing');
+            }
+            $pair = $uuidFactura . '|' . $uuidLine;
+            if (isset($fiscalMap[$pair])) {
+                throw SifException::conflict('UC088 duplicate invoice coverage');
+            }
+            $fiscalMap[$pair] = $coveredAmount;
+        }
+        foreach ($invoiceLinks as $link) {
+            $uuidFactura = is_array($link) ? ($link['uuid_factura'] ?? null) : null;
+            $uuidLine = is_array($link) ? ($link['uuid_line'] ?? null) : null;
+            $coveredAmount = is_array($link) ? ($link['linked_amount'] ?? null) : null;
+            $pair = is_string($uuidFactura) && is_string($uuidLine)
+                ? $uuidFactura . '|' . $uuidLine : '';
+            if ($pair === '' || !isset($fiscalMap[$pair])
+                || $fiscalMap[$pair] !== $coveredAmount) {
+                throw SifException::conflict(
+                    'UC088 immutable invoice coverage does not match commercial fiscal links'
+                );
+            }
+            unset($fiscalMap[$pair]);
+        }
+        if ($fiscalMap !== []) {
+            throw SifException::conflict('UC088 missing invoice-to-line links');
+        }
+        $projectedAllocations = PackRecipientHistoricalAllocationProjection::expand(
+            $invoiceLinks, $invoiceLevelAllocations
+        );
+        return self::planNext(
+            $idpag, $lines, $invoices, $charges, $projectedAllocations,
+            $unsettledIntents, $recipientKey, $selectedIds, $amount
+        );
+    }
+
     private static function bounded(mixed $rows, int $min, int $max): bool
     {
         return is_array($rows) && array_is_list($rows)
