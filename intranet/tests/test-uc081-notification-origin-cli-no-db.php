@@ -11,7 +11,7 @@ $check = static function (bool $valid, string $label) use (&$passed): void {
     ++$passed;
 };
 $check(str_contains($source, "if (PHP_SAPI !== 'cli')"), 'CLI-only entrypoint');
-$check(str_contains($source, 'if ($environment !== ' + "'development'" + ')'), 'Exact development environment gate');
+$check(str_contains($source, "if (\$environment !== 'development')"), 'Exact development environment gate');
 $check(str_contains($source, "require_once dirname(__DIR__) . '/ConnexioIntranet.php'"), 'Canonical read-only connection');
 $check(str_contains($source, '$connection->prepare('), 'SELECT-only reader API');
 $check(str_contains($source, 'SELECT ID_EVENT_ORIGEN, UUID_INCIDENCIA_SIF'), 'Minimal projected columns');
