@@ -75,7 +75,8 @@ final class LegacySummaryProjectionJournal
             if ((!is_int($attempts) && !is_string($attempts))
                 || !ctype_digit((string) $attempts)
                 || strlen((string) $attempts) > 18
-                || (int) $attempts >= PHP_INT_MAX) {
+                // ATTEMPTS is a signed SQL INT, not a PHP 64-bit integer.
+                || (int) $attempts >= 2147483647) {
                 throw SifException::conflict('UC-047 journal attempt counter is invalid');
             }
             $expectedAttempts = (int) $attempts + 1;
