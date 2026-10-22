@@ -122,6 +122,9 @@ def run():
             ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
              ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "P")),), set()),
         ("workspace-other-bank-claim", False, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "DIFFERENT", None, "PENDING")),
             ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
              ("BANK_REFERENCE|DIFFERENT", "BANK_REFERENCE", "DIFFERENT", "OTHER")),), set()),
         ("workspace-no-fund", False, (
@@ -184,6 +187,9 @@ def run():
             ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
              ("BANK_REFERENCE|BANK-1", "BANK_REFERENCE", "BANK-1", "P")),), set()),
         ("direct-other-bank-claim", True, (
+            ("INSERT INTO payment_transaction VALUES (?,?,?,?,?,?,?,?,?)",
+             ("OTHER", "OTHER:EXTERNAL", "CHARGE", "WEB", "TRANSFERENCIA",
+              50, "DIFFERENT", None, "PENDING")),
             ("INSERT INTO payment_external_receipt_claim VALUES (?,?,?,?)",
              ("BANK_REFERENCE|DIFFERENT", "BANK_REFERENCE", "DIFFERENT", "OTHER")),), set()),
         ("direct-no-allocation", True, (
