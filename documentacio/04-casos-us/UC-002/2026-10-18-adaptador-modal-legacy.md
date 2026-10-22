@@ -46,3 +46,18 @@ El consumidor antic barrejava camps econòmics amb dues notes `pagobs` i `comfra
 **Proves natives del parser:** `intranet/tests/uc002-legacy-note-command-test.php` (blob `6d59072b78648e6483f2f717bfcf22569453dccc`), `php -l` dels dos fitxers **PASS** i `php intranet/tests/uc002-legacy-note-command-test.php` **28/28 PASS** amb PHP 8.4.24. `git hash-object` dels dos fitxers temporals coincideix exactament amb GitHub. Casos: SAVE, SAVE_SEND, idempotència, notes omeses, quinze noms de camps prohibits, ID/UUID invàlids, UTF-8, controls, longitud, avisos buits i correu del navegador. **No** són proves de BD, sessió, servei notificador ni HTTP.
 
 **SUPERADA PARCIALMENT:** manca de distinció estructural entre notes i pagaments a nivell de contracte pur. **NO SUPERADA:** persistència autenticada de les notes, destinatari per a `save-send`, transacció/outbox i integració funcional. Aquests continuen NO-GO.
+
+
+## Increment independent de UC-023 — protecció keyboard/submit, 23/10/2026
+
+**IMPLEMENTAT al mateix front #1167:** no s'activa cap servei ni s'edita la UI d'altres UC. El guard canònic de captura intercepta ara tant el click dels controls econòmics com l'esdeveniment submit de formulari (Enter i requestSubmit) quan el mateix formulari, el submitter o el focus pertanyen a la secció #modalConsultaInformacio #dades-pagament. Els formularis aliens no queden bloquejats. També intercepta l'antic #recordatoriPagament-insc, que només modifica un indicador visual sense guardar-lo, per evitar falses confirmacions.
+
+L'efecte és estrictament preventiu: preventDefault + stopPropagation + stopImmediatePropagation en fase capture, missatge segur via textContent i un únic enllaç al workspace; **cap fetch, AJAX, GET de pagament, SMTP, INSERT, actualització de nota o efecte fiscal**. No es pot impedir un form.submit() programàtic que no dispara l'esdeveniment submit; els dos endpoints antics continuen HTTP 410, i els nous es mantenen 503. No s'afirma que el modal històric de #1130 sigui integrable aïlladament.
+
+**Commits i SHA:**
+- JS guard commit 88e091c4f59e27edfd671a49f890951464624a8a; blob Git 03cb55cc08bfd801f48d03d7adc952cfb283a16e, comparat exactament amb el fitxer executat localment.
+- Regressió Node afegida al test existent commit 20cd90a10632bed9a5adfc76dc3d26cfc54980b6; blob e4732719dd45767c14ef783baf10a1beeab32371.
+
+**Evidència executada amb Node 22 local sobre el JS de bytes exactes:** node --check del guard, node --check d'un runner sintètic local i **9/9 escenaris PASS**: instal·lació click/submit, click aliè, click econòmic, reutilització d'avís, submit directe, submitter econòmic d'un formulari extern, Enter amb focus econòmic, submit aliè, i absència de transport/HTML insegur. El test versionat de GitHub cobreix els quatre casos nous, però **no s'ha executat en aquest tall com a fitxer exacte**, i això no és una prova DOM+jQuery real.
+
+**Estat:** protecció independent de UC-023 **IMPLEMENTADA I PROVADA LOCALMENT**. Fins que #1130 i #1218 es verifiquin en conjunt, no retirar 410/503, no habilitar flags, no fer merge ni desplegar.
