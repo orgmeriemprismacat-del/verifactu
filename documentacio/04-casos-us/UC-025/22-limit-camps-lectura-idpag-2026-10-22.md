@@ -17,3 +17,9 @@
 - `intranet/tests/uc025a-response-guard-no-db.php`: regressió de les 21 comprovacions prèvies més quatre respostes manipulades amb DNI de candidat, email d'inscripció, camp privat d'intent i font extra.
 - Les proves sobre un checkout PHP complet, HTTP real/ACL/HMAC, MySQL, navegador, composició #927, manifest #976 i verificació d'entorn no s'han executat en aquest increment. No atribuir PASS fins a execució.
 - `codi-drive/`, `original/`, endpoints i fitxers propietat d'altres fronts intactes. **SUPERADA PARCIALMENT** la validació basada exclusivament en un conjunt de camps prohibits documentada a UC-025/19; es conserva l'històric.
+
+## Execució reproduïda sobre els blobs exactes · 22/10/2026
+
+`php intranet/tests/uc025a-response-guard-no-db.php` **25 PASS / 0 FAIL** amb la classe `IdpagInspectionResponseGuard` completa (4 respostes vàlides i 21 rebutjades). `php -l` dels dos PHP: **PASS**. `git hash-object` local coincideix exactament amb GitHub: guard `19c497020252cb8f7cf5320ce221bb6a64ace032`, runner `fb97cc2157e3f629710dc9968e6ecc222de82c60`.
+
+Test local en PHP CLI 8.4.24, sense BD, xarxa ni sessió empresarial. [Evidència JSON](../../05-proves-i-evidencies/UC-025/2026-10-22-guard-parser-regressions.json).

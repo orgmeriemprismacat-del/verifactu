@@ -18,3 +18,9 @@
 - El runner `intranet/tests/uc025-parser-currency-no-db.php` prova el parser complet en un CSV sintètic sense BD. Quan `mbstring` falta al PHP CLI local, només aquest runner declara *shims* mínims de UTF-8 per a proves; no s'instal·len al codi productiu ni acrediten equivalència amb mbstring o export bancari real.
 - **NO EXECUTAT** per aquest commit: workflow SQL/HTTP, MySQL8, permisos d'entorn, banc real/format real, HMAC, navegador/DEV/PRE. Es registraran PASS únicament després d'execució confirmada.
 - **SUPERADA PARCIALMENT** la interpretació dels dossiers V2 que validava l'import `EUROS` però no comprovava la moneda ni l'import original. Es preserven els documents històrics. No merge, FTP, migració, flags ni pagaments.
+
+## Execució reproduïda sobre els blobs exactes · 22/10/2026
+
+`php intranet/tests/uc025-parser-currency-no-db.php` **13 PASS / 0 FAIL** (3 files EUR vàlides i 10 rebutjos de moneda/import incoherent), `php -l` dels dos PHP: **PASS**. `git hash-object` local coincideix amb GitHub: parser `5ded59113c241bfc2f9d6faee1d16b88de74961f`, runner `66f6757f9354e76c54cc4b96951a67993f81411e`.
+
+PHP CLI 8.4.24 sense `mbstring`: el runner inclou només shims sintètics de validació UTF-8 i `iconv`, sense alterar la classe productiva. No acredita equivalència amb `mbstring` natiu ni format real del banc. [Evidència JSON](../../05-proves-i-evidencies/UC-025/2026-10-22-guard-parser-regressions.json).
