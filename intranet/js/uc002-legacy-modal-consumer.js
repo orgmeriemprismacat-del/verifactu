@@ -159,8 +159,7 @@
 
     // The original name/surname search is owned by Consulta alumne (#1130).
     // Mount only inside the existing modal; never create a competing search.
-    function mount() {
-        const modal = document.getElementById('modalConsultaInformacio');
+    function mount(modal = document.getElementById('modalConsultaInformacio')) {
         if (!modal || typeof modal.querySelector !== 'function') return;
         const parent = modal.querySelector('.modal-body');
         if (!parent) return;
@@ -211,14 +210,14 @@
             if (!isCurrent()) return;
             output.replaceChildren();
             if (id === null) {
-                showStatus('Identificador de matrícula absent o invàlid. Obre el workspace.');
+                status.textContent = 'Identificador de matrícula absent o invàlid. Obre el workspace.';
                 return;
             }
-            showStatus('Llegint l’estat del SIF…');
+            status.textContent = 'Llegint l’estat del SIF…';
             querySif(id, output, button, isCurrent).then(function (applied) {
-                if (applied && isCurrent()) showStatus('Consulta SIF completada sense cap mutació.');
+                if (applied && isCurrent()) status.textContent = 'Consulta SIF completada sense cap mutació.';
             }).catch(function (error) {
-                if (isCurrent()) showStatus(error && error.message ? error.message : 'Consulta SIF no disponible.');
+                if (isCurrent()) status.textContent = error && error.message ? error.message : 'Consulta SIF no disponible.';
             });
         });
     }
@@ -226,16 +225,64 @@
     // The legacy modal is hydrated asynchronously by its existing search.
     // Bootstrap's shown event runs after that hydration, including reopen.
     document.addEventListener('shown.bs.modal', function (event) {
-        if (event.target && event.target.id === 'modalConsultaInformacio') mount();
+        if (event.target && event.target.id === 'modalConsultaInformacio') mount(event.target);
     });
+
+
+    // The safe exact-document enrollment search already exists on this page
+    // (UC116). This optional shortcut uses its selected ID, not a new lookup.
+    // It deliberately does not reuse the legacy monetary form or its handlers.
+    function bindExistingEnrollmentShortcut() {
+        const button = document.getElementById('uc002-open-from-existing-search');
+        if (!button || button.getAttribute('data-uc002-bound') === '1') return;
+        button.setAttribute('data-uc002-bound', '1');
+        button.addEventListener('click', function () {
+            const input = document.getElementById('uc116-discount-direct-id');
+            const notice = document.getElementById('uc002-existing-search-status');
+            const id = input ? positiveId(String(input.value || '').trim()) : null;
+            if (!id || id > 2147483647) {
+                if (notice) notice.textContent = 'Selecciona primer una matrícula vàlida al cercador existent.';
+                return;
+            }
+            if (notice) notice.textContent = '';
+            let dialog = document.getElementById('uc002-consulta-readonly-dialog');
+            if (!dialog) {
+                dialog = node('dialog');
+                dialog.id = 'uc002-consulta-readonly-dialog';
+                dialog.setAttribute('aria-label', 'Consulta SIF de la matrícula');
+                const selectedId = node('span', String(id));
+                selectedId.id = 'id-insc';
+                const body = node('div');
+                body.className = 'modal-body';
+                const close = node('button', 'Tancar consulta');
+                close.type = 'button';
+                close.addEventListener('click', function () { dialog.close(); });
+                dialog.appendChild(selectedId);
+                dialog.appendChild(body);
+                dialog.appendChild(close);
+                document.body.appendChild(dialog);
+            }
+            if (typeof dialog.showModal !== 'function') {
+                if (notice) notice.textContent = 'No es pot obrir la consulta en aquest navegador. Obre el workspace.';
+                return;
+            }
+            dialog.querySelector('#id-insc').textContent = String(id);
+            mount(dialog);
+            if (!dialog.open) dialog.showModal();
+        });
+    }
 
     // Capturing before jQuery delegates legacy save/save-send handlers.
     document.addEventListener('click', preventLegacyEconomicWrites, true);
     document.addEventListener('submit', preventLegacyFormSubmit, true);
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', mount, {once: true});
-    } else {
+    function initialize() {
         mount();
+        bindExistingEnrollmentShortcut();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, {once: true});
+    } else {
+        initialize();
     }
 
     // Harmless, pure diagnostics for offline regressions; no mutation API.
