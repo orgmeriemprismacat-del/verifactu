@@ -133,3 +133,6 @@ Fitxers reproduïbles: `sif/tests/run-uc053-replay-frozen-isolated-no-db.php`, `
 
 
 **Addenda 22/10/2026 (només #918):** nou guard de terminal SIF contra les seves columnes físiques i absència d'auditoria, més bloqueig de segon `RECOVER_SUMMARY` quan existeix journal UC-047 `PENDING/RETRY/REVIEW_REQUIRED`. El [classificador pur real ha passat 25/25 PHP](../../05-proves-i-evidencies/UC-053/2026-10-22-versioned-journal-pending-php84.json); els runners PDO corregits encara no s'han reexecutat. Vegeu [dossier 02](02-implementacio-items-2026-10-16.md) i [04](04-resum-web-versionat-uc047-2026-10-18.md). Estat global PARCIAL/NO-GO.
+
+
+**Evidència nova UC053-TERMINAL-PHYSICAL-01 (22/10/2026):** [prova PHP real del repositori amb PDO dobles, 23 PASS / 0 FAIL](../../05-proves-i-evidencies/UC-053/2026-10-22-terminal-physical-pdo-php84.json), blobs Git exactes; juntament amb [25 PASS del classificador pur](../../05-proves-i-evidencies/UC-053/2026-10-22-versioned-journal-pending-php84.json). Aquestes execucions superen només els recomptes anteriors dels mateixos runners; els tests complets, MySQL i entorn resten NO EXECUTATS.
