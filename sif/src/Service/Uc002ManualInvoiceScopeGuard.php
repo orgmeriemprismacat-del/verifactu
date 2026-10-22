@@ -56,6 +56,27 @@ final class Uc002ManualInvoiceScopeGuard
         }
         $invoice = strtolower($invoice);
 
+        // A related fiscal source is not proof that its invoice is issued.
+        // Lock and revalidate the invoice on the SIF writer transaction, not
+        // against the possibly stale INTRANET preview.
+        $invoiceStmt = $db->prepare(
+            'SELECT ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE
+             FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+        );
+        if ($invoiceStmt === false || !$invoiceStmt->execute([$invoice])) {
+            throw SifException::conflict('Cannot verify existing fiscal invoice state');
+        }
+        $fiscal = $invoiceStmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($fiscal)
+            || strtoupper(trim((string) ($fiscal['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED'
+            || strtoupper(trim((string) ($fiscal['TIPUS_FACTURA'] ?? ''))) !== 'F1'
+            || strtoupper(trim((string) ($fiscal['TIPUS_SERIE'] ?? ''))) !== 'A'
+        ) {
+            throw SifException::conflict(
+                'Manual ordinary CHARGE requires an already issued F1/A invoice'
+            );
+        }
+
         $any = false;
         foreach ([
             'SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201 FOR UPDATE',
