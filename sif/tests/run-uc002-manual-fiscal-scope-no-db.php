@@ -15,7 +15,12 @@ use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
 final class Uc002ScopeFakeStatement extends PDOStatement
 {
     public ?array $params = null;
-    public function __construct(private array $rows) {}
+    public function __construct(private array $rows, private ?array $invoice = null) {}
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if ($mode !== PDO::FETCH_ASSOC) throw new RuntimeException('Wrong invoice fetch mode');
+        return $this->invoice ?? false;
+    }
     public function execute(?array $params = null): bool
     {
         $this->params = $params;
@@ -30,11 +35,17 @@ final class Uc002ScopeFakeStatement extends PDOStatement
 final class Uc002ScopeFakeDb extends PDO
 {
     public array $sql = [];
-    public function __construct(public array $relations, public array $lines, public bool $active = true) {}
+    public function __construct(
+        public array $relations, public array $lines, public bool $active = true,
+        public ?array $invoice = [
+            'ESTAT_FACTURA' => 'ISSUED', 'TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A',
+        ]
+    ) {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->sql[] = $query;
+        if (str_contains($query, 'FROM factura WHERE')) return new Uc002ScopeFakeStatement([], $this->invoice);
         if (str_contains($query, 'FROM fact_rels')) return new Uc002ScopeFakeStatement($this->relations);
         if (str_contains($query, 'FROM factura_linia')) return new Uc002ScopeFakeStatement($this->lines);
         throw new RuntimeException('Unexpected SQL in UC002 fiscal guard');
@@ -67,9 +78,11 @@ $cases = [
     'ordinary course and enrollment sources pass locked gate' => static function (): void {
         $db = new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO']);
         (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($db, uc002ScopePayload());
-        if (count($db->sql) !== 2 || !str_contains($db->sql[0], 'FOR UPDATE')
-            || !str_contains($db->sql[1], 'FOR UPDATE')) {
-            throw new RuntimeException('Expected two locked SELECTs on fiscal source');
+        if (count($db->sql) !== 3 || !str_contains($db->sql[0], 'FROM factura WHERE')
+            || !str_contains($db->sql[0], 'FOR UPDATE')
+            || !str_contains($db->sql[1], 'FOR UPDATE')
+            || !str_contains($db->sql[2], 'FOR UPDATE')) {
+            throw new RuntimeException('Expected invoice and two locked source SELECTs');
         }
     },
     'ordinary enrollment line without relations still passes' => static function (): void {
@@ -83,6 +96,24 @@ $cases = [
             new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO']), $p
         );
     },
+    'missing fiscal invoice cannot be charged' => static fn() =>
+        uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO'], true, null), uc002ScopePayload()),
+    'draft fiscal invoice cannot be charged' => static fn() =>
+        uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO'], true, [
+            'ESTAT_FACTURA' => 'DRAFT', 'TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A',
+        ]), uc002ScopePayload()),
+    'rectified fiscal invoice cannot be charged' => static fn() =>
+        uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO'], true, [
+            'ESTAT_FACTURA' => 'RECTIFIED', 'TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A',
+        ]), uc002ScopePayload()),
+    'nonordinary F2 invoice cannot use ordinary manual writer' => static fn() =>
+        uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO'], true, [
+            'ESTAT_FACTURA' => 'ISSUED', 'TIPUS_FACTURA' => 'F2', 'TIPUS_SERIE' => 'A',
+        ]), uc002ScopePayload()),
+    'rectificative R series cannot use ordinary manual writer' => static fn() =>
+        uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['CURS'], ['INSCRIPCIO'], true, [
+            'ESTAT_FACTURA' => 'ISSUED', 'TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'R',
+        ]), uc002ScopePayload()),
     'PACK relation is never ordinary' => static fn() =>
         uc002ScopeExpectBlocked(new Uc002ScopeFakeDb(['PACK'], ['INSCRIPCIO']), uc002ScopePayload()),
     'GRUP relation is never ordinary' => static fn() =>
