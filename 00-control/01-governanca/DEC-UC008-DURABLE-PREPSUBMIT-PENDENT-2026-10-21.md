@@ -107,3 +107,7 @@ La lectura simple d'una reserva preparada no impedia que un client enviés repet
 ## Condició additiva de connexió abans del claim — 21/10
 
 El prototip afegeix un guard al claim per confirmar l'autocommit *efectiu de la sessió MySQL*, no només el DSN o les opcions PDO. SELECT @@SESSION.autocommit ha de retornar 1 abans del CAS; 0, dades no reconegudes o consulta fallida bloquegen la mutació amb 503 i no consumeixen la reserva. La comprovació segueix el guard de transacció oberta i precedeix l'UPDATE. Hi ha tres proves noves amb FakePDO i una barrera estructural executable. **Això és codi provisional OFF/DEV, no una decisió aprovada ni una prova real d'InnoDB.** No s'ha modificat ni aplicat cap DDL. Es mantenen PENDENTS els requisits de retenció, manual review, atomicitat/payload #920, MySQL8 i PRE.
+
+## 22/10 — Condició de seguretat sobre confirmacions PDO silencioses
+
+El codi candidat de #1176 rebutja els mètodes PDO que tornen false en lloc de llançar una excepció. No es pot reconèixer una reserva com a PREPARED sense un INSERT acreditat amb exactament una fila; tampoc considerar READY una consulta d'estat que no s'ha executat correctament. Els errors de lectura de journal o clau d'idempotència són indisponibilitat, no pas absència de dades. Aquesta és una condició conservadora de seguretat del prototip, **no una aprovació de la DEC ni de les noves estructures SQL**. Hi ha vuit regressions FakePDO versionades pendents d'execució nativa en checkout integral; el codi roman OFF/DEV i NO-GO.
