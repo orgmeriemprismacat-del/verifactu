@@ -133,6 +133,14 @@ final class LegacySummaryProjectionJournal
         if (!in_array($status, ['VERIFIED', 'RETRY', 'REVIEW_REQUIRED'], true)) {
             throw SifException::validation('Invalid UC-047 checkpoint status');
         }
+        // LAST_ERROR_CODE is VARCHAR(40) on both request and item. A VERIFIED
+        // acknowledgement cannot carry an error, while retry/review must keep
+        // a nonempty safe code; never rely on SQL truncation for audit fields.
+        if (($status === 'VERIFIED' && $errorCode !== null)
+            || ($status !== 'VERIFIED' && ($errorCode === null
+                || preg_match('/^[A-Z][A-Z0-9_]{0,39}$/D', $errorCode) !== 1))) {
+            throw SifException::validation('Invalid UC-047 checkpoint error code');
+        }
         $this->transaction($db, function () use ($db, $key, $status, $outcomes, $errorCode): void {
             $row = $this->load($db, $key);
             // A terminal result is valid only for the active attempt. Without
