@@ -10,6 +10,7 @@ $scripts = [
     'Contract/uc047-worker-release-mutations-no-db.php',
     'Contract/uc047-worker-writer-preflight-no-db.php',
     'Contract/uc047-journal-checkpoint-postconditions-no-db.php',
+    'Contract/uc047-journal-header-identity-no-db.php',
     'Contract/uc047-journal-illegal-transition-no-db.php',
     'Contract/uc047-journal-begin-item-no-db.php',
     'Contract/uc047-revision-postconditions-no-db.php',
