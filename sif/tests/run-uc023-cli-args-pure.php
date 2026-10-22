@@ -15,6 +15,14 @@ $tests = [
             && $input['amount'] === '40.01' && $input['id_insc'] === '12'
             && $input['operation_id'] === 'R-1';
     },
+    'valid explicit installment allocation' => static function () use ($base): bool {
+        [, $input] = ManualInstallmentCliArguments::parse([...$base, '--allocation-type=INSTALLMENT_PAYMENT']);
+        return $input['allocation_type'] === 'INSTALLMENT_PAYMENT';
+    },
+    'padded positive inscription preserved for builder' => static function () use ($base): bool {
+        [, $input] = ManualInstallmentCliArguments::parse(array_replace($base, [3 => '--id-insc=00012']));
+        return $input['id_insc'] === '00012';
+    },
     'alternative selector and option aliases' => static function (): bool {
         [$target, $input] = ManualInstallmentCliArguments::parse([
             '--num-fact= F1-2026-13 ', '12.5', '2026-10-22', '--inscription-id=23', '--created-by=staff',
@@ -43,6 +51,11 @@ $rejectCases = [
     'missing inscription' => array_values(array_filter($base, static fn ($v) => $v !== '--id-insc=12')),
     'invalid inscription' => array_replace($base, [3 => '--id-insc=abc']),
     'empty selector' => array_replace($base, [0 => '--uuid-factura=']),
+    'integer overflow' => array_replace($base, [3 => '--id-insc=9223372036854775808']),
+    'leading zero integer overflow' => array_replace($base, [3 => '--id-insc=0009223372036854775808']),
+    'negative allocation semantics' => [...$base, '--allocation-type=REFUND'],
+    'other invoice allocation type' => [...$base, '--allocation-type=INVOICE_PAYMENT'],
+    'case-mutated installment allocation' => [...$base, '--allocation-type=installment_payment'],
 ];
 foreach ($rejectCases as $name => $case) {
     $tests[$name] = static function () use ($case): bool {
