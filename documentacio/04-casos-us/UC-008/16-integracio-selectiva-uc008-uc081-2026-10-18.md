@@ -227,3 +227,19 @@ Nou lot additiu de la #1176, seleccionat des de [#1193](https://github.com/orgme
 **PROVA EXECUTADA LOCAL PHP 8.4.24** amb **set fitxers byte-idèntics a GitHub**: `test-uc081-notification-origin-guard.php` 46/46, `test-uc081-notification-sync-under-lock.php` 28/28, `test-uc081-notification-origin-cli-no-db.php` 39/39, total **113 PASS / 0 FAIL**, i 7/7 lint PASS. Control negatiu: app pre-correcció port, blob `8d5db09a481bc0470cba1734bccf802b500bce61`, exit 255; app corregida blob `ad6aedb83437f81c653557bb65979093b7c97c04`, test 28/28 PASS. La llista completa de SHA correctes i les limitacions es troben a [l'evidència versionada](../../05-proves-i-evidencies/UC-081/2026-10-22-notification-native-underlock-cli.json).
 
 **Limitacions concretes:** es varen substituir els components de prova `mysqli`, bridge de pàgina buida, audience resolver i dos fitxers de categories, **no** la classe canònica del runner/guard/app ni els tres scripts de test. Sense dades personals, MySQL/InnoDB/locks reals, HMAC/HTTP, SMTP, navegació Intranet o E2E. Passar un inventari **NO** autoritza flags o migració ni resol l'issue #819. Continua PENDENT l'aprovació del ledger durable UC008, payload/procedència atòmica amb #920, rols/menú PRE i política de notificacions. PR DRAFT, no merge, no deploy, no DDL/DML.
+
+
+## 22/10/2026 — Bloqueig de paquet PAY identificat (issue #1226)
+
+**NOU BLOQUEIG REAL de publicació del codi integrador**, independent dels pendents de decisió. El manifest compartit `sif/config/pay-domain-deployment.json` de `main` (blob `5472b4dcab7afdc9d0f47d026742b43758fb6b7d`, 965 entrades `sifFiles`) ja inclou el panell `public/sif/incidencies` i lifecycle, però NO declara:
+- `src/Http/IncidentDurableRequestGuard.php`
+- `src/Service/IncidentCommandPreparation.php`
+- `src/Service/IncidentOperationRecovery.php`
+
+`actions.php` de #1176 invoca `IncidentCommandPreparation::enabled()` fins i tot amb la flag durable OFF, usa `IncidentOperationRecovery` per consulta i sempre pot consultar el guard de redacció d'errors. Sense els tres fitxers en el paquet privat PAY, el nou controlador podria fallar amb classes absents. **No és segur desplegar-lo així.**
+
+En lloc d'editar el manifest compartit que altres fronts (#976/#1099/#1115) mantenen simultàniament, s'ha publicat un **contracte executable de paquet** `sif/tests/run-uc008-pay-manifest-gate.cjs` a aquesta branca. Valida que les tres rutes apareixen exactament una vegada a `sifFiles` i que les fonts físiques existeixen. `--require-ready` retorna exit 2 quan falten rutes, hi ha duplicats, no existeixen fitxers o el JSON és invàlid. En mode offline d'inspecció imprimeix només `manifest_ready`, llistes de rutes i `release_authorized=false`; no altera cap fitxer ni concedeix GO.
+
+**Proves natives executades Node.js 22.16.0 amb fixtures sintètiques:** 6/6 PASS; manifest sense tres rutes `--require-ready` exit 2; manifest complet + fonts sintètiques exit 0; manifest invàlid exit 2; `node --check` PASS. L'inventari real de main s'ha llegit amb GitHub i confirma 0/3 rutes; **NO s'ha executat el builder PAY sobre un checkout real**. Les rutes només s'hauran d'afegir al manifest **vigent** pel front propietari, preservant els altres canvis, segons [issue #1226](https://github.com/orgmeriemprismacat-del/verifactu/issues/1226).
+
+La porta d'inspecció s'ha afegit al workflow offline de la #1176, però el mode estricte és un bloqueig de **release** i no una prova que el codi estigui desplegable. [Evidència delimitada](../../05-proves-i-evidencies/UC-008/2026-10-22-pay-runtime-manifest-gate.json). **Encara NO-GO:** manifest pendent, model durable/DDL no aprovats, binding immutable del payload amb #920, identitats #819, MySQL/ACL/CSRF/menú PRE i E2E. Cap merge, FTP, SQL, flags o deploy.
