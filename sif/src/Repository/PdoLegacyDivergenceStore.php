@@ -105,7 +105,11 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
             $state = $event['item_state'] ?? null;
             if (!is_array($state) || ($state['contract'] ?? '') !== C::VERSION
                 || ($state['base_evidence_hash'] ?? '') !== $frozenHash
-                || ($state['resolution_status'] ?? '') !== $r['RESOLUTION_STATUS']) {
+                || ($state['resolution_status'] ?? '') !== $r['RESOLUTION_STATUS']
+                || ($event['result'] ?? null) !== $r['RESOLUTION_STATUS']
+                || ($event['uuid_item'] ?? null) !== $uuid
+                || ($event['response']['uuid_item'] ?? null) !== $uuid
+                || ($event['response']['resolution_status'] ?? null) !== $r['RESOLUTION_STATUS']) {
                 throw SifException::conflict('UC-053 resolution evidence differs from the original item');
             }
             $v = $state['version'] ?? ''; unset($state['version']);
@@ -126,6 +130,11 @@ final class PdoLegacyDivergenceStore implements LegacyDivergenceStore
                 throw SifException::conflict('UC-053 stored resolution target differs from frozen UC-082 evidence');
             }
             return $state + ['version' => $v];
+        }
+        // Never synthesize a completed UC-053 case from only a mutable status
+        // field. A RESOLVED row must be backed by its immutable terminal event.
+        if ($r['RESOLUTION_STATUS'] !== 'PENDING') {
+            throw SifException::conflict('UC-053 item has no matching terminal evidence');
         }
         $base['version'] = C::hash($base);
         return $base;
