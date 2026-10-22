@@ -29,16 +29,20 @@ final class LegacyVersionedSummaryEvidence
             return ['SUMMARY_VERSIONED_AMBIGUOUS'];
         }
         if ($states === []) {
-            // WEB current/history missing is not evidence of a first write:
-            // a previously VERIFIED/SUPERSEDED SIF journal proves there was
-            // earlier projection activity even if WEB history was lost.
+            // Any existing journal means the projection is not demonstrably
+            // "never attempted". VERIFIED/SUPERSEDED means lost WEB state;
+            // PENDING/RETRY/REVIEW_REQUIRED must use UC-047's own recovery
+            // contract instead of letting UC-053 start a second projection.
+            $priorAttempt = false;
             foreach ($snapshot['sif_summary_projections'] as $proof) {
-                if (is_array($proof)
-                    && strtolower((string) ($proof['uuid_factura'] ?? '')) === $uuid
-                    && in_array(($proof['status'] ?? null), ['VERIFIED', 'SUPERSEDED'], true)) {
+                if (!is_array($proof)
+                    || strtolower((string) ($proof['uuid_factura'] ?? '')) !== $uuid) continue;
+                $priorAttempt = true;
+                if (in_array(($proof['status'] ?? null), ['VERIFIED', 'SUPERSEDED'], true)) {
                     return ['SUMMARY_VERSIONED_STATE_LOST'];
                 }
             }
+            if ($priorAttempt) return ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED'];
             return [$history !== [] ? 'SUMMARY_VERSIONED_STATE_LOST' : 'SUMMARY_VERSIONED_MISSING'];
         }
         if ($history === []) return ['SUMMARY_VERSIONED_HISTORY_MISSING'];
