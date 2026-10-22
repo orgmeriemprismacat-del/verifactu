@@ -40,10 +40,13 @@ final class PackRecipientCommercialPartyReferenceGuard
         $partyByKey = [];
         $seenRoles = [];
         foreach ($parties as $party) {
+            if (!is_array($party)) {
+                throw SifException::conflict('UC088 malformed fiscal party row');
+            }
             $operation = $party['UUID_OPERATION'] ?? null;
             $key = $party['PARTY_KEY'] ?? null;
             $role = $party['PARTY_ROLE'] ?? null;
-            if (!is_array($party) || $operation !== $uuidOperation
+            if ($operation !== $uuidOperation
                 || !is_string($key) || !is_string($role)
                 || !in_array($role, ['PAYER', 'BILLING_RECIPIENT'], true)
                 || isset($seenRoles[$key . '|' . $role])) {
@@ -51,10 +54,19 @@ final class PackRecipientCommercialPartyReferenceGuard
             }
             $seenRoles[$key . '|' . $role] = true;
             if ($role === 'PAYER') {
+                $rawNif = $party['NIF_CIF'] ?? null;
+                $normalizedNif = is_string($rawNif)
+                    ? preg_replace('/[\\s.\\-]+/u', '', trim($rawNif)) : null;
+                // PackPaymentCommercialStager creates legacy-nif-sha256 from
+                // strtoupper(canonicalNif), not from an unverified key prefix.
+                // Keep legitimate punctuation in historical displayed NIF,
+                // but never let a spoofed PAYER key pass as evidence.
+                $canonicalNif = is_string($normalizedNif)
+                    ? strtoupper($normalizedNif) : '';
                 if (preg_match(self::LEGACY_KEY, $key) !== 1
-                    || !is_string($party['NIF_CIF'] ?? null)
-                    || trim($party['NIF_CIF']) === '') {
-                    throw SifException::conflict('UC088 legacy PAYER evidence is incomplete');
+                    || $canonicalNif === ''
+                    || $key !== 'legacy-nif-sha256:' . hash('sha256', $canonicalNif)) {
+                    throw SifException::conflict('UC088 legacy PAYER document differs from frozen key');
                 }
             } else {
                 $nif = $party['NIF_CIF'] ?? null;

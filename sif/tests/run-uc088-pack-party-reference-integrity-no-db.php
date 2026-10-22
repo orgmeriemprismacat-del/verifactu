@@ -78,7 +78,17 @@ $bad=$lines; $bad[2]['UUID_LINE']='not-a-uuid';
 $reject($bad,$parties,'malformed commercial UUID');
 $bad=$parties; $bad[0]['NIF_CIF']=null;
 $reject($lines,$bad,'historical payer role has no document');
+$bad=$parties; $bad[0]['NIF_CIF']='99999999X';
+$reject($lines,$bad,'spoofed PAYER NIF does not match frozen legacy hash');
+$bad=$parties; $bad[0]['NIF_CIF']="12.345.678-Z";
+Guard::assertComplete($operation,$lines,$bad);
+$pass(true,'historical PAYER displayed punctuation normalized before SHA comparison');
+$bad=$parties; $bad[0]['NIF_CIF']="\xC3\x28";
+$reject($lines,$bad,'invalid UTF-8 PAYER identifier fails closed');
+$bad=$parties; $bad[0]['NIF_CIF']='  ';
+$reject($lines,$bad,'blank PAYER identifier fails closed');
+
 $reject([$lines[0]],$parties,'incomplete commercial line family');
 $reject($lines,[],'all fiscal parties missing');
 $reject($lines,array_merge($parties,[$parties[1]]),'multiple frozen fiscal recipient rows');
-echo "UC088 complete SIF-locked payer/recipient references: {$n}/20 PASS (no DB).\n";
+echo "UC088 complete SIF-locked payer/recipient references: {$n}/24 PASS (no DB).\n";

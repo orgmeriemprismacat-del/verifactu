@@ -1,0 +1,32 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-22",
+  "base_main": "ed9a266157a084a8b5563c14ea0ff7058d5bf5eb",
+  "owner_pr": 856,
+  "blobs": {
+    "guard": "7b065410c6b0a1992a97b7b88f15dc50be2db5ad",
+    "php_regression": "015a8a111ed0b34e78537cec6a8be7ef850cf21f",
+    "static_runner": "1734015364dd199c605d44b38c8d0b07a2126c7f",
+    "stager_reference": "9c372e6fd9a32cb8b8af12e8aeecef90b5502518"
+  },
+  "tests": {
+    "static": {
+      "passed": 30,
+      "total": 30,
+      "run": "Exact GitHub source JS evaluated in isolated V8 shim"
+    },
+    "native_isolated": {
+      "passed": 14,
+      "total": 14,
+      "php": "8.4.24",
+      "source_sha1_match": true,
+      "syntax": "PASS",
+      "method": "Exact production PHP class checked out to temporary container using reversible compressed GitHub source; minimal SifException/FiscalTextXmlGuard/autoload equivalent stubs, synthetic 14-case native PHP harness; NOT full repository native test"
+    },
+    "native_repo_runner": "NOT EXECUTED",
+    "mysql_redsys_aeat_e2e": "NOT EXECUTED"
+  },
+  "no_flags": true,
+  "no_deployment": true,
+  "no_writes": true
+}
