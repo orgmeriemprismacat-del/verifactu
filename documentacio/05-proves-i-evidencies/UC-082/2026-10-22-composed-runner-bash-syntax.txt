@@ -1,0 +1,13 @@
+UC-082 / 2026-10-22 — sintaxi del runner compost (prova local acotada)
+
+Branca: audit/uc082-composed-offline-20261022
+Commit font revisat: 47cbdb13bc55de5c1ee1088ab85ca0f48d15f169
+Fitxer: sif/tests/run-uc082-composed-offline.sh
+SHA blob GitHub: 7d9f2a13a6faff6efeeb5361115cd3bec74619c9
+SHA git hash-object de la còpia temporal local: 7d9f2a13a6faff6efeeb5361115cd3bec74619c9
+Mida local: 1237 bytes
+Ordre executada localment: bash -n /tmp/uc082-composed-offline.sh
+Resultat: PASS (exit 0, BASH_SYNTAX_PASS).
+Llista estàtica: el runner només conté php -l i php sobre tests offline; cap comanda que executi SQL, PHP de migració, FTP o desplegament.
+
+LÍMITS: no s'ha executat el runner de proves PHP sobre un checkout de GitHub, ni MySQL/dues connexions, HTTP/rols, CI amb passos, PRE o E2E. Aquesta evidència només valida la sintaxi BASH dels bytes exactes del runner. Cap merge, flags, DDL, FTP ni deploy.
