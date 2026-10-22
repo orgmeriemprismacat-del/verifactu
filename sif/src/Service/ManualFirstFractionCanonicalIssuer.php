@@ -78,6 +78,13 @@ final class ManualFirstFractionCanonicalIssuer
             throw SifException::conflict('UC023 fiscal origin and payment identity are incomplete');
         }
 
+        // Direct in-process callers must not bypass the handoff's database
+        // environment separation either. This SELECT DATABASE() check is
+        // read-only and runs before any fiscal graph/CHARGE mutation.
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget(
+            $db, (string) getenv('SIF_ENV')
+        );
+
         // Never trust the callback's "prepared" array alone: a direct
         // in-process caller cannot bypass the external attestation even if
         // feature flags are enabled. Reverify the durable HMAC-backed source
