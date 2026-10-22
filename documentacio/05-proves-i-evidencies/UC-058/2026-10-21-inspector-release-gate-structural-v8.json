@@ -1,0 +1,105 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-21",
+  "branch": "reconcile/uc058-inspector-mainc9b69-20261021",
+  "main_sha": "c9b69d6da6f746131402725da030fc81cc83a681",
+  "mode": "JS/V8 structural checks against remote GitHub blobs; no native PHP, Node, MySQL, SMTP or builder executed",
+  "manifest_main_sha": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+  "manifest_branch_sha": "2d44527a249a97595b629853780bef29ad20fa11",
+  "unchanged_sif_files": 964,
+  "added_sif_files": [
+    "scripts/inspect-notification-outbox.php",
+    "src/Service/NotificationOutboxStatusInspector.php"
+  ],
+  "unique_total_sif_files": 966,
+  "inspector_source_shas": {
+    "scripts/inspect-notification-outbox.php": "5440b7a9dc4e19a163541d45338d6b6eff286226",
+    "src/Service/NotificationOutboxStatusInspector.php": "6b058ed2cd57db17af7dff7887e085c803e090ef",
+    "tests/run-uc058-inspector-release-manifest-no-db.cjs": "0e5465192b744be49e7c427d5001b97f7f9c6aeb",
+    "tests/run-uc058-status-inspector-pure.php": "1bd9f647a4d8be2b88262f54d71d0cc0533567d2"
+  },
+  "checks": [
+    {
+      "name": "both_paths_exact_once",
+      "status": "PASS"
+    },
+    {
+      "name": "all_main_paths_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "only_two_new_entries",
+      "status": "PASS"
+    },
+    {
+      "name": "no_duplicate_files",
+      "status": "PASS"
+    },
+    {
+      "name": "all_other_properties_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "code_files_exist",
+      "status": "PASS"
+    },
+    {
+      "name": "cli_private",
+      "status": "PASS"
+    },
+    {
+      "name": "cli_one_uuid",
+      "status": "PASS"
+    },
+    {
+      "name": "two_parametrized_SELECT",
+      "status": "PASS"
+    },
+    {
+      "name": "attempt_limit5",
+      "status": "PASS"
+    },
+    {
+      "name": "no_write_SQL",
+      "status": "PASS"
+    },
+    {
+      "name": "no_PII_select",
+      "status": "PASS"
+    },
+    {
+      "name": "SENT_channel_only",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous_SENDING",
+      "status": "PASS"
+    },
+    {
+      "name": "no_atomic_claim",
+      "status": "PASS"
+    },
+    {
+      "name": "node_contract_requires_paths",
+      "status": "PASS"
+    },
+    {
+      "name": "php_fixture_present",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "structural_pass": 17,
+    "structural_fail": 0,
+    "manifest_gate_canonical": "FAIL 0/2",
+    "manifest_gate_candidate": "PASS 2/2 (structural only)",
+    "native_php": "NOT_EXECUTED",
+    "native_node": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "builder": "NOT_EXECUTED",
+    "hosting": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED"
+  },
+  "release_approved": false
+}
