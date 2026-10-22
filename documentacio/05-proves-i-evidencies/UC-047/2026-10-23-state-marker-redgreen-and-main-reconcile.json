@@ -62,11 +62,31 @@
   "state": {
     "static_contract": "PASS",
     "local_method_test": "PASS",
-    "official_php_contract": "NO_EXECUTAT",
+    "official_php_contract": "PASS_BOUNDED_TEST_WITH_EXACT_METHODS_ONLY",
     "release_composition": "NO_EXECUTAT",
     "mysql_http_redsys": "NO_EXECUTAT",
     "merge": false,
     "deploy": false,
-    "db_migration": false
+    "db_migration": false,
+    "official_php_contract_full_checkout": "NO_EXECUTAT"
+  },
+  "official_contract_bounded_execution": {
+    "test_blob": "1f43be025d2ba4aaf25420168f53f100a7e60e3d",
+    "test_blob_verified_with_git_hash_object": true,
+    "execution_php": "8.4.24",
+    "source_scope": "Minimal class with the two exact methods (2119 bytes; FNV1a32 d5f716b9), not the entire original class",
+    "before_fix": {
+      "pass": 5,
+      "fail": 7,
+      "exit": 1
+    },
+    "after_fix": {
+      "pass": 12,
+      "fail": 0,
+      "exit": 0
+    },
+    "php_lint": "PASS",
+    "full_checkout_executed": false,
+    "mysql_executed": false
   }
 }
