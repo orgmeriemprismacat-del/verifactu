@@ -81,6 +81,17 @@ final class MockUc111Statement {
     }
     public function close():void {$this->closed=true;}
 }
+// The real transaction guard has its own fixture against the actual class.
+// The coordinator fixture injects failures at each of its three boundaries.
+final class Uc111JasomStageSessionGuard {
+    public static int $checks=0;
+    public static int $failAt=0;
+    public static function assertOutsideTransaction(mysqli $db):void {
+        ++self::$checks;
+        if (self::$checks===self::$failAt)
+            throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
+    }
+}
 require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
 function sortAll(mixed $v):mixed {
     if(!is_array($v))return $v;
@@ -143,7 +154,7 @@ final class StageClientFake {
 $passed=0;
 function yes(bool $x,string $msg):void {global $passed;if(!$x)throw new RuntimeException('FAILED '.$msg);++$passed;}
 function denied(callable $fn,string $msg):void {global $passed;try{$fn();}catch(Throwable $e){++$passed;return;}throw new RuntimeException('Unexpected acceptance '.$msg);}
-function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');}
+function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');Uc111JasomStageSessionGuard::$checks=0;Uc111JasomStageSessionGuard::$failAt=0;}
 // The public BatchProcessor has a DEV/TEST guard, but a direct caller can
 // instantiate this coordinator. Both entrypoints must reject non-test env
 // before source/authority/claim, never send a signed PAY request.
@@ -180,9 +191,24 @@ $result=$sut->dispatch($db,77);
 yes($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ACK');
 yes($db->state==='ACKNOWLEDGED'&&$db->token===null,'DB terminal');
 yes($source->calls===3&&$client->calls===1,'three authority reads, one PAY call');
+yes(Uc111JasomStageSessionGuard::$checks===3,'three clean-session checks before read, PAY and ACK');
 yes(count($db->sql)===7,'five source reads two CAS updates');
 yes(count(array_filter($db->sql,static fn($s)=>str_contains($s,'SELECT o.SOURCE_KIND')))===5,'source reads');
 yes(array_reduce($db->statements,static fn($a,$st)=>$a&&$st->closed,true),'all statements closed');
+// If the connection is untrusted, a direct dispatch cannot rely on a
+// caller's claim that a prior WEB transaction has committed.
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomStageSessionGuard::$failAt=1;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'session guard before source');
+yes($db->sql===[]&&$source->calls===0&&$client->calls===0,'bad session before any SQL or PAY');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomStageSessionGuard::$failAt=2;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened during source checks');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===0,'pre-PAY session change reviewed, no send');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomStageSessionGuard::$failAt=3;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened after PAY');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1,'post-PAY transaction drift never ACKs');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$source->unavailable=true;$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 denied(static fn()=>$sut->dispatch($db,77),'not verified');
 yes($db->state==='PENDING'&&$client->calls===0,'no send before authority');
