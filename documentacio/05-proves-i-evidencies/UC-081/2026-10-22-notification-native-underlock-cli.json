@@ -1,0 +1,97 @@
+{
+  "title": "UC-081 offline notification identity and under-lock preflight — native evidence",
+  "date": "2026-10-22",
+  "source_ref": "audit/uc081-notification-origin-guard-20261020",
+  "php": "PHP 8.4.24 CLI",
+  "environment": "local ephemeral test directory, no network or actual database connections",
+  "original_files": [
+    {
+      "path": "intranet/SifIncidentNotificationOriginGuard.php",
+      "git_blob": "44dd324e1ffe3e37904b37f8237ce0d36fd2bb9c"
+    },
+    {
+      "path": "intranet/SifIncidentSyncRunner.php",
+      "git_blob": "97f7a58b779d36b7d42aa1d8945a9cc15c5f3908"
+    },
+    {
+      "path": "intranet/SifIncidentSyncApplication.php",
+      "git_blob": "ad6aedb83437f81c653557bb65979093b7c97c04"
+    },
+    {
+      "path": "intranet/tests/test-uc081-notification-origin-guard.php",
+      "git_blob": "bd733bb4fd1eff95f4a7529b7cffa7ca012594ae"
+    },
+    {
+      "path": "intranet/tests/test-uc081-notification-sync-under-lock.php",
+      "git_blob": "29e7b2fe4b063a3d027839e3602a6c0ed9b3c6be"
+    },
+    {
+      "path": "intranet/scripts/uc081-notification-origin-preflight.php",
+      "git_blob": "4e65543043da41ef4f0c8f47d0f3c78f156eda78"
+    },
+    {
+      "path": "intranet/tests/test-uc081-notification-origin-cli-no-db.php",
+      "git_blob": "b334d7c7715234249ec5a2665628f61a179f488f"
+    }
+  ],
+  "checks": [
+    {
+      "command": "php -n intranet/tests/test-uc081-notification-origin-guard.php",
+      "assertions_passed": 46,
+      "assertions_failed": 0,
+      "exit_status": 0,
+      "notes": "Original production guard and test exact blobs; the two category-only auxiliary PHP source files were minimal inert local stand-ins, separately inspected in the actual repository."
+    },
+    {
+      "command": "php -n intranet/tests/test-uc081-notification-sync-under-lock.php",
+      "assertions_passed": 28,
+      "assertions_failed": 0,
+      "exit_status": 0,
+      "notes": "Original runner, origin guard, application and test exact blobs; synthetic mysqli with no network/DB; bridge only handles an empty authorized page and is an isolated mock; audience resolver is a test-only stub."
+    },
+    {
+      "command": "php -n intranet/tests/test-uc081-notification-origin-cli-no-db.php",
+      "assertions_passed": 39,
+      "assertions_failed": 0,
+      "exit_status": 0,
+      "notes": "Original CLI and original test exact blobs, six synthetic environments; all exit 2 without credentials/DSN disclosure or database connection. Development without a configured mysqli reader results in QUERY_FAILED."
+    },
+    {
+      "command": "php -l [seven listed exact PHP files]",
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "exit_status": 0
+    }
+  ],
+  "negative_control": {
+    "before_blob": "8d5db09a481bc0470cba1734bccf802b500bce61",
+    "after_blob": "ad6aedb83437f81c653557bb65979093b7c97c04",
+    "test": "Run the same 28-case under-lock suite with the previous SifIncidentSyncApplication.php lacking the explicit-port guard",
+    "before_exit_status": 255,
+    "before_failure": "Invalid explicit port / URL must fail before any sync",
+    "after_exit_status": 0,
+    "after_assertions_passed": 28
+  },
+  "totals": {
+    "native_php_assertions_passed": 113,
+    "native_php_assertions_failed": 0,
+    "php_lint_passed": 7
+  },
+  "not_executed": [
+    "Production bridge for nonempty pages",
+    "Actual SifInternalApiClient HMAC/HTTP request",
+    "MySQL / mysqli real and advisory locks",
+    "Intranet session/RBAC in hosting",
+    "Notification DML/SMTP/cutover",
+    "PAY PRE/PROD release or E2E"
+  ],
+  "approval": {
+    "identity_mapping_819": "PENDING",
+    "durable_presubmit_008": "PENDING",
+    "production_activation": false,
+    "performed_merge": false,
+    "performed_ddl": false,
+    "performed_sync": false
+  },
+  "note": "The original code/test blobs were hash-checked with git hash-object after transferring their UTF-8 content into a local container. This evidence proves constrained offline behavior, not production interoperability."
+}
