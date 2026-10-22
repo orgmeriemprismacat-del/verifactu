@@ -165,5 +165,22 @@ uc047CheckpointCheck($retryDb->projections[$retryKey]['LAST_ERROR_CODE'] === 'DE
      && end($supDb->events)['action'] === 'SUPERSEDED',
      'Nominal supersede commits verified newer link before event');
 
+// ATTEMPTS has SQL INT storage. Do not let PHP 64-bit arithmetic pretend that
+// 2,147,483,648 is a valid persisted retry count.
+[$capacityDb, $capacityKey] = $newAttempt();
+$capacityDb->projections[$capacityKey]['ATTEMPTS'] = 2147483647;
+$capacityEvents = count($capacityDb->events);
+uc047CheckpointReject(static fn () => $journal->beginAttempt($capacityDb, $payload),
+    'Exhausted signed INT counter refuses a further ATTEMPT');
+uc047CheckpointCheck($capacityDb->projections[$capacityKey]['ATTEMPTS'] === 2147483647
+    && count($capacityDb->events) === $capacityEvents
+    && !$capacityDb->inTransaction(),
+    'Exhausted attempt does not mutate the counter or append an event');
+$capacityDb->projections[$capacityKey]['ATTEMPTS'] = 2147483646;
+$journal->beginAttempt($capacityDb, $payload);
+uc047CheckpointCheck($capacityDb->projections[$capacityKey]['ATTEMPTS'] === 2147483647
+    && count($capacityDb->events) === $capacityEvents + 1,
+    'Last representable signed INT attempt remains valid');
+
 echo "UC-047 journal checkpoint postconditions: {$passed} PASS / {$failed} FAIL\n";
 exit($failed === 0 ? 0 : 1);
