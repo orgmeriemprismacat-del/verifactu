@@ -59,3 +59,18 @@ El claim d'un sol ús es fa abans de la transacció del lifecycle. Per evitar un
 **Blobs Git revisats:** IncidentCommandPreparation.php df5962b9a5fc25b36aa49b0f8982a5fdd55b94de; runner FakePDO f19e4362f9f038aec2e1526159f34527148c1616, amb tres nous escenaris de prova (autocommit OFF, desconegut i error de consulta). Les tres proves estan versionades i afegides al workflow; **encara no s'ha acreditat l'execució nativa del runner complet d'aquest nou HEAD**, ni cap prova de MySQL real. El control estructural V8 de fonts publicades dona **45 PASS / 0 FAIL** i comprova que el test de configuració precedeix el CAS. L'última suite FakePDO nativa realment executada, anterior a aquesta addenda, era de 30 PASS; no se n'extrapola el resultat a les 33 proves actuals.
 
 La comprovació MySQL de dues connexions i la persistència efectiva del claim segueixen NO EXECUTADES. Una transacció de lifecycle fallida pot deixar la reserva reclamada, cosa que requereix aprovació de revisió manual i prova de procedència de payload amb #920. El model físic continua NOMÉS PROPOSAT, flag OFF i DEC NO APROVADA; sense merge, DDL/DML, FTP ni desplegament.
+
+
+## Addenda 22/10 — refusar els errors PDO silenciosos abans d'acreditar PREPARED o READY
+
+**Defecte identificat sobre el servei publicat:** en mode PDO que no llança una excepció, el mètode prepare podia respondre prepared=true després d'un INSERT amb execute=false (o sense cap fila escrita), perquè ignorava la resposta d'execute. A status, un SELECT de reserves que retornava execute=false podia acabar en llista buida i READY, tot i que la lectura no s'havia acreditat. Aquesta confusió entre absència de dades i fallada de persistència no era acceptable.
+
+**Canvi de codi a #1176:**
+- L'INSERT de prepare ara exigeix statement real, execute===true i rowCount===1; el servei denega qualsevol altre resultat amb error 503 i no retorna prepared=true.
+- La preparació mateixa exigeix no estar dins una transacció aliena i que l'autocommit efectiu de MySQL sigui 1 abans de l'INSERT, per acreditar una reserva durable abans de començar l'operació.
+- La lectura de reserves de status rebutja prepare=false, execute=false i resultats mal formats; fa rollback de la transacció i no retorna READY. Les lectures de journal i identitat també comproven que el SELECT s'hagi executat i rebutgen un error, en lloc de tractar-lo com un registre absent.
+- No es modifica el contracte de prova de payload, el claim unic i la restricció OFF/DEV. No s'introdueix DDL, una política de retry ni un escriptor fiscal.
+
+**Regressions i evidència:** runner PHP FakePDO estès amb vuit casos nous de retorns falsos o zero, incloent INSERT, status, clau d'idempotència, journal, prepare() que retorna false, autocommit OFF i transacció externa. SHA del servei de #1176 **6776445b6353190648f390cac9f0a59158c5d8b6** i runner **9374cc0316c1065e7e38a92d2ee29563c9117ff5**. **Els casos nous s'han VERSIONAT però NO EXECUTAT com a PHP CLI natiu en aquesta passada**: no extrapolar el PASS del tall anterior. L'auditor estructural V8 sobre els blobs exactes actuals ha donat **49 PASS / 0 FAIL**, i sis suites JS de panell executades en V8 amb DOM/HTTP/Storage simulats **152 PASS / 0 FAIL**, sense canvis JS en aquest lot.
+
+La fulla de ruta de GO continua exigint executar els nous casos PHP en un checkout integral, provar-ho amb MySQL 8 real i dues connexions, desenvolupar i aprovar la prova de payload compartit amb UC-081/#920, la política de retenció/manual review, el model de dades i DDL, resoldre #819 i fer proves d'HTTP/sessió/CSRF i PRE. La DEC segueix NO APROVADA, la flag OFF i la #1176 DRAFT. Sense merge, migració aplicada, dades reals, FTP o desplegament.
