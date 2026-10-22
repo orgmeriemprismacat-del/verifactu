@@ -23,7 +23,9 @@ class Element {
         this.disabled = false;
     }
     setAttribute(k, v) { this.attributes[k] = v; }
-    appendChild(x) { this.children.push(x); return x; }
+    getAttribute(k) { return this.attributes[k] ?? null; }
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter(x => x !== this); }
+    appendChild(x) { x.parent = this; this.children.push(x); return x; }
     insertBefore(x) { this.children.unshift(x); }
     replaceChildren() { this.children = []; }
     addEventListener(name, callback) { this.listeners[name] = callback; }
@@ -50,6 +52,8 @@ class Element {
 
     const listeners = {};
     const requests = [];
+    let releasePending = null;
+    let deferSecond = false;
     const status = () => body.children.flatMap(x => x.children)
         .find(x => x.id === 'uc002-legacy-modal-status');
     const document = {
@@ -65,6 +69,7 @@ class Element {
     };
     const window = {fetch: async (url, options) => {
         requests.push({url, options});
+        if (deferSecond) return await new Promise(resolve => { releasePending = resolve; });
         return {ok: false, status: 503};
     }};
 
@@ -113,6 +118,30 @@ class Element {
     assert.equal(requests.length, 1, 'legacy action cannot transport money');
     const notice = body.children.find(x => x.attributes['data-uc002-legacy-guard'] === '1');
     assert.equal(notice.children.find(x => x.tag === 'a').href, '/alumnes/pagaments/');
+
+    // Reopening the same legacy modal for another enrollment must never keep
+    // the previous form closure, even if an old asynchronous read completes.
+    enrollment.textContent = '13';
+    listeners['shown.bs.modal'][0].fn({target: modal});
+    const nextPanel = body.children.find(x => x.id === 'uc002-legacy-modal-panel');
+    assert.notEqual(nextPanel, panel);
+    const nextForm = nextPanel.children.find(x => x.tag === 'form');
+    assert.equal(nextForm.children[0].textContent, 'Matrícula 13');
+    form.listeners.submit({preventDefault() {}});
+    assert.equal(requests.length, 1, 'stale form cannot query prior enrollment');
+    deferSecond = true;
+    nextForm.listeners.submit({preventDefault() {}});
+    await Promise.resolve();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].options.body, '{\"id_insc\":13}');
+    assert.equal(typeof releasePending, 'function');
+    enrollment.textContent = '14';
+    listeners['shown.bs.modal'][0].fn({target: modal});
+    assert.equal(body.children.find(x => x.id === 'uc002-legacy-modal-panel').children.find(x => x.tag === 'form').children[0].textContent, 'Matrícula 14');
+    releasePending({ok: false, status: 503});
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    assert.equal(status().textContent, '', 'obsolete response cannot overwrite current modal status');
+    assert.equal(body.children.filter(x => x.id === 'uc002-legacy-modal-panel').length, 1);
 
     assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
     assert.ok(page.indexOf('uc002-legacy-modal-guard.js') <
