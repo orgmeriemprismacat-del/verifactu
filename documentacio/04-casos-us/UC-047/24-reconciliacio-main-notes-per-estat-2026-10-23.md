@@ -20,7 +20,8 @@ La versió anterior `sif/src/Repository/LegacySyncRepository.php@2d834d607cf8ec6
 
 - Nou contracte `sif/tests/Contract/uc047-legacy-marker-per-state-no-db.php`: usa la classe `LegacySyncRepository` real i PDO/PDOStatement simulat, emulant únicament el `LOCATE/CONCAT` parametrizat. Comprova INSCRIPCIO i REGAL en `PARTIAL → PAID → REFUNDED`, reintents i needle igual a marcador complet. Publicat i inclòs als dos runners `run-uc047-contracts-no-db.php` i `run-uc047-offline.php` i al lint del workflow `.github/workflows/uc047-offline.yml`.
 - **Prova PHP 8.4.24 executada en checkout temporal acotat, sobre els dos mètodes textualment exactes:** FNV32 del bloc de mètodes `d5f716b9`, 2.119 bytes, verificat contra el bloc recuperat del GitHub (blob corregit `845b9175...`). Banc PDO simulat: **codi anterior 3 PASS / 7 FAIL (exit 1)**, codi corregit **10 PASS / 0 FAIL (exit 0)**. `php -l` dels mètodes i banc: PASS. Aquest banc de 10 assercions NO és la prova oficial nova de 12 assercions i no és prova SQL real.
-- **No executat en aquesta iteració:** el runner oficial nou de 12 assercions carregant la classe sencera del checkout, runner focal agregat, `run-uc047-offline.php` complet, MySQL, dues sessions i HTTP. No heretar els 184 PASS de HEADs antics com si fossin del HEAD actual.
+- **Nova execució del contracte publicat (checkout temporal acotat):** test PHP byte a byte idèntic al blob GitHub `1f43be025d2ba4aaf25420168f53f100a7e60e3d` (`git hash-object` coincident), carregant una classe mínima que reprodueix exactament els dos mètodes del blob `845b9175...` (FNV32 `d5f716b9`). Amb les vinculacions antigues: **5 PASS / 7 FAIL, exit 1**; amb les corregides: **12 PASS / 0 FAIL, exit 0**. `php -l` dels dos fitxers temporals PASS. Això **no equival** a executar la classe sencera ni l'agregat oficial sobre un checkout complet.
+- **No executat en aquesta iteració:** runner focal agregat sobre checkout íntegre, `run-uc047-offline.php` complet, MySQL, dues sessions i HTTP. No heretar els 184 PASS de HEADs antics com si fossin del HEAD actual.
 
 ## Dependència de composició #976: estat nou (23/10)
 
@@ -35,7 +36,8 @@ La PR #976 (HEAD observat `cc78ab8038091a57aabd55bfd0ee62a2570aa3f6`) **ja ha af
 | Regla aprovada i dossier de flux | DOCUMENTAT a #946 |
 | Notes per estat INSCRIPCIO i REGAL | CODI CORREGIT a #946 |
 | Red/green de 10 casos sobre els dos mètodes | PASS acotat |
-| Contracte oficial de 12 casos al HEAD actual | NO EXECUTAT |
+| Contracte publicat de 12 casos amb els dos mètodes exactes, checkout acotat | PASS 12/0 · entorn sintètic |
+| Mateix contracte amb classe sencera al checkout complet | NO EXECUTAT |
 | Reconciliació selectiva amb main a la base descrita | PASS Git per arbre i paths |
 | Composició conjunta #946 + #976 | PENDENT |
 | Gate release/worker amb els fonts en un mateix arbre | NO EXECUTAT / NO-GO |
