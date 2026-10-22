@@ -52,3 +52,12 @@ No es modifiquen original/, codi-drive/, documents històrics, ni sif/scripts/RE
 Evidència exacta: documentacio/05-proves-i-evidencies/UC-023/2026-10-22-cli-args-php84.md.
 
 **Desenvolupament del lot CLI:** implementat en aquesta branca; proves pures aïllades PASS. **UC-023 global:** PARCIAL / NO-GO. Pendent: emissor fiscal MANUAL i origen atestat (decisió/autorització, secret i rotació), integració controlada amb #929/#903/#1022/#1145, conciliació amb #702, MySQL 8/dues sessions, HMAC/HTTP, migració de claims només quan s'autoritzi, dades sintètiques, rollback/replay/locks, SMTP/PDF/QR/AEAT i validacions DEV/PRE. Cap merge o deploy implícit.
+
+
+## Addenda final del lot propi — 22/10/2026
+
+Dos errors addicionals reproduïts al parser **de la mateixa PR**: (1) ID_INSC de decimal molt gran causava saturació en `(int)`, amb risc d'atribució a un identificador no sol·licitat; (2) l'opció `--allocation-type` podia forçar un valor diferent d'`INSTALLMENT_PAYMENT` tot i ser una ruta específica de fraccions. El guard nou bloqueja ambdós, abans de qualsevol `ConnectionFactory::make`, preservant `--id-insc=00012` i l'opció explícita `--allocation-type=INSTALLMENT_PAYMENT`. **No** canvia el servei de pagaments, la via d'emissió ni els workers.
+
+Proves de regressió pures i de CLI sintètica versionades amb el canvi: **26/26 PASS** i **9/9 PASS**, més 4 `php -l` PASS en PHP 8.4.24, sobre blobs idèntics al GitHub. Els **19 PASS** de l'evidència original estan **SUPERATS PER** els 26 del runner actual. Evidència i SHA complets al dossier d'evidències del 22/10.
+
+**Conclusió d'aquest perímetre:** implementació de la CLI segura **ACABADA EN BRANCA**, subjecta a integració/regressió global i futures autoritzacions. **UC-023 global:** PARCIAL/NO-GO; #929, #903, #1022, #1145 i #702 continuen com a fronts separats. No fer merge/desplegament sense autorització.
