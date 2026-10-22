@@ -216,6 +216,8 @@ final class PackRecipientSubsequentReceiptLedgerPolicy
         if ($unassigned !== 0 || count($allocationsNext) !== count($selected)) {
             throw SifException::conflict('Each selected PACK enrollment must receive positive cents');
         }
+        $canonicalSelectedIds = array_keys($selected);
+        sort($canonicalSelectedIds, SORT_NUMERIC);
         return [
             'idpag' => $idpag, 'recipient_key' => $recipientKey,
             'receipt_amount' => self::money($requested),
@@ -224,7 +226,7 @@ final class PackRecipientSubsequentReceiptLedgerPolicy
             'selected_remaining_after' => self::money($available - $requested),
             'recipient_remaining_after' => self::money($recipientAvailable - $requested),
             'previous_charge_count' => count($chargeRows),
-            'selected_inscription_ids' => array_keys($selected),
+            'selected_inscription_ids' => $canonicalSelectedIds,
             'allocations' => $allocationsNext,
         ];
     }
