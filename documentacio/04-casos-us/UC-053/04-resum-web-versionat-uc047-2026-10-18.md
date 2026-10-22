@@ -79,3 +79,8 @@ El preflight de sis taules i la prova de `sif_legacy_summary_projection.STATUS=V
 ### Reexecució exacta del classificador — 22 PASS (20/10/2026)
 
 S'ha afegit la regressió de `RESULT=true` al test pur: només els valors estrictes `UPDATED` i `ALREADY_SYNCED` són vàlids. El classificador ja feia servir `in_array(..., true)`, per tant no s'ha canviat el runtime. Reexecutat en PHP 8.4.24: **22 PASS/0 FAIL**, sintaxi PASS i blobs Git comprovats: font `fc7a35ff...` i test `029b969a...`. **SUPERADA PER aquest resultat** només la xifra històrica de 21 tests, sense augmentar l'abast provat: continua sense MySQL/PDO, integració global i CI.
+
+
+### UC053-JOURNAL-RETRY-01 — estat WEB absent però journal SIF existent (22/10/2026)
+
+La versió anterior només reconeixia com a antecedents de projecció els journals `VERIFIED/SUPERSEDED`. Ara qualsevol journal de la mateixa factura en `PENDING`, `RETRY` o `REVIEW_REQUIRED` evita la classificació `SUMMARY_VERSIONED_MISSING`. Aquesta restricció preserva la responsabilitat del recuperador UC-047 #946: un intent en curs o pendent de revisió no es substitueix per un segon `RECOVER_SUMMARY` d'UC-053. **SUPERADA PER la correcció de 22/10** la inferència històrica que absència WEB+cap journal VERIFIED equival sempre a mai projectat. Codi `104a6863`, regressions `d70ff1c1`. L'evidència exacta del classificador pur és [25/25 PHP PASS](../../05-proves-i-evidencies/UC-053/2026-10-22-versioned-journal-pending-php84.json); lectura PDO i MySQL reals encara **NO EXECUTATS**.
