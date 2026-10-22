@@ -106,4 +106,22 @@ foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
 $malformedInscription = $normal;
 $malformedInscription['items'][1]['inscription'] = 'invalid-scope';
 $reject('malformed nested inscription', 422, $malformedInscription);
+// A present-but-null nested inscription is NOT the same as an omitted
+// legacy wrapper. The worker must reject it for both PACK and GRUP.
+foreach (['PACK' => $normal, 'GRUP' => $group] as $sourceType => $snapshot) {
+    $nullMember = $snapshot;
+    $nullMember['items'][0]['inscription'] = null;
+    $reject($sourceType . ' explicit null enrollment wrapper', 422, $nullMember, $sourceType);
+
+    $absentMember = $snapshot;
+    unset($absentMember['items'][0]['inscription']);
+    $ok($sourceType . ' absent historical enrollment wrapper', static function () use ($absentMember, $sourceType): void {
+        SharedSingleRecipientWorkerBoundary::assertSupported($absentMember, $sourceType);
+    });
+
+    $confirmedSelection = $snapshot;
+    $confirmedSelection['items'][1]['inscription']['confirmed_recipient_payment_scope'] = null;
+    $reject($sourceType . ' ignored confirmed payment scope inside frozen enrollment',
+        409, $confirmedSelection, $sourceType);
+}
 echo "UC-088 worker fiscal scope guard: {$passed} PASS, 0 FAIL (pure, no DB)\n";
