@@ -30,6 +30,23 @@ const checks = [
     ['prepared command hash includes original JSON', ledger.includes("hash('sha256', $serialized)")],
     ['command never stored as JSON payload in SQL', !ledger.includes('INSERT INTO sif_incident_command_prepare (COMMAND_JSON')],
     ['unique conflicts are not converted into new commands', ledger.includes("SifException::conflict('Another command requires reconciliation')")],
+    ['INSERT cannot acknowledge a failed or zero-row PDO write',
+        ledger.includes('if ($stmt === false || $stmt->execute($params) !== true || $stmt->rowCount() !== 1)')
+        && tests.includes('prepare rejects nonthrowing INSERT failure without acknowledgement')
+        && tests.includes('prepare rejects successful INSERT with zero rows affected')
+        && tests.includes('prepare rejects PDO prepare returning false')],
+    ['prepare acknowledgement requires autocommit and no enclosing transaction',
+        ledger.includes("Cannot prepare command inside another transaction")
+        && tests.includes('prepare requires autocommit and no outer transaction')],
+    ['status failed PDO read cannot return READY',
+        ledger.includes("$query === false || $query->execute([$actorId]) !== true")
+        && tests.includes('status execute=false cannot report READY and rolls back')
+        && tests.includes('status PDO prepare=false cannot report READY')],
+    ['journal and key lookup failures are errors, not absent rows',
+        ledger.includes('Durable incident journal lookup unavailable')
+        && ledger.includes('Durable incident identity lookup unavailable')
+        && tests.includes('failed journal SELECT returns 503, never proves absence')
+        && tests.includes('failed key lookup cannot permit dispatch or duplicate replay')],
     ['single active actor locked on status', ledger.includes('COMPLETED_AT IS NULL') && ledger.includes('FOR UPDATE')],
     ['bounded two-row active status scan', ledger.includes('LIMIT 2 FOR UPDATE') && tests.includes('multiple active actor reservations fail closed with bounded locking read')],
     ['missing ledger status rolls back', tests.includes('failed journal/schema SELECT inside status rolls back') && ledger.includes('$db->rollBack()')],
