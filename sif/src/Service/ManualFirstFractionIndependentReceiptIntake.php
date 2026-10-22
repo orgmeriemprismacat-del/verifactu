@@ -111,6 +111,10 @@ final class ManualFirstFractionIndependentReceiptIntake
         }
 
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($db, $environment);
+        $importActor = (string) (getenv('SIF_UC023_IMPORT_ACTOR') ?: '');
+        if (!self::safeText($importActor, 120)) {
+            throw SifException::unavailable('UC023 independent receipt import actor is not provisioned');
+        }
         $row = $authenticated['values'] ?? null;
         if (!is_array($row) || !is_string($authenticated['mac'] ?? null)
             || !is_string($authenticated['external_signature'] ?? null)
@@ -146,15 +150,15 @@ final class ManualFirstFractionIndependentReceiptIntake
                 (EVIDENCE_ID, VERSION, KEY_ID, ENVIRONMENT, STATUS, PROVENANCE,
                  UUID_OPERATION, ID_INSC, IDPAG, RECEIPT_REFERENCE, METHOD, SOURCE_CHANNEL,
                  AMOUNT, MOVEMENT_DATE, BANK_NAME, EVIDENCE_SHA256, VERIFIED_BY, VERIFIED_AT,
-                 ATTESTATION_MAC, EXTERNAL_SIGNATURE, EXTERNAL_KEY_ID)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+                 ATTESTATION_MAC, EXTERNAL_SIGNATURE, EXTERNAL_KEY_ID, IMPORTED_BY)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $insert->execute([
                 $row['evidence_id'], $row['version'], $row['key_id'], $row['environment'],
                 $row['status'], $row['provenance'], $row['uuid_operation'],
                 $row['inscription_id'], $row['idpag'], $row['reference'], $row['method'],
                 $row['source_channel'], $row['amount'], $row['movement_date'], $row['bank'],
                 $row['evidence_sha256'], $row['verified_by'], $row['verified_at'],
-                $confirmed['mac'], $confirmed['external_signature'], $confirmed['external_key_id'],
+                $confirmed['mac'], $confirmed['external_signature'], $confirmed['external_key_id'], $importActor,
             ]);
             if (!$db->commit()) {
                 throw SifException::unavailable('UC023 attestation COMMIT is ambiguous; reconcile without reimport');
