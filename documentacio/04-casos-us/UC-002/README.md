@@ -2,6 +2,8 @@
 
 **Estat global: PARCIAL / NO-GO.** Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
 
+- [23/10 — Replay de cobrament sobre factura existent: lot original, moneda, ordre i recuperació](2026-10-23-cobrament-factura-existent-replay-lot.md): codi en #903 amb mirall exacte #1218; regressions escrites, execució conjunta pendent, 503/410 intactes.
+
 - [Implementació actual del canal ordinari, cerca i repartiment transaccional](2026-10-16-canal-ordinari-i-repartiment.md): components, regles, proves i bloquejos.
 - [Projecció monetària WEB postcommit i recuperació](2026-10-16-projeccio-web-postcommit.md): projector per lots, handoff CURS, configuració i dependències actuals.
 - [Projecció WEB especialitzada UC-023 per família de F1](2026-10-18-projeccio-familia-f1-uc023.md): contracte congelat SIF contrastat amb WEB, 74 PASS locals (polítiques i PDO simulat), mutex CURS i recuperació CLI inspect-only, NO-GO d'entorn.
