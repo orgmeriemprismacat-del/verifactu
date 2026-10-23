@@ -177,12 +177,12 @@ projCheck('CURS handoff revalidates WEB IDPAG before publishing', function (): v
 projCheck('disabled runtime never creates a connection and preserves confirmed receipt', function (): void {
     putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED'); $f = new ProjectionFixture();
     $runtime = new Uc002WebPaymentProjectionRuntime(fn () => throw new RuntimeException('Must not connect'));
-    $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), [], ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+    $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), [], ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
     projAssert($r['status'] === 'PENDING' && $r['retry_payment'] === false && $f->trace === []);
 });
 projCheck('enabled runtime fails safely on missing writer configuration', function (): void {
     putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED=1'); $f = new ProjectionFixture();
-    $r = (new Uc002WebPaymentProjectionRuntime())->afterCommit(new ProjectionPdo($f, 'sif'), ['env' => 'development'], ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+    $r = (new Uc002WebPaymentProjectionRuntime())->afterCommit(new ProjectionPdo($f, 'sif'), ['env' => 'development'], ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
     projAssert($r['status'] === 'PENDING' && $r['retry_payment'] === false && !str_contains(json_encode($r), 'password'));
     putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED');
 });
@@ -193,11 +193,11 @@ projCheck('enabled runtime commits only WEB summary through dedicated writer', f
     $f = new ProjectionFixture();
     $runtime = new Uc002WebPaymentProjectionRuntime(fn ($config) => new ProjectionPdo($f, 'web'));
     $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), ['env' => 'test', 'legacy_db' => ['user' => 'synthetic_reader']],
-        ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+        ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
     projAssert($r['status'] === 'PROJECTED' && $r['retry_payment'] === false && $f->rows[20]['PAGAMENT'] === '20.00');
     $f->failUpdate = true;
     $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), ['env' => 'test', 'legacy_db' => ['user' => 'synthetic_reader']],
-        ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+        ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original', 'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
     projAssert($r['status'] === 'PENDING' && $r['retry_payment'] === false);
     foreach (['SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED','SIF_UC002_WEB_WRITER_DSN','SIF_UC002_WEB_WRITER_USER','SIF_UC002_WEB_WRITER_PASSWORD'] as $var) putenv($var);
 });
@@ -233,7 +233,7 @@ projCheck('receipt UUID and invoice/idempotency/amount are checked before any WE
         );
         $result = $runtime->afterCommit(new ProjectionPdo($f, 'sif'),
             ['env' => 'test', 'legacy_db' => ['user' => 'synthetic_reader']],
-            $payload, ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+            $payload, ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
         projAssert($result['status'] === 'PENDING' && $result['retry_payment'] === false
             && ($result['code'] ?? null) === 'WEB_PROJECTION_PENDING_OR_REVIEW'
             && !$writerCalled && $f->updates === 0
@@ -245,10 +245,14 @@ projCheck('receipt UUID and invoice/idempotency/amount are checked before any WE
         'wrong invoice in request' => ['invoice' => PROJ_REFUND],
         'wrong key in request' => ['key' => 'UC002|COMMAND:other'],
         'wrong requested allocation' => ['allocation' => '79.99'],
+        'contradictory fiscal invoice ACK' => ['receipt_invoice' => PROJ_REFUND],
+        'missing replay verdict' => ['missing_replay' => true],
     ] as $case => $input) {
         $f = new ProjectionFixture();
         $p = $payload;
-        $receipt = ['ok' => true, 'uuid_payment' => $input['uuid_payment'] ?? PROJ_PAYMENT];
+        $receipt = ['ok' => true, 'uuid_payment' => $input['uuid_payment'] ?? PROJ_PAYMENT, 'idempotency_reused' => false];
+        if (isset($input['receipt_invoice'])) $receipt['uuid_factura'] = $input['receipt_invoice'];
+        if (isset($input['missing_replay'])) unset($receipt['idempotency_reused']);
         if (isset($input['invoice'])) $p['allocations'][0]['uuid_factura'] = $input['invoice'];
         if (isset($input['key'])) $p['idempotency_key'] = $input['key'];
         if (isset($input['allocation'])) $p['allocations'][0]['amount'] = $input['allocation'];
@@ -280,7 +284,7 @@ projCheck('writer config rejects production, reader reuse and nonisolated test t
 projCheck('nonordinary or malformed allocation does not invoke WEB consumer', function (): void {
     $f = new ProjectionFixture(); $runtime = new Uc002WebPaymentProjectionRuntime(fn () => throw new RuntimeException('Unexpected connection'));
     foreach ([null, 'not-an-array', [], [['allocation_type' => 'INSTALLMENT_PAYMENT']]] as $allocations) {
-        $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), [], ['source_channel' => 'INTRANET', 'allocations' => $allocations], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT]);
+        $r = $runtime->afterCommit(new ProjectionPdo($f, 'sif'), [], ['source_channel' => 'INTRANET', 'allocations' => $allocations], ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false]);
         projAssert($r['status'] === 'NOT_APPLICABLE');
     }
 });
