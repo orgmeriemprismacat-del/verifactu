@@ -49,11 +49,13 @@
         const label1 = element('label', 'Observacions de pagament');
         const note = element('textarea');
         note.maxLength = 4000;
+        note.disabled = true; // Locked until an authenticated PREVIEW returns.
         note.id = 'uc002-notes-pagobs';
         label1.appendChild(note);
         const label2 = element('label', 'Comentari de fraccionament');
         const fraction = element('textarea');
         fraction.maxLength = 4000;
+        fraction.disabled = true;
         fraction.id = 'uc002-notes-comfraccio';
         label2.appendChild(fraction);
         const preview = element('button', 'Carregar observacions');
@@ -101,6 +103,8 @@
             if (inFlight || uncertain || !isCurrent()) return;
             inFlight = true;
             save.disabled = true;
+            note.disabled = true;
+            fraction.disabled = true;
             version = null;
             status.textContent = 'Consultant observacions…';
             try {
@@ -112,6 +116,8 @@
                 version = reply.expected_notes_sha256;
                 submitted = false;
                 save.disabled = false;
+                note.disabled = false;
+                fraction.disabled = false;
                 status.textContent = 'Observacions carregades. Pots desar només els dos textos.';
             } catch (error) {
                 if (isCurrent()) status.textContent = error.message || 'No es poden consultar les notes.';
@@ -140,6 +146,10 @@
             inFlight = true;
             save.disabled = true;
             preview.disabled = true;
+            // Freeze the exact submitted snapshot: no editable text may differ
+            // from the confirmed server write while an ACK is outstanding.
+            note.disabled = true;
+            fraction.disabled = true;
             status.textContent = 'Desant observacions…';
             try {
                 const reply = await post(frozen);
