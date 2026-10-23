@@ -123,3 +123,11 @@ S'ha reproduït amb **PHP 8.4.24 CLI** el mètode `enrollmentId` carregant una c
 **27/27 comprovacions aïllades PASS, 0 FAIL:** 4 identificadors vàlids, 19 rebutjos de tipus/format/rang, una comanda `SAVE` amb ID exacte, dos rebutjos `SAVE` amb `bool/float` i el contracte d'intenció `SAVE_SEND` sense enviament. La primera execució del harness local comptava només 2 vàlids perquè PHP fusiona claus numèriques equivalents d'un array; s'ha corregit la fixture a parelles `[valor, esperat]` i reexecutat: 27 PASS. L'endpoint GitHub `847b5e17de27278dec38356f777dd83e27add448` supera una inspecció estàtica: dues crides al validador exacte i `503` + `return` abans de qualsevol include/connexió. **No s'han executat** els 38 tests del runner versionat al checkout actual, ni el POST HTTP real, ni PDO/MySQL; no sumar-los als 27 PASS aïllats.
 
 **SUPERADA PER aquesta evidència**, exclusivament per al mètode pur exactament revisat, la nota provisional de «cap prova PHP nativa» de l'increment anterior. `SAVE_SEND` real, destinatari, SMTP, concurrència i activació continuen PENDENTS.
+
+### Execució posterior del runner versionat i barrera CLI (23/10)
+
+**SUPERADA PER aquesta execució** la qualificació provisional «runner versionat NO EXECUTAT» d'aquest increment. Es van reconstruir els **tres fitxers sencers byte-idèntics** als blobs GitHub indicats (parser `6b41a24...`, endpoint `847b5e17...`, runner `b8c4d783...`), i es van verificar els tres amb `git hash-object`.
+
+Amb **PHP 8.4.24 CLI**: **3/3 `php -l` PASS**; `php intranet/tests/uc002-legacy-note-command-test.php` **38/38 PASS, exit 0**, incloent el nou control estàtic del POST. Un harness local suplementari que inclou el mateix endpoint amb GET/POST/PUT/HEAD/DELETE confirma **5/5 respostes 503 abans de dependències**, sense cap mutació declarada ni correus. No és HTTP real ni execució del codi inassolible darrere del `return`.
+
+**Evidència versionada:** [log PHP 8.4, hashes i límits](../../05-proves-i-evidencies/UC-002/2026-10-23-legacy-note-exact-selector-php84.log). Les 27 proves aïllades anteriors es conserven com a antecedent però **no se sumen** als 38/38 del runner canònic. MySQL, concurrència, ACL/CSRF/HMAC, navegador, SMTP i cutover continuen NO EXECUTATS.
