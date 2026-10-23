@@ -96,6 +96,65 @@ final class Uc002ExternalReceiptIdentityContractTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
     }
 
+    public function testManualBankReceiptCannotReplayWithDifferentBankOrMethod(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|BANK-SOURCE|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $id = (string) $invoice['uuid_factura'];
+        $first = $service->registerPayment($this->payload($id, 'UC002|BANK-SOURCE|FIRST', [
+            'method' => 'TRANSFERENCIA', 'reference' => 'SOURCE-REF-001',
+            'bank' => 'Banc A',
+        ]));
+        Assert::same(false, $first['idempotency_reused']);
+
+        Assert::throws(SifException::class, fn () => $service->registerPayment(
+            $this->payload($id, 'UC002|BANK-SOURCE|SECOND', [
+                'method' => 'TRANSFERENCIA', 'reference' => 'SOURCE-REF-001',
+                'bank' => 'Banc B',
+            ])
+        ), 409);
+        Assert::throws(SifException::class, fn () => $service->registerPayment(
+            $this->payload($id, 'UC002|BANK-SOURCE|THIRD', [
+                'method' => 'MANUAL', 'reference' => 'SOURCE-REF-001',
+                'bank' => 'Banc A',
+            ])
+        ), 409);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+    }
+
+    public function testProviderOnlyManualReceiptMayAddVerifiedBankAlias(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|PROVIDER-ALIAS|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $id = (string) $invoice['uuid_factura'];
+        $first = $service->registerPayment($this->payload($id, 'UC002|PROVIDER-ALIAS|FIRST', [
+            'provider_ref' => 'PSP-UC002-ALIAS-01',
+        ]));
+        $replay = $service->registerPayment($this->payload($id, 'UC002|PROVIDER-ALIAS|REPLAY', [
+            'provider_ref' => 'PSP-UC002-ALIAS-01',
+            'reference' => 'BANK-ALIAS-01',
+        ]));
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+    }
+
     private function payload(string $invoiceId, string $key, array $extra): array
     {
         return array_merge([
