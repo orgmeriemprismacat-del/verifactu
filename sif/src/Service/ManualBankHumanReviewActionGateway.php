@@ -87,6 +87,17 @@ final class ManualBankHumanReviewActionGateway
             (new CourseCommercialReceiptScope())->resolve(
                 $operation, $insc, $idpag, $request['amount']
             );
+            // Do not turn a previously settled TPV/manual receipt into a
+            // new review that a downstream issuer could mistake for new money.
+            $existingPayment = (new \Prisma\Sif\Repository\PaymentRepository(
+                new UuidGenerator(),
+                new \Prisma\Sif\Domain\PaymentStatusCalculator()
+            ))->findByExternalReceipt(
+                $tx, ['reference' => $request['payment_reference']], true
+            );
+            if ($existingPayment !== null) {
+                throw SifException::conflict('UC023 receipt already posted; reconcile its original CHARGE');
+            }
             $form = [
                 'route' => 'RECORD_HUMAN_BANK_REVIEW',
                 'creates_payment' => false,
