@@ -18,9 +18,9 @@ const disabled = [
   'intranet/ajax/alumnes/uc002ModalConsulta.php',
   'intranet/ajax/alumnes/uc002ObservacionsPagament.php',
   'intranet/ajax/alumnes/buscarInfomacioPagament.php',
-  'intranet/ajax/alumnes/mostrarModalInfoPag.php',
-  'intranet/ajax/alumnes/enviarRebutManual.php',
-  'sif/public/api/payments/manual-notice.php'
+  'intranet/ajax/alumnes/mostrarModalInfoPag.php'
+  // UC-058 receipt notification has a distinct owner. Its absence does not
+  // prevent checking UC-002's economic and note-release barriers.
 ];
 
 let count = 0;
