@@ -32,7 +32,6 @@ require_once $root . '/SifPaymentWorkspace.php';
 require_once $root . '/SifPaymentCommandResult.php';
 require_once $root . '/Uc002CreditApplicationInput.php';
 require_once $root . '/Uc002PaymentFailureOutcome.php';
-require_once $root . '/Uc023FirstFractionIssueGuard.php';
 
 // Set immediately before the first possible remote fiscal/payment dispatch.
 // A later controller exception cannot assert that the SIF rolled back.
@@ -47,6 +46,21 @@ try {
     $client = new SifInternalApiClient();
 
     if ($action === 'ISSUE_AND_PAY') {
+        // UC-023 owns initial manual invoice issuance. Do not require its
+        // separate module for ordinary payments against an existing F1/A.
+        // The module remains required for this action and fails closed
+        // *before* any fiscal/payment dispatch when it is not integrated.
+        $uc023GuardPath = $root . '/Uc023FirstFractionIssueGuard.php';
+        if (!is_file($uc023GuardPath) || is_link($uc023GuardPath)) {
+            throw new LogicException(
+                'L\'emissió de la primera factura manual encara no està disponible',
+                503
+            );
+        }
+        require_once $uc023GuardPath;
+        if (!class_exists('Uc023FirstFractionIssueGuard', false)) {
+            throw new LogicException('No es pot validar l\'emissió de la primera factura manual', 503);
+        }
         $draftId = strtolower(trim((string) ($input['draft_id'] ?? '')));
         if ($draftId === '') {
             throw new InvalidArgumentException(
