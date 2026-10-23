@@ -1,7 +1,7 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "/ajax/";
 
-// UC-002 invoice fence: persist a command identifier BEFORE payment dispatch.
+// UC-002 invoice-local fence: persist a command identifier BEFORE payment dispatch.
 // This per-tab journal is a replay blocker, never evidence of a SIF COMMIT.
 const sifUc002InvoiceCommands = Object.create(null);
 const sifUc002InvoiceJournalPrefix = 'uc002-invoice-command-v1:';
