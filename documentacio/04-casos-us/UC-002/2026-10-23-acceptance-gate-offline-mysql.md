@@ -1,13 +1,30 @@
 # UC-002 — Porta executable d'acceptació del desenvolupament
 
-**Data:** 23/10/2026. **Branca:** #1218 (candidata integrada), encara DRAFT i NO-GO. No es modifica #903, main, flags o rutes econòmiques.
+**Tall:** 23/10/2026. **Branca:** #1218, candidata d'integració DRAFT. **Main, #903 i entorns operatius no modificats per aquest runner. NO-GO.**
 
-La nova ordre `php sif/tests/run-uc002-acceptance-gate.php --offline` executa de manera seqüencial **12 suites reals**: guards d'ACK i origen, CHARGE històric, DATA PAG, replay, àlies, projecció WEB i recuperació CLI, compositor PAY, CLI PAY, release checker i preflight estàtic compost. Atura l'execució a la primera fallada, distingeix una suite absent o no segura i informa `NO_GO_TEST_FAILURE`. Quan totes passen retorna `OFFLINE_PASS_MYSQL_PENDING`: **mai GO**.
+## Execució conjunta verificable
 
-`--mysql-test` és un mode separat i **destructiu**. Exigeix `SIF_ENV=test`, `UC002_ALLOW_DESTRUCTIVE_MYSQL_TESTS=1`, extensions `pdo_mysql`, `mbstring` i `openssl`, DSN explícit `mysql:host=localhost|127.0.0.1;dbname=sif_test*` i primers 12 tests offline superats. Només llavors executa `run-uc002-reconciled-receipts-mysql.php`, que pot aplicar migracions i `TRUNCATE` a la BD sintètica local. **No s'ha executat** aquest mode en aquest entorn; no s'han modificat BD ni dades de l'usuari. Encara que passés, l'estat seria `MYSQL_FIXTURES_PASS_HTTP_PENDING`, no un permís de desplegament.
+`php sif/tests/run-uc002-acceptance-gate.php --offline` executa obligatòriament **18 suites del repositori** (13 PHP i 5 Node), aturant-se a la primera fallada, a un runner absent, a un fitxer symlink o a Node no disponible.
 
-`--list` mostra els 12 runners i informa que les proves MySQL són destructives. `run-uc002-acceptance-gate-selftest.php` prova en un entorn temporal i amb processos PHP sintètics el llistat, el bloqueig del mode MySQL sense autorització, arguments invàlids, l'agregació de 12 suites superades i l'aturada a la 5a fallada. Aquests **no són tests funcionals de pagament**.
+1. Les **13 suites PHP** inclouen l'autoprova del gate, l'ACK postcommit, l'origen del rebut, l'historial de CHARGE, DATA PAG, replay/àlies, el projector WEB amb PDO simulat, la CLI de recuperació, el compositor PAY, la seva CLI i les barreres de release.
+2. Les **5 suites Node reals versionades** d'`intranet/tests` són `uc002-ambiguous-payment-ui.test.cjs`, `uc002-confirmed-browser-ack.test.cjs`, `uc002-inflight-reopen.test.cjs`, `uc002-invoice-journal-reload.test.cjs` i `uc002-note-editor-modal-offline.test.cjs`. Comproven l'ACK de navegador, idempotència en recàrrega i la separació dels canvis de notes; **no són navegador, xarxa, Redsys ni E2E**.
+3. Si totes les 18 suites passen, el resultat és **`OFFLINE_PASS_MYSQL_PENDING`**, no un GO. Si falla una, retorna `NO_GO_TEST_FAILURE` i codi no zero. L'objecte de resultat sempre conté `deploy_allowed=false`, `production_authorized=false`, `mysql_tested=false` (en mode offline) i `http_tested=false`.
 
-**Evidència disponible:** el runner `run-uc002-acceptance-gate.php`, blob `be1f6df8b93bcb8e2a30137c32779c0f6a438d28`, supera `php -l` natiu. La versió inicial del self-test `875bae836e385a4f69819410fbc66a1a490cb2a8` ha superat **3/3 PHP 8.4.24 natius**; posteriorment s'ha ampliat a cinc casos (blob `28878f7b0485d32f61d894f45f16776a357d6783`), **ampliació publicada però sense execució nativa del nou blob**. El runner `--offline` sobre un checkout local sense les 12 dependències ha retornat un NO-GO explícit, no una prova funcional completa.
+`--list` presenta totes les suites sense executar-les. La CLI usa vectors de processos PHP/Node sense shell interpolation ni arguments de fitxers aportats per l'usuari.
 
-Per certificar la implementació cal executar el runner sobre un checkout complet i després el mode MySQL en fixture local aïllada, més HTTP HMAC/CSRF/ACL, navegació i COMMIT/ACK amb fallades reals. **No retirar cap 503/410, no passar PR a ready ni merge a main abans de l'acceptació.**
+## Porta MySQL destructiva separada
+
+`php sif/tests/run-uc002-acceptance-gate.php --mysql-test` només entra al mode destructiu quan es compleixen **totes** aquestes condicions: `SIF_ENV=test`, `UC002_ALLOW_DESTRUCTIVE_MYSQL_TESTS=1`, extensions `pdo_mysql`, `mbstring`, `openssl`, DSN local `mysql:host=localhost|127.0.0.1;dbname=sif_test*` i **18/18 suites offline PASS**. Aleshores executa `run-uc002-reconciled-receipts-mysql.php`, que invoca `TestDatabase::fresh()` i pot aplicar migracions i `TRUNCATE` **només al test local autoritzat**. No s'ha executat aquest mode en aquesta sessió, ni s'han modificat BD de l'usuari.
+
+Encara que passés, el resultat seria `MYSQL_FIXTURES_PASS_HTTP_PENDING`, amb `deploy_allowed=false`: l'acceptació HTTP, CSRF, HMAC, rols, navegació, COMMIT ambigu i FTP continuaria pendent.
+
+## Evidència executable aïllada (no confondre amb les 18 suites reals)
+
+S'ha executat **PHP 8.4.24 + Node 22** sobre els dos fitxers exactes de GitHub (SHA verificat amb `git hash-object`):
+- `sif/tests/run-uc002-acceptance-gate.php` blob `61f31e22a8c8bb0660d40815b2d9a2564b947483`: `php -l` PASS.
+- `sif/tests/run-uc002-acceptance-gate-selftest.php` blob `603b648328ddef86bc91ad7614c08e94e8a0ff56`: `php -l` PASS i **6/6 proves natives PASS**. Tres casos de contracte CLI (llistat, MySQL denegat i argument invàlid) + simulació de 18 suites que passen, fallada forçada de la 5a suite PHP i fallada de la 2a suite Node. Les suites sintètiques només validen **l'orquestració i el fail-closed**, no el desenvolupament fiscal.
+- Execució real del `--offline` en el checkout local incomplet: el self-test passa i la suite PHP següent falta, per la qual cosa retorna `NO_GO_TEST_FAILURE`; aquesta negativa és correcta, no una regressió SIF demostrada.
+
+El runner s'ha publicat a #1218, no #903, per evitar duplicar els fronts propietaris. **No hi ha execució nativa conjunta de les 18 suites del repositori** ni MySQL8/HTTP al HEAD actual. Es conserva la decisió de no retirar 503/410 ni flags OFF, no fer merge a main i no autoritzar cobraments amb proves només pures.
+
+Per tancar l'acceptació: checkout complet, 18 suites reals PASS, fixture MySQL local autoritzada, dues sessions, postcommit WEB, resposta perduda/relectura, ACL/CSRF/HMAC i navegador en DEV. Només després d'aquestes evidències pot revisar-se el cutover.
