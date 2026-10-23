@@ -22,8 +22,27 @@ $check('manifest_readable', is_string($raw) && $raw !== '');
 try { $manifest = is_string($raw) ? json_decode($raw, true, 128, JSON_THROW_ON_ERROR) : null; }
 catch (JsonException) { $manifest = null; }
 $check('manifest_parseable', is_array($manifest));
-$required = Inventory::PATHS;
-$check('inventory_21_paths', count($required) === 21 && count(array_unique($required)) === 21);
+// The receipt email endpoint/worker belongs to the independent UC-058
+// integration. It is NOT a prerequisite for verifying UC-002 ordinary
+// invoice receipts. Preserve the full 21-path inventory separately; this
+// preflight checks only the 13 path core subset already governed by UC-002.
+$noticeOwned = [
+    'public/api/payments/manual-notice.php',
+    'scripts/process-uc002-manual-receipt-notice.php',
+    'scripts/queue-uc002-manual-receipt-notice.php',
+    'src/Service/ManualCourseReceiptDeliveryWorker.php',
+    'src/Service/ManualCourseReceiptMailComposer.php',
+    'src/Service/ManualCourseReceiptNoticePlan.php',
+    'src/Service/ManualCourseReceiptNoticeService.php',
+    'src/Service/Uc002ManualNoticeWebReader.php',
+];
+$required = array_values(array_diff(Inventory::PATHS, $noticeOwned));
+$check('inventory_21_paths', count(Inventory::PATHS) === 21
+    && count(array_unique(Inventory::PATHS)) === 21);
+$check('ordinary_core_is_13_paths', count($required) === 13
+    && count(array_unique($required)) === 13
+    && count($noticeOwned) === 8
+    && count(array_intersect($required, $noticeOwned)) === 0);
 $sourceExists = static function (string $path) use ($sif): bool {
     $realRoot = realpath($sif);
     $source = $sif . '/' . $path;
