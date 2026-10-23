@@ -101,6 +101,22 @@ netCheck('confirmed replay with original net plan preserves movement without INS
     $result = $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']);
     netAssert($result['idempotency_reused'] === true && $result['movements'][0]['uuid_movement'] === 'movement-1');
 });
+netCheck('float enrollment share is rejected before SQL and cannot become a rounded fund', function () use ($rows): void {
+    $db = new NetCapacityPdo($rows, '80.00');
+    $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+        'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => 80.0, 'order' => 1]]];
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 422);
+    netAssert($db->queries === []);
+});
+netCheck('float invoice allocation is rejected before INSERT of any fund', function () use ($rows): void {
+    $db = new NetCapacityPdo($rows, '80.00');
+    $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => 80.0]],
+        'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 422);
+    foreach ($db->queries as $query) netAssert(!str_starts_with(trim($query), 'INSERT'));
+});
 netCheck('replayed charge with lost fund lot cannot be backfilled', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00');
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
