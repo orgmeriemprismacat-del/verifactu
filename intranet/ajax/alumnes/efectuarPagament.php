@@ -141,6 +141,9 @@ try {
         echo json_encode([
             'ok' => false,
             'mutation_performed' => false,
+            'command_confirmed' => false,
+            'recovery_required' => false,
+            'boundary' => 'UC002_READONLY_DECISION',
             'resolution' => $decision['action'],
             'route' => $decision['route'] ?? null,
             'reason' => $decision['reason'] ?? null,
