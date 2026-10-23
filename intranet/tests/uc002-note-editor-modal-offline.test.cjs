@@ -238,5 +238,64 @@ function fixture(id, responseMode = 'OK', sharedJournal = null) {
     check('foreign preview rejected', !f.api.previewValid({ok:true,id_insc:99,
         mutation_performed:false,pagobs:'',comfraccio:'',expected_notes_sha256:'b'.repeat(64)},42));
     check('no legacy write URL in note consumer', !/guardar(?:Enviar)?DadesPagament_ConsultaInformacio\.php|efectuarPagament\.php/.test(source));
+    // Persistent same-tab journal and fail-closed recovery boundaries.
+    const journalCase = fixture(301, '503');
+    await journalCase.preview.listeners.click();
+    await journalCase.save.listeners.click();
+    check('uncertain SAVE UUID remains in session journal',
+        JSON.parse(journalCase.journal.get(journalCase.storageKey)).command_id === journalCase.command);
+    const reopened = fixture(301, '503', journalCase.journal);
+    await reopened.preview.listeners.click();
+    await reopened.save.listeners.click();
+    check('reopened modal blocks new SAVE and PREVIEW',
+        reopened.requests.length === 0 && reopened.preview.disabled && !reopened.inspect.disabled);
+    await reopened.inspect.listeners.click();
+    check('reopened modal checks exact old UUID without replay',
+        reopened.requests.length === 1 && reopened.requests[0].body.action === 'INSPECT_SAVE' &&
+        reopened.requests[0].body.command_id === journalCase.command);
+    check('confirmed inspect clears journal but leaves editing locked until preview',
+        !journalCase.journal.has(journalCase.storageKey) && reopened.save.disabled && !reopened.preview.disabled);
+    const stillUnknown = fixture(302, '503_UNKNOWN');
+    await stillUnknown.preview.listeners.click();
+    await stillUnknown.save.listeners.click();
+    await stillUnknown.inspect.listeners.click();
+    const unknownAgain = fixture(302, '503_UNKNOWN', stillUnknown.journal);
+    check('unconfirmed inspection cannot unlock after reload',
+        stillUnknown.journal.has(stillUnknown.storageKey) && unknownAgain.preview.disabled &&
+        unknownAgain.save.disabled && !unknownAgain.inspect.disabled);
+    const broken = fixture(303, 'OK', new Map([['uc002-notes-save-v1:303', '{bad']]));
+    await broken.preview.listeners.click();
+    check('invalid stored record blocks all requests', broken.requests.length === 0 &&
+        broken.preview.disabled && broken.save.disabled && broken.inspect.disabled);
+    const absentStore = fixture(304, 'NO_STORAGE');
+    await absentStore.preview.listeners.click();
+    check('missing sessionStorage blocks client requests', absentStore.requests.length === 0 &&
+        absentStore.preview.disabled && absentStore.save.disabled);
+    const cannotWrite = fixture(305, 'NO_STORAGE_WRITE');
+    await cannotWrite.preview.listeners.click();
+    await cannotWrite.save.listeners.click();
+    check('storage write fails before SAVE POST', cannotWrite.requests.length === 1 &&
+        cannotWrite.preview.disabled && cannotWrite.save.disabled);
+    const cannotClear = fixture(306, 'NO_STORAGE_CLEAR');
+    await cannotClear.preview.listeners.click();
+    await cannotClear.save.listeners.click();
+    check('ACK with failed journal clear stays locked', cannotClear.requests.length === 2 &&
+        cannotClear.journal.has(cannotClear.storageKey) && !cannotClear.inspect.disabled);
+    await cannotClear.inspect.listeners.click();
+    check('failed clear after inspection cannot unlock a second SAVE',
+        cannotClear.requests.length === 3 && cannotClear.journal.has(cannotClear.storageKey) &&
+        cannotClear.preview.disabled && cannotClear.save.disabled);
+    const interrupted = fixture(307, 'DEFERRED_SAVE');
+    await interrupted.preview.listeners.click();
+    const outstanding = interrupted.save.listeners.click();
+    const reload = fixture(307, 'OK', interrupted.journal);
+    await reload.preview.listeners.click();
+    check('in-flight SAVE reserved before ACK blocks reloaded form',
+        interrupted.journal.has(interrupted.storageKey) && reload.requests.length === 0 &&
+        reload.preview.disabled && !reload.inspect.disabled);
+    interrupted.releaseSave();
+    await outstanding;
+    check('confirmed original ACK releases journal',
+        !interrupted.journal.has(interrupted.storageKey));
     console.log('UC002 staged note-only modal: ' + checks.length + '/' + checks.length + ' PASS');
 })().catch(error => { console.error(error); process.exitCode = 1; });
