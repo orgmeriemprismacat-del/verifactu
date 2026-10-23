@@ -2,7 +2,9 @@
 
 **Estat global: PARCIAL / NO-GO.**
 
-**TALL DEL 23/10 — replay ordinari verificat en branca:** [identitat original de mètode, banc i rebut extern](2026-10-23-manual-receipt-replay-origin.md). El codi de `PaymentService` evita replays contradictoris i preserva `provider_ref` manual, amb **26/26 proves PHP pures**; 2 nous casos MySQL escrits però no executats. La candidata #1218 inclou **1.005** rutes SIF, amb 20 dependències UC-002 declarades, sense cap activació del cobrament ni canvi a `main`. Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
+**Control dels àlies de rebut (23/10):** [no permetre una segona referència bancària diferent sobre un rebut PSP confirmat](2026-10-23-segon-alies-rebut-bloquejat.md). **24/24 PHP natius amb PDO simulat**, i ampliació de la prova d'integració MySQL pendent d'executar. Els bloquejos 503/410 continuen actius.
+
+**TALL DEL 23/10 — replay ordinari verificat en branca:** [identitat original de mètode, banc i rebut extern](2026-10-23-manual-receipt-replay-origin.md). El codi de `PaymentService` evita replays contradictoris i preserva `provider_ref` manual, amb **26/26 proves PHP pures**; 2 nous casos MySQL escrits però no executats. La candidata #1218 inclou ara **1.006** rutes SIF úniques, amb **21 dependències UC-002** declarades, sense cap activació del cobrament ni canvi a `main`. Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
 
 **Subflux cobrament ordinari sobre factura SIF F1/A ja emesa: DESENVOLUPAMENT COMPLET EN BRANCA al tall del 23/10/2026; proves de regressió i acceptació conjunta pendents.** [Certificació acotada i traça dels SHA](2026-10-23-certificacio-desenvolupament-factura-existent.md). Es conserven els 503/410, els flags OFF i el NO-GO de release.
 
