@@ -61,6 +61,41 @@ foreach ([
     };
 }
 $cases += [
+    'shared enrollment ID accepts canonical integer and decimal string' => static fn(): bool =>
+        Uc002LegacyPaymentNoteCommand::enrollmentId(42) === 42
+        && Uc002LegacyPaymentNoteCommand::enrollmentId('42') === 42,
+    'shared enrollment ID allows maximal 32-bit positive ID' => static fn(): bool =>
+        Uc002LegacyPaymentNoteCommand::enrollmentId('2147483647') === 2147483647,
+    'PREVIEW rejects JSON boolean before any WEB lookup' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(true)),
+    'PREVIEW rejects JSON float before any WEB lookup' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(1.0)),
+    'PREVIEW rejects null/array selectors' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(null))
+        && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId([])),
+    'PREVIEW rejects zero and negative selectors' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(0))
+        && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(-42)),
+    'PREVIEW rejects leading zeros and whitespace' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId('042'))
+        && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId(' 42')),
+    'PREVIEW rejects scientific, fractional, out-of-range selectors' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId('4e1'))
+        && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId('4.0'))
+        && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::enrollmentId('2147483648')),
+    'SAVE rejects float and boolean enrollment ID through shared parser' => static fn(): bool =>
+        uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::prepare(
+            array_replace($base, ['id_insc' => 42.0])
+        )) && uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::prepare(
+            array_replace($base, ['id_insc' => true])
+        )),
+    'staged PREVIEW and HOLD routes use shared exact ID validator' => static function (): bool {
+        $source = file_get_contents(__DIR__ . '/../ajax/alumnes/uc002ObservacionsPagament.php');
+        return is_string($source)
+            && substr_count($source, 'Uc002LegacyPaymentNoteCommand::enrollmentId(') === 2
+            && str_contains($source, "sort(\$fields, SORT_STRING);")
+            && !str_contains($source, "filter_var(\$request['id_insc']");
+    },
     'reject fractional enrollment ID' => static fn(): bool =>
         uc002Reject(static fn() => Uc002LegacyPaymentNoteCommand::prepare(
             array_replace($base, ['id_insc' => '42foo'])
