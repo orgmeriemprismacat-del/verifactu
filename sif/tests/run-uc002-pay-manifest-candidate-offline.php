@@ -13,7 +13,7 @@ $base = ['environment' => 'development',
 $valid = static fn(string $path): bool => true;
 $cases = [
     '19 required paths, all distinct and rooted' =>
-        count(Inventory::PATHS) === 18 && count(array_unique(Inventory::PATHS)) === 18,
+        count(Inventory::PATHS) === 19 && count(array_unique(Inventory::PATHS)) === 19,
     'candidate never grants deployment' => (static function () use ($base,$valid): bool {
         $x = Candidate::compose($base, Inventory::PATHS, $valid);
         return $x['status'] === 'CANDIDATE_ONLY' && $x['production_authorized'] === false
@@ -56,7 +56,7 @@ $cases = [
         $x = Candidate::compose($base, Inventory::PATHS,
             static function (string $path): bool { throw new RuntimeException('read failure'); });
         return $x['status'] === 'MISSING_SOURCE'
-            && count($x['missing_source']) === 18 && !$x['deploy_allowed'];
+            && count($x['missing_source']) === 19 && !$x['deploy_allowed'];
     })(),
     'duplicate manifest entry rejected' =>
         Candidate::compose(['sifFiles' => ['a.php','a.php']], Inventory::PATHS, $valid)['status'] === 'INVALID_MANIFEST',
