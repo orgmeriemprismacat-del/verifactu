@@ -34,6 +34,7 @@ final class Uc002WebPaymentProjectionRuntime
             // not NOT_APPLICABLE or an excuse to repeat a CHARGE. This pure
             // check must precede even the SELECT-only committed identity lookup.
             Uc002PostcommitAckGuard::assertCoherent($receipt);
+            Uc002PostcommitReceiptSourceGuard::assertPayload($payload);
             self::assertCommittedReceiptIdentity($sif, $payload, $receipt, $invoice);
             $writerConfig = self::writerConfig($config);
             $web = $this->connectWeb !== null ? ($this->connectWeb)($writerConfig) : ConnectionFactory::makeLegacy($writerConfig);
@@ -81,7 +82,8 @@ final class Uc002WebPaymentProjectionRuntime
         }
         $stmt = $sif->prepare(
             'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, pt.IDEMPOTENCY_KEY, '
-            . 'pt.TIPUS_MOVIMENT, pt.ESTAT, pt.SOURCE_CHANNEL, pt.IMPORT '
+            . 'pt.TIPUS_MOVIMENT, pt.ESTAT, pt.SOURCE_CHANNEL, pt.IMPORT, '
+            . 'pt.METODE, pt.REFERENCIA_BANCARIA, pt.BANK_NAME '
             . 'FROM payment_allocation pa '
             . 'JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT '
             . 'WHERE pt.UUID_PAYMENT = ?'
@@ -109,6 +111,9 @@ final class Uc002WebPaymentProjectionRuntime
         ) {
             throw SifException::conflict('UC002 projection ACK does not match committed CHARGE');
         }
+        // The CHARGE may be economically correct yet belong to a different
+        // bank receipt or origin. Never publish WEB against mismatched provenance.
+        Uc002PostcommitReceiptSourceGuard::assertPersisted($row, $payload);
     }
 
     public static function writerConfig(array $config): array
