@@ -10,6 +10,7 @@ $cases = [
     'PREVIEW allowed' => [['action' => 'PREVIEW'], 'PREVIEW'],
     'SAVE allowed' => [['action' => 'SAVE'], 'SAVE'],
     'INSPECT_HOLD read allowed' => [['action' => 'INSPECT_HOLD'], 'INSPECT_HOLD'],
+    'INSPECT_SAVE read allowed' => [['action' => 'INSPECT_SAVE'], 'INSPECT_SAVE'],
     'SAVE_SEND remains forbidden' => [['action' => 'SAVE_SEND'], 403],
     'unknown action forbidden' => [['action' => 'REGISTER_PAYMENT'], 422],
     'lowercase send forbidden' => [['action' => 'save_send'], 422],
