@@ -24,6 +24,7 @@ use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -178,25 +179,36 @@ try {
         new EnrollmentFundMovementRepository(new UuidGenerator())
     );
 
+    // New UC-002 ordinary route is STAGED. The signed API serves other
+    // channels: a feature flag cannot silently enable this route in PROD.
+    // Never infer UC-002 eligibility solely from a browser flow_variant.
+    $uc002Pilot = Uc002OrdinaryPilotPolicy::enabled($config, $payload);
+    if (array_key_exists('derive_enrollment_order', $payload) && !$uc002Pilot) {
+        throw SifException::conflict('UC002 ordered registration is not activated');
+    }
+
     $result = (new PaymentActionGateway(
         $db,
         $transactions,
         new PaymentActionEventRepository(new UuidGenerator())
     ))->run(
         $auditContext,
-        static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
+        static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds, $uc002Pilot): array {
             // The authenticated endpoint must re-check fiscal ownership from
             // locked SIF rows; flow_variant/browser data alone is not authority.
-            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
-            if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
-                throw SifException::validation('Invalid ordered enrollment attribution selector');
-            }
-            if (($payload['derive_enrollment_order'] ?? false) === true) {
-                $payload = (new PaymentPayloadValidator())->validate($payload);
-                $payload = (new OrderedEnrollmentPaymentPlan(
-                    new EnrollmentFundMovementRepository(new UuidGenerator()),
-                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-                ))->derive($txDb, $payload);
+            if ($uc002Pilot) {
+                // Fiscal source and order are rechecked under the SIF writer lock.
+                (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+                if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
+                    throw SifException::validation('Invalid ordered enrollment attribution selector');
+                }
+                if (($payload['derive_enrollment_order'] ?? false) === true) {
+                    $payload = (new PaymentPayloadValidator())->validate($payload);
+                    $payload = (new OrderedEnrollmentPaymentPlan(
+                        new EnrollmentFundMovementRepository(new UuidGenerator()),
+                        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                    ))->derive($txDb, $payload);
+                }
             }
             $funds->assertAttributionContract($payload, $txDb);
             $hasInstallment = false;
@@ -215,12 +227,12 @@ try {
             // original allocation AND fund lot already exist. This runs
             // before PaymentService, so it cannot create NEW installment money
             // or backfill a historical receipt with missing provenance.
-            if ($hasInstallment) {
+            if ($hasInstallment && $uc002Pilot) {
                 (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
             }
             $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
             if ($hasExplicitPlan) {
-                $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
+                $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult, $uc002Pilot);
             }
             if ($hasInstallment) {
                 $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
@@ -231,7 +243,9 @@ try {
 
     // PaymentActionGateway has committed here. Never let a WEB outage turn
     // an acknowledged SIF receipt into a failed charge response.
-    $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
+    if ($uc002Pilot) {
+        $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
+    }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
