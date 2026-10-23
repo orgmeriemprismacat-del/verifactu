@@ -4,6 +4,10 @@ declare(strict_types=1);
 // connection double. No hosting config, credentials, network or database.
 $root = sys_get_temp_dir() . '/uc002-projection-cli-' . bin2hex(random_bytes(6));
 mkdir($root . '/scripts', 0700, true); mkdir($root . '/src'); mkdir($root . '/config');
+mkdir($root . '/src/Domain');
+foreach (['ExactSqlDecimal.php', 'StrictMoneyCents.php'] as $moneyFile) {
+    copy(dirname(__DIR__) . '/src/Domain/' . $moneyFile, $root . '/src/Domain/' . $moneyFile);
+}
 copy(dirname(__DIR__) . '/scripts/recover-uc002-web-payment.php', $root . '/scripts/recover-uc002-web-payment.php');
 file_put_contents($root . '/config/sif.php', '<?php return [];');
 file_put_contents($root . '/src/autoload.php', <<<'PHP'
@@ -51,6 +55,14 @@ final class ReadOnlyProjectionStatement extends \PDOStatement {
         return [$row];
     }
 }
+// Use actual strict decimal implementations, backed by a minimal exception stub.
+namespace Prisma\Sif\Exception;
+final class SifException extends \RuntimeException {
+    public static function conflict(string $message): self { return new self($message, 409); }
+    public static function validation(string $message): self { return new self($message, 422); }
+}
+require __DIR__ . '/Domain/ExactSqlDecimal.php';
+require __DIR__ . '/Domain/StrictMoneyCents.php';
 // The test seam records an attempted writer without making a WEB connection.
 namespace Prisma\Sif\Service;
 final class Uc002WebPaymentProjectionRuntime {
@@ -108,6 +120,8 @@ try {
 } finally {
     foreach (['scripts/recover-uc002-web-payment.php', 'src/autoload.php', 'config/sif.php'] as $file) unlink($root . '/' . $file);
     if (is_file($root . '/writer.marker')) unlink($root . '/writer.marker');
+    foreach (['ExactSqlDecimal.php', 'StrictMoneyCents.php'] as $moneyFile) unlink($root . '/src/Domain/' . $moneyFile);
+    rmdir($root . '/src/Domain');
     foreach (['scripts', 'src', 'config'] as $dir) rmdir($root . '/' . $dir);
     rmdir($root);
 }
