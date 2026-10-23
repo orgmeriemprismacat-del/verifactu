@@ -28,6 +28,14 @@ $controller = $read('intranet/ajax/alumnes/efectuarPagament.php');
 $notes = $read('intranet/ajax/alumnes/uc002ObservacionsPagament.php');
 $oldGet = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
 $oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
+// Missing substrings produce strpos() === false and must never satisfy an
+// apparent before/after ordering: a static release fence must fail closed.
+$orderedDeniedAt = strpos($register, 'UC002 ordered registration is not activated');
+$paymentGatewayAt = strpos($register, 'new PaymentActionGateway(');
+$payment503At = strpos($controller, 'http_response_code(503);');
+$paymentReturnAt = strpos($controller, 'return;');
+$notes503At = strpos($notes, 'http_response_code(503);');
+$notesReturnAt = strpos($notes, 'return;');
 $cases = [
     'UC002 policy must be bound at signed endpoint' =>
         str_contains($register, 'Uc002OrdinaryPilotPolicy::enabled($config, $payload)'),
@@ -41,8 +49,8 @@ $cases = [
         str_contains($pilot, "'source_channel'] ?? null) === 'INTRANET'")
         && str_contains($pilot, "'movement_type'] ?? null) === 'CHARGE'"),
     'Unqualified derive-order requests fail before gateway' =>
-        strpos($register, "UC002 ordered registration is not activated")
-        < strpos($register, 'new PaymentActionGateway('),
+        $orderedDeniedAt !== false && $paymentGatewayAt !== false
+        && $orderedDeniedAt < $paymentGatewayAt,
     'Fiscal scope guard is inside pilot branch' =>
         preg_match('/if \(\$uc002Pilot\)\s*\{[^}]*Uc002ManualInvoiceScopeGuard/s', $register) === 1,
     'Generic installment replay-only guard remains pilot-scoped' =>
@@ -59,11 +67,11 @@ $cases = [
         str_contains($legacy, "getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'")
         && str_contains($legacy, "['development', 'test', 'preproduction']"),
     'Intranet money controller still predispatch 503' =>
-        strpos($controller, 'http_response_code(503);') !== false
-        && strpos($controller, 'http_response_code(503);') < strpos($controller, 'return;'),
+        $payment503At !== false && $paymentReturnAt !== false
+        && $payment503At < $paymentReturnAt,
     'Notes controller still predispatch 503' =>
-        strpos($notes, 'http_response_code(503);') !== false
-        && strpos($notes, 'http_response_code(503);') < strpos($notes, 'return;'),
+        $notes503At !== false && $notesReturnAt !== false
+        && $notes503At < $notesReturnAt,
     'Legacy economic GET writers remain 410' =>
         str_contains($oldGet, 'http_response_code(410);')
         && str_contains($oldSend, 'http_response_code(410);'),
