@@ -11,11 +11,27 @@
         if (!Number.isInteger(value) || value < 1 || value > 2147483647) return null;
         return value;
     }
+    // Match the PHP strlen() bound in UTF-8 bytes, not UTF-16 code units.
+    // encodeURIComponent rejects unpaired surrogates. Each %HH is one byte.
+    function validNote(value) {
+        if (typeof value !== 'string' || value.length > 4000 ||
+            /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) return false;
+        try {
+            const encoded = encodeURIComponent(value);
+            let bytes = 0;
+            for (let i = 0; i < encoded.length; i++) {
+                if (encoded[i] === '%') i += 2;
+                if (++bytes > 4000) return false;
+            }
+            return true;
+        } catch (_) {
+            return false; // Unpaired surrogate or non-encodable input.
+        }
+    }
     function previewValid(reply, id) {
         return !!reply && reply.ok === true && reply.id_insc === id &&
-            reply.mutation_performed === false && typeof reply.pagobs === 'string' &&
-            typeof reply.comfraccio === 'string' &&
-            reply.pagobs.length <= 4000 && reply.comfraccio.length <= 4000 &&
+            reply.mutation_performed === false && validNote(reply.pagobs) &&
+            validNote(reply.comfraccio) &&
             typeof reply.expected_notes_sha256 === 'string' &&
             sha.test(reply.expected_notes_sha256);
     }
@@ -128,9 +144,8 @@
         save.addEventListener('click', async function () {
             if (inFlight || uncertain || submitted || !isCurrent() || !version ||
                 !sha.test(version)) return;
-            if (typeof note.value !== 'string' || typeof fraction.value !== 'string' ||
-                note.value.length > 4000 || fraction.value.length > 4000) {
-                status.textContent = 'Les observacions excedeixen el límit permès.';
+            if (!validNote(note.value) || !validNote(fraction.value)) {
+                status.textContent = 'Observacions invàlides: màxim 4.000 bytes UTF-8 per camp.';
                 return;
             }
             // No weak UUID fallback: an untraceable command must never dispatch.
