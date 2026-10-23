@@ -72,7 +72,9 @@ check('known no-mutation removes only matching lock', submit.includes('response.
 check('definitive ACK clears lock before UI rotates command', submit.indexOf('sifUc002ClearKnown(uuid, sentCommand);', idx) < submit.indexOf("$form.data('command', sifUuidV4());"));
 check('uncertain ACK keeps lock', submit.includes('sifUc002HoldUnknownPayment($form);'));
 check('network ambiguity stays locked', submit.includes('sifUc002RequiresReconciliation(response, xhr.status)'));
-check('nonambiguous failure clears lock', submit.includes('sifUc002ClearKnown(uuid, sentCommand);'));
+check('nonambiguous failure clears or safely locks on cleanup failure',
+    submit.split('if (!sifUc002ClearKnown(uuid, sentCommand))').length === 4
+    && submit.includes("$form.data('sif-recovery-required', true)"));
 check('session journal reserves before POST and stores no banking data',
     block.includes('sessionStorage') && !block.includes('localStorage')
     && !block.includes('DS_ORDER') && !block.includes('IMPORT_ASSIGNAT'));
