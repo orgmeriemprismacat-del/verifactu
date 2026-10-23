@@ -2,6 +2,8 @@
 
 **Estat global: PARCIAL / NO-GO.**
 
+**Ampliació aprovada — correus de SAVE_SEND (23/10):** [dues adreces obligatòries; Secretaria via BD d'intranet amb `getauthSecretaria()`](../../../00-control/01-governanca/DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md). Integració i comprovació del mètode diferides a la **pantalla d'intranet** [#1120](https://github.com/orgmeriemprismacat-del/verifactu/issues/1120); no desenvolupar aquí un segon lector ni desbloquejar l'outbox.
+
 **Decisió aprovada SAVE_SEND (23/10):** [destinataris obligatoris: alumne i Secretaria, sense aprovar encara correus ni política d'enviament](../../../00-control/01-governanca/DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md) · [issue de treball #1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237). El `SAVE_SEND` continua **403**, el POST de notes **503** i l'outbox **HOLD_POLICY**; no existeix worker SMTP d'acord autoritzat.
 
 **Revisió de dependències i SAVE_SEND (23/10):** [UC-004, UC-023, UC-047, UC-058, Consulta alumne i límits de SAVE_SEND](2026-10-23-auditoria-dependencies-save-send-i-validacions-ajornades.md). **Les proves de les 18 suites, MySQL8 SIF/WEB i HTTP/funcional s'han ajornat expressament** a la fase de validació dels casos, amb [checklist de seguiment #1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). El correu d'acord continua **PENDENT DE DECISIÓ #1237** i no s'envia. Aquesta instrucció no equival a GO ni a rollback dels guards de 503/410.
