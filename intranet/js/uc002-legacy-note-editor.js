@@ -44,6 +44,17 @@
             reply.notification_status === null && reply.notification_queued === false &&
             reply.mail_sent === false && reply.economic_mutation_performed === false;
     }
+    function inspectValid(reply, id, command) {
+        if (!reply || reply.ok !== true || reply.id_insc !== id ||
+            reply.command_id !== command || reply.retry_allowed !== false ||
+            reply.mutation_performed !== false ||
+            reply.economic_mutation_performed !== false ||
+            reply.notification_queued !== false || reply.mail_sent !== false ||
+            !['PERSISTED_CURRENT', 'PERSISTED_SUPERSEDED', 'UNCONFIRMED'].includes(reply.status)) {
+            return false;
+        }
+        return reply.persisted === (reply.status !== 'UNCONFIRMED');
+    }
     function element(tag, text) {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
@@ -79,6 +90,9 @@
         const save = element('button', 'Desar observacions');
         save.type = 'button';
         save.disabled = true;
+        const inspect = element('button', 'Comprovar desament');
+        inspect.type = 'button';
+        inspect.disabled = true;
         const status = element('output');
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
@@ -86,6 +100,7 @@
         block.appendChild(label2);
         block.appendChild(preview);
         block.appendChild(save);
+        block.appendChild(inspect);
         block.appendChild(status);
         panel.appendChild(block);
 
@@ -93,6 +108,7 @@
         let inFlight = false;
         let uncertain = false;
         let submitted = false;
+        let pendingCommand = null;
         function isCurrent() {
             const current = modal.querySelector('#id-insc');
             const value = current ? String(current.textContent || '').trim() : '';
@@ -131,6 +147,8 @@
                 fraction.value = reply.comfraccio;
                 version = reply.expected_notes_sha256;
                 submitted = false;
+                pendingCommand = null;
+                inspect.disabled = true;
                 save.disabled = false;
                 note.disabled = false;
                 fraction.disabled = false;
@@ -158,6 +176,7 @@
             const frozen = {action: 'SAVE', id_insc: id, command_id: command,
                 expected_notes_sha256: version, pagobs: note.value, comfraccio: fraction.value};
             submitted = true;
+            pendingCommand = command;
             inFlight = true;
             save.disabled = true;
             preview.disabled = true;
@@ -171,10 +190,13 @@
                 if (!isCurrent()) return;
                 if (!saveValid(reply, id, command)) throw new Error('Confirmació de notes incompleta.');
                 version = null;
+                pendingCommand = null;
+                inspect.disabled = true;
                 status.textContent = 'Observacions desades. No s’ha enviat cap correu ni registrat diners.';
                 preview.disabled = false;
             } catch (error) {
                 uncertain = true; // An ACK lost after dispatch is NOT proof of rollback.
+                inspect.disabled = false; // Only the read-only inspection, never a second SAVE.
                 if (isCurrent()) {
                     status.textContent = 'Resultat del desament no acreditat. No es reenvia la comanda: consulta Secretaria i rellegeix abans d’actuar.';
                 }
@@ -182,8 +204,42 @@
                 inFlight = false;
             }
         });
+        inspect.addEventListener('click', async function () {
+            if (inFlight || !uncertain || !pendingCommand || !isCurrent()) return;
+            inFlight = true;
+            inspect.disabled = true;
+            status.textContent = 'Comprovant la comanda original sense repetir el desament…';
+            try {
+                const reply = await post({
+                    action: 'INSPECT_SAVE', id_insc: id, command_id: pendingCommand
+                });
+                if (!isCurrent()) return;
+                if (!inspectValid(reply, id, pendingCommand)) {
+                    throw new Error('Consulta de la comanda incompleta o aliena.');
+                }
+                if (reply.status === 'UNCONFIRMED') {
+                    status.textContent = 'Desament no acreditat. No el repeteixis; cal conciliació.';
+                    return;
+                }
+                uncertain = false;
+                pendingCommand = null;
+                version = null;
+                preview.disabled = false;
+                status.textContent = reply.status === 'PERSISTED_CURRENT'
+                    ? 'Desament confirmat. Torna a carregar les observacions abans d’editar-les.'
+                    : 'Desament anterior confirmat, però les notes han canviat. Torna a carregar.';
+            } catch (error) {
+                if (isCurrent()) {
+                    status.textContent = 'No s’ha pogut verificar el desament. No es repeteix SAVE.';
+                }
+            } finally {
+                inFlight = false;
+                if (isCurrent()) inspect.disabled = !uncertain;
+            }
+        });
     }
     window.Uc002LegacyNoteEditor = Object.freeze({
-        mount: mount, previewValid: previewValid, saveValid: saveValid
+        mount: mount, previewValid: previewValid, saveValid: saveValid,
+        inspectValid: inspectValid
     });
 }(window, document));
