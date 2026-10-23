@@ -34,6 +34,12 @@ try {
             WHERE pa.UUID_FACTURA > ? AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
               AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA')
               AND pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'
+              -- The candidate list must not advertise a receipt whose only
+              -- persisted invoice claim is partial or duplicated. The later
+              -- invoice-scoped inspection still does the final validation.
+              AND pa.IMPORT_ASSIGNAT = pt.IMPORT
+              AND (SELECT COUNT(*) FROM payment_allocation payment_count
+                   WHERE payment_count.UUID_PAYMENT = pt.UUID_PAYMENT) = 1
               AND NOT EXISTS (
                 SELECT 1 FROM payment_allocation foreign_pa
                 WHERE foreign_pa.UUID_PAYMENT = pt.UUID_PAYMENT
