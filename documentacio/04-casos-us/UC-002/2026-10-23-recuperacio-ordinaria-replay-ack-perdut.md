@@ -22,3 +22,13 @@ El CLI privat de recuperació tenia `--list` i `UUID_FACTURA [--apply]` per reco
 - **NO EXECUTAT:** MySQL 8 real (`EXPLAIN`, permisos, `<=>` i dues sessions), cursa de COMMIT ambigu WEB, dades d'entorns DEV/PRE/PROD, HMAC/HTTP/browser, comprovació bancària/ERP, PDF/QR/SMTP ni builder/release FTP. Resultat operatiu continua **NO-GO**.
 
 **Aprovació/activació:** cap merge a main, cap DDL, flag, FTP, correu, pagament o cutover. Els 503/410 d'UC-002 i les PR propietàries #1235, #1227, #1221 resten intactes. El contracte canònic de DEC-FRAC exigeix no reaplicar un import ja registrat i no derivar un repartiment des d'un resum WEB.
+
+## 23/10/2026 — precisió addicional de descoberta `--list`
+
+El cursor de descoberta ja filtrava rebut ordinari i exclusions UC-023, però podia incloure una factura si **un mateix CHARGE tenia dues assignacions a aquella factura** (cap assignació «foreign» detectada) o si el **total del CHARGE diferia de la seva imputació**. La inspecció per UUID_FACTURA/`--apply` ho rebutjava després, però la llista inicial no representava bé el subconjunt ordinari.
+
+El SELECT `--list` ara exigeix també `pa.IMPORT_ASSIGNAT = pt.IMPORT` com a DECIMAL MySQL i **exactament una fila de `payment_allocation` per `pt.UUID_PAYMENT`**. Els guards de tipus, imports i factura de la consulta detallada continuen obligatoris abans del writer. La resposta de `--list` manté `status=INSPECT_ONLY` i `projection_verified=false`; la descoberta no és ni una certificació de projecte WEB correcte ni una ordre d'escriptura.
+
+- Script propietari #903: blob `9971325d125555eba969ea85d288aa73953bd402`.
+- Runner amb dos casos de descoberta més: blob `22fb649d882f387445b9045c4053cd07ccfa9d45`. Comprova la presència dels predicats SQL i usa el PDO de només lectura. **Proves natives d'aquests nous blobs encara no executades en aquest tall**; els 20/20 PASS anteriors eren per als blobs precedents i no s'han d'extrapolar.
+- Cap adaptació del circuit «Passar pagaments» (#1233), cap nou CHARGE, cap importació de branca externa ni retirada del 503/410.
