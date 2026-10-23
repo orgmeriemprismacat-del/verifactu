@@ -147,6 +147,17 @@ try {
         && str_contains($recoveryCli, 'UC002_RECOVERY_ORDINARY_SCOPE_NOT_VERIFIED')
         && strpos($recoveryCli, 'UC002_RECOVERY_ORDINARY_SCOPE_NOT_VERIFIED')
             < strpos($recoveryCli, 'Uc002WebPaymentProjectionRuntime::writerConfig('));
+    $check('Lost-ACK discovery filters duplicate/underallocated confirmed receipts',
+        str_contains($recoveryCli, 'pa.IMPORT_ASSIGNAT = pt.IMPORT')
+        && str_contains($recoveryCli, 'COUNT(*) FROM payment_allocation payment_count')
+        && str_contains($recoveryCli, 'payment_count.UUID_PAYMENT = pt.UUID_PAYMENT')
+        && strpos($recoveryCli, 'COUNT(*) FROM payment_allocation payment_count')
+            < strpos($recoveryCli, 'ORDER BY pa.UUID_FACTURA LIMIT 101'));
+    $check('Recovery CLI fake covers partial/duplicate invoice discovery',
+        str_contains($recoveryTest, 'duplicated_discovery')
+        && str_contains($recoveryTest, 'partial_discovery')
+        && str_contains($recoveryTest, 'payment_count.UUID_PAYMENT = pt.UUID_PAYMENT')
+        && str_contains($recoveryTest, 'pa.IMPORT_ASSIGNAT = pt.IMPORT'));
     $check('Lost-ACK CLI regression checks refusal before any WEB writer is opened',
         str_contains($recoveryTest, 'UC002_RECOVERY_WRITER_MARKER')
         && str_contains($recoveryTest, "scenario === 'installment'")
