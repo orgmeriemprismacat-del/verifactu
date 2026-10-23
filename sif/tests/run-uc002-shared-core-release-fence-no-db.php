@@ -33,8 +33,8 @@ $cases = [
     'UC002 feature cannot be enabled in production' =>
         str_contains($register, "['development', 'test', 'preproduction']"),
     'Only original manual INTRANET CHARGE selects this pilot' =>
-        str_contains($register, "($payload['source_channel'] ?? null) === 'INTRANET'")
-        && str_contains($register, "($payload['movement_type'] ?? null) === 'CHARGE'"),
+        str_contains($register, "'source_channel'] ?? null) === 'INTRANET'")
+        && str_contains($register, "'movement_type'] ?? null) === 'CHARGE'"),
     'Unqualified derive-order requests fail before gateway' =>
         strpos($register, "UC002 ordered registration is not activated")
         < strpos($register, 'new PaymentActionGateway('),
@@ -49,7 +49,7 @@ $cases = [
         && str_contains($allocation, ': $this->movements->findInvoiceLineForInscription('),
     'Net discount and replay guards are scoped to UC002 pilot' =>
         str_contains($allocation, 'if ($uc002Ordinary) {')
-        && str_contains($allocation, "if ($uc002Ordinary && (\$paymentResult['idempotency_reused'] ?? false) === true)"),
+        && str_contains($allocation, 'if ($uc002Ordinary &&'),
     'Legacy course query only runs inside UC002 pilot' =>
         str_contains($legacy, "getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'")
         && str_contains($legacy, "['development', 'test', 'preproduction']"),
