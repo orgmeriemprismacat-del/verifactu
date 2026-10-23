@@ -25,3 +25,18 @@ bash intranet/tests/run-uc002-tombstones.sh
 ```
 
 **SUPERADA PARCIALMENT:** emissió declarada confirmada amb resposta fiscal incompleta. Cap dels altres bloquejos de desenvolupament, integració o proves d'entorn queda superat; UC-002 global **PARCIAL/NO-GO**.
+
+
+## 23/10/2026 · UC-002/023 — evitar primera fracció encoberta ometent el flag
+
+**Defecte acotat:** Uc023FirstFractionIssueGuard bloquejava les fraccions amb is_installment o INSTALLMENT_PAYMENT explícits, però no contrastava el cobrament amb la F1 nova preparada. Un consumidor podia ometre is_installment i arribar a issueInvoice(payment) amb un cobrament inferior al total de la factura. La factura prèvia legítimament emesa té la seva pròpia ruta de cobrament existent.
+
+**Corregit en branca #903:** quan el draft del servidor acredita no_sif_invoice_confirmed=true, comparar els cèntims exactes de invoice_payload.totals.total i input.amount. Una fracció inferior, import superior, float, absència d'import/total o decimal malformat retorna 409 abans del primer dispatch fiscal. Només una nova F1 amb import exactament coincident segueix el flux genèric. No es modifica la via de cobrament sobre factura existent, ni s'activa el servei privat UC023.
+
+- Guard #903 commit 05c7d3948e0d29f5e79129db818345294a6bfb83; blob 582f9162c54a85716a16937d486e92fe362abe11.
+- Regressió #903 commit d93b8683480570ec5f6c1a066f24e45884f98214; blob 828eef5e184b1c0cf31b23c667a6782afa98f078.
+- **Proves PHP natives executades en còpia local byte-idèntica:** 20 PASS / 0 FAIL, dos php -l PASS. Casos de totals iguals (decimal/comes), pagament parcial sense bandera, sobrecobrament, decimals malformats, float, totals/inputs absents, negatius, import zero i sis regressions antigues.
+- Codi i test promocionats exactament a la candidata #1218 en commit e547e5c644914aaadc748db7b5e55d044e255919.
+- **No executat/NO-GO:** controlador HTTP/ACL/CSRF/HMAC, MySQL8/replay, validador fiscal complet, AEAT, E1, navegador, entorns. Els HTTP 503/410 i flags OFF continuen intactes.
+
+Regla font: DEC-FRAC-2026-10-11-01, evitar que una nova factura sense cobertura prèvia superi el cobrament que es pretén acreditar. No s'introdueix una política fiscal nova ni cap escriptor fiscal competidor. El circuit «Passar pagaments» queda exclusivament al seu front #1233.
