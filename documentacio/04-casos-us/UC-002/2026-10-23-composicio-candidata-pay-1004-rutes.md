@@ -1,5 +1,8 @@
 # UC-002 — Composició candidata PAY de 1.004 rutes, sense cutover
 
+> **ADDENDA VIGENT · 23/10/2026:** aquesta fotografia de **1.004** rutes queda **SUPERADA** en la candidata #1218 pel guard `Uc002ManualReceiptReplayIdentity` del replay de rebuts externs. Ara el manifest PAY té **1.005 rutes SIF úniques**, amb **20/20 dependències UC-002 declarades** (commit `6678a166948f5d8a4265742203c41b370d45ce10`; blob `e172603e5217350fd0ee04374a6d3056b2fb3b93`). El front #903 i `main` no absorbeixen aquest manifest. El preflight compost comprova el guard abans de la reclamació d'àlies. Les **26/26 proves PHP nadiues** de la identitat de replay han passat, però les proves MySQL/HTTP continuen pendents. [Dossier del nou guard](2026-10-23-manual-receipt-replay-origin.md). **NO-GO inalterat.**
+
+
 **Data:** 23/10/2026 · **Branca exclusiva de composició:** PR #1218 `integration/uc002-903-1167-1214-snapshot-20261021` · **main de referència:** `cb6cbb2093334fb4a6f2b1d3e7b357710a78efc8`. **NO-GO / DRAFT**. La PR #903 conserva la implementació de cobrament i no és propietària d'aquest commit del manifest. No s'ha canviat cap flag, endpoint ni entorn.
 
 ## Canvi de codi real de la composició
