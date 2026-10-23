@@ -89,10 +89,28 @@ final class ManualFirstFractionCanonicalIssuer
         // in-process caller cannot bypass the external attestation even if
         // feature flags are enabled. Reverify the durable HMAC-backed source
         // under a row lock on THIS transaction before any new fiscal record.
-        $external = ManualFirstFractionSignedEvidenceSource::fromEnvironment(
-            (new ManualFirstFractionLockedEvidenceReader())->asLoader(),
-            $operationId
-        )->loadLocked($db, $inscription, $payload['payment']['reference']);
+        $provenance = $prepared['evidence_provenance'] ?? null;
+        if ($provenance === 'HUMAN_BANK_REVIEW_CONFIRMED') {
+            // This is a locked, separately AUDITED operator observation.
+            // It is NOT a bank/provider signature, and is enabled only by
+            // the dedicated human-review settlement flag and SIF privileges.
+            $external = (new ManualFirstFractionHumanReviewedEvidenceReader(
+                $operationId
+            ))->readLocked($db, $inscription, $payload['payment']['reference']);
+            if (($external['bank_provider_signed'] ?? null) !== false) {
+                throw SifException::conflict('UC023 human review must not claim a provider signature');
+            }
+        } elseif (in_array($provenance, ['BANK_RECONCILIATION', 'ACCOUNTING_RECEIPT_VERIFIED'], true)) {
+            $external = ManualFirstFractionSignedEvidenceSource::fromEnvironment(
+                (new ManualFirstFractionLockedEvidenceReader())->asLoader(),
+                $operationId
+            )->loadLocked($db, $inscription, $payload['payment']['reference']);
+        } else {
+            throw SifException::conflict('UC023 evidence provenance is not an approved source');
+        }
+        if (($external['provenance'] ?? null) !== $provenance) {
+            throw SifException::conflict('UC023 issuer evidence provenance changed within transaction');
+        }
         if ($external['evidence_id'] !== strtolower($prepared['evidence_id'])
             || $external['evidence_sha256'] !== $prepared['evidence_sha256']
             || $external['idpag'] !== $idpag
