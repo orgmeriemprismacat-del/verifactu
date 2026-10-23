@@ -37,6 +37,11 @@ final class Uc002PaymentFailureOutcome
                 'status' => 'UNAVAILABLE',
                 'boundary' => 'UC002_PRE_DISPATCH_503',
             ] : []),
+            // A client may release a failed command only with explicit
+            // proof that no fiscal dispatch started. Unmarked 4xx is not proof.
+            ...($status >= 400 && $status < 500 ? [
+                'boundary' => 'UC002_PRE_DISPATCH_NO_MUTATION',
+            ] : []),
             'error' => $status >= 500
                 ? 'No s’ha pogut executar el cobrament SIF'
                 : $error->getMessage(),
