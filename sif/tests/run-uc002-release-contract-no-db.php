@@ -22,6 +22,7 @@ const UC002_PAY_RUNTIME = [
     'src/Service/OrdinaryEnrollmentPaymentProjection.php',
     'src/Service/Uc002ManualNoticeWebReader.php',
     'src/Service/Uc002WebPaymentProjectionRuntime.php',
+    'src/Service/Uc002PostcommitAckGuard.php',
 ];
 
 function uc002ReleaseCheck(array $manifest, callable $exists): array
@@ -64,8 +65,8 @@ if (count($argv) === 2 && $argv[1] === '--self-test') {
             uc002ReleaseCheck(['sifFiles' => [UC002_PAY_RUNTIME[0], UC002_PAY_RUNTIME[0]]], static fn(string $p): bool => true)['status'] === 'INVALID_MANIFEST',
         'non-list manifest is invalid' =>
             uc002ReleaseCheck(['sifFiles' => ['key' => 'value']], static fn(string $p): bool => true)['status'] === 'INVALID_MANIFEST',
-        'all fourteen files detected when not listed' =>
-            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 14,
+        'all fifteen files detected when not listed' =>
+            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 15,
     ];
     $passed = 0;
     foreach ($checks as $name => $pass) {
