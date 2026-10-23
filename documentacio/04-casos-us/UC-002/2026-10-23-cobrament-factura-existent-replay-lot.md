@@ -35,3 +35,16 @@
 La pàgina de workspace, el POST manual, la consulta del modal i notes romanen sota **HTTP 503 incondicional predispatch**; els GET econòmics antics sota **410**. Aquests gates es retiraran només amb **acceptació conjunta explícita**, no per aquest fix. Sense merge a `main`, DDL, FTP, flag ON, secrets, SMTP, AEAT, diners reals o desplegament.
 
 **Estats d'aquest lot:** DOCUMENTAT: sí; IMPLEMENTAT: en #903 i mirall #1218; PROVAT: regressions noves escrites, **no executades**; VERIFICAT: equivalència de blobs per API GitHub, no entorn; DESPLEGAT: no. **UC-002 global:** encara parcial, release NO-GO. Aquest document no reclassifica el desenvolupament d'UC-023.
+
+## Enduriment posterior — imports de repartiment exactes (23/10/2026)
+
+**Correcció de codi al front propietari #903; mirall byte-idèntic a #1218.** La funció privada `PaymentEnrollmentFundAllocationService::cents` abans acceptava un `float` de PHP i el convertia en text. Aquesta conversió perd la garantia que el valor d'origen era un decimal exacte amb dos dígits, cosa incompatible amb el contracte de traçabilitat monetària. Ara rebutja `float` abans de consultar el ledger o escriure fons, i continua acceptant imports com a cadena decimal o enter amb les validacions prèvies. No canvia l'algorisme de repartiment, locks, SQL, pagament, factura ni API.
+
+- Fitxer de servei: blob Git `f18d67e88ae446b92dfe1e7d89aa4f9a3c6a1921`.
+- Runner ampliat: `sif/tests/run-uc002-net-capacity-offline.php`, blob Git `69bdd074ef72a8395d7e1e93d91d0c9b755810fe`.
+- Dues regressions noves: fracció d'inscripció en `float` i `payment_allocation.amount` en `float` rebutjats amb error 422 abans de qualsevol `INSERT`; el primer cas no obre cap consulta SQL.
+- **Estat de prova:** les dues regressions s'han VERSIONAT però no s'acrediten com a PHP natiu fins a executar el runner sobre el HEAD de la branca. L'equivalència de fitxers entre #903 i #1218 és un control de blobs, no una execució.
+- **Límit:** el `PaymentPayloadValidator` compartit accepta avui `float` en un altre nivell del contracte. És un punt transversal per revisar coordinadament amb les altres UC abans de fer-hi canvis; aquest lot no el modifica aïlladament.
+- **Barreres preservades:** 503/410, projecció WEB OFF, sense merge a `main`, sense migració, flags, FTP ni pagaments reals.
+
+**SUPERADA PARCIALMENT** qualsevol menció anterior que donés per complet el control de tipus numèrics a l'escriptor de lots UC-002. La resta del recorregut i de les evidències històriques es conserva, amb SHA explícits.
