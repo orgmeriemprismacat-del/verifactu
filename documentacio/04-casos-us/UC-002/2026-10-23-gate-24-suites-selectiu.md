@@ -24,3 +24,15 @@ Aquest preflight és **estàtic**: un resultat correcte només classifica `STATI
 **PENDENT PER DECISIÓ PRÈVIA de la responsable:** execució PHP/Node real sobre checkout complet, `php -l` dels components compartits, MySQL8/InnoDB, concurrència, HTTP/ACL/CSRF/HMAC, navegador, ACK perdut, projecció després de COMMIT i verificació d'entorn. Seguiment [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
 
 **Estat:** implementació/test runner documentats i preparats. **PROVAT 24 SUITES:** NO. **VERIFICAT FUNCIONAL:** NO. **DESPLEGAT:** NO. **GO:** NO. `SIF_UC002_ORDINARY_CORE_ENABLED` i `SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED` continuen OFF; intranet 503, GET monetaris 410 i `SAVE_SEND` 403/HOLD_POLICY. No SMTP, DDL, FTP ni CHARGE real.
+
+
+## Reforç posterior dels sentinelles d'ordre (23/10, #1218)
+
+**Implementat només en la candidata #1218, NO integrat a `main`.** Dos controls estàtics podien donar un fals positiu en comparar una posició numèrica amb `strpos() === false` quan faltava un marcador. Es corregeix sense modificar el runtime dels cobraments:
+
+- `sif/tests/run-uc002-composed-release-preflight-no-db.php`: es requereix presència explícita dels tres marcadors de lectura → UPDATE WEB → postcondició i de la parella 503 → retorn; també es comprova presència d'alias de rebut a la seqüència d'idempotència.
+- `sif/tests/run-uc002-shared-core-release-fence-no-db.php`: els marcadors de bloqueig abans del gateway, controlador 503 i notes 503 han d'existir explícitament abans de comparar-ne l'ordre.
+
+**Evidència:** postlectura GitHub de les fonts actualitzades amb marcadors `!== false`; commits `80d463eeb8323d7f05a54880c872ff7d2a3636ca` i `3a81c2d5132bc039f437b600f26d2a89927e81f4`. És comprovació textual del codi versionat, **no equival a `php -l` ni a cap suite executada**. Aquestes comprovacions de lint/regressió es mantenen ajornades amb [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239), per decisió de la responsable.
+
+**Fronteres intactes:** sense PHP/Node/MySQL8/HTTP executat sobre la candidata, DDL, activació, CHARGE, AEAT, SMTP, FTP ni merge; 503 i 410 es mantenen. No atribuir aquest reforç al codi integrat fins que tingui merge selectiu.
