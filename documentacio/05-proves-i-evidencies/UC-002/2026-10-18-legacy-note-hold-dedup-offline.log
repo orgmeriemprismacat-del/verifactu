@@ -1,0 +1,51 @@
+UC-002 · Legacy modal SAVE_SEND held-intent reconciliation
+Date: 2026-10-18 (Europe/Madrid)
+Repository: orgmeriemprismacat-del/verifactu
+Branch: fix/uc002-legacy-modal-readonly-bridge-20261018, PR #1167 (DRAFT)
+Runtime: PHP 8.4.24 CLI; no mysql/pdo_mysql extension
+Local working copy:
+  /mnt/data/uc002-branch/intranet/Uc002LegacyNoteHeldIntentPolicy.php
+  /mnt/data/uc002-branch/intranet/tests/uc002-legacy-note-held-intent-offline.php
+Byte-equivalent to GitHub source blobs:
+  fe021de8116c20064dd4824119ec00ea78cf1dbb
+  a60ace429bded9044c11bf0061b59ac95b7b77f5
+Verified using git hash-object locally and fetch_file.sha in GitHub.
+
+Commands executed:
+  php -l intranet/Uc002LegacyNoteHeldIntentPolicy.php
+  php -l intranet/tests/uc002-legacy-note-held-intent-offline.php
+Both: No syntax errors detected.
+
+  php intranet/tests/uc002-legacy-note-held-intent-offline.php
+[PASS] first SEND creates one eligible held intent
+[PASS] SAVE never asks for a new notification
+[PASS] later note change cancels old held content
+[PASS] second SEND of unchanged version becomes cancelled, never duplicate hold
+[PASS] held state from another enrollment is never touched
+[PASS] cancelled intent is not reactivated
+[PASS] historical duplicate held intents fail closed
+[PASS] closed WEB transaction cannot mutate holds
+[PASS] untrusted or corrupt note fingerprints fail before SQL
+[PASS] numeric ID cannot escape its declared column range
+[PASS] new version can have one fresh HOLD after cancelling stale one
+[PASS] two histories from separate enrollments remain independent
+UC002 held note intents: 12/12
+Exit 0.
+
+Repository wiring in PR #1167:
+  intranet/Uc002LegacyPaymentNoteRepository.php
+  blob e72b01e1118107370c97c7e54f40479dde9790b7
+  requires the new helper, calls afterNoteWrite within enrollment FOR UPDATE
+  and before WEB COMMIT, then records HOLD_POLICY or CANCELLED.
+  Existing repo fake PDO suite extended by four cases:
+  blob f9c20a1d3c174e2ebc6c1d9d2cccebee4dd51d67.
+  These 4 new integration cases WERE NOT executed as part of the exact
+  repository PHP checkout; only the 12 helper tests above ran natively.
+  Do not claim 21/21 repo tests until that runner is executed.
+
+Security boundary:
+  no SMTP, no fiscal SQL, no CHARGE, no browser, no 503/410 removal.
+  The dedicated WEB account needs UPDATE(STATUS) on the notes outbox,
+  SELECT/INSERT on notes command/outbox, UPDATE only WEB note columns.
+  Migration not applied, credentials not provisioned.
+  MySQL8 row lock/concurrency and grants must still be tested.

@@ -1,0 +1,67 @@
+UC-002 · Legacy payment notes WEB writer / replay / HOLD_POLICY · 18/10/2026
+PR: #1167 DRAFT · Not merged, no migration or deployment.
+Runtime: PHP 8.4.24 CLI / Node 22.16.0 / Git 2.47.3.
+Sources materialized only in isolated /mnt/data scratch; hashes verified with git hash-object.
+GitHub blobs of source and the isolated local bytes are identical.
+
+UC002 pure note input parser:
+  intranet/Uc002LegacyPaymentNoteCommand.php
+    9a6eb142471b325c928fa259c2564905d71d3cdb
+  intranet/tests/uc002-legacy-note-command-test.php
+    6d59072b78648e6483f2f717bfcf22569453dccc
+  php -l BOTH: PASS
+  php intranet/tests/uc002-legacy-note-command-test.php
+    UC002 note command: 28/28 PASS
+
+UC002 WEB transactional note repository (NEW):
+  intranet/Uc002LegacyPaymentNoteRepository.php
+    daae736c3174cd2bb9bc6de2127707c66c5566ec
+  intranet/tests/uc002-legacy-note-repository-offline.php
+    7af443bc89b53457590a65169b0cd85e4a0542c1
+  php -l BOTH: PASS
+  php intranet/tests/uc002-legacy-note-repository-offline.php
+    UC002 note repository offline: 17/17 PASS
+  Cases: read-only notes preview; SAVE only note column; idempotent same command;
+  changed payload/actor conflict; stale version rollback; SAVE_SEND hold only;
+  replay no duplicate outbox; INSERT outbox failure rollback both; foreign
+  transaction rejected; browser PAGAMENT field rejected; expected-version required;
+  false COMMIT not acknowledged; missing outbox blocks replay; comfraccio-only
+  update preserves pagobs; cross-enrollment reuse blocked; nonexistent enrollment.
+
+UC002 WEB dedicated writer / HTTP gate:
+  intranet/Uc002LegacyNoteWebConnection.php
+    7e1ffa4f057062371cf375626f776f17bc6dd7d0
+  intranet/ajax/alumnes/uc002ObservacionsPagament.php
+    9a5a2b5c71c1735a741b0bdcc5021a68d4215c9e
+  php -l BOTH: PASS
+  PHP scripts directly require staged endpoint for GET/POST/PUT/HEAD/DELETE:
+    5/5 PASS; response status 503, body UNAVAILABLE, no mutation/mail.
+  Writer connect() fail-closed before constructing PDO:
+    5/5 PASS (PRODUCTION, missing DSN, wrong WEB schema, TEST remote host,
+    reused generic writer username); errors have code 503.
+  No real MySQL connection attempted or opened.
+
+Original modal capture guard reexecuted:
+  intranet/js/uc002-legacy-modal-guard.js
+    0f24dc73fa4b462b64b7623d687f02429778f0cd
+  intranet/tests/uc002-legacy-modal-guard.test.cjs
+    f873a9fadf716f36f125a12fad86bc888c2b49b0
+  node --check: PASS
+  node intranet/tests/uc002-legacy-modal-guard.test.cjs: 5/5 PASS
+
+STATIC GitHub contract checks: 15/15 PASS, kept distinct from PHP/HTTP tests.
+Schema source: web/database/schema-next/web_dev_greenfield_2026-10-10.sql
+  blob 1268df21ce052bd17ee21cf10786d45a0f9bceab
+  WEB.inscripcions columns pag_observacions and forma_pagament confirmed in DDL.
+
+ABSENT / NOT EXECUTED:
+- MySQL 8 actual transactions, row locks across 2 processes, real UPDATE/grants,
+  schema migration, rollback after server crash, replays with actual InnoDB.
+- PHP runtime beyond staged 503 (HTTP HMAC/CSRF/page ACL), real browser/jQuery,
+  authenticated note editing, preview form, delivery recipient policy, SMTP.
+- No billing, payment, SIF, bank attestation, first manual F1, AEAT, PDF/QR,
+  environment deployment, DNS, FTP, production data, feature flag or secret.
+- No CI passing claim; GitHub Actions infrastructure is separate.
+
+CONCLUSION: native unit/fakePDO + boundary simulations PASS at exact source blobs;
+not an E2E or approval to remove any 503/410, send mail or issue fiscal F1.
