@@ -33,6 +33,12 @@ L'endpoint SIF ja és el registre canònic existent, **no hi ha nou money writer
 - [#1218](https://github.com/orgmeriemprismacat-del/verifactu/pull/1218) **DRAFT**, reconciliada a `a405fa649469d422056fdeca73f993021c49e1ea`, 0 commits per darrere de main, **270 fitxers encara diferents** que inclouen fronts d'altres UC. Preserva els blobs actuals de `main` dels escriptors SIF i manifest PAY, així com el README canònic i el workspace ja integrat. **No fusionar-la sencera.**
 - UC-023 primera F1/transferència excepcional, UC-047 resum llegat i UC-058 notificacions de rebut conserven fronts i propietaris independents.
 
+## Porta conjunta de proves integrada com a codi (sense executar)
+
+- [Runner UC-002](../../../sif/tests/run-uc002-acceptance-gate.php): `php sif/tests/run-uc002-acceptance-gate.php --list` inventaria **13 suites PHP + 11 Node = 24**. `--offline` és el mode de regressions pures i de CLI simulades. `--mysql-test` només queda disponible en un `sif_test*` local autoritzat expressament; no executar-lo sense aprovació.
+- [Dossier d'integració del gate](2026-10-23-gate-24-suites-selectiu.md): tests i autoprova versionats, **sense cap PASS atribuït a les 24 suites conjuntes**. El preflight d'integració de PAY comprova les 13 dependències del cobrament ordinari; els vuit components d'avís de rebut corresponen a UC-058 i mantenen seguiment independent.
+- Les barreres d'intranet **503**, els antics GET **410**, el `SAVE_SEND` **403/HOLD_POLICY**, el pilot ordinari i la projecció WEB **OFF** no es modifiquen. L'acceptació executada i el cutover continuen ajornats a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
 ## Evidències i fase posterior
 
 - **17/17 PASS PHP 8.4.24 reals** només per la política pura del pilot, amb hash de dos fitxers coincident entre execució local i GitHub.
