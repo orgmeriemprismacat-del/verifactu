@@ -53,6 +53,21 @@ final class ManualBankHumanReviewRepository
             || !is_string($digest) || preg_match('/^[a-f0-9]{64}$/D', $digest) !== 1) {
             throw SifException::validation('UC023 human bank review content is invalid');
         }
+        // A durable claim derives from the bank/account/reference, never
+        // from an arbitrary idempotency key provided by a caller.
+        $expectedKey = 'HUMAN_BANK_REVIEW|' . hash('sha256',
+            (string) ($facts['bank'] ?? '') . "\n"
+            . (string) ($facts['bank_account_code'] ?? '') . "\n"
+            . (string) ($facts['reference'] ?? '')
+        );
+        if (!hash_equals($expectedKey, $key)
+            || !in_array($facts['bank'] ?? null, ['BBVA', 'CAIXA'], true)
+            || !is_string($facts['reference'] ?? null)
+            || trim($facts['reference']) === ''
+            || !is_string($facts['command_id'] ?? null)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $facts['command_id']) !== 1) {
+            throw SifException::conflict('UC023 bank-review receipt identity was forged');
+        }
         $rawJson = json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (!hash_equals($digest, hash('sha256', $rawJson))) {
             throw SifException::conflict('UC023 immutable bank review hash does not match its facts');
