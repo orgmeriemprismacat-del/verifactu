@@ -26,7 +26,7 @@ final class ProjectionFixture {
         }
         $this->payments = [['UUID_PAYMENT' => PROJ_PAYMENT, 'IMPORT_ASSIGNAT' => '80.00', 'ESTAT' => 'CONFIRMED', 'TIPUS_MOVIMENT' => 'CHARGE', 'DATA_MOVIMENT' => '2026-10-16']];
         $this->ackRows = [[
-            'UUID_FACTURA' => PROJ_INVOICE, 'IMPORT_ASSIGNAT' => '80.00',
+            'UUID_FACTURA' => PROJ_INVOICE, 'IMPORT_ASSIGNAT' => '80.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT',
             'IDEMPOTENCY_KEY' => 'UC002|COMMAND:original', 'TIPUS_MOVIMENT' => 'CHARGE',
             'ESTAT' => 'CONFIRMED', 'SOURCE_CHANNEL' => 'INTRANET', 'IMPORT' => '80.00',
         ]];
@@ -219,6 +219,8 @@ projCheck('receipt UUID and invoice/idempotency/amount are checked before any WE
         'foreign channel' => ['SOURCE_CHANNEL' => 'WEB'],
         'wrong payment amount' => ['IMPORT' => '79.99'],
         'wrong invoice allocation' => ['IMPORT_ASSIGNAT' => '79.99'],
+        'installment allocation masquerading as ordinary' => ['TIPUS_ASSIGNACIO' => 'INSTALLMENT_PAYMENT'],
+        'missing fiscal allocation type' => ['TIPUS_ASSIGNACIO' => null],
     ] as $case => $override) {
         $f = new ProjectionFixture();
         $f->ackRows = $override === [] ? [] :

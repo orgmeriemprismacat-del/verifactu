@@ -77,7 +77,7 @@ final class Uc002WebPaymentProjectionRuntime
             throw SifException::conflict('UC002 projection request/amount mismatch');
         }
         $stmt = $sif->prepare(
-            'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pt.IDEMPOTENCY_KEY, '
+            'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, pt.IDEMPOTENCY_KEY, '
             . 'pt.TIPUS_MOVIMENT, pt.ESTAT, pt.SOURCE_CHANNEL, pt.IMPORT '
             . 'FROM payment_allocation pa '
             . 'JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT '
@@ -95,6 +95,9 @@ final class Uc002WebPaymentProjectionRuntime
             || !is_string($row['UUID_FACTURA'] ?? null)
             || strtolower($row['UUID_FACTURA']) !== strtolower($invoice)
             || ($row['IDEMPOTENCY_KEY'] ?? null) !== $key
+            // An INSTALLMENT_PAYMENT or shared/lifecycle allocation may not
+            // be laundered into this ordinary INVOICE_PAYMENT projector.
+            || ($row['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
             || ($row['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
             || ($row['ESTAT'] ?? null) !== 'CONFIRMED'
             || ($row['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
