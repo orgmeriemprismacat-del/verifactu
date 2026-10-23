@@ -26,6 +26,8 @@ L'acció no queda correctament definida com a enviament exclusiu a un sol d'aque
 - «Desar notes» i «enviar l'avís d'acord» no són enregistrar cobrament ni emetre factura; l'outbox de notes **no** és el worker de rebut `MANUAL_COURSE_RECEIPT` ni `COURSE_PAYMENT_CONFIRMED` (UC-058).
 - La implementació preparatòria de #1167/#1218 conserva `HOLD_POLICY`, `notification_queued=false`, `mail_sent=false`; `SAVE_SEND` està denegat en la política HTTP (403) i el POST de notes té 503 predispatch. Els GET econòmics retirats continuen 410. **Aquesta decisió NO autoritza eliminar les barreres ni crear un enviament SMTP.**
 
+**AMPLIADA PER DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02:** la responsable ja ha acordat que **no pot faltar cap dels dos correus** i que les dades de Secretaria s'han de consultar **des de BD d'INTRANET mitjançant `getauthSecretaria()`**. La font i format concrets del mètode encara no s'han pogut llegir per la mida del fitxer monolític; es contrastaran en el front de pantalla [#1120](https://github.com/orgmeriemprismacat-del/verifactu/issues/1120). No convertir això en un SMTP actiu. [Decisió complementària](DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md).
+
 ## Decisions pendents, per aprovar per separat
 
 - **P1:** què fer si manca o no és vàlida l'adreça de l'alumne o de Secretaria: bloquejar el `SAVE_SEND` abans de desar, o conservar el desament i retenir la notificació per a una resolució posterior.
