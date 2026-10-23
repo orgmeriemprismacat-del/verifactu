@@ -24,6 +24,7 @@ use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -181,18 +182,7 @@ try {
     // New UC-002 ordinary route is STAGED. The signed API serves other
     // channels: a feature flag cannot silently enable this route in PROD.
     // Never infer UC-002 eligibility solely from a browser flow_variant.
-    $uc002Pilot = getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
-        && in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true)
-        && ($payload['source_channel'] ?? null) === 'INTRANET'
-        && in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
-        && ($payload['movement_type'] ?? null) === 'CHARGE'
-        // The UC-002 workspace owns this immutable command namespace. Do
-        // not capture another INTRANET caller merely because it is manual.
-        && is_string($payload['idempotency_key'] ?? null)
-        && preg_match(
-            '/^INTRANET\\|PAGAMENT\\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
-            $payload['idempotency_key']
-        ) === 1;
+    $uc002Pilot = Uc002OrdinaryPilotPolicy::enabled($config, $payload);
     if (array_key_exists('derive_enrollment_order', $payload) && !$uc002Pilot) {
         throw SifException::conflict('UC002 ordered registration is not activated');
     }
