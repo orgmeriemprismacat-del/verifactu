@@ -37,7 +37,7 @@ final class OrdinaryEnrollmentPaymentProjection
             if (!$web->beginTransaction()) throw SifException::conflict('WEB projection transaction unavailable');
             $rows = [];
             foreach ($ids as $id) {
-                $stmt = $web->prepare('SELECT ID, IDPAG, TIPUS_INSC, A_PAGAR, PAGAMENT, `INSC CURS`
+                $stmt = $web->prepare('SELECT ID, IDPAG, TIPUS_INSC, A_PAGAR, PAGAMENT, `INSC CURS`, `DATA PAG`
                     FROM inscripcions WHERE ID = ? FOR UPDATE');
                 $stmt->execute([$id]);
                 $found = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -74,13 +74,22 @@ final class OrdinaryEnrollmentPaymentProjection
                     WHERE ID = ? AND IDPAG = ?");
                 if (!$stmt->execute([self::money($target), $paid ? 1 : 0, $targets[$id]['date'], $paid ? 1 : 0, $id, self::id($row['IDPAG'])])
                     || $stmt->rowCount() > 1) throw SifException::conflict('WEB summary update failed');
-                $verify = $web->prepare('SELECT ID, IDPAG, PAGAMENT, `INSC CURS` FROM inscripcions WHERE ID = ?');
+                $verify = $web->prepare('SELECT ID, IDPAG, PAGAMENT, `INSC CURS`, `DATA PAG` FROM inscripcions WHERE ID = ?');
                 $verify->execute([$id]);
                 $actual = $verify->fetchAll(PDO::FETCH_ASSOC);
                 $expectedState = $paid && $row['INSC CURS'] === 'M' ? '1' : $row['INSC CURS'];
                 if (count($actual) !== 1 || self::id($actual[0]['IDPAG'] ?? null) !== self::id($row['IDPAG'])
                     || self::cents($actual[0]['PAGAMENT'] ?? null) !== $target
                     || ($actual[0]['INSC CURS'] ?? null) !== $expectedState) throw SifException::conflict('WEB projection postcondition failed');
+                // The same WEB UPDATE also sets DATA PAG. A trigger, incompatible
+                // column, or silently ignored write must not let us report
+                // a verified fully paid enrollment with a missing date.
+                Uc002WebPaymentDatePostcondition::assert(
+                    $row['DATA PAG'] ?? null,
+                    $actual[0]['DATA PAG'] ?? null,
+                    $paid,
+                    $targets[$id]['date']
+                );
                 $result[] = ['inscription_id' => $id, 'projected_payment' => self::money($target),
                     'status' => $paid ? 'PAID' : ($target === 0 ? 'UNPAID' : 'PARTIALLY_PAID')];
             }
