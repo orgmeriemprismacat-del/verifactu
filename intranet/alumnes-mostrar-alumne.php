@@ -102,8 +102,6 @@ else {
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
 		<script src="/js/alumnes-mostrar-alumne.js?ver=2.1"></script>
-		<!-- Guard capture-before-bubble for old save/save-send GET payment handlers. -->
-		<script defer src="/js/uc002-legacy-modal-guard.js?ver=20261018"></script>
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
 <?php } ?>
