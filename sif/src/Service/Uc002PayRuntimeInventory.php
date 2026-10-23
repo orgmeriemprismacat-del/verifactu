@@ -31,5 +31,6 @@ final class Uc002PayRuntimeInventory
         'src/Service/Uc002PayRuntimeInventory.php',
         'src/Service/Uc002WebPaymentDatePostcondition.php',
         'src/Service/Uc002ManualReceiptReplayIdentity.php',
+        'src/Service/Uc002ManualReceiptAliasConsistency.php',
     ];
 }
