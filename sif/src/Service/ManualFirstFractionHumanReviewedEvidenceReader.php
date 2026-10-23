@@ -95,7 +95,8 @@ final class ManualFirstFractionHumanReviewedEvidenceReader
         // A claim in the review table is insufficient without the canonical
         // SIF audit performed when its authenticated human-review action ran.
         $audit = $db->prepare(
-            "SELECT UUID_EVENT, AFTER_HASH, ACTOR_ID, ACTOR_ROLE, CHANGESET_JSON
+            "SELECT UUID_EVENT, AFTER_HASH, ACTOR_ID, ACTOR_ROLE, CHANGESET_JSON,
+                    REQUEST_ID, SOURCE_ENVIRONMENT, SOURCE_CHANNEL, ACTOR_TYPE
              FROM sif_audit_event
              WHERE RESOURCE_TYPE='MANUAL_BANK_REVIEW'
                AND RESOURCE_ID=?
@@ -111,7 +112,12 @@ final class ManualFirstFractionHumanReviewedEvidenceReader
         if (!is_array($auditRows) || count($auditRows) !== 1
             || ($auditRows[0]['AFTER_HASH'] ?? null) !== $row['FACTS_SHA256']
             || ($auditRows[0]['ACTOR_ID'] ?? null) !== $row['ACTOR_ID']
-            || ($auditRows[0]['ACTOR_ROLE'] ?? null) !== $row['ACTOR_ROLE']) {
+            || ($auditRows[0]['ACTOR_ROLE'] ?? null) !== $row['ACTOR_ROLE']
+            || ($auditRows[0]['REQUEST_ID'] ?? null) !== $row['COMMAND_ID']
+            || ($auditRows[0]['SOURCE_ENVIRONMENT'] ?? null)
+                !== strtoupper((string) getenv('SIF_ENV'))
+            || ($auditRows[0]['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
+            || ($auditRows[0]['ACTOR_TYPE'] ?? null) !== 'HUMAN') {
             throw SifException::conflict('UC023 bank review is not independently traceable to authenticated SIF audit');
         }
         try {
