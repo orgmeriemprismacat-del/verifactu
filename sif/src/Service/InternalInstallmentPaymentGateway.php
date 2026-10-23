@@ -26,6 +26,17 @@ final class InternalInstallmentPaymentGateway
         $actor['roles'] = $roles;
 
         $rawInput = $payload['input'] ?? [];
+        $workspace = array_key_exists('payment_payload', $payload);
+        if ($workspace && is_array($payload['payment_payload'])) {
+            $prepared = $payload['payment_payload'];
+            $rawInput = [
+                'id_insc' => $prepared['inscription_id'] ?? null,
+                'amount' => $prepared['amount'] ?? null,
+                'operation_id' => is_string($prepared['idempotency_key'] ?? null)
+                    ? substr($prepared['idempotency_key'], strlen('INTRANET|PAGAMENT|COMMAND:')) : '',
+                'reference' => $prepared['reference'] ?? null,
+            ];
+        }
         $context = $this->audit->context(
             $actor,
             is_array($rawInput) ? $rawInput : []
@@ -73,6 +84,20 @@ final class InternalInstallmentPaymentGateway
                     $result
                 );
             };
+
+            if ($workspace) {
+                if (($payload['contract_version'] ?? null) !== 'UC023-WORKSPACE-V1'
+                    || array_key_exists('input', $payload)
+                    || !is_array($payload['payment_payload']) || $uuidFactura === ''
+                ) {
+                    throw SifException::validation('Invalid workspace installment envelope');
+                }
+                $prepared = $payload['payment_payload'];
+                $prepared['created_by'] = $actorId;
+                return $this->installments->registerWorkspaceByUuid(
+                    $db, $uuidFactura, $prepared, $afterPersist
+                );
+            }
 
             if ($uuidFactura !== '') {
                 return $this->installments->registerByUuid(
