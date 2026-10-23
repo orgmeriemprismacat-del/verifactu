@@ -44,7 +44,21 @@ function fixture(id, responseMode = 'OK') {
         fetch: async (url, options) => {
             const body = JSON.parse(options.body);
             requests.push({url, body, options});
-            if (responseMode === '503' && body.action === 'SAVE') return {ok: false, status: 503};
+            if (responseMode.startsWith('503') && responseMode !== '503_PREVIEW'
+                && body.action === 'SAVE') return {ok: false, status: 503};
+            if (body.action === 'INSPECT_SAVE') {
+                if (responseMode === '503_INSPECT_FAIL') return {ok: false, status: 503};
+                const status = responseMode === '503_UNKNOWN' ? 'UNCONFIRMED'
+                    : responseMode === '503_SUPERSEDED' ? 'PERSISTED_SUPERSEDED'
+                    : 'PERSISTED_CURRENT';
+                return {ok: true, json: async () => ({
+                    ok: true, id_insc: responseMode === '503_FOREIGN' ? id + 1 : id,
+                    command_id: command, status,
+                    persisted: status !== 'UNCONFIRMED', retry_allowed: false,
+                    mutation_performed: false, economic_mutation_performed: false,
+                    notification_queued: false, mail_sent: false
+                })};
+            }
             if (responseMode === '503_PREVIEW') return {ok: false, status: 503};
             if (responseMode === 'DEFERRED_SAVE' && body.action === 'SAVE') {
                 await new Promise(resolve => { releaseSave = resolve; });
@@ -65,13 +79,14 @@ function fixture(id, responseMode = 'OK') {
     const api = window.Uc002LegacyNoteEditor;
     api.mount(panel, modal, id);
     const section = panel.querySelector('#uc002-notes-editor');
-    const [preview, save] = section.children.filter(x => x.tag === 'button');
-    return {api, panel, modal, selected, section, preview, save, requests, command,
+    const [preview, save, inspect] = section.children.filter(x => x.tag === 'button');
+    return {api, panel, modal, selected, section, preview, save, inspect, requests, command,
         releaseSave: () => { if (releaseSave) releaseSave(); }};
 }
 (async () => {
     const f = fixture(42);
     check('no pre-PREVIEW save', f.save.disabled);
+    check('inspect unavailable before an uncertain SAVE', f.inspect.disabled);
     check('notes locked until preview',
         f.section.querySelector('#uc002-notes-pagobs').disabled &&
         f.section.querySelector('#uc002-notes-comfraccio').disabled);
@@ -115,9 +130,56 @@ function fixture(id, responseMode = 'OK') {
     await ambiguous.preview.listeners.click();
     check('ambiguous dispatched SAVE never retried automatically', ambiguous.requests.length === 2 &&
         ambiguous.section.children.at(-1).textContent.includes('no acreditat'));
+    check('ambiguous SAVE exposes read-only inspect', !ambiguous.inspect.disabled);
     check('ambiguous SAVE keeps note editor locked',
         ambiguous.section.querySelector('#uc002-notes-pagobs').disabled &&
         ambiguous.section.querySelector('#uc002-notes-comfraccio').disabled);
+    await ambiguous.inspect.listeners.click();
+    check('lost ACK recovery calls read-only INSPECT_SAVE with same UUID', ambiguous.requests.length === 3
+        && ambiguous.requests[2].body.action === 'INSPECT_SAVE'
+        && ambiguous.requests[2].body.id_insc === 99
+        && ambiguous.requests[2].body.command_id === ambiguous.command);
+    check('confirmed inspection enables fresh PREVIEW but never another SAVE', !ambiguous.preview.disabled
+        && ambiguous.inspect.disabled && ambiguous.save.disabled
+        && ambiguous.section.children.at(-1).textContent.includes('Desament confirmat'));
+    await ambiguous.save.listeners.click();
+    check('confirmed inspection never replays the original SAVE', ambiguous.requests.length === 3);
+    await ambiguous.preview.listeners.click();
+    check('after inspection a NEW preview is required before editing', ambiguous.requests.length === 4
+        && !ambiguous.save.disabled
+        && !ambiguous.section.querySelector('#uc002-notes-pagobs').disabled);
+
+    const unknown = fixture(101, '503_UNKNOWN');
+    await unknown.preview.listeners.click();
+    await unknown.save.listeners.click();
+    await unknown.inspect.listeners.click();
+    check('unknown inspection stays blocked and never authorizes replay', unknown.requests.length === 3
+        && unknown.inspect.disabled === false && unknown.preview.disabled === true
+        && unknown.save.disabled && unknown.section.children.at(-1).textContent.includes('no acreditat'));
+    const changed = fixture(102, '503_SUPERSEDED');
+    await changed.preview.listeners.click();
+    await changed.save.listeners.click();
+    await changed.inspect.listeners.click();
+    check('superseded committed note requires fresh preview', !changed.preview.disabled
+        && changed.save.disabled && changed.section.children.at(-1).textContent.includes('han canviat'));
+    const foreign = fixture(103, '503_FOREIGN');
+    await foreign.preview.listeners.click();
+    await foreign.save.listeners.click();
+    await foreign.inspect.listeners.click();
+    check('foreign inspection cannot clear uncertain SAVE', foreign.preview.disabled
+        && !foreign.inspect.disabled && foreign.save.disabled);
+    const inspectFail = fixture(104, '503_INSPECT_FAIL');
+    await inspectFail.preview.listeners.click();
+    await inspectFail.save.listeners.click();
+    await inspectFail.inspect.listeners.click();
+    check('inspection transport error cannot clear uncertain SAVE', inspectFail.preview.disabled
+        && !inspectFail.inspect.disabled && inspectFail.save.disabled);
+    check('contradictory inspection ACK fails closed',
+        !f.api.inspectValid({ok:true,id_insc:42,command_id:f.command,
+            status:'PERSISTED_CURRENT',persisted:false,retry_allowed:false,
+            mutation_performed:false,economic_mutation_performed:false,
+            notification_queued:false,mail_sent:false},42,f.command));
+
     const pending = fixture(100, 'DEFERRED_SAVE');
     await pending.preview.listeners.click();
     const pendingOp = pending.save.listeners.click();
