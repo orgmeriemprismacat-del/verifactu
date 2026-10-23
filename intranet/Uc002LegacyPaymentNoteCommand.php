@@ -17,6 +17,28 @@ final class Uc002LegacyPaymentNoteCommand
         'action', 'id_insc', 'command_id', 'pagobs', 'comfraccio',
     ];
 
+    /**
+     * Shared exact enrollment selector for note commands and read-only preview.
+     * filter_var() alone converts JSON true and 1.0 to 1: reject these types
+     * before any WEB enrollment lookup or transaction.
+     */
+    public static function enrollmentId(mixed $id): int
+    {
+        if (is_string($id) && preg_match('/^[1-9][0-9]*$/D', $id) !== 1) {
+            throw new InvalidArgumentException('ID d’inscripció no exacte', 422);
+        }
+        if (!is_int($id) && !is_string($id)) {
+            throw new InvalidArgumentException('Falta ID d’inscripció', 422);
+        }
+        $parsed = filter_var($id, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 2147483647]
+        ]);
+        if ($parsed === false) {
+            throw new InvalidArgumentException('ID d’inscripció fora de rang', 422);
+        }
+        return (int) $parsed;
+    }
+
     public static function prepare(array $input): array
     {
         foreach (array_keys($input) as $key) {
@@ -31,19 +53,7 @@ final class Uc002LegacyPaymentNoteCommand
             throw new InvalidArgumentException('Acció d’observacions no vàlida', 422);
         }
 
-        $id = $input['id_insc'] ?? null;
-        if (is_string($id) && preg_match('/^[1-9][0-9]*$/D', $id) !== 1) {
-            throw new InvalidArgumentException('ID d’inscripció no exacte', 422);
-        }
-        if (!is_int($id) && !is_string($id)) {
-            throw new InvalidArgumentException('Falta ID d’inscripció', 422);
-        }
-        $id = filter_var($id, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 2147483647]
-        ]);
-        if ($id === false) {
-            throw new InvalidArgumentException('ID d’inscripció fora de rang', 422);
-        }
+        $id = self::enrollmentId($input['id_insc'] ?? null);
 
         $command = $input['command_id'] ?? null;
         if (!is_string($command) || preg_match(
