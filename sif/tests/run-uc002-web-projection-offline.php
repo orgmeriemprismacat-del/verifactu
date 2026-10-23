@@ -201,6 +201,49 @@ projCheck('enabled runtime commits only WEB summary through dedicated writer', f
     projAssert($r['status'] === 'PENDING' && $r['retry_payment'] === false);
     foreach (['SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED','SIF_UC002_WEB_WRITER_DSN','SIF_UC002_WEB_WRITER_USER','SIF_UC002_WEB_WRITER_PASSWORD'] as $var) putenv($var);
 });
+projCheck('eligible postcommit with contradictory typed ACK is PENDING before SIF read/WEB writer', function (): void {
+    putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED=1');
+    try {
+        $payload = ['source_channel' => 'INTRANET', 'idempotency_key' => 'UC002|COMMAND:original',
+            'amount' => '80.00', 'allocations' => [['allocation_type' => 'INVOICE_PAYMENT',
+                'amount' => '80.00', 'uuid_factura' => PROJ_INVOICE]]];
+        $base = ['ok' => true, 'uuid_payment' => PROJ_PAYMENT, 'idempotency_reused' => false];
+        foreach ([
+            'explicit unconfirmed' => ['command_confirmed' => false],
+            'explicit recovery required' => ['recovery_required' => true],
+            'contradictory fresh mutation' => ['mutation_performed' => false],
+            'contradictory replay mutation' => ['idempotency_reused' => true, 'mutation_performed' => true],
+            'transport accepted only' => ['_http_status' => 202],
+            'no body' => ['_http_status' => 204],
+            'HTTP error' => ['_http_status' => 502],
+            'untrusted HTTP string' => ['_http_status' => '200'],
+            'retry-payment hint' => ['retry_payment' => true],
+            'unconfirmed eligible callback' => ['ok' => false],
+            'missing receipt UUID' => ['uuid_payment' => null],
+        ] as $name => $flags) {
+            $f = new ProjectionFixture();
+            $writerCalled = false;
+            $runtime = new Uc002WebPaymentProjectionRuntime(
+                static function () use (&$writerCalled): never {
+                    $writerCalled = true;
+                    throw new RuntimeException('WEB writer must stay closed');
+                }
+            );
+            $result = $runtime->afterCommit(
+                new ProjectionPdo($f, 'sif'),
+                ['env' => 'test', 'legacy_db' => ['user' => 'synthetic_reader']],
+                $payload, array_replace($base, $flags)
+            );
+            projAssert($result['status'] === 'PENDING'
+                && $result['retry_payment'] === false
+                && ($result['code'] ?? null) === 'WEB_PROJECTION_PENDING_OR_REVIEW'
+                && !$writerCalled && $f->updates === 0
+                && !in_array('ack_read:' . PROJ_PAYMENT, $f->trace, true));
+        }
+    } finally {
+        putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED');
+    }
+});
 projCheck('receipt UUID and invoice/idempotency/amount are checked before any WEB write', function (): void {
     putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED=1');
     putenv('SIF_UC002_WEB_WRITER_DSN=mysql:host=127.0.0.1;dbname=sif_test_uc002_projection_web;charset=utf8mb4');
