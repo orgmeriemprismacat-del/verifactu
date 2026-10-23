@@ -115,3 +115,11 @@ La resposta no retorna cap nota en clar ni email i **sempre `delivery_allowed=fa
 - **Evidència separada:** reproducció nativa del problema `filter_var` PASS; comparació del codi i paritat de blobs GitHub PASS; l'execució completa del test versionat sobre el checkout i les proves HTTP/MySQL/ACL resten **NO EXECUTADES** fins a verificar-les amb el HEAD exacte. No confondre el test escrit amb una suite verda.
 
 **SUPERADA PARCIALMENT** la suposició antiga que la validació del `SAVE` protegia també el `PREVIEW` davant coacció de tipus JSON. No es modifica cap `CHARGE`, factura, camp econòmic, SMTP, esquema ni enviament; `SAVE_SEND` segueix `HOLD_POLICY` i pendent de decisió #1237. Flags OFF i HTTP 410/503 intactes, sense merge, DDL, FTP o desplegament.
+
+### Contrast natiu addicional del parser d'identificador exacte — mateix SHA
+
+S'ha reproduït amb **PHP 8.4.24 CLI** el mètode `enrollmentId` carregant una còpia local de **la classe sencera byte-idèntica** al blob GitHub `6b41a24e6cec4ad2a2b15fd61889328d8315f643` (contrast `git hash-object` i `php -l` PASS).
+
+**25/25 comprovacions aïllades PASS, 0 FAIL:** 4 identificadors vàlids, 19 rebutjos de tipus/format/rang, una comanda `SAVE` amb ID exacte, dos rebutjos `SAVE` amb `bool/float` i el contracte d'intenció `SAVE_SEND` sense enviament. L'endpoint GitHub `847b5e17de27278dec38356f777dd83e27add448` supera una inspecció estàtica: dues crides al validador exacte i `503` + `return` abans de qualsevol include/connexió. **No s'han executat** els 38 tests del runner versionat al checkout actual, ni el POST HTTP real, ni PDO/MySQL; no sumar-los als 25 PASS aïllats.
+
+**SUPERADA PER aquesta evidència**, exclusivament per al mètode pur exactament revisat, la nota provisional de «cap prova PHP nativa» de l'increment anterior. `SAVE_SEND` real, destinatari, SMTP, concurrència i activació continuen PENDENTS.
