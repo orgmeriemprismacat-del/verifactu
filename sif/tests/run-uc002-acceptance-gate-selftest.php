@@ -37,6 +37,23 @@ foreach ($cases as [$option, $expectedCode, $expectedText]) {
         $result = json_decode($stdout, true, 128, JSON_THROW_ON_ERROR);
         $suiteNames = array_map(static fn(array $suite): string => $suite[0], $result['offline_suites'] ?? []);
         $frontendSuites = $result['frontend_suites'] ?? [];
+        $mandatoryComposedFrontend = [
+            'uc002-consulta-alumne-minimal-bridge.test.cjs',
+            'uc002-existing-search-shortcut.test.cjs',
+            'uc002-legacy-modal-guard.test.cjs',
+            'uc002-legacy-modal-ui.test.cjs',
+            'uc002-composed-release-fences.test.cjs',
+            'uc002-note-editor-composition.test.cjs',
+        ];
+        foreach ($mandatoryComposedFrontend as $suiteName) {
+            if (!in_array($suiteName, $frontendSuites, true)) {
+                throw new RuntimeException('Missing merged Consulta alumne or modal contract test: ' . $suiteName);
+            }
+        }
+        if (count(array_unique($suiteNames)) !== count($suiteNames)
+            || count(array_unique($frontendSuites)) !== count($frontendSuites)) {
+            throw new RuntimeException('Duplicated suite in UC002 acceptance catalogue');
+        }
         if (count($suiteNames) !== 13 || count($frontendSuites) !== 11
             || ($result['deploy_allowed'] ?? null) !== false
             || ($result['production_authorized'] ?? null) !== false
