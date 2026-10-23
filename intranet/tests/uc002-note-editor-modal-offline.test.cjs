@@ -38,6 +38,7 @@ function fixture(id, responseMode = 'OK') {
     modal.appendChild(selected); modal.appendChild(panel);
     const command = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const requests = [];
+    let releaseSave = null;
     const window = {
         crypto: {randomUUID: () => command},
         fetch: async (url, options) => {
@@ -45,6 +46,9 @@ function fixture(id, responseMode = 'OK') {
             requests.push({url, body, options});
             if (responseMode === '503' && body.action === 'SAVE') return {ok: false, status: 503};
             if (responseMode === '503_PREVIEW') return {ok: false, status: 503};
+            if (responseMode === 'DEFERRED_SAVE' && body.action === 'SAVE') {
+                await new Promise(resolve => { releaseSave = resolve; });
+            }
             return {ok: true, json: async () => body.action === 'PREVIEW'
                 ? {ok: true, id_insc: id, mutation_performed: false,
                     pagobs: 'Anterior', comfraccio: 'Transferència',
@@ -62,11 +66,15 @@ function fixture(id, responseMode = 'OK') {
     api.mount(panel, modal, id);
     const section = panel.querySelector('#uc002-notes-editor');
     const [preview, save] = section.children.filter(x => x.tag === 'button');
-    return {api, panel, modal, selected, section, preview, save, requests, command};
+    return {api, panel, modal, selected, section, preview, save, requests, command,
+        releaseSave: () => { if (releaseSave) releaseSave(); }};
 }
 (async () => {
     const f = fixture(42);
     check('no pre-PREVIEW save', f.save.disabled);
+    check('notes locked until preview',
+        f.section.querySelector('#uc002-notes-pagobs').disabled &&
+        f.section.querySelector('#uc002-notes-comfraccio').disabled);
     await f.preview.listeners.click();
     check('PREVIEW POST exact id', f.requests.length === 1 &&
         f.requests[0].url === '/ajax/alumnes/uc002ObservacionsPagament.php' &&
@@ -74,6 +82,9 @@ function fixture(id, responseMode = 'OK') {
     check('preview cannot edit money', f.requests[0].options.method === 'POST' &&
         !Object.keys(f.requests[0].body).includes('amount'));
     check('preview unlocks note-only SAVE', f.save.disabled === false);
+    check('preview unlocks both note textareas',
+        !f.section.querySelector('#uc002-notes-pagobs').disabled &&
+        !f.section.querySelector('#uc002-notes-comfraccio').disabled);
     const textarea = f.section.querySelector('#uc002-notes-pagobs');
     textarea.value = 'Nova nota';
     await f.save.listeners.click();
@@ -83,16 +94,20 @@ function fixture(id, responseMode = 'OK') {
     check('SAVE excludes money, SEND and recipient', !Object.keys(f.requests[1].body)
         .some(x => ['amount','pagament','apagar','factura','fraccio','email','to'].includes(x)));
     check('confirmed result means notes only', f.section.children.at(-1).textContent.includes('No s’ha enviat cap correu'));
+    check('confirmed SAVE keeps inputs frozen until new preview',
+        textarea.disabled && f.section.querySelector('#uc002-notes-comfraccio').disabled);
     await f.save.listeners.click();
     check('confirmed SAVE not duplicated', f.requests.length === 2);
     await f.preview.listeners.click();
-    check('new server PREVIEW allows another edit', f.requests.length === 3 && !f.save.disabled);
+    check('new server PREVIEW allows another edit', f.requests.length === 3 && !f.save.disabled
+        && !textarea.disabled && !f.section.querySelector('#uc002-notes-comfraccio').disabled);
     f.selected.textContent = '43';
     await f.save.listeners.click();
     check('stale enrollment blocked', f.requests.length === 3);
     const unavailable = fixture(88, '503_PREVIEW');
     await unavailable.preview.listeners.click();
-    check('503 never unlocks SAVE', unavailable.save.disabled && unavailable.requests.length === 1);
+    check('503 never unlocks SAVE', unavailable.save.disabled && unavailable.requests.length === 1
+        && unavailable.section.querySelector('#uc002-notes-pagobs').disabled);
     const ambiguous = fixture(99, '503');
     await ambiguous.preview.listeners.click();
     await ambiguous.save.listeners.click();
@@ -100,6 +115,20 @@ function fixture(id, responseMode = 'OK') {
     await ambiguous.preview.listeners.click();
     check('ambiguous dispatched SAVE never retried automatically', ambiguous.requests.length === 2 &&
         ambiguous.section.children.at(-1).textContent.includes('no acreditat'));
+    check('ambiguous SAVE keeps note editor locked',
+        ambiguous.section.querySelector('#uc002-notes-pagobs').disabled &&
+        ambiguous.section.querySelector('#uc002-notes-comfraccio').disabled);
+    const pending = fixture(100, 'DEFERRED_SAVE');
+    await pending.preview.listeners.click();
+    const pendingOp = pending.save.listeners.click();
+    check('in-flight SAVE freezes both note fields before HTTP ACK',
+        pending.preview.disabled && pending.save.disabled &&
+        pending.section.querySelector('#uc002-notes-pagobs').disabled &&
+        pending.section.querySelector('#uc002-notes-comfraccio').disabled);
+    pending.releaseSave();
+    await pendingOp;
+    check('deferred SAVE success stays frozen until fresh preview',
+        pending.section.querySelector('#uc002-notes-pagobs').disabled);
     check('foreign ACK rejected', !f.api.saveValid({ok:true,persisted:true}, 42, f.command));
     check('foreign preview rejected', !f.api.previewValid({ok:true,id_insc:99,
         mutation_performed:false,pagobs:'',comfraccio:'',expected_notes_sha256:'b'.repeat(64)},42));
