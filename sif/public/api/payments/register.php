@@ -185,7 +185,14 @@ try {
         && in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true)
         && ($payload['source_channel'] ?? null) === 'INTRANET'
         && in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
-        && ($payload['movement_type'] ?? null) === 'CHARGE';
+        && ($payload['movement_type'] ?? null) === 'CHARGE'
+        // The UC-002 workspace owns this immutable command namespace. Do
+        // not capture another INTRANET caller merely because it is manual.
+        && is_string($payload['idempotency_key'] ?? null)
+        && preg_match(
+            '/^INTRANET\\|PAGAMENT\\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $payload['idempotency_key']
+        ) === 1;
     if (array_key_exists('derive_enrollment_order', $payload) && !$uc002Pilot) {
         throw SifException::conflict('UC002 ordered registration is not activated');
     }
