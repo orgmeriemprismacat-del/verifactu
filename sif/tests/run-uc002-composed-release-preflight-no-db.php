@@ -23,7 +23,7 @@ try { $manifest = is_string($raw) ? json_decode($raw, true, 128, JSON_THROW_ON_E
 catch (JsonException) { $manifest = null; }
 $check('manifest_parseable', is_array($manifest));
 $required = Inventory::PATHS;
-$check('inventory_19_paths', count($required) === 19 && count(array_unique($required)) === 19);
+$check('inventory_20_paths', count($required) === 20 && count(array_unique($required)) === 20);
 $sourceExists = static function (string $path) use ($sif): bool {
     $realRoot = realpath($sif);
     $source = $sif . '/' . $path;
@@ -43,6 +43,7 @@ $check('still_no_deploy_authorization', ($report['deploy_allowed'] ?? true) === 
 $read = static fn(string $path): string => (string) (@file_get_contents($repo . '/' . $path) ?: '');
 $runtime = $read('sif/src/Service/Uc002WebPaymentProjectionRuntime.php');
 $projection = $read('sif/src/Service/OrdinaryEnrollmentPaymentProjection.php');
+$paymentService = $read('sif/src/Service/PaymentService.php');
 $chargeRoute = $read('intranet/ajax/alumnes/efectuarPagament.php');
 $legacyA = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
 $legacyB = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
@@ -50,6 +51,11 @@ $check('postcommit_typed_receipt_guards',
     str_contains($runtime, 'Uc002PostcommitAckGuard::assertCoherent($receipt)')
     && str_contains($runtime, 'Uc002PostcommitReceiptSourceGuard::assertPersisted($row, $payload)')
     && str_contains($runtime, 'self::assertCommittedReceiptIdentity($sif, $payload, $receipt, $invoice)'));
+// A conflicting existing bank receipt must be rejected before any new alias.
+$replayGuard = strpos($paymentService, 'Uc002ManualReceiptReplayIdentity::assert($payload, $existing)');
+$claim = strpos($paymentService, 'claimVerifiedExternalReceipts(');
+$check('manual_replay_identity_before_alias_claim',
+    $replayGuard !== false && $claim !== false && $replayGuard < $claim);
 $check('web_projector_full_invoice_scope_and_date',
     str_contains($projection, 'Uc002OrdinaryInvoiceChargeScope::assert(')
     && str_contains($projection, 'Uc002WebPaymentDatePostcondition::assert(')
