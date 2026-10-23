@@ -4,7 +4,7 @@
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: private, no-store, max-age=0");
 http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","boundary"=>"UC002_PRE_DISPATCH_503","mutation_performed"=>false,"recovery_required"=>false,"message"=>"Servei temporalment no disponible."]);
+echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","boundary"=>"UC002_PRE_DISPATCH_503","command_confirmed"=>false,"mutation_performed"=>false,"recovery_required"=>false,"message"=>"Servei temporalment no disponible."]);
 return;
 
 
@@ -141,6 +141,9 @@ try {
         echo json_encode([
             'ok' => false,
             'mutation_performed' => false,
+            'command_confirmed' => false,
+            'recovery_required' => false,
+            'boundary' => 'UC002_READONLY_DECISION',
             'resolution' => $decision['action'],
             'route' => $decision['route'] ?? null,
             'reason' => $decision['reason'] ?? null,

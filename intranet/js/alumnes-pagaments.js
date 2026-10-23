@@ -443,16 +443,30 @@ function loadWorkspace(uuid, $target) {
 
 // A status code alone is not proof of rollback once the command was sent.
 function sifUc002DefinitiveNoMutation(response, httpStatus) {
-    if (!response || response.ok !== false || response.mutation_performed !== false
-        || response.recovery_required === true || response.command_confirmed === true) return false;
+    // Neither a numeric 4xx nor an unbound mutation_performed=false can prove
+    // the command was never sent. Preserve the original command on uncertainty.
+    if (!response || response.ok !== false
+        || response.mutation_performed !== false
+        || response.command_confirmed !== false
+        || response.recovery_required !== false) return false;
     const status = Number(httpStatus);
     if (status === 503) {
-        // The exact local release barrier runs before session, SIF and writers.
+        // The exact release barrier runs before session, SIF and any writer.
         return response.status === 'UNAVAILABLE'
-            && response.boundary === 'UC002_PRE_DISPATCH_503'
-            && response.recovery_required === false;
+            && response.boundary === 'UC002_PRE_DISPATCH_503';
     }
-    return status >= 200 && status < 500;
+    if (status >= 400 && status < 500) {
+        // Only our typed local controller catch, before dispatch, may free the
+        // invoice's in-flight command for correction of invalid form input.
+        return response.boundary === 'UC002_PRE_DISPATCH_NO_MUTATION';
+    }
+    if (status === 200) {
+        // A SIF-view routing/review decision contains no economic dispatch.
+        return response.boundary === 'UC002_READONLY_DECISION'
+            && typeof response.resolution === 'string'
+            && response.resolution.length > 0;
+    }
+    return false;
 }
 
 function sifUc002RequiresReconciliation(response, httpStatus) {
