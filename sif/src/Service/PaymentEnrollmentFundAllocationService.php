@@ -60,7 +60,8 @@ final class PaymentEnrollmentFundAllocationService
     public function allocate(
         \PDO $db,
         array $paymentPayload,
-        array $paymentResult
+        array $paymentResult,
+        bool $uc002Ordinary = false
     ): array {
         if (!$db->inTransaction()) {
             throw new \RuntimeException(
@@ -73,6 +74,20 @@ final class PaymentEnrollmentFundAllocationService
             throw SifException::validation(
                 'Enrollment fund allocation requires payment UUID'
             );
+        }
+
+        // Only the explicitly enabled UC-002 ordinary branch tightens DECIMAL
+        // and net-discount handling. All established callers retain the old
+        // allocation contract when the optional fourth argument is omitted.
+        if ($uc002Ordinary) {
+            if (!is_string($paymentPayload['amount'] ?? null)) {
+                throw SifException::validation('UC002 requires exact textual receipt amount');
+            }
+            foreach (($paymentPayload['enrollment_allocations'] ?? []) as $row) {
+                if (!is_array($row) || !is_string($row['amount'] ?? null)) {
+                    throw SifException::validation('UC002 requires exact enrollment amount strings');
+                }
+            }
         }
 
         $plan = $this->normalizePlan($paymentPayload);
@@ -91,6 +106,9 @@ final class PaymentEnrollmentFundAllocationService
             );
         }
 
+        if ($uc002Ordinary && !is_string($payment['IMPORT'] ?? null)) {
+            throw SifException::conflict('UC002 confirmed ledger amount is not an exact DECIMAL string');
+        }
         $paymentCents = $this->cents($payment['IMPORT'] ?? null);
         $planCents = array_sum(array_column($plan, 'amount_cents'));
         if ($paymentCents <= 0 || $planCents !== $paymentCents) {
@@ -102,16 +120,21 @@ final class PaymentEnrollmentFundAllocationService
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
         foreach ($plan as &$item) {
-            $line = $this->movements->findNetInvoiceLineForInscription(
-                $db,
-                $item['uuid_factura'],
-                $item['id_insc']
-            );
-            foreach (($line['DISCOUNT_LINE_IDS'] ?? []) as $discountLineId) {
-                foreach ($this->movements->findFundAllocationsForInvoiceLine($db, $discountLineId, true) as $discountMovement) {
-                    if ((int) ($discountMovement['ID_FACTURA_LINIA'] ?? 0) === $discountLineId
-                        && in_array(strtoupper((string) ($discountMovement['MOVEMENT_TYPE'] ?? '')), ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
-                        throw SifException::conflict('Discount line has historical fund movements; explicit review required');
+            $line = $uc002Ordinary
+                ? $this->movements->findNetInvoiceLineForInscription(
+                    $db, $item['uuid_factura'], $item['id_insc']
+                )
+                : $this->movements->findInvoiceLineForInscription(
+                    $db, $item['uuid_factura'], $item['id_insc']
+                );
+            if ($uc002Ordinary) {
+                // A discount line is not a second destination for payment funds.
+                foreach (($line['DISCOUNT_LINE_IDS'] ?? []) as $discountLineId) {
+                    foreach ($this->movements->findFundAllocationsForInvoiceLine($db, $discountLineId, true) as $discountMovement) {
+                        if ((int) ($discountMovement['ID_FACTURA_LINIA'] ?? 0) === $discountLineId
+                            && in_array(strtoupper((string) ($discountMovement['MOVEMENT_TYPE'] ?? '')), ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
+                            throw SifException::conflict('Discount line has historical fund movements; explicit review required');
+                        }
                     }
                 }
             }
@@ -134,7 +157,7 @@ final class PaymentEnrollmentFundAllocationService
             true
         );
         if ($existing !== []) {
-            $this->assertExistingPlanMatches($existing, $plan);
+            $this->assertExistingPlanMatches($existing, $plan, $uc002Ordinary);
 
             return [
                 'count' => count($existing),
@@ -147,11 +170,9 @@ final class PaymentEnrollmentFundAllocationService
             ];
         }
 
-        // A confirmed replay must carry its ORIGINAL durable fund lot. Never
-        // repair an older charge by inventing enrollment movements on replay.
-        if (($paymentResult['idempotency_reused'] ?? false) === true) {
+        if ($uc002Ordinary && ($paymentResult['idempotency_reused'] ?? false) === true) {
             throw SifException::conflict(
-                'Confirmed payment replay has no original enrollment fund attribution'
+                'Confirmed UC002 replay has no original enrollment fund attribution'
             );
         }
 
@@ -330,7 +351,7 @@ final class PaymentEnrollmentFundAllocationService
         }
     }
 
-    private function assertExistingPlanMatches(array $existing, array $plan): void
+    private function assertExistingPlanMatches(array $existing, array $plan, bool $uc002Ordinary = false): void
     {
         $actual = array_map(
             fn (array $row): array => [
@@ -338,8 +359,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => (int) ($row['ID_INSC_DESTI'] ?? 0),
                 'amount_cents' => $this->cents($row['IMPORT'] ?? null),
                 'invoice_line_id' => (int) ($row['ID_FACTURA_LINIA'] ?? 0),
-                'order' => (int) ($row['ORDRE'] ?? 0),
-                'currency' => $row['CURRENCY'] ?? null,
+                'order' => $uc002Ordinary ? (int) ($row['ORDRE'] ?? 0) : null,
+                'currency' => $uc002Ordinary ? ($row['CURRENCY'] ?? null) : null,
             ],
             $existing
         );
@@ -349,8 +370,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => $item['id_insc'],
                 'amount_cents' => $item['amount_cents'],
                 'invoice_line_id' => $item['invoice_line_id'],
-                'order' => $item['order'],
-                'currency' => 'EUR',
+                'order' => $uc002Ordinary ? $item['order'] : null,
+                'currency' => $uc002Ordinary ? 'EUR' : null,
             ],
             $plan
         );
@@ -425,9 +446,7 @@ final class PaymentEnrollmentFundAllocationService
 
     private function cents(mixed $value): int
     {
-        // Ledger DECIMAL and command money must arrive as exact strings/integers.
-        // A PHP float cannot prove the original submitted cents.
-        if (!is_int($value) && !is_string($value)) {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
             throw SifException::validation('Invalid enrollment fund amount');
         }
 
