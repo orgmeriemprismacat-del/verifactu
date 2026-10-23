@@ -27,6 +27,7 @@ require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/Uc002LegacyPaymentNoteCommand.php';
 require_once $root . '/Uc002LegacyNoteHttpActionPolicy.php';
 require_once $root . '/Uc002LegacyPaymentNoteRepository.php';
+require_once $root . '/Uc002LegacyNoteSaveInspector.php';
 require_once $root . '/Uc002LegacyNoteHeldOutboxInspector.php';
 require_once $root . '/Uc002LegacyNoteWebConnection.php';
 
@@ -55,6 +56,19 @@ try {
         }
         $idInsc = Uc002LegacyPaymentNoteCommand::enrollmentId($request['id_insc']);
         $reply = ['ok' => true] + $repo->preview($web, $idInsc);
+    } elseif ($action === 'INSPECT_SAVE') {
+        $fields = array_keys($request);
+        sort($fields, SORT_STRING);
+        if ($fields !== ['action', 'command_id', 'id_insc']) {
+            throw new InvalidArgumentException('Comprovació del desament invàlida', 422);
+        }
+        $idInsc = Uc002LegacyPaymentNoteCommand::enrollmentId($request['id_insc']);
+        if (!is_string($request['command_id'])) {
+            throw new InvalidArgumentException('Identificador de desament invàlid', 422);
+        }
+        $reply = (new Uc002LegacyNoteSaveInspector())->inspect(
+            $web, $idInsc, $request['command_id'], (string) $actorId
+        );
     } elseif ($action === 'INSPECT_HOLD') {
         $fields = array_keys($request);
         sort($fields, SORT_STRING);
