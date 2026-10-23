@@ -116,6 +116,7 @@ final class ManualFirstFractionFiscalPayloadAssembler
             'invoice_payload' => $payload,
             'evidence_id' => $prepared['evidence_id'],
             'evidence_sha256' => $prepared['evidence_sha256'],
+            'evidence_provenance' => $prepared['evidence_provenance'] ?? null,
         ];
     }
 }

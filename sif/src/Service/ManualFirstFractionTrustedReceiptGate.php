@@ -24,6 +24,7 @@ use Prisma\Sif\Repository\InvoiceRepository;
 final class ManualFirstFractionTrustedReceiptGate
 {
     private ?string $configuredSourceEnvironment = null;
+    private ?string $configuredSourceType = null;
 
     public function __construct(
         private readonly \Closure $loadLockedEvidence,
@@ -47,6 +48,17 @@ final class ManualFirstFractionTrustedReceiptGate
         );
         $gate = new self($verified->asLoader());
         $gate->configuredSourceEnvironment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        $gate->configuredSourceType = 'EXTERNAL_SIGNED';
+        return $gate;
+    }
+
+    /** Alternate explicitly approved operator-bank-check source. Never signed by the bank. */
+    public static function withConfiguredHumanReviewedSource(string $frozenOperation): self
+    {
+        $reader = new ManualFirstFractionHumanReviewedEvidenceReader($frozenOperation);
+        $gate = new self(\Closure::fromCallable([$reader, 'readLocked']));
+        $gate->configuredSourceEnvironment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        $gate->configuredSourceType = 'HUMAN_BANK_REVIEW';
         return $gate;
     }
 
@@ -59,10 +71,16 @@ final class ManualFirstFractionTrustedReceiptGate
     public function assertConfiguredIndependentEvidenceSource(): void
     {
         $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+        $authorizedSource = match ($this->configuredSourceType) {
+            'EXTERNAL_SIGNED' => getenv('SIF_UC023_MANUAL_ATTESTATION_READER_ENABLED') === '1',
+            'HUMAN_BANK_REVIEW' => getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') === '1'
+                && getenv('SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED') === '1',
+            default => false,
+        };
         if ($this->configuredSourceEnvironment === null
             || $this->configuredSourceEnvironment !== $env
             || !in_array($env, ['development', 'test', 'preproduction'], true)
-            || getenv('SIF_UC023_MANUAL_ATTESTATION_READER_ENABLED') !== '1') {
+            || !$authorizedSource) {
             throw SifException::unavailable('UC023 independent signed receipt source is not authorized');
         }
     }
@@ -130,7 +148,13 @@ final class ManualFirstFractionTrustedReceiptGate
             || ($evidence['status'] ?? null) !== 'CONFIRMED'
             || !in_array($evidence['provenance'] ?? null, [
                 'BANK_RECONCILIATION', 'ACCOUNTING_RECEIPT_VERIFIED',
+                'HUMAN_BANK_REVIEW_CONFIRMED',
             ], true)
+            || ($this->configuredSourceType === 'HUMAN_BANK_REVIEW'
+                && (($evidence['provenance'] ?? null) !== 'HUMAN_BANK_REVIEW_CONFIRMED'
+                    || ($evidence['bank_provider_signed'] ?? null) !== false))
+            || ($this->configuredSourceType !== 'HUMAN_BANK_REVIEW'
+                && ($evidence['provenance'] ?? null) === 'HUMAN_BANK_REVIEW_CONFIRMED')
             || ($evidence['inscription_id'] ?? null) !== $id
             || ($evidence['idpag'] ?? null) !== ($trustedScope['idpag'] ?? null)
             || !is_string($evidence['uuid_operation'] ?? null)
@@ -220,6 +244,7 @@ final class ManualFirstFractionTrustedReceiptGate
             'new_invoice_amount' => $plan['new_invoice_amount'],
             'evidence_id' => strtolower($evidence['evidence_id']),
             'evidence_sha256' => $evidence['evidence_sha256'],
+            'evidence_provenance' => $evidence['provenance'],
         ];
     }
 }

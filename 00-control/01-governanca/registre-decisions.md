@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-23 · DEC-PASSAR-PAGAMENTS-2026-10-23-01 — banc/TPV, referència contextual, verificació humana i receptor fiscal alternatiu
+
+**ACORDADA expressament per la responsable (23/10/2026):** origen TPV/BBVA/Caixa; un camp visual de comanda/referència amb ajuda sobre on trobar-la; casella explícita de comprovació humana del banc per a transferències; receptor original o dades alternatives amb selecció/autocompleció d'entitat guardada, previsualització i confirmació abans d'emetre. `DS_ORDER` TPV i `REFERENCIA_BANCARIA` de transferència són identificadors diferents. **Un CHARGE, un receptor fiscal**, sense modificar factures ja emeses. [Contracte, alternatives, abast i riscos](DEC-PASSAR-PAGAMENTS-2026-10-23-01.md), proposta documental pròpia [#1234](https://github.com/orgmeriemprismacat-del/verifactu/pull/1234), UI/evidència humana [#1236](https://github.com/orgmeriemprismacat-del/verifactu/pull/1236) i integració apilada UC023 en desenvolupament. **No s'aprova que un checkbox sigui una signatura bancària**, ni s'autoritza reobrir 503/410; proves d'entorn, activació i validació fiscal pendents. DOCUMENTAT EN BRANCA / NO INTEGRAT.
+
 ## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
 
 **ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).

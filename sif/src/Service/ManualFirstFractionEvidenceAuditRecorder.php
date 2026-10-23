@@ -146,6 +146,8 @@ final class ManualFirstFractionEvidenceAuditRecorder
                 'inscription_id' => $inscription,
                 'evidence_id' => $evidenceId,
                 'evidence_sha256' => $digest,
+                'evidence_provenance' => $prepared['evidence_provenance'] ?? null,
+                'bank_provider_signed' => false,
                 'receipt_reference_hash' => hash('sha256', $reference),
                 'amount' => $amount,
             ],

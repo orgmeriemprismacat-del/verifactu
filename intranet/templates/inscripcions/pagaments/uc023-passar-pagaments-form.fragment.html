@@ -1,0 +1,77 @@
+<!-- UC-023 · FRAGMENT D'INTERFÍCIE CANDIDAT. No és una ruta ni un formulari operatiu.
+     El propietari del consumidor #903/#1233 només el pot muntar darrere
+     d'una sessió autoritzada i després de resoldre el receptor al servidor.
+     Els endpoints actuals de Passar pagaments segueixen a 503.
+-->
+<section id="uc023-passar-pagaments" aria-labelledby="uc023-heading">
+  <h2 id="uc023-heading">Passar pagaments · revisió del cobrament</h2>
+  <div class="form-group">
+    <label for="uc023-origin">Origen del cobrament</label>
+    <select id="uc023-origin" data-uc023-origin class="form-control" required>
+      <option value="TPV">TPV</option>
+      <option value="BBVA">BBVA</option>
+      <option value="CAIXA">Caixa</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="uc023-reference" data-uc023-reference-label>Número de comanda</label>
+    <div class="input-group">
+      <input id="uc023-reference" data-uc023-reference class="form-control"
+             type="text" maxlength="120" autocomplete="off" required>
+      <div class="input-group-append">
+        <button type="button" class="btn btn-outline-secondary"
+                data-uc023-help-button aria-controls="uc023-reference-help"
+                aria-expanded="false" aria-label="On puc trobar la referència?">?</button>
+      </div>
+    </div>
+    <p id="uc023-reference-help" class="form-text" data-uc023-help role="note" hidden></p>
+  </div>
+  <div data-uc023-bank-review-group hidden>
+    <label for="uc023-bank-review">
+      <input type="checkbox" id="uc023-bank-review" data-uc023-bank-review>
+      Confirmo que he consultat el banc seleccionat i he comprovat que
+      l'ingrés consta rebut, per l'import i la data indicats.
+    </label>
+    <p class="form-text text-muted">Aquesta és una verificació humana; no és una certificació signada del banc.</p>
+  </div>
+  <fieldset>
+    <legend>Dades de facturació</legend>
+    <label for="uc023-billing-mode">Receptor fiscal</label>
+    <select id="uc023-billing-mode" data-uc023-billing-mode class="form-control">
+      <option value="ORIGINAL">Mantenir les dades del client original</option>
+      <option value="SAVED_ENTITY">Seleccionar una entitat guardada</option>
+      <option value="CUSTOM">Introduir altres dades de facturació</option>
+    </select>
+    <div class="form-group" data-uc023-saved-entity-group hidden>
+      <label for="uc023-saved-entity">Entitat guardada</label>
+      <select id="uc023-saved-entity" data-uc023-saved-entity class="form-control">
+        <option value="">Selecciona una entitat...</option>
+      </select>
+      <p class="form-text text-muted">Les entitats es carreguen per ID des de la intranet autoritzada.
+        Seleccionar-les no confirma les dades ni canvia la seva fitxa.</p>
+    </div>
+    <div data-uc023-custom-group hidden>
+      <div class="form-group"><label>Nom fiscal / raó social
+        <input data-uc023-billing-name type="text" class="form-control" maxlength="160"></label></div>
+      <div class="form-group"><label>NIF / CIF
+        <input data-uc023-billing-nif type="text" class="form-control" maxlength="32"></label></div>
+      <div class="form-group"><label>Adreça
+        <input data-uc023-billing-address type="text" class="form-control" maxlength="200"></label></div>
+      <div class="form-group"><label>Població
+        <input data-uc023-billing-city type="text" class="form-control" maxlength="100"></label></div>
+      <div class="form-group"><label>Província
+        <input data-uc023-billing-province type="text" class="form-control" maxlength="100"></label></div>
+      <div class="form-group"><label>País fiscal
+        <input data-uc023-billing-country type="text" class="form-control"
+               maxlength="2" value="ES"></label></div>
+      <div class="form-group"><label>Codi postal
+        <input data-uc023-billing-cp type="text" class="form-control" maxlength="20"></label></div>
+    </div>
+    <label for="uc023-fiscal-confirmation">
+      <input id="uc023-fiscal-confirmation" data-uc023-fiscal-confirmation type="checkbox">
+      He revisat les dades fiscals mostrades per a aquesta operació.
+    </label>
+    <p class="form-text text-muted">La confirmació final requereix el snapshot fiscal
+      del servidor i no permet substituir el receptor d'una factura ja emesa.</p>
+  </fieldset>
+</section>
