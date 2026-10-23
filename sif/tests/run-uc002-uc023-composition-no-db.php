@@ -55,6 +55,7 @@ try {
     $evidence = $read('sif/src/Service/ManualFirstFractionIndependentReceiptIntake.php');
     $reader = $read('sif/src/Service/ManualFirstFractionLockedEvidenceReader.php');
     $schema = $read('sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql');
+    $projectionRuntime = $read('sif/src/Service/Uc002WebPaymentProjectionRuntime.php');
     $manifest = json_decode($read('sif/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
 
     $check('UC002 workspace page stays hard 503', $early($page, 503));
@@ -110,6 +111,16 @@ try {
     $check('PAY manifest preserves five critical UC023 runtime paths',
         is_array($sifFiles) && count(array_diff($required, $sifFiles)) === 0
         && count($sifFiles) === count(array_unique($sifFiles)));
+    $check('Postcommit projection binds UUID_PAYMENT, invoice, idempotency and amount before WEB connection',
+        str_contains($projectionRuntime, 'assertCommittedReceiptIdentity(')
+        && str_contains($projectionRuntime, 'WHERE pt.UUID_PAYMENT = ?')
+        && str_contains($projectionRuntime, "($row['IDEMPOTENCY_KEY'] ?? null) !== $key")
+        && str_contains($projectionRuntime, "'CONFIRMED'")
+        && str_contains($projectionRuntime, "'CHARGE'")
+        && str_contains($projectionRuntime, 'StrictMoneyCents::parse(')
+        && strpos($projectionRuntime, 'self::assertCommittedReceiptIdentity(') !== false
+        && strpos($projectionRuntime, 'self::assertCommittedReceiptIdentity(')
+            < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
     $check('First-F1 private service is NOT exposed by the current UC002 POST',
         !str_contains($write, 'ManualFirstFractionApprovedSettlement'));
 } catch (Throwable $error) {
