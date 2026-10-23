@@ -183,6 +183,20 @@ final class PaymentService
         $savepoint = 'sif_external_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
+            // New idempotency key for an existing external receipt: the locked
+            // payment's original channel/method and bank must remain coherent
+            // before reconciliation can append any verified alias.
+            Uc002ManualReceiptReplayIdentity::assert($payload, $existing);
+            // A provider-only original may legitimately acquire one verified
+            // bank reference. Once claimed, a second different reference
+            // must not attach to the SAME immutable CHARGE.
+            if (($payload['source_channel'] ?? null) === 'INTRANET'
+                && in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+                && ($payload['movement_type'] ?? null) === 'CHARGE') {
+                Uc002ManualReceiptAliasConsistency::assert(
+                    $db, $payload, (string) ($existing['UUID_PAYMENT'] ?? '')
+                );
+            }
             $this->assertSameEconomicReceipt($db, $payload, $existing);
             $result = $this->finalizeResult(
                 $db,
