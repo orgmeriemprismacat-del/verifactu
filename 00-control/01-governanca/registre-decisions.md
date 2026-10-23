@@ -1,5 +1,14 @@
 # Registre de decisions
 
+## 2026-10-23 · DEC-UC002-CONSULTA-ALUMNE-MINIMA-2026-10-23-01 — consulta sense mutacions i sense restauració monolítica
+
+**ACORDADA EXPRESSAMENT per la responsable el 23/10/2026:** consolidar el recorregut mínim de Consulta alumne entre #1167 i #903, preservant la cerca existent, blocant els antics GET econòmics i permetent només una consulta SIF autoritzada o l'accés separat al workspace, mai una modificació de cobraments des del modal.
+
+**Motiu:** el modal antic combinava lectura amb `save`/`save-send` per GET i camps econòmics; el monòlit de cerca de #1130 encara no és una dependència completa i segura a `main`. **Alternativa descartada:** restaurar tota la intranet antiga o fusionar #903 (183 fitxers) i #1130 en bloc només per aquest recorregut. **Abast:** pàgina Consulta alumne, protecció capture, consulta no monetària i enllaç de navegació; no canvia UC-023, fiscalitat, SMTP, notes ni writers.
+
+**Estat de lliurament:** documentat i implementat en candidata `integration/uc002-consulta-alumne-readonly-1167-903-20261023`; les barreres HTTP 410/503 es conserven; **no verificat en navegador, MySQL ni hosting i no desplegat**. El lector SIF i el workspace continuen 503 fins a autorització E2E. La cerca original depèn de #1130 i no s'importa en aquesta candidata. [Dossier](../../documentacio/04-casos-us/UC-002/2026-10-23-consulta-alumne-minima-1167-903.md).
+
+
 ## 2026-10-20 · DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 — un únic receptor fiscal per pagament, fraccions per destinataris diferents
 
 **ACORDADA EXPRESSAMENT per la responsable 20/10/2026:** un mateix `IDPAG` pot representar més d'una compra, però **cada pagament** és per al receptor fiscal confirmat a la pantalla de facturació. Si les compres corresponen a **receptors fiscals diferents, els pagaments s'han de fraccionar/separar per receptor**. No s'autoritza un únic CHARGE que cobreixi dues factures amb destinataris fiscals diferents. **SUPERADA PARCIALMENT per aquesta decisió** la regla `DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01` sobre 1 CHARGE/N receptors; preservar la resta de decisions sobre cobertura, imports, fraccions i traçabilitat. [Decisió amb exemples, alternatives, procedència i abast](DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), front documental [#961](https://github.com/orgmeriemprismacat-del/verifactu/pull/961).
