@@ -1,0 +1,64 @@
+UC-023 · Independent fiscal F1 / manual receipt — atomic contract hardening
+Execution: 2026-10-20 | PHP CLI 8.4.24 | branch #929 DRAFT
+No actual bank source, MySQL8 server, HTTP, fiscal issuance, AEAT or SMTP.
+
+Local files were hashed using git hash-object. Their blobs were compared
+against the exact published GitHub files on #929:
+
+60960cbb0c0b6c39b9261c661949fc7737e6a3b3  sif/src/Service/ManualFirstFractionAtomicPostcondition.php
+ca8a068466f5743a868ac252c71850f3ec79275e  sif/tests/run-uc023-first-manual-atomic-postcondition-no-db.php
+62145de9aa7fc78d83124c56a9f445f7fe1f4457  sif/src/Service/ManualFirstFractionEvidenceAuditRecorder.php
+ca0b0091212a135b029acd45f5323fe251e73072  sif/tests/run-uc023-first-manual-evidence-audit-no-db.php
+46e236be40089e8e3826763cefeea3fff275b5c2  sif/src/Service/ManualFirstFractionAtomicHandoff.php
+e05360562acd2321f8693a5bf6a2168ca5c73809  sif/tests/run-uc023-first-manual-atomic-handoff-no-db.php
+4d4ee08d28691b52cadfd3f6ee963aa5549047af  sif/tests/run-uc023-first-manual-atomic-offline.sh
+
+Unmodified exact main dependencies:
+90a706911186688d3f4e81cdcd3ef137dddadbd8  sif/src/autoload.php
+666b776e462322f5112b52908a178e9a026cc979  sif/src/Exception/SifException.php
+7576a02193023ac92b6385964a7a40986fac3d23  sif/src/Domain/UuidGenerator.php
+413ec87fa534d139ed7a7ad024f9032e510c7ba2  sif/src/Repository/SifAuditEventRepository.php
+
+COMMANDS EXECUTED on the isolated directory with identical source bytes:
+  bash -n sif/tests/run-uc023-first-manual-atomic-offline.sh
+  bash sif/tests/run-uc023-first-manual-atomic-offline.sh
+  -> 6 PHP lints PASS
+  UC023 atomic postcondition: 68 PASS / 0 FAIL
+  UC023 first manual immutable evidence audit: 21 PASS / 0 FAIL
+  UC023 first manual atomic owner handoff: 22 PASS / 0 FAIL
+  UC023 atomic offline: expected 68 + 21 + 22 = 111 PASS
+  EXIT STATUS: 0
+
+Defects reproduced and corrected since the earlier 78-case evidence log:
+- Callback can COMMIT and restart a transaction. inTransaction() alone can
+  be deceived. Now the UC owns an InnoDB SAVEPOINT; its disappearance returns
+  503/RECONCILE, with no second payment.
+- BEGIN/COMMIT/SAVEPOINT exceptions, rollback returning false, and ambiguous
+  COMMIT transport errors are sanitized and fail closed. No permission to
+  create another invoice or repeat CHARGE.
+- Authenticate the internal fiscal actor BEFORE invoking the canonical fiscal
+  writer, not merely when writing the terminal audit after payment.
+- Header F1 matches the explicitly approved EXEMPT/E1 and immutable gross,
+  discount, taxable base, zero IVA and exemption reason.
+- Every original product and negative discount line must agree exactly with
+  prepared source enrollment, fiscal concepts/detail, line order, gross,
+  explicit discount origin/text, negative cents, tax regime and invoice sum.
+  Unknown/duplicate/foreign participant lines block pre-COMMIT.
+
+TEST LIMITS:
+These are local native PHP checks using fake PDO transaction/SELECT/INSERT
+and stub canonical fiscal writer/gate for handoff ordering. They do NOT prove
+MySQL8/InnoDB savepoint behavior, double concurrent submissions, bank receipt
+existence, independent attestation source, real fiscal chain/PDF/QR/AEAT,
+configuration, HTTP HMAC, browser, email, DEV/PRE/PROD or deployment.
+The parent 78-case historical log remains valid only for its own SHA.
+
+No merge, migrations, DDL, secrets, FTP, flags, test data inserted into
+production or deployment. The first-manual-F1 feature remains OFF.
+
+Remote GitHub Actions status (the local 111 PASS are not CI PASS):
+Workflow "UC-023 first manual F1 atomic offline", run 39391087630,
+conclusion=FAILURE; job atomic-no-db (118522496689) exposes steps=null.
+Attempt to fetch its job logs returned 404 BlobNotFound. Consequently no
+failing PHP assertion or completed runner can be identified remotely.
+Treat CI as NOT ACCREDITED. Do not merge or release on the local result.

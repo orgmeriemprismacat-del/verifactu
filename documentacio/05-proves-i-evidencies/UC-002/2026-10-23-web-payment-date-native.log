@@ -1,0 +1,38 @@
+UC-002 · 2026-10-23 · WEB DATA PAG postcondition and PAY dependency sync
+Repo: orgmeriemprismacat-del/verifactu
+Owner #903, integration #1218. No code merged to main.
+
+NATIVE isolated PHP 8.4.24 CLI:
+  php -l sif/src/Service/Uc002WebPaymentDatePostcondition.php
+  => No syntax errors detected
+  php -l sif/tests/run-uc002-payment-date-postcondition-offline.php
+  => No syntax errors detected
+  php sif/tests/run-uc002-payment-date-postcondition-offline.php
+  => UC002 WEB DATA PAG postcondition: 17/17 PASS
+  php sif/tests/run-uc002-pay-manifest-candidate-offline.php
+  => UC002 PAY manifest candidate: 18/18 PASS
+  php sif/tests/run-uc002-pay-manifest-cli-offline.php
+  => UC002 PAY manifest CLI: 10/10 PASS
+  Total: 45 independent isolated assertions PASS.
+
+VERIFIED via git hash-object on executed bytes, equal GitHub blobs:
+  Uc002WebPaymentDatePostcondition.php e94e005ed3345dba3ba2fce121d9f6cb2c0b9792
+  run-uc002-payment-date-postcondition-offline.php c137af1834a1ed6c763657a23e4ddf307686a134
+  Uc002PayRuntimeInventory.php 384c318cb37987ab53ce039ad64bec06f45aa4e6
+  run-uc002-pay-manifest-candidate-offline.php 7991cac8f8dfbc7ec27829a2112e0d6d633d4a52
+  run-uc002-pay-manifest-cli-offline.php d345b5315dabac7af22e49d79aad93d6705916a2
+
+COMPOSED CODE (GitHub source, not native full-runtime tested):
+  OrdinaryEnrollmentPaymentProjection.php e371a5eac16691748f13edafdf916d4883115683
+  run-uc002-web-projection-offline.php 6029e1a8842f0779b60b150f6483f3eae21fdf2c
+  Uses pre-UPDATE WEB DATA PAG read and post-UPDATE verification before COMMIT.
+  Three new offline fixture cases written: missing date, wrong date, preserved historical date.
+  These three have NOT been run natively against the full checkout.
+  Release checker dc3c614ae08c49f718d587b15535ad717d4c223d
+  requires 19 paths, including new date guard.
+
+NOT TESTED: real PHP projector suite in full source tree, database schema,
+live WEB/MySQL8/InnoDB double-session transaction, HTTP/HMAC/ACL/CSRF,
+SIF CHARGE, bank, FTP/hosting, SMTP, PRE or PROD.
+Original shared PAY manifest was not changed, deploy not authorized,
+main not merged, 503/410 and feature flags remain locked.

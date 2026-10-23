@@ -1,0 +1,100 @@
+UC-002 · postdispatch controller failure · 2026-10-21
+Branch: fix/uc002-confirmed-workspace-projection-20261015 (PR #903)
+
+Native local isolated PHP 8.4.24 (no DB/HTTP/SMTP or fiscal write):
+  f5fce29d695a0b77fadb2908a0817b499fd281a9  intranet/Uc002PaymentFailureOutcome.php
+  f7898f47ddc39ea86d39eb24405c1f2805638902  intranet/tests/uc002-dispatch-failure-outcome-test.php
+  git hash-object both: exact GitHub byte parity.
+
+  php -l intranet/Uc002PaymentFailureOutcome.php
+    No syntax errors detected
+  php -l intranet/tests/uc002-dispatch-failure-outcome-test.php
+    No syntax errors detected
+
+  php intranet/tests/uc002-dispatch-failure-focused.php
+    PASS predispatch 400, 401, 403, 409, 415, 422, 503, 0
+    PASS postdispatch 0, 400, 401, 403, 409, 422, 500, 502, 503, 504
+    PASS predispatch 500 does not leak infrastructure exception
+    PASS postdispatch failure keeps original idempotency and cannot dispatch
+    UC002 controller failure after dispatch: 20 PASS / 0 FAIL
+    exit 0
+
+The local focus runner was derived from the canonical test script by
+omitting only 2 checks that call file_get_contents on the complete controller;
+the remaining test code is otherwise unchanged. The canonical test script
+itself was not executed in full at this point.
+
+Static checks against the exact GitHub controller blob via fetch_file:
+  151564a284518ae7e486af7d61ac15618e7f1b58
+PASS 1  503 release barrier before dependency bootstrap
+PASS 2  both SifPaymentCommandResult::execute call sites still present
+PASS 3  exactly two $dispatchStarted=true fences
+PASS 4  first flag before issueInvoiceWithPayment wrapper
+PASS 5  second flag before generic register/credit wrapper
+PASS 6  outer catch delegates to Uc002PaymentFailureOutcome::fromThrowable
+PASS 7  class required in staged controller
+PASS 8  outer catch cannot assert mutation_performed=false
+PASS 9  credit input adapter still wired
+PASS 10 ISSUE_AND_PAY invoice mode still requires both UUIDs
+STATIC 10 PASS / 0 FAIL (not HTTP or PHP execution).
+
+Runner already wired to invoke full canonical test and lints:
+  0e1a85c5babc01674e284a6e8f50c6b2825f8cf2
+  intranet/tests/run-uc002-tombstones.sh
+
+NO EXECUTAT: canonical full 22-case test with complete GitHub controller
+materialized, complete runner or Node/HTTP/DB integration, actual SIF
+dispatch, CSRF/HMAC/session/ACL, browser, SMTP/AEAT or DEV/PRE/PROD.
+No payment, fiscal issue, DDL, FTP, flags, merge or deployment.
+
+Additional RED/GREEN — verified predispatch HTTP 503 identity (2026-10-21)
+  OLD helper  f5fce29d695a0b77fadb2908a0817b499fd281a9
+  NEW helper  2ea1c4e7acc2cf3d0509d9edc12e3ed69162b066
+  TEST        26b95b3db9b81d7e6b008fa65837ec5447124297
+  All three copied from or reconstructed byte-for-byte to published GitHub
+  blobs, compared with local git hash-object.
+
+  PHP 8.4.24:
+    php -l Uc002PaymentFailureOutcome.php       PASS
+    php -l uc002-dispatch-failure-outcome-test.php PASS
+    Focused canonical test without 2 repository-file checks, with OLD helper:
+      22 PASS / 1 FAIL (missing verified predispatch-503 marker), expected RED
+    Same 23 focused tests with NEW helper:
+      23 PASS / 0 FAIL, exit 0.
+
+  Behavioral contract:
+    Before dispatch, error status 503 gets status=UNAVAILABLE,
+    boundary=UC002_PRE_DISPATCH_503, mutation_performed=false,
+    recovery_required=false. Only this typed marker releases browser command.
+    After dispatch, ANY exception including 503 yields HTTP 502,
+    mutation_performed=null, recovery_required=true,
+    and NO special no-mutation release marker.
+    Predispatch HTTP 500 also never carries the special 503 marker.
+
+  Additional exact GitHub source checks: 6/6 PASS.
+    helper marker conditional on $status === 503
+    postdispatch branch returns before optional marker
+    controller 503 release gate remains before bootstrap
+    controller catch delegates with $dispatchStarted
+    browser guard demands typed predispatch marker
+    canonical runner includes updated test.
+
+  NOT EXECUTED: both file-inspection assertions of complete canonical
+  25-case test (controller absent in isolated local folder);
+  full checkout runner, native Node CLI, real HTTP/HMAC/CSRF, MySQL8,
+  browsers, SMTP/AEAT, DEV/PRE/PROD, deployment, bank or fiscal writes.
+  Do not report 25/25 canonical PASS.
+
+Additional canonical browser/PHP fence compatibility regression:
+  intranet/tests/uc002-ambiguous-payment-ui.test.cjs
+  Git blob a010b60a92441c1b574de4a60830c30828e30349.
+  Canonical JS blob 05c4d4a17c09c925d04adff706bfbf4acec7b351;
+  PHP helper blob 2ea1c4e7acc2cf3d0509d9edc12e3ed69162b066;
+  staged controller blob 39439e04db86a64c38bc51810c258aa8f03816ac.
+  The test reads the real staged PHP source and verifies that ONLY an
+  exact, typed predispatch 503 marker releases the browser command;
+  postdispatch errors remain UNKNOWN without marker.
+  Executed with V8 and fs/path/vm module adapters on exact GitHub sources:
+    UC002 ambiguous UI: 35 PASS / 0 FAIL.
+  This is not native Node CLI, a browser, a real HTTP response or an
+  SIF payment; native PHP test focused GREEN remains 23 PASS / 0 FAIL.

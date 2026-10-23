@@ -1,0 +1,45 @@
+UC-002 / complete payment-workspace browser ACK parity — 2026-10-21
+PR #903. Exact canonical JS and 10 canonical .test.cjs sources fetched from GitHub.
+Executed with isolated V8 and Node fs/path/vm/assert/strict/process shims.
+Tests' assertions were not rewritten; no browser DOM, network or payment.
+This is NOT a native node command or a full checkout bash runner.
+
+Production JS:
+  05c4d4a17c09c925d04adff706bfbf4acec7b351 intranet/js/alumnes-pagaments.js
+  65e60443fed1b31f1ea66bdd9adf375216f8615f intranet/js/uc002-legacy-modal-consumer.js
+
+Suite SHA / observed PASS:
+  1487fda9bc86763332dfca5d5bad2d43eeb5d26c uc002-confirmed-browser-ack.test.cjs   33
+  9ecb8d720e0515fe1adc29a5c26fdc67879bca9b uc002-ambiguous-payment-ui.test.cjs   33
+  f8795f4da91b741eb83609d9579543469a7e0da2 uc002-inflight-reopen.test.cjs         30
+  a3401b2453ff2a4616176d0caf497304987d72e4 uc002-business-date-zone.test.cjs       6
+  afaa822029320dd17f3d71d71e65d9cd4997ffcd uc002-missing-csrf-preflight.test.cjs    9
+  4c276c6957f560e5f41fc630dbece6f22946e53c uc002-money-view-exact.test.cjs         19
+  f25dbf8bff04bcbc8e0627d1f7f0808839c91748 uc002-read-integrity-ui.test.cjs        19
+  8df3f387aaa5994330832174de592dfe51702ba1 uc002-special-family-ui.test.cjs        11
+  193c4081f32d9592feeddabc0affa88063fc7e14 uc002-search-incomplete-ui.test.cjs     10
+  2fe30c8f0241910be3c3adc07ed5a5dae9deaea5 uc002-legacy-modal-ui.test.cjs         12
+
+RESULT: 10/10 suites PASS; 182/182 individual assertions PASS; 0 FAIL.
+
+New receipt-to-invoice tests in read-integrity UI:
+  - server response with the SAME uuid_factura produces confirmed UI success;
+  - server response with FOREIGN uuid_factura does NOT produce success,
+    preserves the original command_id and shows unknown/reconciliation warning.
+New browser ACK guard requires its invoice context and matches optional
+uuid_factura case-insensitively; ordinary payment response lacking this optional
+field remains eligible only with all other typed ACK checks.
+
+A prior V8 run found stale expected guard signature in uc002-ambiguous-payment-ui;
+fixture was fixed and rerun successfully (33/33). This result supersedes partial
+180-assertion V8 evidence while preserving its historical source hashes.
+
+Related PHP focused test using exact GitHub class:
+  5e46769b634a3f9c478525ae0d1ac042391ed518 SifPaymentCommandResult.php
+  php -l ... PASS; 16/16 focused invoice binding PHP tests PASS.
+  Canonical PHP test full 17th filesystem assertion and full shell runner NOT RUN.
+
+NO RUN: native node CLI checkout, MySQL8/InnoDB 2 sessions,
+HTTP/HMAC/CSRF/session/role permissions, browser, SMTP, AEAT,
+DEV/PRE/PROD, deployment, migration, flags or actual payment.
+Staged 503 routes and legacy 410 mutation tombstones remain intact.

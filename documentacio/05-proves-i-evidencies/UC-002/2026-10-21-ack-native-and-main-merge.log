@@ -1,0 +1,59 @@
+UC-002 / 2026-10-21 / SHA-verified main sync and focused native ACK checks
+
+Git branch before merge:
+  3adf40d0b720c8e692b8395b031c0504163b1653
+  tree 0b6bf4f8706093105012e0064afb5db56c8e5d54
+Main incorporated:
+  97db7114644136f448e57018acf23a150471c986
+  tree 60ed5e5e20f335e5fd88158d8b42bbe26bcf5dfd
+Combined tree:
+  187ec8220affd028043641be76352b7d4fa3b01c
+  recursive trees returned truncated=false
+  181/181 branch changed-file blobs IDENTICAL
+  26/26 newly changed main-file blobs IDENTICAL
+  changed file intersection 0
+Branch-only merge commit:
+  14cf51599f1a764ab35912f253a057dc134e1e6b
+  parents: 3adf40d0..., 97db7114...
+  ref update force=false, expected_sha=3adf40d0...
+GitHub compare after update: 145 ahead / 0 behind, 181 files.
+#903 still OPEN/DRAFT/NOT MERGED.
+
+Native environment: PHP 8.4.24, Node v22.16.0.
+Materialized files already present in /mnt/data, exact hashes checked with git hash-object:
+  5e46769b634a3f9c478525ae0d1ac042391ed518
+     intranet/SifPaymentCommandResult.php
+  84c2f7dbd55c0127f75a4807d91b7ea29751a41b
+     intranet/tests/uc002-expected-invoice-ack-contract-test.php
+  dcc5b01d32048eb53a3d5436b37827544960c54a
+     intranet/tests/uc002-ack-invoice-target-test.php
+  f5fce29d695a0b77fadb2908a0817b499fd281a9
+     intranet/Uc002PaymentFailureOutcome.php
+  f9c5a4a953f0f1f53b46f498a0664fefc03742a2
+     intranet/Uc002CreditApplicationInput.php
+  257777a247cb44ccf2cad9b17b422ab62ecdc6c7
+     intranet/Uc002PaymentInputFields.php
+
+Executed:
+  php -l for wrapper and two ACK test files: 3 syntax PASS.
+  php /mnt/data/uc002_invoice_ack_check/intranet/tests/uc002-expected-invoice-ack-contract-test.php
+    UC002 expected invoice ACK contract: 27 PASS / 0 FAIL, exit 0.
+  php /mnt/data/uc002-dispatch-check/intranet/tests/uc002-dispatch-failure-focused.php
+    UC002 controller failure after dispatch: 20 PASS / 0 FAIL, focused only.
+  php /mnt/data/uc002-credit/intranet/tests/credit-native-focus.php
+    Credit native focused: 36 PASS / 0 FAIL, focused only.
+  node /mnt/data/uc002-ack-test/native-ack-regression.cjs
+    sifUc002HasConfirmedPaymentAck.js: 8 PASS / 0 FAIL, focused function only.
+
+Partial test:
+  php /mnt/data/uc002_invoice_ack_check/intranet/tests/uc002-ack-invoice-target-test.php
+    16 behavioral assertions PASS; last fixture/static inspection FAIL because
+    /mnt/data/uc002_invoice_ack_check/intranet/ajax/alumnes/efectuarPagament.php
+    does NOT EXIST locally. The actual controller exists in GitHub at blob
+    39439e04db86a64c38bc51810c258aa8f03816ac. Do not report 17 PASS or
+    pretend this failure is a demonstrated controller runtime bug.
+No CHARGE or invoice occurred.
+
+NOT EXECUTED: full checkout runner, PHP test requiring real controller materialized,
+HTTP/HMAC/CSRF/ACL, MySQL8/2 sessions, source bank evidence, SMTP/AEAT,
+browser, PRE/PROD, migrations, flags, FTP or deployments.

@@ -1,0 +1,33 @@
+UC-002 / permissions mysqli stmt read / 2026-10-20
+PHP 8.4.24 CLI. Isolated native PHP execution with exact source/test Git blobs.
+File layout: intranet/Uc002PaymentAccess.php + intranet/tests/uc002-access-query-fail-closed-test.php.
+No other loaded dependencies: ReflectionMethod invokes the private readRoutePolicy() with synthetic statement/DB.
+No login, session, role table, query to real server, CHARGE or SMTP.
+
+Command:
+  php -l intranet/Uc002PaymentAccess.php
+  php -l intranet/tests/uc002-access-query-fail-closed-test.php
+  php intranet/tests/uc002-access-query-fail-closed-test.php
+
+Output:
+No syntax errors detected in intranet/Uc002PaymentAccess.php
+No syntax errors detected in intranet/tests/uc002-access-query-fail-closed-test.php
+PASS one complete ACL policy returns both current roles
+PASS ACL absent/ambiguous rows 0 = 403
+PASS ACL absent/ambiguous rows 2 = 403
+PASS failed parameter binding prevents execute
+PASS failed execute prevents storing results
+PASS failed store_result is a 503, not a missing role
+PASS failed result binding prevents fetch
+PASS failed fetch cannot produce role grants
+PASS a reader cannot register payments without edit role
+UC002 ACL SQL read guard: 9 PASS / 0 FAIL
+
+Git blobs from the same files actually executed:
+  50bce05104333edaa67269ccf66c5832f59d9def intranet/Uc002PaymentAccess.php
+  3df5b1bcb122803e595126b5cb32a8546158e0b9 intranet/tests/uc002-access-query-fail-closed-test.php
+
+Results: 9 PASS / 0 FAIL, 2 PHP lint PASS.
+A separate pre-existing access runtime fixture was changed to return bool in fake mysqli bindings,
+but that fixture and full checkout tests were NOT EXECUTED in this run.
+NO EXECUTAT: full runner, real mysqli/MySQL8/roles/session, browser, HTTP/HMAC/CSRF, CI, PRE/PROD.

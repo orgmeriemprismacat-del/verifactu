@@ -1,0 +1,38 @@
+UC-002 · 2026-10-23 · Original confirmed receipt aliases, new-key replay
+Repo orgmeriemprismacat-del/verifactu, owner PR #903, composed PR #1218.
+
+Native PHP 8.4.24 CLI, isolated PDO/PDOStatement doubles:
+- php -l sif/src/Service/Uc002ManualReceiptAliasConsistency.php
+  No syntax errors detected.
+- php -l sif/tests/run-uc002-manual-receipt-alias-consistency-offline.php
+  No syntax errors detected.
+- php sif/tests/run-uc002-manual-receipt-alias-consistency-offline.php
+  UC002 receipt alias consistency: 24/24 PASS.
+- git hash-object of both actual executed files equals GitHub blobs:
+  Uc002ManualReceiptAliasConsistency.php
+  3e80991f6824351beb7ba2a13e47af5ed7fd1e92
+  run-uc002-manual-receipt-alias-consistency-offline.php
+  c3fdc7bf5e26959367f6eeb0cf6a00481b05ac17
+
+24 test assertions include provider-only first bank alias, duplicate identical
+bank alias, conflicting second bank alias/provider_ref/DS_ORDER, legacy BANK_REF
+normalization, contradictory historical alias rows, malformed values/types,
+bounded 51st row, absent transaction, prepare/execute failures and only SELECT
+... FOR UPDATE with exact original UUID_PAYMENT.
+
+Published code (GitHub, not native full PaymentService unit execution):
+  PaymentService.php b6696210bc4dfe3d23306528d2cb84558201d687
+  New guard called after Uc002ManualReceiptReplayIdentity::assert,
+  before assertSameEconomicReceipt and verified alias claim path.
+  Integration/Uc002ExternalReceiptIdentityContractTest.php
+  a6ef12049d3f137c3a060ba91722e7533c0481ea
+  New MySQL expectation written for rejecting second different bank alias,
+  preserving original first verified alias; NOT EXECUTED on MySQL here.
+  SIF read-only schema preflight for claim table, indices and engine:
+  a4bff78efad4166b93761c3e9b5037e45fa7e779
+
+Composed #1218 PAY manifest: 1006 unique sifFiles, 21 UC002 required paths,
+guard listed. Shared main and #903 manifest NOT mutated.
+No MySQL server, pdo_mysql, HTTP/HMAC/CSRF/ACL, FTP, browser or E2E in runtime.
+All 503/410 release gates and flags OFF. Never call a pure PDO fake an InnoDB
+concurrency/lock success. No release acceptance or main merge.

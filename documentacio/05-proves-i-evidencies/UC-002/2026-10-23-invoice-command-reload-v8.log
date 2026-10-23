@@ -1,0 +1,17 @@
+UC-002 · 23/10/2026 · Ordinary existing-invoice CHARGE tab journal (owner #903, integration #1218)
+Fixture: V8 evaluation of exact GitHub JS source using simulated Node fs/path/vm and sessionStorage.
+Results:
+- UC002 invoice command rerender: 33 PASS / 0 FAIL
+- UC002 invoice journal recovery: 24/24 PASS (simulated)
+Git source blobs, byte-identical in #903 and #1218:
+- intranet/js/alumnes-pagaments.js b0d92571297c22e6bab8fc80d2f3aab77b01054b
+- intranet/tests/uc002-inflight-reopen.test.cjs 0e8855ab6b88d4c61f6cd03773f554b277926c43
+- intranet/tests/uc002-invoice-journal-reload.test.cjs c64e6a38a26be34910c60e0b1437c1d79322d6bd
+
+Checks: journal before POST, IN_FLIGHT/UNKNOWN reload, exact invoice/UUID, storage get/set/remove failures,
+malformed/foreign records, no duplicate CHARGE dispatch, three distinct no-mutation/confirmed paths
+refuse to unlock the form if journal cleanup fails. No bank values, references, payment amounts or CSRF stored.
+
+LIMITATIONS: synthetic V8 execution only; NOT native Node, browser, PHP HTTP, MySQL, actual transactions,
+concurrent tabs/sessions, AEAT, Redsys, SMTP, hosting, flags or deployment.
+Main unaffected; PRs DRAFT; HTTP 503 and legacy GET 410 fences retained. No cutover or GO.

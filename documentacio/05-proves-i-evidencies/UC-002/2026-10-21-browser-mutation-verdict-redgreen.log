@@ -1,0 +1,34 @@
+UC-002 | typed browser CHARGE ACK mutation verdict | Node v22.16.0
+Date 2026-10-21. Isolated pure policy run using vm.runInNewContext().
+Function code copied verbatim from GitHub blob, FNV-1a text hash independently
+checked against function extraction on the remote blob. No real DOM/HTTP/MySQL.
+
+RED | original Git blob acfd6f9f093e805dd9f6046bbd7ebb230757e49a
+Original function text FNV-1a 9a42d22b (matched local fragment).
+PASS newly confirmed
+PASS idempotent replay
+FAIL missing mutation verdict
+FAIL null mutation verdict
+FAIL new CHARGE marked not performed
+FAIL replayed CHARGE marked performed
+FAIL string mutation verdict
+FAIL numeric mutation verdict
+RESULT: 2 PASS / 6 FAIL (expected).
+
+GREEN | new Git blob bf479a0a841d88f1368c23dcfa6e539b1101d0ce
+New function text FNV-1a aa2e0580 (matched local fragment).
+PASS newly confirmed
+PASS idempotent replay
+PASS missing mutation verdict
+PASS null mutation verdict
+PASS new CHARGE marked not performed
+PASS replayed CHARGE marked performed
+PASS string mutation verdict
+PASS numeric mutation verdict
+RESULT: 8 PASS / 0 FAIL; exit 0.
+
+Extended canonical Node test blob:
+874f9d0007216261d4341c902785d9241b0b7819
+intranet/tests/uc002-confirmed-browser-ack.test.cjs.
+This entire existing test and complete JS were NOT EXECUTED locally during this run.
+No network, browser, MYSQL8, server dispatch, banking, mail, fiscal, or CI.

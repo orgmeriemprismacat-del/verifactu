@@ -1,0 +1,46 @@
+UC-002 · 2026-10-23 · PAY manifest candidate, isolated native PHP 8.4.24
+Repo orgmeriemprismacat-del/verifactu | owner #903 | integration #1218
+No main merge, no builder deployment, no payment; manifest shared owner unchanged.
+
+Native exact-source checks in isolated working directory:
+PHP -l PASS:
+- src/Service/Uc002PayManifestCandidate.php
+- src/Service/Uc002PayRuntimeInventory.php
+- scripts/inspect-uc002-pay-manifest-candidate.php
+- tests/run-uc002-pay-manifest-candidate-offline.php
+- tests/run-uc002-pay-manifest-cli-offline.php
+
+Native PHP output:
+UC002 PAY manifest candidate: 18/18 PASS
+UC002 PAY manifest CLI: 10/10 PASS
+Total: 28/28 PASS (two independent suites).
+Synthetic CLI fixture:
+- Starts with a 1-file sifFiles manifest, leaves it byte-identical.
+- --summary: CANDIDATE_ONLY, deploy_allowed=false, 18 additions, no raw manifest.
+- --candidate: wrapper, candidate_manifest has 19 paths, not deployed.
+- --unknown: exit 2 / usage error, no change.
+- Removed required synthetic file: exit 3 / MISSING_SOURCE, no candidate.
+- No calls to SIF, WEB, MySQL, HMAC, FTP or bank.
+
+Git hash-object of executed sources == published GitHub blobs:
+  Uc002PayRuntimeInventory.php 60610740fa5bd30d2f7f0cd584ce5a89194a7e6e
+  Uc002PayManifestCandidate.php a40f51c509230d3bf3abd16fe07dc9e7b954389b
+  inspect-uc002-pay-manifest-candidate.php 6083e8af5c7a1dd65574ae707ce3045f6d8c164e
+  run-uc002-pay-manifest-candidate-offline.php 0c7a627e66852dee0beaaa5a900eab3e6eda553f
+  run-uc002-pay-manifest-cli-offline.php 5e5c685b192e50dd7f50e3952e1015fdcc733a07
+  run-uc002-release-contract-no-db.php d977b301aaee15a794afa53b7141de399cd4b10e
+  (checker tested for structural inventory parity, not native self-test in this cut)
+
+Connected GitHub file inspection:
+- all 18 required UC-002 source paths exist on #1218
+- 0 of the 18 are listed in the shared candidate manifest's sifFiles
+- 985 existing sifFiles entries are unique and path-form valid
+- shared manifest Git blob 7b230952c59656dfa3af061bd11fd881f4c29a81
+- original shared manifest was NOT changed
+
+UNTESTED: actual full 985-file candidate CLI execution on the remote
+checkout (the local CLI run was synthetic), built PAY archive, PHP on FTP
+hosting, MySQL8 with real transactions, HTTP/ACL/CSRF/HMAC, browser, 
+SMTP/Redsys/AEAT, PRE/PROD, release approvals and rollout.
+
+NO-GO. All 503/410, release flags OFF, and main untouched.

@@ -1,0 +1,42 @@
+UC-002 · 2026-10-23 · Acceptance gate orchestration, exact-source native proof
+Candidate PR #1218; owner #903 remains independent; no main merge.
+
+RUNTIME: PHP 8.4.24 CLI, Node.js v22.16.0, isolated synthetic test files.
+
+GitHub blobs = git hash-object of exact locally tested source:
+  sif/tests/run-uc002-acceptance-gate.php
+    61f31e22a8c8bb0660d40815b2d9a2564b947483
+  sif/tests/run-uc002-acceptance-gate-selftest.php
+    603b648328ddef86bc91ad7614c08e94e8a0ff56
+
+Executed:
+  php -l sif/tests/run-uc002-acceptance-gate.php -> No syntax errors detected
+  php -l sif/tests/run-uc002-acceptance-gate-selftest.php -> No syntax errors detected
+  php sif/tests/run-uc002-acceptance-gate-selftest.php ->
+    UC002 acceptance gate self-test: 6/6 PASS
+
+The six native test cases verify:
+  --list exposes 13 PHP suites, 5 frontend Node suites and no deploy permission
+  --mysql-test WITHOUT explicit authorization returns code 3 (blocked)
+  invalid command-line option returns code 2 (blocked)
+  synthetic 13 PHP + 5 Node suites all PASS -> OFFLINE_PASS_MYSQL_PENDING,
+    mysql_tested=false, production_authorized=false, deploy_allowed=false
+  synthetic failure in fifth PHP suite -> NO_GO_TEST_FAILURE, exit 1,
+    only five suites executed
+  synthetic failure in second Node suite -> NO_GO_TEST_FAILURE, exit 1,
+    only 15 suites executed, no MySQL.
+
+Additional real runner invocation on available incomplete local checkout:
+  php sif/tests/run-uc002-acceptance-gate.php --offline
+  -> status NO_GO_TEST_FAILURE, suites_expected=18, suites_executed=2.
+     1) run-uc002-acceptance-gate-selftest.php PASS (6/6)
+     2) run-uc002-postcommit-ack-guard-offline.php missing -> MISSING_OR_UNSAFE_SUITE
+  This is expected fail-closed behavior on INCOMPLETE CHECKOUT, not proof of
+  a failing business rule, and NOT a successful full offline suite.
+
+Repo source verification: all five referenced frontend Node suites exist in
+the candidate branch, but they were NOT EXECUTED against their real sources.
+No PHP full projector or 18-suite native acceptance run on complete checkout.
+No MySQL8 or real two-connection tests; no HTTP/HMAC/ACL/CSRF, browser, FTP,
+AEAT, mail or economic movement. Shared main unchanged; cutover gates 503/410
+retained and flags OFF. DRAFT and NO-GO.
