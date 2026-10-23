@@ -24,9 +24,17 @@ final class Uc002LegacyModalPageTag
         if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
             throw new RuntimeException('UC002 modal CSRF unavailable');
         }
+        // Compose #1167's note-only UI only when independent edit ACL and
+        // release flags allow minting a dedicated, scoped CSRF token.
+        $notesTag = '';
+        if (getenv('SIF_UC002_NOTE_MODAL_EDITOR_ENABLED') === '1') {
+            require_once __DIR__ . '/Uc002LegacyNotePageTag.php';
+            $notesTag = Uc002LegacyNotePageTag::render();
+        }
         return '<meta name="csrf-token-uc002-legacy-modal" content="'
             . htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '">' . "\n"
-            . '<script defer src="/js/uc002-legacy-modal-consumer.js?ver=uc002-read-v1"></script>';
+            . '<script defer src="/js/uc002-legacy-modal-consumer.js?ver=uc002-read-v1"></script>'
+            . $notesTag;
     }
 }
