@@ -16,12 +16,12 @@ function projReject(callable $test): void { try { $test(); } catch (Throwable $e
 final class ProjectionFixture {
     public array $trace = [], $rows = [], $lines = [], $funds = [], $payments = [], $ackRows = [];
     public string $engine = 'InnoDB', $invoiceState = 'ISSUED', $invoiceTotal = '110.00';
-    public bool $otherInvoice = false, $unscoped = false, $failUpdate = false, $failCommit = false, $ambiguousCommit = false, $manual = true, $ignoreUpdate = false;
+    public bool $otherInvoice = false, $unscoped = false, $failUpdate = false, $failCommit = false, $ambiguousCommit = false, $manual = true, $ignoreUpdate = false, $ignoreDateUpdate = false, $alterDateUpdate = false;
     public int $lockFailure = 0, $unlockFailure = 0, $lockCount = 0, $updates = 0;
     public array $relations = [['SOURCE_TYPE' => 'INSCRIPCIO']];
     public function __construct() {
         foreach ([10 => '60.00', 20 => '50.00'] as $id => $due) {
-            $this->rows[$id] = ['ID' => (string) $id, 'IDPAG' => (string) ($id + 100), 'TIPUS_INSC' => null, 'A_PAGAR' => $due, 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'];
+            $this->rows[$id] = ['ID' => (string) $id, 'IDPAG' => (string) ($id + 100), 'TIPUS_INSC' => null, 'A_PAGAR' => $due, 'PAGAMENT' => '0.00', 'INSC CURS' => 'M', 'DATA PAG' => null];
             $this->lines[] = ['ID' => (string) $id, 'ORDRE' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => (string) $id, 'TOTAL' => $due];
         }
         $this->payments = [['UUID_PAYMENT' => PROJ_PAYMENT, 'IMPORT_ASSIGNAT' => '80.00', 'ESTAT' => 'CONFIRMED',
@@ -67,6 +67,10 @@ final class ProjectionStatement extends PDOStatement {
             ++$f->updates; $f->trace[] = 'web_update:' . $this->params[4];
             if ($f->ignoreUpdate) return true;
             $id = (int) $this->params[4]; $f->rows[$id]['PAGAMENT'] = $this->params[0];
+            if (!$f->ignoreDateUpdate && $this->params[1] === 1
+                && ($f->rows[$id]['DATA PAG'] === null || $f->rows[$id]['DATA PAG'] === '')) {
+                $f->rows[$id]['DATA PAG'] = $f->alterDateUpdate ? '2026-10-15' : $this->params[2];
+            }
             if ($this->params[3] === 1 && $f->rows[$id]['INSC CURS'] === 'M') $f->rows[$id]['INSC CURS'] = '1';
         }
         elseif (preg_match('/^\s*(?:INSERT|DELETE|UPDATE)/i', $this->sql)) throw new RuntimeException('Forbidden fiscal write');
@@ -109,6 +113,7 @@ projCheck('80 receipt projects original 60+20 lots and activates only fully paid
     $f = new ProjectionFixture(); $r = projRun($f);
     projAssert($r['ok'] && $f->rows[10]['PAGAMENT'] === '60.00' && $f->rows[20]['PAGAMENT'] === '20.00');
     projAssert($f->rows[10]['INSC CURS'] === '1' && $f->rows[20]['INSC CURS'] === 'M');
+    projAssert($f->rows[10]['DATA PAG'] === '2026-10-16' && $f->rows[20]['DATA PAG'] === null);
     $begin = array_search('sif_begin', $f->trace, true);
     projAssert($begin > array_search('web_read:20', $f->trace, true));
     projAssert(array_search('sif_commit', $f->trace, true) < array_search('web_update:10', $f->trace, true));
@@ -159,6 +164,24 @@ foreach (['nontransactional', 'missing enrollment', 'special enrollment', 'withd
 projCheck('second lock timeout releases acquired lock without WEB write', function (): void { $f = new ProjectionFixture(); $f->lockFailure = 2; projReject(fn () => projRun($f)); projAssert($f->updates === 0 && count(array_filter($f->trace, fn ($v) => str_starts_with($v, 'unlock:'))) === 1); });
 projCheck('WEB failure rolls back and original receipt remains recoverable', function (): void { $f = new ProjectionFixture(); $original = $f->payments; $f->failUpdate = true; projReject(fn () => projRun($f)); projAssert($f->rows[10]['PAGAMENT'] === '0.00' && $original === $f->payments); $f->failUpdate = false; projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '20.00'); });
 projCheck('failed WEB commit rolls back every enrollment', function (): void { $f = new ProjectionFixture(); $f->failCommit = true; projReject(fn () => projRun($f)); projAssert($f->rows[10]['PAGAMENT'] === '0.00' && $f->rows[20]['PAGAMENT'] === '0.00'); });
+projCheck('WEB DATE PAG write skipped while amount succeeded rolls back', function (): void {
+    $f = new ProjectionFixture(); $f->ignoreDateUpdate = true;
+    projReject(fn() => projRun($f));
+    projAssert($f->rows[10]['PAGAMENT'] === '0.00'
+        && $f->rows[10]['DATA PAG'] === null
+        && in_array('web_rollback', $f->trace, true));
+});
+projCheck('WEB DATE PAG silently altered while amount succeeded rolls back', function (): void {
+    $f = new ProjectionFixture(); $f->alterDateUpdate = true;
+    projReject(fn() => projRun($f));
+    projAssert($f->rows[10]['PAGAMENT'] === '0.00'
+        && $f->rows[10]['DATA PAG'] === null && $f->updates > 0);
+});
+projCheck('WEB existing payment date remains preserved on replay', function (): void {
+    $f = new ProjectionFixture(); $f->rows[10]['DATA PAG'] = '2026-10-15';
+    $r = projRun($f);
+    projAssert($r['ok'] === true && $f->rows[10]['DATA PAG'] === '2026-10-15');
+});
 projCheck('successful UPDATE without material postcondition rolls back', function (): void { $f = new ProjectionFixture(); $f->ignoreUpdate = true; projReject(fn () => projRun($f)); projAssert($f->rows[10]['PAGAMENT'] === '0.00' && in_array('web_rollback', $f->trace, true)); });
 projCheck('lost commit response is recovered by reread without another CHARGE', function (): void { $f = new ProjectionFixture(); $original = $f->payments; $f->ambiguousCommit = true; projReject(fn () => projRun($f)); $f->ambiguousCommit = false; projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '20.00' && $f->payments === $original); });
 projCheck('lock-release error does not declare verified success', function (): void { $f = new ProjectionFixture(); $f->unlockFailure = 1; projReject(fn () => projRun($f)); projAssert(count(array_filter($f->trace, fn ($v) => str_starts_with($v, 'unlock:'))) === 2); });
