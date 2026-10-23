@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Offline source-composition guard. Does not include code under test and never
+ * opens a DB, sends a request, issues a payment, or authorizes a release.
+ */
+$root = dirname(__DIR__, 2);
+$failures = 0;
+$checks = 0;
+
+$read = static function (string $relative) use ($root): string {
+    $path = $root . '/' . $relative;
+    if (!is_file($path) || is_link($path)) {
+        throw new RuntimeException('Missing/unsafe source: ' . $relative);
+    }
+    $bytes = file_get_contents($path);
+    if (!is_string($bytes) || $bytes === '') {
+        throw new RuntimeException('Unreadable source: ' . $relative);
+    }
+    return $bytes;
+};
+$check = static function (string $name, bool $ok) use (&$checks, &$failures): void {
+    $checks++;
+    echo ($ok ? '[PASS] ' : '[FAIL] ') . $name . "\n";
+    if (!$ok) {
+        $failures++;
+    }
+};
+$early = static function (string $source, int $status): bool {
+    $head = substr($source, 0, 1600);
+    $atStatus = strpos($head, 'http_response_code(' . $status . ');');
+    $atReturn = $atStatus !== false ? strpos($head, 'return;', $atStatus) : false;
+    $atInclude = strpos($head, 'require');
+    return $atStatus !== false && $atReturn !== false
+        && ($atInclude === false || $atReturn < $atInclude);
+};
+
+try {
+    $page = $read('intranet/alumnes-pagaments.php');
+    $write = $read('intranet/ajax/alumnes/efectuarPagament.php');
+    $modal = $read('intranet/ajax/alumnes/uc002ModalConsulta.php');
+    $notes = $read('intranet/ajax/alumnes/uc002ObservacionsPagament.php');
+    $oldSave = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+    $oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
+    $guard = $read('intranet/Uc023FirstFractionIssueGuard.php');
+    $signed = $read('intranet/SifInternalInstallmentClient.php');
+    $dedicated = $read('sif/public/api/payments/installment.php');
+    $settlement = $read('sif/src/Service/ManualFirstFractionApprovedSettlement.php');
+    $handoff = $read('sif/src/Service/ManualFirstFractionAtomicHandoff.php');
+    $issuer = $read('sif/src/Service/ManualFirstFractionCanonicalIssuer.php');
+    $evidence = $read('sif/src/Service/ManualFirstFractionIndependentReceiptIntake.php');
+    $reader = $read('sif/src/Service/ManualFirstFractionLockedEvidenceReader.php');
+    $schema = $read('sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql');
+    $manifest = json_decode($read('sif/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
+
+    $check('UC002 workspace page stays hard 503', $early($page, 503));
+    $check('UC002 economic POST stays hard 503', $early($write, 503)
+        && str_contains(substr($write, 0, 650), 'UC002_PRE_DISPATCH_503'));
+    $check('UC002 reader and notes stay hard 503', $early($modal, 503) && $early($notes, 503));
+    $check('Both obsolete GET mutators stay 410', str_contains($oldSave, 'http_response_code(410);')
+        && str_contains($oldSend, 'http_response_code(410);')
+        && str_contains($oldSave, "'mutation_performed' => false")
+        && str_contains($oldSend, "'mutation_performed' => false"));
+    $check('Existing F1 installment routes only to signed client',
+        str_contains($write, 'new SifInternalInstallmentClient()')
+        && str_contains($write, 'registerWorkspace(')
+        && str_contains($signed, 'installment')
+        && str_contains($dedicated, 'new InternalInstallmentPaymentGateway('));
+    $check('Ordinary existing-invoice collection remains separate',
+        str_contains($write, '$client->registerPayment('));
+    $check('Generic first uncovered F1 path is explicitly guarded',
+        str_contains($write, 'Uc023FirstFractionIssueGuard::assertGenericIssueAllowed(')
+        && str_contains($guard, 'INSTALLMENT_PAYMENT'));
+    $check('Private first-F1 settlement invokes the canonical handoff',
+        str_contains($settlement, 'new ManualFirstFractionAtomicHandoff()')
+        && str_contains($settlement, 'new ManualFirstFractionCanonicalIssuer()'));
+    $check('Handoff uses the same transaction for issuer callback',
+        str_contains($handoff, '$canonicalIssuer($db,')
+        && str_contains($issuer, '$db->inTransaction()')
+        && !str_contains($issuer, '->beginTransaction(')
+        && !str_contains($issuer, '->commit('));
+    $check('First F1 and CHARGE are created in one issuer method',
+        str_contains($issuer, '->createInvoiceGraph($db,')
+        && str_contains($issuer, '->createPayment($db,')
+        && str_contains($issuer, '->ensurePending('));
+    $check('Independent evidence checked under row lock',
+        str_contains($reader, 'FOR UPDATE')
+        && str_contains($issuer, '->loadLocked($db, $inscription,')
+        && str_contains($evidence, 'sodium_crypto_sign_verify_detached'));
+    $check('Reader and migration reference the same immutable receipt table',
+        str_contains($reader, 'manual_first_fraction_attested_receipt')
+        && str_contains($schema, 'CREATE TABLE IF NOT EXISTS manual_first_fraction_attested_receipt'));
+    $required = [
+        'src/Service/ManualFirstFractionApprovedSettlement.php',
+        'src/Service/ManualFirstFractionCanonicalIssuer.php',
+        'src/Service/ManualFirstFractionIndependentReceiptIntake.php',
+        'scripts/import-uc023-independent-receipt.php',
+        'database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql',
+    ];
+    $sifFiles = $manifest['sifFiles'] ?? [];
+    $check('PAY manifest preserves five critical UC023 runtime paths',
+        is_array($sifFiles) && count(array_diff($required, $sifFiles)) === 0
+        && count($sifFiles) === count(array_unique($sifFiles)));
+    $check('First-F1 private service is NOT exposed by the current UC002 POST',
+        !str_contains($write, 'ManualFirstFractionApprovedSettlement'));
+} catch (Throwable $error) {
+    $failures++;
+    fwrite(STDERR, '[FAIL] SOURCE_COMPOSITION_UNREADABLE: ' . $error->getMessage() . "\n");
+}
+
+echo "UC002/UC023 source composition: {$checks} checks, {$failures} failures; runtime_acceptance=NO_GO\n";
+exit($failures === 0 ? 0 : 1);
