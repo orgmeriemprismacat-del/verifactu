@@ -41,3 +41,12 @@
 **Prova versionada:** `intranet/tests/uc002-note-editor-modal-offline.test.cjs`, ampliada amb inici tancat, relectura, blocatge en vol, ACK positiu i incert, **21/21 PASS en V8 amb adaptadors Node/DOM/HTTP simulats**. És prova dinàmica de JS exactament recuperat de GitHub, **no execució nativa de Node**, navegador, PHP ni MySQL. Blobs actuals: editor `3723773c30150b61924ed2966d2c490b00cfd7a0`, test `1d555013219dbf6aaaac0d95d6aeb02cb793eaec`, copiats byte-idèntics de #1167 a #1218.
 
 **Barreres comprovades estàticament a #1218:** endpoint `uc002ObservacionsPagament.php` 503 abans de dependències privades; ambdós GET econòmics 410; editor sense `SAVE_SEND`; flag `SIF_UC002_NOTE_MODAL_EDITOR_ENABLED` sense activar. Continua **DRAFT / NO-GO**: no E2E, SMTP, DDL, FTP ni merge. El test no prova permisos de sessió, compatibilitat de DB real ni recuperació d'ACK entre pestanyes.
+
+
+## Segona correcció 23/10 · límit exacte de bytes UTF-8
+
+El contracte backend `Uc002LegacyPaymentNoteCommand::prepare()` limita cadascun dels textos a **4.000 bytes UTF-8** (`strlen`), però l'editor inicial comparava **4.000 unitats UTF-16** (`.length`). Per exemple, 2.500 accents `à` tenen 2.500 unitats però 5.000 bytes: abans disparaven un `SAVE` que PHP rebutjaria. La frontera JS ara comprova el mateix límit en bytes sobre `PREVIEW` i `SAVE`, mitjançant recompte de la codificació URI, rebutja substituts Unicode solts i els controls prohibits pel PHP. Sense suport de codificació vàlida, no fa POST. Una nota vàlida de 1.800 `à` (3.600 bytes) continua admesa.
+
+**Regressió executada:** test versionat de #1167, copiat byte-idèntic a #1218: **27/27 PASS en V8 amb adaptadors Node/DOM/HTTP simulats** (no Node natiu). Blobs definitius: editor `249a0e7fc9fa881d1293dbaa4227eaad014ad99b`, test `8a30fcbf5bc7f7d10d91139b0d006622e78977e6`. Els blobs indicats al tall anterior (21/21) són antecedents **SUPERATS PER aquesta revisió** quant als dos fitxers, no pas un canvi de la política de notificació.
+
+**NO-GO inalterat:** no s'ha retirat el 503 del POST de notes ni del cobrament, els GET antics segueixen 410 i `SAVE_SEND` no s'exposa. Sense fusió amb `main`, DDL, FTP, flags, SMTP, proves MySQL/HTTP/browser ni validació fiscal.
