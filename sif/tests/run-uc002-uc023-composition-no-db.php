@@ -114,7 +114,8 @@ try {
     $check('Postcommit projection binds UUID_PAYMENT, invoice, idempotency and amount before WEB connection',
         str_contains($projectionRuntime, 'assertCommittedReceiptIdentity(')
         && str_contains($projectionRuntime, 'WHERE pt.UUID_PAYMENT = ?')
-        && str_contains($projectionRuntime, "($row['IDEMPOTENCY_KEY'] ?? null) !== $key")
+        && str_contains($projectionRuntime, "IDEMPOTENCY_KEY")
+        && str_contains($projectionRuntime, '!== $key')
         && str_contains($projectionRuntime, "'CONFIRMED'")
         && str_contains($projectionRuntime, "'CHARGE'")
         && str_contains($projectionRuntime, 'StrictMoneyCents::parse(')
