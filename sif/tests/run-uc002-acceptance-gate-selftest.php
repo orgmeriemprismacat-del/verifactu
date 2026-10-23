@@ -14,6 +14,7 @@ $cases = [
 ];
 $passed = 0;
 $suiteNames = [];
+$frontendSuites = [];
 foreach ($cases as [$option, $expectedCode, $expectedText]) {
     $pipes = [];
     $env = [
@@ -35,7 +36,8 @@ foreach ($cases as [$option, $expectedCode, $expectedText]) {
     if ($option === '--list') {
         $result = json_decode($stdout, true, 128, JSON_THROW_ON_ERROR);
         $suiteNames = array_map(static fn(array $suite): string => $suite[0], $result['offline_suites'] ?? []);
-        if (count($suiteNames) !== 13
+        $frontendSuites = $result['frontend_suites'] ?? [];
+        if (count($suiteNames) !== 13 || count($frontendSuites) !== 5
             || ($result['deploy_allowed'] ?? null) !== false
             || ($result['production_authorized'] ?? null) !== false
             || ($result['mysql_test_is_destructive'] ?? null) !== true) {
@@ -51,20 +53,33 @@ foreach ($cases as [$option, $expectedCode, $expectedText]) {
 $root = sys_get_temp_dir().'/uc002-acceptance-gate-'.bin2hex(random_bytes(8));
 if (!mkdir($root, 0700)) throw new RuntimeException('Cannot create isolated fixture');
 try {
-    if (!copy($runner, $root.'/run-uc002-acceptance-gate.php')) {
+    if (!mkdir($root.'/sif') || !mkdir($root.'/sif/tests')
+        || !mkdir($root.'/intranet') || !mkdir($root.'/intranet/tests')) {
+        throw new RuntimeException('Cannot initialize synthetic checkout layout');
+    }
+    $stage = $root.'/sif/tests';
+    $frontendRoot = $root.'/intranet/tests';
+    if (!copy($runner, $stage.'/run-uc002-acceptance-gate.php')) {
         throw new RuntimeException('Cannot stage acceptance script');
     }
     foreach ($suiteNames as $name) {
         if (!preg_match('/^run-[a-z0-9-]+\.php$/D', $name)) {
             throw new RuntimeException('Unexpected suite file name');
         }
-        file_put_contents($root.'/'.$name, "<?php echo 'synthetic suite PASS';\n");
+        file_put_contents($stage.'/'.$name, "<?php echo 'synthetic suite PASS';\n");
     }
-    $invoke = static function () use ($root): array {
+    foreach ($frontendSuites as $name) {
+        if (!preg_match('/^uc002-[a-z0-9-]+\.test\.cjs$/D', $name)) {
+            throw new RuntimeException('Unsafe synthetic frontend suite name');
+        }
+        file_put_contents($frontendRoot.'/'.$name, "console.log('synthetic JS PASS');\n");
+    }
+    $invoke = static function () use ($stage): array {
         $pipes = [];
-        $proc = proc_open([PHP_BINARY, $root.'/run-uc002-acceptance-gate.php', '--offline'],
-            [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes, $root,
-            ['SIF_ENV'=>'local','UC002_ALLOW_DESTRUCTIVE_MYSQL_TESTS'=>'0']);
+        $proc = proc_open([PHP_BINARY, $stage.'/run-uc002-acceptance-gate.php', '--offline'],
+            [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes, $stage,
+            ['SIF_ENV'=>'local','UC002_ALLOW_DESTRUCTIVE_MYSQL_TESTS'=>'0',
+             'PATH'=>(string) getenv('PATH')]);
         if (!is_resource($proc)) throw new RuntimeException('Synthetic aggregate did not start');
         fclose($pipes[0]);
         $stdout = (string) stream_get_contents($pipes[1]);
@@ -74,7 +89,7 @@ try {
     };
     [$code, $response] = $invoke();
     if ($code !== 0 || ($response['status'] ?? null) !== 'OFFLINE_PASS_MYSQL_PENDING'
-        || ($response['suites_executed'] ?? null) !== 13
+        || ($response['suites_executed'] ?? null) !== 18
         || ($response['deploy_allowed'] ?? null) !== false
         || ($response['mysql_tested'] ?? null) !== false) {
         throw new RuntimeException('All synthetic offline suites must not imply release GO');
@@ -82,7 +97,7 @@ try {
     $passed++;
     // A failed 5th suite must halt further dispatch, not count a partial
     // suite run as success or execute the destructive MySQL suite.
-    file_put_contents($root.'/'.$suiteNames[4], "<?php exit(7);\n");
+    file_put_contents($stage.'/'.$suiteNames[4], "<?php exit(7);\n");
     [$code, $response] = $invoke();
     if ($code !== 1 || ($response['status'] ?? null) !== 'NO_GO_TEST_FAILURE'
         || ($response['suites_executed'] ?? null) !== 5
@@ -91,13 +106,31 @@ try {
         throw new RuntimeException('Failed synthetic suite did not fail the aggregate');
     }
     $passed++;
+    // A broken frontend suite must also prevent the MySQL phase.
+    file_put_contents($stage.'/'.$suiteNames[4], "<?php echo 'synthetic PHP PASS';\n");
+    file_put_contents($frontendRoot.'/'.$frontendSuites[1], "process.exit(9);\n");
+    [$code,$response] = $invoke();
+    if ($code !== 1 || ($response['status'] ?? null) !== 'NO_GO_TEST_FAILURE'
+        || ($response['suites_executed'] ?? null) !== 15
+        || ($response['results'][14]['exit_code'] ?? null) !== 9
+        || ($response['mysql_tested'] ?? null) !== false) {
+        throw new RuntimeException('Failed frontend test did not block acceptance');
+    }
+    $passed++;
 } finally {
+    foreach ($frontendSuites as $name) {
+        if (isset($frontendRoot) && is_file($frontendRoot.'/'.$name)) unlink($frontendRoot.'/'.$name);
+    }
     foreach ($suiteNames as $name) {
-        if (is_file($root.'/'.$name)) unlink($root.'/'.$name);
+        if (isset($stage) && is_file($stage.'/'.$name)) unlink($stage.'/'.$name);
     }
-    if (is_file($root.'/run-uc002-acceptance-gate.php')) {
-        unlink($root.'/run-uc002-acceptance-gate.php');
+    if (isset($stage) && is_file($stage.'/run-uc002-acceptance-gate.php')) {
+        unlink($stage.'/run-uc002-acceptance-gate.php');
     }
+    if (isset($stage) && is_dir($stage)) rmdir($stage);
+    if (is_dir($root.'/sif')) rmdir($root.'/sif');
+    if (isset($frontendRoot) && is_dir($frontendRoot)) rmdir($frontendRoot);
+    if (is_dir($root.'/intranet')) rmdir($root.'/intranet');
     rmdir($root);
 }
-echo "UC002 acceptance gate self-test: $passed/".(count($cases)+2)." PASS\n";
+echo "UC002 acceptance gate self-test: $passed/".(count($cases)+3)." PASS\n";
