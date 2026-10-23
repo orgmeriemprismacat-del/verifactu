@@ -33,3 +33,11 @@
 - **Acceptació futura separada:** donar GO al `SAVE` només amb el writer WEB/DDL/grants comprovats, la lectura i edició del modal completes, el guard de gestió de comanda amb resposta perduda i la verificació E2E; no és un desbloqueig global de cobrament.
 
 **Estats:** DOCUMENTAT + CODI EN BRANCA; regressions V8 aïllades PASS; integració `main` NO; entorn NO; desplegament NO. **SUPERADA PARCIALMENT** la nota del 18/10 que afirmava que no existia cap consumidor visual de notes; continua pendent de cutover real i de SAVE_SEND final. Conservar històric.
+
+## Continuació 23/10 · entrada SAVE congelada mentre ACK és pendent
+
+**Correcció de codi real, sense cutover:** després de reproduir un cas en què `pagobs` es podia editar mentre el POST `SAVE` estava pendent i el text visible acabava sent diferent del confirmat, #1167 bloqueja els dos `textarea` fins a un `PREVIEW` coherent; durant `SAVE`, després d'ACK positiu i davant d'un ACK ambigu o 503, els manté bloquejats. Només un `PREVIEW` nou confirmat permet una altra edició. No altera el contracte WEB ni les claus de comanda.
+
+**Prova versionada:** `intranet/tests/uc002-note-editor-modal-offline.test.cjs`, ampliada amb inici tancat, relectura, blocatge en vol, ACK positiu i incert, **21/21 PASS en V8 amb adaptadors Node/DOM/HTTP simulats**. És prova dinàmica de JS exactament recuperat de GitHub, **no execució nativa de Node**, navegador, PHP ni MySQL. Blobs actuals: editor `3723773c30150b61924ed2966d2c490b00cfd7a0`, test `1d555013219dbf6aaaac0d95d6aeb02cb793eaec`, copiats byte-idèntics de #1167 a #1218.
+
+**Barreres comprovades estàticament a #1218:** endpoint `uc002ObservacionsPagament.php` 503 abans de dependències privades; ambdós GET econòmics 410; editor sense `SAVE_SEND`; flag `SIF_UC002_NOTE_MODAL_EDITOR_ENABLED` sense activar. Continua **DRAFT / NO-GO**: no E2E, SMTP, DDL, FTP ni merge. El test no prova permisos de sessió, compatibilitat de DB real ni recuperació d'ACK entre pestanyes.
