@@ -37,7 +37,7 @@ foreach ($cases as [$option, $expectedCode, $expectedText]) {
         $result = json_decode($stdout, true, 128, JSON_THROW_ON_ERROR);
         $suiteNames = array_map(static fn(array $suite): string => $suite[0], $result['offline_suites'] ?? []);
         $frontendSuites = $result['frontend_suites'] ?? [];
-        if (count($suiteNames) !== 13 || count($frontendSuites) !== 5
+        if (count($suiteNames) !== 13 || count($frontendSuites) !== 11
             || ($result['deploy_allowed'] ?? null) !== false
             || ($result['production_authorized'] ?? null) !== false
             || ($result['mysql_test_is_destructive'] ?? null) !== true) {
@@ -89,7 +89,7 @@ try {
     };
     [$code, $response] = $invoke();
     if ($code !== 0 || ($response['status'] ?? null) !== 'OFFLINE_PASS_MYSQL_PENDING'
-        || ($response['suites_executed'] ?? null) !== 18
+        || ($response['suites_executed'] ?? null) !== 24
         || ($response['deploy_allowed'] ?? null) !== false
         || ($response['mysql_tested'] ?? null) !== false) {
         throw new RuntimeException('All synthetic offline suites must not imply release GO');
