@@ -2,6 +2,8 @@
 
 **Estat global: PARCIAL / NO-GO.**
 
+**Revisió de dependències i SAVE_SEND (23/10):** [UC-004, UC-023, UC-047, UC-058, Consulta alumne i límits de SAVE_SEND](2026-10-23-auditoria-dependencies-save-send-i-validacions-ajornades.md). **Les proves de les 18 suites, MySQL8 SIF/WEB i HTTP/funcional s'han ajornat expressament** a la fase de validació dels casos, amb [checklist de seguiment #1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). El correu d'acord continua **PENDENT DE DECISIÓ #1237** i no s'envia. Aquesta instrucció no equival a GO ni a rollback dels guards de 503/410.
+
 **Porta d'acceptació UC-002 (tall 23/10):** [runner únic de 13 suites PHP + 5 Node i mode MySQL test autoritzat](2026-10-23-acceptance-gate-offline-mysql.md). Autoprova real 6/6 PHP+Node PASS; la suite completa de 18 casos **no ha estat executada sobre checkout complet**, i segueix pendent MySQL/HTTP. La prova no retira els 503/410.
 
 **Control dels àlies de rebut (23/10):** [no permetre una segona referència bancària diferent sobre un rebut PSP confirmat](2026-10-23-segon-alies-rebut-bloquejat.md). **24/24 PHP natius amb PDO simulat**, i ampliació de la prova d'integració MySQL pendent d'executar. Els bloquejos 503/410 continuen actius.
