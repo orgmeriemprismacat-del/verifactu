@@ -23,7 +23,7 @@ try { $manifest = is_string($raw) ? json_decode($raw, true, 128, JSON_THROW_ON_E
 catch (JsonException) { $manifest = null; }
 $check('manifest_parseable', is_array($manifest));
 $required = Inventory::PATHS;
-$check('inventory_20_paths', count($required) === 20 && count(array_unique($required)) === 20);
+$check('inventory_21_paths', count($required) === 21 && count(array_unique($required)) === 21);
 $sourceExists = static function (string $path) use ($sif): bool {
     $realRoot = realpath($sif);
     $source = $sif . '/' . $path;
@@ -53,6 +53,7 @@ $check('postcommit_typed_receipt_guards',
     && str_contains($runtime, 'self::assertCommittedReceiptIdentity($sif, $payload, $receipt, $invoice)'));
 // A conflicting existing bank receipt must be rejected before any new alias.
 $replayGuard = strpos($paymentService, 'Uc002ManualReceiptReplayIdentity::assert($payload, $existing)');
+$aliasGuard = strpos($paymentService, 'Uc002ManualReceiptAliasConsistency::assert(');
 $claim = strpos($paymentService, 'claimVerifiedExternalReceipts(');
 $idempotentStart = strpos($paymentService, 'private function reuseSameIdempotencyPayment(');
 $externalStart = strpos($paymentService, 'private function reuseVerifiedExternalReceipt(');
@@ -61,7 +62,8 @@ $check('manual_replay_identity_external_only_before_alias_claim',
     $replayGuard !== false && $claim !== false && $idempotentStart !== false
     && $externalStart !== false && $externalEnd !== false
     && $idempotentStart < $externalStart && $externalStart < $replayGuard
-    && $replayGuard < $externalEnd && $externalEnd < $claim);
+    && $replayGuard < $aliasGuard && $aliasGuard < $externalEnd
+    && $externalEnd < $claim);
 $check('web_projector_full_invoice_scope_and_date',
     str_contains($projection, 'Uc002OrdinaryInvoiceChargeScope::assert(')
     && str_contains($projection, 'Uc002WebPaymentDatePostcondition::assert(')
