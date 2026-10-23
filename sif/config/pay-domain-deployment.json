@@ -976,6 +976,7 @@
     "src/Service/Uc002ManualReceiptReplayIdentity.php",
     "src/Service/Uc002OrdinaryInvoiceChargeScope.php",
     "src/Service/Uc002OrdinaryPilotPolicy.php",
+    "src/Service/Uc023GenericInstallmentReplayGate.php",
     "src/Service/Uc002PayManifestCandidate.php",
     "src/Service/Uc002PayRuntimeInventory.php",
     "src/Service/Uc002PostcommitAckGuard.php",
