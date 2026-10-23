@@ -19,12 +19,15 @@ metadata; provider-ref-only replay; verified new alias on previously empty
 bank/PSP columns; DS_ORDER-only legacy manual claim; dedicated other channels.
 
 Additional sources compiled into code branch (not native full-service tests):
-  PaymentService.php blob 78b6781f960e38090ef4178457f864122d3a2d95
+  PaymentService.php blob ef6f66ccde38350336e93f1b8d7b5372e0efd2ed
   Uc002ExternalReceiptIdentityContractTest.php
   d7d64ead04a4b41ea78f1f92b346e4f45d30dd1c
   Two MySQL integration tests WRITTEN, NOT EXECUTED (wrong bank/method rejects;
   provider-only original can add verified bank reference).
-  New guard invoked by assertSameEconomicReceipt before verified alias claims.
+  New guard invoked only on reuseVerifiedExternalReceipt (new-key external replay)
+  before assertSameEconomicReceipt and before verified alias claims.
+  Same-idempotency replay remains on its original hashed economic contract.
+  Scope enforced structurally by composed release preflight; no MySQL run.
 
 Integration: #1218 source blobs byte-identical to #903, one required runtime
 path added to its DRAFT PAY manifest (1004 -> 1005 sifFiles). Static preflight
