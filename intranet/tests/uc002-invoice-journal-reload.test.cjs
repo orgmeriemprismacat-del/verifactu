@@ -90,4 +90,8 @@ check('reservation still precedes payment POST', noMove.indexOf('sifUc002TrackIn
     noMove.indexOf('return sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)'));
 check('confirmed ACK requires successful journal removal',
     noMove.includes('if (!sifUc002ClearKnown(uuid, sentCommand))'));
+check('all three definitive results check journal removal',
+    noMove.split('if (!sifUc002ClearKnown(uuid, sentCommand))').length === 4);
+check('each cleanup failure freezes the payment form',
+    noMove.split("$form.data('sif-recovery-required', true)").length >= 4);
 console.log('UC002 invoice journal recovery: '+count+'/'+count+' PASS (simulated)');
