@@ -21,6 +21,7 @@ $read = static function (string $path) use ($root): string {
     return $content;
 };
 $register = $read('sif/public/api/payments/register.php');
+$pilot = $read('sif/src/Service/Uc002OrdinaryPilotPolicy.php');
 $allocation = $read('sif/src/Service/PaymentEnrollmentFundAllocationService.php');
 $legacy = $read('sif/src/Service/CourseLegacyPaymentSyncService.php');
 $controller = $read('intranet/ajax/alumnes/efectuarPagament.php');
@@ -28,13 +29,17 @@ $notes = $read('intranet/ajax/alumnes/uc002ObservacionsPagament.php');
 $oldGet = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
 $oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
 $cases = [
+    'UC002 policy must be bound at signed endpoint' =>
+        str_contains($register, 'Uc002OrdinaryPilotPolicy::enabled($config, $payload)'),
     'UC002 feature must be opt-in and default OFF' =>
-        str_contains($register, "getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'"),
+        str_contains($pilot, "getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'"),
     'UC002 feature cannot be enabled in production' =>
-        str_contains($register, "['development', 'test', 'preproduction']"),
+        str_contains($pilot, "['development', 'test', 'preproduction']"),
+    'Only original UC002 command namespace selects this pilot' =>
+        str_contains($pilot, 'INTRANET\\|PAGAMENT\\|COMMAND:'),
     'Only original manual INTRANET CHARGE selects this pilot' =>
-        str_contains($register, "'source_channel'] ?? null) === 'INTRANET'")
-        && str_contains($register, "'movement_type'] ?? null) === 'CHARGE'"),
+        str_contains($pilot, "'source_channel'] ?? null) === 'INTRANET'")
+        && str_contains($pilot, "'movement_type'] ?? null) === 'CHARGE'"),
     'Unqualified derive-order requests fail before gateway' =>
         strpos($register, "UC002 ordered registration is not activated")
         < strpos($register, 'new PaymentActionGateway('),
