@@ -129,6 +129,32 @@ function fixture(id, responseMode = 'OK') {
     await pendingOp;
     check('deferred SAVE success stays frozen until fresh preview',
         pending.section.querySelector('#uc002-notes-pagobs').disabled);
+    const utf8 = fixture(123);
+    await utf8.preview.listeners.click();
+    const utf8Note = utf8.section.querySelector('#uc002-notes-pagobs');
+    utf8Note.value = 'à'.repeat(2500); // 5000 bytes, fewer than 4000 JS code units.
+    await utf8.save.listeners.click();
+    check('UTF-8 byte overflow is rejected before sending SAVE', utf8.requests.length === 1);
+    utf8Note.value = '\uD800'; // Lone surrogate cannot become valid PHP UTF-8.
+    await utf8.save.listeners.click();
+    check('unpaired surrogate is rejected before SAVE', utf8.requests.length === 1);
+    utf8Note.value = 'bad\u0000note'; // PHP forbids embedded NUL/control chars.
+    await utf8.save.listeners.click();
+    check('forbidden control char is rejected before SAVE', utf8.requests.length === 1);
+    utf8Note.value = 'à'.repeat(1800); // 3600 UTF-8 bytes are allowed.
+    await utf8.save.listeners.click();
+    check('valid accented note uses one SAVE and freezes editor', utf8.requests.length === 2
+        && utf8.requests[1].body.action === 'SAVE' && utf8Note.disabled);
+    check('PREVIEW rejects too many UTF-8 bytes', !utf8.api.previewValid({
+        ok: true, id_insc: 123, mutation_performed: false,
+        pagobs: 'à'.repeat(2500), comfraccio: '',
+        expected_notes_sha256: 'a'.repeat(64)
+    }, 123));
+    check('PREVIEW rejects invalid UTF-16 surrogate', !utf8.api.previewValid({
+        ok: true, id_insc: 123, mutation_performed: false,
+        pagobs: '\uD800', comfraccio: '',
+        expected_notes_sha256: 'a'.repeat(64)
+    }, 123));
     check('foreign ACK rejected', !f.api.saveValid({ok:true,persisted:true}, 42, f.command));
     check('foreign preview rejected', !f.api.previewValid({ok:true,id_insc:99,
         mutation_performed:false,pagobs:'',comfraccio:'',expected_notes_sha256:'b'.repeat(64)},42));
