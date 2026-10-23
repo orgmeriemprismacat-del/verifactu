@@ -21,7 +21,10 @@ final class ReadOnlyProjectionPdo extends \PDO {
             || !str_contains($sql, "pt.SOURCE_CHANNEL = 'INTRANET'")) throw new \LogicException('Unexpected SQL');
         if (str_contains($sql, 'LIMIT 101') &&
             (!str_contains($sql, "pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'")
-            || substr_count($sql, 'NOT EXISTS') !== 2)) throw new \LogicException('Discovery leaks foreign receipts');
+            || substr_count($sql, 'NOT EXISTS') !== 2
+            || !str_contains($sql, 'pa.IMPORT_ASSIGNAT = pt.IMPORT')
+            || !str_contains($sql, 'COUNT(*) FROM payment_allocation payment_count')
+            || !str_contains($sql, 'payment_count.UUID_PAYMENT = pt.UUID_PAYMENT') )) throw new \LogicException('Discovery leaks foreign receipts');
         if (str_contains($sql, 'PAYMENT_ALLOCATION_COUNT') &&
             (!str_contains($sql, 'NONORDINARY_INVOICE_COUNT')
             || !str_contains($sql, 'pa.TIPUS_ASSIGNACIO'))) throw new \LogicException('Scope query is incomplete');
@@ -34,7 +37,7 @@ final class ReadOnlyProjectionStatement extends \PDOStatement {
     public function execute(?array $params = null): bool { $this->params = $params ?? []; return true; }
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array {
         if (str_contains($this->sql, 'LIMIT 101')) {
-            if ($this->params[0] !== '' || getenv('UC002_RECOVERY_CASE') === 'mixed_discovery') return [];
+            if ($this->params[0] !== '' || in_array(getenv('UC002_RECOVERY_CASE'), ['mixed_discovery', 'duplicated_discovery', 'partial_discovery'], true)) return [];
             $rows = []; for ($i = 1; $i <= 101; ++$i) $rows[] = ['UUID_FACTURA' => sprintf('11111111-1111-4111-8111-%012d', $i)];
             return $rows;
         }
@@ -101,6 +104,11 @@ try {
     [$exit, $json] = $run(['--list'], 'mixed_discovery');
     $check('mixed installment or shared receipt is not listed as ordinary recovery',
         $exit === 0 && $json['invoices'] === [] && $json['has_more'] === false);
+    foreach (['duplicated_discovery', 'partial_discovery'] as $case) {
+        [$exit, $json, $stderr, $opened] = $run(['--list'], $case);
+        $check('discovery excludes mismatched receipt or duplicate invoice allocation: ' . $case,
+            $exit === 0 && $json['invoices'] === [] && !$opened);
+    }
     foreach (['installment', 'missing_type', 'shared', 'mixed_invoice', 'wrong_total', 'invalid_uuid', 'missing'] as $scenario) {
         [$exit, $json, $stderr, $opened] = $run(
             ['11111111-1111-4111-8111-111111111111', '--apply'], $scenario, '1');
