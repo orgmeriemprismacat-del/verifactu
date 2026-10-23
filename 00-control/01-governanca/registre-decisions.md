@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-23 · DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02 — dos correus obligatoris; Secretaria via intranet
+
+**ACORDADA EXPRESSAMENT per la responsable, 23/10/2026:** `SAVE_SEND` de notes/acord de fraccionament exigeix els correus vàlids **tant de l'alumne com de Secretaria**; cap dels dos pot faltar i no es pot declarar enviament complet a un de sol. Les dades de Secretaria es recuperen **de la BD de la intranet mitjançant `getauthSecretaria()`**, com ha indicat la responsable; ni email fix, ni receptor fiscal, ni GET. **La consulta, verificació i gestió d'incidències corresponen a la pantalla d'intranet**, a resoldre quan s'implementi aquella pantalla, sense duplicar el lector o la UI dins el SIF. Aquesta decisió **AMPLIA** [DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01](DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md). [Decisió completa, origen, alternativa i límits](DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md) · [Issue #1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237).
+
+**Límit verificat:** `intranet/Intranet.php` supera el límit de lectura del connector; **signatura i resultat real de `getauthSecretaria()` pendents de comprovació** al front de la pantalla. Aquest acord no aprova encara plantilla, consentiment/confirmació ni semàntica de transport/reintents; `HOLD_POLICY`, `SAVE_SEND` HTTP 403, POST de notes 503, GET legacy 410 i flags OFF continuen intactes. Documentat en #1167 i #1218, **no a main ni desplegat**.
+
+
 ## 2026-10-23 · DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01 — alumne i Secretaria
 
 **ACORDADA EXPRESSAMENT per la responsable el 23/10/2026:** quan s'executi `SAVE_SEND` d'observacions o d'acord de fraccionament de Consulta alumne (UC-002), la comunicació ha de tenir **dos destinataris: l'alumne de la inscripció i Secretaria de PrisMa**. No s'ha triat l'enviament només a un dels dos ni la selecció lliure de destinataris en cada acció. Això no fixa adreces concretes, font de dades, plantilla, alternatives si falta correu, consentiment, confirmació, ni política de reintents: **continuen PENDENTS DE DECISIÓ**. [Contracte, motiu, excepcions i traça](DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md) · [Issue #1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237).
