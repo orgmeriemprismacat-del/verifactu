@@ -13,6 +13,7 @@ $transfer = [
     'payment_origin' => 'BBVA', 'payment_reference' => 'TR-9988',
     'amount' => '40.5', 'movement_date' => '2026-10-22',
     'bank_review_confirmed' => true, 'billing_mode' => 'ORIGINAL',
+    'fiscal_confirmed_in_ui' => true,
 ];
 $tpv = [
     'payment_origin' => 'TPV', 'payment_reference' => '001234567890',
@@ -72,6 +73,7 @@ $tests = [
 ];
 $negatives = [
     'unconfirmed BBVA is forbidden' => [$transfer, ['bank_review_confirmed' => false], $trusted, []],
+    'new manual F1 without fiscal acknowledgement is forbidden' => [$transfer, ['fiscal_confirmed_in_ui' => false], $trusted, []],
     'unconfirmed Caixa is forbidden' => [$transfer, ['payment_origin'=>'CAIXA','bank_review_confirmed'=>false], $trusted, []],
     'TPV cannot inherit human confirmation' => [$tpv, ['bank_review_confirmed'=>true], $trusted, []],
     'empty transfer reference' => [$transfer, ['payment_reference'=>''], $trusted, []],
