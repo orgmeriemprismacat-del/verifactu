@@ -42,6 +42,8 @@ final class ManualFirstFractionCanonicalInvoiceAudit
             'num_visible' => $issued['num_visible'] ?? null,
             'evidence_id' => $issued['evidence_id'] ?? null,
             'evidence_sha256' => $issued['evidence_sha256'] ?? null,
+            'evidence_provenance' => $issued['evidence_provenance'] ?? null,
+            'bank_provider_signed' => false,
             'idempotency_reused' => false,
         ];
         (new OperationalEventRepository(new UuidGenerator()))->append($db, [
