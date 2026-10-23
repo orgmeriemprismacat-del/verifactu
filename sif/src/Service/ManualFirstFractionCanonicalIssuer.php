@@ -232,6 +232,8 @@ final class ManualFirstFractionCanonicalIssuer
             'uuid_payment' => $paymentResult['uuid_payment'],
             'evidence_id' => strtolower($prepared['evidence_id']),
             'evidence_sha256' => $prepared['evidence_sha256'],
+            'evidence_provenance' => $provenance,
+            'bank_provider_signed' => false,
         ];
         // A fiscal graph with no issuance audit is not an operable F1.
         // Reuse the canonical operational and SIF audit repositories before
