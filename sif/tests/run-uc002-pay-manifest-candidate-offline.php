@@ -44,7 +44,7 @@ $cases = [
         $copy = $base;
         $copy['sifFiles'][] = Inventory::PATHS[0];
         $x = Candidate::compose($copy, Inventory::PATHS, $valid);
-        return count($x['added_paths']) === 17 && $x['added_paths'][0] === Inventory::PATHS[1];
+        return count($x['added_paths']) === 18 && $x['added_paths'][0] === Inventory::PATHS[1];
     })(),
     'missing repository source cannot create candidate' => (static function () use ($base): bool {
         $x = Candidate::compose($base, Inventory::PATHS,
