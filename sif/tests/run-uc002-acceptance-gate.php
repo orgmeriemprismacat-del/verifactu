@@ -12,6 +12,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 
 const UC002_OFFLINE_SUITES = [
+    ['run-uc002-acceptance-gate-selftest.php'],
     ['run-uc002-postcommit-ack-guard-offline.php'],
     ['run-uc002-postcommit-receipt-source-offline.php'],
     ['run-uc002-ordinary-invoice-charge-scope-offline.php'],
