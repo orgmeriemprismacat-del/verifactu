@@ -38,17 +38,28 @@
 
 ### Pendents reals de codi i decisió per a SAVE_SEND (issue #1237)
 
-**Abans de programar/desbloquejar enviaments falta DECISIÓ EXPRESSA aprovada** de destinatari autoritatiu (alumne/Secretaria, absència de correu i alternatius), plantilla i contingut d'acord, consentiment/confirmació, privilegis, sentit d'ACK, reintents i què passa quan la nota persisteix però el mail falla. No es poden inferir del pagador fiscal, `$_GET`, el DOM o UC-058.
+**DECISIÓ POSTERIOR ACORDADA (23/10/2026; supera només el pendent sobre destinataris):** [DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01](../../../00-control/01-governanca/DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md) fixa **l'alumne de la inscripció i Secretaria** com a destinataris conjunts; [DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02](../../../00-control/01-governanca/DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md) exigeix les **dues adreces vàlides**, obté les dades de Secretaria **des de la BD de la intranet via `getauthSecretaria()`**, i reserva la resolució i la pantalla al front d'intranet. La signatura del mètode i el correu d'alumne requereixen comprovació allà, no un segon lector SIF. Continua **PENDENT DE DECISIÓ/IMPLEMENTACIÓ DE PANTALLA** la política de correu mancant o coincident, plantilla i contingut d'acord, confirmació, privilegi d'actor, estat visible davant notes desades però avís retingut/fallit, reintents i ACK. No inferir-los del pagador fiscal, `$_GET`, DOM o UC-058.
 
 **Després de la decisió cal implementar** un consumidor **específic d'outbox d'acord de notes** amb selecció segura de destinatari **al servidor**, versió de plantilla, snapshot actual, permís explícit, procés `claim`/enviament/reconciliació idempotent i estats finals auditable; i llavors UI `SAVE_SEND` amb confirmació i resultats diferenciats `NOTES_SAVED`, `NOTIFICATION_HELD`, `SENT/FAILED/AMBIGUOUS`. Caldrà versió/migració nova controlada perquè l'outbox actual només admet HOLD/CANCELLED. No duplicar `MANUAL_COURSE_RECEIPT` ni `COURSE_PAYMENT_CONFIRMED`.
 
-**Continuar retenció 403/503 i cap SMTP** fins a aquella decisió i l'acceptació separada. No crear el worker ni activar avisos sense política aprovada. La issue [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) és el propietari documental; #1167 del codi de notes, #1218 integrador, #903 del cobrament.
+**Continuar retenció 403/503 i cap SMTP**: les dues decisions aprovades no completen la política d'enviament. La implementació d'adreces i UI s'ha de tractar en el front de pantalla d'intranet, sense reobrir aquí el writer de notes; l'outbox específic, confirmació i reintents només podran canviar amb contracte propi i acceptació. La issue [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) conserva el seguiment; #1167 és propietària de notes, #1218 només integradora, #903 del cobrament.
 
 ## 4. Conclusions i següent treball de codi
 
 1. **Cobrament sobre F1/A existent**: desenvolupament compost #903→#1218; les proves reals s'han **ajornat** a #1239. No inventar nous defectes ni traslladar verificació ambiental a la fase de codi.
 2. **Primera F1 manual i UI completa**: continuar als fronts UC-023/#1238 i Consulta alumne/#1130, amb punts de connexió explícits; no absorbir tot UC-023 ni restaurar el monòlit.
 3. **UC-047 i UC-058**: independents i encara en candidata; cap barreja silenciosa de treball amb el cobrament ni l'outbox de notes.
-4. **SAVE_SEND**: únic buit funcional directe confirmat en el modal d'UC-002; falta decisió #1237 abans de desenvolupar el lliurament SMTP.
+4. **SAVE_SEND**: destinatari doble i exigència de correus **ja acordats** en les dues DEC del 23/10; l'acció d'enviament **no està implementada** i correspon al front d'intranet i a #1237. El `SAVE` independent resta preparat en branca; no confondre'l amb un correu lliurat.
 
 **Estats:** DOCUMENTAT en #1218; font revisada per SHA; cap prova d'entorn executada en aquest tall; implementacions de tercers no són main; cap merge, flag ON, DDL, FTP, SMTP o CHARGE nou.
+
+
+## 5. Addenda de conciliació GitHub · 23/10/2026 (sense tall d'activació)
+
+**SHA consultats en aquest tall (abans del commit documental):** `main@cb6cbb2093334fb4a6f2b1d3e7b357710a78efc8`; #903 HEAD `34b1f6907ce37698620e2a2b7a8b9590fe3537fe`; #1167 HEAD `96b319c7cc716678da5d4279ee8ac2fe0febbc0e`; #1218 HEAD d'entrada `d9db0eef57a1a5b62270f80ac50be0982c251daf`. Els SHA de branca són un tall, no prova de `main` ni autorització de merge.
+
+**Comprovacions de blobs seleccionats #903 → #1218:** idèntics `PaymentService.php@b6696210`, `Uc002ManualInvoiceScopeGuard.php@f19f36d4`, `Uc002WebPaymentProjectionRuntime.php@a0ccb476`, `Uc002PostcommitAckGuard.php@90c9973e`, `recover-uc002-web-payment.php@9971325d` i `PaymentEnrollmentFundAllocationService.php@f18d67e8`. **Excepció deliberada:** `PaymentRepository.php` de #903 `4071b452` difereix de la candidata #1218 `7a8b7511` per l'extensió additiva UC-023 (validació de `INSTALLMENT_PAYMENT` davant rectificació amb `FOR UPDATE`, normalització de tipus i guard `CHARGE`), no per una substitució del writer #903. No extrapolar aquests 7 fitxers a tota la PR.
+
+**Comprovacions de blobs seleccionats #1167 → #1218:** coincidència literal de `Uc002LegacyPaymentNoteRepository.php@4b860289`, `Uc002LegacyNoteHttpActionPolicy.php@6e3af45f`, `Uc002LegacyPaymentNoteCommand.php@6b41a24e`, `Uc002LegacyNoteSaveInspector.php@52a1ea00`, `uc002-legacy-note-editor.js@333612be`, `uc002ObservacionsPagament.php@d8ac6c1b` i `DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md@d41abb31`.
+
+**Conclusió d'abast:** cap defecte de mirall en aquests fitxers justifica un nou escriptor de cobrament o d'observacions; la resta de proves d'entorn segueixen ajornades a #1239, i el codi pendent de `SAVE_SEND` pertany al front d'intranet. Cap canvi funcional, SQL, 503/410, flags, correu, `main`, FTP ni pagament real en aquest commit.
