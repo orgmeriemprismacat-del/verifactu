@@ -50,14 +50,14 @@ try {
     [$code,$summary,$err]=$run('--summary');
     $check('summary returns draft only', $code===0 && $summary['status']==='CANDIDATE_ONLY'
         && $summary['production_authorized']===false && $summary['deploy_allowed']===false);
-    $check('summary includes all 18 missing paths', $summary['required_paths']===18
+    $check('summary includes all 19 missing paths', $summary['required_paths']===19
         && $summary['added_paths']===$inventory);
     $check('summary cannot masquerade as full manifest', !array_key_exists('candidate_manifest', $summary));
     [$code,$preview,$err]=$run('--candidate');
     $check('candidate is wrapped by explicit draft metadata', $code===0
         && $preview['status']==='CANDIDATE_ONLY' && $preview['verified_at_runtime']===false);
-    $check('candidate appends exactly 18, preserving other keys',
-        count($preview['candidate_manifest']['sifFiles'])===19
+    $check('candidate appends exactly 19, preserving other keys',
+        count($preview['candidate_manifest']['sifFiles'])===20
         && $preview['candidate_manifest']['webScope']===$manifest['webScope']
         && $preview['candidate_manifest']['sifFiles'][0]==='src/autoload.php');
     $check('original shared manifest not touched', file_get_contents($manifestPath)===$original);
