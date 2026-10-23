@@ -128,7 +128,7 @@ try {
         str_contains($projectionRuntime, 'pa.TIPUS_ASSIGNACIO')
         && str_contains($projectionRuntime, "'TIPUS_ASSIGNACIO'")
         && str_contains($projectionRuntime, "'INVOICE_PAYMENT'")
-        && strpos($projectionRuntime, "($row['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'")
+        && strpos($projectionRuntime, '($row[\'TIPUS_ASSIGNACIO\'] ?? null) !== \'INVOICE_PAYMENT\'')
             < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
     $check('Replay derives original locked fund lot and never backfills missing funds',
         str_contains($orderedPlan, 'findByIdempotencyKey(')
