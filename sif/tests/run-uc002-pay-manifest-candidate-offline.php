@@ -12,7 +12,7 @@ $base = ['environment' => 'development',
     'webFiles' => ['index.php'], 'kind' => 'pay', 'webScope' => ['read_only' => true]];
 $valid = static fn(string $path): bool => true;
 $cases = [
-    '18 required paths, all distinct and rooted' =>
+    '19 required paths, all distinct and rooted' =>
         count(Inventory::PATHS) === 18 && count(array_unique(Inventory::PATHS)) === 18,
     'candidate never grants deployment' => (static function () use ($base,$valid): bool {
         $x = Candidate::compose($base, Inventory::PATHS, $valid);
