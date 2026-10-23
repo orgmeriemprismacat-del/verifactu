@@ -24,7 +24,10 @@ final class ProjectionFixture {
             $this->rows[$id] = ['ID' => (string) $id, 'IDPAG' => (string) ($id + 100), 'TIPUS_INSC' => null, 'A_PAGAR' => $due, 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'];
             $this->lines[] = ['ID' => (string) $id, 'ORDRE' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => (string) $id, 'TOTAL' => $due];
         }
-        $this->payments = [['UUID_PAYMENT' => PROJ_PAYMENT, 'IMPORT_ASSIGNAT' => '80.00', 'ESTAT' => 'CONFIRMED', 'TIPUS_MOVIMENT' => 'CHARGE', 'DATA_MOVIMENT' => '2026-10-16']];
+        $this->payments = [['UUID_PAYMENT' => PROJ_PAYMENT, 'IMPORT_ASSIGNAT' => '80.00', 'ESTAT' => 'CONFIRMED',
+            'TIPUS_MOVIMENT' => 'CHARGE', 'DATA_MOVIMENT' => '2026-10-16',
+            'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT', 'PAYMENT_TOTAL' => '80.00',
+            'PAYMENT_ALLOCATION_COUNT' => '1']];
         $this->ackRows = [[
             'UUID_FACTURA' => PROJ_INVOICE, 'IMPORT_ASSIGNAT' => '80.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT',
             'IDEMPOTENCY_KEY' => 'UC002|COMMAND:original', 'TIPUS_MOVIMENT' => 'CHARGE',
@@ -112,7 +115,7 @@ projCheck('80 receipt projects original 60+20 lots and activates only fully paid
 });
 projCheck('replay replaces target rather than adding receipt twice', function (): void { $f = new ProjectionFixture(); projRun($f); projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '20.00'); });
 projCheck('later receipt projects fresh 60+50 without using old transport amount', function (): void {
-    $f = new ProjectionFixture(); projRun($f); $f->payments[0]['IMPORT_ASSIGNAT'] = '110.00'; $f->funds[1]['IMPORT'] = '50.00'; projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '50.00' && $f->rows[20]['INSC CURS'] === '1');
+    $f = new ProjectionFixture(); projRun($f); $f->payments[0]['IMPORT_ASSIGNAT'] = '110.00'; $f->payments[0]['PAYMENT_TOTAL'] = '110.00'; $f->funds[1]['IMPORT'] = '50.00'; projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '50.00' && $f->rows[20]['INSC CURS'] === '1');
 });
 projCheck('explicit net discount preserved without changing fiscal rows', function (): void {
     $f = new ProjectionFixture(); $f->lines[0]['TOTAL'] = '70.00'; $f->lines[] = ['ID' => '11', 'ORDRE' => 2, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '10', 'TOTAL' => '-10.00']; $before = $f->lines; projRun($f); projAssert($f->lines === $before && $f->rows[10]['PAGAMENT'] === '60.00');
@@ -122,7 +125,7 @@ projCheck('confirmed refund may lower WEB from proven net funds', function (): v
     $f->funds[] = ['ID' => '30', 'UUID_PAYMENT' => PROJ_REFUND, 'ID_FACTURA_LINIA' => '20', 'ID_INSC_ORIGEN' => '20', 'ID_INSC_DESTI' => null, 'MOVEMENT_TYPE' => 'REFUND_EXIT', 'IMPORT' => '10.00', 'CURRENCY' => 'EUR'];
     projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '10.00');
 });
-foreach (['nontransactional', 'missing enrollment', 'special enrollment', 'withdrawn', 'wrong contract', 'other invoice', 'unscoped receipt', 'missing ledger', 'pending payment', 'unknown fund', 'discount fund', 'wrong currency', 'foreign invoice source', 'wrong total', 'rectified', 'overfund', 'subcent', 'wrong ledger payment', 'duplicate fund'] as $case) projCheck($case . ' blocks all WEB writes', function () use ($case): void {
+foreach (['nontransactional', 'missing enrollment', 'special enrollment', 'withdrawn', 'wrong contract', 'other invoice', 'unscoped receipt', 'missing ledger', 'pending payment', 'unknown fund', 'discount fund', 'wrong currency', 'foreign invoice source', 'wrong total', 'rectified', 'overfund', 'subcent', 'wrong ledger payment', 'duplicate fund', 'historic installment charge', 'historic shared charge', 'historic partial receipt', 'missing historic charge type', 'missing historic total', 'missing historic allocation count'] as $case) projCheck($case . ' blocks all WEB writes', function () use ($case): void {
     $f = new ProjectionFixture();
     match ($case) {
         'nontransactional' => $f->engine = 'MyISAM',
@@ -144,6 +147,12 @@ foreach (['nontransactional', 'missing enrollment', 'special enrollment', 'withd
         'subcent' => $f->funds[0]['IMPORT'] = '60.001',
         'wrong ledger payment' => $f->funds[0]['UUID_PAYMENT'] = PROJ_REFUND,
         'duplicate fund' => $f->funds[] = $f->funds[0],
+        'historic installment charge' => $f->payments[0]['TIPUS_ASSIGNACIO'] = 'INSTALLMENT_PAYMENT',
+        'historic shared charge' => $f->payments[0]['PAYMENT_ALLOCATION_COUNT'] = '2',
+        'historic partial receipt' => $f->payments[0]['PAYMENT_TOTAL'] = '80.01',
+        'missing historic charge type' => $f->payments[0]['TIPUS_ASSIGNACIO'] = null,
+        'missing historic total' => $f->payments[0]['PAYMENT_TOTAL'] = null,
+        'missing historic allocation count' => $f->payments[0]['PAYMENT_ALLOCATION_COUNT'] = null,
     };
     projReject(fn () => projRun($f)); projAssert($f->updates === 0);
 });
