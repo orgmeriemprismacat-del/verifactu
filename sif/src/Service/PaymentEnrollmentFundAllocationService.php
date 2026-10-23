@@ -425,7 +425,9 @@ final class PaymentEnrollmentFundAllocationService
 
     private function cents(mixed $value): int
     {
-        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+        // Ledger DECIMAL and command money must arrive as exact strings/integers.
+        // A PHP float cannot prove the original submitted cents.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation('Invalid enrollment fund amount');
         }
 
