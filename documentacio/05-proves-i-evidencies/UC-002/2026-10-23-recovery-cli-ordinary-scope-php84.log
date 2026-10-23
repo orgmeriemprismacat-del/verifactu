@@ -1,0 +1,28 @@
+PHP: 8.4.24
+CLI_SHA: 818d105f1b05e2e06c26b296289dafb7dd2e978c
+TEST_SHA: cf2e6e35596b023919eaf7b6ab3ce13864eb550a
+EXACT_SQL_DECIMAL_SHA: 990a19b1369c17b0690e008621532e054b234677
+STRICT_MONEY_CENTS_SHA: 672e608abc8c76f6a9976e33a1d227776bab649f
+No syntax errors detected in sif/scripts/recover-uc002-web-payment.php
+No syntax errors detected in sif/tests/run-uc002-web-projection-cli-offline.php
+PASS lost-ack discovery is bounded to 100 plus explicit next cursor
+PASS discovery is not reported as verified projection
+PASS pagination passes the cursor and terminates explicitly
+PASS default invoice command only inspects committed source receipt
+PASS apply cannot bypass disabled runtime
+PASS mixed installment or shared receipt is not listed as ordinary recovery
+PASS unsafe or missing original receipt fails closed before WEB writer: installment
+PASS unsafe or missing original receipt fails closed before WEB writer: missing_type
+PASS unsafe or missing original receipt fails closed before WEB writer: shared
+PASS unsafe or missing original receipt fails closed before WEB writer: mixed_invoice
+PASS unsafe or missing original receipt fails closed before WEB writer: wrong_total
+PASS unsafe or missing original receipt fails closed before WEB writer: invalid_uuid
+PASS unsafe or missing original receipt fails closed before WEB writer: missing
+PASS valid confirmed ordinary receipt is eligible for guarded writer path
+PASS invalid CLI contract rejected before config: []
+PASS invalid CLI contract rejected before config: ["invalid"]
+PASS invalid CLI contract rejected before config: ["--list","--apply"]
+PASS invalid CLI contract rejected before config: ["--list","--after="]
+PASS invalid CLI contract rejected before config: ["--list","--after=invalid"]
+PASS invalid CLI contract rejected before config: ["11111111-1111-4111-8111-111111111111","--force"]
+UC002 projection CLI: 20 passed, 0 failed
