@@ -79,7 +79,8 @@
             const current = modal.querySelector('#id-insc');
             const value = current ? String(current.textContent || '').trim() : '';
             const currentId = /^[1-9][0-9]*$/.test(value) ? Number(value) : null;
-            return currentId === id && panel.querySelector('#uc002-notes-editor') === block;
+            return currentId === id && modal.querySelector('#uc002-legacy-modal-panel') === panel &&
+                panel.querySelector('#uc002-notes-editor') === block;
         }
         async function post(payload) {
             const response = await window.fetch(endpoint, {
@@ -109,6 +110,7 @@
                 note.value = reply.pagobs;
                 fraction.value = reply.comfraccio;
                 version = reply.expected_notes_sha256;
+                submitted = false;
                 save.disabled = false;
                 status.textContent = 'Observacions carregades. Pots desar només els dos textos.';
             } catch (error) {
