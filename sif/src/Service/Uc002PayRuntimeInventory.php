@@ -29,5 +29,6 @@ final class Uc002PayRuntimeInventory
         'src/Service/Uc002PostcommitReceiptSourceGuard.php',
         'src/Service/Uc002OrdinaryInvoiceChargeScope.php',
         'src/Service/Uc002PayRuntimeInventory.php',
+        'src/Service/Uc002WebPaymentDatePostcondition.php',
     ];
 }
