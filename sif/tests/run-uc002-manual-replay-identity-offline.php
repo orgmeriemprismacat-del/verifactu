@@ -6,8 +6,8 @@ namespace Prisma\Sif\Exception {
     }
 }
 namespace {
-    require __DIR__ . '/Uc002PostcommitReceiptSourceGuard.php';
-    require __DIR__ . '/Uc002ManualReceiptReplayIdentity.php';
+    require dirname(__DIR__) . '/src/Service/Uc002PostcommitReceiptSourceGuard.php';
+    require dirname(__DIR__) . '/src/Service/Uc002ManualReceiptReplayIdentity.php';
     use Prisma\Sif\Service\Uc002ManualReceiptReplayIdentity as Guard;
     use Prisma\Sif\Exception\SifException;
     $payload = ['source_channel'=>'INTRANET', 'movement_type'=>'CHARGE',
