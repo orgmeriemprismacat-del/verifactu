@@ -1,0 +1,34 @@
+# UC-002 — consumidor separat SAVE de notes del modal, desactivat fins a acceptació
+
+**23/10/2026 · Propietat:** #1167 implementa l'editor textual i el gate d'autorització; #1218 únicament els compon amb el modal read-only de #903/#1231. No s'edita original ni codi-drive. **Aquesta implementació no autoritza activar flags, retirar 503/410, aplicar DDL o enviar correus.**
+
+## Contracte implementat
+
+1. El modal de Consulta alumne continua oferint lectura SIF i enllaç al workspace. El nou `Uc002LegacyNotePageTag` només afegeix un consumidor de dues notes si AMBDUES flags `SIF_UC002_LEGACY_MODAL_READ_ENABLED=1` i `SIF_UC002_NOTE_MODAL_EDITOR_ENABLED=1` són presents; cap s'ha activat. Si manca sessió o permís efectiu d'edició sobre `/alumnes/pagaments/`, `Uc002PaymentAccess::open(true)` no concedeix token i l'editor no es mostra.
+2. El token és `IntranetMutationCsrf::token(Uc002PaymentAccess::CSRF_SCOPE)` (scope `uc002_payments`), separat del token `uc002_legacy_modal` del lector. La cerca UC116 o una sessió només de lectura **no** atorguen SAVE. El backend de notes revalida independenment sessió, rol editor, origen i CSRF després del 503, i encara no és públic.
+3. `uc002-legacy-note-editor.js` es munta en un bloc propi dins de la fitxa del modal, **mai** damunt de l'antic formulari monetari. Té dos textos (`pagobs`, `comfraccio`) i dos botons `Carregar observacions` / `Desar observacions`. No ofereix `SAVE_SEND`, destinatari, import, ni cap acció de cobrament.
+4. `PREVIEW` envia `{action:'PREVIEW', id_insc}` via POST same-origin amb CSRF, valida que la resposta sigui de la mateixa matrícula, estrictament sense mutació, amb dos textos i SHA-256 de versió. Sense previsualització coherent, el botó SAVE roman desactivat.
+5. `SAVE` congela els textos i `expected_notes_sha256` originals, exigeix `crypto.randomUUID` v4 segur, envia un únic POST a `uc002ObservacionsPagament.php` i valida que `persisted=true`, `command_id` i `id_insc` coincideixin, `notification_queued=false`, `mail_sent=false`, `economic_mutation_performed=false`. No indica desament confirmat davant una resposta parcial.
+6. Un error de xarxa, 503, ACK ambigu o JSON contradictori **bloqueja el reintent automàtic** d'aquesta instància del formulari: la petició ja podria haver-se persistit. L'editor no inventa una nova ordre ni dedueix que s'ha fet rollback. Una previsualització posterior a un SAVE *confirmat* permet una nova edició amb versió actual; una matrícula/modal obsolets no poden emetre la comanda.
+7. `SAVE_SEND` manté únicament `HOLD_POLICY` dins el repositori preparat de #1167 i la política de destinataris/plantilla de #1237 segueix pendent; el consumidor visual no exposa aquesta acció. L'outbox no és SMTP. Els dos GET monetaris antics continuen HTTP 410; la pantalla de pagaments, el POST monetari, el lector SIF i el POST de notes segueixen 503 predispatch.
+
+## Fitxers i procedència
+
+| Peça | Propietari | Estat |
+| --- | --- | --- |
+| `intranet/js/uc002-legacy-note-editor.js` | #1167 | Nou consumidor SAVE de notes; copiat byte-idèntic a #1218 |
+| `intranet/Uc002LegacyNotePageTag.php` | #1167 | Nou gate de permisos + CSRF diferenciat; copiat a #1218 |
+| `intranet/tests/uc002-note-editor-modal-offline.test.cjs` | #1167 | Test sintètic amb DOM/fetch simulats; copiat a #1218 |
+| `intranet/Uc002LegacyModalPageTag.php` | #1218 | Composició opt-in amb el nou gate, sense nova implementació del lector |
+| `intranet/js/uc002-legacy-modal-consumer.js` | #1218 | Hook opcional de l'editor després de muntar el panell #1231; no s'ha copiat el front sencer a #1167 |
+| `intranet/tests/uc002-note-editor-composition.test.cjs` | #1218 | Porta estàtica de flags, rutes i barreres |
+
+## Evidència i límits
+
+- **PASS real V8 aïllat sobre codi JS GitHub exacte:** 10 assercions positives de PREVIEW/SAVE/versió i matrícula + 6 negatives de 503/replay/ACK/identitat = 16/16. Fitxer JS blob `b0a1a56f63450ca33b909d05f2b0339c08f0a613`.
+- **PASS d'execució del test versionat en V8 amb mòduls Node i DOM simulats:** `uc002-note-editor-modal-offline.test.cjs` 15/15, blob `84674505c054eaa3b0c02fe8b2d04ad5e5bdd737`. No és un procés Node real, ni browser.
+- **PASS de prova de composició versionada en V8 amb lectura de blobs exactes i adaptadors Node simulats:** 13/13, fitxer `uc002-note-editor-composition.test.cjs` blob `f1e273c870585cd9025409a181d770ef375c09c7`. El test comprova les flags i gates per lectura de codi, no els rols de BD.
+- **NO EXECUTAT:** PHP natiu de les classes noves, suite completa Node/checkout, ACL/CSRF/HMAC reals, MySQL8/dues sessions, HTTP/browser, PRE/PROD, SMTP i concurrència entre pestanyes. La selecció d'actors i el fitxer `apartats` s'han de verificar a l'entorn de destí.
+- **Acceptació futura separada:** donar GO al `SAVE` només amb el writer WEB/DDL/grants comprovats, la lectura i edició del modal completes, el guard de gestió de comanda amb resposta perduda i la verificació E2E; no és un desbloqueig global de cobrament.
+
+**Estats:** DOCUMENTAT + CODI EN BRANCA; regressions V8 aïllades PASS; integració `main` NO; entorn NO; desplegament NO. **SUPERADA PARCIALMENT** la nota del 18/10 que afirmava que no existia cap consumidor visual de notes; continua pendent de cutover real i de SAVE_SEND final. Conservar històric.
