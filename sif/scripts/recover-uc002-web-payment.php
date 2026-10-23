@@ -19,6 +19,8 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\OrdinaryEnrollmentPaymentProjection;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Domain\ExactSqlDecimal;
+use Prisma\Sif\Domain\StrictMoneyCents;
 
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
@@ -31,6 +33,18 @@ try {
             FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
             WHERE pa.UUID_FACTURA > ? AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
               AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA')
+              AND pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'
+              AND NOT EXISTS (
+                SELECT 1 FROM payment_allocation foreign_pa
+                WHERE foreign_pa.UUID_PAYMENT = pt.UUID_PAYMENT
+                  AND foreign_pa.UUID_FACTURA <> pa.UUID_FACTURA
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM payment_allocation other_pa
+                JOIN payment_transaction other_pt ON other_pt.UUID_PAYMENT = other_pa.UUID_PAYMENT
+                WHERE other_pa.UUID_FACTURA = pa.UUID_FACTURA AND other_pt.ESTAT = 'CONFIRMED'
+                  AND NOT (other_pa.TIPUS_ASSIGNACIO <=> 'INVOICE_PAYMENT')
+              )
             ORDER BY pa.UUID_FACTURA LIMIT 101");
         $stmt->execute([$after]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -41,13 +55,40 @@ try {
             'projection_verified' => false]), PHP_EOL;
         exit(0);
     }
-    $stmt = $sif->prepare("SELECT pt.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pt.DATA_MOVIMENT
+    // Do not confuse ordinary single-invoice recovery with UC-023 installments
+    // or shared receipts. The ledger is inspected before any writer is opened.
+    // Do not filter an invalid allocation out and project the remaining rows.
+    $stmt = $sif->prepare("SELECT pt.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
+            pt.IMPORT AS PAYMENT_TOTAL, pt.DATA_MOVIMENT,
+            (SELECT COUNT(*) FROM payment_allocation payment_pa
+             WHERE payment_pa.UUID_PAYMENT = pt.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT,
+            (SELECT COUNT(*) FROM payment_allocation other_pa
+             JOIN payment_transaction other_pt ON other_pt.UUID_PAYMENT = other_pa.UUID_PAYMENT
+             WHERE other_pa.UUID_FACTURA = pa.UUID_FACTURA AND other_pt.ESTAT = 'CONFIRMED'
+               AND NOT (other_pa.TIPUS_ASSIGNACIO <=> 'INVOICE_PAYMENT')) AS NONORDINARY_INVOICE_COUNT
         FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
         WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
           AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA') ORDER BY pt.UUID_PAYMENT");
     $stmt->execute([$invoice]);
     $receipts = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    if ($receipts === []) throw new RuntimeException('UC002_CONFIRMED_RECEIPT_NOT_FOUND');
+    if (!is_array($receipts) || $receipts === []) {
+        throw new RuntimeException('UC002_CONFIRMED_RECEIPT_NOT_FOUND');
+    }
+    foreach ($receipts as $receipt) {
+        if (!is_array($receipt)
+            || ($receipt['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
+            || !in_array($receipt['PAYMENT_ALLOCATION_COUNT'] ?? null, ['1', 1], true)
+            || !in_array($receipt['NONORDINARY_INVOICE_COUNT'] ?? null, ['0', 0], true)
+            || !is_string($receipt['UUID_PAYMENT'] ?? null)
+            || preg_match($uuidPattern, $receipt['UUID_PAYMENT']) !== 1
+            || StrictMoneyCents::parse(ExactSqlDecimal::normalize($receipt['IMPORT_ASSIGNAT'] ?? null))
+                !== StrictMoneyCents::parse(ExactSqlDecimal::normalize($receipt['PAYMENT_TOTAL'] ?? null))
+        ) {
+            // A mixed, partial, foreign or untyped row needs review by its
+            // owning circuit. Never upgrade it to ordinary invoice recovery.
+            throw new RuntimeException('UC002_RECOVERY_ORDINARY_SCOPE_NOT_VERIFIED');
+        }
+    }
     if (!$apply) {
         echo json_encode(['ok' => true, 'status' => 'INSPECT_ONLY', 'uuid_factura' => $invoice,
             'confirmed_receipts' => $receipts, 'projection_verified' => false, 'retry_payment' => false]), PHP_EOL;
