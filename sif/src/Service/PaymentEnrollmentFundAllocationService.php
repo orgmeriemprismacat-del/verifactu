@@ -102,11 +102,19 @@ final class PaymentEnrollmentFundAllocationService
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
         foreach ($plan as &$item) {
-            $line = $this->movements->findInvoiceLineForInscription(
+            $line = $this->movements->findNetInvoiceLineForInscription(
                 $db,
                 $item['uuid_factura'],
                 $item['id_insc']
             );
+            foreach (($line['DISCOUNT_LINE_IDS'] ?? []) as $discountLineId) {
+                foreach ($this->movements->findFundAllocationsForInvoiceLine($db, $discountLineId, true) as $discountMovement) {
+                    if ((int) ($discountMovement['ID_FACTURA_LINIA'] ?? 0) === $discountLineId
+                        && in_array(strtoupper((string) ($discountMovement['MOVEMENT_TYPE'] ?? '')), ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
+                        throw SifException::conflict('Discount line has historical fund movements; explicit review required');
+                    }
+                }
+            }
             $item['invoice_line_id'] = (int) ($line['ID'] ?? 0);
             $item['line_total_cents'] = $this->cents($line['TOTAL'] ?? null);
             if ($item['invoice_line_id'] <= 0
@@ -137,6 +145,14 @@ final class PaymentEnrollmentFundAllocationService
                     $existing
                 ),
             ];
+        }
+
+        // A confirmed replay must carry its ORIGINAL durable fund lot. Never
+        // repair an older charge by inventing enrollment movements on replay.
+        if (($paymentResult['idempotency_reused'] ?? false) === true) {
+            throw SifException::conflict(
+                'Confirmed payment replay has no original enrollment fund attribution'
+            );
         }
 
         $results = [];
@@ -322,6 +338,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => (int) ($row['ID_INSC_DESTI'] ?? 0),
                 'amount_cents' => $this->cents($row['IMPORT'] ?? null),
                 'invoice_line_id' => (int) ($row['ID_FACTURA_LINIA'] ?? 0),
+                'order' => (int) ($row['ORDRE'] ?? 0),
+                'currency' => $row['CURRENCY'] ?? null,
             ],
             $existing
         );
@@ -331,6 +349,8 @@ final class PaymentEnrollmentFundAllocationService
                 'id_insc' => $item['id_insc'],
                 'amount_cents' => $item['amount_cents'],
                 'invoice_line_id' => $item['invoice_line_id'],
+                'order' => $item['order'],
+                'currency' => 'EUR',
             ],
             $plan
         );
@@ -405,7 +425,9 @@ final class PaymentEnrollmentFundAllocationService
 
     private function cents(mixed $value): int
     {
-        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+        // Ledger DECIMAL and command money must arrive as exact strings/integers.
+        // A PHP float cannot prove the original submitted cents.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation('Invalid enrollment fund amount');
         }
 
