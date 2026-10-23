@@ -1,0 +1,162 @@
+(function (window, document) {
+    'use strict';
+
+    // UC-002: note-only consumer. Loaded only for a server-authorized editor.
+    // Economic legacy controls remain blocked; SAVE_SEND is not exposed.
+    const endpoint = '/ajax/alumnes/uc002ObservacionsPagament.php';
+    const sha = /^[a-f0-9]{64}$/;
+    const uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+
+    function exactId(value) {
+        if (!Number.isInteger(value) || value < 1 || value > 2147483647) return null;
+        return value;
+    }
+    function previewValid(reply, id) {
+        return !!reply && reply.ok === true && reply.id_insc === id &&
+            reply.mutation_performed === false && typeof reply.pagobs === 'string' &&
+            typeof reply.comfraccio === 'string' &&
+            reply.pagobs.length <= 4000 && reply.comfraccio.length <= 4000 &&
+            typeof reply.expected_notes_sha256 === 'string' &&
+            sha.test(reply.expected_notes_sha256);
+    }
+    function saveValid(reply, id, command) {
+        return !!reply && reply.ok === true && reply.id_insc === id &&
+            reply.command_id === command && reply.persisted === true &&
+            typeof reply.idempotency_reused === 'boolean' &&
+            typeof reply.notes_sha256 === 'string' && sha.test(reply.notes_sha256) &&
+            reply.notification_intent_saved === false &&
+            reply.notification_status === null && reply.notification_queued === false &&
+            reply.mail_sent === false && reply.economic_mutation_performed === false;
+    }
+    function element(tag, text) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+    function mount(panel, modal, enrollmentId) {
+        const id = exactId(enrollmentId);
+        const meta = document.querySelector('meta[name="csrf-token-uc002-notes"]');
+        const csrf = meta && meta.getAttribute('content');
+        if (!id || typeof csrf !== 'string' || !sha.test(csrf) ||
+            !panel || typeof panel.querySelector !== 'function' || !modal) return;
+        if (panel.querySelector('#uc002-notes-editor')) return;
+
+        const block = element('section');
+        block.id = 'uc002-notes-editor';
+        block.setAttribute('aria-label', 'Observacions de pagament, sense imports');
+        block.appendChild(element('h4', 'Observacions · només text'));
+        block.appendChild(element('p', 'No modifica cobraments, fraccions ni factures. Desar i enviar continua desactivat.'));
+        const label1 = element('label', 'Observacions de pagament');
+        const note = element('textarea');
+        note.maxLength = 4000;
+        note.id = 'uc002-notes-pagobs';
+        label1.appendChild(note);
+        const label2 = element('label', 'Comentari de fraccionament');
+        const fraction = element('textarea');
+        fraction.maxLength = 4000;
+        fraction.id = 'uc002-notes-comfraccio';
+        label2.appendChild(fraction);
+        const preview = element('button', 'Carregar observacions');
+        preview.type = 'button';
+        const save = element('button', 'Desar observacions');
+        save.type = 'button';
+        save.disabled = true;
+        const status = element('output');
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        block.appendChild(label1);
+        block.appendChild(label2);
+        block.appendChild(preview);
+        block.appendChild(save);
+        block.appendChild(status);
+        panel.appendChild(block);
+
+        let version = null;
+        let inFlight = false;
+        let uncertain = false;
+        let submitted = false;
+        function isCurrent() {
+            const current = modal.querySelector('#id-insc');
+            const value = current ? String(current.textContent || '').trim() : '';
+            const currentId = /^[1-9][0-9]*$/.test(value) ? Number(value) : null;
+            return currentId === id && panel.querySelector('#uc002-notes-editor') === block;
+        }
+        async function post(payload) {
+            const response = await window.fetch(endpoint, {
+                method: 'POST', credentials: 'same-origin', redirect: 'error',
+                cache: 'no-store', headers: {
+                    'Content-Type': 'application/json; charset=utf-8',
+                    'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest'
+                }, body: JSON.stringify(payload)
+            });
+            if (!response || response.ok !== true) {
+                throw new Error(response && response.status === 503
+                    ? 'Desament de notes no disponible (validació pendent).'
+                    : 'La petició de notes no ha estat confirmada.');
+            }
+            return response.json();
+        }
+        preview.addEventListener('click', async function () {
+            if (inFlight || uncertain || !isCurrent()) return;
+            inFlight = true;
+            save.disabled = true;
+            version = null;
+            status.textContent = 'Consultant observacions…';
+            try {
+                const reply = await post({action: 'PREVIEW', id_insc: id});
+                if (!isCurrent()) return;
+                if (!previewValid(reply, id)) throw new Error('Resposta de notes incompleta o aliena.');
+                note.value = reply.pagobs;
+                fraction.value = reply.comfraccio;
+                version = reply.expected_notes_sha256;
+                save.disabled = false;
+                status.textContent = 'Observacions carregades. Pots desar només els dos textos.';
+            } catch (error) {
+                if (isCurrent()) status.textContent = error.message || 'No es poden consultar les notes.';
+            } finally {
+                inFlight = false;
+            }
+        });
+        save.addEventListener('click', async function () {
+            if (inFlight || uncertain || submitted || !isCurrent() || !version ||
+                !sha.test(version)) return;
+            if (typeof note.value !== 'string' || typeof fraction.value !== 'string' ||
+                note.value.length > 4000 || fraction.value.length > 4000) {
+                status.textContent = 'Les observacions excedeixen el límit permès.';
+                return;
+            }
+            // No weak UUID fallback: an untraceable command must never dispatch.
+            const command = window.crypto && typeof window.crypto.randomUUID === 'function'
+                ? window.crypto.randomUUID().toLowerCase() : null;
+            if (!command || !uuid4.test(command)) {
+                status.textContent = 'No hi ha identificador segur de desament.';
+                return;
+            }
+            const frozen = {action: 'SAVE', id_insc: id, command_id: command,
+                expected_notes_sha256: version, pagobs: note.value, comfraccio: fraction.value};
+            submitted = true;
+            inFlight = true;
+            save.disabled = true;
+            preview.disabled = true;
+            status.textContent = 'Desant observacions…';
+            try {
+                const reply = await post(frozen);
+                if (!isCurrent()) return;
+                if (!saveValid(reply, id, command)) throw new Error('Confirmació de notes incompleta.');
+                version = null;
+                status.textContent = 'Observacions desades. No s’ha enviat cap correu ni registrat diners.';
+                preview.disabled = false;
+            } catch (error) {
+                uncertain = true; // An ACK lost after dispatch is NOT proof of rollback.
+                if (isCurrent()) {
+                    status.textContent = 'Resultat del desament no acreditat. No es reenvia la comanda: consulta Secretaria i rellegeix abans d’actuar.';
+                }
+            } finally {
+                inFlight = false;
+            }
+        });
+    }
+    window.Uc002LegacyNoteEditor = Object.freeze({
+        mount: mount, previewValid: previewValid, saveValid: saveValid
+    });
+}(window, document));
