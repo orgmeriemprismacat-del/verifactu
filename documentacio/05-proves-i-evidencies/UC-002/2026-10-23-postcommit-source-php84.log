@@ -1,0 +1,43 @@
+UC-002 | 23/10/2026 | Independent native PHP execution: original CHARGE receipt source guard
+Repository: orgmeriemprismacat-del/verifactu
+Owner PR #903, integration candidate PR #1218; no main merge or deploy.
+
+Native runtime available: PHP 8.4.24 CLI.
+Isolated test tree: no MySQL driver, SIF connection, HTTP, bank access or WEB writer.
+- php -l sif/src/Service/Uc002PostcommitReceiptSourceGuard.php: PASS
+- php -l sif/tests/run-uc002-postcommit-receipt-source-offline.php: PASS
+- php sif/tests/run-uc002-postcommit-receipt-source-offline.php:
+  UC002 postcommit source: 24/24 PASS
+  Includes valid manual/transfer, Unicode reference, absent/foreign method,
+  mismatched/empty bank and reference, non-CHARGE, invalid types and no coercion.
+- git hash-object of exact local PHP files equals published GitHub blobs:
+  src/Service/Uc002PostcommitReceiptSourceGuard.php
+  db0ef7ec3fa5ed20a08115ad2986a6434127606d
+  tests/run-uc002-postcommit-receipt-source-offline.php
+  397a26673f811c2f4638fd7215c1d2d627a696ac
+  SifException in isolated environment is a minimal conflict(409) stub,
+  not the entire production autoloader.
+
+STATIC integration inspection, not a native full runtime test:
+- runtime Uc002WebPaymentProjectionRuntime.php
+  a0ccb476e141bf03f0cb005ae0144a6870a88388
+  selects pt.METODE, pt.REFERENCIA_BANCARIA, pt.BANK_NAME;
+  verifies original payload and persisted receipt before WEB writerConfig.
+- extended projection regression runner
+  acb720c1c416f5ddc90c4599d997656df08eb399
+  has 10 additional negative scenarios; NOT run natively against full checkout.
+- release inventory checker requires 16 UC002 PAY paths:
+  a848186d7c52d469c8482bdd4eb45ad5b14d0271
+- GitHub comparison: owner and candidate blobs for these files identical.
+
+BLOCKER: shared PAY manifest sif/config/pay-domain-deployment.json
+(blob 7b230952c59656dfa3af061bd11fd881f4c29a81) currently contains
+0 of the 16 UC002 required paths. Manifest is another front's shared asset:
+not modified or promoted in this change. The code source presence does not
+mean a deployable package is complete.
+
+NOT EXECUTED: full PHP projection test suite under new SHA, native MySQL8,
+InnoDB concurrency, real SIF CHARGE/ACK, WEB postcommit commit/rollback, HTTP/HMAC,
+session+ACL+CSRF, browser, FTP/hosting, SMTP, AEAT or PRE/PROD.
+Release remains DRAFT/NO-GO. Do not remove 503/410 gates, apply SQL/DDL, enable
+flags, retry any financial movement or merge only on this proof.
