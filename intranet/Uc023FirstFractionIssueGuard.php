@@ -23,5 +23,39 @@ final class Uc023FirstFractionIssueGuard
                 409
             );
         }
+
+        // The trusted server draft says there is NO pre-existing SIF invoice.
+        // A new invoice issued together with the confirmed receipt must not
+        // silently cover an unpaid balance larger than that receipt when the
+        // browser omits is_installment. Full pre-issued invoices and their
+        // partial collections belong to the existing-invoice path instead.
+        if (($draft['no_sif_invoice_confirmed'] ?? false) === true) {
+            $totals = is_array($invoice) ? ($invoice['totals'] ?? null) : null;
+            $invoiceCents = is_array($totals) ? self::cents($totals['total'] ?? null) : null;
+            $receiptCents = self::cents($input['amount'] ?? null);
+            if ($invoiceCents === null || $invoiceCents <= 0
+                || $receiptCents === null || $receiptCents !== $invoiceCents
+            ) {
+                throw new \LogicException(
+                    'Factura nova i rebut no coincideixen: cal el circuit UC-023 per a una primera fracció',
+                    409
+                );
+            }
+        }
+    }
+
+    /** Strict decimal cents, no float conversion or unbounded integer casts. */
+    private static function cents(mixed $value): ?int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D', $raw, $parts) !== 1) {
+            return null;
+        }
+        $cents = (int) $parts[1] * 100
+            + (int) str_pad($parts[2] ?? '', 2, '0', STR_PAD_RIGHT);
+        return $cents > 0 ? $cents : null;
     }
 }
