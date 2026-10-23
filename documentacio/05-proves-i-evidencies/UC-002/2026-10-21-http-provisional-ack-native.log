@@ -1,0 +1,33 @@
+UC-002 · HTTP provisional ACK · 2026-10-21
+Runtime: PHP CLI 8.4.24 (isolated checkout layout, no DB, network, payment, browser or email).
+Published Git blob and local git hash-object matched byte-for-byte:
+  b1ac99b3ed14dac8c75455c7347d2388f75c9fa9 intranet/SifPaymentCommandResult.php
+  e7c302172717cffc65f296a90b8a5f80aab696ec intranet/tests/uc002-command-result-test.php
+
+Commands:
+  php -l intranet/SifPaymentCommandResult.php
+  php -l intranet/tests/uc002-command-result-test.php
+  php intranet/tests/uc002-command-result-test.php
+
+GREEN output:
+  No syntax errors detected in intranet/SifPaymentCommandResult.php
+  No syntax errors detected in intranet/tests/uc002-command-result-test.php
+  PASS HTTP 202 accepted but not settled never fabricates confirmation/rollback or retries
+  PASS HTTP 204 no content never fabricates confirmation/rollback or retries
+  PASS HTTP 206 partial response never fabricates confirmation/rollback or retries
+  PASS HTTP 299 nonstandard success never fabricates confirmation/rollback or retries
+  PASS HTTP 201 with full typed receipt remains a definitive acknowledgement
+  [Other original assertions including idempotency and refresh PASS]
+  UC002 command result: 36 passed, 0 failed
+  exit=0
+
+RED phase: identical new test, original wrapper blob
+  54d959a3bb1ff54f6a490bae39dfb83ec01a3bae.
+  PHP exit=255 with uncaught RuntimeException, first new assertion:
+  FAIL HTTP 202 accepted but not settled never fabricates confirmation/rollback or retries.
+  Earlier legacy assertions preceding it passed; test aborts on first failed assertion.
+
+Boundary of evidence:
+  Only native PHP pure contract test and syntax on exact published source bytes.
+  NOT EXECUTED: complete UC-002 runner, DB/HTTP/HMAC/CSRF/browser/concurrency, SIF fiscal, SMTP/AEAT, CI, hosting.
+  No CHARGE, migration, FTP, flags or deployment.

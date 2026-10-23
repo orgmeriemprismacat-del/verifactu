@@ -1,0 +1,50 @@
+UC-002 native PHP source parity and focused regression revalidation
+Date: 2026-10-21. Owner branch: fix/uc002-confirmed-workspace-projection-20261015 (#903).
+
+Run as four independent CLI processes, PHP 8.4.24, with local fixtures and
+code files whose Git hashes are identical to source blobs published in #903.
+No MySQL, signed SIF HTTP, session/ACL/CSRF, browser, SMTP, AEAT or money operations.
+
+FOCUSED TEST RESULTS (all exit 0):
+  27 PASS / 0 FAIL  uc002-expected-invoice-ack-contract-test.php
+    exact repository test blob: 84c2f7dbd55c0127f75a4807d91b7ea29751a41b
+    source: SifPaymentCommandResult.php
+      5e46769b634a3f9c478525ae0d1ac042391ed518
+  36 PASS / 0 FAIL  local credit-native-focus.php (not canonical repo test)
+    source: Uc002CreditApplicationInput.php
+      f9c5a4a953f0f1f53b46f498a0664fefc03742a2
+    + Uc002PaymentInputFields.php
+      257777a247cb44ccf2cad9b17b422ab62ecdc6c7
+  20 PASS / 0 FAIL  local uc002-dispatch-failure-focused.php
+    source: Uc002PaymentFailureOutcome.php
+      f5fce29d695a0b77fadb2908a0817b499fd281a9
+  18 PASS / 0 FAIL  local input-focused.php (explicit class path argument)
+    source: Uc002PaymentInputFields.php
+      257777a247cb44ccf2cad9b17b422ab62ecdc6c7
+  TOTAL: 101 native focused PHP assertions PASS / 0 FAIL.
+  NOTE: the 36, 20 and 18 cases are from focused local derived tests, NOT
+  canonical repository PHP scripts. The 27-case script IS canonical.
+
+Native php -l on each of the five unique code/test artifacts listed above:
+  5 PASS, 0 syntax errors.
+git hash-object on sources and 27-case canonical test: exact GitHub blob match.
+
+SEPARATE CANONICAL INVOICE BINDING TEST:
+  intranet/tests/uc002-ack-invoice-target-test.php
+  corrected source blob: dcc5b01d32048eb53a3d5436b37827544960c54a
+  php -l PASS and local hash exact.
+  In isolated checkout: 16 pure assertions PASS, final #17 fails ONLY
+  because the complete staged PHP controller path was not materialized.
+  Independent 7/7 static checks of the actual controller source blob via
+  GitHub fetch_file PASS:
+    39439e04db86a64c38bc51810c258aa8f03816ac
+  NOT 17/17 canonical PHP success; full checkout runner still NOT RUN.
+  The correction makes the PHP source comparison a literal string instead
+  of interpolating $decision/$uuidFactura, and fixes an erroneous comma.
+  The remote current runner invokes both invoice-target canonical tests.
+
+NO-GO / NOT EXECUTED: full PHP/Node runner on all application dependencies,
+MySQL 8 two sessions, internal SIF signed HTTP, browsers, ACL, CSRF,
+production or PRE/DEV, SMTP/AEAT, any actual CHARGE, invoice or credit.
+Endpoints remain unconditional 503, legacy GET mutation routes 410.
+No rebase of other PRs, merge into main, migration, FTP, secret or deploy.

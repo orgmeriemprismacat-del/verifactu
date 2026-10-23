@@ -1,0 +1,37 @@
+UC-002 / UC-006 APPLY_CREDIT input boundary / 2026-10-21
+PHP 8.4.24 CLI, local pure focused test with exact GitHub production PHP blobs.
+
+Intranet PHP source file checked:
+f9c5a4a953f0f1f53b46f498a0664fefc03742a2 intranet/Uc002CreditApplicationInput.php
+257777a247cb44ccf2cad9b17b422ab62ecdc6c7 intranet/Uc002PaymentInputFields.php
+
+Commands and result:
+php -l intranet/Uc002CreditApplicationInput.php
+  No syntax errors detected
+php -l intranet/Uc002PaymentInputFields.php
+  No syntax errors detected
+git hash-object [both production files]
+  f9c5a4a953f0f1f53b46f498a0664fefc03742a2
+  257777a247cb44ccf2cad9b17b422ab62ecdc6c7
+php intranet/tests/credit-native-focus.php
+  Credit native focused: 36 PASS / 0 FAIL; exit 0
+
+36 local assertions: canonical input and ID, valid integer/string targets,
+null/malformed/ambiguous/overlimit/forged enrollment ids rejected, notes
+malformed UTF-8 and oversized Unicode, nontext notes, absent date,
+wrong type date and invalid UUIDv4 rejected.
+The local focused test file differs from canonical repository test and is
+not published here; do not attribute 36 PASS to canonical test script.
+
+GitHub canonical test NEW (prepared, NOT EXECUTED):
+85bf9bc0500a9b8c4668d34d8badb4db9549c6e9 intranet/tests/uc002-credit-input-contract-test.php
+Canonical test has 38 intended scenarios including static controller wiring.
+Canonical code wire inspected via GitHub:
+2a6002d9175a0a30f38efa919dd6aee3f4f0c16a intranet/ajax/alumnes/efectuarPagament.php
+f1863201ae34a1360a8cb0777a5c3d3380366860 intranet/tests/run-uc002-tombstones.sh
+Pass static: constructor called before applyCredit; no old (int) cast; 503
+predispatch preserved; runner calls helper test and lints.
+
+NOT EXECUTED: full checkout canonical script, full runner, real SIF UC006
+service transaction or MySQL, HMAC/CSRF/ACL, browser, SMTP/AEAT, DEV/PRE/PROD.
+No compensation, CHARGE, invoice, fiscal mutation, migration, FTP, deploy or flags.

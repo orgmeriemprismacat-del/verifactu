@@ -1,0 +1,52 @@
+UC-002 canonical UI test execution / 2026-10-21
+EXECUTION: V8 Code Mode, with minimal fs/path/vm/assert/strict/process compatibility shims.
+Each canonical test script was fetched byte-for-byte from current PR #903 GitHub blobs,
+together with canonical JS and controller text. The source scripts were evaluated
+unchanged; Node built-in APIs were implemented by the harness. Not a native Node
+process, browser, production hosting session, HTTP or DB test.
+
+Canonical source blobs:
+bf479a0a841d88f1368c23dcfa6e539b1101d0ce intranet/js/alumnes-pagaments.js
+65e60443fed1b31f1ea66bdd9adf375216f8615f intranet/js/uc002-legacy-modal-consumer.js
+23aabb7f8101583c3597d875936626831f274b5a intranet/ajax/alumnes/efectuarPagament.php
+
+Canonical test blobs and observed trailing test summaries:
+874f9d0007216261d4341c902785d9241b0b7819
+  uc002-confirmed-browser-ack.test.cjs -> UC002 typed browser ACK: 24 PASS / 0 FAIL
+3a6ae8cbd93097c146386e2c425e51e1f67faccd
+  uc002-ambiguous-payment-ui.test.cjs -> UC002 ambiguous UI: 33 PASS / 0 FAIL
+f8795f4da91b741eb83609d9579543469a7e0da2
+  uc002-inflight-reopen.test.cjs -> UC002 invoice command rerender: 30 PASS / 0 FAIL
+a3401b2453ff2a4616176d0caf497304987d72e4
+  uc002-business-date-zone.test.cjs -> UC002 business timezone date: 6 PASS / 0 FAIL
+afaa822029320dd17f3d71d71e65d9cd4997ffcd
+  uc002-missing-csrf-preflight.test.cjs -> UC002 predispatch CSRF/recovery: 9 PASS / 0 FAIL
+4c276c6957f560e5f41fc630dbece6f22946e53c
+  uc002-money-view-exact.test.cjs -> UC002 exact money display: 19 PASS / 0 FAIL
+5e05c5d0dedc39fc908ec73e0ec08ee4874a89e3
+  uc002-read-integrity-ui.test.cjs -> UC002 read-integrity UI: 17 passed, 0 failed
+8df3f387aaa5994330832174de592dfe51702ba1
+  uc002-special-family-ui.test.cjs -> UC002 special family UI: 11 PASS / 0 FAIL
+193c4081f32d9592feeddabc0affa88063fc7e14
+  uc002-search-incomplete-ui.test.cjs -> UC002 incomplete search UI: 10 PASS / 0 FAIL
+2fe30c8f0241910be3c3adc07ed5a5dae9deaea5
+  uc002-legacy-modal-ui.test.cjs -> UC002 legacy modal UI: 12/12 PASS
+
+FINAL: 10 canonical scripts PASS, 0 canonical scripts FAIL.
+171 recorded assertions PASS, 0 assertions FAIL (12 legacy-modal checks counted from 12/12).
+Test runner was then statically inspected: all 10 scripts are mentioned in canonical runner
+fdcb88d4de458c5d3e82e7ecb6f453aaed15626e intranet/tests/run-uc002-tombstones.sh.
+
+PREVIOUS failures of obsolete test fixtures:
+- uc002-special-family-ui @349a979... threw ReferenceError for missing
+  sifUc002ExistingCommand(), a dependency of actual renderWorkspace().
+- uc002-read-integrity-ui @502ef86... threw identical error; after adding
+  helper, form mock had no data(); once that was addressed, old ACK fixture
+  and fake data() confused command with sending/recovery flags.
+- All issues corrected in test-only fixtures; JS runtime/source business logic
+  was not relaxed or altered in this batch.
+
+NOT EXECUTED: native node / actual filesystem checkout / bash full runner,
+native PHP suites, HTTP/HMAC/CSRF/browser, MySQL8, real funds/financial writer,
+worker, SMTP, AEAT, DEV/PRE/PROD, flags, FTP, releases or production.
+No CHARGE, invoice, refund, fiscal record or DB migration happened.

@@ -1,0 +1,32 @@
+UC-002 | 23/10/2026 | Typed postcommit ACK gate for confirmed invoice CHARGE
+Source: orgmeriemprismacat-del/verifactu / #903 owner + #1218 candidate
+Main baseline (not changed): cb6cbb2093334fb4a6f2b1d3e7b357710a78efc8
+
+EXECUTED in isolated container: native PHP 8.4.24 CLI
+- php -l sif/src/Service/Uc002PostcommitAckGuard.php => No syntax errors
+- php -l sif/tests/run-uc002-postcommit-ack-guard-offline.php => No syntax errors
+- php sif/tests/run-uc002-postcommit-ack-guard-offline.php => 20/20 PASS
+  Minimal receipt; explicit confirmed; reused idempotently; HTTP 200/201;
+  flags for command_confirmed, recovery_required, mutation_performed;
+  202 Accepted, 204 No Content, 502, HTTP as string, retry=true;
+  missing/invalid uuid, missing replay verdict and ok=false.
+- Source Git blob SHAs verified against published GitHub (both branches):
+  sif/src/Service/Uc002PostcommitAckGuard.php
+  90c9973e1c353b91080778d3a44b1d5de864b1c0
+  sif/tests/run-uc002-postcommit-ack-guard-offline.php
+  ec238322bf35cecaa6b94318021b05efe3d041ba
+
+COMPOSED CODE INSPECTION (static, not native runtime execution):
+- Uc002WebPaymentProjectionRuntime.php blob 3cfa9f476d9cd6da30bb1422454045e59d429b36
+- Strict typed ACK assertion runs before authoritative payment SELECT and WEB writerConfig.
+- Ordinary invoice-source payload with bad ACK now reaches PENDING/REVIEW, never NOT_APPLICABLE.
+- Expanded existing projection runner blob 10df1d7b05626c34bc8932128096823f0241ed79
+  includes 11 extra cases prohibiting SIF receipt lookup/WEB writer for bad ACK.
+  THESE 11 ADDITIONAL CASES ARE WRITTEN BUT NOT NATIVELY EXECUTED in this cut.
+- Release inventory checker blob 3b3d89305f13aae642c161c983ad95096832d304
+  now requires Uc002PostcommitAckGuard.php as path #15, without altering the
+  shared pay-domain-deployment.json manifest or authorizing FTP.
+
+NOT EXECUTED: full runtime PHP fixture test under new SHA, MySQL8/InnoDB,
+live payment ACK, real web transaction, HMAC/ACL/CSRF/HTTP, Node/browser, FTP.
+Flags remain OFF; workspace/POST 503; legacy GET 410; no GO/merge/deploy.

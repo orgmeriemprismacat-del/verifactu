@@ -1,0 +1,37 @@
+UC-002 · 2026-10-23 · Manual INTRANET external receipt replay provenance
+Owner branch #903, integrated candidate #1218. Main NOT modified.
+
+Native isolated execution: PHP 8.4.24 CLI
+- php -l sif/src/Service/Uc002ManualReceiptReplayIdentity.php => PASS
+- php -l sif/tests/run-uc002-manual-replay-identity-offline.php => PASS
+- php sif/tests/run-uc002-manual-replay-identity-offline.php
+  => UC002 manual receipt replay identity: 26/26 PASS
+
+Native source bytes verified with git hash-object against GitHub:
+  Uc002ManualReceiptReplayIdentity.php
+  e77731f4701be5ccaa38fd2065135ecf73abdb23
+  run-uc002-manual-replay-identity-offline.php
+  024f60fb1f0bceeb228407d23a71f71fb56b2b4d
+
+The test uses a 409-only SifException double, not PDO or any live SIF.
+Coverage: original bank/channel/method; distinct bank references; non-text
+metadata; provider-ref-only replay; verified new alias on previously empty
+bank/PSP columns; DS_ORDER-only legacy manual claim; dedicated other channels.
+
+Additional sources compiled into code branch (not native full-service tests):
+  PaymentService.php blob ef6f66ccde38350336e93f1b8d7b5372e0efd2ed
+  Uc002ExternalReceiptIdentityContractTest.php
+  d7d64ead04a4b41ea78f1f92b346e4f45d30dd1c
+  Two MySQL integration tests WRITTEN, NOT EXECUTED (wrong bank/method rejects;
+  provider-only original can add verified bank reference).
+  New guard invoked only on reuseVerifiedExternalReceipt (new-key external replay)
+  before assertSameEconomicReceipt and before verified alias claims.
+  Same-idempotency replay remains on its original hashed economic contract.
+  Scope enforced structurally by composed release preflight; no MySQL run.
+
+Integration: #1218 source blobs byte-identical to #903, one required runtime
+path added to its DRAFT PAY manifest (1004 -> 1005 sifFiles). Static preflight
+requires 20 inventory paths and checks guard-before-claim source order.
+No live MySQL PDO driver; no web session/ACL/CSRF/HMAC, no browser, FTP,
+AEAT, SMT P, PAY/WEB DEV execution or release acceptance.
+No removal of 503/410 tombstones, no feature flag enabling, no main merge.
