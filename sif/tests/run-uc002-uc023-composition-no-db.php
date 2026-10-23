@@ -32,7 +32,9 @@ $early = static function (string $source, int $status): bool {
     $head = substr($source, 0, 1600);
     $atStatus = strpos($head, 'http_response_code(' . $status . ');');
     $atReturn = $atStatus !== false ? strpos($head, 'return;', $atStatus) : false;
-    $atInclude = strpos($head, 'require');
+    $atInclude = preg_match('/\b(?:require|require_once|include|include_once)\b/',
+        $head, $foundInclude, PREG_OFFSET_CAPTURE) === 1
+        ? $foundInclude[0][1] : false;
     return $atStatus !== false && $atReturn !== false
         && ($atInclude === false || $atReturn < $atInclude);
 };
