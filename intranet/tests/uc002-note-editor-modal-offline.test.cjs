@@ -26,7 +26,22 @@ class Element {
 }
 const checks = [];
 function check(label, condition) { assert.ok(condition, label); checks.push(label); }
-function fixture(id, responseMode = 'OK') {
+function fixture(id, responseMode = 'OK', sharedJournal = null) {
+    const journal = sharedJournal || new Map();
+    const sessionStorage = {
+        getItem: key => {
+            if (responseMode === 'NO_STORAGE_READ') throw new Error('unavailable');
+            return journal.has(key) ? journal.get(key) : null;
+        },
+        setItem: (key, value) => {
+            if (responseMode === 'NO_STORAGE_WRITE') throw new Error('quota');
+            journal.set(key, value);
+        },
+        removeItem: key => {
+            if (responseMode === 'NO_STORAGE_CLEAR') throw new Error('quota');
+            journal.delete(key);
+        }
+    };
     const document = {
         createElement: name => new Element(name),
         querySelector: selector => selector === 'meta[name="csrf-token-uc002-notes"]'
@@ -40,6 +55,7 @@ function fixture(id, responseMode = 'OK') {
     const requests = [];
     let releaseSave = null;
     const window = {
+        sessionStorage: responseMode === 'NO_STORAGE' ? null : sessionStorage,
         crypto: {randomUUID: () => command},
         fetch: async (url, options) => {
             const body = JSON.parse(options.body);
@@ -81,6 +97,7 @@ function fixture(id, responseMode = 'OK') {
     const section = panel.querySelector('#uc002-notes-editor');
     const [preview, save, inspect] = section.children.filter(x => x.tag === 'button');
     return {api, panel, modal, selected, section, preview, save, inspect, requests, command,
+        journal, storageKey: 'uc002-notes-save-v1:' + id,
         releaseSave: () => { if (releaseSave) releaseSave(); }};
 }
 (async () => {
