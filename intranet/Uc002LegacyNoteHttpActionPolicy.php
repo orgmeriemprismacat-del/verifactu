@@ -18,7 +18,7 @@ final class Uc002LegacyNoteHttpActionPolicy
         if ($action === 'SAVE_SEND') {
             throw new RuntimeException('Desar i enviar observacions encara no està autoritzat', 403);
         }
-        if (!is_string($action) || !in_array($action, ['PREVIEW', 'SAVE', 'INSPECT_HOLD'], true)) {
+        if (!is_string($action) || !in_array($action, ['PREVIEW', 'SAVE', 'INSPECT_HOLD', 'INSPECT_SAVE'], true)) {
             throw new InvalidArgumentException('Acció de notes no autoritzada', 422);
         }
         return $action;
