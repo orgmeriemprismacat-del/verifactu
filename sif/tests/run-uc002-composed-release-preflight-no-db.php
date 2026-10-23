@@ -54,8 +54,14 @@ $check('postcommit_typed_receipt_guards',
 // A conflicting existing bank receipt must be rejected before any new alias.
 $replayGuard = strpos($paymentService, 'Uc002ManualReceiptReplayIdentity::assert($payload, $existing)');
 $claim = strpos($paymentService, 'claimVerifiedExternalReceipts(');
-$check('manual_replay_identity_before_alias_claim',
-    $replayGuard !== false && $claim !== false && $replayGuard < $claim);
+$idempotentStart = strpos($paymentService, 'private function reuseSameIdempotencyPayment(');
+$externalStart = strpos($paymentService, 'private function reuseVerifiedExternalReceipt(');
+$externalEnd = strpos($paymentService, 'private function rollbackCreateAttempt(');
+$check('manual_replay_identity_external_only_before_alias_claim',
+    $replayGuard !== false && $claim !== false && $idempotentStart !== false
+    && $externalStart !== false && $externalEnd !== false
+    && $idempotentStart < $externalStart && $externalStart < $replayGuard
+    && $replayGuard < $externalEnd && $externalEnd < $claim);
 $check('web_projector_full_invoice_scope_and_date',
     str_contains($projection, 'Uc002OrdinaryInvoiceChargeScope::assert(')
     && str_contains($projection, 'Uc002WebPaymentDatePostcondition::assert(')
