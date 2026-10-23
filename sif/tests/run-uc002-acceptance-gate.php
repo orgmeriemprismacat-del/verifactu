@@ -33,6 +33,14 @@ const UC002_FRONTEND_SUITES = [
     'uc002-inflight-reopen.test.cjs',
     'uc002-invoice-journal-reload.test.cjs',
     'uc002-note-editor-modal-offline.test.cjs',
+    // Include the Consulta alumne minimum merged through #1231 and both
+    // composed UI/release fences. These are versioned tests, not an HTTP GO.
+    'uc002-consulta-alumne-minimal-bridge.test.cjs',
+    'uc002-existing-search-shortcut.test.cjs',
+    'uc002-legacy-modal-guard.test.cjs',
+    'uc002-legacy-modal-ui.test.cjs',
+    'uc002-composed-release-fences.test.cjs',
+    'uc002-note-editor-composition.test.cjs',
 ];
 
 function uc002CanRunMysql(): bool
