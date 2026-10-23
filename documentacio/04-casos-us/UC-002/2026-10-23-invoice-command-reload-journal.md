@@ -15,7 +15,7 @@ En recarregar la mateixa pestanya, `IN_FLIGHT` i `UNKNOWN` es recuperen i deshab
 ## Proves i procedència
 
 - Font propietària/candidata idèntica: `intranet/js/alumnes-pagaments.js` **blob `b0d92571297c22e6bab8fc80d2f3aab77b01054b`**.
-- Regressió de reobertura adaptada a storage: `intranet/tests/uc002-inflight-reopen.test.cjs` **blob `7b6fa0465d80c3acfece775010f91c5412acacaa`**, **33/33 PASS en V8 amb mòduls Node simulats**.
+- Regressió de reobertura adaptada a storage: `intranet/tests/uc002-inflight-reopen.test.cjs` **blob `0e8855ab6b88d4c61f6cd03773f554b277926c43`**, **33/33 PASS en V8 amb mòduls Node simulats**.
 - Suite nova de reserva i recàrrega: `intranet/tests/uc002-invoice-journal-reload.test.cjs` **blob `c64e6a38a26be34910c60e0b1437c1d79322d6bd`**, **24/24 PASS en V8 amb sessionStorage simulat**. Inclou mantenir UUID original, estat UNKNOWN, errors de get/set/remove, corrupció, registre aliè i barrera anterior al POST.
 - Els comptatges anteriors són execucions del JS real recuperat de GitHub amb simulacions, **NO navegador ni Node natius**, ni PHP, servidor, xarxa, SIF o MySQL real.
 
