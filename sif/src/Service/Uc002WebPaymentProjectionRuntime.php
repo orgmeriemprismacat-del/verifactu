@@ -16,8 +16,7 @@ final class Uc002WebPaymentProjectionRuntime
     public function afterCommit(PDO $sif, array $config, array $payload, array $receipt): array
     {
         $allocations = $payload['allocations'] ?? [];
-        if (($receipt['ok'] ?? null) !== true || !is_string($receipt['uuid_payment'] ?? null)
-            || ($payload['source_channel'] ?? null) !== 'INTRANET'
+        if (($payload['source_channel'] ?? null) !== 'INTRANET'
             || !is_array($allocations) || !array_is_list($allocations)
             || count($allocations) !== 1 || !is_array($allocations[0])
             || ($allocations[0]['allocation_type'] ?? null) !== 'INVOICE_PAYMENT') {
@@ -31,6 +30,10 @@ final class Uc002WebPaymentProjectionRuntime
             // The invoice-wide projection can include older receipts, but this
             // callback must first prove that its ACK is the SAME durable CHARGE.
             // Never trust the HTTP result or uncommitted request allocation alone.
+            // A contradictory/missing typed ACK is pending for reconciliation,
+            // not NOT_APPLICABLE or an excuse to repeat a CHARGE. This pure
+            // check must precede even the SELECT-only committed identity lookup.
+            Uc002PostcommitAckGuard::assertCoherent($receipt);
             self::assertCommittedReceiptIdentity($sif, $payload, $receipt, $invoice);
             $writerConfig = self::writerConfig($config);
             $web = $this->connectWeb !== null ? ($this->connectWeb)($writerConfig) : ConnectionFactory::makeLegacy($writerConfig);
