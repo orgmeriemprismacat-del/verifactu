@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\ExactSqlDecimal;
+use Prisma\Sif\Domain\StrictMoneyCents;
 
 /** Optional postcommit consumer. A projection failure never negates a receipt. */
 final class Uc002WebPaymentProjectionRuntime
@@ -26,6 +28,10 @@ final class Uc002WebPaymentProjectionRuntime
         if (getenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED') !== '1') return $pending;
         try {
             if ($sif->inTransaction()) throw SifException::conflict('Projection called before SIF commit');
+            // The invoice-wide projection can include older receipts, but this
+            // callback must first prove that its ACK is the SAME durable CHARGE.
+            // Never trust the HTTP result or uncommitted request allocation alone.
+            self::assertCommittedReceiptIdentity($sif, $payload, $receipt, $invoice);
             $writerConfig = self::writerConfig($config);
             $web = $this->connectWeb !== null ? ($this->connectWeb)($writerConfig) : ConnectionFactory::makeLegacy($writerConfig);
             $projection = (new OrdinaryEnrollmentPaymentProjection())->sync($sif, $web, $invoice);
@@ -34,6 +40,68 @@ final class Uc002WebPaymentProjectionRuntime
             // Do not expose PDO errors, DSNs or credentials. The immutable
             // CONFIRMED receipt + its invoice allocation is the recovery source.
             return $pending + ['code' => 'WEB_PROJECTION_PENDING_OR_REVIEW'];
+        }
+    }
+
+    /**
+     * Read-only postcommit guard. One receipt, one invoice allocation, one
+     * command identity; a mismatch is REVIEW, never another payment attempt.
+     */
+    private static function assertCommittedReceiptIdentity(
+        PDO $sif, array $payload, array $receipt, mixed $invoice
+    ): void {
+        $uuid = $receipt['uuid_payment'] ?? null;
+        // An ACK cannot contradict the command's invoice even when the SIF
+        // payment allocation itself is valid. Keep cross-result drift in REVIEW.
+        if (!is_bool($receipt['idempotency_reused'] ?? null)
+            || (array_key_exists('uuid_factura', $receipt)
+                && (!is_string($receipt['uuid_factura'])
+                    || !is_string($invoice)
+                    || strtolower($receipt['uuid_factura']) !== strtolower($invoice)))) {
+            throw SifException::conflict('UC002 projection ACK fiscal identity is contradictory');
+        }
+        $key = $payload['idempotency_key'] ?? null;
+        $allocation = $payload['allocations'][0] ?? null;
+        if (!is_string($invoice)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $invoice) !== 1
+            || !is_string($uuid)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $uuid) !== 1
+            || !is_string($key) || $key === ''
+            || !is_array($allocation)
+        ) {
+            throw SifException::conflict('UC002 projection lacks a verified receipt identity');
+        }
+        $expected = StrictMoneyCents::parse(ExactSqlDecimal::normalize($payload['amount'] ?? null));
+        $allocated = StrictMoneyCents::parse(ExactSqlDecimal::normalize($allocation['amount'] ?? null));
+        if ($expected <= 0 || $expected !== $allocated) {
+            throw SifException::conflict('UC002 projection request/amount mismatch');
+        }
+        $stmt = $sif->prepare(
+            'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pt.IDEMPOTENCY_KEY, '
+            . 'pt.TIPUS_MOVIMENT, pt.ESTAT, pt.SOURCE_CHANNEL, pt.IMPORT '
+            . 'FROM payment_allocation pa '
+            . 'JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT '
+            . 'WHERE pt.UUID_PAYMENT = ?'
+        );
+        if (!$stmt || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('UC002 projection receipt lookup failed');
+        }
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) !== 1) {
+            throw SifException::conflict('UC002 projection receipt is missing or shared');
+        }
+        $row = $rows[0];
+        if (!is_array($row)
+            || !is_string($row['UUID_FACTURA'] ?? null)
+            || strtolower($row['UUID_FACTURA']) !== strtolower($invoice)
+            || ($row['IDEMPOTENCY_KEY'] ?? null) !== $key
+            || ($row['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
+            || ($row['ESTAT'] ?? null) !== 'CONFIRMED'
+            || ($row['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
+            || StrictMoneyCents::parse(ExactSqlDecimal::normalize($row['IMPORT'] ?? null)) !== $expected
+            || StrictMoneyCents::parse(ExactSqlDecimal::normalize($row['IMPORT_ASSIGNAT'] ?? null)) !== $expected
+        ) {
+            throw SifException::conflict('UC002 projection ACK does not match committed CHARGE');
         }
     }
 
