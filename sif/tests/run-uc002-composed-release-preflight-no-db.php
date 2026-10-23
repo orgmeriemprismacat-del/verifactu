@@ -78,7 +78,7 @@ $idempotentStart = strpos($paymentService, 'private function reuseSameIdempotenc
 $externalStart = strpos($paymentService, 'private function reuseVerifiedExternalReceipt(');
 $externalEnd = strpos($paymentService, 'private function rollbackCreateAttempt(');
 $check('manual_replay_identity_external_only_before_alias_claim',
-    $replayGuard !== false && $claim !== false && $idempotentStart !== false
+    $replayGuard !== false && $aliasGuard !== false && $claim !== false && $idempotentStart !== false
     && $externalStart !== false && $externalEnd !== false
     && $idempotentStart < $externalStart && $externalStart < $replayGuard
     && $replayGuard < $aliasGuard && $aliasGuard < $externalEnd
@@ -88,14 +88,22 @@ $check('web_projector_full_invoice_scope_and_date',
     && str_contains($projection, 'Uc002WebPaymentDatePostcondition::assert(')
     && str_contains($projection, 'SELECT COUNT(*) FROM payment_allocation charge_scope')
     && str_contains($projection, 'pt.IMPORT AS PAYMENT_TOTAL'));
+// strpos() returns false for absent markers. Comparing that false to an
+// integer position can incorrectly pass an ordering check; require all
+// three sentinels to exist before accepting the source order.
+$readTargetsAt = strpos($projection, '$targets = $this->readTargets($sif, $invoice, $rows)');
+$updateEnrollmentAt = strpos($projection, 'UPDATE inscripcions SET');
+$postconditionAt = strpos($projection, 'Uc002WebPaymentDatePostcondition::assert(');
 $check('web_read_before_write',
-    strpos($projection, '$targets = $this->readTargets($sif, $invoice, $rows)')
-       < strpos($projection, 'UPDATE inscripcions SET')
-    && strpos($projection, 'Uc002WebPaymentDatePostcondition::assert(')
-       > strpos($projection, 'UPDATE inscripcions SET'));
+    $readTargetsAt !== false && $updateEnrollmentAt !== false
+    && $postconditionAt !== false
+    && $readTargetsAt < $updateEnrollmentAt
+    && $updateEnrollmentAt < $postconditionAt);
+$predispatch503At = strpos($chargeRoute, 'http_response_code(503);');
+$predispatchReturnAt = strpos($chargeRoute, 'return;');
 $check('payment_post_retains_predispatch_503',
-    str_contains($chargeRoute, 'http_response_code(503);')
-    && strpos($chargeRoute, 'http_response_code(503);') < strpos($chargeRoute, 'return;'));
+    $predispatch503At !== false && $predispatchReturnAt !== false
+    && $predispatch503At < $predispatchReturnAt);
 $check('legacy_mutating_GETs_are_410',
     str_contains($legacyA, 'http_response_code(410);')
     && str_contains($legacyB, 'http_response_code(410);'));
