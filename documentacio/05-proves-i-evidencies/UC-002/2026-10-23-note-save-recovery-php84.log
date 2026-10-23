@@ -1,0 +1,33 @@
+UC-002 | 2026-10-23 | Staged note SAVE / uncertain-ACK recovery
+No real WEB/SIF connections. HTTP route remains 503 predispatch.
+
+Native PHP CLI 8.4.24:
+- php -l: Uc002LegacyNoteHttpActionPolicy.php PASS
+- php -l: Uc002LegacyNoteSaveInspector.php PASS
+- php -l: ajax/alumnes/uc002ObservacionsPagament.php PASS
+- php -l: tests/uc002-legacy-note-http-action-policy-test.php PASS
+- php -l: tests/uc002-legacy-note-save-inspector-offline.php PASS
+- php tests/uc002-legacy-note-http-action-policy-test.php: 15/15 PASS
+- php tests/uc002-legacy-note-save-inspector-offline.php: 15/15 PASS (PDO fake, SELECT only)
+- All five PHP source blobs checked byte-identical against GitHub:
+  Policy 6e3af45fe8fe02c008ebe24275c64fb2c4197544
+  Inspector 52a1ea00db0a2f573bb97cf3b5908b2899395c6b
+  HTTP route d8ac6c1bddcd793188deb3faaa28c813c05f5308
+  Policy test 2344713f5f67750af0313278a47cafae61aa982b
+  Inspector test 7c4ff2cadf4478d09d9d5cf283ffccb9c3354aca
+  Selector dependency 6b41a24e6cec4ad2a2b15fd61889328d8315f643
+
+V8 execution of versioned JS test with simulated Node fs/path/vm and DOM/fetch:
+- tests/uc002-note-editor-modal-offline.test.cjs: 38/38 PASS
+- Editor 962dcb108a918d6b85c5fca584c10d59befb4d0d
+- JS test b410d52eba03e76310dc64bf11983564a30ff5d5
+- NOT a native Node/browser execution.
+
+Structural checks on integration PR #1218:
+- Explicit SAVE_SEND HTTP deny; INSPECT_SAVE is SELECT-only, never a new SAVE.
+- HTTP notes endpoint 503 before private includes and DB.
+- Two old economic GET mutators 410; UI exposes no SAVE_SEND.
+- Actor, enrollment, UUIDv4, immutable AFTER_SHA256 and current notes checked.
+- UNCONFIRMED never authorizes retry, even if a query finds no command.
+- No MySQL8/InnoDB concurrency, session/ACL/CSRF/HTTP, SMTP or FTP exercised.
+- This supersedes the earlier 14/14 note HTTP action matrix; no cutover/merge/flags/DDL.
