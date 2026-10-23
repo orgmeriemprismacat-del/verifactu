@@ -25,6 +25,7 @@ require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/Uc002LegacyPaymentNoteCommand.php';
+require_once $root . '/Uc002LegacyNoteHttpActionPolicy.php';
 require_once $root . '/Uc002LegacyPaymentNoteRepository.php';
 require_once $root . '/Uc002LegacyNoteHeldOutboxInspector.php';
 require_once $root . '/Uc002LegacyNoteWebConnection.php';
@@ -41,9 +42,12 @@ try {
         (string) ($_SERVER['CONTENT_TYPE'] ?? '')
     );
 
+    // Even after a future 503 cutover, HTTP SAVE_SEND must remain forbidden.
+    // Enforce the action allowlist before opening any WEB writer connection.
+    $action = Uc002LegacyNoteHttpActionPolicy::authorize($request);
     $repo = new Uc002LegacyPaymentNoteRepository();
     $web = Uc002LegacyNoteWebConnection::connect();
-    if (($request['action'] ?? null) === 'PREVIEW') {
+    if ($action === 'PREVIEW') {
         $fields = array_keys($request);
         sort($fields, SORT_STRING);
         if ($fields !== ['action', 'id_insc']) {
@@ -51,7 +55,7 @@ try {
         }
         $idInsc = Uc002LegacyPaymentNoteCommand::enrollmentId($request['id_insc']);
         $reply = ['ok' => true] + $repo->preview($web, $idInsc);
-    } elseif (($request['action'] ?? null) === 'INSPECT_HOLD') {
+    } elseif ($action === 'INSPECT_HOLD') {
         $fields = array_keys($request);
         sort($fields, SORT_STRING);
         if ($fields !== ['action', 'command_id', 'id_insc']) {
