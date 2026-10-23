@@ -1,0 +1,41 @@
+UC-002 · 2026-10-23 · Ordinary invoice projector: all confirmed CHARGEs source scope
+Owner: PR #903 · Integration candidate: PR #1218 · main unchanged.
+
+NATIVE PHP 8.4.24 CLI, isolated fixture:
+- php -l sif/src/Service/Uc002OrdinaryInvoiceChargeScope.php
+  No syntax errors detected
+- php -l sif/tests/run-uc002-ordinary-invoice-charge-scope-offline.php
+  No syntax errors detected
+- php sif/tests/run-uc002-ordinary-invoice-charge-scope-offline.php
+  UC002 ordinary invoice CHARGE scope: 17/17 PASS
+- git hash-object of both actually executed files, matching GitHub's published blob SHA:
+  Guard 953c110186f39ed090a79a8de3630f887e633cd0
+  Test d176f6b6c41010ca5208222ae6bb8d3885dbbae4
+
+Cases: exact ordinary CHARGE, alternate PDO count representation, one-cent
+CHARGE, installment allocation, shared/multi-invoice receipt, partial/mismatched
+or zero amount, absent/ambiguous type or count, and explicit non-CHARGE
+refund/compensation pass-through (governed by other checks).
+SifException in this isolated pure test is a 409-conflict stub, not full SIF.
+
+Published and byte-identical GitHub sources at #903 and #1218:
+- OrdinaryEnrollmentPaymentProjection.php
+  b0fc34cc1f0928c0de66659807ebfd1d9609fbcd
+- run-uc002-web-projection-offline.php
+  b58f97f5fd008985eb99aaa39cadbdd28efbe2a5
+- run-uc002-release-contract-no-db.php
+  29d05acb68982d2b52f4be5b4b8c67e92d184945
+
+COMPOSED INSPECTION, NOT native full-runner execution:
+- Ordinary projector now reads pa.TIPUS_ASSIGNACIO, pt.IMPORT AS PAYMENT_TOTAL
+  and SELECT COUNT(*) of the payment's total physical allocation rows.
+- All confirmed CHARGEs of the invoice are checked in readTargets() during
+  its locked SIF snapshot, before the outer sync() writes any WEB enrollment.
+- Six new negative scenarios are versioned in the full projector runner.
+  THESE SIX WERE NOT EXECUTED WITH REAL PDO/MySQL OR NATIVE FULL-RUNNER.
+- PAY release checker now requires 17 UC002 paths. Candidate manifest remains
+  missing 17/17, which is a release blocker, not evidence of absent source code.
+
+NOT EXECUTED: real MySQL8/InnoDB, cross-connection locks/races, full PHP
+postcommit runner, HTTP/ACL/CSRF/HMAC, browser, FTP, flags, SMTP, AEAT, PAY-DEV.
+All 503/410 release fences remain in place. No GO, deploy or main merge.
