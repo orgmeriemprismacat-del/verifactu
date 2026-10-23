@@ -57,6 +57,8 @@ try {
     $schema = $read('sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql');
     $projectionRuntime = $read('sif/src/Service/Uc002WebPaymentProjectionRuntime.php');
     $orderedPlan = $read('sif/src/Service/OrderedEnrollmentPaymentPlan.php');
+    $recoveryCli = $read('sif/scripts/recover-uc002-web-payment.php');
+    $recoveryTest = $read('sif/tests/run-uc002-web-projection-cli-offline.php');
     $fundAllocator = $read('sif/src/Service/PaymentEnrollmentFundAllocationService.php');
     $manifest = json_decode($read('sif/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
 
@@ -137,6 +139,20 @@ try {
         && str_contains($orderedPlan, 'Existing receipt has no original enrollment attribution')
         && str_contains($fundAllocator, 'assertExistingPlanMatches(')
         && str_contains($fundAllocator, 'Confirmed payment replay has no original enrollment fund attribution'));
+    $check('Lost-ACK recovery CLI excludes other invoice allocation types and shared receipts',
+        str_contains($recoveryCli, "pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'")
+        && str_contains($recoveryCli, 'PAYMENT_ALLOCATION_COUNT')
+        && str_contains($recoveryCli, 'NONORDINARY_INVOICE_COUNT')
+        && str_contains($recoveryCli, 'StrictMoneyCents::parse(')
+        && str_contains($recoveryCli, 'UC002_RECOVERY_ORDINARY_SCOPE_NOT_VERIFIED')
+        && strpos($recoveryCli, 'UC002_RECOVERY_ORDINARY_SCOPE_NOT_VERIFIED')
+            < strpos($recoveryCli, 'Uc002WebPaymentProjectionRuntime::writerConfig('));
+    $check('Lost-ACK CLI regression checks refusal before any WEB writer is opened',
+        str_contains($recoveryTest, 'UC002_RECOVERY_WRITER_MARKER')
+        && str_contains($recoveryTest, "scenario === 'installment'")
+        && str_contains($recoveryTest, "scenario === 'shared'")
+        && str_contains($recoveryTest, "scenario === 'mixed_invoice'")
+        && str_contains($recoveryTest, 'opened === false'));
     $check('First-F1 private service is NOT exposed by the current UC002 POST',
         !str_contains($write, 'ManualFirstFractionApprovedSettlement'));
 } catch (Throwable $error) {
