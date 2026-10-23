@@ -12,8 +12,8 @@ $base = ['environment' => 'development',
     'webFiles' => ['index.php'], 'kind' => 'pay', 'webScope' => ['read_only' => true]];
 $valid = static fn(string $path): bool => true;
 $cases = [
-    '18 required paths, all distinct and rooted' =>
-        count(Inventory::PATHS) === 18 && count(array_unique(Inventory::PATHS)) === 18,
+    '19 required paths, all distinct and rooted' =>
+        count(Inventory::PATHS) === 19 && count(array_unique(Inventory::PATHS)) === 19,
     'candidate never grants deployment' => (static function () use ($base,$valid): bool {
         $x = Candidate::compose($base, Inventory::PATHS, $valid);
         return $x['status'] === 'CANDIDATE_ONLY' && $x['production_authorized'] === false
@@ -44,7 +44,7 @@ $cases = [
         $copy = $base;
         $copy['sifFiles'][] = Inventory::PATHS[0];
         $x = Candidate::compose($copy, Inventory::PATHS, $valid);
-        return count($x['added_paths']) === 17 && $x['added_paths'][0] === Inventory::PATHS[1];
+        return count($x['added_paths']) === 18 && $x['added_paths'][0] === Inventory::PATHS[1];
     })(),
     'missing repository source cannot create candidate' => (static function () use ($base): bool {
         $x = Candidate::compose($base, Inventory::PATHS,
@@ -56,7 +56,7 @@ $cases = [
         $x = Candidate::compose($base, Inventory::PATHS,
             static function (string $path): bool { throw new RuntimeException('read failure'); });
         return $x['status'] === 'MISSING_SOURCE'
-            && count($x['missing_source']) === 18 && !$x['deploy_allowed'];
+            && count($x['missing_source']) === 19 && !$x['deploy_allowed'];
     })(),
     'duplicate manifest entry rejected' =>
         Candidate::compose(['sifFiles' => ['a.php','a.php']], Inventory::PATHS, $valid)['status'] === 'INVALID_MANIFEST',
