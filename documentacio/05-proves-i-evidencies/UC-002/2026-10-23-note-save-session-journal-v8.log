@@ -1,0 +1,35 @@
+UC-002 / 2026-10-23 / Same-tab SAVE journal and uncertain ACK recovery
+Repository: orgmeriemprismacat-del/verifactu
+Source owner #1167 / integration #1218 — both DRAFT and not merged.
+Main at verification: cb6cbb2093334fb4a6f2b1d3e7b357710a78efc8
+
+V8 execution of versioned test with simulated Node fs/path/vm, DOM, fetch, sessionStorage:
+UC002 staged note-only modal: 51/51 PASS
+- Test Git blob: 6188e620985bd95804b5ad0a6992dad515fff1c7
+- JavaScript Git blob: 333612beaf0633af9515c06922ec8708450ee5e1
+- Owner and integrated branch copies: byte-identical
+- Includes 13 journal cases beyond prior 38: pending UUID persisted before dispatch,
+  reload/reopen, lost ACK inspection, UNCONFIRMED retention, malformed storage,
+  read/write/clear errors and absent sessionStorage.
+- This is V8 with mocks, not native Node.js or a real browser.
+
+Unchanged server-side service rechecked locally using PHP 8.4.24 CLI with byte-identical GitHub blobs:
+- Uc002LegacyNoteHttpActionPolicy.php 6e3af45fe8fe02c008ebe24275c64fb2c4197544
+- tests/uc002-legacy-note-http-action-policy-test.php 2344713f5f67750af0313278a47cafae61aa982b
+  -> UC002 note HTTP action policy: 15/15 PASS
+- Uc002LegacyNoteSaveInspector.php 52a1ea00db0a2f573bb97cf3b5908b2899395c6b
+- tests/uc002-legacy-note-save-inspector-offline.php 7c4ff2cadf4478d09d9d5cf283ffccb9c3354aca
+  -> UC002 SAVE inspector: 15/15 PASS (PDO synthetic; NO MySQL)
+- HTTP staged route d8ac6c1bddcd793188deb3faaa28c813c05f5308
+
+Structural release controls at #1218:
+- Notes HTTP remains 503 before any private includes and DB access.
+- Both old economic GET routes remain 410.
+- No SAVE_SEND action in new note editor; the dedicated server HTTP allowlist forbids it.
+- Session journal is a per-tab replay blocker, not ACL/COMMIT proof.
+- It stores only enrollment selector and command UUID; no note text, money or credentials.
+- Browser reload within one tab covered only by synthetic tests, not live browser.
+
+NOT EXECUTED: real browser, session+ACL+CSRF, real WEB MySQL/InnoDB and concurrency,
+cross-tab behavior, PAY/AEAT/SMTP, PRE/PROD, FTP/hosting.
+No GO, no DDL, no flags and no merge to main based on this evidence.
