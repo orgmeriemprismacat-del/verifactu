@@ -324,7 +324,7 @@
                 }
             } finally {
                 inFlight = false;
-                if (isCurrent()) inspect.disabled = !uncertain;
+                if (isCurrent()) inspect.disabled = !uncertain || !pendingCommand;
             }
         });
     }
