@@ -75,6 +75,11 @@ try {
     $check('Generic first uncovered F1 path is explicitly guarded',
         str_contains($write, 'Uc023FirstFractionIssueGuard::assertGenericIssueAllowed(')
         && str_contains($guard, 'INSTALLMENT_PAYMENT'));
+    $check('New invoice cannot mask an unmarked partial first F1',
+        str_contains($guard, "no_sif_invoice_confirmed")
+        && str_contains($guard, '$receiptCents !== $invoiceCents')
+        && str_contains($guard, 'private static function cents(')
+        && str_contains($write, 'Uc023FirstFractionIssueGuard::assertGenericIssueAllowed('));
     $check('Private first-F1 settlement invokes the canonical handoff',
         str_contains($settlement, 'new ManualFirstFractionAtomicHandoff()')
         && str_contains($settlement, 'new ManualFirstFractionCanonicalIssuer()'));
