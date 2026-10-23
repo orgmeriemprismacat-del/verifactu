@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
  * A transport ACK plus invoice allocation cannot replace the persisted
  * payment method and external bank/reference identity.
  *
+ * Field length/encoding constraints are enforced by PaymentPayloadValidator.
  * Pure: no SQL, payment retry, WEB mutation or HTTP transport.
  */
 final class Uc002PostcommitReceiptSourceGuard
@@ -20,19 +21,16 @@ final class Uc002PostcommitReceiptSourceGuard
         if (($payload['movement_type'] ?? null) !== 'CHARGE'
             || !in_array($method, ['MANUAL', 'TRANSFERENCIA'], true)
             || !is_string($reference) || trim($reference) === ''
-            || strlen($reference) > 120
         ) {
             throw SifException::conflict('UC002 projection requires exact ordinary receipt source');
         }
         if ($method === 'TRANSFERENCIA'
             && (!is_string($payload['bank'] ?? null)
-                || trim($payload['bank']) === ''
-                || strlen($payload['bank']) > 120)) {
+                || trim($payload['bank']) === '')) {
             throw SifException::conflict('UC002 transfer projection requires exact bank source');
         }
         if (array_key_exists('bank', $payload) && $payload['bank'] !== null
-            && (!is_string($payload['bank'])
-                || strlen($payload['bank']) > 120)) {
+            && !is_string($payload['bank'])) {
             throw SifException::conflict('UC002 projection bank metadata is invalid');
         }
     }
