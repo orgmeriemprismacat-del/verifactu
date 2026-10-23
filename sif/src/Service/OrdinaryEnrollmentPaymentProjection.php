@@ -159,7 +159,10 @@ final class OrdinaryEnrollmentPaymentProjection
         }
         if ($total !== self::cents($fiscal['TOTAL'] ?? null)) throw SifException::conflict('Fiscal total and enrollment capacities disagree');
 
-        $stmt = $db->prepare("SELECT pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pt.ESTAT, pt.TIPUS_MOVIMENT, pt.DATA_MOVIMENT
+        $stmt = $db->prepare("SELECT pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
+            pt.IMPORT AS PAYMENT_TOTAL, pt.ESTAT, pt.TIPUS_MOVIMENT, pt.DATA_MOVIMENT,
+            (SELECT COUNT(*) FROM payment_allocation charge_scope
+             WHERE charge_scope.UUID_PAYMENT = pt.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
             FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
             WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED' ORDER BY pa.UUID_PAYMENT");
         $stmt->execute([$invoice]);
@@ -169,6 +172,17 @@ final class OrdinaryEnrollmentPaymentProjection
             if (isset($payments[$uuid]) || !in_array($payment['TIPUS_MOVIMENT'] ?? null, ['CHARGE', 'COMPENSATION', 'REFUND'], true)
                 || self::cents($payment['IMPORT_ASSIGNAT'] ?? null) <= 0
                 || !is_string($payment['DATA_MOVIMENT'] ?? null) || preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $payment['DATA_MOVIMENT']) !== 1) throw SifException::conflict('Invalid confirmed invoice allocation');
+            // Check EVERY committed CHARGE included in the invoice snapshot,
+            // not just the receipt that triggered this postcommit callback.
+            // A historical installment/shared/partial CHARGE cannot become
+            // a verified ordinary WEB summary through another ordinary ACK.
+            if (($payment['TIPUS_MOVIMENT'] ?? null) === 'CHARGE') {
+                Uc002OrdinaryInvoiceChargeScope::assert(
+                    $payment,
+                    self::cents($payment['IMPORT_ASSIGNAT'] ?? null),
+                    self::cents($payment['PAYMENT_TOTAL'] ?? null)
+                );
+            }
             $payments[$uuid] = $payment + ['funded' => 0];
         }
         if ($payments === []) throw SifException::conflict('No confirmed attributed receipt to project');
