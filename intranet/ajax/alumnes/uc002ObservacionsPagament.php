@@ -24,6 +24,7 @@ chdir($root);
 require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/Uc002LegacyPaymentNoteCommand.php';
 require_once $root . '/Uc002LegacyPaymentNoteRepository.php';
 require_once $root . '/Uc002LegacyNoteHeldOutboxInspector.php';
 require_once $root . '/Uc002LegacyNoteWebConnection.php';
@@ -43,15 +44,12 @@ try {
     $repo = new Uc002LegacyPaymentNoteRepository();
     $web = Uc002LegacyNoteWebConnection::connect();
     if (($request['action'] ?? null) === 'PREVIEW') {
-        if (array_keys($request) !== ['action', 'id_insc']) {
+        $fields = array_keys($request);
+        sort($fields, SORT_STRING);
+        if ($fields !== ['action', 'id_insc']) {
             throw new InvalidArgumentException('Consulta d’observacions invàlida', 422);
         }
-        $idInsc = filter_var($request['id_insc'], FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 2147483647],
-        ]);
-        if ($idInsc === false) {
-            throw new InvalidArgumentException('Inscripció invàlida', 422);
-        }
+        $idInsc = Uc002LegacyPaymentNoteCommand::enrollmentId($request['id_insc']);
         $reply = ['ok' => true] + $repo->preview($web, $idInsc);
     } elseif (($request['action'] ?? null) === 'INSPECT_HOLD') {
         $fields = array_keys($request);
@@ -59,18 +57,14 @@ try {
         if ($fields !== ['action', 'command_id', 'id_insc']) {
             throw new InvalidArgumentException('Consulta d’intenció de correu invàlida', 422);
         }
-        $idRaw = $request['id_insc'];
-        if ((!is_int($idRaw) && (!is_string($idRaw)
-                || preg_match('/^[1-9][0-9]*$/D', $idRaw) !== 1))
-            || filter_var($idRaw, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1, 'max_range' => 2147483647],
-            ]) === false || !is_string($request['command_id'])) {
+        $idInsc = Uc002LegacyPaymentNoteCommand::enrollmentId($request['id_insc']);
+        if (!is_string($request['command_id'])) {
             throw new InvalidArgumentException('Identitat d’intenció invàlida', 422);
         }
         $reply = (new Uc002LegacyNoteHeldOutboxInspector())->inspect(
             $web, $request['command_id']
         );
-        if ($reply['id_insc'] !== (int) $idRaw) {
+        if ($reply['id_insc'] !== $idInsc) {
             throw new RuntimeException('Intenció no vinculada a la matrícula seleccionada', 409);
         }
         $reply = ['ok' => true] + $reply;
