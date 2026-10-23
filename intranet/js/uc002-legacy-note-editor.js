@@ -109,6 +109,71 @@
         let uncertain = false;
         let submitted = false;
         let pendingCommand = null;
+        // This per-tab journal survives modal reconstruction and reload.
+        // Store only the enrollment selector and command UUID; no note content.
+        // It is a replay BLOCKER, not evidence of a persisted command or ACL.
+        const storageKey = 'uc002-notes-save-v1:' + id;
+        function readJournal() {
+            try {
+                const store = window.sessionStorage;
+                if (!store || typeof store.getItem !== 'function'
+                    || typeof store.setItem !== 'function'
+                    || typeof store.removeItem !== 'function') {
+                    return {state: 'UNAVAILABLE'};
+                }
+                const raw = store.getItem(storageKey);
+                if (raw === null) return {state: 'EMPTY'};
+                const record = JSON.parse(raw);
+                if (!record || record.v !== 1 || record.id_insc !== id ||
+                    typeof record.command_id !== 'string' ||
+                    !uuid4.test(record.command_id) ||
+                    Object.keys(record).sort().join(',') !== 'command_id,id_insc,v') {
+                    return {state: 'INVALID'};
+                }
+                return {state: 'PENDING', command: record.command_id.toLowerCase()};
+            } catch (_) {
+                return {state: 'UNAVAILABLE'};
+            }
+        }
+        function reserveCommand(command) {
+            if (readJournal().state !== 'EMPTY') return false;
+            try {
+                const value = JSON.stringify({v: 1, id_insc: id, command_id: command});
+                window.sessionStorage.setItem(storageKey, value);
+                return window.sessionStorage.getItem(storageKey) === value;
+            } catch (_) {
+                return false;
+            }
+        }
+        function clearCommand(command) {
+            const record = readJournal();
+            if (record.state !== 'PENDING' || record.command !== command) return false;
+            try {
+                window.sessionStorage.removeItem(storageKey);
+                return readJournal().state === 'EMPTY';
+            } catch (_) {
+                return false;
+            }
+        }
+        function blockForJournal(reason) {
+            uncertain = true;
+            submitted = true;
+            version = null;
+            save.disabled = true;
+            preview.disabled = true;
+            note.disabled = true;
+            fraction.disabled = true;
+            const record = readJournal();
+            pendingCommand = record.state === 'PENDING' ? record.command : null;
+            inspect.disabled = pendingCommand === null;
+            status.textContent = reason;
+        }
+        const initialJournal = readJournal();
+        if (initialJournal.state === 'PENDING') {
+            blockForJournal('Hi ha un desament anterior sense confirmació en aquesta pestanya. Comprova la comanda; no facis un altre SAVE.');
+        } else if (initialJournal.state !== 'EMPTY') {
+            blockForJournal('No es pot verificar el registre local del desament. El formulari queda bloquejat per evitar duplicats.');
+        }
         function isCurrent() {
             const current = modal.querySelector('#id-insc');
             const value = current ? String(current.textContent || '').trim() : '';
@@ -133,6 +198,10 @@
         }
         preview.addEventListener('click', async function () {
             if (inFlight || uncertain || !isCurrent()) return;
+            if (readJournal().state !== 'EMPTY') {
+                blockForJournal('Hi ha un desament pendent o un registre local no verificable. No es permet editar.');
+                return;
+            }
             inFlight = true;
             save.disabled = true;
             note.disabled = true;
@@ -143,6 +212,10 @@
                 const reply = await post({action: 'PREVIEW', id_insc: id});
                 if (!isCurrent()) return;
                 if (!previewValid(reply, id)) throw new Error('Resposta de notes incompleta o aliena.');
+                if (readJournal().state !== 'EMPTY') {
+                    blockForJournal('Una altra edició ha reservat aquest registre; cal reconciliar-la.');
+                    return;
+                }
                 note.value = reply.pagobs;
                 fraction.value = reply.comfraccio;
                 version = reply.expected_notes_sha256;
@@ -175,6 +248,12 @@
             }
             const frozen = {action: 'SAVE', id_insc: id, command_id: command,
                 expected_notes_sha256: version, pagobs: note.value, comfraccio: fraction.value};
+            // Reserve *before* dispatch so a reload between POST and ACK
+            // cannot silently create a different UUID for the same intent.
+            if (!reserveCommand(command)) {
+                blockForJournal('No es pot reservar el desament de forma segura. No s’ha enviat cap SAVE.');
+                return;
+            }
             submitted = true;
             pendingCommand = command;
             inFlight = true;
@@ -189,6 +268,9 @@
                 const reply = await post(frozen);
                 if (!isCurrent()) return;
                 if (!saveValid(reply, id, command)) throw new Error('Confirmació de notes incompleta.');
+                if (!clearCommand(command)) {
+                    throw new Error('SAVE confirmat però no es pot alliberar el registre local.');
+                }
                 version = null;
                 pendingCommand = null;
                 inspect.disabled = true;
@@ -206,6 +288,11 @@
         });
         inspect.addEventListener('click', async function () {
             if (inFlight || !uncertain || !pendingCommand || !isCurrent()) return;
+            const record = readJournal();
+            if (record.state !== 'PENDING' || record.command !== pendingCommand) {
+                blockForJournal('La identitat local de la comanda ha canviat. No es pot verificar automàticament.');
+                return;
+            }
             inFlight = true;
             inspect.disabled = true;
             status.textContent = 'Comprovant la comanda original sense repetir el desament…';
@@ -221,6 +308,9 @@
                     status.textContent = 'Desament no acreditat. No el repeteixis; cal conciliació.';
                     return;
                 }
+                if (!clearCommand(pendingCommand)) {
+                    throw new Error('La comanda està confirmada però el registre local no es pot alliberar.');
+                }
                 uncertain = false;
                 pendingCommand = null;
                 version = null;
@@ -234,7 +324,7 @@
                 }
             } finally {
                 inFlight = false;
-                if (isCurrent()) inspect.disabled = !uncertain;
+                if (isCurrent()) inspect.disabled = !uncertain || !pendingCommand;
             }
         });
     }
