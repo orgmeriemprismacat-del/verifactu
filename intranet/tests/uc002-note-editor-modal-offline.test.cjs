@@ -271,6 +271,10 @@ function fixture(id, responseMode = 'OK', sharedJournal = null) {
     await absentStore.preview.listeners.click();
     check('missing sessionStorage blocks client requests', absentStore.requests.length === 0 &&
         absentStore.preview.disabled && absentStore.save.disabled);
+    const readFailure = fixture(308, 'NO_STORAGE_READ');
+    await readFailure.preview.listeners.click();
+    check('sessionStorage read error blocks operations before HTTP', readFailure.requests.length === 0 &&
+        readFailure.preview.disabled && readFailure.save.disabled && readFailure.inspect.disabled);
     const cannotWrite = fixture(305, 'NO_STORAGE_WRITE');
     await cannotWrite.preview.listeners.click();
     await cannotWrite.save.listeners.click();
