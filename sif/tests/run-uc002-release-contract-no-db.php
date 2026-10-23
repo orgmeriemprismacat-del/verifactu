@@ -7,25 +7,9 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 
-const UC002_PAY_RUNTIME = [
-    'public/api/payments/manual-notice.php',
-    'scripts/process-uc002-manual-receipt-notice.php',
-    'scripts/queue-uc002-manual-receipt-notice.php',
-    'scripts/recover-uc002-web-payment.php',
-    'src/Domain/EnrollmentInvoiceNetCapacity.php',
-    'src/Service/ManualCourseReceiptDeliveryWorker.php',
-    'src/Service/ManualCourseReceiptMailComposer.php',
-    'src/Service/ManualCourseReceiptNoticePlan.php',
-    'src/Service/ManualCourseReceiptNoticeService.php',
-    'src/Service/Uc002ManualInvoiceScopeGuard.php',
-    'src/Service/OrderedEnrollmentPaymentPlan.php',
-    'src/Service/OrdinaryEnrollmentPaymentProjection.php',
-    'src/Service/Uc002ManualNoticeWebReader.php',
-    'src/Service/Uc002WebPaymentProjectionRuntime.php',
-    'src/Service/Uc002PostcommitAckGuard.php',
-    'src/Service/Uc002PostcommitReceiptSourceGuard.php',
-    'src/Service/Uc002OrdinaryInvoiceChargeScope.php',
-];
+require_once dirname(__DIR__) . '/src/Service/Uc002PayRuntimeInventory.php';
+
+const UC002_PAY_RUNTIME = \Prisma\Sif\Service\Uc002PayRuntimeInventory::PATHS;
 
 function uc002ReleaseCheck(array $manifest, callable $exists): array
 {
@@ -67,8 +51,8 @@ if (count($argv) === 2 && $argv[1] === '--self-test') {
             uc002ReleaseCheck(['sifFiles' => [UC002_PAY_RUNTIME[0], UC002_PAY_RUNTIME[0]]], static fn(string $p): bool => true)['status'] === 'INVALID_MANIFEST',
         'non-list manifest is invalid' =>
             uc002ReleaseCheck(['sifFiles' => ['key' => 'value']], static fn(string $p): bool => true)['status'] === 'INVALID_MANIFEST',
-        'all seventeen files detected when not listed' =>
-            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 17,
+        'all eighteen files detected when not listed' =>
+            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 18,
     ];
     $passed = 0;
     foreach ($checks as $name => $pass) {
