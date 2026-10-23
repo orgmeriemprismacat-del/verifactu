@@ -27,6 +27,14 @@ const UC002_OFFLINE_SUITES = [
     ['run-uc002-composed-release-preflight-no-db.php'],
 ];
 
+const UC002_FRONTEND_SUITES = [
+    'uc002-ambiguous-payment-ui.test.cjs',
+    'uc002-confirmed-browser-ack.test.cjs',
+    'uc002-inflight-reopen.test.cjs',
+    'uc002-invoice-journal-reload.test.cjs',
+    'uc002-note-editor-modal-offline.test.cjs',
+];
+
 function uc002CanRunMysql(): bool
 {
     if (getenv('SIF_ENV') !== 'test'
@@ -74,6 +82,33 @@ function uc002RunSuite(array $argv, string $root): array
     ];
 }
 
+function uc002RunFrontendSuite(string $name, string $root): array
+{
+    if (preg_match('/^uc002-[a-z0-9-]+\.test\.cjs$/D', $name) !== 1
+        || !is_file($root . '/' . $name) || is_link($root . '/' . $name)) {
+        return ['suite' => $name, 'exit_code' => 2, 'result' => 'MISSING_OR_UNSAFE_SUITE'];
+    }
+    $pipes = [];
+    // CLI argument vector: never shell interpolation or JS from user input.
+    $proc = proc_open(['node', $root . '/' . $name],
+        [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes, $root);
+    if (!is_resource($proc)) {
+        return ['suite' => $name, 'exit_code' => 2, 'result' => 'NODE_UNAVAILABLE'];
+    }
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]); fclose($pipes[2]);
+    $status = proc_close($proc);
+    return [
+        'suite' => $name,
+        'exit_code' => $status,
+        'result' => $status === 0 ? 'PASS' : 'FAIL',
+        'last_output' => substr(trim((string) $stdout), -1200),
+        'stderr' => substr(trim((string) $stderr), -1200),
+    ];
+}
+
 $mode = $argv[1] ?? '--offline';
 if (count($argv) > 2 || !in_array($mode, ['--offline', '--mysql-test', '--list'], true)) {
     fwrite(STDERR, "Usage: php run-uc002-acceptance-gate.php [--offline|--mysql-test|--list]\n");
@@ -96,6 +131,7 @@ if ($mode === '--mysql-test' && !uc002CanRunMysql()) {
 if ($mode === '--list') {
     echo json_encode([
         'offline_suites' => UC002_OFFLINE_SUITES,
+        'frontend_suites' => UC002_FRONTEND_SUITES,
         'mysql_suite' => ['run-uc002-reconciled-receipts-mysql.php'],
         'mysql_test_is_destructive' => true,
         'production_authorized' => false,
@@ -111,7 +147,18 @@ foreach (UC002_OFFLINE_SUITES as $suite) {
     // Fail closed, do not misclassify a partial suite as acceptance.
     if ($result['exit_code'] !== 0) break;
 }
-$offlinePassed = count($results) === count(UC002_OFFLINE_SUITES)
+$phpPassed = count($results) === count(UC002_OFFLINE_SUITES)
+    && array_reduce($results, static fn(bool $ok, array $r): bool =>
+        $ok && $r['exit_code'] === 0, true);
+if ($phpPassed) {
+    $frontendRoot = dirname(__DIR__, 2) . '/intranet/tests';
+    foreach (UC002_FRONTEND_SUITES as $suite) {
+        $result = uc002RunFrontendSuite($suite, $frontendRoot);
+        $results[] = $result;
+        if ($result['exit_code'] !== 0) break;
+    }
+}
+$offlinePassed = count($results) === count(UC002_OFFLINE_SUITES) + count(UC002_FRONTEND_SUITES)
     && array_reduce($results, static fn(bool $ok, array $r): bool =>
         $ok && $r['exit_code'] === 0, true);
 if ($offlinePassed && $mode === '--mysql-test') {
@@ -120,14 +167,15 @@ if ($offlinePassed && $mode === '--mysql-test') {
     $results[] = uc002RunSuite(['run-uc002-reconciled-receipts-mysql.php'], $root);
 }
 $passed = $offlinePassed && ($mode !== '--mysql-test'
-    || (count($results) === count(UC002_OFFLINE_SUITES) + 1
+    || (count($results) === count(UC002_OFFLINE_SUITES) + count(UC002_FRONTEND_SUITES) + 1
         && $results[array_key_last($results)]['exit_code'] === 0));
 echo json_encode([
     'uc' => 'UC-002',
     'mode' => $mode,
     'status' => !$passed ? 'NO_GO_TEST_FAILURE'
         : ($mode === '--offline' ? 'OFFLINE_PASS_MYSQL_PENDING' : 'MYSQL_FIXTURES_PASS_HTTP_PENDING'),
-    'suites_expected' => count(UC002_OFFLINE_SUITES) + (int) ($mode === '--mysql-test'),
+    'suites_expected' => count(UC002_OFFLINE_SUITES) + count(UC002_FRONTEND_SUITES)
+        + (int) ($mode === '--mysql-test'),
     'suites_executed' => count($results),
     'results' => $results,
     'mysql_tested' => $mode === '--mysql-test' && $passed,
