@@ -183,6 +183,10 @@ final class PaymentService
         $savepoint = 'sif_external_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
+            // New idempotency key for an existing external receipt: the locked
+            // payment's original channel/method and bank must remain coherent
+            // before reconciliation can append any verified alias.
+            Uc002ManualReceiptReplayIdentity::assert($payload, $existing);
             $this->assertSameEconomicReceipt($db, $payload, $existing);
             $result = $this->finalizeResult(
                 $db,
@@ -275,12 +279,6 @@ final class PaymentService
                 'External receipt already exists with a different amount'
             );
         }
-
-        // An external bank receipt can be rediscovered under another command
-        // key. Amount and invoice alone do not prove the original method,
-        // bank/reference or source channel. Refuse contradictory provenance
-        // BEFORE any new receipt aliases are claimed.
-        Uc002ManualReceiptReplayIdentity::assert($payload, $existing);
 
         $existingAllocations = $this->payments->findAllocations(
             $db,
