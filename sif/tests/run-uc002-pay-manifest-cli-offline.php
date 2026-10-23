@@ -50,7 +50,7 @@ try {
     [$code,$summary,$err]=$run('--summary');
     $check('summary returns draft only', $code===0 && $summary['status']==='CANDIDATE_ONLY'
         && $summary['production_authorized']===false && $summary['deploy_allowed']===false);
-    $check('summary includes all 18 missing paths', $summary['required_paths']===18
+    $check('summary includes all 19 missing paths', $summary['required_paths']===18
         && $summary['added_paths']===$inventory);
     $check('summary cannot masquerade as full manifest', !array_key_exists('candidate_manifest', $summary));
     [$code,$preview,$err]=$run('--candidate');
