@@ -1,6 +1,8 @@
 # UC-002 — Cobrament manual
 
-**Estat global: PARCIAL / NO-GO.** Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
+**Estat global: PARCIAL / NO-GO.**
+
+**Actualització de composició de #1218 (23/10):** [candidata PAY amb 1.004 rutes i preflights de BD read-only](2026-10-23-composicio-candidata-pay-1004-rutes.md). Les 19 dependències UC-002 ja figuren al manifest de **#1218**, no al `main`; això resol només el llistat de dependències, no PHP/MySQL/HTTP/E2E, ni retira els 503/410 ni les flags OFF. Candidata activa: [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903). No equival a codi integrat ni a autorització d'activació.
 
 **Subflux cobrament ordinari sobre factura SIF F1/A ja emesa: DESENVOLUPAMENT COMPLET EN BRANCA al tall del 23/10/2026; proves de regressió i acceptació conjunta pendents.** [Certificació acotada i traça dels SHA](2026-10-23-certificacio-desenvolupament-factura-existent.md). Es conserven els 503/410, els flags OFF i el NO-GO de release.
 
