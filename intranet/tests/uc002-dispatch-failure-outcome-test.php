@@ -98,5 +98,32 @@ checkFailure('postdispatch failure keeps original idempotency and cannot dispatc
         && !array_key_exists('uuid_payment', $error)
         && $error['recovery_required'] === true);
 });
+checkFailure('predispatch 422 includes typed local no-mutation boundary', static function (): void {
+    $reply = Uc002PaymentFailureOutcome::fromThrowable(
+        new InvalidArgumentException('invalid amount', 422), false
+    );
+    assertFailure(($reply['_http_status'] ?? null) === 422
+        && ($reply['boundary'] ?? null) === 'UC002_PRE_DISPATCH_NO_MUTATION'
+        && ($reply['mutation_performed'] ?? null) === false
+        && ($reply['command_confirmed'] ?? null) === false
+        && ($reply['recovery_required'] ?? null) === false);
+});
+checkFailure('pre-dispatch 500 has no local retry marker', static function (): void {
+    $reply = Uc002PaymentFailureOutcome::fromThrowable(
+        new RuntimeException('server failure', 500), false
+    );
+    assertFailure(!array_key_exists('boundary', $reply));
+});
+checkFailure('controller 200 read-only decision has complete no-write envelope', static function (): void {
+    $source = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/efectuarPagament.php');
+    $start = strpos($source, "if ((\$decision['mutation_allowed'] ?? false) !== true)");
+    $end = $start === false ? false : strpos($source, 'return;', $start);
+    assertFailure($start !== false && $end !== false);
+    $branch = substr($source, $start, $end - $start);
+    assertFailure(str_contains($branch, "'boundary' => 'UC002_READONLY_DECISION'")
+        && str_contains($branch, "'command_confirmed' => false")
+        && str_contains($branch, "'mutation_performed' => false")
+        && str_contains($branch, "'recovery_required' => false"));
+});
 printf("UC002 controller failure after dispatch: %d PASS / %d FAIL\n", $passed, $failed);
 exit($failed === 0 && $passed > 0 ? 0 : 1);
