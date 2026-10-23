@@ -69,3 +69,16 @@ Per resoldre la incertesa de l'ACK del text sense repetir un `SAVE`:
 - `php -l` dels fitxers PHP nous, del controlador i dels tests PASS; controlador Git blob `d8ac6c1bddcd793188deb3faaa28c813c05f5308`.
 
 **Límits i NO-GO:** el codi és **IMPLEMENTAT EN BRANCA**, no `main`; no s'han executat MySQL8/InnoDB, HTTP real, navegador, ACL/CSRF reals, cap enviament SMTP, ni desplegament FTP. No retirar `503`, no activar flags, no executar migracions ni fusionar com a cutover sense acceptació conjunta. La via monetària i UC-023 tenen propietaris i proves pròpies; aquest increment és exclusivament **notes de la modalitat UC-002**.
+
+
+## Quart increment 23/10 · diari local predispatch de SAVE
+
+**Implementació de protecció (cap canvi de regla fiscal ni activació):** l'editor de notes de #1167 ara reserva en `window.sessionStorage` un registre versionat `{v:1,id_insc,command_id}` **abans** de cridar el `fetch` del `SAVE`. La clau de pestanya és `uc002-notes-save-v1:<id_insc>`. Només desa un selector de matrícula i UUIDv4 (mai `pagobs`, `comfraccio`, imports, correus, CSRF ni credencials). Aquesta reserva és **un bloqueig local contra el replay**, no una font de veritat del servidor ni un permís d'edició.
+
+En reconstruir el modal o recarregar la pàgina dins de **la mateixa pestanya**, si es conserva una reserva pendent, el formulari no emet cap `PREVIEW` ni `SAVE`, i exposa només `INSPECT_SAVE` amb l'UUID original. L'actor i els permisos es tornen a verificar al PHP; una inspecció que acredita `PERSISTED_CURRENT` o `PERSISTED_SUPERSEDED` pot alliberar la reserva i requereix una `PREVIEW` posterior abans de cap nova edició. `UNCONFIRMED` no prova rollback ni permet repetir el `SAVE`.
+
+El registre es confirma mitjançant relectura després d'escriure; si `sessionStorage` és inexistent, inaccessible, corrupte, amb camps aliens, o falla `setItem`, `getItem` o `removeItem`, s'atura l'operació **sense crear una ordre nova**. Un ACK positiu també exigeix l'eliminació comprovada de la reserva abans de tornar a habilitar `PREVIEW`. Les notes queden congelades durant l'operació. El codi no reobre mai els GET monetaris ni exposa `SAVE_SEND`.
+
+**Validació d'aquest increment:** el test versionat `intranet/tests/uc002-note-editor-modal-offline.test.cjs` ha superat **51/51 en V8 amb DOM/HTTP i mòduls Node simulats**, incloent 13 comprovacions noves de recàrrega, resposta incerta, reserva en vol, corrupció, absència i errors de storage. Blobs byte-idèntics a #1167 i #1218: editor `333612beaf0633af9515c06922ec8708450ee5e1`; test `6188e620985bd95804b5ad0a6992dad515fff1c7`. Aquesta execució **no és navegador ni Node natiu**. La política HTTP i l'inspector PHP es mantenen sense canvis: **15/15 + 15/15 PHP 8.4.24 natius**, amb blobs contrastats; és prova PDO simulada, no MySQL real.
+
+**Límit explícit:** `sessionStorage` és per pestanya; no soluciona el replay entre pestanyes independents, després de tancar la pestanya ni davant de pèrdua del storage. La consistència real entre sessions/pestanyes depèn de la transacció WEB, la versió exacta i l'idempotència del backend, i continua pendent de MySQL8/HTTP/navegador. El primer bloqueig HTTP `503` del POST de notes i els `410` legacy persisteixen. **NO-GO / DRAFT:** sense migracions, flags, SMTP, FTP, merge a main o cobrament.
