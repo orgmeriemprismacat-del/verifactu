@@ -153,6 +153,26 @@ final class Uc002ExternalReceiptIdentityContractTest
         Assert::same($first['uuid_payment'], $replay['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+
+        // A verified first bank alias is legitimate; a second different one
+        // cannot become a new identity of the same immutable PSP receipt.
+        $same = $service->registerPayment($this->payload(
+            $id, 'UC002|PROVIDER-ALIAS|REPLAY-SAME', [
+                'provider_ref' => 'PSP-UC002-ALIAS-01',
+                'reference' => 'BANK-ALIAS-01',
+            ]
+        ));
+        Assert::same(true, $same['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $same['uuid_payment']);
+        Assert::throws(SifException::class, fn () => $service->registerPayment(
+            $this->payload($id, 'UC002|PROVIDER-ALIAS|REPLAY-FOREIGN', [
+                'provider_ref' => 'PSP-UC002-ALIAS-01',
+                'reference' => 'BANK-ALIAS-02',
+            ])
+        ), 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
     }
 
     private function payload(string $invoiceId, string $key, array $extra): array
