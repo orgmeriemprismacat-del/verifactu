@@ -61,6 +61,14 @@ final class PassarPagamentsUc023FormPolicy
         if (!is_bool($issued)) {
             throw new LogicException('Falta la situació fiscal autoritativa', 503);
         }
+        // This is only a UI acknowledgement. The actual fiscal snapshot
+        // must STILL be reloaded and confirmed by the canonical SIF owner.
+        // A bank first-F1 candidate may not be submitted without visible
+        // acknowledgment of the proposed fiscal recipient.
+        if ($source !== 'TPV' && !$issued
+            && ($draft['fiscal_confirmed_in_ui'] ?? null) !== true) {
+            throw new InvalidArgumentException('Cal revisar les dades fiscals abans de preparar la primera F1', 422);
+        }
         $billingMode = $draft['billing_mode'] ?? 'ORIGINAL';
         if (!in_array($billingMode, ['ORIGINAL', 'SAVED_ENTITY', 'CUSTOM'], true)) {
             throw new InvalidArgumentException('Opció de dades fiscals no vàlida', 422);
