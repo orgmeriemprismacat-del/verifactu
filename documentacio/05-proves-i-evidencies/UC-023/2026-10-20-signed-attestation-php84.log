@@ -1,0 +1,46 @@
+UC-023 | First MANUAL F1 | signed independent receipt boundary
+Date: 2026-10-20 | PHP CLI 8.4.24 | branch #929 DRAFT
+NO bank integration, MySQL, HTTP, SMTP, AEAT, PDF, DDL, flags or merge
+
+Local source materializations were checked by git hash-object against the
+exact four GitHub blobs on PR #929 HEAD at time of verification:
+
+693a57ff99f3899b747772dd534d6a3923a9de4d  sif/src/Service/ManualFirstFractionSignedEvidenceSource.php
+9e3c8fa0dfb312da0894f3ce5cb10dda143bfee3  sif/src/Service/ManualFirstFractionLockedEvidenceReader.php
+e9c9672596e4b6fa8c6a566ccb7e3d61ee4b7cff  sif/tests/run-uc023-signed-manual-evidence-offline.php
+9db7501129e7bd73ba4300c89aca9186444f729f  sif/tests/run-uc023-locked-source-pdo-offline.php
+
+php -l sif/src/Service/ManualFirstFractionSignedEvidenceSource.php
+No syntax errors detected
+php -l sif/src/Service/ManualFirstFractionLockedEvidenceReader.php
+No syntax errors detected
+php -l sif/tests/run-uc023-signed-manual-evidence-offline.php
+No syntax errors detected
+php -l sif/tests/run-uc023-locked-source-pdo-offline.php
+No syntax errors detected
+
+php sif/tests/run-uc023-signed-manual-evidence-offline.php
+UC023 signed attestation source: 34 PASS / 0 FAIL
+
+php sif/tests/run-uc023-locked-source-pdo-offline.php
+UC023 locked attestation reader PDO: 12 PASS / 0 FAIL
+
+TOTAL executed: 46 PASS / 0 FAIL.
+
+Cases: HMAC tampering, revoked/pending/foreign/wrong-env signed source,
+bank/date/amount/subcent/ownership, commercial UUID binding, strict MySQL
+string IDs, unique exact reference under SELECT FOR UPDATE, no data found,
+duplicate source, source SQL failure sanitized to 503, provenance conflict 409,
+feature OFF and key validation, source reader must run in existing transaction.
+
+During development, first combination exposed MAC normalization of PDO IDs,
+incorrect translation of source conflicts into availability errors and a
+mock PDO that ignored the WHERE reference filter. Code and mock were repaired.
+These failures are NOT counted as remaining FAIL after the final rerun.
+
+Other code in #929 modified but NOT tested as part of 46: the
+ManualFirstFractionTrustedReceiptGate factory and its two new commercial UUID
+regressions. Its 39-case suite has been updated, NOT EXECUTED in full checkout.
+A signed attestation is only proof of a separate signing source's envelope,
+NOT independent proof of money received at the bank. The proposed table and
+external attestor are absent; feature OFF, PROD rejected, no fiscal issuer.
