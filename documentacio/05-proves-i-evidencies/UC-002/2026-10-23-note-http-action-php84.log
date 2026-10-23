@@ -1,0 +1,32 @@
+UC-002 / 23-10-2026 / notes HTTP action hard boundary
+Native: PHP 8.4.24 CLI (container, no WEB/SIF/SMTP)
+Input checked byte-exact with GitHub Git blob SHA:
+- intranet/Uc002LegacyNoteHttpActionPolicy.php 15d3a9bc629860e4d685ed1602632a82e005c600
+- intranet/ajax/alumnes/uc002ObservacionsPagament.php e33fb82093679b8d84ea122564cd0fc10f4c2c53
+- intranet/tests/uc002-legacy-note-http-action-policy-test.php b752083c33e24467e8d6e2558d5989016be23393
+
+php -l (policy): No syntax errors detected
+php -l (route): No syntax errors detected
+php -l (test): No syntax errors detected
+php intranet/tests/uc002-legacy-note-http-action-policy-test.php:
+[PASS] PREVIEW allowed
+[PASS] SAVE allowed
+[PASS] INSPECT_HOLD read allowed
+[PASS] SAVE_SEND remains forbidden
+[PASS] unknown action forbidden
+[PASS] lowercase send forbidden
+[PASS] empty action forbidden
+[PASS] missing action forbidden
+[PASS] array action forbidden
+[PASS] integer action forbidden
+[PASS] 503 before unreachable staging
+[PASS] policy is explicitly required in stage
+[PASS] policy runs before connecting to WEB
+[PASS] policy precedes write dispatch
+UC002 note HTTP action policy: 14/14
+
+Limitations:
+- 10/10 native policy cases; 4/4 source-order inspections, not live HTTP.
+- No real session/ACL/CSRF, no MySQL/InnoDB, no frontend/browser, no SMTP.
+- Staged HTTP route still terminates with 503; both old GET writers retain 410.
+- Do not merge/deploy or remove gates on the strength of this offline evidence.

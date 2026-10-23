@@ -1,0 +1,44 @@
+UC-002 · Selector de matrícula del modal de notes · evidència local PHP nativa
+Data: 2026-10-23
+Canal: intranet; sense WEB/SIF/SMTP externs.
+PHP: 8.4.24 CLI
+Font: PR #1167, mateixa còpia exacta per blob a #1218.
+
+Blobs comparats via git hash-object contra GitHub:
+- intranet/Uc002LegacyPaymentNoteCommand.php
+  6b41a24e6cec4ad2a2b15fd61889328d8315f643
+- intranet/ajax/alumnes/uc002ObservacionsPagament.php
+  847b5e17de27278dec38356f777dd83e27add448
+- intranet/tests/uc002-legacy-note-command-test.php
+  b8c4d78370d4d32fbdc73c18c99709507f484d8b
+
+Execució:
+php -l intranet/Uc002LegacyPaymentNoteCommand.php  => PASS
+php -l intranet/ajax/alumnes/uc002ObservacionsPagament.php => PASS
+php -l intranet/tests/uc002-legacy-note-command-test.php => PASS
+php intranet/tests/uc002-legacy-note-command-test.php => UC002 note command: 38/38; exit 0
+
+Comprovació suplementària nativa, còpia exacta del PHP d'endpoint,
+inclosa successivament amb REQUEST_METHOD GET/POST/PUT/HEAD/DELETE:
+PASS GET predispatch disabled
+PASS POST predispatch disabled
+PASS PUT predispatch disabled
+PASS HEAD predispatch disabled
+PASS DELETE predispatch disabled
+UC002 exact endpoint CLI gate: 5/5; exit 0
+
+Un primer harness suplementari mostrava avisos 'headers already sent' perquè
+imprimia la primera etiqueta PASS abans del segon include. S'ha corregit
+per retardar tota la impressió fins al final; segon intent: 5/5 sense avisos.
+És un detall del harness temporal, NO del PHP de l'endpoint.
+
+Reproducció prèvia del defecte:
+filter_var(true, FILTER_VALIDATE_INT, ...) => 1
+filter_var(1.0, FILTER_VALIDATE_INT, ...) => 1
+Ara enrollmentId(...) rebutja boolean/float amb 422, també en PREVIEW.
+
+IMPORTANT: el CLI no és una petició HTTP ni executa les dependències darrere
+el 503. El test versionat és pur i la prova suplementària només verifica la
+barrera de release. NO EXECUTATS: MySQL/dues sessions, ACL/CSRF/HMAC amb
+sessió real, SMTP, PREPROD, navegador i entorns. SAVE_SEND continua HOLD_POLICY
+sense política de destinataris #1237. No merge, migracions, flags ni deploy.
