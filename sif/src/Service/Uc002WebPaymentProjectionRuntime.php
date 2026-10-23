@@ -51,6 +51,15 @@ final class Uc002WebPaymentProjectionRuntime
         PDO $sif, array $payload, array $receipt, mixed $invoice
     ): void {
         $uuid = $receipt['uuid_payment'] ?? null;
+        // An ACK cannot contradict the command's invoice even when the SIF
+        // payment allocation itself is valid. Keep cross-result drift in REVIEW.
+        if (!is_bool($receipt['idempotency_reused'] ?? null)
+            || (array_key_exists('uuid_factura', $receipt)
+                && (!is_string($receipt['uuid_factura'])
+                    || !is_string($invoice)
+                    || strtolower($receipt['uuid_factura']) !== strtolower($invoice)))) {
+            throw SifException::conflict('UC002 projection ACK fiscal identity is contradictory');
+        }
         $key = $payload['idempotency_key'] ?? null;
         $allocation = $payload['allocations'][0] ?? null;
         if (!is_string($invoice)
