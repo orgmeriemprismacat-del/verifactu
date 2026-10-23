@@ -29,3 +29,14 @@ Absència d'assignació, fila duplicada, UUID aliè, clau alterada, import incor
 Conservar els guards del cobrament existent, la recuperació per factura i tots els errors amb resultat incert. La **projecció de resum WEB es pot repetir** reconstruint des del ledger confirmat; **no es repeteix mai el CHARGE** per un error de projecció. El flux de primera F1 manual UC-023 té el seu emissor i les seves regles; no reutilitzar aquest runtime genèric en la seva ruta. Regles vigents DEC-FRAC-2026-10-11-01 i protocols; sense nova decisió fiscal.
 
 **Integració conjunta pendent:** revalidar sobre #1218 i qualificar PHP/SQL/HTTP abans del GO. No merge, FTP, DDL, flags, SMTP ni cobrament real.
+
+
+## Correcció additiva del tipus d'assignació persistent
+
+La primera comprovació d'identitat només contrastava UUID_PAYMENT, UUID_FACTURA, IDEMPOTENCY_KEY i imports. **Faltava exigir el TIPUS_ASSIGNACIO durador de payment_allocation.** El projector ordinari podria reportar PROJECTED després d'un rebut tipat com INSTALLMENT_PAYMENT, encara que el payload digués INVOICE_PAYMENT. La via de fraccions pertany al projector de família UC-023 i no s'ha d'inferir des del JSON de la comanda.
+
+El SELECT de verificació ara inclou TIPUS_ASSIGNACIO i només accepta literalment INVOICE_PAYMENT. Tota altra assignació, inclòs valor absent o una fracció, retorna el resultat postcommit PENDING/REVIEW, sense obrir l'escriptor WEB ni crear o repetir diners. No es canvia cap moviment ni cap factura.
+
+**Blobs de codi d'aquesta addenda:** runtime `73c29758a77e102c053889debef9d83ca52ed646`, runner de regressions `60bfdb84679cee4adabeeb0c5ed04862a13ee62e`. Publicats al front propietari #903 i incorporats a la candidata #1218, commit `f1c501953bcf3e6ac110d8fce537c3e1cdd007c3`. La suite amplia les fixtures originals amb assignació INSTALLMENT_PAYMENT i tipus absent.
+
+**Evidència d'aquest tall:** lectura estàtica del JOIN, del tipus persistent, de l'ordre anterior al writer i de les fixtures; **no s'ha executat nativament** el runner PHP del nou HEAD ni una transacció MySQL. La prova de contracte font de #1218 cobreix també que el replay reutilitza el lot original de fons i rebutja backfill. Cap GO, merge, flag, migració o deploy.
