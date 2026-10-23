@@ -200,6 +200,12 @@
         section.appendChild(status);
         section.appendChild(output);
         parent.appendChild(section);
+        // Optional text-only SAVE from #1167. Server still 503; never grant
+        // legacy economic fields or SAVE_SEND through this read-only adapter.
+        if (window.Uc002LegacyNoteEditor &&
+            typeof window.Uc002LegacyNoteEditor.mount === 'function') {
+            window.Uc002LegacyNoteEditor.mount(section, modal, id);
+        }
         function isCurrent() {
             const current = modal.querySelector('#id-insc');
             const currentId = current ? positiveId(String(current.textContent || '').trim()) : null;
