@@ -276,6 +276,12 @@ final class PaymentService
             );
         }
 
+        // An external bank receipt can be rediscovered under another command
+        // key. Amount and invoice alone do not prove the original method,
+        // bank/reference or source channel. Refuse contradictory provenance
+        // BEFORE any new receipt aliases are claimed.
+        Uc002ManualReceiptReplayIdentity::assert($payload, $existing);
+
         $existingAllocations = $this->payments->findAllocations(
             $db,
             (string) ($existing['UUID_PAYMENT'] ?? '')
