@@ -36,6 +36,11 @@ $payment503At = strpos($controller, 'http_response_code(503);');
 $paymentReturnAt = strpos($controller, 'return;');
 $notes503At = strpos($notes, 'http_response_code(503);');
 $notesReturnAt = strpos($notes, 'return;');
+$firstInvoiceActionAt = strpos($controller, "if (\$action === 'ISSUE_AND_PAY') {");
+$uc023PathAt = strpos($controller, '$uc023GuardPath = $root . \'/Uc023FirstFractionIssueGuard.php\';');
+$uc023LoadAt = strpos($controller, 'require_once $uc023GuardPath;');
+$uc023AssertAt = strpos($controller, 'Uc023FirstFractionIssueGuard::assertGenericIssueAllowed(');
+$ordinaryInvoicePathAt = strpos($controller, '$uuidFactura = strtolower(');
 $cases = [
     'UC002 policy must be bound at signed endpoint' =>
         str_contains($register, 'Uc002OrdinaryPilotPolicy::enabled($config, $payload)'),
@@ -72,6 +77,20 @@ $cases = [
     'Notes controller still predispatch 503' =>
         $notes503At !== false && $notesReturnAt !== false
         && $notes503At < $notesReturnAt,
+    'UC023 guard is lazy and never a global UC002 dependency' =>
+        !str_contains($controller, "require_once \$root . '/Uc023FirstFractionIssueGuard.php';")
+        && $firstInvoiceActionAt !== false && $uc023PathAt !== false
+        && $uc023LoadAt !== false && $uc023AssertAt !== false
+        && $ordinaryInvoicePathAt !== false
+        && $firstInvoiceActionAt < $uc023PathAt
+        && $uc023PathAt < $uc023LoadAt
+        && $uc023LoadAt < $uc023AssertAt
+        && $uc023AssertAt < $ordinaryInvoicePathAt,
+    'Missing UC023 cannot dispatch payment or invoice' =>
+        str_contains($controller, 'if (!is_file($uc023GuardPath) || is_link($uc023GuardPath))')
+        && str_contains($controller, "class_exists('Uc023FirstFractionIssueGuard', false)")
+        && str_contains($controller, "L\\'emissió de la primera factura manual encara no està disponible")
+        && $uc023LoadAt !== false && $uc023AssertAt !== false,
     'Legacy economic GET writers remain 410' =>
         str_contains($oldGet, 'http_response_code(410);')
         && str_contains($oldSend, 'http_response_code(410);'),
