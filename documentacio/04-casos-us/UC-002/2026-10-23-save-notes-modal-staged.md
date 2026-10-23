@@ -50,3 +50,22 @@ El contracte backend `Uc002LegacyPaymentNoteCommand::prepare()` limita cadascun 
 **Regressió executada:** test versionat de #1167, copiat byte-idèntic a #1218: **27/27 PASS en V8 amb adaptadors Node/DOM/HTTP simulats** (no Node natiu). Blobs definitius: editor `249a0e7fc9fa881d1293dbaa4227eaad014ad99b`, test `8a30fcbf5bc7f7d10d91139b0d006622e78977e6`. Els blobs indicats al tall anterior (21/21) són antecedents **SUPERATS PER aquesta revisió** quant als dos fitxers, no pas un canvi de la política de notificació.
 
 **NO-GO inalterat:** no s'ha retirat el 503 del POST de notes ni del cobrament, els GET antics segueixen 410 i `SAVE_SEND` no s'exposa. Sense fusió amb `main`, DDL, FTP, flags, SMTP, proves MySQL/HTTP/browser ni validació fiscal.
+
+
+## Tercer increment 23/10 · recuperació de SAVE ambigu per lectura
+
+La modalitat `SAVE_SEND` existeix només en la capa pura de preparació/retenció; **el nou `Uc002LegacyNoteHttpActionPolicy` la rebutja explícitament al controlador HTTP amb 403**, abans d'obrir WEB. Les úniques accions exposables en un futur cutover específic són `PREVIEW`, `SAVE`, `INSPECT_HOLD` i `INSPECT_SAVE`; l'última és només de consulta, no de reenviament ni de cobrament. El POST `uc002ObservacionsPagament.php` continua amb `503` incondicional al principi, abans de carregar dependències; els GET econòmics antics continuen `410`.
+
+Per resoldre la incertesa de l'ACK del text sense repetir un `SAVE`:
+- `Uc002LegacyNoteSaveInspector` fa una lectura transaccional **sense cap SQL writer**, amb bloqueig en ordre matrícula → comanda i comprovació de `command_id` UUIDv4, mateix `actor_id` (hash), `ID_INSC`, acció exacta `SAVE`, integritat de hashes i comparació de notes WEB actuals.
+- Torna `PERSISTED_CURRENT` si la comanda està registrada i les notes encara coincideixen; `PERSISTED_SUPERSEDED` si el mateix `SAVE` va persistir però després se n'han modificat les notes; `UNCONFIRMED` si no es pot acreditar aquella comanda. `UNCONFIRMED` **no acredita rollback ni permet reenviar**. Qualsevol error/duplicat/corruptela/actor aliè falla tancat.
+- L'editor conserva en memòria l'UUID original de l'intent i, quan el resultat de `SAVE` és ambigu, habilita només «Comprovar desament». La consulta `INSPECT_SAVE` no canvia cap import ni envia correus. Només una resposta coherent de persistència permet reprendre `PREVIEW`; una previsualització nova continua sent obligatòria abans d'una nova edició. Sense resposta coherent, el formulari roman bloquejat.
+- Un tancament de pestanya o sessió perd l'UUID de la instància: no s'afirma que la recuperació entre sessions estigui resolta; la reconciliació humana és necessària quan no es disposa del mateix identificador. No hi ha auto-replay ni nou `SAVE`.
+
+**Evidència real i reproduïble** (sources amb blobs Git idèntics als dos fronts):
+- PHP 8.4.24 CLI, política HTTP: **15/15 PASS** (`2344713f5f67750af0313278a47cafae61aa982b`); servei `Uc002LegacyNoteHttpActionPolicy.php` blob `6e3af45fe8fe02c008ebe24275c64fb2c4197544`.
+- PHP 8.4.24 CLI, inspector amb PDO simulat: **15/15 PASS** (`7c4ff2cadf4478d09d9d5cf283ffccb9c3354aca`); inspector `52a1ea00db0a2f573bb97cf3b5908b2899395c6b`; dependència d'identitat `6b41a24e6cec4ad2a2b15fd61889328d8315f643`.
+- V8 JS de prova versionada en entorn DOM/HTTP i mòduls Node simulats: **38/38 PASS**, editor `962dcb108a918d6b85c5fca584c10d59befb4d0d` i runner `b410d52eba03e76310dc64bf11983564a30ff5d5`. No és execució Node/browser real.
+- `php -l` dels fitxers PHP nous, del controlador i dels tests PASS; controlador Git blob `d8ac6c1bddcd793188deb3faaa28c813c05f5308`.
+
+**Límits i NO-GO:** el codi és **IMPLEMENTAT EN BRANCA**, no `main`; no s'han executat MySQL8/InnoDB, HTTP real, navegador, ACL/CSRF reals, cap enviament SMTP, ni desplegament FTP. No retirar `503`, no activar flags, no executar migracions ni fusionar com a cutover sense acceptació conjunta. La via monetària i UC-023 tenen propietaris i proves pròpies; aquest increment és exclusivament **notes de la modalitat UC-002**.
