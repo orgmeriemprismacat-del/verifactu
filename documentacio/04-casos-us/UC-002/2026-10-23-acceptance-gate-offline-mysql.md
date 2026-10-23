@@ -2,7 +2,7 @@
 
 **Tall:** 23/10/2026. **Branca:** #1218, candidata d'integració DRAFT. **Main, #903 i entorns operatius no modificats per aquest runner. NO-GO.**
 
-**Actualització després del merge #1231:** el catàleg vigent inclou **13 PHP + 11 Node = 24 suites**, no 18. S'han afegit sis tests de Consulta alumne i composició del modal/notes; cap endpoint ni permís s'ha obert. Runner `run-uc002-acceptance-gate.php@63201568afc657a837e09c2d8a4642ad15cac00a`, self-test `run-uc002-acceptance-gate-selftest.php@918ac759e3480c97368326805df91d9e558f49eb`. Els **6/6 PASS** documentats a continuació són evidència històrica dels blobs anteriors (catàleg de 18), **NO** prova d'execució del HEAD de 24. Execució conjunta, MySQL8 i HTTP continuen AJORNATS a #1239.
+**Actualització després del merge #1231:** el catàleg vigent inclou **13 PHP + 11 Node = 24 suites**, no 18. S'han afegit sis tests de Consulta alumne i composició del modal/notes; cap endpoint ni permís s'ha obert. Runner `run-uc002-acceptance-gate.php@63201568afc657a837e09c2d8a4642ad15cac00a`, self-test `run-uc002-acceptance-gate-selftest.php@18b9cd14b07a5758fc1ec672dda83b0b3b45c193`. L’autoprova vigent també exigeix per nom els sis tests incorporats i rebutja duplicats al catàleg. **Encara no s’ha executat nativament**. Els **6/6 PASS** documentats a continuació són evidència històrica dels blobs anteriors (catàleg de 18), **NO** prova d'execució del HEAD de 24. Execució conjunta, MySQL8 i HTTP continuen AJORNATS a #1239.
 
 ## Execució conjunta verificable
 
