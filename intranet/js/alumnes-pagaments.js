@@ -1,39 +1,112 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "/ajax/";
 
-// UC-002 invoice-local fence: one in-flight/unknown command per invoice in this page.
-// This is a client-side additional guard, not a durable SIF/idempotency authority.
+// UC-002 invoice-local fence: persist a command identifier BEFORE payment dispatch.
+// This per-tab journal is a replay blocker, never evidence of a SIF COMMIT.
 const sifUc002InvoiceCommands = Object.create(null);
+const sifUc002InvoiceJournalPrefix = 'uc002-invoice-command-v1:';
+const sifUc002CommandPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function sifUc002InvoiceKey(uuid) {
     const key = String(uuid || '').trim().toLowerCase();
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key) ? key : '';
 }
+function sifUc002Journal(uuid) {
+    const key = sifUc002InvoiceKey(uuid);
+    if (!key) return null;
+    try {
+        const storage = window.sessionStorage;
+        if (!storage || typeof storage.getItem !== 'function'
+            || typeof storage.setItem !== 'function'
+            || typeof storage.removeItem !== 'function') {
+            return {command: '', state: 'STORAGE_ERROR'};
+        }
+        const raw = storage.getItem(sifUc002InvoiceJournalPrefix + key);
+        if (raw === null) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.v !== 1 || parsed.uuid_factura !== key
+            || typeof parsed.command !== 'string'
+            || !sifUc002CommandPattern.test(parsed.command)
+            || !['IN_FLIGHT', 'UNKNOWN'].includes(parsed.state)
+            || Object.keys(parsed).sort().join(',') !== 'command,state,uuid_factura,v') {
+            return {command: '', state: 'STORAGE_ERROR'};
+        }
+        return {command: parsed.command, state: parsed.state};
+    } catch (_) {
+        return {command: '', state: 'STORAGE_ERROR'};
+    }
+}
+function sifUc002WriteJournal(uuid, command, state) {
+    const key = sifUc002InvoiceKey(uuid);
+    if (!key || !sifUc002CommandPattern.test(command)
+        || !['IN_FLIGHT', 'UNKNOWN'].includes(state)) return false;
+    try {
+        const storage = window.sessionStorage;
+        const raw = JSON.stringify({v: 1, uuid_factura: key, command: command, state: state});
+        storage.setItem(sifUc002InvoiceJournalPrefix + key, raw);
+        return storage.getItem(sifUc002InvoiceJournalPrefix + key) === raw;
+    } catch (_) {
+        return false;
+    }
+}
 function sifUc002ExistingCommand(uuid) {
     const key = sifUc002InvoiceKey(uuid);
-    return key ? (sifUc002InvoiceCommands[key] || null) : null;
+    if (!key) return null;
+    const journal = sifUc002Journal(key);
+    const memory = sifUc002InvoiceCommands[key] || null;
+    if (journal && journal.state === 'STORAGE_ERROR') {
+        return (sifUc002InvoiceCommands[key] = journal);
+    }
+    // A journal that vanished or changed while a command is live is never
+    // proof of rollback; preserve an explicit lock, not another dispatch.
+    if (memory && (journal === null || journal.command !== memory.command)) {
+        return (sifUc002InvoiceCommands[key] = {command: '', state: 'STORAGE_ERROR'});
+    }
+    if (journal) {
+        if (!memory) sifUc002InvoiceCommands[key] = journal;
+        return sifUc002InvoiceCommands[key];
+    }
+    return null;
 }
 function sifUc002TrackInFlight(uuid, commandId) {
     const key = sifUc002InvoiceKey(uuid);
     const command = String(commandId || '').trim().toLowerCase();
-    if (!key || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command)
-        || sifUc002InvoiceCommands[key]) return false;
+    if (!key || !sifUc002CommandPattern.test(command)
+        || sifUc002ExistingCommand(key)) return false;
+    if (!sifUc002WriteJournal(key, command, 'IN_FLIGHT')) {
+        sifUc002InvoiceCommands[key] = {command: '', state: 'STORAGE_ERROR'};
+        return false;
+    }
     sifUc002InvoiceCommands[key] = {command: command, state: 'IN_FLIGHT'};
     return true;
 }
 function sifUc002MarkUnknown(uuid, commandId) {
     const key = sifUc002InvoiceKey(uuid);
     const command = String(commandId || '').trim().toLowerCase();
-    if (!key || !command) return;
-    const pending = sifUc002InvoiceCommands[key];
-    if (pending && pending.command !== command) return;
+    const pending = sifUc002ExistingCommand(key);
+    if (!key || !pending || pending.command !== command) return false;
+    if (!sifUc002WriteJournal(key, command, 'UNKNOWN')) {
+        sifUc002InvoiceCommands[key] = {command: '', state: 'STORAGE_ERROR'};
+        return false;
+    }
     sifUc002InvoiceCommands[key] = {command: command, state: 'UNKNOWN'};
+    return true;
 }
 function sifUc002ClearKnown(uuid, commandId) {
     const key = sifUc002InvoiceKey(uuid);
     const command = String(commandId || '').trim().toLowerCase();
-    if (key && sifUc002InvoiceCommands[key] &&
-        sifUc002InvoiceCommands[key].command === command) {
+    const existing = sifUc002ExistingCommand(key);
+    if (!key || !existing || existing.command !== command) return false;
+    try {
+        const storage = window.sessionStorage;
+        storage.removeItem(sifUc002InvoiceJournalPrefix + key);
+        if (storage.getItem(sifUc002InvoiceJournalPrefix + key) !== null) {
+            throw new Error('Invoice command journal could not be cleared');
+        }
         delete sifUc002InvoiceCommands[key];
+        return true;
+    } catch (_) {
+        sifUc002InvoiceCommands[key] = {command: '', state: 'STORAGE_ERROR'};
+        return false;
     }
 }
 // END UC-002 invoice-local fence.
@@ -415,7 +488,15 @@ function renderWorkspace($target, data) {
     $target.html(html);
     if (outstandingCommand) {
         const $newForm = $target.find('.sif-payment-form');
-        if (outstandingCommand.state === 'UNKNOWN') {
+        if (outstandingCommand.state === 'STORAGE_ERROR') {
+            $newForm.data('sif-recovery-required', true);
+            $newForm.find('input,select,button').prop('disabled', true);
+            $newForm.siblings('.sif-payment-result').html(
+                '<div class="alert alert-danger" role="alert">' +
+                'No es pot validar el registre local de la comanda. Cal conciliació SIF manual; ' +
+                'no enviïs cap altre cobrament des d’aquesta pestanya.</div>'
+            );
+        } else if (outstandingCommand.state === 'UNKNOWN') {
             sifUc002HoldUnknownPayment($newForm);
         } else {
             $newForm.data('sif-sending', true);
@@ -600,7 +681,15 @@ function registerWorkspacePayment($form) {
             }
 
             // This specific command has a definitive SIF acknowledgement.
-            sifUc002ClearKnown(uuid, sentCommand);
+            if (!sifUc002ClearKnown(uuid, sentCommand)) {
+                $form.data('sif-recovery-required', true);
+                $form.find('input,select,button').prop('disabled', true);
+                $result.html('<div class="alert alert-warning" role="alert">' +
+                    'Rebut SIF confirmat: <strong>' + sifEscape(response.uuid_payment) +
+                    '</strong>. No s’ha pogut alliberar el registre local; no tornis a cobrar ' +
+                    'sense conciliació de Secretaria.</div>');
+                return;
+            }
             const projectionPending = response.web_projection &&
                 response.web_projection.status === 'PENDING';
             // UC-023 historical replay: the CHARGE was already confirmed but
