@@ -52,7 +52,7 @@ if (count($argv) === 2 && $argv[1] === '--self-test') {
         'non-list manifest is invalid' =>
             uc002ReleaseCheck(['sifFiles' => ['key' => 'value']], static fn(string $p): bool => true)['status'] === 'INVALID_MANIFEST',
         'all nineteen files detected when not listed' =>
-            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 18,
+            count(uc002ReleaseCheck(['sifFiles' => []], static fn(string $p): bool => true)['missing']) === 19,
     ];
     $passed = 0;
     foreach ($checks as $name => $pass) {
