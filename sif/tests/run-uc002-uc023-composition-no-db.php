@@ -56,6 +56,8 @@ try {
     $reader = $read('sif/src/Service/ManualFirstFractionLockedEvidenceReader.php');
     $schema = $read('sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql');
     $projectionRuntime = $read('sif/src/Service/Uc002WebPaymentProjectionRuntime.php');
+    $orderedPlan = $read('sif/src/Service/OrderedEnrollmentPaymentPlan.php');
+    $fundAllocator = $read('sif/src/Service/PaymentEnrollmentFundAllocationService.php');
     $manifest = json_decode($read('sif/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
 
     $check('UC002 workspace page stays hard 503', $early($page, 503));
@@ -122,6 +124,19 @@ try {
         && strpos($projectionRuntime, 'self::assertCommittedReceiptIdentity(') !== false
         && strpos($projectionRuntime, 'self::assertCommittedReceiptIdentity(')
             < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
+    $check('Ordinary projection requires original INVOICE_PAYMENT allocation type',
+        str_contains($projectionRuntime, 'pa.TIPUS_ASSIGNACIO')
+        && str_contains($projectionRuntime, "'TIPUS_ASSIGNACIO'")
+        && str_contains($projectionRuntime, "'INVOICE_PAYMENT'")
+        && strpos($projectionRuntime, "($row['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'")
+            < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
+    $check('Replay derives original locked fund lot and never backfills missing funds',
+        str_contains($orderedPlan, 'findByIdempotencyKey(')
+        && str_contains($orderedPlan, 'findByExternalReceipt(')
+        && str_contains($orderedPlan, 'findExternalAllocationsForPayment(')
+        && str_contains($orderedPlan, 'Existing receipt has no original enrollment attribution')
+        && str_contains($fundAllocator, 'assertExistingPlanMatches(')
+        && str_contains($fundAllocator, 'Confirmed payment replay has no original enrollment fund attribution'));
     $check('First-F1 private service is NOT exposed by the current UC002 POST',
         !str_contains($write, 'ManualFirstFractionApprovedSettlement'));
 } catch (Throwable $error) {
