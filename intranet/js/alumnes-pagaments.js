@@ -660,7 +660,14 @@ function registerWorkspacePayment($form) {
 
             if (response && response.ok !== true && response.mutation_performed === false
                 && sifUc002DefinitiveNoMutation(response, 200)) {
-                sifUc002ClearKnown(uuid, sentCommand);
+                if (!sifUc002ClearKnown(uuid, sentCommand)) {
+                    $form.data('sif-recovery-required', true);
+                    $form.find('input,select,button').prop('disabled', true);
+                    $result.html('<div class="alert alert-warning" role="alert">' +
+                        'Operació sense mutació confirmada, però no es pot alliberar la reserva ' +
+                        'local. Revisa la comanda amb Secretaria abans de tornar a intentar-ho.</div>');
+                    return;
+                }
                 let text = '<div class="alert alert-warning"><strong>' +
                     sifEscape(response.route || response.resolution || 'Revisió requerida') +
                     '.</strong> ' + sifEscape(response.reason || '') + '</div>';
@@ -725,7 +732,12 @@ function registerWorkspacePayment($form) {
                 sifUc002HoldUnknownPayment($form);
                 return;
             }
-            sifUc002ClearKnown(uuid, sentCommand);
+            if (!sifUc002ClearKnown(uuid, sentCommand)) {
+                $form.data('sif-recovery-required', true);
+                $form.find('input,select,button').prop('disabled', true);
+                sifShowError('La petició no ha fet cap mutació, però no es pot alliberar la reserva local. Cal revisar la comanda amb Secretaria.');
+                return;
+            }
             sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
         }).always(function () {
             $form.data('sif-sending', false);
