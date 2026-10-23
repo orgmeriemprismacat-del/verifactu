@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-22",
+  "scope": "UC-008/081 PAY runtime manifest readiness",
+  "source_branch": "integration/uc008-uc081-selective-20261018",
+  "manifest_main_sha": "5472b4dcab7afdc9d0f47d026742b43758fb6b7d",
+  "main_manifest_sifFiles": 965,
+  "required_paths": [
+    "src/Http/IncidentDurableRequestGuard.php",
+    "src/Service/IncidentCommandPreparation.php",
+    "src/Service/IncidentOperationRecovery.php"
+  ],
+  "present_in_main_manifest": 0,
+  "missing_in_main_manifest": 3,
+  "gate_path": "sif/tests/run-uc008-pay-manifest-gate.cjs",
+  "gate_blob": "5a5e934a456b11f2551d12518882eb28e09b91db",
+  "node": "Node.js v22.16.0",
+  "native_synthetic_fixture_checks": 6,
+  "result_cases": [
+    {
+      "case": "Manifest missing the three runtime paths",
+      "default_exit": 0,
+      "strict_exit": 2,
+      "manifest_ready": false
+    },
+    {
+      "case": "Manifest contains all required paths exactly once, physical synthetic sources present",
+      "strict_exit": 0,
+      "manifest_ready": true,
+      "release_authorized": false
+    },
+    {
+      "case": "Malformed manifest JSON",
+      "strict_exit": 2,
+      "manifest_ready": false
+    }
+  ],
+  "controls": [
+    "Only reads manifest and checks file existence",
+    "Does not write to shared manifest",
+    "Does not run builder or release process",
+    "Even manifest_ready=true returns release_authorized=false"
+  ],
+  "release_status": "BLOCKED pending shared-manifest owner reconciliation",
+  "issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1226",
+  "not_executed": [
+    "Real PAY deployment builder",
+    "Real manifest after proposed update",
+    "Hosting/FTP/deploy",
+    "MySQL, session, durable ledger migration or activation"
+  ],
+  "caveat": "The actual main manifest was inspected through the connected GitHub file API, not executed as a locally checked-out full deployment manifest. Native Node tests used only synthetic manifests and synthetic file placeholders."
+}

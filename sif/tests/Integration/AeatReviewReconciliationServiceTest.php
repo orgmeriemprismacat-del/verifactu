@@ -71,6 +71,18 @@ final class AeatReviewReconciliationServiceTest
         );
 
         Assert::same(true, $result['ok']);
+        $journal = $db->query(
+            "SELECT ACTION_TYPE, NEW_STATUS, ACTOR_ROLE, CORRELATION_ID, EVIDENCE_JSON
+             FROM sif_incident_action WHERE REASON_CODE = 'AEAT_QUEUE_RECONCILED'"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same(1, count($journal));
+        Assert::same('RESOLVE', $journal[0]['ACTION_TYPE']);
+        Assert::same('RESOLVED', $journal[0]['NEW_STATUS']);
+        Assert::same('SYSTEM', $journal[0]['ACTOR_ROLE']);
+        Assert::same('AEAT_QUEUE:' . $queue['ID'], $journal[0]['CORRELATION_ID']);
+        $closureEvidence = json_decode($journal[0]['EVIDENCE_JSON'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(2, $closureEvidence['_sif_closure_version']);
+        Assert::same((int) $queue['ID'], $closureEvidence['evidence']['queue_id']);
         Assert::same(true, $result['reconciled_without_resend']);
         Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same('ACCEPTED', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());

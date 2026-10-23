@@ -1,0 +1,53 @@
+name: UC-008 main audit regression (read only)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/tests/run-uc008-main-boundary-audit.cjs'
+      - 'sif/tests/test-uc008-main-boundary-audit.cjs'
+      - 'documentacio/04-casos-us/UC-008/20-auditoria-main-candidatures-i-gates-2026-10-21.md'
+      - '.github/workflows/uc008-main-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of source auditor and negative-control tests
+        run: |
+          node --check sif/tests/run-uc008-main-boundary-audit.cjs
+          node --check sif/tests/test-uc008-main-boundary-audit.cjs
+      - name: Auditor self-test and negative controls
+        run: |
+          node sif/tests/run-uc008-main-boundary-audit.cjs --self-test
+          node --test sif/tests/test-uc008-main-boundary-audit.cjs
+      - name: Source-state gate on actual checkout
+        run: node sif/tests/run-uc008-main-boundary-audit.cjs
+      - name: Existing PHP syntax (no DB)
+        run: |
+          php -l intranet/SifIncidentPanelRuntimeGate.php
+          php -l intranet/ajax/sif/sifIncidents.php
+          php -l intranet/ajax/sif/sifPanelLaunch.php
+          php -l sif/src/Http/IncidentIntranetUrl.php
+          php -l sif/src/Service/IncidentLifecycleService.php
+          php -l sif/src/Repository/IncidentRepository.php
+          php -l sif/src/Repository/IncidentActionRepository.php
+      - name: Existing UC-008 offline contracts
+        run: |
+          php sif/tests/run-uc008-atomic-contracts.php
+          php sif/tests/run-uc008-aeat-worker-journal-contract.php
+          php sif/tests/run-uc008-links-unit.php
+          php sif/tests/run-uc008-read-projection-unit.php
+          php intranet/tests/test-uc008-intranet-boundary.php
+          php intranet/tests/test-alternate-incident-sync-disabled.php

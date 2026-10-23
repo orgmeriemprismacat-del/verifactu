@@ -1,69 +1,81 @@
-# UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
+# UC-008 · Gestionar incidències SIF
 
-> **Estat:** REVALIDACIÓ ESTÀTICA PARCIAL SOBRE MAIN, amb codi preexistent; ENDURIMENT PENDENT D'INTEGRACIÓ; CI SHA ACTUAL I ACCEPTACIÓ D'ENTORN NO VERIFICATS. Aquesta carpeta no acredita desplegament ni lliurament final.
 
-## 1. Identitat i fonts immutables del tall
+## Claim de dispatch d'un sol ús — candidat de codi 21/10/2026
 
-- Repositori: orgmeriemprismacat-del/verifactu.
-- Main observat: `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660` (09/10/2026 02:41 UTC). **És un tall**, no una afirmació sobre l'últim HEAD futur.
-- Branca d'aquesta auditoria: `audit/uc-008-reconciliacio-2026-10-09`, creada des d'aquest SHA; només contingut documental i de control.
-- PR candidata de codi existent: [#236](https://github.com/orgmeriemprismacat-del/verifactu/pull/236), DRAFT i sense merge. HEAD llegit: `9ea52829f4b98d676e47fc973f17d45d3e8fd385`, *diferent* de `ca0b9fa...` indicat al cos de la mateixa PR (metadades desfasades).
-- Comparació real `main...fix/uc-008-preproduction-boundary-final-2026-10-08`: **diverged, 193 commits behind / 221 ahead**, merge-base `8beb42d9582febcaacebf6aea1b50a69f8478c92`; **66 fitxers al diff de la PR**. No fer merge directe.
-- #214 tancada i substituïda per #236; #116 i #123 fusionades. També existeixen PR anteriors de lifecycle i panell (#18, #21, #22, #26, #28, #38).
-- Fitxa i UML històrics (preservar, no copiar en bloc): `documentacio-pendent-validacio/06-fitxes-funcionals/uc-008.md` (blob `8f7b41496ee1c7e8a900d76f671d0bace846af34`); `documentacio-pendent-validacio/07-uml-integrat/uc-008-gestionar-incidencia-sif.md` (blob `75205d255ef36a28448c2ec6a3a81bab6a9d8854`). **Aquests documents contenen afirmacions d'estat de dates anteriors i enllaços a rutes ara renombrades.**
-- Vegeu [traçabilitat i inventari](01-tracabilitat.md), [UML per superfície](02-uml-actual-final.md) i [proves i bloquejos](03-proves-evidencies.md).
+La integradora #1176 incorpora ara un claim compare-and-set server-side del primer dispatch quan el mode durable DEV estaria habilitat. El controlador utilitza claimDispatch abans de les cinc mutacions del lifecycle; un segon intent amb la mateixa reserva respon 409 sense cridar de nou UC-081. No substitueix el journal ni la verificació del hash original.
 
-## 2. Quatre estats (separació obligatòria)
+**Estat exacte:** codi publicat en branca DRAFT, flag OFF per defecte; la columna DISPATCH_CLAIMED_AT només existeix dins la proposta de DEC NO APROVADA, no hi ha schema/migració aplicada. L'autocommit, els locks i el claim de dues connexions MySQL no s'han verificat en entorn. No activar.
 
-| Estat | Conclusió que permet l'evidència |
-|---|---|
-| ORIGINAL | `original/intranet/` existeix i no conté `sif-verifactu.php` a la seva arrel; `original/` no és la font SIF. El baseline funcional anterior del panell UC-008 és **NO VERIFICAT**; conservar original intacte. Cal completar el mapa de fitxers/dependències originals. |
-| ACTUAL PRODUCCIÓ | **NO VERIFICAT**: cap fingerprint dels PHP/JS o BD efectivament desplegats, ni rols, secrets, host, revisions o menú del servidor s'han comprovat en aquesta auditoria. `codi-drive/intranet-actual/` no equival a producció acreditada. |
-| DESENVOLUPAT — MAIN | Lifecycle i capçalera SIF, API HMAC, panell, JS, intranet de lectura i scripts de prova existeixen amb les rutes i SHA de la matriu. Integració al repositori **no implica** que els canvis estiguin desplegats. |
-| DESENVOLUPAT — #236 | Existeixen millores candidates sobre URL same-origin, frontera exacta d'entorn, preflight, evidències, tests i conciliació AEAT. Encara no integrades ni revalidades contra `main` actual. |
-| FINAL | Separació segura dels entorns; panell SIF com a únic punt de mutació; intranet read-only i launch segur; idempotència de clau+payload i journal atòmic; concurrència; preflight i acceptació real amb JSON d'evidència; documentació vigent + tests traçables. **Objectiu, no estat desplegat.** |
+**Proves offline:** tres lint PHP 8.4 PASS, 30 FakePDO PASS / 0 FAIL sobre blobs Git idèntics; el servei anterior fa 24 PASS / 6 FAIL amb la mateixa suite actual. Gate estructural actual: 41/41 PASS. Proves JS de panell existents no alterades en aquest lot: 152/152 PASS V8 simulat de la passada prèvia. La prova FakePDO no és una garantia de concurrència real.
 
-## 3. Fitxa funcional contrastada
+[Document detallat de claim, SHA i NO-GO](24-claim-dispatch-unic-dev-proposta-2026-10-21.md) · [Decisió arquitectònica pendent](../../../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md). Es preserva la resta de l'històric i les referències SUPERADA PARCIALMENT. Continua pendent un vincle immutable entre payload HTTP i journal #920, el procediment de recuperació manual, projector #819, MySQL8 i E2E PRE.
 
-**Objectiu:** detectar, obrir, consultar, prioritzar, assignar, documentar, resoldre, descartar justificadament i reobrir incidències fiscals, econòmiques, documentals o d'integració sense alterar per aquesta via les factures, els cobraments, el ledger o la cadena AEAT. La reparació correspon a la UC específica.
 
-**Actors:** operador de consulta, gestor autoritzat, integració intranet autenticada, workers Redsys/AEAT. El mateix backend determina els rols de lectura i gestió; la UI només presenta els controls.
+## Consultes de recuperació concorrents — 21/10/2026
 
-**Precondicions:** connexió BD i migracions adequades; actor/rol verificats; a l'API interna signatura HMAC, timestamp, request-id i anti-replay; en accions del panell sessió/CSRF; correlació i clau idempotent per mutació. En preproducció real cal configurar hosts, rols i secrets sense fallback a producció.
+A la integradora s'ha endurit també la UI per ignorar una consulta prepared_status obsoleta que respon després d'una comprovació més recent. Una resposta antiga READY no pot cancel·lar el REVIEW_REQUIRED recent ni un error antic substituir un estat nou. Es conserva el bloqueig mentre s'espera l'últim servidor. **SUPERADA PARCIALMENT** la cobertura anterior de només 150 proves simulades: el runner actual inclou dues regressions de respostes deliberadament fora d'ordre, provades contra els dos blobs.
 
-**Flux principal:** (1) origen d'incidència o operador presenta l'estat; (2) s'obre/recupera la incidència per clau + payload; (3) el gestor consulta llistat/detall/timeline; (4) assigna i registra evidència; (5) resol o descarta amb motiu/criteri/evidències exigits; (6) les dades s'emmagatzemen amb journal i el panell retorna el resultat tipificat. Els enllaços a altres casos d'ús **no executen** reparació fiscal per si sols.
+**Evidència del tall:** sis suites JS en V8 amb dependències simulades **152/152 PASS**, contracte durable browser **20/20 PASS**, control negatiu amb l'app anterior **18 PASS / 2 FAIL**; controls estructurals de fonts **38/38 PASS**. Sense navegador/HTTP/MySQL reals ni credencials. Contracte atòmic i prova de payload encara no aprovats, #1176 OPEN/DRAFT, NO-GO; flag OFF, cap merge ni deploy.
 
-**Alternatius i excepcions:** mateixa clau amb mateix payload → resultat reutilitzat; mateixa clau amb payload divergent → conflicte; manca de rol/CSRF/HMAC → denegació; recurs/factura/pagament inexistent → validació/error; tancament sense evidència de resolució → denegació; reobertura des d'estat no tancat → conflicte; fallada de BD → rollback; incidents automàtics Redsys/AEAT → deduplicació per identificador de font. *Els estats exactes dels casos excepcionals s'han de mantenir consistents entre PHP, JS i dades.*
+## Continuació de control de dispatch — 21/10/2026
 
-**Postcondicions:** capçalera `errors_verifactu`, identificador `UUID_INCIDENT` i timeline `sif_incident_action`; traça actor, rol gestor efectiu, motiu, evidència, correlació, data, clau i hash de payload. Una incidència no substitueix rectificatives ni noves emissions.
+La integradora #1176 també rebutja al navegador qualsevol rebut pre-submit en què reused no sigui literalment false, encara que prepared=true i retry_authorized=false. **SUPERADA PARCIALMENT** la interpretació anterior segons la qual un rebut idempotent duplicat habilitava una nova mutació: una preparació que ja existeix pot correspondre a un POST encara en curs, confirmat o amb resposta perduda. No es reenvia la mutació i es conserva la revisió pendent.
 
-**Estats previstos/existents al codi:** `OPEN`, `IN_PROGRESS`, `RESOLVED` i `DISMISSED`; operacions `OPEN`, `ASSIGN`, `ADD_EVIDENCE`, `RESOLVE`, `DISMISS`, `REOPEN`. No suposar que totes les transicions són lliures: el backend ho valida.
+**Proves del tall:** 6 runners JS originals/actualitzats en V8 amb dobles de DOM/HTTP/Storage **150 PASS / 0 FAIL**; runner browser nou **18/18 PASS** i negatiu de l'app.js anterior amb els mateixos tests **15 PASS / 3 FAIL**. Gate de fonts actual **37/37 PASS**. PHP del ledger no s'ha modificat en aquesta subpassada: sobre blobs Git exactes reexecutats en PHP 8.4.24, **2 lint PASS i 24/24 FakePDO PASS**. Aquestes proves no acrediten la garantia at-most-once del servidor ni MySQL/HTTP real.
 
-## 4. Decisions de reorganització del codi
+L'aprovació del contracte de dispatch/retenció i del vincle immutable de payload amb UC-081/#920 continua **PENDENT DE DECISIÓ**. La #1176 resta DRAFT/NO-GO, sense DDL ni activació. Consulteu [dossier 23](23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md) i el document de DEC.
+ 
+## Estat més recent revalidat — 21/10/2026
 
-| Ruta | Decisió ara | Raó |
-|---|---|---|
-| `original/` | **Conservar immutable** | Referència històrica; no inferir PROD. |
-| `sif/src/`, `sif/public/`, `sif/database/`, `sif/tests/` | **Conservar al seu lloc** | El SIF és desenvolupat; no copiar, moure ni reconstruir. Un futur PR petit només canviarà el codi justificat i provat. |
-| `codi-drive/intranet-actual/sif-verifactu.php` i `js/sif-verifactu.js` | **Candidats a `intranet/`, sense moure encara** | És una còpia de procedència; cal contrast de l'original, includes, CSS, assets, menús i desplegament. El codi de `main` presenta URLs absolutes cap a intranet PROD, abordades a #236. |
-| `codi-drive/intranet-actual/SifInternalIncidentClient.php`, `SifPanelLaunchToken.php` i `ajax/sif/` | **Candidats a `intranet/`, sense duplicar** | Consumidors directes de la intranet i dels secrets/rols; validar tests, llançament, rutes relatives i canvi d'host conjuntament. |
-| `codi-drive/intranet-actual/preflight-sif-verifactu-*.php` | **Conservar en procedència fins validar-ne destinació operativa** | Gate depenent del runtime i BD d'intranet; #236 afegeix `preflight-sif-verifactu-bridge.php`. |
-| `web/`, `intranet-alumne/`, `intranet-tutor/` | **Cap trasllat justificat de la UC-008 en aquest tall** | No s'han identificat consumidors propis nous que ho exigeixin. |
-| `documentacio-pendent-validacio/` | **Conservar íntegra** | Històric no certificat; la #236 encara apunta a rutes antigues `documentacio/06-*` i `documentacio/07-*`. |
-| `documentacio/04-casos-us/UC-008/` | **Crear aquesta documentació contrastada** | Separació de la documentació històrica, sense afirmar validació executable del codi de #236. |
-| `00-control/` | **Registrar bloquejos transversals al protocol compartit** | Els altres xats/UC i Codex poden rebre conclusions sense tocar serveis compartits. |
+**PR #1176 OPEN/DRAFT, NO-GO de UC-008.** A la branca integradora s'han consolidat els tests i documentació de #1204 i s'ha implementat el prototip de pre-submit durable limitat a DEV i desactivat per defecte. **No hi ha una migració autoritzada ni aplicada**: manca aprovar la decisió de custòdia/retenció, i el projector #819 encara no té cutover. No s'ha fet merge a main ni desplegament.
 
-**Component compartit crític:** `IncidentLifecycleService`, `IncidentRepository`, `IncidentActionRepository`, `InternalApiAuthenticator` i els workers són consumits també per UC-081 i fluxos Redsys/AEAT. No aplicar de cop els canvis de #236 als workers mentre hi hagi PR paral·leles.
+El protocol actual, després de la revisió del payload, és **fail-closed**: un journal amb actor, clau, UUID_ACTION, acció i correlació coincidents **no prova el contingut original**, perquè PAYLOAD_SHA256 del pre-submit i PAYLOAD_HASH d'UC-081 no representen el mateix missatge. Una reserva activa queda REVIEW_REQUIRED sense modificar COMPLETED_AT ni autoritzar noves ordres. **SUPERADA PARCIALMENT** la descripció antiga que deia que una identitat coincident retornava READY. La recuperació automàtica completa depèn d'un vincle de contingut atòmic acordat amb #920, no s'ha inventat una decisió ni un hash equivalent.
 
-## 5. Troballes i criteri de tancament
+**Evidència del tall de codi actual:** PHP 8.4.24 sobre els blobs Git exactes del servei i del FakePDO: **24/24 PASS**, dos lint PASS; el control negatiu amb el servei antic fa **20 PASS / 2 FAIL** als nous casos que prohibeixen fals READY. Sis suites JS amb DOM/HTTP/Storage simulats: **146/146 PASS**. Auditor estructural: **36/36 PASS**. No s'han executat MySQL/InnoDB real, concurrència amb dues connexions, HTTP/sessió/ACL, PRE E2E, cap migració ni els tests ajornats per altres fronts. CI de GitHub no acreditada quan els jobs es mostren amb steps=null.
 
-1. **P1 — #236 incompatible com a merge massiu:** branca antiga i diff que inclou rutes històriques ja reanomenades. Necessita extracció/reconstrucció selectiva sobre `main`; el seu text també cita un HEAD anterior.
-2. **P1 — frontera d'entorn a main:** `codi-drive/intranet-actual/sif-verifactu.php`, línies 24–26, 74, 93–94, i `js/sif-verifactu.js`, línies 8–9, tenen URL absolut de producció. El candidat #236 usa URLs same-origin i valida hosts segons entorn; **no està fusionat**.
-3. **P1 — correccions de domini en #236:** `openDetailedWithJournal()` i canvis de reconciliació AEAT mereixen revisió de concurrència i regressió creuada abans d'integrar-se. No assumir que totes les correccions són independents.
-4. **P1 — CI i entorn:** el run 37793593091 reporta job `sif-tests` acabat en fallada amb `steps=null`. Això **no és una prova executada del HEAD**; executar tests PHP/MySQL i preproducció reals.
-5. **P2 — documentació històrica:** rutes obsoletes, declaracions de completitud anteriors i baselines CI antigues no s'han de repetir com a estat actual.
-6. **P2 — original/producció:** sense prova desplegada, l'inventari d'origens és parcial i cap camp `DESPLEGAT` és verificat.
+Documentació específica vigent: [auditoria 20](20-auditoria-main-candidatures-i-gates-2026-10-21.md), [integració i regressions 21](21-evidencia-integracio-proves-offline-2026-10-21.md), [preparació durable provisional 22](22-preparacio-durable-prototip-dev-2026-10-21.md), [recuperació fail-closed i errors/locks 23](23-bloqueig-servidor-i-preflight-esquema-2026-10-21.md), i [DEC pendent (NO APROVADA)](../../../00-control/01-governanca/DEC-UC008-DURABLE-PREPSUBMIT-PENDENT-2026-10-21.md). Els apartats i documents històrics següents es mantenen com a fonts datades, no com a confirmació de l'estat actual.
 
-**Gates de lliurament:** (a) delta #236 reconciliat en PR petites, tests passades i CI executable al SHA final; (b) control de components compartits/altres UC; (c) preflight BD+menú `ALREADY_PRESENT` amb `bridge.ok=true` en `intranet-pre`; (d) E2E read-only i gestor sintètic `ASSIGN → ADD_EVIDENCE → RESOLVE` en `pay-pre`; (e) JSON d'evidències reals amb host/entorn/revisió/frescor correctes i `uc-008-closure-validation.json` amb `ok=true`; (f) revisió final de fitxa i UML contra el **nou** SHA. **NO-GO per a producció en aquesta auditoria.**
 
-**Nota de criteri documental:** l'encàrrec repetia `documentacio/04-casos-us/UC-001/`, però aquesta és la UC-008. S'ha utilitzat la carpeta correcta `UC-008/`, sense tocar `UC-001/`.
+> **Candidata d'integració de codi — 18/10/2026.** La branca `integration/uc008-uc081-selective-20261018` combina selectivament les PR #1159, #864, #920 i #1023 sobre main, **sense merge a main ni desplegament**. Aquest estat supera parcialment només la fotografia antiga de «PR separades», no la manca de proves conjuntes. [Integració, SHAs, dependències i proves pendents](16-integracio-selectiva-uc008-uc081-2026-10-18.md). [Recuperació de comandes pendents i limitació multisesió](17-recuperacio-pendent-sessio-2026-10-18.md). [Consulta autoritativa per clau exacta](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md). [Enduriment contra col·lacions SQL insensibles](19-idempotencia-claus-exactes-collacio-2026-10-19.md). UC-008 continua oberta / NO-GO.
+
+
+
+## Estat contrastat el 14/10/2026
+
+**Implementació parcial integrada; correcció d'errors del panell en aquesta branca; UC oberta. NO-GO d'activació/desplegament.**
+
+Tall de `main`: `78e6878c15b86092f80fc294c69df74a97a77d6c`.
+
+La [revisió del 14/10](14-auditoria-consolidacio-errors-panell-2026-10-14.md) fixa els SHA, el recorregut llegit, la procedència, les proves executades i els límits. No acredita un E2E, un desplegament ni el tancament d'UC-008.
+
+Al tall revisat ja existeixen la intranet canònica de #758, desactivada per defecte, i l'obertura amb journal dels productors consolidada per #663. El bootstrap de sessió `intranet/inc/comprovarSessio.php` també existeix. No s'han de presentar aquests components com a absents basant-se en notes del 9 d'octubre. La seva presència no acredita la cadena de sessió, menú i configuració real.
+
+Aquesta branca adapta només la recuperació d'errors del JS del panell SIF: assignació, evidència, resolució, descart i reobertura. Les 41 regressions Node s'han executat amb DOM/HTTP simulats. Els serveis fiscals, la persistència i els writers de notificacions no es modifiquen.
+
+## Regla i frontera
+
+UC-008 gestiona l'expedient i la seva traça. Tancar una incidència no repara per si sol una factura, un cobrament, un document o una tramesa AEAT. El cas corrector corresponent i la seva evidència són dependències separades.
+
+La intranet ofereix lectura i launch autenticat; les mutacions del panell passen per `sif/public/sif/incidencies/actions.php`, sessió/actor i CSRF. El panell intranet canònic continua subjecte a `SifIncidentPanelRuntimeGate`, desactivat per defecte i restringit a DEV. No s'ha activat cap flag.
+
+## Documents i historial
+
+- [Auditoria i consolidació acotada, 14/10/2026](14-auditoria-consolidacio-errors-panell-2026-10-14.md): estat vigent per als punts revalidats en aquest lot.
+- [Evidència local estructurada](14-evidencia-local-2026-10-14.json): fonts exactes, versions i resultats; no és evidència PRE.
+- [Traçabilitat anterior](01-tracabilitat.md), [UML anterior](02-uml-actual-final.md) i [proves previstes](03-proves-evidencies.md): es conserven; les afirmacions d'integració s'han de contrastar amb el tall nou.
+- [README històric](README-historic-2026-10-09.md): còpia exacta del blob `9f80f915b3278de62318ff56a2b6ae06d603f45d`, amb l'índex i els antecedents dels lots 04–13. **Les afirmacions antigues sobre absència/integració i els resultats d'aquest lot queden SUPERADES PER la revisió del 14/10, només en els punts revalidats.** La resta no es dona per validada de nou.
+
+La font #236 no està integrada íntegrament. Els deltes restants continuen a #733; la projecció alternativa de notificacions continua bloquejada i vinculada a #819. Aquest canvi no tanca cap de les dues incidències.
+
+## Tall complementari de seguretat — 21/10/2026
+
+En la candidata #1176 el camí opt-in durable ara identifica l'acció i rebutja entorns prohibits **abans** d'obrir la connexió, i normalitza qualsevol error inesperat 5xx de connexió, PDO, autoload o servei a una resposta genèrica sense revelar SQL/DSN. La classe PHP IncidentDurableRequestGuard s'ha verificat byte-idèntica al Git blob ce3a5b1643c03ae7f499bbb7cc739342b49bae47 i s'han executat 21 comprovacions locals dirigides amb PHP 8.4.24; hi ha un runner PHP versionat pendent d'executar íntegrament en checkout. El controlador HTTP real **no s'ha provat** en un servidor.
+
+Per al claim previ al lifecycle, la mateixa candidata exigeix SELECT @@SESSION.autocommit = 1; tres regressions FakePDO noves resten publicades però **no acreditades en execució nativa d'aquest HEAD**. El guard estructural de fonts comprovat sobre els blobs publicats suma **45 PASS / 0 FAIL**. El sistema segueix OFF per defecte i restringit a DEV, amb DEC PENDENT, DDL no aplicat, i sense GO de UC-008. [Detall de procedència i abast](24-claim-dispatch-unic-dev-proposta-2026-10-21.md).
+
+## 22/10 — Preparació i consulta PDO que fallen silenciosament
+
+A la #1176 s'ha corregit la possibilitat de publicar prepared=true quan un INSERT retornava execute=false o zero files, i READY després d'un SELECT de reserves que retornava false. Els mètodes de preparació i consulta rebutgen aquests resultats (503) sense desbloquejar el panell. Prepare exigeix també autocommit=1 i absència de transacció externa. Les lectures d'identitat i journal no interpreten fallades de SELECT com registres absents.
+
+**Evidència disponible del nou HEAD:** 49/49 controls de fonts V8 PASS i 152/152 regressions JS amb simulació PASS. Els vuit nous escenaris FakePDO PHP estan publicats però **no executats nativament en aquesta passada**; no es marca PROVAT un requisit sense aquesta execució. El [dossier 24](24-claim-dispatch-unic-dev-proposta-2026-10-21.md) en conserva el detall. La DEC del ledger continua PENDENT, la flag OFF i MySQL/HTTP/PRE no validats. Sense merge ni activació.

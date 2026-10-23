@@ -197,6 +197,18 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                // A direct/legacy state change without journal must not make
+                // this replay advertise a completed assignment incorrectly.
+                if ((string) $incident['ESTAT'] !== 'IN_PROGRESS'
+                    || ($incident['ASSIGNED_TO'] ?? null) !== $assigneeId
+                    || (string) ($incident['SEVERITY'] ?? '') !== $severity
+                    || ($incident['RESOLVED_AT'] ?? null) !== null
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== null
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== null) {
+                    throw SifException::conflict('Incident header changed since the assignment; reload the incident');
+                }
             }
 
             return [
@@ -250,6 +262,14 @@ final class IncidentLifecycleService
 
             if (!$action['reused']) {
                 $this->assertActive($incident);
+            } else {
+                // An old evidence command must not claim success after another
+                // lifecycle cycle reopens the incident with the same status.
+                $this->actions->assertEvidenceReplayInCurrentCycle(
+                    $db,
+                    $incidentId,
+                    (int) $action['action_id']
+                );
             }
 
             return [
@@ -319,6 +339,15 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== 'OPEN'
+                    || ($incident['ASSIGNED_TO'] ?? null) !== null
+                    || ($incident['RESOLVED_AT'] ?? null) !== null
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== null
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== null) {
+                    throw SifException::conflict('Incident header changed since reopening; reload the incident');
+                }
             }
 
             return [
@@ -376,6 +405,7 @@ final class IncidentLifecycleService
                 'actor_role' => $this->primaryRole($actor),
                 'reason_code' => $reasonCode,
                 'details' => $resolutionNotes,
+                'closure_criteria' => $closureCriteria,
                 'evidence' => $evidence,
                 'correlation_id' => $correlationId,
                 'idempotency_key' => $idempotencyKey,
@@ -393,6 +423,13 @@ final class IncidentLifecycleService
                     $resolutionNotes,
                     $closureCriteria
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== $targetStatus
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== $closureCriteria
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== $resolutionNotes) {
+                    throw SifException::conflict('Incident closure changed without matching journal; reload the incident');
+                }
             }
 
             return [

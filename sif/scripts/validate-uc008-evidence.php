@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/lib/Uc008EvidenceContract.php';
+
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
     exit(1);
@@ -182,6 +184,20 @@ if ($manager !== null) {
         $result['checks'][$check] = false;
     }
 }
+
+// Additional contract from #236: fail closed until the PRE producers provide
+// fresh, same-revision evidence including a complete Intranet bridge report.
+// This does not execute any HTTP request or authorize a production release.
+$result['checks'] = array_merge(
+    $result['checks'],
+    Uc008EvidenceContract::checks(
+        is_array($preproduction) ? $preproduction : [],
+        is_array($menu) ? $menu : [],
+        is_array($manager) ? $manager : [],
+        (string) (getenv('SIF_UC008_EXPECTED_GIT_REVISION') ?: ''),
+        (string) (getenv('SIF_UC008_EVIDENCE_MAX_AGE_SECONDS') ?: '')
+    )
+);
 
 $failed = array_keys(array_filter(
     $result['checks'],

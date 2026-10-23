@@ -49,8 +49,11 @@ try {
         return;
     }
 
-    $usuariObject = unserialize($_SESSION['usuari']);
-    if (!is_object($usuariObject)) {
+    // The bootstrap has already decoded the session with an explicit
+    // class allowlist and revalidated credentials/roles against the DB.
+    // Never deserialize the same session again without its restrictions.
+    $usuariObject = $sessionUser ?? null;
+    if (!$usuariObject instanceof Usuari) {
         throw new RuntimeException('Invalid authenticated session');
     }
 

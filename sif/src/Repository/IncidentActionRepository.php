@@ -63,15 +63,29 @@ final class IncidentActionRepository
             'details' => $details,
             'evidence' => $action['evidence'] ?? null,
         ];
+        // Keep existing hashes immutable. New closure commands bind the criterion
+        // too, with an explicit version marker in the append-only evidence.
+        $legacyPayload = $idempotencyPayload;
+        $closureCriteria = null;
+        if (array_key_exists('closure_criteria', $action)) {
+            $closureCriteria = $this->nullableText($action, 'closure_criteria');
+            if ($closureCriteria === null || strlen($closureCriteria) > 4000) {
+                throw SifException::validation('Invalid incident closure criteria');
+            }
+            $idempotencyPayload['closure_criteria'] = $closureCriteria;
+            $idempotencyPayload['closure_payload_version'] = 2;
+            $evidenceJson = $this->encodeEvidence([
+                '_sif_closure_version' => 2,
+                'closure_criteria' => $closureCriteria,
+                'evidence' => $action['evidence'] ?? null,
+            ]);
+        }
         $idempotencyValidator = new PayloadIdempotencyValidator();
         $payloadHash = $idempotencyValidator->calculateHash($idempotencyPayload);
 
         $existing = $this->findByIdempotencyKey($db, $idempotencyKey);
         if ($existing !== null) {
-            $idempotencyValidator->assertMatches(
-                $idempotencyPayload,
-                (string) ($existing['PAYLOAD_HASH'] ?? '')
-            );
+            $this->assertReplayMatches($db, $existing, $idempotencyPayload, $legacyPayload, $closureCriteria);
 
             return [
                 'reused' => true,
@@ -111,10 +125,7 @@ final class IncidentActionRepository
             if ((string) $exception->getCode() === '23000') {
                 $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
                 if ($existing !== null) {
-                    $idempotencyValidator->assertMatches(
-                        $idempotencyPayload,
-                        (string) ($existing['PAYLOAD_HASH'] ?? '')
-                    );
+                    $this->assertReplayMatches($db, $existing, $idempotencyPayload, $legacyPayload, $closureCriteria);
 
                     return [
                         'reused' => true,
@@ -150,6 +161,87 @@ final class IncidentActionRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /** Caller holds the incident row lock; evidence-only appends do not supersede a command. */
+    public function assertCurrentLifecycleAction(\PDO $db, int $incidentId, int $actionId): void
+    {
+        if ($incidentId < 1 || $actionId < 1) {
+            throw SifException::validation('Invalid incident action identity');
+        }
+        $stmt = $db->prepare(
+            "SELECT ID FROM sif_incident_action
+             WHERE INCIDENT_ID = ? AND ACTION_TYPE <> 'ADD_EVIDENCE'
+             ORDER BY ID DESC LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([$incidentId]);
+        if ((int) $stmt->fetchColumn() !== $actionId) {
+            throw SifException::conflict('Incident action was superseded; reload the current incident');
+        }
+    }
+
+    /**
+     * Evidence-only replay is valid while it belongs to the current incident
+     * cycle, even if other evidence was appended afterwards. A later ASSIGN,
+     * RESOLVE, DISMISS or REOPEN supersedes it. In particular, after
+     * RESOLVE -> REOPEN the same OPEN status must not revive an older
+     * evidence request as if it had been added to the reopened cycle.
+     *
+     * Caller holds the incident row FOR UPDATE in the enclosing transaction.
+     */
+    public function assertEvidenceReplayInCurrentCycle(\PDO $db, int $incidentId, int $actionId): void
+    {
+        if ($incidentId < 1 || $actionId < 1) {
+            throw SifException::validation('Invalid incident evidence action identity');
+        }
+        $stmt = $db->prepare(
+            "SELECT ID FROM sif_incident_action
+             WHERE INCIDENT_ID = ? AND ACTION_TYPE <> 'ADD_EVIDENCE'
+             ORDER BY ID DESC LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([$incidentId]);
+        $lastLifecycleActionId = $stmt->fetchColumn();
+        if ($lastLifecycleActionId === false || (int) $lastLifecycleActionId > $actionId) {
+            throw SifException::conflict('Incident evidence belongs to a superseded cycle; reload the current incident');
+        }
+    }
+
+    private function assertReplayMatches(
+        \PDO $db,
+        array $existing,
+        array $payload,
+        array $legacyPayload,
+        ?string $closureCriteria
+    ): void {
+        $validator = new PayloadIdempotencyValidator();
+        $storedEvidence = json_decode((string) ($existing['EVIDENCE_JSON'] ?? 'null'), true);
+        // Historical evidence was user-supplied and could contain even the
+        // complete v2-looking envelope. It is NOT proof of the hash format.
+        // Recognize v2 only if both the envelope and its immutable v2 hash
+        // agree. Otherwise allow the explicitly guarded legacy hash path,
+        // which still requires current order and retained closure criterion.
+        $hasV2Envelope = is_array($storedEvidence)
+            && ($storedEvidence['_sif_closure_version'] ?? null) === 2
+            && array_key_exists('closure_criteria', $storedEvidence)
+            && array_key_exists('evidence', $storedEvidence)
+            && is_string($storedEvidence['closure_criteria'])
+            && hash_equals(
+                (string) ($existing['PAYLOAD_HASH'] ?? ''),
+                $validator->calculateHash($payload)
+            );
+        if ($closureCriteria !== null && !$hasV2Envelope) {
+            // Legacy closures did not hash their criterion. Reuse only while
+            // still the latest command AND the locked header retains it.
+            $validator->assertMatches($legacyPayload, (string) ($existing['PAYLOAD_HASH'] ?? ''));
+            $this->assertCurrentLifecycleAction($db, (int) $existing['INCIDENT_ID'], (int) $existing['ID']);
+            $stmt = $db->prepare('SELECT CLOSURE_CRITERIA FROM errors_verifactu WHERE ID = ? FOR UPDATE');
+            $stmt->execute([(int) $existing['INCIDENT_ID']]);
+            if ($stmt->fetchColumn() !== $closureCriteria) {
+                throw SifException::conflict('Legacy closure criteria do not match the current incident');
+            }
+            return;
+        }
+        $validator->assertMatches($payload, (string) ($existing['PAYLOAD_HASH'] ?? ''));
+    }
+
     private function findByIdempotencyKey(\PDO $db, string $key, bool $currentRead = false): ?array
     {
         $sql = 'SELECT * FROM sif_incident_action WHERE IDEMPOTENCY_KEY = ? LIMIT 1';
@@ -159,8 +251,18 @@ final class IncidentActionRepository
         $stmt = $db->prepare($sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        // MySQL VARCHAR equality can be case-insensitive. A candidate found
+        // by the unique index is not an idempotent replay unless the persisted
+        // command key matches byte-for-byte. Apply this to both the initial
+        // lookup and the locking current-read after a duplicate INSERT.
+        if (!is_string($row['IDEMPOTENCY_KEY'] ?? null)
+            || !hash_equals($key, $row['IDEMPOTENCY_KEY'])) {
+            throw SifException::conflict('Incident idempotency key collision requires review');
+        }
+        return $row;
     }
 
     private function nullable(array $input, string $field, int $maxLength): ?string
