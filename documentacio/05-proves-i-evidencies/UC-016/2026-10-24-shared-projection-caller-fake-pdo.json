@@ -1,58 +1,57 @@
 {
   "use_case": "UC-016",
   "date": "2026-10-24",
-  "scope": "GRUP normal: same commercial IDPAG across three enrollments; real postcommit projection caller, synthetic PDO",
-  "branch": "test/uc016-one-idpag-grup-candidate-20261024",
-  "github_test_blob": "039c51bee9a34cce0aad588e084bc7bc584c126c",
-  "github_source_blobs": {
-    "main/sif/src/Service/SharedReceiptLegacyProjectionService.php": "070806ae3af589d2da38b3aff4c4f7f2e624c850",
-    "main/sif/src/Service/SharedReceiptLegacyLedgerPolicy.php": "779eed96bd87e5df9c6475197eecce4a095f9652"
+  "target": "PR #1312 (branched from #1099)",
+  "scope": "postcommit GRUP one IDPAG / 3 enrollments / 3 confirmed receipts / real production projection + ledger, fake PDO",
+  "php_version": "8.4.24 CLI",
+  "source_git_blobs": {
+    "sif/src/Service/SharedReceiptLegacyProjectionService.php": "77fb52509c2913543306fa90c0ddf979d4c3339d",
+    "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php": "779eed96bd87e5df9c6475197eecce4a095f9652",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/run-uc016-shared-projection-caller-no-db.php": "67e5067b20a7be2411d49a9de41c4cf7feb4f1d5"
   },
-  "scenario_count": 10,
-  "scenario_names": [
-    "three receipts, one IDPAG, three confirmed enrollment balances",
-    "idempotent replay keeps the absolute confirmed balance",
-    "first 80 EUR receipt does not mark the 300 EUR group paid",
-    "wrong commercial IDPAG cannot select a different bank charge",
-    "foreign SIF obligation cannot project into this group",
-    "foreign enrollment IDPAG rolls back earlier WEB updates",
-    "partial owner fund ledger blocks any projection",
-    "historical refund or adjustment blocks the ordinary projector",
-    "foreign legacy group membership cannot receive fiscal funds",
-    "WEB amount ahead of SIF verified funds rolls back"
-  ],
   "verification": {
-    "github_source_inspection": {
-      "status": "PASS_STATIC",
-      "checks": 7
+    "git_blobs_matched_locally": true,
+    "php_lint": "PASS - projector, ledger, runner",
+    "php_cli_runner": {
+      "status": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0,
+      "run_with_real_source_classes_and_fake_pdo": true
     },
-    "runner_php_lint": {
-      "status": "NOT_EXECUTED_FOR_EXACT_GIT_BLOB"
+    "negative_control_prepatch": {
+      "status": "EXPECTED_FAILURE",
+      "passed": 11,
+      "failed": 1,
+      "meaning": "noncanonical IDPAG accepted through int coercion by old service"
     },
-    "runner_php_execution": {
-      "status": "NOT_EXECUTED",
-      "passed": null,
-      "failed": null
+    "php_n_runner": {
+      "status": "NOT_RUNNABLE",
+      "reason": "PHP -n does not load PDO/PDOStatement in the available CLI runtime; not an application failure"
     },
-    "mysql": {
-      "status": "NOT_EXECUTED"
-    },
-    "redsys": {
-      "status": "NOT_EXECUTED"
-    },
-    "smtp": {
-      "status": "NOT_EXECUTED"
-    },
-    "aeat": {
-      "status": "NOT_EXECUTED"
-    },
-    "web_ftp": {
-      "status": "NOT_DEPLOYED"
-    },
-    "full_e2e": {
-      "status": "NOT_EXECUTED"
-    }
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "concurrent_transactions": "NOT_EXECUTED",
+    "web_dev_pay_dev_e2e": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "aeat": "NOT_EXECUTED",
+    "release_builder": "NOT_EXECUTED"
   },
-  "dependency_note": "1302 was 8 ahead / 46 behind integration PR 1099 at inspection time; no merge or rebase performed.",
-  "acceptance": "PARCIAL_NO_GO"
+  "cases": [
+    "three receipts one commercial IDPAG update three enrollments",
+    "idempotent replay keeps absolute balance",
+    "first partial receipt does not mark group fully paid",
+    "canonical numeric string IDPAG is accepted",
+    "invalid IDPAG forms rejected before SQL or WEB mutation",
+    "wrong bank IDPAG cannot pick charge",
+    "foreign SIF operation blocked",
+    "foreign enrollment IDPAG rolls back",
+    "incomplete verified fund lots blocked",
+    "historical adjustment blocks ordinary projection",
+    "foreign legacy membership type rolls back",
+    "WEB ahead of SIF confirmed money rolls back"
+  ],
+  "test_limits": "Local PHP execution with verified byte-identical Git blobs and simulated PDO. SQL is not executed by MySQL. No real money/invoices/notifications.",
+  "integration_status": "PR #1312 DRAFT; no merge to #1099 or main; no deployment or flags"
 }
