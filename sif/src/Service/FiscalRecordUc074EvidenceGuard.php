@@ -100,8 +100,9 @@ final class FiscalRecordUc074EvidenceGuard
                 !== strtoupper(trim((string) ($originalFiscalRecord['ESTAT_AEAT'] ?? '')))
             || ($classification['previous_queue_status'] ?? null)
                 !== strtoupper(trim((string) ($originalFiscalRecord['QUEUE_STATUS'] ?? '')))
-            || ($classification['previous_queue_attempts'] ?? 'missing')
-                !== ($originalFiscalRecord['QUEUE_ATTEMPTS'] === null
+            || !array_key_exists('previous_queue_attempts', $classification)
+            || $classification['previous_queue_attempts']
+                !== (($originalFiscalRecord['QUEUE_ATTEMPTS'] ?? null) === null
                     ? null : (int) $originalFiscalRecord['QUEUE_ATTEMPTS'])
         ) {
             throw SifException::conflict('UC-074 record approval type, mode or policy does not match');
