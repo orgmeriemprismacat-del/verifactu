@@ -50,6 +50,14 @@ $test('deny-missing-group-composition-after-sign',static function()use($q,$key,$
     unset($bound['group_payload_sha256']);
     $deny(static fn()=>$check($signed,$bound,$key,$session,$secret,$now));
 });
+$test('deny-issue-without-payload-digest',static function()use($q,$key,$session,$secret,$now,$deny):void{
+    $without=$q;unset($without['group_payload_sha256']);
+    $deny(static fn()=>Uc091GroupQuoteAcceptance::issue($without,$key,$session,$secret,$now));
+});
+$test('deny-issue-malformed-payload-digest',static function()use($q,$key,$session,$secret,$now,$deny):void{
+    $malformed=$q;$malformed['group_payload_sha256']='INVALID';
+    $deny(static fn()=>Uc091GroupQuoteAcceptance::issue($malformed,$key,$session,$secret,$now));
+});
 $test('deny-invalid-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,3601)));
 $test('deny-zero-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,0)));
 echo json_encode(['scope'=>'UC091_HMAC_ACCEPTANCE_PURE','passed'=>$pass,'failed'=>count($errors),'errors'=>$errors,'http'=>'NOT_EXECUTED','mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
