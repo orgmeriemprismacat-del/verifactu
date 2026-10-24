@@ -1,30 +1,49 @@
-# Revisió selectiva del commit de codi original — 24/10/2026
+# Auditoria i promoció selectiva del delta original — 24/10/2026
 
-**Origen:** [commit bbe3a01055aeff07df8d5fa8b1a5268e2a178647](https://github.com/orgmeriemprismacat-del/verifactu/commit/bbe3a01055aeff07df8d5fa8b1a5268e2a178647) («Canvis en el codi original»). **Base de treball de `main`:** `0393b9b277791c08b3c16e25749151492b6e775a`. **Regla:** `original/` és procedència, no s'ha de copiar en bloc ni substituir adaptacions de SIF/WEB/INTRANET.
+**Commit original:** [bbe3a01055aeff07df8d5fa8b1a5268e2a178647](https://github.com/orgmeriemprismacat-del/verifactu/commit/bbe3a01055aeff07df8d5fa8b1a5268e2a178647). **Tall de base de la PR:** `main` `0393b9b277791c08b3c16e25749151492b6e775a`. **PR:** [#1303](https://github.com/orgmeriemprismacat-del/verifactu/pull/1303) (esborrany). Primer es compara amb `codi-drive/`, després amb `original/` i finalment amb el canal canònic; no es substitueix cap aplicació en bloc.
 
-## Matriu de destinació i estat
+## Matriu de cada fitxer canviat pel commit
 
-| Origen modificat | Destí o consumidor | Resultat de la revisió |
+| Origen del delta | Destí canònic | Estat i límits |
 |---|---|---|
-| `original/web/RegalCurs.php` | `web/RegalCurs.php` | **CANDIDAT**: `require_once __DIR__ . '/Template.php'` abans d'instanciar `Template`; sense activar REGAL ni alterar el writer de cobrament. |
-| `original/web/realitzaPagamentAutomatic.php` | `web/realitzaPagamentAutomatic.php` | **CANDIDAT**: eliminat un missatge que pressuposa que la matrícula ja figura a «Els meus cursos»; preservats guards PAY i Redsys. |
-| `original/intranet/Intranet.php` | `intranet/Intranet.php`, `intranet/IntranetProva.php` | **CANDIDAT parcial**: corregit `mailto` amb `$emailInsc`, inicialitzat indicador de PACK i emprades les hores del primer curs a la consulta de paràmetres del PACK. L'últim punt també s'harmonitza amb `IntranetProva.php` per no deixar un comportament divergent. |
-| `original/intranet/IntranetProva.php` | `intranet/IntranetProva.php` | **JA PRESENT**: cap text abans del `<?php` inicial al destí. |
-| `original/intranet/Intranet.php` (4 substitucions de text per plantilla) | `intranet/Intranet.php` | **PENDENT DEPENDÈNCIES**: l'original usa `Template.php` + `templates/dades/pagaments/missatgeTextManeresPagar.php`, però al canal final aquestes peces no estan completes. No inserir crides amb dependències inexistents ni duplicar imports/IBAN sense revisió. `IntranetProva.php` ja contenia cinc crides similars: això tampoc acredita que el runtime sigui complet. |
-| `original/web/ajax/mailingNou.php` | `web/ajax/mailingNou.php` | **REBUTJAT TEMPORALMENT**: `$comprovaSpam = ''` immediatament després de llegir l'entrada elimina la comprovació anti-spam. Conservar el control del canal i investigar falsos positius sense bypass. |
-| `original/intranet-tutor/IntranetTutor.php` i `cobraments/...` | `intranet-tutor/` (portal col·laboradors) | **PENDENT PROMOCIÓ DEL RECORREGUT**: l'origen canvia `facturacio@formacio.prisma.cat` per `facturacio@prisma.cat`. La carpeta canònica encara no conté les tres classes/pàgines corresponents; no copiar cobraments legacy, escriptures o permisos sense auditar abans la integració. |
-| `web/Nuevo Documento de texto.txt` | Cap fitxer executable | **NO PROMOCIONAR**: fitxer auxiliar sense canvi funcional relacionat. |
-| Sense origen directe en aquest commit | `sif/`, `intranet-alumne/` | **SENSE CANVIS**: conservar la frontera fiscal i el portal alumne, revisar únicament dependències indirectes en les proves generals de canal. |
+| `original/web/RegalCurs.php` | `web/RegalCurs.php` | **CANDIDAT A PR**: `require_once __DIR__ . '/Template.php'` abans d'instanciar la plantilla; el fitxer final ja contenia importants proteccions PAY que es conserven. |
+| `original/web/realitzaPagamentAutomatic.php` | `web/realitzaPagamentAutomatic.php` | **CANDIDAT A PR**: retirat el paràgraf que garantia immediatament «Els meus cursos»; sense canviar la transacció ni Redsys. |
+| `original/intranet/Intranet.php` | `intranet/Intranet.php` i `intranet/IntranetProva.php` | **CANDIDAT A PR**: correcció `mailto`, hores del primer curs de PACK amb consulta específica `buscarParamHoresPack` (sense `ORDER BY ?`), i quatre missatges de pagament substituïts per `Template.php`. `IntranetProva.php` incorpora el mateix fix del PACK i tenia ja cinc referències a plantilla. |
+| `original/intranet/IntranetProva.php` | `intranet/IntranetProva.php` | **JA PRESENT** al destí: `<?php` al primer byte, sense text HTML abans. |
+| `original/intranet-tutor/IntranetTutor.php` | `intranet-tutor/IntranetTutor.php` | **RECUPERAT DE CODI-DRIVE I BLOQUEJAT**: dos usos de `facturacio@prisma.cat` contrastats. Es preserva la branca `dept-coord` de codi-drive (no es restaura la versió comentada d'original). Constructor legacy inutilitzat i nova porta que falla tancada. |
+| `original/intranet-tutor/cobraments/gestio-cobraments.php` | `intranet-tutor/cobraments/gestio-cobraments.php` | **RECUPERAT DE CODI-DRIVE, HTTP 503** abans de Moodle, SMTP i escriptures; quatre destinataris de facturació actualitzats. |
+| `original/intranet-tutor/cobraments/inc/cobraments.php` | `intranet-tutor/cobraments/inc/cobraments.php` | **RECUPERAT DE CODI-DRIVE, HTTP 503** abans del codi monetari; quatre destinataris actualitzats. |
+| `original/web/ajax/mailingNou.php` | `web/ajax/mailingNou.php` | **NO APLICAT**: el canvi `$comprovaSpam = ''` neutralitzaria el honeypot; es manté el control de `main`. |
+| `web/Nuevo Documento de texto.txt` | Cap | Fitxer buit/auxiliar: no afecta cap recorregut; no promocionat. |
 
-## Controls estàtics aplicats a la candidata
+**SIF/PAY** i **intranet-alumne**: el commit origen no modifica directament cap font d'aquests canals. No s'ha manipulat fiscalitat, bases de dades, cadenes hash, pagaments ni receptors en aquesta PR.
 
-- Canvis exclusivament als dos fitxers WEB i dos fitxers del monòlit INTRANET esmentats. Cap codi legacy substituït sencer.
-- Comprovació de coincidència exacta de cada punt de transformació; si la font ha canviat, el procediment ha d'aturar-se en lloc de sobreescriure.
-- `getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar` no afegit a `Intranet.php` fins a completar dependències. `mailingNou.php` no es modifica.
-- El selector del PACK utilitza una consulta específica `buscarParamHoresPack` amb filtres `TIPUS` i `VALOR LIKE`, `ORDER BY VALOR ASC LIMIT 1` fix i dos paràmetres vinculats: evita confiar en `ORDER BY ?` (no ordena per una columna vinculada). **Pendent** verificar amb la BD els valors reals de `params`, el patró per hores i el cas de cap coincidència abans de donar el recorregut per complet.
+## Dependències de plantilla incorporades
 
-## Estat i comprovacions pendents
+- `intranet/Template.php` recuperada de `codi-drive/intranet-actual/Template.php`, amb els 21 includes convertits a rutes relatives a `__DIR__`. És la versió més completa; no es rebaixa a la classe històrica d'`original/`.
+- 17 plantilles recuperades als seus camins canònics, **14 de codi-drive** i **3 de l'original**, després de confirmar que aquestes tres no hi eren a codi-drive: `templates/facturacio/control-morosos/alumnes-sense-certificat.php`, `templates/secretaria/comunicats/certificat.php`, `templates/secretaria/enviament-certificat.php`.
+- L'origen `codi-drive/intranet-actual/templates/inscripcions/pagaments/missatgeTextManeresPagar.php` manté els marcadors `[URL_PAGAMENT]`, `[TITOL]`, `[CODI_CURS]`, `[MES]`. No s'han modificat beneficiaris/IBAN. **Cal validar imports i titulars bancaris reals abans d'enviar correus.**
 
-**DOCUMENTAT / CODI CANDIDAT**, però **no provat amb PHP natiu, MySQL ni navegador; no verificat al hosting; no desplegat**. GitHub Actions no es considera disponible per certificar.
+**Encara sense font homòloga a `codi-drive/intranet-actual/` ni a `original/intranet/`:**
+1. `templates/inscripcions/dades/dadesNecesariesInscripcio.php`.
+2. `templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php`.
+3. `templates/inscripcions/enviaments/inscripcio.php`.
+4. `templates/inscripcions/enviaments/novell_usoc.php`.
 
-Pendent: `php -l` dels quatre fitxers; comprovació de comprovació de `mailto`; prova de PACK amb cursos de diferents hores, `params` amb múltiples files i consulta SQL verificable, sense activar cap via de pagament real; prova de REGAL/confirmació campus en DEV sense Redsys real; dependències/templates INTRANET, porteria del col·laborador i verificació del control anti-spam a WEB. En cap cas s'ha fet un cobrament, enviat un correu ni canviat la base de dades.
+`codi-drive/web-actual/` conté peces funcionalment semblants però amb altres noms, llocs i contracts d'arguments. **No** copiar-les fent-les passar per equivalents; resten pendents d'anàlisi de l'UC corresponent.
+
+A més, el monòlit crida tres noms no definits a la classe de codi-drive: `getTemplate_Comunicat_PuntComencar`, `getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter`, `getTemplate_Dades_RequadreDadesPersonals`. Cal identificar quines crides són vives i conciliar la seva API abans d'autoritzar aquells circuits. Els includes absents fan fallar tancat les crides corresponents.
+
+## Portal de col·laboradors: per què no és encara operatiu
+
+La carpeta `codi-drive/intranet-collaboradors/` conté els tres fitxers del delta **i** moltes dependències històriques, inclosos PHP de Moodle, connexions WEB/INTRANET, correu, PDFs de factures i fitxers de pujada. La presència de fitxers no dona permisos, autenticació, idempotència ni la nova separació de cobraments SIF.
+
+Per evitar reactivar `INSERT`, adjunts PDF o missatges de cobrament de l'antic portal, els dos endpoints copiats retornen **503** abans de qualsevol efecte. El constructor principal de la classe `IntranetTutor` llança una excepció; l'antic bloc de constructor queda com a mètode privat inert. La recuperació és només una font candidata, **NO** una posada en marxa. No es copien documents privats.
+
+## Validació
+
+- **Confirmat estàticament amb lectura del codi a GitHub:** placeholders, rutes de plantilla, recompte de quatre crides noves a `Intranet.php`, manteniment de cinc crides a `IntranetProva.php`, adreces noves al portal, bloquejos previs a cobraments i el control anti-spam sense bypass.
+- **Prova executable de regressió preparada:** `intranet/tests/test-original-delta-dependencies.php` (lectura de fitxers, cap BD ni SMTP). **Encara no executada** amb PHP natiu.
+- **Pendents:** `php -l` de tots els PHP nous i modificats, prova unitària nativa, consulta MySQL real de `params` per PACK, verificació de text i URL per entorn, perfils i permisos, tests HTTP/SMTP simulats, revisió del destinatari fiscal, revisió d'IBAN i proves a WEB-DEV/PAY-DEV/INTRANET-DEV. GitHub Actions no és una prova disponible.
+
+**Estat:** documentat i material en **branca/PR en esborrany**, sense execució funcional, **no integrat a `main`**, no verificat en hosting i no desplegat. **NO-GO** operatiu fins a validació de dependències i fluxos monetaris.
