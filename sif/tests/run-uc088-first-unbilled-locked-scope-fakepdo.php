@@ -176,6 +176,13 @@ $db = new Uc088FirstLockedPdo();
 $db->lines[1]['SNAPSHOT_JSON'] = '{"source_type":"INSCRIPCIO","source_id":11}';
 $deny($db, 'contradictory fiscal owner for same enrollment');
 $db = new Uc088FirstLockedPdo();
+$db->lines[2]['SNAPSHOT_JSON'] = '{"source_type":"INSCRIPCIO","source_id":11}';
+$db->lines[2]['PARTICIPANT_PARTY_KEY'] = $db->lines[0]['PARTICIPANT_PARTY_KEY'];
+$db->lines[2]['PARTY_KEY'] = $db->lines[0]['PARTY_KEY'];
+$db->lines[2]['NIF_CIF'] = $db->lines[0]['NIF_CIF'];
+$deny($db, 'duplicate inscription with SAME fiscal NIF must fail before any payment');
+
+$db = new Uc088FirstLockedPdo();
 $db->priorLinks = [['UUID_LINE'=>'11111111-1111-4111-8111-111111111111']];
 $deny($db, 'prior F1 link needs full historic coverage');
 $db = new Uc088FirstLockedPdo();
