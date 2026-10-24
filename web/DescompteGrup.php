@@ -1198,25 +1198,10 @@ class DescompteGrup {
 		if ($numAlumnes < 3) {
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
-		$this->dates = new Text($dates);
-		$this->edicio = [intval($any), $edicio];
-		$this->conegut = new Text($conegut);
-
-		$preuSenseDescompte = $this->obtenirPreuSenseDescompte()->obtenirNumero();
-		$i = 0; $trobat = false;
-		while ( $i < count($this->preus) && !$trobat ) {
-			if ( 	intval($numAlumnes) >= floatval($this->preus[$i][0]) &&
-					( $this->preus[$i][1] == null || intval($numAlumnes) <= floatval($this->preus[$i][1] ) ) )
-				$trobat = true;
-			else
-				$i++;
-		}
-
-		if (!$trobat) {
-			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
-		}
-		// UC-118: el resum no pot assumir el curs/edicio que aporta GET,
-		// ni mostrar preus de sessio si la tarifa real ha canviat.
+		// La tarifa de la pantalla anterior podia ser d'una altra edicio.
+		// El resum constitueix la proposta de l'edicio escollida: llegim
+		// les dades comercials autoritatives abans de mostrar-les. Només
+		// el POST posterior pot confirmar aquesta proposta.
 		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
 		Uc118GroupCurrentPriceGuard::assertSelectedEdition(
 			$this->obtenirCodiCurs()->obtenirText(), $codi, $any, $edicio
@@ -1229,25 +1214,28 @@ class DescompteGrup {
 				$previewConnexio->connexio, (string) $codi,
 				(int) $any, (string) $edicio, $numAlumnes
 			);
-			Uc118GroupCurrentPriceGuard::assertSameOffer(
-				[
-					'min' => $this->preus[$i][0],
-					'max' => $this->preus[$i][1],
-					'price' => $this->preus[$i][2],
-					'base' => $preuSenseDescompte,
-				],
-				$currentPreview,
-				$numAlumnes
-			);
 		} finally {
 			$previewConnexio->desconectarBD();
 		}
+		// Normalitzem abans de mutar el contingut de la sessio.
+		// La resposta inclou un sol tram: l'aplicable a aquest recompte.
+		$basePreview = (string) $currentPreview['base'];
+		$unitPreview = (string) $currentPreview['price'];
 		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
-			$preuSenseDescompte, $numAlumnes
+			$basePreview, $numAlumnes
 		);
 		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
-			$this->preus[$i][2], $numAlumnes
+			$unitPreview, $numAlumnes
 		);
+		$this->dates = new Text($dates);
+		$this->edicio = [intval($any), $edicio];
+		$this->conegut = new Text($conegut);
+		$this->preuSenseDescompte = new Numero($basePreview);
+		$this->preus = [[
+			$currentPreview['min'], $currentPreview['max'], $unitPreview
+		]];
+		$preuSenseDescompte = $basePreview;
+		$i = 0;
 
 		// GET conté textos informatius: escapem el HTML sense canviar-ne
 		// el valor comercial o el format que es guarda a la sessio.
