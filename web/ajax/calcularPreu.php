@@ -1,22 +1,39 @@
 <?php
 
+// Discount preview contains a personal document: do not cache it or allow
+// referrer propagation. The read-only legacy GET contract is retained only
+// for older callers; the maintained enrollment UI uses POST.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+$previewMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($previewMethod, ['GET', 'POST'], true)) {
+   header('Allow: GET, POST');
+   http_response_code(405);
+   echo 'Mètode no permès.';
+   return;
+}
+$previewInput = $previewMethod === 'POST' ? $_POST : $_GET;
+
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
+// UC-020 price preview is side-effect-free: do not include the legacy
+// HTML/SMTP error handler in this AJAX request.
 include("../Numero.php");
 
 try {
-   $codi = $_GET['codi'];
-   $hores = $_GET['hores'];
-   $idPreu = $_GET['idPreu'];
-   $edicio = $_GET['edicio'];
-   $checkCarnet = $_GET['checkCarnet']; //si ha marcat carnet jove, buscquem si té carnet jove
-   $checkUSOC = $_GET['checkUSOC']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
-   $checkDiscapacitat = $_GET['checkDiscapacitat']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
-   $checkFamNum = $_GET['checkFamNum']; //si ha marcat carnet família numerosa, buscquem si té carnet família numerosa
-   $checkFamMono = $_GET['checkFamMono']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
-   $checkVictViolencia = $_GET['checkVictViolencia']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
-   $doc = $_GET['doc']; //buscquem si és alumne prisma
+   $codi = $previewInput['codi'];
+   $hores = $previewInput['hores'];
+   $idPreu = $previewInput['idPreu'];
+   $edicio = $previewInput['edicio'];
+   $checkCarnet = $previewInput['checkCarnet']; //si ha marcat carnet jove, buscquem si té carnet jove
+   $checkUSOC = $previewInput['checkUSOC']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
+   $checkDiscapacitat = $previewInput['checkDiscapacitat']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
+   $checkFamNum = $previewInput['checkFamNum']; //si ha marcat carnet família numerosa, buscquem si té carnet família numerosa
+   $checkFamMono = $previewInput['checkFamMono']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
+   $checkVictViolencia = $previewInput['checkVictViolencia']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
+   $doc = $previewInput['doc']; //buscquem si és alumne prisma
 
    $connexio = new ConnexioBBDDSTMT();
    $connexio->connectarBD();
@@ -25,10 +42,13 @@ try {
    $cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP AND
                (CURRENT_TIMESTAMP<=DATAF OR DATAF IS NULL)";
    $stmtPreu = $connexio->prepare($cnsPreu);
-   $stmtPreu->bind_param("d", $idPreu);
-   $stmtPreu->execute();
-   $stmtPreu->bind_result($preuC);
-   $stmtPreu->fetch();
+   if ($stmtPreu === false
+       || !$stmtPreu->bind_param("d", $idPreu)
+       || !$stmtPreu->execute()
+       || !$stmtPreu->bind_result($preuC)
+       || !$stmtPreu->fetch()) {
+      throw new RuntimeException('COURSE_PREVIEW_BASE_QUERY_FAILED', 503);
+   }
    $connexio->closeStmt();
 
    //Busco els descomptes que poden tenir
@@ -40,14 +60,22 @@ try {
    				(CURS=? OR CURS=? OR CURS='TOTS') AND
                (MES='TOTS' OR MES=?) AND TIPUS!=0 ORDER BY TIPUS DESC";
    $stmtDesc = $connexio->prepare($consDesc);
-   $stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio);
-   $stmtDesc->execute();
-   $stmtDesc->store_result();
+   if ($stmtDesc === false
+       || !$stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio)
+       || !$stmtDesc->execute()
+       || !$stmtDesc->store_result()) {
+      throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
+   }
    if ($stmtDesc->num_rows > 0) {
-      $stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu);
+      if (!$stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu)) {
+         throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
+      }
       while ($stmtDesc->fetch()) {
          $descomptes[$i]=[$tipus, $msgInsc, $msgInscModal, $preu];
          $i++;
+      }
+      if ($stmtDesc->errno !== 0) {
+         throw new RuntimeException('COURSE_PREVIEW_DISCOUNT_QUERY_FAILED', 503);
       }
    }
    $connexio->closeStmt();
@@ -164,7 +192,15 @@ try {
    echo $mostrar;
 
 }
-catch(Exception $e) {
+catch(Throwable $e) {
+   if ($e instanceof mysqli_sql_exception || in_array($e->getMessage(), [
+      'COURSE_PREVIEW_BASE_QUERY_FAILED',
+      'COURSE_PREVIEW_DISCOUNT_QUERY_FAILED',
+   ], true)) {
+      http_response_code(503);
+      echo 'No s\'ha pogut verificar el preu del curs. Torna-ho a provar abans de confirmar la inscripció.';
+      return;
+   }
    if ($e->getMessage() === 'CARNET_JOVE_NOT_VERIFIED'
        || $e->getMessage() === 'CARNET_JOVE_CONFIGURATION_INVALID'
        || $e->getMessage() === 'CARNET_JOVE_RESPONSE_INVALID'
@@ -173,10 +209,27 @@ catch(Exception $e) {
       echo 'No s\'ha pogut verificar el Carnet Jove. Torna-ho a provar abans de confirmar la inscripció.';
       return;
    }
-   if ($e->getCode()==404)
+   // The AP/Jornada history readers distinguish SQL errors from an actual
+   // ineligible student. Propagate temporary unavailability over HTTP so
+   // clients cannot treat a failed discount lookup as an ordinary tariff.
+   if (in_array($e->getMessage(), [
+       'COURSE_AP_HISTORY_QUERY_FAILED',
+       'COURSE_JORNADA_HISTORY_QUERY_FAILED',
+   ], true)) {
+      http_response_code(503);
+      echo 'No s\'ha pogut verificar el dret al descompte. Torna-ho a provar abans de confirmar la inscripció.';
+      return;
+   }
+   if ($e->getCode() === 404) {
+      http_response_code(404);
       echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+      return;
+   }
+   // Unclassified runtime failures and PHP Errors are not commercial
+   // denials. Avoid the legacy HTML/SMTP/log handler and suppress details
+   // (which can otherwise include the submitted personal document).
+   http_response_code(503);
+   echo 'No s\'ha pogut verificar el preu del curs. Torna-ho a provar abans de confirmar la inscripció.';
 }
 
 ?>
