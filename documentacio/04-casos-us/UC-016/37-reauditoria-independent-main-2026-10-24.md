@@ -46,6 +46,6 @@ La diferència de blobs **no implica defecte**. L'eina `sif/tools/audit-uc016-ca
 
 **Solapaments oberts:** #1099 integradora; #976 worker/manifest; #1051 front PAY, #1078 vista, #1163 JS, #1017 pre-SMTP, #856/#1006 pagador/receptors PACK. #862, #1002, #1032 i #962 figuren **merged** al tall consultat; no duplicar. La decisió UC-088 és a main però falta recorregut bancari complet per receptor.
 
-**Criteris ajornats i posteriors:** MySQL8 (dos workers i locks), import 200 preemès amb 80+120, primera fracció 50+40 sense factura fictícia, mixt 30+20, receptor A/B en **pagaments diferents**, import 0,01 EUR, venciments, replays/rollback, postcommit WEB, outbox/S MTP sense duplicats, PDF/QR, HMAC i callback Redsys TEST, manifest estricte, sessions PAY i E2E WEB-DEV→PAY-DEV. No tocar flags, DDL, FTP, migracions, producció o enviaments.
+**Criteris ajornats i posteriors:** MySQL8 (dos workers i locks), import 200 preemès amb 80+120, primera fracció 50+40 sense factura fictícia, mixt 30+20, receptor A/B en **pagaments diferents**, import 0,01 EUR, venciments, replays/rollback, postcommit WEB, outbox/SMTP sense duplicats, PDF/QR, HMAC i callback Redsys TEST, manifest estricte, sessions PAY i E2E WEB-DEV→PAY-DEV. No tocar flags, DDL, FTP, migracions, producció o enviaments.
 
 **Lliurament:** diagnòstic executable **no invasor** i document actualitzat en branca pròpia; cap canvi fiscal/productiu en competència. **UC-016 GLOBAL PARCIAL / NO-GO; no merge ni desplegament.**
