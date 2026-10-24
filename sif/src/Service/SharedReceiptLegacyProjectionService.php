@@ -20,7 +20,13 @@ final class SharedReceiptLegacyProjectionService
         $uuidOperation = strtolower(trim((string) ($sync['uuid_operation'] ?? '')));
         $dsOrder = trim((string) ($sync['ds_order'] ?? ''));
         $type = (string) ($sync['source_type'] ?? '');
-        $idpag = (int) ($sync['idpag'] ?? 0);
+        $rawIdpag = $sync['idpag'] ?? null;
+        if ((!is_int($rawIdpag) && !is_string($rawIdpag))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $rawIdpag) !== 1
+            || filter_var($rawIdpag, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw SifException::validation('Invalid shared legacy IDPAG');
+        }
+        $idpag = (int) $rawIdpag;
         $movementDate = trim((string) ($sync['movement_date'] ?? ''));
         if (!in_array($type, ['PACK','GRUP'], true) || $idpag <= 0 || $dsOrder === ''
             || $movementDate === '' || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuidOperation)) {
