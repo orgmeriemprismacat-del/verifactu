@@ -121,3 +121,11 @@ Sense merge, FTP, DDL, flags ni deploy.
 **Regressió reproduïble versionada:** `sif/tests/uc020_offline_runner_selftest.php@bb92c05217266a380c701fc7e5e4dea7c7eeed17` s'ha executat **7/7 PASS PHP CLI 8.4.24** i el seu `git hash-object` també coincideix amb GitHub. Crea un fixture temporal, prova èxit, stderr/stdout gran, fallada 7, absència d'un test, path rebutjat, arguments incompatibles i `--list`; elimina els fixtures. No s'ha executat la bateria principal completa de **16 runners** (14 encara pendents): l'autotest de la infraestructura **no equival** a proves dels serveis comercials.
 
 Cap merge, DDL, FTP, canvi de flags, PRO/PRE ni desplegament.
+
+## 8. Prova de composició amb el front propietari UC-020b #973 (24/10)
+
+El front [#973](https://github.com/orgmeriemprismacat-del/verifactu/pull/973) tenia el mateix JS de main més la resposta `PENDING_SIF/SIF_OPERATION_STAGED`, però encara feia GET amb `doc` en ambdós previews. Aquesta divergència ha quedat resolta **dins la pròpia PR #973**: ara té `web/ajax/calcularPreu.php@9c080f0fe5b6978325c619675084b36f8676c890` byte-idèntic a la present PR #1306 i el seu JS `mostrarInscripcions.min.js@23deddfafd199161b62018614762a916256c99ff` conserva el bloc UC020b pendent però usa POST per als dos càlculs. L'endpoint i els mètodes de preview no requereixen ja una integració manual divergents.
+
+**Proves executades al front #973:** 22/22 PASS V8 del contracte de preview sobre blobs exactes amb imports Node simulats, i 18/18 contrastos estructurals del flux pendent sense cobrament. El test PHP de `web/tests/uc020b_pending_ui_static.php` ha rebut tres comprovacions addicionals de compatibilitat (runner natiu pendent). [Dossier propietari 57](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020b-sensitive-invoice-projection-20261016/documentacio/04-casos-us/UC-020b/57-reconciliacio-preview-post-ui-pendent-2026-10-24.md).
+
+**Regla de consolidació:** els fitxers `calcularPreu.php` són idèntics; els JS de #1306 i #973 **no** ho són perquè aquest segon inclou la matrícula documental sense token. Portar el bloc `PENDING_SIF` quan #973 es pugui autoritzar, sense reemplaçar el JavaScript de #1306 amb tot l'arbre de #973 ni deixar el backend antic GET. No hi ha cap merge ni activació implícita.
