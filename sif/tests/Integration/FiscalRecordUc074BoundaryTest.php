@@ -129,6 +129,42 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
+    public function testSubsanationRequiresItsOwnApprovedTypeAndMode(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|SUB|001'])
+        );
+        $db->prepare(
+            "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?"
+        )->execute([$issued['uuid_factura']]);
+        $original = json_decode(
+            (string) $db->query(
+                "SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1"
+            )->fetchColumn(),
+            true, 512, JSON_THROW_ON_ERROR
+        );
+        $input = [
+            'reason' => 'REBUIG_AEAT',
+            'subsanation_kind' => 'RECHAZO_PREVIO',
+            'correction_summary' => 'Subsanar registre rebutjat',
+            'corrected_fields' => $original['aeat']['record'],
+            'reference' => 'UC074-REG-SUB-001',
+        ];
+
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'SUBSANACIO',
+            $input, $this->evidence(), 'uc074-record-approval-sub-001'
+        );
+        Assert::same('REGISTER_SUBSANATION', $approved['classification']['decision']);
+        $result = $this->writer($db)->createApprovedSubsanationByUuid(
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+        );
+        Assert::same('SUBSANACIO', $result['record_type']);
+        Assert::same('ISSUED', (string) $db->query('SELECT ESTAT_FACTURA FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
     public function testApprovalGateMustBeInstalled(): void
     {
         $db = TestDatabase::fresh();
