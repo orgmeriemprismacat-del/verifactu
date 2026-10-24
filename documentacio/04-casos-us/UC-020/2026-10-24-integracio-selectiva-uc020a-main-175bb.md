@@ -106,3 +106,5 @@ php sif/tests/run-uc020-integration-offline-suite.php --only=ap-policy
 **No sobredeclarar:** els altres **14 dels 16 runners del mode complet encara NO s'han executat** en aquest tall. No consta cap execució completa de `php sif/tests/run-uc020-integration-offline-suite.php`; no atribuir-li un PASS. En un checkout íntegre de #1306 el primer pas següent, abans de provar MySQL real, és executar aquest comando, conservar sortida/exit i corregir qualsevol regressió detectada. La limitació de GitHub Actions no equival a aprovar el codi per defecte.
 
 Sense merge, FTP, DDL, flags ni deploy.
+
+**Regressions addicionals del runner CLI, efectivament executades:** en una còpia local intencionadament parcial, `--only=ap-history-pdo` ha produït `exit=1` perquè el fitxer de test no existeix físicament allí; `--only=../../etc/passwd` ha produït `exit=64` (runner desconegut); `--list --only=web-history` ha produït `exit=64` (arguments incompatibles). Això confirma que el runner no accepta rutes arbitràries ni tracta tests absents com PASS. Aquestes tres execucions són proves del **runner**, no de les implementacions PDO.
