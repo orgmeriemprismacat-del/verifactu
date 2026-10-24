@@ -10,7 +10,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
     var url = '/ajax/alumnes/uc023ScopePreview.php';
-    function mount(host, csrf, fetcher, root, document) {
+    function mount(host, csrf, fetcher, root, document, onScope) {
         if (!host || typeof host.querySelector !== 'function'
             || typeof csrf !== 'string' || !/^[a-f0-9]{64}$/i.test(csrf)
             || typeof fetcher !== 'function' || !root
@@ -27,6 +27,7 @@
         var revision = 0;
         function resetStatus() {
             ++revision;
+            if (typeof onScope === 'function') onScope(null);
             status.textContent = 'Encara no hi ha una conciliació SIF validada.';
         }
         function clearSelect() {
@@ -107,6 +108,11 @@
                     || scope.consistent_snapshot !== false) {
                     throw new Error('SIF snapshot incoherent');
                 }
+                if (typeof onScope === 'function') onScope(Object.freeze({
+                    id_insc:Number(rawId), amount:amountValue,
+                    invoice_already_issued:scope.invoice_already_issued,
+                    observed_only:true
+                }));
                 status.textContent = scope.invoice_already_issued === true
                     ? 'SIF observa una F1 existent. Cal confirmar de nou sota lock abans de cobrar.'
                     : scope.invoice_already_issued === false
