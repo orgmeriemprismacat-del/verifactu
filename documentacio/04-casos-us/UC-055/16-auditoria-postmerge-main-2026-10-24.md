@@ -1,3 +1,24 @@
+> **ADDENDA DE IMPLEMENTACIÓ I QA · 24/10/2026, HEAD DE LA PR #1289 (vigent en aquesta branca).** Aquest addendum **SUPERa** les referències de sota a «només regressió privada» i «tres runners no executats». No esborra l'històric del primer tall.
+>
+> **Defecte de runtime descobert i corregit:** `sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php` de `main@62755589` permetia `ESTAT=CREATED` com a `download_available=true`/document públic `READY`, tant quan el `document_job` figurava `COMPLETED` com sense job (fallback històric). Contradiu `InvoiceDocumentAccessService::download()`, que només autoritza `READY|ARCHIVED`. La classe original tenia blob `bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4`; correcció en branca blob **`a911b34cc7cab6554ebdd46532ea96232f361daa`**, únicament canvi de les dues allowlists i comentaris. El cas CREATED només conserva el seu estat i no exposa ID descarregable; `COMPLETED` incompatible resulta `ERROR`. Es preserva la compatibilitat de `READY/ARCHIVED`.
+>
+> **Regressió nova:** `sif/tests/run-uc055-document-availability-no-db.php@05fce18b5f9e45ba4b3b494107cc79b3a9e7f4fc`; **19/19 PASS**. Amb la guarda antiga, cas «completed CREATED must not publish» reproduïa un **FAIL esperat** (exit 255, fals `READY`). La versió corregida passa sense PDO. El workflow `.github/workflows/uc055-document-boundaries.yml` inclou el nou servei i runner a triggers/lint/execució.
+>
+> **PROVES PHP EXECUTADES ARA, en entorn local de fonts aïllades (PHP 8.4.24): 78/78 PASS**, sumant:
+> - metadades `run-uc055-document-metadata-no-db.php` **15/15**;
+> - cua `run-uc055-document-queue-no-db.php` **29/29**;
+> - productor→cua `run-uc055-invoice-queue-no-db.php` **5/5**;
+> - lectura privada `run-uc055-private-read-no-db.php` **10/10**;
+> - projecció disponible `run-uc055-document-availability-no-db.php` **19/19**.
+>
+> Els cinc **runners coincideixen byte a byte amb els blobs Git publicats**. El mini-checkout local no és un checkout complet del repositori: s'han inclòs els fitxers PHP de runtime indispensables; tots els executats comparats amb Git tenen SHA exacte, **excepte `DocumentJobRepository`, reconstruït selectivament amb els sis mètodes utilitzats pels dos runners de cua**. Els sis blocs de mètode s'han comparat textualment amb `main` mitjançant longitud i checksum FNV1a32 (tots iguals); no es proclama un blob complet exactament idèntic. No hi ha MySQL real, HTTP real, PDF+QR òptic, concurrència en servidor, SMTP, AEAT ni deploy. PHP lint dels cinc runners PASS. Evidència detallada: `documentacio/05-proves-i-evidencies/UC-055/2026-10-24-main-postmerge-static.json`.
+>
+> **Productors/consumidors verificats estàticament:** `InvoiceService::issueInvoice` crida `withPdfJob` dins la transacció fiscal (també replays); els endpoints SIF `factures/issue.php`, `before-payment.php`, `rectify.php`, i serveis `ManualCourseInvoiceService`/`RedsysCourseInvoiceService` consumeixen aquesta emissió central. El servei UC-004 addicional només fa `ensurePdf` idempotent. `factures/before-payment-document.php` presenta el status i valida el download; `documents/download.php` aplica HMAC/ACL/verificació; la ruta INTRANET `sifDocument.php` queda gate-OFF i `descarregaFactura.php` retorna 410. `ManualCourseReceiptMailComposer` retorna `attachments=[]` i **no** acredita cap adjunt documental lliurat. Les notificacions documentals d'UC-049/058/080 i el hosting són dependències de QA, no una segona implementació fiscal.
+>
+> **Desenvolupament UC-055 en aquest perímetre:** codi principal integrat a `main` per #1170/#1177; correcció del consumidor i suite complementària **implementades únicament en #1289**, no fusionades. A falta de merge autoritzat i verificació E2E/entorn, **NO CERTIFICADA GLOBALMENT / NO DESPLEGADA**. Crash #696 expressament ajornat; ni FTP ni migracions ni flags.
+
+---
+
 # UC-055/16 — Auditoria de consolidació postmerge (24/10/2026)
 
 **Repositori:** `orgmeriemprismacat-del/verifactu` · **baseline congelat:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74` · **perímetre:** metadades i cua de documents fiscals, producció de PDF/QR immutable, custòdia, recuperació i descàrrega documental SIF/INTRANET. No s'ha auditat tot el catàleg de UC externes ni s'ha desplegat res.
