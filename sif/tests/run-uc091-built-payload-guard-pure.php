@@ -6,7 +6,8 @@ use Prisma\Sif\Service\Uc091GroupInvoicePayloadVerifier as Guard;
 
 function fixture(): array {
     $rows = array_map(static fn (int $id): array => ['inscription' => [
-        'ID'=>$id,'IDPAG'=>77,'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'
+        'ID'=>$id,'IDPAG'=>77,'TIPUS_INSC'=>'G','INSC CURS'=>'0','A_PAGAR'=>'100.00',
+        'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'
     ]], [101,102,103]);
     $invoiceLines = array_map(static fn (int $id): array => [
         'source_type'=>'INSCRIPCIO','source_id'=>$id,'unit_price'=>'120.00',
@@ -50,6 +51,10 @@ $mutations=[
  'zero-payment'=>static function(&$a,&$b){$a['payment']['amount']='0.00';},
  'wrong-commercial-total'=>static function(&$a,&$b){$a['uc091_commercial_total']='301.00';},
  'no-items'=>static function(&$a,&$b){$a['items']=[];},
+ 'commercial-wrong-idpag'=>static function(&$a,&$b){$a['items'][1]['inscription']['IDPAG']=88;},
+ 'commercial-wrong-kind'=>static function(&$a,&$b){$a['items'][1]['inscription']['TIPUS_INSC']='C';},
+ 'commercial-bad-state'=>static function(&$a,&$b){$a['items'][1]['inscription']['INSC CURS']='9';},
+ 'commercial-amount-drift'=>static function(&$a,&$b){$a['items'][1]['inscription']['A_PAGAR']='99.99';},
  'extra-items'=>static function(&$a,&$b){$a['items'][]=['inscription'=>['ID'=>104,'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00']];},
  'duplicate-commercial-id'=>static function(&$a,&$b){$a['items'][2]['inscription']['ID']=101;},
  'line-deleted'=>static function(&$a,&$b){array_pop($b['lines']);},
