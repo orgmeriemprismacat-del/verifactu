@@ -94,7 +94,7 @@ final class SensitiveDiscountApprovedAmountBinder
             // The review must originate in the UC-116 signed, authorized flow.
             // Multiple review versions are intentionally not auto-reconciled.
             $works=self::rows($db,
-                "SELECT WORK_KIND,STATUS,PAYLOAD_JSON FROM discount_evidence_work
+                "SELECT WORK_KIND,STATUS,PAYLOAD_JSON,PAYLOAD_HASH FROM discount_evidence_work
                  WHERE UUID_VALIDATION=? AND WORK_KIND='REVIEW' LIMIT 2 FOR UPDATE",
                 [$uuidValidation]);
             if(count($works)!==1 || !is_array($works[0])
@@ -106,8 +106,27 @@ final class SensitiveDiscountApprovedAmountBinder
             if(!is_array($payload) || ($payload['decision']??null)!=='APPROVED'
                 || ($payload['validation']??null)!==$uuidValidation
                 || ($payload['operation']??null)!==(string)$op['UUID_OPERATION']
-                || ($payload['subject']??null)!==(string)$case['SUBJECT_PARTY_KEY']) {
+                || ($payload['subject']??null)!==(string)$case['SUBJECT_PARTY_KEY']
+                || ($payload['actor']??null)!==(string)$case['VALIDATED_BY']
+                || !is_string($payload['content_hash']??null)
+                || preg_match('/^[a-f0-9]{64}$/D',$payload['content_hash'])!==1) {
                 throw SifException::conflict('UC020b REVIEW journal binding is invalid.');
+            }
+            // The same canonical REVIEW contract is verified by the journal
+            // and finalizer. Hashing the trusted six fields prevents accepting
+            // a stale or altered documentary decision before price binding.
+            $reviewCanonical=json_encode([
+                'actor'=>$payload['actor'],
+                'validation'=>$payload['validation'],
+                'operation'=>$payload['operation'],
+                'subject'=>$payload['subject'],
+                'decision'=>$payload['decision'],
+                'content_hash'=>$payload['content_hash'],
+            ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+            if(!is_string($works[0]['PAYLOAD_HASH']??null)
+                || !preg_match('/^[a-f0-9]{64}$/D',$works[0]['PAYLOAD_HASH'])
+                || !hash_equals($works[0]['PAYLOAD_HASH'],hash('sha256',$reviewCanonical))) {
+                throw SifException::conflict('UC020b REVIEW journal integrity cannot be verified.');
             }
             if(($this->authorizePriceBinding)($actorId,$case,$op)!==true) {
                 throw SifException::forbidden('UC020b price binding is not authorized for this case.');
