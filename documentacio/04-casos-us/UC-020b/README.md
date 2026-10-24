@@ -348,3 +348,15 @@ Contracte de codi `sif/tests/uc020b_payment_fence_existing_guards_contract.test.
 [59. Registre signat WEB→SIF només `PENDING_VALIDATION`](59-registre-signat-estat-canonical-2026-10-24.md): a la PR #973, el client WEB, el servei SIF i l'endpoint intern rebutgen ara estats `REJECTED/CANCELLED/FAILED/PENDING_PAYMENT/PENDING_REVIEW` encara que el resultat digui `payment_enabled=false`. Cal identitat exacta d'operació, inscripció i subjecte, replay booleà i absència de drets fiscal, acadèmic i de pagament.
 
 **Tests:** 14/14 PASS del contracte estructural V8 sobre sis fonts exactes de GitHub amb imports Node simulats. Prova PHP 8.4 parcial del mètode extret `verifiedResponse`: 13/13 PASS, no és l'execució de la classe de transport completa. Tests PHP propietaris ampliats però encara NO executats nativament en aquest tall. Política d'estat diferent de `PENDING_VALIDATION` no aprovada i deliberadament denegada. No s'han activat flags, fet merge, DDL o desplegament.
+
+## 40. Proves PHP natives de transport intern HMAC i cURL — 24/10/2026
+
+El defecte de `UC020bWebStageClient::stage()` que ignorava un `curl_setopt_array()=false` ha estat corregit al blob `4980c646462724b32854be42a7a27c854ae49713`: ara falla tancat **503 abans de `curl_exec`**, preservant l'ús obligatori d'HTTPS, verificació TLS, no redireccions, timeout i límit de resposta.
+
+**Resultat PHP real, executat amb PHP 8.4.24 i SHA Git comprovats sobre els fitxers de GitHub:**
+
+- [Evidència HMAC 32/32 PASS](../../05-proves-i-evidencies/UC-020b/2026-10-24-client-hmac-php-natiu-32-pass.md). Codi `UC020bWebStageClient.php@4980c646...`, runner `uc020b_web_stage_hmac_pure.php@66657002...`.
+- [Evidència de cURL simulat 15/15 PASS](../../05-proves-i-evidencies/UC-020b/2026-10-24-client-curl-failclosed-php-natiu-15-pass.md). Runner `web/tests/uc020b_web_stage_curl_failclosed_pure.php@1725ae1fa00da166ee33b7add0718bce0fa669d0`; utilitzar **`php -n`**, perquè declara un cURL fals condicional i no fa connexions reals.
+- Bateria nova `web/tests/run-uc020b-web-stage-offline.php@9881f48d0e8a0095056c1ba4879ec93a28b30d2f`: executa els dos tests en subprocessos i exigeix els seus resums canònics. **2/2 runners PASS (47/47 comprovacions PHP)**, lints PASS; també s'han provat `--list`, `--only=hmac`, `--only=curl-mock` i la denegació de ruta arbitrària (exit 64). El SHA Git del runner coincideix amb la còpia executada.
+
+**Limitacions:** tests PHP de la classe real, però amb transport simulat o preparació HMAC sense xarxa. La xarxa HTTPS, el servidor HMAC, el FakePDO SIF, la recuperació WEB, MySQL, payment fence, permisos/grants, retenció, consentiment privat, i la validació funcional en hosting continuen PENDENTS. Les 47 assercions no autoritzen GO ni desplegament. No s'ha fet merge/DDL/FTP/flags.
