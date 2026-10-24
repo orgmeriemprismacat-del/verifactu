@@ -26,8 +26,17 @@ $test('exact opt-in only guards durable requests', function () use ($check): voi
     foreach (['prepare', 'prepared_status', 'assign', 'evidence', 'resolve', 'dismiss', 'reopen'] as $action) {
         $check(IncidentDurableRequestGuard::isGuarded($action), 'unguarded durable action ' . $action);
     }
-    foreach (['recover', 'view', 'summary', 'list', 'logout', '', 'ASSIGN'] as $action) {
+    foreach (['logout', '', 'ASSIGN', 'unknown'] as $action) {
         $check(!IncidentDurableRequestGuard::isGuarded($action), 'overbroad guard ' . $action);
+    }
+});
+$test('read-only UC-008 panel failures are redacted regardless of durable flag', function () use ($check): void {
+    foreach (['0', '1', 'false', ''] as $flag) {
+        putenv('SIF_UC008_DURABLE_PREPARE_ENABLED=' . $flag);
+        foreach (['recover', 'view', 'summary', 'list'] as $action) {
+            $check(IncidentDurableRequestGuard::isGuarded($action),
+                'unprotected UC-008 read action ' . $action . ' flag=' . $flag);
+        }
     }
 });
 $test('nonexact opt-in remains OFF', function () use ($check): void {
