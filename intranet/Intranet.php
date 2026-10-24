@@ -7643,7 +7643,7 @@ class Intranet
 			&laquo;".$pagobs."&raquo;
 		</ul>
 		<p>Quan rebem cada pagament t'enviarem un missatge de confirmaci&oacute; al teu correu electr&ograve;nic <a
-		href='mailto:".$emilInsc."' style='font-weight: bold; text-decoration: none;
+		href='mailto:".$emailInsc."' style='font-weight: bold; text-decoration: none;
 		color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$emailInsc."</a>.</p>
 
 		".$recordatori."
@@ -12278,6 +12278,7 @@ class Intranet
 
 		/* ##################    Consultem les dades de   ##################
 			##################    la inscripicó del pack   ################## */
+		$mostrar = '';
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
@@ -12323,12 +12324,14 @@ class Intranet
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$cnt = 0;
+				$cnt = 0; $horesPrimerCurs = 0;
 
 				$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
 					$dataResEd, $anyEd, $mesEd, $cursEd, $horesEd, $idInfoEd, $idUrlCurs, $titolCurs, $estatEd, $titolPack);
 				$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>";
 				while ( $stmt->fetch() ) {
+
+					if ( $cnt === 0 ) $horesPrimerCurs = $horesEd;
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarDadesUrlAmig"] ) ) {
 						$stmt2->bind_param("d", $idUrlCurs);
@@ -12604,10 +12607,11 @@ class Intranet
 		$dataFiLlarga = $objDataF->getDataLlarga();
 
 		if ( !$cursHaAcabat ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
-				$stmt->bind_param("ss", $tipusParam, $valorParam);
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
+				$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram);
 				$tipusParam='dies-inscriu-cursos';
-				$valorParam=$hores.'%';
+				$valorParam=$horesPrimerCurs.'%';
+				$orderByPram='VALOR';
 				$stmt->execute();
 				$stmt->bind_result($valor);
 				$stmt->fetch();
