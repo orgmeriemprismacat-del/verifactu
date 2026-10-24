@@ -277,6 +277,29 @@ try {
         );
         $expect(409, static fn() => $failedFrozen->inspect($actor, 7), 'frozen fiscal evidence ' . $name);
     }
+    // Remove the custody bytes deliberately: invalid metadata must still
+    // produce the relevant 409/403 BEFORE any attempt to read the private PDF.
+    unlink($root . '/invoice.pdf');
+    try {
+        $notIssued = $fixtureService(
+            new Uc049ReadOnlyFixturePdo(
+                $document, array_replace($invoice, ['ESTAT_FACTURA' => 'DRAFT']), $relations
+            ), $store, $policy, $frozenReader
+        );
+        $expect(409, static fn() => $notIssued->inspect($actor, 7),
+            'non-issued invoice rejected before private PDF access');
+        $expect(403, static fn() => $service->inspect($actor, 7, 'elsewhere@example.org'),
+            'recipient mismatch rejected before private PDF access');
+        $invalidHash = $fixtureService(
+            new Uc049ReadOnlyFixturePdo(
+                array_replace($document, ['HASH_FITXER' => 'bad-hash']), $invoice, $relations
+            ), $store, $policy, $frozenReader
+        );
+        $expect(409, static fn() => $invalidHash->inspect($actor, 7),
+            'invalid persisted hash rejected before private PDF access');
+    } finally {
+        file_put_contents($root . '/invoice.pdf', $pdf);
+    }
     file_put_contents($root . '/invoice.pdf', "%PDF-1.4\ntampered\n%%EOF\n");
     $expect(409, static fn() => $service->inspect($actor, 7), 'tampered stored bytes not accepted');
     file_put_contents($root . '/invoice.pdf', $pdf);
