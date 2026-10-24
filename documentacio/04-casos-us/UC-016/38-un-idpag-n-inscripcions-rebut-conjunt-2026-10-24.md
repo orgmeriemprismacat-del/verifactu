@@ -134,3 +134,16 @@ Runner ampliat a **15 casos codificats** `sif/tests/run-uc016-shared-projection-
 **Resultats reals acotats d'aquesta addenda:** sis comprovacions estructurals de font Git PASS; reproducció literal del mètode validador en PHP CLI 8.4.24: 16/16 valors acceptats/rebutjats com s'esperava, sintaxi PHP PASS. **No s'ha executat el runner nou de 15 casos amb els blobs productius exactes** (ni fet `php -l` al fitxer complet actual). Els 12 PASS de l'apartat precedent corresponen a **la versió anterior** del runner i projector: conservar-los com a evidència històrica, no reutilitzar-los per declarar PASS de la candidata actual. Dades de prova i límits en `documentacio/05-proves-i-evidencies/UC-016/2026-10-24-shared-projection-caller-fake-pdo.json`.
 
 Continuen **NO EXECUTATS**: PDO/MySQL de hosting i bloquejos reals, callback/worker postcommit sota errors, persistència de Redsys i idempotència bancària, sender de correu, builder estricte, AEAT, HTTP i E2E. La PR #1312 segueix DRAFT sobre #1099. **Cap merge, DDL, FTP, flag ni deploy; UC-016 global PARCIAL.**
+
+
+## Addenda · identitat fiscal estricta abans del repartiment del CHARGE
+
+La revisió del servei pre-commit ha identificat una conversió equivalent a la ja corregida en la projecció: `GroupConfirmedReceiptFundAttributionService::allocate()` convertia `factura_linia.SOURCE_ID` amb `(int)` abans de lliurar les línies a `GroupPaymentAllocationPlanner`. Un valor no canònic com `701junk` podia passar a ser l'ID de la matrícula 701, malgrat que el planificador pur rebutja aquests formats si els rep sense convertir.
+
+**Correcció de codi publicada només a #1312:** `sif/src/Service/GroupConfirmedReceiptFundAttributionService.php@369e689d9cbdd1f4db63fdfe21516916d34063ab` exigeix que cada SOURCE_ID de línia INSCRIPCIO sigui un enter positiu o cadena decimal canònica positiva dins del rang enter, abans d'acumular i repartir diners. Preserva els guards de línies de descompte, import de factura, cobrament CONFIRMED, pagaments històrics i atomicitat. Fitxer anterior `@13469fc66078f32051b3433da3e4b95bf6b25e73`, encara present a main/#1099.
+
+S'afegeix `sif/tests/run-uc016-group-fiscal-source-id-no-db.php@4924cafa64a8e89a1547e30c3c23e96b7941fc81`: **12 escenaris codificats** amb el servei de producció i un PDO simulat que detecta si s'ha arribat a consultar `payment_allocation`. Les variants malformades han de fallar abans del ledger; les IDs canòniques han de continuar avançant fins a la lectura de pagaments. Aquest sentinel **no** demostra la liquidació final ni les assignacions persistides.
+
+**Estat de verificació exacte:** lectura GitHub de codi i runner, 8 controls estàtics PASS; reproducció local del validador en PHP 8.4.24 amb 16 valors PASS (no és una execució del servei complet). **Encara no executat** el runner nou de 12 casos amb les classes reals, el lint del blob complet, PDO MySQL, Redsys, outbox o E2E. Evidència estructurada a `documentacio/05-proves-i-evidencies/UC-016/2026-10-24-group-fiscal-source-id-guard.json`.
+
+Els dos reforços productius d'aquesta PR afecten només el SIF GRUP i la projecció compartida PACK/GRUP, no activen el circuit multireceptor de la UC-088. Cal reconciliar-los amb la integradora #1099 en el moment corresponent i repetir les proves en entorn. **No fusionada, ni DDL, FTP, flags, notificacions reals o deploy.**
