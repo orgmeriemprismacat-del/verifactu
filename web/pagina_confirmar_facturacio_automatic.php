@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/CourseCheckoutToken.php';
 require_once __DIR__ . '/CourseCheckoutPostGuard.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+require_once __DIR__ . '/inc/Uc087StudentDocument.php';
 require_once __DIR__ . '/inc/Uc019DeniedOfferConsentPolicy.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
@@ -94,17 +95,34 @@ try {
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
         $stmt = $db->connexio->prepare(
-            'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU
+            'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT
                FROM inscripcions WHERE IDPAG = ? AND ID = ? LIMIT 1'
         );
         $enrollmentId = (int) $approved['enrollment_id'];
         $stmt->bind_param('si', $idPag, $enrollmentId);
         $stmt->execute();
-        $stmt->bind_result($name, $surname, $nif, $address, $postcode, $city, $email);
+        $stmt->bind_result($name, $surname, $nif, $address, $postcode, $city, $email, $studentDocumentType, $studentIssuerCountry);
         if (!$stmt->fetch()) {
             throw new RuntimeException('BILLING_ENROLLMENT_NOT_FOUND');
         }
         $stmt->close();
+        // Legacy rows legitimately have both document fields NULL. New rows
+        // must be consistent; this is a format check, never a proof of authenticity.
+        $studentDocument = null;
+        if ($studentDocumentType !== null || $studentIssuerCountry !== null) {
+            if (!is_string($studentDocumentType) || !is_string($studentIssuerCountry)) {
+                throw new RuntimeException('UC087_STUDENT_DOCUMENT_INCOMPLETE');
+            }
+            try {
+                $studentDocument = Uc087StudentDocument::fromRequest([
+                    'dni' => (string) $nif,
+                    'tipus_document' => $studentDocumentType,
+                    'pais_emissor_document' => $studentIssuerCountry,
+                ]);
+            } catch (InvalidArgumentException $error) {
+                throw new RuntimeException('UC087_STUDENT_DOCUMENT_INVALID', 0, $error);
+            }
+        }
         $db->desconectarBD();
         $db = null;
         if (!is_string($posted['nom-titular'] ?? null)
@@ -166,6 +184,12 @@ try {
 <body>
 <main>
   <h1>Confirma les dades de facturació</h1>
+<?php if (!$confirmed && isset($studentDocument) && is_array($studentDocument)): ?>
+  <p>Document declarat a la matrícula: <?= billingEscape($studentDocument['type']) ?>;
+  país emissor: <?= billingEscape($studentDocument['country']) ?>.
+  Hem comprovat automàticament el format, no l'autenticitat del document.
+  El destinatari fiscal pot ser una persona o entitat diferent.</p>
+<?php endif; ?>
   <p class="info">Inscripció: <?= billingEscape($approved['course_title']) ?> · Import a pagar ara: <strong><?= billingEscape($amount) ?> €</strong>.</p>
   <p>Revisa el destinatari de la factura abans de continuar. Aquestes dades són diferents del titular de la targeta. La confirmació no efectua cap cobrament.</p>
 <?php if ($billingError !== null): ?>
