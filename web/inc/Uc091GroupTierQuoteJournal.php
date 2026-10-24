@@ -109,9 +109,9 @@ final class Uc091GroupTierQuoteJournal
         // UC-118/016 allow only a single WEB course/edition at initial group
         // registration. Mixed-course company groups need a separate admin UC.
         $stmt = $db->prepare(
-            "SELECT ID, CURS, \`ANY\`, MES FROM inscripcions "
+            "SELECT ID, CURS, `ANY`, MES FROM inscripcions "
             . "WHERE IDPAG = ? AND TIPUS_INSC = 'G' "
-            . "AND \`INSC CURS\` IN ('0','1','M') ORDER BY ID FOR UPDATE"
+            . "AND `INSC CURS` IN ('0','1','M') ORDER BY ID FOR UPDATE"
         );
         if (!$stmt) {
             throw new RuntimeException('UC-091 group member lock query unavailable');
