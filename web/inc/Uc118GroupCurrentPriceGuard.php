@@ -95,6 +95,27 @@ final class Uc118GroupCurrentPriceGuard
         return $tiers;
     }
 
+    /**
+     * The browser may suggest a course/edition but cannot switch the
+     * server-side group to another course. No database read is needed.
+     */
+    public static function assertSelectedEdition(
+        string $sessionCourse,
+        $requestedCourse,
+        $year,
+        $edition
+    ): void {
+        if (!is_string($requestedCourse) || $requestedCourse === ''
+            || $sessionCourse === '' || !hash_equals($sessionCourse, $requestedCourse)
+            || !(is_int($year) || is_string($year))
+            || !preg_match('/^(20[0-9]{2}|21[0-9]{2})$/D', (string) $year)
+            || !is_string($edition) || $edition === ''
+            || strlen($edition) > 2
+            || !preg_match('/^[a-zA-Z0-9]{1,2}$/D', $edition)) {
+            throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+        }
+    }
+
     /** @param array{min:mixed,max:mixed,price:mixed,base:mixed} $offered
      *  @param array{min:mixed,max:mixed,price:mixed,base:mixed} $current */
     public static function assertSameOffer(array $offered, array $current, int $members): void
