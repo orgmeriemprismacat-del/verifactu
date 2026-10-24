@@ -1,34 +1,38 @@
 @startuml
-title UC-130 — Activitat P5 Preparar i consultar pagament
+title UC-130 — P5 consulta i cobraments de fraccions restants
 start
-:Obrir Preparar pagament;
-:Comprovar rol real Secretaria/Gestio i versio comercial;
-if (Grup PAGAT?) then (si)
- :Mostrar estat i enllacos de pagament existents;
- :Prohibir nova emissio/cobrament duplicat;
+:Obrir consulta o preparar pagament;
+:Validar Secretaria/Gestio i versio comercial;
+:Consultar estat SIF, factures, CHARGE, allocations i intents;
+if (SIF indeterminat o intent incert?) then (si)
+ :REVIEW/503; conciliar; no duplicar intent;
  stop
 endif
-if (Hi ha proposta pendent o incompleta?) then (si)
- :Mostrar 409; cap nou intent;
- stop
+if (Grup te un cobrament confirmat?) then (si)
+ :Mantenir editor comercial bloquejat;
+ :Mostrar imports cobrats i fraccions pendents;
 endif
-:Consultar estat SIF, factures, cobraments i intents;
-if (SIF indeterminat o intent PENDING incert?) then (si)
- :REVIEW/503; reconciliar abans de repetir;
+if (Existeix import pendent legitim?) then (no)
+ :Consulta d'enllacos/justificants/estat;
+ :No generar cobrament duplicat;
  stop
+else (si)
+ :Verificar receptor fiscal per cada pagament;
 endif
-:Identificar receptor fiscal confirmable per pagament;
 if (Hi ha diferents receptors?) then (si)
- :Separar pagaments segons receptor;
-else (no)
- :Continuar amb receptor unic;
+ :Separar operacions per receptor;
 endif
-:Delegar generar/consultar enllac i transferencies/manuals;
-:Usar UC-112/016/021/023/088 sense cobrar directament a UC130;
-if (Resultat del servei conegut?) then (si)
- :Mostrar estat/enllac existent o nou autoritzat;
+:Delegar enllac nou/existent, transferencia o manual;
+:Cridar UC-112/016/021/023/088, no cobrar a UC130;
+if (Resposta definitiva?) then (si)
+ :Mostrar estat autoritatiu i enllac si escau;
 else (no)
- :Reconsultar intent per clau, no duplicar;
+ :Consultar intent per idempotencia; sense doble CHARGE;
 endif
 stop
+note right
+ El bloqueig per primer cobrament es de
+ l'EDITOR COMERCIAL, no dels canals
+ legitims de fraccions pendents.
+end note
 @enduml

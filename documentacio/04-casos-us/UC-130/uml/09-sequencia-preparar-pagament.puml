@@ -18,7 +18,12 @@ else versio valida
   F --> H : unknown / REVIEW
   H --> UI : 503/REVIEW; no duplicar intent
  else cobertura resolta
-  F --> H : imports i receptors admissibles
+  F --> H : imports pendents i receptors admissibles
+  note over H,F
+   Un primer cobrament confirmat (fraccio inclosa)
+   bloqueja editor de grup, pero no les fraccions restants.
+   Reusar cobertura/factura segons UC propietaries.
+  end note
   alt diversos receptors fiscals
    H --> UI : separar pagaments per receptor
    UI --> A : seleccionar operacio fiscal individual

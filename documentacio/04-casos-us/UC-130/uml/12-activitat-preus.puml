@@ -2,7 +2,7 @@
 title UC-130 — P4 imports i confirmació conjunta de composició/preus
 start
 :Llegir esborrany de membres, preus vigents i fonts;
-if (Grup PAGAT o cobrament parcial/incert?) then (si)
+if (Primer cobrament confirmat (parcial inclos) o estat incert?) then (si)
  :Bloquejar edició en UI i backend;
  stop
 endif

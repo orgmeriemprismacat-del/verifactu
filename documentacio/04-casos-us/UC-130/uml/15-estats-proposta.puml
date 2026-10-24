@@ -9,8 +9,8 @@ Previsualitzada --> Confirmada : confirmació única membres+preus, commit comer
 Previsualitzada --> Descartada : descartar sense efecte
 Previsualitzada --> Caducada : canvi versió / tarifa / places
 Previsualitzada --> Revisio : factura o intent incompatible
-Previsualitzada --> Bloquejada : grup PAGAT o parcial/incert
-Bloquejada --> Esborrany : revalidació si no hi ha cobrament impedit
+Previsualitzada --> Bloquejada : PRIMER cobrament confirmat (parcial inclos) o incert
+Bloquejada --> Esborrany : revalidacio NOMES si no hi ha cap cobrament confirmat
 Revisio --> Esborrany : resolució externa i nou esborrany elegible
 Caducada --> Esborrany : rellegir i previsualitzar
 Confirmada --> [*]

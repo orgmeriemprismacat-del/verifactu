@@ -2,7 +2,7 @@
 title UC-130 — P2/P3 membres i previsualització conjunta D130-11
 start
 :Llegir grup, versió, estat SIF i participants efectius;
-if (Grup PAGAT o parcial/incert?) then (si)
+if (Qualsevol membre amb cobrament confirmat, encara parcial, o estat incert?) then (si)
  :Mostrar mode només consulta;
  :Desactivar i refusar accions d'edició al backend;
  stop
