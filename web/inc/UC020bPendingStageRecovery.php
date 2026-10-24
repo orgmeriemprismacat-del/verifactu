@@ -31,7 +31,8 @@ final class UC020bPendingStageRecovery
 
         // Diagnostic read ONLY. No lock or claim: the signed SIF stager MUST
         // re-read the WEB enrollment and receipt under its own InnoDB locks.
-        $stmt = $this->web->prepare(
+        try {
+            $stmt = $this->web->prepare(
             'SELECT r.ID_INSC, r.REQUEST_HASH, r.DISCOUNT_TYPE, r.GROSS_AMOUNT, r.NET_AMOUNT, '
             . 'i.TIPUS_DESC, i.VALID_DESC, i.IDPAG, i.PAGAMENT, i.A_PAGAR '
             . 'FROM uc020b_pending_enrollment_request r '
@@ -41,6 +42,9 @@ final class UC020bPendingStageRecovery
         if ($stmt === false || $stmt->bindValue(1, $afterId, PDO::PARAM_INT) !== true
             || $stmt->bindValue(2, $limit, PDO::PARAM_INT) !== true
             || $stmt->execute() !== true) {
+            throw new RuntimeException('UC020B_RECOVERY_LIST_UNAVAILABLE', 503);
+        }
+        } catch (PDOException $error) {
             throw new RuntimeException('UC020B_RECOVERY_LIST_UNAVAILABLE', 503);
         }
         $rows = self::readRows($stmt, 'UC020B_RECOVERY_LIST_INVALID');
@@ -125,7 +129,11 @@ final class UC020bPendingStageRecovery
             "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
             . "AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')"
         );
-        if ($stmt === false || $stmt->execute() !== true) {
+        try {
+            if ($stmt === false || $stmt->execute() !== true) {
+                throw new RuntimeException('UC020B_RECOVERY_METADATA_UNAVAILABLE', 503);
+            }
+        } catch (PDOException $error) {
             throw new RuntimeException('UC020B_RECOVERY_METADATA_UNAVAILABLE', 503);
         }
         $tables = [];
@@ -144,7 +152,11 @@ final class UC020bPendingStageRecovery
             . "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() "
             . "AND TABLE_NAME='uc020b_pending_enrollment_request' ORDER BY INDEX_NAME,SEQ_IN_INDEX"
         );
-        if ($stmt === false || $stmt->execute() !== true) {
+        try {
+            if ($stmt === false || $stmt->execute() !== true) {
+                throw new RuntimeException('UC020B_RECOVERY_KEYS_UNAVAILABLE', 503);
+            }
+        } catch (PDOException $error) {
             throw new RuntimeException('UC020B_RECOVERY_KEYS_UNAVAILABLE', 503);
         }
         $indexes = [];
@@ -173,7 +185,11 @@ final class UC020bPendingStageRecovery
     private function one(string $sql): ?array
     {
         $stmt = $this->web->prepare($sql);
-        if ($stmt === false || $stmt->execute() !== true) {
+        try {
+            if ($stmt === false || $stmt->execute() !== true) {
+                throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
+            }
+        } catch (PDOException $error) {
             throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
         }
         try { $row = $stmt->fetch(PDO::FETCH_ASSOC); }
