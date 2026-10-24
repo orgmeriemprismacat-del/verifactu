@@ -47,7 +47,13 @@ final class AeatLatestSubmissionAttemptGuard
         }
         $latestNo = self::positiveInteger($latest['ATTEMPT_NO'] ?? null);
         $runnerUpNo = self::positiveInteger($runnerUp['ATTEMPT_NO'] ?? null);
-        if ($latestNo !== null && $latestNo === $runnerUpNo) {
+        // Fail closed on an invalid second row or a contradictory ordering.
+        // Attempt numbers are canonical decimal strings, never floats.
+        if ($latestNo === null || $runnerUpNo === null
+            || strlen($runnerUpNo) > strlen($latestNo)
+            || (strlen($runnerUpNo) === strlen($latestNo)
+                && strcmp($runnerUpNo, $latestNo) >= 0)
+        ) {
             throw SifException::conflict('AEAT latest submission attempt number is ambiguous');
         }
     }
