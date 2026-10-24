@@ -124,11 +124,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0',
                     FILTER_VALIDATE_BOOLEAN
                 );
-                $packConfirmedPost = null;
-                if ($packBillingConfirmationEnabled) {
-                    require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
-                    $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
+                // Billing confirmation is mandatory for every NEW PACK bank
+                // intent. Flag OFF is a temporary unavailability, not a
+                // permission to bypass UC-112 by posting directly to Redsys.
+                if (!$packBillingConfirmationEnabled) {
+                    $preflightDb->desconectarBD();
+                    http_response_code(503);
+                    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
                 }
+                require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
+                $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
 
                 require_once __DIR__ . '/inc/PackPaymentGate.php';
                 require_once __DIR__ . '/inc/SifPaymentIntentClient.php';

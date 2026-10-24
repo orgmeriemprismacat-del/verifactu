@@ -14,6 +14,7 @@ const root = path.resolve(__dirname, '../..');
 const inside = relative => path.join(root, relative);
 const source = relative => fs.readFileSync(inside(relative), 'utf8');
 
+const packPublicPage = source('web/PagamentGrupAutomatic.php');
 const enrollment = source('web/ajax/enviarInscripcioPack.php');
 const checkout = source('web/pagina_efectuar_pagament_grup_automatic.php');
 const packGate = source('web/inc/PackPaymentGate.php');
@@ -113,6 +114,15 @@ const checks = [
   ['PACK SQL binds IDPAG as integer, never a floating-point double',
     () => packGate.includes("$stmt->bind_param('i', $idpag)")
       && !packGate.includes("$stmt->bind_param('d', $idpag)")],
+  ['PACK public checkout cannot bypass fiscal confirmation with flag OFF',
+    () => packPublicPage.includes("if ($this->tipusInsc === 'P')")
+      && packPublicPage.includes("if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED')")
+      && packPublicPage.includes("return '<p role=\"status\">El pagament del pack no està disponible temporalment.")],
+  ['PAY refuses a new PACK bank intent when billing confirmation is OFF',
+    () => checkout.includes('if (!$packBillingConfirmationEnabled) {')
+      && checkout.includes('http_response_code(503);')
+      && checkout.indexOf('if (!$packBillingConfirmationEnabled) {')
+          < checkout.indexOf('new SifPaymentIntentClient()')],
   ['PACK checkout creates an intent through the SIF client',
     () => checkout.includes('new SifPaymentIntentClient()')
       && checkout.includes("'source_type' => 'PACK'")],
