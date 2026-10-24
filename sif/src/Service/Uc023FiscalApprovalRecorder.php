@@ -48,7 +48,7 @@ final class Uc023FiscalApprovalRecorder
         }
         if (($proposal['confirmed_fiscal_snapshot'] ?? null) !== true
             || preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint) !== 1
-            || preg_match('/^[a-f0-9-]{36}$/Di', $requestId) !== 1
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $requestId) !== 1
             || $sif->inTransaction()) {
             throw SifException::validation('UC023 approval requires a new signed explicit confirmation');
         }
