@@ -152,5 +152,26 @@ $dbCase('real locking query accepts distinct lower-number runner-up', null,
         51, $selected
     ));
 
+$dbCase('missing runner-up number fails closed', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => null]),
+        51, $selected
+    ));
+$dbCase('nondecimal runner-up number fails closed', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => '2e0']),
+        51, $selected
+    ));
+$dbCase('runner-up number greater than head fails closed', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => 3]),
+        51, $selected
+    ));
+$dbCase('zero runner-up number fails closed', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => 0]),
+        51, $selected
+    ));
+
 echo "UC-009 latest attempt pure: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === 20 ? 0 : 1);
+exit($failed === 0 && $passed === 24 ? 0 : 1);
