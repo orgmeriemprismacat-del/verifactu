@@ -56,6 +56,34 @@ final class CommercialPaymentSnapshot
         return ['snapshot'=>$snapshot,'payload_hash'=>CommercialValue::hash($snapshot),'total_cents'=>$total];
     }
 
+    /**
+     * Revalidate a previously frozen recipient against CURRENT persisted SIF
+     * identity evidence before exposing it for a new economic-owner handoff.
+     * No address, NIF or payer details may come from the browser.
+     *
+     * This check does not make an export a payment authorization; the economic
+     * owner must still verify the full commercial snapshot, version and amount.
+     *
+     * @param array<int,array<string,mixed>> $freshBindings authoritative per-ID bindings
+     */
+    public static function assertFreshRecipient(array $frozen, array $freshBindings): void
+    {
+        $ids=CommercialValue::ids($frozen['enrollment_ids']??null);
+        $recipient=self::binding($frozen['recipient']??null);
+        if (count($freshBindings)!==count($ids)) {
+            throw new Uc130Error('UC130_HANDOFF_RECEIVER_UNCONFIRMED',503);
+        }
+        foreach ($ids as $id) {
+            if (!array_key_exists($id,$freshBindings)) {
+                throw new Uc130Error('UC130_HANDOFF_RECEIVER_UNCONFIRMED',503);
+            }
+            $current=self::binding($freshBindings[$id]);
+            if ($current!==$recipient) {
+                throw new Uc130Error('UC130_HANDOFF_RECEIVER_CHANGED',409);
+            }
+        }
+    }
+
     /** Derive receiver evidence only from persisted owner fiscal confirmations.
      * A company CIF is deliberately not a substitute for confirmed PAY billing.
      * This is read-only scope evidence, not current payment authorization. */
