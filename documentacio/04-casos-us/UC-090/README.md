@@ -20,3 +20,5 @@
 La UC-090 segueix **NO-GO** fins que s'hagin implementat el lector autoritatiu de WEB/SIF amb pagador i assignacions reals, autorització real de la resposta del client, classificació fiscal, execució de devolució/saldo i recuperació/notificacions. Proves d'entorn expressament posteriors.
 
 **Històric conservat, no promogut com a vigent:** documentacio-pendent-validacio/06-fitxes-funcionals/uc-090.md i documentacio-pendent-validacio/07-uml-integrat/uc-090-descompte-validat-despres-compra.md.
+
+**Verificació posterior del pont WEB–SIF:** 23/23 PASS PHP amb blobs exactes i 2 lints PHP PASS; el test amb PDO simulat del lector WEB encara NO EXECUTAT. [Evidència actualitzada](../../05-proves-i-evidencies/UC-090/2026-10-24-web-sif-binding-static.md).
