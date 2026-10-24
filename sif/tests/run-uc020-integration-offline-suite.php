@@ -76,13 +76,24 @@ foreach ($tests as $name => [$relative, $withoutIni]) {
         continue;
     }
     $command = array_merge([PHP_BINARY], $withoutIni ? ['-n'] : [], [$file]);
+    // Drain stdout while the child writes stderr to a private temp file.
+    // Reading two blocking pipes sequentially can deadlock if the child
+    // fills the stderr pipe before stdout closes (large failure suites).
+    $errorLog = tempnam(sys_get_temp_dir(), 'uc020-offline-');
+    if ($errorLog === false) {
+        fwrite(STDERR, "FAIL {$name}: cannot allocate private error capture\n");
+        ++$failed;
+        continue;
+    }
+    @chmod($errorLog, 0600);
     $pipes = [];
     $proc = proc_open($command, [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
+        2 => ['file', $errorLog, 'w'],
     ], $pipes, $root);
     if (!is_resource($proc)) {
+        @unlink($errorLog);
         fwrite(STDERR, "FAIL {$name}: unable to start PHP child\n");
         ++$failed;
         continue;
@@ -90,9 +101,9 @@ foreach ($tests as $name => [$relative, $withoutIni]) {
     fclose($pipes[0]);
     $stdout = stream_get_contents($pipes[1]);
     fclose($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[2]);
     $exit = proc_close($proc);
+    $stderr = file_get_contents($errorLog, false, null, 0, 1200);
+    @unlink($errorLog);
     $lines = preg_split('/\R/', trim((string)$stdout));
     $last = is_array($lines) && $lines !== [] ? (string)end($lines) : '';
     if ($exit === 0) {
