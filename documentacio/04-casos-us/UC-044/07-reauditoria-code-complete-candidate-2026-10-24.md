@@ -56,3 +56,13 @@ El runner local d'aquesta sessió té PHP CLI, però no té un checkout autoritz
 **NO-GO OPERATIU i DE MERGE FINS A AUTORITZACIÓ:** revalidar el darrer main abans de fusionar; executar 43 proves PDO i la resta de suites amb worktree complet; revisar issue #1293 al front propietari; verificar privilegis/triggers/índexs realment aplicables i repetir E2E amb sessions/locks. L'aprovació d'integració de codi, la de migracions i la d'activació són independents.
 
 **Sense merge, desplegament, FTP, migracions, flags, secrets o dades reals en aquesta auditoria.**
+
+## 7. Composició additiva del lot sobre main — verificada
+
+**Candidata per a una revisió d'integració futura, no PR competidora ni merge:**
+[`audit/uc044-main-candidate-20261024-62755589`](https://github.com/orgmeriemprismacat-del/verifactu/tree/audit/uc044-main-candidate-20261024-62755589), commit **`fd213fa5a8c3c636ce9a9d110716fe09a7fd18de`**.
+
+- Pare únic: `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`, tree `afe6797798249234698bcf44f61077af77222dbc`.
+- Font dels blobs: **#930@`589818e5eedadba082170ccf9008fb7086d460d5`** (incloent aquest dossier i README), **38 paths propis exactes**, cap absent, cap col·lisió a main i cap canvi a original/codi-drive.
+- Tree candidat: `a0f449d2e4aebb60ddfcba66ca22a24c46cbd7d6`. Comparació publicada main→candidat: **1 commit ahead, 0 behind, 38 fitxers `added`, cap `modified`**. Això preserva les millores alienes del main fixat sense cherry-pick de serveis compartits.
+- **No s'ha modificat el ref de main ni reescrit la branca propietària #930**, que continua DRAFT. Aquesta composició només prova integrabilitat estructural per a aquell SHA, no un PASS de compilació, connexió o merge autoritzat.
