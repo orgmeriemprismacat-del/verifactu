@@ -1,0 +1,42 @@
+UC-044 — Prova PHP aïllada i reproduïble / 2026-10-18
+
+Resultat: 8 PASS / 0 FAIL; exit=0
+Entorn: PHP CLI 8.4.24 (contenidor local aïllat).
+Comanda equivalent: php sif/tests/run-uc044-policy-smoke-no-db.php
+Còpia de treball: només les tres classes reals i el runner del repositori dins d'un arbre mínim.
+Sense secrets, xarxa, connexió PDO, dades reals ni modificació de base de dades.
+Autoloader local equivalent al PSR-4 existent; no és la suite completa ni el hosting.
+Cada font PHP es va contrastar amb git hash-object abans d'executar:
+  sif/src/Service/FactRelationMaintenancePolicy.php
+    e45c5fd5a0ffb0588bef78563a434d885f94d75f
+  sif/src/Service/WebSifInvoiceBridgePlanner.php (integrat en main)
+    f2fbf7f8abc49144b42f2d922f33ee16c8b11666
+  sif/src/Exception/SifException.php (integrat en main)
+    666b776e462322f5112b52908a178e9a026cc979
+  sif/tests/run-uc044-policy-smoke-no-db.php
+    09cb1d10b18ea383bd5494e726162bb8b149d280
+
+php -l de la política: No syntax errors detected
+php -l del planner: No syntax errors detected
+php -l del runner smoke: No syntax errors detected
+
+[PASS] normal_invoice_repair
+[PASS] rectification_without_direct_link_denied
+[PASS] rectification_with_direct_link_allowed
+[PASS] different_document_rectification_link_rejected
+[PASS] unsafe_rectification_can_mark_review
+[PASS] foreign_fiscal_line_denied
+[PASS] group_reused_across_years_denied
+[PASS] no_fiscal_or_payment_permission
+{"suite":"UC044_POLICY_SMOKE_NO_DB","passed":8,"failed":0,"mysql_executed":false,"http_executed":false}
+
+Aquests PASS proven únicament la lògica real de FactRelationMaintenancePolicy + WebSifInvoiceBridgePlanner
+en condicions sintètiques, sense integrar PdoFactRelationMaintenanceStore, xarxa, permisos MySQL,
+sessions intranet ni el worker #838. El runner complet de manteniment té 34 casos versionats
+però NO EXECUTATS en aquesta continuació.
+
+CI GitHub d'abans de l'evidència: #930 head 046f892fbc0e4083775a047b055bbff1c60fd5f9
+workflow UC-044 39077521650 / job 117527654015 = failure, 0 steps, runner_name buit.
+És una fallada d'execució del job sense cap prova PHP executada acreditada, no un resultat PHP FAIL.
+
+No s'ha fet merge, FTP, desplegament, migració ni activació de flags.
