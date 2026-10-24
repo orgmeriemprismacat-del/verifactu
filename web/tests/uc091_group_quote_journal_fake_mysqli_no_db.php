@@ -40,10 +40,9 @@ final class Uc091JournalFakeStmt {
         return true;
     }
     public function execute(): bool {
-        if (str_contains($this->sql, '@@session.in_transaction')) {
-            $this->rows = str_contains($this->sql, 'transaction_isolation')
-                ? [[$this->db->inTransaction ? 1 : 0, $this->db->isolation]]
-                : [[$this->db->inTransaction ? 1 : 0]];
+        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
+            $this->rows = [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
+                str_replace('-', ' ', $this->db->isolation)]];
         } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->db->enrollmentExists
                 && $this->bindings[0] === $this->db->enrollmentRequest
