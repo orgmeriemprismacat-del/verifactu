@@ -1040,7 +1040,8 @@
     "src/Service/Uc023FiscalApprovalProposal.php",
     "src/Service/Uc023FiscalApprovalRecorder.php",
     "public/api/payments/uc023-first-manual-settlement.php",
-    "src/Service/Uc023FirstManualSettlementDispatcher.php"
+    "src/Service/Uc023FirstManualSettlementDispatcher.php",
+    "src/Service/Uc023PostcommitManualNoticeRuntime.php"
   ],
   "webFiles": [
     ".htaccess",
