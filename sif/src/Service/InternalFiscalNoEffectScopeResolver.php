@@ -16,7 +16,7 @@ final class InternalFiscalNoEffectScopeResolver
         $this->allowed = [];
         foreach ($roles as $role) {
             $normalized = strtoupper(trim((string) $role));
-            if ($normalized !== '' && mb_strlen($normalized, 'UTF-8') <= 80) {
+            if ($normalized !== '' && strlen($normalized) <= 80) {
                 $this->allowed[$normalized] = true;
             }
         }
@@ -29,8 +29,8 @@ final class InternalFiscalNoEffectScopeResolver
     {
         $actorId = trim((string) ($actor['actor_id'] ?? ''));
         $requestId = trim((string) ($actor['request_id'] ?? ''));
-        if ($actorId === '' || mb_strlen($actorId, 'UTF-8') > 120
-            || $requestId === '' || mb_strlen($requestId, 'UTF-8') > 120
+        if ($actorId === '' || strlen($actorId) > 120
+            || $requestId === '' || strlen($requestId) > 120
             || !is_array($actor['roles'] ?? null)
         ) {
             throw SifException::forbidden('UC-074 no-effect approval requires an authenticated actor');
