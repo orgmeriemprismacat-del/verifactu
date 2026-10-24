@@ -1,0 +1,66 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-22",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main": "0f26c771c20e01863a66637d59e715ebeece1566",
+  "branch": "fix/uc087-f2-postmerge-regression-20261022",
+  "previous_pr": {
+    "number": 1192,
+    "status": "MERGED",
+    "merge_sha": "2ee5b41524ca1b3ef1ca6678fc6b6531e8ef9ddd"
+  },
+  "source_baseline": {
+    "sif/tests/run-uc087-postmerge-contract-static.cjs": "12d8df6c7d4d490f394a5fa554a6f07ce3d6cbbf",
+    "sif/tests/run-uc087-postmerge-contract-selftest.cjs": "787680e2f5b9d9254382ecf34a7bf9980817d59a",
+    "sif/src/Aeat/FiscalSnapshotFactory.php": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d"
+  },
+  "change_blobs": {
+    "sif/tests/run-uc087-postmerge-contract-static.cjs": "0bbb8b79ca00e915f89bb07e00750e1c9a899233",
+    "sif/tests/run-uc087-postmerge-contract-selftest.cjs": "8f5e629a215417a76fcb524b2a0e35a19963f573"
+  },
+  "source_regression": {
+    "root": "#1197 replaced $simplifiedName length guard with a conditional billing['name'] XML+length sequence in F2/R5; old static runner still searched removed variable",
+    "baseline_v8": "FAIL expected at 'F2 postal exception retains AEAT name-length guard'",
+    "production_defect": "NO; proper fiscal XML+length guard is present in main"
+  },
+  "fix": {
+    "static_assertions": 18,
+    "old_static_assertions": 17,
+    "mutants": 21,
+    "previous_mutants": 20,
+    "coverage": "The F2 branch is delimited; one check requires $billing['name'] length guard and a separate check requires XML meaningfulness before length. Historical F2 mutant targets the current variable and one additional mutant simulates XML bypass. Comment-bypass mutants updated."
+  },
+  "evaluation": {
+    "result": "PASS",
+    "assertions": 18,
+    "baseline_runs": 1,
+    "negative_mutants": 21,
+    "selftest_checks": 22,
+    "passed": 22,
+    "failed": 0,
+    "source_files": 20,
+    "method": "Exact GitHub code strings executed under isolated JavaScript V8 with memory-only shims of Node fs/path/assert/vm; 18 PHP main blobs pinned at base_main and 2 JS branch blobs",
+    "native_node": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "native_php": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "database_and_environment": "NO EXECUTAT / AJORNAT"
+  },
+  "dependencies": {
+    "F2_runtime": "already promoted to main by #1197",
+    "PACK": "#1006 open/draft; only selective changes merged",
+    "recipient_fractions": "#856 open/draft; only selective changes merged",
+    "postdeployment_tests": "#1150 open; explicitly deferred"
+  },
+  "limitations": [
+    "Static strings do not prove runtime PHP behavior, invoice writes, database locks or AEAT XML acceptance.",
+    "V8 shims are not native Node vm module semantics.",
+    "No PHP, Node CLI, MySQL, Redsys, HTTP, PDF, AEAT, SMTP or DEV/PRE execution."
+  ],
+  "prohibited_actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_changes": false,
+    "flags": false,
+    "real_money": false
+  }
+}
