@@ -88,7 +88,7 @@ check(frozenBridge.includes('new Uc049InvoiceMailInspectionService(')
   && frozenBridge.includes('new HashCalculator())->calculate(')
   && frozenBridge.includes('real ALTA verifier and private PDF return review-only'),
   'native bridge explicitly tests canonical ALTA verifier and custody together');
-check(frozenBridge.includes("['DOCUMENT', 'INVOICE', 'INVOICE', 'FROZEN_ALTA', 'RELATIONS']")
+check(frozenBridge.includes("['DOCUMENT', 'INVOICE', 'INVOICE', 'FROZEN_ALTA', 'RELATIONS', 'PROFILE']")
   && frozenBridge.includes('UC049 frozen bridge: mutating SQL is forbidden')
   && frozenBridge.includes('UC049 frozen bridge: unexpected bound SQL parameters'),
   'frozen bridge covers exact parameterized SQL reads with no writes');
