@@ -22,8 +22,8 @@ assert.ok(stackBegin > -1, 'stacked ACUM1 pricing endpoint preserved from main')
 const stackEnd = js.indexOf("dataType: 'html'", stackBegin);
 assert.ok(stackEnd > stackBegin, 'stacked pricing request closed');
 const stacked = js.slice(stackBegin,stackEnd);
-assert.match(stacked,/method:\\s*'POST'/,'stacked promo request uses POST');
-assert.doesNotMatch(stacked,/method:\\s*'GET'/,'stacked promo does not leak the document in URL');
+assert.match(stacked,/method:\s*'POST'/,'stacked promo request uses POST');
+assert.doesNotMatch(stacked,/method:\s*'GET'/,'stacked promo does not leak the document in URL');
 assert.ok(stacked.includes('doc: doc'),'stacked promo sends document in POST body');
 assert.ok(js.includes('function calcularCodiAcumulableUC020('),'modern UC020c/d accumulation flow retained');
 assert.ok(!js.includes('url: path + "ajax/inscripcioDuplicada.php"'),'retired duplicate inscription AJAX not restored');
