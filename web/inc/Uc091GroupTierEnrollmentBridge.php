@@ -5,6 +5,7 @@ require_once __DIR__ . '/Uc091GroupTierQuoteReader.php';
 require_once __DIR__ . '/Uc091GroupTierQuoteSeal.php';
 require_once __DIR__ . '/Uc091GroupTierQuoteJournal.php';
 require_once __DIR__ . '/Uc091GroupQuoteAcceptance.php';
+require_once __DIR__ . '/Uc091GroupQuotePresentationGate.php';
 
 /**
  * Integration seam for the UC-118 owner, not a standalone HTTP endpoint.
@@ -16,6 +17,45 @@ require_once __DIR__ . '/Uc091GroupQuoteAcceptance.php';
  */
 final class Uc091GroupTierEnrollmentBridge
 {
+    /**
+     * Strict WEB integration entrypoint: a previous server-rendered summary
+     * must have been bound to this session before POST. The GET quote carries
+     * group_quoted_snapshot_sha256 (UC118 groupQuotedSnapshotHash); POST may
+     * additionally carry its DIFFERENT final enrollment PAYLOAD_SHA256.
+     * Those two hashes must never be substituted for each other.
+     *
+     * Call after authoritative members and enrollment journal INSERT and
+     * before their single COMMIT, with CSRF/actor validated by the controller.
+     */
+    public static function stageFromConfirmedSummary(
+        mysqli $db,
+        array $serverPresentationSession,
+        int $idpag,
+        string $requestKey,
+        array $currentServerQuote,
+        array $actualPersistedMemberIds,
+        string $acceptanceToken,
+        string $authenticatedSessionId,
+        string $hmacSecret,
+        int $now
+    ): string {
+        $confirmedQuote = Uc091GroupQuotePresentationGate::verifySubmitted(
+            $serverPresentationSession, $acceptanceToken,
+            $currentServerQuote, $requestKey,
+            $authenticatedSessionId, $hmacSecret, $now
+        );
+        if (!is_string($confirmedQuote['group_payload_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D',
+                $confirmedQuote['group_payload_sha256']) !== 1) {
+            throw new DomainException('UC091 final enrollment hash is missing after display');
+        }
+        return self::stageAccepted(
+            $db, $idpag, $requestKey, $confirmedQuote,
+            $actualPersistedMemberIds, $acceptanceToken,
+            $authenticatedSessionId, $hmacSecret, $now
+        );
+    }
+
     public static function stageAccepted(
         mysqli $db,
         int $idpag,
