@@ -20,6 +20,9 @@ final class Uc091GroupTierQuoteSeal
         if (isset($quote['group_payload_sha256'])) {
             $envelope['group_payload_sha256'] = $quote['group_payload_sha256'];
         }
+        if (isset($quote['group_quoted_snapshot_sha256'])) {
+            $envelope['group_quoted_snapshot_sha256'] = $quote['group_quoted_snapshot_sha256'];
+        }
         $envelope['snapshot_sha256'] = self::hash($envelope);
         return $envelope;
     }
@@ -38,8 +41,10 @@ final class Uc091GroupTierQuoteSeal
         // unchanged tariff can be rechecked later without a false conflict.
         $freshMaterial = $fresh;
         unset($freshMaterial['snapshot_sha256'], $freshMaterial['quoted_at'],
-            $freshMaterial['group_payload_sha256']);
-        unset($expectedEnvelope['quoted_at'], $expectedEnvelope['group_payload_sha256']);
+            $freshMaterial['group_payload_sha256'],
+            $freshMaterial['group_quoted_snapshot_sha256']);
+        unset($expectedEnvelope['quoted_at'], $expectedEnvelope['group_payload_sha256'],
+            $expectedEnvelope['group_quoted_snapshot_sha256']);
         if (!hash_equals($storedHash, $sealed['snapshot_sha256'])
             || !hash_equals(self::hash($freshMaterial), self::hash($expectedEnvelope))) {
             throw new DomainException('UC-091 group membership or price changed since acceptance');
@@ -62,6 +67,11 @@ final class Uc091GroupTierQuoteSeal
             && (!is_string($quote['group_payload_sha256'])
                 || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1)) {
             throw new DomainException('UC-091 invalid enrollment composition digest');
+        }
+        if (array_key_exists('group_quoted_snapshot_sha256', $quote)
+            && (!is_string($quote['group_quoted_snapshot_sha256'])
+                || preg_match('/^[a-f0-9]{64}$/D', $quote['group_quoted_snapshot_sha256']) !== 1)) {
+            throw new DomainException('UC-091 invalid presented commercial digest');
         }
         $price = $quote['pricing'];
         $edition = $quote['edition'];
@@ -111,6 +121,9 @@ final class Uc091GroupTierQuoteSeal
         ];
         if (isset($quote['group_payload_sha256'])) {
             $accepted['group_payload_sha256'] = $quote['group_payload_sha256'];
+        }
+        if (isset($quote['group_quoted_snapshot_sha256'])) {
+            $accepted['group_quoted_snapshot_sha256'] = $quote['group_quoted_snapshot_sha256'];
         }
         return $accepted;
     }
