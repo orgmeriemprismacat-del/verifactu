@@ -24,7 +24,7 @@
 - Implementar/adaptar **politica pura** de previsualitzacio de #1310 despres de comparar el diff; mai crear classe competidora. Fer calculs en **centims enters**, exigir fonts reals per curs/edicio i pacte; mostrar import comercial vigent, pactat vigent, alternativa, diferencies i total; A_PAGAR WEB separat de saldo real SIF.
 - Proves unitaries i de contracte de consulta/ACL; cap afirmacio d'E2E per simples proves PHP.
 
-## Fase 2 — Només després de resoldre D130-01..10 i autoritzar la persistencia
+## Fase 2 — D130-01..11 funcionalment resoltes; persistència comercial només després de revisar esquema i autorització de migracions
 
 - Proposar esquema **additiu** de grup comercial, membres, pactes, versions, draft/journal/idempotencia, sense fer cap migracio real. Mantenir ID_INSC, IDPAG, factures i pagaments originals. No crear join entre BD de servidors diferents.
 - Implementar alta/afegir/retirar via UC107 (places, elegibilitat i duplicats), esborrany de canvis, preview automatic en canviar composicio (decisio B), recalc manual, modificacio d'import proposat, confirmacio explicita autoritzada (decisio A per pactes) i traça.
@@ -43,8 +43,8 @@ La maqueta mostra Escola Exemple (Alumne A Curs 1 80 EUR, Alumne B Curs 1 80 EUR
 
 ## Limitacions que no es poden ignorar
 
-- Les decisions expressament aprovades son només preview automatic amb confirmacio (B) i conservar els preus pactats fins a confirmacio expressa (A); WEB un curs i un receptor fiscal per pagament.
-- **SUPERADA PER decisions -02/-03** la llista històrica de rols, pactes, trams, mínim i confirmació. NO inventar regles sobre cobrament parcial, excepció multiempresa, PENDING o fiscalitat postcobrament. D130-01..D130-10 pendent de resposta de responsable.
+- Les decisions aprovades són preview automàtic (B), pacte preservat fins a confirmació (A), rols/preus/composició/pagaments de DEC-UC130-...-02 i **una confirmació conjunta de membres+preus** de DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03. WEB segueix d'un curs i cada pagament té un sol receptor fiscal.
+- **SUPERADA PER decisions -02/-03** la llista històrica de rols, pactes, trams, mínim i confirmació. NO inventar regles sobre cobrament parcial, excepció multiempresa, PENDING o fiscalitat postcobrament. D130-01..D130-11 ja tenen aprovació funcional en el perímetre expressament documentat; resten pendents dades, casos parcials i validació fiscal.
 - Sense merge, FTP, instal·lacio, dades reals, secrets, activacio flags, execucio DDL/migracions, banc o AEAT. Si falta decisio, completar l'inventari/lectures/proves segures i reportar bloqueig concret.
 
 ## Format del lliurament de Codex
