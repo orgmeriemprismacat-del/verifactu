@@ -4,6 +4,7 @@
 
 **Estat de desenvolupament:** PENDENT de la integració funcional. Aquesta PR implementa **quatre components SIF en branca**: càlcul per línia, política d'elecció, conciliació candidata entre deute/pagaments/retorns per pagador i journal transaccional de l'elecció. **No s'han connectat a cap HTTP, WEB/Intranet, serveis fiscals o operacions de diners.**
 
+- [Lector SIF per inscripció](04-lector-ledger-sif-2026-10-24.md): consultes SQL preparades amb `FOR UPDATE` a `factura_linia`, `fact_rels`, moviments per inscripció i assignacions de pagament; **24 PASS** de contracte amb PDO simulat, cap pagador/saldo inferit. [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-24-ledger-sif-reader-offline.md).
 - [Auditoria inicial i addenda 24/10](01-auditoria-consolidacio-2026-10-24.md): SHA, procedència, recorregut actual i recuperació, sense donar per executables els dissenys antics.
 - [Continuació de codi i límits](02-continuacio-conciliacio-eleccio-2026-10-24.md): funcionalitat nova, camps/estats del journal, locks i dependències, proves i pendents reals.
 - [Consentiment, prepagament, prova i bloquejos](03-consent-prepagament-i-estat-2026-10-24.md): SHA dels components nous, proves realment executades, dependències #1296 i manques de contracte.
