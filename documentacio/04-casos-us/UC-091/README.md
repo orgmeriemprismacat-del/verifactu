@@ -163,3 +163,32 @@ Aquest és el **punt d'encaix proposat amb traça real**, no un callsite publica
 
 **Estat després d'aquesta represa:** nou contracte SIF i 36 proves pures verificades, preflight transaccional corregit **amb proves noves de fake mysqli escrites però encara no reexecutades nativament**, dades i entorn **NO EXECUTATS**, productors/consumidors WEB/SIF del checkout **NO CONNECTATS**. UC-091 **PENDENT D'INTEGRACIÓ / NO-GO**.
 
+
+## Represa d'implementació — 24/10/2026, lector de custòdia SIF i acceptació HMAC
+
+**Publicat en PR #1291 DRAFT, sense merge ni desplegament.** La referència `main` consultada en aquesta represa és `175bb506144a2b13223f310a83e5a79e8eb4536f`. #1287 (WEB alta) i #1099/#976 (SIF/payments) segueixen DRAFT; no es modifiquen fitxers de la seva propietat.
+
+### Lector SIF de l'oferta WEB custodiada
+
+`sif/src/Repository/Uc091FrozenGroupQuoteReader.php@81e992801da1a9a91dc8fe30b2d754886b031f09` és un lector **nou, read-only, no connectat al pagament**. Requereix un `PDO` del WEB autenticat i amb transacció ja oberta; consulta la revisió 1 de `uc091_group_quote_snapshot` enllaçada a `group_enrollment_attempts`, comprova `hash('sha256',IDPAG|REQUEST_KEY|SNAPSHOT_JSON)`, rellegeix membres + `curs.ID_PREU` amb `FOR SHARE` i invoca `Uc091FrozenGroupQuoteContract`. Construeix `IMPORT_BASE`, `DESC_IMPORT` i `TOTAL` comercials **des del snapshot acceptat**, no des de `inscripcions.A_PAGAR` (que pot ser deute residual). Cap escriptura fiscal/WEB, no crea `CHARGE`, `DS_ORDER`, F1, SMTP, PDF o registre AEAT.
+
+`sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php@81156510b0de2606e880c4dd9e345a15e3b02167`: **17/17 PASS PHP 8.4.24** amb PDO/Statement sintètics, incloent custòdia absent/manipulada, membre afegit/tret, curs/tarifa/IDPAG diferents, import sobrepassat i fracció obsoleta. Es reexecuten també els dos runners anteriors **28/28 + 8/8 PASS** (53 PASS SIF en conjunt). `php -l` dels dos PHP nous PASS, SHA `git hash-object` idèntics als blobs GitHub.
+
+### Evidència HMAC per confirmar el preu comercial (no consentiment fiscal)
+
+`web/inc/Uc091GroupQuoteAcceptance.php@fcd77b49c0771181bfab1ffd7aaee2a4000b61bf` prepara el token HMAC-SHA256, sense efectes, que vincula `REQUEST_KEY`, sessió autenticada, import/edició/tram/temps de la quota servidor i caducitat (màxim 3600 s). Exigeix secret privat de WEB de 32+ bytes configurat externament i compara signatura/quote en temps constant. El secret **no** es versiona, no es posa a PAY, ni al JavaScript, ni en cookies públiques. `web/tests/uc091_group_quote_acceptance_pure.php@b3249923cf15ca8bb72a4e7cc78feea1cea7f2f8`: **21/21 PASS** amb PHP 8.4.24, intents manipulats/caducats, sessió/REQUEST_KEY diferents i tarifa/participants/imports canviats. Lint dels dos PHP PASS i SHA verificats.
+
+**Contracte de caller encara per connectar a #1287:** només la pantalla de confirmació comercial autoritzada, amb preu i número de participants mostrats explícitament, pot emetre aquest token després de POST amb sessió/CSRF vàlids; el backend ha de verificar-lo contra l'oferta original de servidor abans de reservar/emetre la quota. L'emissió criptogràfica d'un token **no certifica per si sola que el client ha vist, confirmat o rebut un document**, ni substitueix el consentiment/receptor fiscal del checkout UC-112. Un `stageAccepted` invocat sense prova de confirmació no es considera un circuit complet.
+
+### Punt precís del front #1099/#976 (no efectuat aquí)
+
+A `RedsysGroupPaymentIntentService::create` del head #1099, `legacySnapshots->loadByIdpag` s'invoca abans de `legacyPayloads->build` i del primer staging (aprox. línies 48 i 63 del blob `63c4040462d974f31ec5a538e4873c71319c8d15`). L'owner ha de:
+
+1. Obrir una lectura WEB autenticada i consistent dels snapshots i participants; no confiar en POST/PAY. `Uc091FrozenGroupQuoteReader` recupera la quota original i la verifica amb `requestedAmount`, `paidBefore` SIF i `eventSourceId`. Si encara no es disposa de `paidBefore` SIF sota lock, reorganitzar el pas per obtenir-lo abans de concloure el guard; **no** usar un saldo WEB sense reconciliació com a prova final.
+2. Fer que el builder fiscal usi imports comercials originals del snapshot per cada `ID_INSC` i distingir-los de les quantitats atribuïdes a la fracció.
+3. Bloquejar primer `DS_ORDER` si no hi ha oferta aceptada, membres/curs/receptor fiscal coherents, saldo SIF validat i preflight necessari. La recuperació de WEB/locks no és transaccional amb SIF per art de màgia: demostrar els límits de cursa, crash/replay i connexions WEB/SIF amb MySQL real.
+4. Preservar DEC-UC088 (un receptor fiscal per cada pagament), la distinció entre `IDPAG` compartit i `UUID_PAYMENT` separat, el contracte de fraccions `IDPAG:n|PAID_BEFORE:centims`, les rectificatives i les notificacions existents. No substituir el runtime de la PR integradora ni restaurar el callback legacy.
+
+**Evidència completa d'aquesta represa** a `documentacio/05-proves-i-evidencies/UC-091/2026-10-24-sif-reader-and-quote-acceptance-native.json`: **74/74 comprovacions PHP PASS**, en què 53 són SIF i 21 HMAC. Això **no reexecuta** els nous tests del journal WEB/bridge/Performance Schema de la represa anterior i **no és E2E**.
+
+**Encara bloquejat:** fitxers propietaris #1287/#1099/#976, DDL WEB pendent d'autorització i aplicació, secret HMAC real, prova de conformitat de formulari, transport WEB→PAY autenticat, read consistency MySQL amb dues connexions, Redsys TEST, factura/PDF/AEAT i desplegament. **UC-091 NO COMPLETA.** No merge/FTP/DDL/flags.
