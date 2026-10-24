@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS uc091_group_quote_snapshot (
   REQUEST_KEY CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   SNAPSHOT_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   SNAPSHOT_JSON LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  -- Digest of the first verified signed commercial acceptance bearer token.
+  -- Never persist token, HMAC key, browser session ID or customer personal fields here.
+  ACCEPTANCE_TOKEN_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ACCEPTANCE_VERIFIED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (IDPAG, REVISION),
   UNIQUE KEY uq_uc091_quote_request_key (REQUEST_KEY),
