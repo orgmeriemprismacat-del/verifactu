@@ -58,12 +58,18 @@ Aquesta branca és una **composició d'integració** (blobs de propietaris), no 
 
 | Tipus | Comprovació | Estat real del lot |
 | --- | --- | --- |
-| Git / estàtica | Comparar els blobs publicats amb els SHA dels propietaris i `main`; comptar i comparar el manifest | **PASS si els checks de publicació són verds**; documentar el resultat a la PR |
-| Estàtica | Comprovar que el writer carrega tres helpers, el gate valida cèntims i la ruta SIF invoca el validador exacte | Revisió estàtica; no equival a execució |
+| Git / estàtica | Comparar els blobs publicats amb els SHA dels propietaris i `main`; comptar i comparar el manifest | **PASS estàtic de procedència**: 19/19 fitxers importats amb blob exactament igual a l'owner, 0 fitxers canònics compartits substituïts i 0 baixes de les llistes del manifest main. Verificat via arbres GitHub, no execució nativa |
+| Estàtica | Comprovar que el writer carrega tres helpers, el gate valida cèntims i la ruta SIF invoca el validador exacte | **PASS estàtic 17/17** comprovacions selectives de contracte, sense execució de PHP |
 | Unitari sense BD | `php web/tests/uc015_pack_full_single_recipient_no_db.php` | **NO EXECUTAT al checkout** (repositori privat no clonable al runtime d'aquesta conversa) |
 | Altres regressions | `web/tests/uc015_pack_enrollment_money_no_db.php`, `uc015_pack_request_fingerprint_no_db.php`, `uc015_pack_postcommit_mail_no_db.php`, `uc015_pack_fraction_checkout_test.php`, `sif/tests/run-uc015-pack-evidence-decimals-no-db.php`, i test PAY gp2 | **NO EXECUTAT en aquest HEAD** |
 | PHP lint / MySQL / SIF | `php -l`, `sif/tests/run-uc015-tests.php`, concurrència, doble callback, full receipt/PDF/QR i worker | **NO EXECUTAT** |
 | E2E entorn | WEB-DEV → PAY-DEV → SIF-DEV, Redsys test, SMTP simulat, retorn i reconciliació ledger | **NO EXECUTAT**; no fer sense aprovació operativa |
+
+### Runners locals preparats (NO EXECUTATS)
+
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/test-uc015-full-single-recipient-no-db.ps1`.
+- Unix: `bash scripts/test-uc015-full-single-recipient-no-db.sh`.
+- Ambdós revisen la sintaxi dels 8 PHP crítics i executen regressions sense BD; **no són substitut de les proves MySQL, HTTP, callbacks o AEAT**.
 
 ### Gates per a una futura acceptació
 
