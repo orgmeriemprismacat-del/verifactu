@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "scope": "UC-091 cross-database WEB quote custody read through existing authorized SIF WEB PDO boundary",
+  "tested_git_blobs": {
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "81e992801da1a9a91dc8fe30b2d754886b031f09",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "81156510b0de2606e880c4dd9e345a15e3b02167",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "23d6fd32de749091a0dc4f1d115aceec2ed76c99",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "d672b752b14049c56599a0ad0ffaef4a8e1f528d",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "6beebeeeddd949bd65e89bea9631c99923f664ab",
+    "web/inc/Uc091GroupTierQuotePolicy.php": "6a02c98d525941ae97c7f446e9076db95dd925ac",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "8dacef15f4ab67a7f1e60383368ed486eac52a53"
+  },
+  "local_php_version": "8.4.24",
+  "commands": [
+    {
+      "command": "php -l sif/src/Repository/Uc091FrozenGroupQuoteReader.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 17,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    }
+  ],
+  "total_pure_assertions_passed": 53,
+  "total_failed": 0,
+  "verification": "All file content was verified as exact Git blobs via git hash-object before results were attributed to published code.",
+  "constraints": [
+    "No real WEB database accessed; fake PDO Statement+DB were used.",
+    "No real Redsys, invoices, fiscal issuance, AEAT, FTP, migrations, flags or merge.",
+    "Client does not supply quote JSON; caller must open an authenticated WEB PDO transaction and pass SIF-locked paidBefore.",
+    "Preflight repository is not yet wired into RedsysGroupPaymentIntentService; owner PR #1099/#976 retains that file."
+  ]
+}
