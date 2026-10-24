@@ -14,6 +14,8 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Service\FiscalNoEffectApprovalPolicy;
 use Prisma\Sif\Service\FiscalNoEffectApprovalService;
+use Prisma\Sif\Service\FiscalNoEffectSourceUnavailableVerifier;
+use Prisma\Sif\Service\FiscalNoEffectSourceEvidenceGuard;
 use Prisma\Sif\Service\InternalFiscalNoEffectScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionClassifier;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
@@ -100,6 +102,8 @@ try {
             new \Prisma\Sif\Service\FiscalCorrectionSourceGuard(),
             new \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint(),
             $policy,
+            new FiscalNoEffectSourceUnavailableVerifier(),
+            new FiscalNoEffectSourceEvidenceGuard(),
             (string) ($config['env'] ?? '')
         ))->approve(
             $db,
