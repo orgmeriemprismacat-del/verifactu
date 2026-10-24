@@ -20,7 +20,7 @@ function fixture(): array {
         'group_total' => '300.00',
         'inscription_ids' => [101,102,103],
         'quoted_at' => '2026-10-24 15:00:00',
-        'group_payload_sha256' => str_repeat('f',64),
+        'group_payload_sha256' => str_repeat('f',64), 'group_quoted_snapshot_sha256' => str_repeat('c',64),
     ];
     return [$quote, array_map(static fn(int $id):array => [
         'inscription' => ['ID' => $id, 'IDPAG' => 77, 'CURS' => 'G01', 'ANY' => 2026,
