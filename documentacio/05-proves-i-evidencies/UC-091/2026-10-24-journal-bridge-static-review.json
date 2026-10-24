@@ -21,7 +21,8 @@
     "checked_entrypoint_sequence": "reviewed against UC118 branch source, not invoked",
     "checked_identifier_quoting": "backtick SQL literal patch published",
     "no_runtime_wiring": "CONFIRMED",
-    "ddl_deployed": "NO"
+    "ddl_deployed": "NO",
+    "php_delimiters_9_files": "PASS custom read-only JavaScript structural scanner (not PHP lint, no PHP execution)"
   },
   "automated_tests_new_revision": "NOT_EXECUTED",
   "php_lint_new_revision": "NOT_EXECUTED",
