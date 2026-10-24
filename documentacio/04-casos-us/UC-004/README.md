@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Evidència conjunta 24/10/2026 — coverage exacta 15/15 PASS
+
+`run-uc004-coverage-pdo-no-db.php` **11/11 PASS** més `run-uc004-coverage-id-no-db.php` **4/4 PASS**, tots dos executats realment amb PHP CLI 8.4.24 sobre blobs Git exactes. **8/8 PHP lint PASS**, sense MySQL. [Manifest 15/15](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-combined-15pass.json). **SUPERADA PER aquesta evidència**, únicament respecte del recompte de proves d'aquesta passada, la fotografia inicial d'11/11; el detall anterior es preserva. Cap aprovació per obrir 503, fusionar o desplegar; UC-004 global **PARCIAL / NO-GO**.
+
 ## Revisió 24/10/2026 — errors PDO excepcionals a cobertura UC-004 (EN BRANCA)
 
 La PR #1143 amplia `InvoiceBeforePaymentCoverageRepository::findClaims()` per retornar **503** tant si el SELECT retorna `false` com si llança `PDOException` (prepare/execute/fetchAll). **No** atrapa `PDOException` a `claim()`, perquè el duplicat UNIQUE de coverage ha de continuar arribant a `InvoiceService` i generar el conflicte fiscal previst (409). No es modifica el contracte funcional, l'SQL, ni els bloquejos HTTP 503.
