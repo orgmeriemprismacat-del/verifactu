@@ -25,3 +25,7 @@ S'escull flexibilitat administrativa sense trencar immutabilitat de cobrament: g
 **COMPLEMENTA** `DEC-UC118-UC130-PREVISUALITZACIO-GRUP-2026-10-24-01`: manté opcions B de preview automàtic i A de conservar pactes. **SUPERADA PARCIALMENT PER aquesta decisió:** les notes antigues que deixaven pendents rols Secretaria/Gestió, mínim, preu pactat per alumne, trams independents, exclusivitat, preparació de pagament i bloqueig del grup pagat. **No supera** els controls de les UC fiscals ni aprova el tractament postcobrament.
 
 **Traça:** PR #1301 (documentació), issue #1299, PR #1310 (preview pur encara en branca), PR #1287 (UC118) i #976/#1099 (PAY/SIF) independents. **No autoritza** merge, FTP, migració/DDL, flags, pagament real, AEAT ni desplegament.
+
+## Actualització de vigència: DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03
+
+**SUPERADA PER** la nova decisió la qualificació «D130-11 pendent» de l'apartat històric anterior. La responsable ha aprovat explícitament confirmar **membres i preus junts**. Conservar l'apartat anterior com a antecedent; la política vigent es troba a [DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03](DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.md). Es mantenen pendents el pagament parcial i fiscalitat postcobrament.
