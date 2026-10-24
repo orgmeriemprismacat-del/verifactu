@@ -41,7 +41,7 @@ function fixture():array {
     $q=['edition'=>['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33],'pricing'=>$p,
         'participant'=>['IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'],
         'group_total'=>'300.00','inscription_ids'=>[101,102,103],
-        'quoted_at'=>'2026-10-24 15:00:00','group_payload_sha256'=>str_repeat('f',64)];
+        'quoted_at'=>'2026-10-24 15:00:00','group_payload_sha256'=>str_repeat('f',64), 'group_quoted_snapshot_sha256' => str_repeat('c',64)];
     $ordered=$q;ksort($ordered,SORT_STRING);
     $q['snapshot_sha256']=hash('sha256',json_encode($ordered,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     $json=json_encode($q,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
