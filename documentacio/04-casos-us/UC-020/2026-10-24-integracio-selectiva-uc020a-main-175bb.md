@@ -108,3 +108,16 @@ php sif/tests/run-uc020-integration-offline-suite.php --only=ap-policy
 Sense merge, FTP, DDL, flags ni deploy.
 
 **Regressions addicionals del runner CLI, efectivament executades:** en una còpia local intencionadament parcial, `--only=ap-history-pdo` ha produït `exit=1` perquè el fitxer de test no existeix físicament allí; `--only=../../etc/passwd` ha produït `exit=64` (runner desconegut); `--list --only=web-history` ha produït `exit=64` (arguments incompatibles). Això confirma que el runner no accepta rutes arbitràries ni tracta tests absents com PASS. Aquestes tres execucions són proves del **runner**, no de les implementacions PDO.
+
+
+## 7. Enduriment d'errors del preview i execució real del runner CLI (24/10)
+
+**Preview PHP:** ara la candidata incorpora \`web/ajax/calcularPreu.php@9c080f0fe5b6978325c619675084b36f8676c890\` de #963, que elimina la dependència de \`missatgeError\` HTML/SMTP/log en el preview i fa HTTP 503 neutre davant \`Throwable\` no classificat; manté 404 i els 503 especialitzats. Les regressions de \`web/tests/uc020_preview_error_http_503_offline.php@be87e94863d638724665be3fa4db46fc361a1396\` cobreixen **66 casos preparats** (33 × GET/POST, no executats nativament). El test \`uc020_preview_post_privacy_contract_test.cjs@3aa5bb310890d64c4b2280151d585416a65184a0\` ha passat **22/22 V8 estructural**, contra codi GitHub de la PR i imports Node simulats. Els totals antics 60/17 corresponien a altres blobs.
+
+**Runner offline:** la versió \`sif/tests/run-uc020-integration-offline-suite.php@b3df2445e2b2ceb778dfbb8fa0cbdab3cc7fdcc2\` corregeix el risc de deadlock causat per dos pipes bloquejants, captura \`stderr\` en un fitxer temporal 0600 suprimit després del procés i limita la mida del missatge final. També corregeix un \`fwrite\` amb tercer argument incorrecte que generava un \`TypeError\` quan un test fallava amb stderr.
+
+**Proves natives efectivament executades:** codi runner local amb \`git hash-object\` **idèntic** al blob GitHub \`b3df2445...\`; \`php -l\` PASS, \`--only=ap-policy\` **29/29 PASS**, \`--only=web-history\` **114/114 PASS**. Fallada sintètica de procés fill \`exit=7\` amb 150 KB simultanis a stdout/stderr retorna **exit=1 controlat**; no es bloqueja ni aboca sortides enormes. No hi ha dades personals ni Redsys.
+
+**Regressió reproduïble versionada:** \`sif/tests/uc020_offline_runner_selftest.php@bb92c05217266a380c701fc7e5e4dea7c7eeed17\` s'ha executat **7/7 PASS PHP CLI 8.4.24** i el seu \`git hash-object\` també coincideix amb GitHub. Crea un fixture temporal, prova èxit, stderr/stdout gran, fallada 7, absència d'un test, path rebutjat, arguments incompatibles i \`--list\`; elimina els fixtures. No s'ha executat la bateria principal completa de **16 runners** (14 encara pendents): l'autotest de la infraestructura **no equival** a proves dels serveis comercials.
+
+Cap merge, DDL, FTP, canvi de flags, PRO/PRE ni desplegament.
