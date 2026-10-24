@@ -67,32 +67,41 @@ final class CommercialPaymentHandoff
     }
     public function export(string $actor,string $groupId,string $handoffId): array
     {
-        $group=$this->authorized($actor,$groupId);$row=$this->row($groupId,CommercialValue::text($handoffId,36));
-        if ((int)$row['commercial_version']!==$group['commercial_version']) throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
-        $frozen=$this->frozen($row);
-        // Do not export a previously queued recipient to the economic owner if
-        // the current confirmed billing identity/edition evidence has changed.
-        // Replay/status remains available for audit and uncertain outcomes.
-        if ($this->sif===null) throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
-        $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$frozen['enrollment_ids']);
-        CommercialPaymentSnapshot::assertFreshRecipient($frozen,$freshBindings);
-        if ($row['state']==='ACKNOWLEDGED') {
-            // An old acknowledgement is not proof that the owner still holds
-            // the same immutable intent. Export must follow the live REVIEW
-            // behaviour already used by status(), not a stale DB badge.
-            try {
-                $owner=CommercialPaymentSnapshot::verifyOwnerIntent($frozen,
-                    $this->ownerIntent((string)$row['owner_intent_uuid']));
-                if (!is_string($row['owner_snapshot_hash']??null)
-                    || !hash_equals($row['owner_snapshot_hash'],$owner['owner_snapshot_hash'])) {
-                    throw new Uc130Error('UC130_HANDOFF_OWNER_CHANGED',409);
+        CommercialValue::text($handoffId,36);
+        // Use the same commercial group lock as stage/confirm/prepare so a
+        // pending draft cannot slip between the version check and export.
+        // This does NOT replace revalidation by the economic owner at commit.
+        return $this->commercial->transaction(function()use($actor,$groupId,$handoffId):array {
+            $group=$this->authorized($actor,$groupId,true);
+            $row=$this->row($groupId,$handoffId,true);
+            if ((int)$row['commercial_version']!==$group['commercial_version'])
+                throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
+            $draft=$this->query("SELECT draft_id FROM uc130_commercial_draft WHERE group_id=? AND state='DRAFT' LIMIT 1 FOR UPDATE",[$groupId]);
+            if ($draft->fetchColumn()!==false)
+                throw new Uc130Error('UC130_HANDOFF_UNCONFIRMED_DRAFT',409);
+            $draft->closeCursor();
+            $frozen=$this->frozen($row);
+            // The previously confirmed fiscal recipient must still match all
+            // selected enrollments before handing off any commercial payload.
+            if ($this->sif===null)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
+            $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$frozen['enrollment_ids']);
+            CommercialPaymentSnapshot::assertFreshRecipient($frozen,$freshBindings);
+            if ($row['state']==='ACKNOWLEDGED') {
+                // A saved ACK cannot substitute for a current owner intent.
+                try {
+                    $owner=CommercialPaymentSnapshot::verifyOwnerIntent($frozen,
+                        $this->ownerIntent((string)$row['owner_intent_uuid']));
+                    if (!is_string($row['owner_snapshot_hash']??null)
+                        || !hash_equals($row['owner_snapshot_hash'],$owner['owner_snapshot_hash']))
+                        throw new Uc130Error('UC130_HANDOFF_OWNER_CHANGED',409);
+                } catch (\\Throwable $error) {
+                    throw new Uc130Error('UC130_HANDOFF_OWNER_REVIEW',409);
                 }
-            } catch (\Throwable $error) {
-                throw new Uc130Error('UC130_HANDOFF_OWNER_REVIEW',409);
             }
-        }
-        return ['handoff_id'=>$row['handoff_id'],'payload_hash'=>$row['payload_hash'],
-            'snapshot'=>$frozen,'payment_authorized'=>false];
+            return ['handoff_id'=>$row['handoff_id'],'payload_hash'=>$row['payload_hash'],
+                'snapshot'=>$frozen,'payment_authorized'=>false];
+        });
     }
 
     public function verifyOwnerIntent(string $actor,string $groupId,string $handoffId,string $intentUuid,string $requestId): array
