@@ -64,6 +64,41 @@ final class Uc049InvoiceMailInspectionService
         if (!is_array($relations)) {
             throw SifException::unavailable('UC049 invoice relations unavailable');
         }
+        // Reject invalid sender metadata before opening immutable private PDF bytes.
+        // The preflight repeats these checks after a verified read; neither
+        // precheck grants mailbox authorization or permission to send email.
+        if (strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED') {
+            throw SifException::conflict('UC049 cannot preview a non-issued invoice');
+        }
+        $visibleNumber = $invoice['NUM_VISIBLE'] ?? null;
+        if (!is_string($visibleNumber)
+            || preg_match('~^[A-Za-z0-9._/-]{1,40}$~D', trim($visibleNumber)) !== 1
+        ) {
+            throw SifException::conflict('UC049 invoice number is not safe for preview');
+        }
+        $billingEmailRaw = $invoice['BILLING_EMAIL'] ?? null;
+        $billingEmail = is_string($billingEmailRaw) ? strtolower(trim($billingEmailRaw)) : '';
+        if (!filter_var($billingEmail, FILTER_VALIDATE_EMAIL)
+            || strpbrk($billingEmail, "\r\n") !== false
+            || strlen($billingEmail) > 180
+        ) {
+            throw SifException::conflict('UC049 frozen billing mailbox is invalid');
+        }
+        if ($recipient !== null) {
+            $candidate = strtolower(trim($recipient));
+            if (!filter_var($candidate, FILTER_VALIDATE_EMAIL)
+                || strpbrk($candidate, "\r\n") !== false
+                || !hash_equals($billingEmail, $candidate)
+            ) {
+                throw SifException::forbidden('UC049 recipient differs from frozen billing mailbox');
+            }
+        }
+        $documentHash = $document['HASH_FITXER'] ?? null;
+        if (!is_string($documentHash)
+            || preg_match('/^[0-9a-f]{64}$/D', strtolower(trim($documentHash))) !== 1
+        ) {
+            throw SifException::conflict('UC049 persisted PDF SHA-256 is invalid');
+        }
         if (!in_array(strtoupper(trim((string) ($document['ESTAT'] ?? ''))), ['READY', 'ARCHIVED'], true)
             || strtoupper(trim((string) ($document['TIPUS'] ?? ''))) !== 'PDF'
         ) {
