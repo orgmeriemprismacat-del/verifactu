@@ -1593,15 +1593,14 @@ class DescompteGrup {
 				$connexio->connexio, (string) $codiCurs, (int) $any,
 				(string) $edicio, $numAlumnes
 			);
+			$offeredGroupPrice = [
+				'min' => $this->preus[$i][0],
+				'max' => $this->preus[$i][1],
+				'price' => $this->preus[$i][2],
+				'base' => $numPreuSenseDescompte->obtenirNumero(),
+			];
 			Uc118GroupCurrentPriceGuard::assertSameOffer(
-				[
-					'min' => $this->preus[$i][0],
-					'max' => $this->preus[$i][1],
-					'price' => $this->preus[$i][2],
-					'base' => $numPreuSenseDescompte->obtenirNumero(),
-				],
-				$currentOffer,
-				$numAlumnes
+				$offeredGroupPrice, $currentOffer, $numAlumnes
 			);
 		} catch (Throwable $priceError) {
 			$connexio->desconectarBD();
@@ -2049,6 +2048,26 @@ class DescompteGrup {
 		// Responsable i tots els participants han de persistir en UNA transaccio.
 		$connexio->beginTransaction();
 		try {
+			// UC-118: short locking recheck AFTER legacy internal SMTP, but
+			// BEFORE the first commercial INSERT. Course/price/tier row locks
+			// remain held by this WEB transaction until COMMIT or ROLLBACK.
+			// No email or external call may occur while these locks are held.
+			$lockedCurrentGroupPrice = $priceGuard->loadCurrent(
+				$connexio->connexio, (string) $codiCurs, (int) $any,
+				(string) $edicio, $numAlumnes, true
+			);
+			try {
+				Uc118GroupCurrentPriceGuard::assertSameOffer(
+					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
+				);
+			} catch (DomainException $changedAfterEmail) {
+				// The pre-INSERT internal email may already have been accepted.
+				// Return an uncertain-outcome error, never a safe-to-retry 409.
+				throw new RuntimeException(
+					'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL', 0,
+					$changedAfterEmail
+				);
+			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
 			$requestStmt = $connexio->prepare(
 				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
