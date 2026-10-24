@@ -18,7 +18,9 @@ use Prisma\Sif\Repository\Uc023FrozenFiscalApprovalRepository;
  */
 final class Uc023FirstManualSettlementDispatcher
 {
-    public function execute(PDO $sif, array $authenticatedActor, string $uuidReview): array
+    public function execute(
+        PDO $sif, array $authenticatedActor, string $uuidReview, array $config = []
+    ): array
     {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($environment, ['development', 'test', 'preproduction'], true)
@@ -135,8 +137,26 @@ final class Uc023FirstManualSettlementDispatcher
             || ($issued['audit_evidence_verified'] ?? null) !== true) {
             throw SifException::conflict('UC023 atomic settlement returned no verified fiscal/payment identity');
         }
-        // No inline WEB, AEAT or SMTP side effects. The separately owned
-        // postcommit projectors consume the original immutable IDs only.
+        // The canonical fiscal+CHARGE transaction HAS committed. Failure in
+        // WEB/notification may not change its ACK to "payment failed", and
+        // absolutely may not retry the original payment.
+        $projection = ['status'=>'PENDING', 'retry_payment'=>false];
+        try {
+            $projection = (new Uc023WebPaymentProjectionRuntime())->afterCommit(
+                $sif,$config,
+                ['uuid_factura'=>$issued['uuid_factura'],
+                 'payment_payload'=>['inscription_id'=>$idInsc]],
+                ['ok'=>true,'uuid_factura'=>$issued['uuid_factura'],
+                 'uuid_payment'=>$issued['uuid_payment'],
+                 'idempotency_reused'=>false]
+            );
+        } catch (\Throwable) {
+            $projection=['status'=>'PENDING','retry_payment'=>false,
+                'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
+        }
+        $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+            $sif,$config,$issued['uuid_payment'],$projection
+        );
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$operationUuid,
@@ -144,8 +164,12 @@ final class Uc023FirstManualSettlementDispatcher
             'uuid_payment'=>$issued['uuid_payment'],
             'idempotency_reused'=>false,
             'fiscal_postcondition_verified'=>true,
-            'web_projection_status'=>'REQUIRES_POSTCOMMIT_PROCESSING',
-            'notification_status'=>'NOT_QUEUED',
+            'web_projection_status'=>($projection['status'] ?? null)==='PROJECTED'
+                ? 'PROJECTED':'PENDING_OR_REVIEW',
+            'notification_status'=>$notice['status'],
+            'notification_queued'=>$notice['notification_queued'],
+            'smtp_attempted'=>false,
+            'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false,
         ];
     }
