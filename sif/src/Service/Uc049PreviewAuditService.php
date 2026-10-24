@@ -81,7 +81,10 @@ final class Uc049PreviewAuditService
         // Pin the first document metadata snapshot; the inspector re-reads
         // the document under its own verified custody boundary. If the hash
         // changes between these reads, the PREVIEW must not be marked ALLOWED.
-        $expectedHash = strtolower(trim((string) ($document['HASH_FITXER'] ?? '')));
+        $rawHash = $document['HASH_FITXER'] ?? null;
+        // Keep malformed DB fields auditable: never coerce an array/object
+        // outside the REQUESTED/FAILED boundary or leak a PHP warning.
+        $expectedHash = is_string($rawHash) ? strtolower(trim($rawHash)) : '';
 
         $event = [
             'document_id' => $documentId,
@@ -112,10 +115,10 @@ final class Uc049PreviewAuditService
                 || ($review['send_allowed'] ?? null) !== false
                 || ($review['outbox_queued'] ?? null) !== false
                 || ($review['document_id'] ?? null) !== $documentId
-                || strtolower((string) ($review['invoice_uuid'] ?? '')) !== strtolower($invoiceUuid)
-                || preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1
+                || !is_string($review['invoice_uuid'] ?? null)
+                || strtolower($review['invoice_uuid']) !== strtolower($invoiceUuid)
                 || !is_string($review['document_sha256'] ?? null)
-                || !hash_equals($expectedHash, strtolower((string) $review['document_sha256']))
+                || !hash_equals($expectedHash, strtolower($review['document_sha256']))
             ) {
                 throw SifException::conflict('UC049 preview returned an unauthorized or changed scope');
             }
