@@ -20,10 +20,11 @@ Les preguntes antigues de 01/03/07 que figuraven com a pendents es llegeixen ara
 - [04-contractes-fronteres-dades-2026-10-24.md](04-contractes-fronteres-dades-2026-10-24.md): ports, dades conceptuals, coherència comercial i fiscal, errors i recuperació.
 - [05-matriu-proves-acceptacio-2026-10-24.md](05-matriu-proves-acceptacio-2026-10-24.md): cobertura i proves necessàries, encara no executades per aquesta documentació.
 - [06-encarrec-implementacio-codex-2026-10-24.md](06-encarrec-implementacio-codex-2026-10-24.md): instrucció reutilitzable per a una nova sessió Codex.
-- [07-decisions-pendents-2026-10-24.md](07-decisions-pendents-2026-10-24.md): preguntes amb ID i impacte; **no aprovades**.
+- [07-decisions-pendents-2026-10-24.md](07-decisions-pendents-2026-10-24.md): qüestionari **històric** amb les resolucions vigents D130-01..11; no confondre preguntes anteriors amb decisions encara pendents.
 - [08-index-uml-2026-10-24.md](08-index-uml-2026-10-24.md): 18 diagrames PlantUML font sota [uml/](uml/), renderitzat pendent.
 - [09-inventari-fronteres-i-procedencia-2026-10-24.md](09-inventari-fronteres-i-procedencia-2026-10-24.md): dependències reals i propietaris per a Codex.
 - [10-reconciliacio-cataleg-2026-10-24.md](10-reconciliacio-cataleg-2026-10-24.md): UC-130 candidata, sense reescriure la fotografia de les 142 UC.
+- [11-auditoria-consistencia-i-gaps-2026-10-24.md](11-auditoria-consistencia-i-gaps-2026-10-24.md): revalidació d'estats, punts de risc en concurrència SIF i matriu concreta de feina pendent; **no representa prova E2E ni implementació nova**.
 - [Evidència de validació documental/UML](../../05-proves-i-evidencies/UC-130/2026-10-24-revisio-documental-uml.md): comprovacions estructurals PASS, renderitzat NO EXECUTAT.
 
 ## Traçabilitat
