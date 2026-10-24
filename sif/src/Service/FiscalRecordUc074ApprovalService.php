@@ -25,7 +25,8 @@ final class FiscalRecordUc074ApprovalService
         private FiscalRecordUc074Fingerprint $requests,
         private string $environment,
         private string $policyVersion,
-        private array $allowedRecordTypes
+        private array $allowedRecordTypes,
+        private array $allowedReasonsByType
     ) {
         $this->environment = strtoupper(trim($this->environment));
         $this->policyVersion = trim($this->policyVersion);
@@ -119,6 +120,20 @@ final class FiscalRecordUc074ApprovalService
                     ? $this->payloads->cancellation($invoice, $previous, $input)
                     : $this->payloads->subsanation($invoice, $previous, $input);
                 (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
+
+                // The fiscal record engine can validate modes technically,
+                // but the business/fiscal reasons require their own reviewed
+                // allowlist. Empty configuration is a hard refusal.
+                $causes = $this->allowedReasonsByType[$recordType] ?? [];
+                $reason = strtoupper(trim((string) $payload['reason']));
+                if (!is_array($causes)
+                    || !in_array($reason, array_map(
+                        static fn (string $code): string => strtoupper(trim($code)),
+                        $causes
+                    ), true)
+                ) {
+                    throw SifException::forbidden('UC-074 fiscal record reason is not approved for this type');
+                }
 
                 $classification = [
                     'decision' => $recordType === 'ANULACIO'
