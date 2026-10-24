@@ -52,10 +52,18 @@ foreach ([
 }
 foreach ([
     ['0.00', '0.00'], ['10.00', '10.01'], ['10.00', '0.001'],
-    ['10.00', '-0.01'],
+    ['10.00', '-0.01'], [null, '0.00'],
 ] as $bad) {
     $deny($balance, $bad, 'invalid display balance');
 }
 
+// This is a source-contract regression, not a MySQL execution test.
+// An incomplete amount or a member with unknown type must fail closed.
+$viewSource = file_get_contents(dirname(__DIR__) . '/PagamentGrupAutomatic.php');
+$check(is_string($viewSource)
+    && str_contains($viewSource, 'COUNT(*) = COUNT(p.A_PAGAR)')
+    && str_contains($viewSource, 'mixed.TIPUS_INSC IS NULL OR mixed.TIPUS_INSC'),
+    'query denies null commercial amounts and unknown member types');
+
 echo "UC015 PACK view single recipient: {$passes} PASS (no database)" . PHP_EOL;
-exit($passes === 19 ? 0 : 1);
+exit($passes === 21 ? 0 : 1);
