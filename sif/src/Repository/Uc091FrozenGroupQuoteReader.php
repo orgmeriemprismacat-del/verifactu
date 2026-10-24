@@ -18,6 +18,19 @@ final class Uc091FrozenGroupQuoteReader
         if ($idpag < 1 || !$web->inTransaction()) {
             throw new DomainException('UC091 requires a WEB transaction and positive IDPAG');
         }
+        // A PDO transaction flag alone does not establish isolation or active
+        // server-side locks. Fail closed if WEB cannot attest the transaction.
+        $tx = $web->prepare('SELECT STATE, ISOLATION_LEVEL '
+            . 'FROM performance_schema.events_transactions_current '
+            . 'WHERE THREAD_ID = PS_CURRENT_THREAD_ID()');
+        if (!$tx || !$tx->execute()) {
+            throw new DomainException('UC091 WEB transaction evidence unavailable');
+        }
+        $evidence = $tx->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($evidence) || strtoupper((string) ($evidence['STATE'] ?? '')) !== 'ACTIVE'
+            || strtoupper(str_replace(' ', '-', (string) ($evidence['ISOLATION_LEVEL'] ?? ''))) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091 WEB transaction is not active REPEATABLE READ');
+        }
         $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON '
             . 'FROM uc091_group_quote_snapshot AS q '
             . 'INNER JOIN group_enrollment_attempts AS a '
