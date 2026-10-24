@@ -83,8 +83,12 @@ final class LateDiscountSifLedgerEvidenceReader
                     throw new \DomainException('UC090 invoice composition is inconsistent.');
                 }
                 $allLines[(string)($line['ID'] ?? '')] = true;
-                if ((string)($line['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
-                    && (int)($line['SOURCE_ID'] ?? 0) !== $idInsc) {
+                // Another source on the invoice is a potential shared
+                // obligation even when legacy code uses a different source type.
+                // Discount-only rows normally have a null SOURCE_ID.
+                if (($line['SOURCE_ID'] ?? null) !== null
+                    && ((string)($line['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
+                        || (int)$line['SOURCE_ID'] !== $idInsc)) {
                     $hasShared = true;
                 }
             }
