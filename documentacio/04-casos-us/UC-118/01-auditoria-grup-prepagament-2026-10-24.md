@@ -176,3 +176,33 @@ L'esquema candidat WEB del 11/10 mostra `descomptes_grup` amb **únicament PK(ID
 **PENDENT VERIFICACIÓ D'ENTORN:** contrastar amb WEB-DEV/TEST els rangs reals i el significat efectiu de `descomptes_grup.CURS` i `MES` (el lector llegat i la nova consulta segueixen la clau `ID_PREU`, sense assumir una regla comercial addicional aprovada), validar edició/curs seleccionats i simular canvis entre la previsualització i el `COMMIT`; provar renovació de formulari després de 409 i comparació exacta d'imports, PHP lint de l'arxiu gran, Node complet, HTTP/SMTP i PAY/SIF.
 
 **Estat:** codi de consulta i validador publicats a **PR DRAFT #1287, NO MAIN**; no DDL, migració, FTP, integració fiscal ni desplegament.
+
+
+## 11. Resum de compra: curs i edició de sessió, relectura de preus i total en cèntims
+
+**Defecte real abordat:** `mostraResumDades()` rebia `codi`, `any`, `edicio`, `dates` i `conegut` per GET, assignava l'edició sol·licitada a la sessió i construïa imports amb les tarifes de grup ja guardades en memòria. La revalidació existia al POST, però podia arribar a mostrar-se i acceptar-se un **resum comercial obsolet** o un curs aportat pel navegador que no coincidís amb el curs seleccionat pel servidor. Una revalidació tardana del POST no substitueix una previsualització coherent.
+
+### Canvis executables publicats a PR #1287
+
+1. **Validació pura de selecció:** `Uc118GroupCurrentPriceGuard::assertSelectedEdition()` contrasta amb `hash_equals` el codi del curs real guardat al servidor amb el codi de GET, comprova any en format de quatre dígits i que `MES` sigui un codi d'edició alfanumèric d'una o dues posicions, coherent amb `curs.MES varchar(2)`. Rebutja arrays i valors malformats. Aquest guard no accedeix a DB.
+2. **Resum amb tarifa vigent:** un cop verificats el mínim de 3 i l'existència d'un tram a la sessió, `mostraResumDades()` valida la selecció, llegeix **l'edició exacta** amb `loadCurrent` i compara el preu base, el tram i el preu unitari amb els de la sessió **abans de mostrar els imports**. La connexió es desconnecta amb `finally`. La validació del POST i la segona lectura `FOR UPDATE` continuen necessàries perquè la tarifa encara pot canviar després del resum.
+3. **Estat acadèmic mínim:** la lectura del curs/edició rebutja explícitament `curs.ESTAT IN ('0','T')`, coherent amb l'exclusió de cursos anul·lats i tancats del selector `__buscarEdicions()`. No s'han inventat altres criteris de capacitat ni s'ha replicat silenciosament tota la política acadèmica d'edicions.
+4. **Controlador de resum GET:** `web/ajax/mostrar_resum_dades_descompte_grup.php` valida els paràmetres de tipus string, l'objecte de sessió i el resultat. Retorna **409** per selecció/canvi de tarifa i curs que ja no està disponible, **422** per menys de tres, **503** per errors desconeguts. No es mostra SQL, token ni PII en els errors. És lectura sense efectes monetaris, i els errors 409 d'aquest endpoint **no s'han de traslladar indiscriminadament** al POST que pot haver executat SMTP.
+5. **JS de recuperació:** davant 409 del resum, `mostrarDescompteGrup.min.js` torna al pas 2 de selecció de curs; davant 422 torna al pas 4 d'alumnes. Sense POST d'alta automàtic.
+6. **Totals comercials en cèntims:** `Uc118GroupCurrentPriceGuard::formatGroupTotal()` multiplica el preu unitari normalitzat en **cèntims enters**, amb format de presentació llegat `1.234,56`. `mostraResumDades()` i la preparació dels totals dels correus a `enviarDades()` ja no multipliquen imports comercials amb `floatval`. El `Numero` d'import unitari al POST rep el valor de tarifa original sense forçar-lo a `floatval`. La persistència decimal SQL i la fiscalitat SIF mantenen els seus propietaris i proves pròpies; això **no** certifica el contracte monetari E2E.
+7. **Escapat de GET en HTML:** els textos `dates` i `conegut` s'escapen amb `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` per mostrar el resum, sense modificar-ne el valor de dades comercial.
+
+### Tests i evidència
+
+- **Preparats, NO EXECUTATS en aquest nou HEAD:** s'han afegit set escenaris purs `assertSelectedEdition` (curs correcte i canviat, any, mes i arrays invàlids), sis casos de `formatGroupTotal` (incloent `79.99 × 4 = 319,96`, `0.01 × 3 = 0,03`, milers i decimals) i l'assercció del lector SQL per filtrar les edicions anul·lades/tancades. També s'ha ampliat el runner CJS de contracte de cablejat per detectar regressions de resum, errors GET, textos escapats i productes monetaris amb `float`.
+- **PASS 30/30 controls estructurals** sobre blobs reals de GitHub d'aquest lot: identitat de curs i edició abans de DB, relectura de tarifa abans d'HTML, suma amb cèntims, separació GET/POST, estats de curs, errors 409/422/503 i escapes de visualització. **NO equival a executar PHP o Node sobre el checkout final.**
+- **Antecedent executat en lots anteriors:** PHP natiu 51/51 (guard/lector fake del tall anterior); **no traslladar aquells resultats al HEAD actual** perquè el guard, els runners i el monòlit han canviat.
+- **NO EXECUTAT:** `php -l` de `web/DescompteGrup.php` i dels dos PHP modificats, tests PHP i JS exactes d'aquest HEAD, sessions de navegador, MySQL real, dues connexions concurrents, valors de `descomptes_grup.MES/CURS`, SMTP/replay/IDPAG, WEB-DEV→PAY-DEV i SIF.
+
+### Pendents i advertiments
+
+- La tarifa pública continua associada al `ID_PREU` del formulari; **validar a DEV** les regles de trams específics de `descomptes_grup.CURS/MES` i possibles `ID_PREU` diferents per edicions posteriors. Si una altra edició utilitza una tarifa diferent de la mostrada, ara es bloqueja el resum en lloc de cobrar amb preu incorrecte, però falta definir com es torna a construir comercialment la proposta de manera transparent.
+- La relectura del resum i els `SELECT FOR UPDATE` del POST no demostren encara serialització dels escriptors de noves tarifes (phantoms), cobertura de places, disponibilitat ni remediació durable del correu pre-INSERT.
+- **Separació:** grup WEB d'un curs UC-118; grup comercial multi-curs i preus pactats UC-130/#1301 en un altre xat; COBRAMENT/FACTURACIÓ UC-016/088 a #976/#1099.
+
+**Estat:** nous controls executables publicats a **PR #1287 OPEN/DRAFT, NO MAIN**, proves natives d'aquest nou HEAD pendents. No merge, FTP, DDL, migracions, flags ni desplegament.
