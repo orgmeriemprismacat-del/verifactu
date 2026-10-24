@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-118: read-only, authoritative check of the one-course WEB group offer.
+ * The proposal shown earlier in the browser is never repriced silently.
+ * No IDPAG allocation, insertion, email or fiscal effect is performed here.
+ */
+final class Uc118GroupCurrentPriceGuard
+{
+    /** @return array{min:int,max:?int,price:string,base:string} */
+    public function loadCurrent($db, string $course, int $year, string $edition, int $members): array
+    {
+        if ($course === '' || $year < 2000 || $edition === '' || $members < 3) {
+            throw new RuntimeException('UC118_GROUP_COURSE_SCOPE_INVALID');
+        }
+
+        $courseRows = $this->rows($db,
+            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 LIMIT 2',
+            'sis', [$course, $year, $edition], 1);
+        if (count($courseRows) !== 1 || !ctype_digit((string) $courseRows[0][0])) {
+            throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
+        }
+        $priceId = (int) $courseRows[0][0];
+        if ($priceId <= 0) {
+            throw new RuntimeException('UC118_GROUP_PRICE_SOURCE_INVALID');
+        }
+
+        $baseRows = $this->rows($db,
+            'SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
+            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+            'i', [$priceId], 1);
+        if (count($baseRows) !== 1) {
+            throw new RuntimeException('UC118_GROUP_BASE_PRICE_AMBIGUOUS');
+        }
+
+        $tierRows = $this->rows($db,
+            'SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU FROM descomptes_grup '
+            . 'WHERE ID_PREU = ? AND NUM_ALUMN_MIN <= ? '
+            . 'AND (NUM_ALUMN_MAX IS NULL OR NUM_ALUMN_MAX = 0 OR NUM_ALUMN_MAX >= ?) '
+            . 'AND DATAI <= CURRENT_TIMESTAMP '
+            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+            'iii', [$priceId, $members, $members], 3);
+        if (count($tierRows) !== 1) {
+            throw new RuntimeException('UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS');
+        }
+        [$min, $max, $unitPrice] = $tierRows[0];
+        return [
+            'min' => self::bound($min),
+            'max' => self::maxBound($max),
+            'price' => (string) $unitPrice,
+            'base' => (string) $baseRows[0][0],
+        ];
+    }
+
+    /** @param array{min:mixed,max:mixed,price:mixed,base:mixed} $offered
+     *  @param array{min:mixed,max:mixed,price:mixed,base:mixed} $current */
+    public static function assertSameOffer(array $offered, array $current, int $members): void
+    {
+        $oldMin = self::bound($offered['min'] ?? null);
+        $newMin = self::bound($current['min'] ?? null);
+        $oldMax = self::maxBound($offered['max'] ?? null);
+        $newMax = self::maxBound($current['max'] ?? null);
+        if ($members < 3 || $oldMin > $members || ($oldMax !== null && $oldMax < $members)
+            || $newMin > $members || ($newMax !== null && $newMax < $members)) {
+            throw new RuntimeException('UC118_GROUP_TIER_INVALID');
+        }
+        if ($oldMin !== $newMin || $oldMax !== $newMax
+            || self::cents($offered['price'] ?? null) !== self::cents($current['price'] ?? null)
+            || self::cents($offered['base'] ?? null) !== self::cents($current['base'] ?? null)) {
+            throw new DomainException('UC118_GROUP_OFFER_STALE');
+        }
+    }
+
+    private static function bound($value): int
+    {
+        if (!(is_int($value) || is_string($value))
+            || !preg_match('/^(0|[1-9][0-9]{0,8})$/D', (string) $value)) {
+            throw new RuntimeException('UC118_GROUP_TIER_BOUND_INVALID');
+        }
+        return (int) $value;
+    }
+
+    private static function maxBound($value): ?int
+    {
+        // The legacy WEB tiers use either NULL or numeric 0 as an open upper bound.
+        return $value === null || $value === 0 || $value === '0' ? null : self::bound($value);
+    }
+
+    public static function cents($amount): int
+    {
+        if (!(is_string($amount) || is_int($amount) || is_float($amount))) {
+            throw new RuntimeException('UC118_GROUP_MONEY_INVALID');
+        }
+        $raw = (string) $amount;
+        if (!preg_match('/^(0|[1-9][0-9]{0,8})(?:\.([0-9]{1,2}))?$/D', $raw, $match)) {
+            throw new RuntimeException('UC118_GROUP_MONEY_INVALID');
+        }
+        return ((int) $match[1]) * 100 + (int) str_pad($match[2] ?? '', 2, '0');
+    }
+
+    /** @return list<list<mixed>> */
+    private function rows($db, string $sql, string $types, array $params, int $columns): array
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt) {
+            throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+        }
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute()) {
+                throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+            }
+            $values = array_fill(0, $columns, null);
+            $references = [];
+            foreach ($values as $index => $_) {
+                $references[] = &$values[$index];
+            }
+            if (!$stmt->bind_result(...$references)) {
+                throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+            }
+            $result = [];
+            while ($stmt->fetch()) {
+                $result[] = array_values($values);
+            }
+            if ($stmt->errno) {
+                throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+            }
+            return $result;
+        } finally {
+            $stmt->close();
+        }
+    }
+}
