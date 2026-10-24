@@ -80,6 +80,92 @@ final class CoursePaymentNotificationContractTest
         Assert::same(1, $db->queries);
     }
 
+    public function testReplayedReceiptKeepsOriginalCumulativeSnapshotAfterLaterInstallment(): void
+    {
+        [$snapshot, $invoice, $legacy] = $this->fixture();
+        $db = new CourseNotificationExistingRowPdo($this->persistedReceipt());
+        // The second installment was later confirmed: a replay of the
+        // original DS_ORDER must keep its first immutable notification.
+        $legacy['confirmed_amount'] = '100.00';
+        $legacy['projected_payment'] = '100.00';
+        $legacy['status'] = 'PAID';
+        $result = $this->service()->enqueue($db, '1234Course01', $snapshot, $invoice, $legacy);
+        Assert::same(true, $result['idempotency_reused']);
+        Assert::same('SENT', $result['status']);
+        Assert::same('33333333-3333-4333-8333-333333333333', $result['uuid_notification']);
+        Assert::same(2, $db->queries); // Existing lookup + strict outbox identity verification.
+    }
+
+    public function testReplayStillRejectsChangedImmutableReceiptIdentity(): void
+    {
+        foreach (['uuid_payment', 'payment_amount', 'recipient', 'course_title'] as $change) {
+            [$snapshot, $invoice, $legacy] = $this->fixture();
+            $legacy['confirmed_amount'] = '100.00';
+            $legacy['projected_payment'] = '100.00';
+            $legacy['status'] = 'PAID';
+            if ($change === 'uuid_payment') {
+                $invoice['uuid_payment'] = '44444444-4444-4444-8444-444444444444';
+            } elseif ($change === 'payment_amount') {
+                $snapshot['payment']['amount'] = '20.00';
+            } elseif ($change === 'recipient') {
+                $snapshot['inscription']['CORREU'] = 'another-course@example.test';
+            } else {
+                $snapshot['course']['NOM_CURS'] = 'Un altre curs';
+            }
+            $db = new CourseNotificationExistingRowPdo($this->persistedReceipt());
+            Assert::throws(SifException::class, function () use ($db, $snapshot, $invoice, $legacy): void {
+                $this->service()->enqueue($db, '1234Course01', $snapshot, $invoice, $legacy);
+            });
+            Assert::same(2, $db->queries);
+        }
+    }
+
+    public function testCorruptedHistoricalProjectionCannotBeReplayed(): void
+    {
+        [$snapshot, $invoice, $legacy] = $this->fixture();
+        $row = $this->persistedReceipt();
+        $payload = json_decode((string) $row['PAYLOAD_JSON'], true, 512, JSON_THROW_ON_ERROR);
+        unset($payload['remaining_after']);
+        $row['PAYLOAD_JSON'] = json_encode($payload, JSON_THROW_ON_ERROR);
+        $db = new CourseNotificationExistingRowPdo($row);
+        Assert::throws(SifException::class, function () use ($db, $snapshot, $invoice, $legacy): void {
+            $this->service()->enqueue($db, '1234Course01', $snapshot, $invoice, $legacy);
+        });
+        Assert::same(1, $db->queries);
+    }
+
+    private function persistedReceipt(): array
+    {
+        return [
+            'UUID_NOTIFICATION' => '33333333-3333-4333-8333-333333333333',
+            'IDEMPOTENCY_KEY' => 'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:1234Course01',
+            'TEMPLATE_CODE' => 'COURSE_PAYMENT_CONFIRMED',
+            'TEMPLATE_VERSION' => 'v1',
+            'RECIPIENT_TYPE' => 'ALUMNE',
+            'RECIPIENT_HASH' => hash('sha256', 'course@example.test'),
+            'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
+            'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
+            'STATUS' => 'SENT',
+            'CORRELATION_ID' => 'REDSYS|1234Course01',
+            'PAYLOAD_JSON' => json_encode([
+                'source_type' => 'CURS',
+                'ds_order' => '1234Course01',
+                'idpag' => 12,
+                'inscription_id' => 34,
+                'course_code' => 'TEST',
+                'course_title' => 'Curs de prova',
+                'payment_amount' => '10.00',
+                'confirmed_amount' => '10.00',
+                'projected_payment' => '10.00',
+                'contract_total' => '100.00',
+                'remaining_after' => '90.00',
+                'payment_status' => 'PARTIALLY_PAID',
+                'num_visible' => 'F1-2026-123',
+                'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
+            ], JSON_THROW_ON_ERROR),
+        ];
+    }
+
     private function assertFailsBeforeSql(
         string $order,
         array $snapshot,
@@ -129,5 +215,42 @@ final class CourseNotificationNoSqlPdo extends \PDO
     {
         $this->queries++;
         throw new \LogicException('UNIT_DB_SENTINEL');
+    }
+}
+
+/** Two deterministic outbox lookups, with no MySQL or SMTP connection. */
+final class CourseNotificationExistingRowPdo extends \PDO
+{
+    public int $queries = 0;
+
+    public function __construct(private array $row) {}
+
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        $this->queries++;
+        if (!str_contains($query, 'FROM notification_outbox')) {
+            throw new \LogicException('Unexpected SQL in replay contract');
+        }
+        return new CourseNotificationExistingRowStatement($this->row);
+    }
+}
+
+final class CourseNotificationExistingRowStatement extends \PDOStatement
+{
+    private ?array $match = null;
+
+    public function __construct(private array $row) {}
+
+    public function execute(?array $params = null): bool
+    {
+        $this->match = ($params[0] ?? '') === $this->row['IDEMPOTENCY_KEY']
+            ? $this->row : null;
+        return true;
+    }
+
+    public function fetch(int $mode = \PDO::FETCH_DEFAULT,
+        int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->match ?? false;
     }
 }

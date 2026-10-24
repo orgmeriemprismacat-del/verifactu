@@ -163,7 +163,7 @@ final class Uc023FirstManualSettlementDispatcher
         $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
             ? $projection : ['status'=>'PENDING','retry_payment'=>false];
         $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$noticeProjection
+            $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary
         );
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
