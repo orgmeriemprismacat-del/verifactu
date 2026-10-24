@@ -52,7 +52,7 @@ $test('fresh-db-clock-does-not-invalidate-unchanged-commercial-quote',static fun
  $verify($presented,$token,$fresh,$key,$sessionId,$secret,$now+300);
 });
 $test('tampered-original-quoted-at-in-session-rejected',static function()use($presented,$token,$quote,$key,$sessionId,$secret,$now,$verify,$deny){
- $s=$presented;$s['uc091_presented_group_quote_v1']['quoted_at']='2026-10-24 16:00:00';
+ $s=$presented;$s['uc091_presented_group_quote_v2']['quoted_at']='2026-10-24 16:00:00';
  $deny(static fn()=>$verify($s,$token,$quote,$key,$sessionId,$secret,$now+1));
 });
 $test('reject-missing-presentation',static fn()=>$deny(static fn()=>$verify([],$token,$quote,$key,$sessionId,$secret,$now+1)));
@@ -94,7 +94,7 @@ $test('reject-no-POST-at-confirmation',static function()use($presented,$token,$q
  $deny(static fn()=>Uc091GroupQuotePresentationGate::verifySubmitted($presented,$token,$quote,$key,$sessionId,$secret,$now+1));
 });
 $test('reject-session-record-tampering',static function()use($presented,$token,$quote,$key,$sessionId,$secret,$now,$verify,$deny){
- $s=$presented;$s['uc091_presented_group_quote_v1']['token_sha256']=str_repeat('0',64);
+ $s=$presented;$s['uc091_presented_group_quote_v2']['token_sha256']=str_repeat('0',64);
  $deny(static fn()=>$verify($s,$token,$quote,$key,$sessionId,$secret,$now+1));
 });
 $test('invalidate-session-on-group-edit',static function()use($presented,$token,$quote,$key,$sessionId,$secret,$now,$verify,$deny){
