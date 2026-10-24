@@ -32,6 +32,23 @@ foreach([
  'changed-discount'=>static function(&$x){$x['participant']['DESC_IMPORT']='21.00';},
  'changed-tariff-rule'=>static function(&$x){$x['pricing']['rule_hash']=str_repeat('0',64);},
 ]as$name=>$edit){$test('deny-'.$name,static function()use($edit,$q,$token,$key,$session,$secret,$now,$deny,$check){$changed=$q;$edit($changed);$deny(static fn()=>$check($token,$changed,$key,$session,$secret,$now));});}
+$test('group-composition-hash-bound',static function()use($q,$key,$session,$secret,$now,$check):void{
+    $bound=$q;$bound['group_payload_sha256']=str_repeat('a',64);
+    $signed=Uc091GroupQuoteAcceptance::issue($bound,$key,$session,$secret,$now);
+    $check($signed,$bound,$key,$session,$secret,$now);
+});
+$test('deny-changed-group-composition-same-price',static function()use($q,$key,$session,$secret,$now,$deny,$check):void{
+    $bound=$q;$bound['group_payload_sha256']=str_repeat('a',64);
+    $signed=Uc091GroupQuoteAcceptance::issue($bound,$key,$session,$secret,$now);
+    $bound['group_payload_sha256']=str_repeat('b',64);
+    $deny(static fn()=>$check($signed,$bound,$key,$session,$secret,$now));
+});
+$test('deny-missing-group-composition-after-sign',static function()use($q,$key,$session,$secret,$now,$deny,$check):void{
+    $bound=$q;$bound['group_payload_sha256']=str_repeat('a',64);
+    $signed=Uc091GroupQuoteAcceptance::issue($bound,$key,$session,$secret,$now);
+    unset($bound['group_payload_sha256']);
+    $deny(static fn()=>$check($signed,$bound,$key,$session,$secret,$now));
+});
 $test('deny-invalid-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,3601)));
 $test('deny-zero-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,0)));
 echo json_encode(['scope'=>'UC091_HMAC_ACCEPTANCE_PURE','passed'=>$pass,'failed'=>count($errors),'errors'=>$errors,'http'=>'NOT_EXECUTED','mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
