@@ -64,7 +64,8 @@ final class Uc091GroupTierEnrollmentBridge
         // member rows, then inserts the immutable initial quote into the
         // caller's existing transaction. NO outer COMMIT or automatic retry.
         return Uc091GroupTierQuoteJournal::stageInitial(
-            $db, $idpag, $requestKey, $original
+            $db, $idpag, $requestKey, $original,
+            $acceptanceToken, $authenticatedSessionId, $hmacSecret, $now
         );
     }
 }
