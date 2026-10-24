@@ -37,6 +37,8 @@ final class Uc020bWriterFakePdo extends PDO
     public bool $returnFalseReceiptInsert=false;
     public bool $returnFalseMetadata=false;
     public bool $returnFalseRead=false;
+    public bool $throwFetch=false;
+    public bool $throwFetchAll=false;
     public bool $failCommit=false;
     public bool $failCommitSif=false;
     public bool $returnFalseBegin=false;
@@ -113,8 +115,14 @@ final class Uc020bWriterFakeStatement extends PDOStatement
         } else throw new RuntimeException('UNEXPECTED_SQL: '.$s);
         return true;
     }
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->one;}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if ($this->db->throwFetch) throw new PDOException('UC020B_WRITER_FETCH_FAILED');
+        return $this->one;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if ($this->db->throwFetchAll) throw new PDOException('UC020B_WRITER_FETCH_ALL_FAILED');
+        return $this->rows;
+    }
     public function rowCount():int{return $this->affected;}
 }
 function specimen(string $decision='APPROVED'):array
@@ -226,6 +234,12 @@ check(!$web->inTransaction()&&$web->data['receipt']===null&&$web->data['web']['V
 [$sif,$web,$proposal]=specimen();$web->failReceiptInsert=true;
 try{sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal);check(false,'receipt failure surfaces');}catch(RuntimeException $e){check($e->getMessage()==='FAKE_WEB_RECEIPT_FAILURE','receipt failure surfaces');}
 check($web->data['receipt']===null&&$web->data['web']['VALID_DESC']===0&&$web->rollbacks===1,'failed receipt insert also rolls back WEB CAS');
+[$sif,$web,$proposal]=specimen();$sif->throwFetch=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'SIF projection row fetch error denied before WEB mutation');
+check($web->writes===0,'SIF row fetch error has no WEB CAS');
+[$sif,$web,$proposal]=specimen();$web->throwFetchAll=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'WEB metadata fetchAll error denied before WEB mutation');
+check($web->writes===0,'WEB metadata error has no CAS');
 [$sif,$web,$proposal]=specimen();$web->returnFalseMetadata=true;
 fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'metadata SELECT execute(false) fails closed');
 check($web->writes===0,'metadata execute(false) cannot mutate WEB');
