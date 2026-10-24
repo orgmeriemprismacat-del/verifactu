@@ -13,7 +13,7 @@
     },
     "service": {
       "path": "web/DescompteGrup.php",
-      "blob": "6a9d1d63c01ced7e7eb4a769c2edb506c8c44f10"
+      "blob": "0f3aae4378a8659278a618d7d9eaa4eff3be5a15"
     },
     "fake_reader": {
       "path": "web/tests/uc118_group_current_price_reader_fake_db.php",
@@ -25,7 +25,15 @@
     },
     "wiring": {
       "path": "web/tests/uc118_group_locked_price_wiring_test.cjs",
-      "blob": "e2f044517270a8ba1ae7765fb559b4c55ddc1e37"
+      "blob": "30882737081793ef2fd401850998a3039ae1ed7e"
+    },
+    "group_client": {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "blob": "40a4cb8ad2df831b4deaa0b154eafcd7618f5c10"
+    },
+    "readonly_diagnostics": {
+      "path": "web/database/diagnostics/uc118_group_price_lock_preflight_readonly.sql",
+      "blob": "21d7bc14a48205dde15170b8367e851d65588e42"
     }
   },
   "executed": {
@@ -63,7 +71,17 @@
     ],
     "http": "409 only when change detected before side effects; late mismatch after internal SMTP is RuntimeException and generic 503",
     "datetime": "inscripcions.DATA_INSC uses CURRENT_TIMESTAMP for DATETIME column",
-    "result": "PASS in static source inspection (no full Node runner executed)"
+    "result": "PASS in static source inspection (no full Node runner executed)",
+    "price_engine_gate": "Seven real tables required InnoDB before IDPAG/SMTP: respGrups, inscripcions, poblacions_validar, group_enrollment_attempts, curs, preu, descomptes_grup",
+    "ux_recovery": "409 repricing/return to course selection; 422 at least 3; 503 contact Secretary and no automatic resubmission",
+    "conflict_logging": "error_log sha256 of request key only after changed price past internal SMTP; no raw key or personal details",
+    "addendum_assertions": {
+      "pass": 20,
+      "fail": 0,
+      "engine_guard": true,
+      "ui_error_routing": true,
+      "readonly_sql": true
+    }
   },
   "not_executed": [
     "Node CJS runner on full checkout",
@@ -73,8 +91,11 @@
     "HTTP authenticated session and real SMTP",
     "rollback followed by replay after internal mail",
     "PAY/SIF Redsys E2E",
-    "FTP, migration or deploy"
+    "FTP, migration or deploy",
+    "SQL read-only UC118 diagnostics in phpMyAdmin WEB-DEV/TEST",
+    "Node CJS newly expanded runtime contract test on complete checkout",
+    "User experience real browser modal check 409/422/503"
   ],
-  "risk": "FOR UPDATE protects matched rows; administrative INSERT of new overlapping tiers and isolation levels need real DB proof; post-email rejection has review-required semantics, not guaranteed to be side-effect free.",
+  "risk": "FOR UPDATE protects matched rows; administrative INSERT of new overlapping tiers and isolation levels need real DB proof; post-email rejection has review-required semantics, not guaranteed to be side-effect free. Unindexed group discount source can cause broad InnoDB row/gap locks; require actual plan and overlapping-tier INSERT concurrency proof. PII-free error_log fingerprint is not durable outbox.",
   "release": "NO MERGE, NO DDL, NO FTP, NO FLAGS, NO DEPLOY"
 }
