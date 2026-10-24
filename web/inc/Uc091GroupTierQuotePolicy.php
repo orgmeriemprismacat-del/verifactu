@@ -89,7 +89,6 @@ final class Uc091GroupTierQuotePolicy
             'base_valid_to' => $baseTo,
             'tier_valid_from' => $tier['from'],
             'tier_valid_to' => $tier['to'],
-            'quoted_at' => $now,
         ];
         $canonical = $pricing;
         ksort($canonical, SORT_STRING);
@@ -105,6 +104,7 @@ final class Uc091GroupTierQuotePolicy
                 'TOTAL' => self::money($tier['price']),
             ],
             'group_total' => self::money($tier['price'] * $participants),
+            'quoted_at' => $now,
         ];
     }
 
