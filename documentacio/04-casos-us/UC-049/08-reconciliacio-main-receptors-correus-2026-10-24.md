@@ -1,5 +1,7 @@
 # UC-049 · Reconciliació de main i fronteres de destinataris (24/10/2026)
 
+> **ADDENDA D'INTEGRACIÓ, 24/10/2026 (últim tall d'aquesta sessió).** Els 34 fitxers propis de la PR #1188 s'han tornat a reconciliar sobre `main@175bb506144a2b13223f310a83e5a79e8eb4536f`, commit `8e861a565ed83cfd65fed3c2d036d16c3c1ec722`, sense paths en col·lisió. El HEAD previ `e94cf9d65b719658aed2838a77a286763d8432ce` és a `archive/uc049-before-final-main-rebase-20261024-e94cf9d6`. S'han contrastat les dependències canòniques (InvoiceReadRepository, FiscalDocumentAccessRepository, InternalApiAuthenticator, InternalInvoiceScopeResolver, PrivateDocumentStore, InvoiceDocumentSnapshotRepository, NotificationMailComposer, NotificationOutboxDeliveryService, manifest i configuració): **els seus blobs no han canviat entre el primer i l'últim main revisats**. Les xifres de divergència i la primera base `0393b9b` de la resta d'aquest document són evidència **històrica SUPERADA PER aquest tall**, no l'estat actual de la PR. Rebase **no equival a merge, test funcional ni GO**.
+
 > **DRAFT/NO-GO.** Complement vigent dels dossiers 01–07; conserva l'històric. Aquest document recull el tall després d'actualitzar la mateixa PR #1188; no és merge a main ni certificació de cap enviament.
 
 ## 1. Reconciliació real de la branca
