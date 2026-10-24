@@ -36,13 +36,19 @@ final class Uc091GroupInvoicePayloadVerifier
             }
             $row = $item['inscription'];
             $id = self::id($row['ID'] ?? null);
+            if (self::id($row['IDPAG'] ?? null) !== (int) $sourceParts[1]
+                || ($row['TIPUS_INSC'] ?? null) !== 'G'
+                || !in_array((string) ($row['INSC CURS'] ?? ''), ['0','1','M'], true)) {
+                throw new \DomainException('UC091 frozen commercial enrollment scope changed');
+            }
             if (isset($byInscription[$id])) {
                 throw new \DomainException('UC091 duplicated enrollment in frozen commercial items');
             }
             $base = self::cents($row['IMPORT_BASE'] ?? null);
             $discount = self::cents($row['DESC_IMPORT'] ?? null);
             $net = self::cents($row['TOTAL'] ?? null);
-            if ($base < 1 || $discount < 0 || $net < 1 || $base - $discount !== $net) {
+            if ($base < 1 || $discount < 0 || $net < 1 || $base - $discount !== $net
+                || self::cents($row['A_PAGAR'] ?? null) !== $net) {
                 throw new \DomainException('UC091 invalid frozen gross/discount/net for participant');
             }
             $byInscription[$id] = [$base, $discount, $net];
