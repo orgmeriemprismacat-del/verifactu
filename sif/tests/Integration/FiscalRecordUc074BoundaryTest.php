@@ -211,6 +211,28 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
+    public function testMissingOfficialAeatSourceCannotBeApproved(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|RECORD|NO-AEAT'])
+        );
+        // Synthetic, isolated corrupted source fixture only.
+        $stmt = $db->prepare('UPDATE factura_registres SET PAYLOAD_JSON = ? WHERE UUID_FACTURA = ?');
+        $stmt->execute(['{"record_type":"ALTA"}', $issued['uuid_factura']]);
+
+        Assert::throws(SifException::class, fn () => $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            ['reason' => 'FACTURA_EMESA_PER_ERROR', 'reference' => 'UC074-NO-AEAT'],
+            $this->evidence(), 'uc074-record-no-aeat-approval'
+        ), 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
     public function testApprovalGateMustBeInstalled(): void
     {
         $db = TestDatabase::fresh();
