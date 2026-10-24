@@ -69,8 +69,15 @@ final class CommercialPaymentHandoff
     {
         $group=$this->authorized($actor,$groupId);$row=$this->row($groupId,CommercialValue::text($handoffId,36));
         if ((int)$row['commercial_version']!==$group['commercial_version']) throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
+        $frozen=$this->frozen($row);
+        // Do not export a previously queued recipient to the economic owner if
+        // the current confirmed billing identity/edition evidence has changed.
+        // Replay/status remains available for audit and uncertain outcomes.
+        if ($this->sif===null) throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
+        $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$frozen['enrollment_ids']);
+        CommercialPaymentSnapshot::assertFreshRecipient($frozen,$freshBindings);
         return ['handoff_id'=>$row['handoff_id'],'payload_hash'=>$row['payload_hash'],
-            'snapshot'=>$this->frozen($row),'payment_authorized'=>false];
+            'snapshot'=>$frozen,'payment_authorized'=>false];
     }
 
     public function verifyOwnerIntent(string $actor,string $groupId,string $handoffId,string $intentUuid,string $requestId): array
