@@ -74,4 +74,11 @@ check('PAY preserves foreign document issuing country separately from domicile',
     pay.includes("$billing['id_country'] = $studentDocument['country']")
       && pay.includes("'DNI', 'NIE' => 'NIF'")
       && pay.includes('CourseBillingConfirmation::confirm('));
-console.log('UC087 academic collision static contract: '+passed+'/23 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
+for (const [label, body] of [['CURS', course],['USOC',usoc],['PACK',pack]]) {
+  const collision = body.lastIndexOf("UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION");
+  const response = body.indexOf('no cal enviar cap còpia del document', collision);
+  const code = body.indexOf('http_response_code(409)', collision);
+  check(label + ' reports classified academic collision without manual verification',
+     collision >= 0 && response > collision && code > collision && code < response);
+}
+console.log('UC087 academic collision static contract: '+passed+'/26 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
