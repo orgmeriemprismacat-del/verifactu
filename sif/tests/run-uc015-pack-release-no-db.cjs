@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { evaluate, fromRepo, REQUIRED_SIF, REQUIRED_PAY } = require('../scripts/check-uc015-pack-release.cjs');
+const { evaluate, fromRepo, REQUIRED_SIF, REQUIRED_PAY, REQUIRED_WEB } = require('../scripts/check-uc015-pack-release.cjs');
 let checks = 0;
 function equal(actual, expected) { assert.deepEqual(actual, expected); checks++; }
 function yes(value) { assert.ok(value); checks++; }
@@ -64,6 +64,18 @@ try {
   const completeOnDisk = fromRepo(fixtureRoot);
   equal(completeOnDisk.ready, true);
   equal(completeOnDisk.status, 'MANIFEST_COMPLETE');
+  equal(completeOnDisk.missingRequiredWeb, []);
+
+  // A required source omitted from the manifest is not a complete release
+  // even if an unlisted copy happens to exist in the source checkout.
+  const manifestPath = path.join(fixtureRoot, 'sif/config/pay-domain-deployment.json');
+  fs.writeFileSync(manifestPath,
+    JSON.stringify({ ...fixtureManifest, webFiles: [] }));
+  const undeclaredReader = fromRepo(fixtureRoot);
+  equal(undeclaredReader.ready, false);
+  equal(undeclaredReader.status, 'NO_GO_MISSING_RELEASE_PATHS');
+  equal(undeclaredReader.missingRequiredWeb, REQUIRED_WEB);
+  fs.writeFileSync(manifestPath, JSON.stringify(fixtureManifest));
 
   fs.unlinkSync(path.join(fixtureRoot, 'sif', REQUIRED_SIF[0]));
   const missingSif = fromRepo(fixtureRoot);

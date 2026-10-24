@@ -13,6 +13,7 @@ const REQUIRED_SIF = Object.freeze([
   'src/Service/PackReturnFiscalProjectionPolicy.php',
   'src/Service/RedsysPackPaymentStatusService.php',
 ]);
+const REQUIRED_WEB = Object.freeze(['inc/SifLegacySummaryReader.php']);
 const REQUIRED_PAY = Object.freeze([
   'inc/PayPackReturnContext.php',
   'inc/PayPackStatusClient.php',
@@ -53,11 +54,14 @@ function fromRepo(root) {
   const sif = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-domain-deployment.json'), 'utf8'));
   const pay = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-web-dependencies.json'), 'utf8'));
   const result = evaluate(sif, pay);
-  if (!Array.isArray(sif.webFiles) || !Array.isArray(sif.webRuntimeFiles)
+  if (!sif || !Array.isArray(sif.sifFiles)
+      || sif.sifFiles.some(x => typeof x !== 'string')
+      || !Array.isArray(sif.webFiles) || !Array.isArray(sif.webRuntimeFiles)
       || sif.webFiles.some(x => typeof x !== 'string')
       || sif.webRuntimeFiles.some(x => typeof x !== 'string')) {
     return { ...result, ready: false, status: 'INVALID_MANIFEST' };
   }
+  const missingRequiredWeb = REQUIRED_WEB.filter(p => !sif.webFiles.includes(p));
   const missingSourceSif = sif.sifFiles.filter(p => !presentSource(root, 'sif', p));
   const missingSourceWeb = sif.webFiles.filter(p => !presentSource(root, 'web', p));
   const missingSourceWebRuntime = sif.webRuntimeFiles.filter(p => !presentSource(root, 'web', p));
@@ -65,9 +69,11 @@ function fromRepo(root) {
     && missingSourceWeb.length === 0 && missingSourceWebRuntime.length === 0;
   return {
     ...result,
-    ready: result.ready && physicalComplete,
-    status: result.ready && !physicalComplete ? 'NO_GO_MISSING_SOURCE_BYTES' : result.status,
-    missingSourceSif, missingSourceWeb, missingSourceWebRuntime,
+    ready: result.ready && physicalComplete && missingRequiredWeb.length === 0,
+    status: !result.ready ? result.status
+      : missingRequiredWeb.length ? 'NO_GO_MISSING_RELEASE_PATHS'
+      : !physicalComplete ? 'NO_GO_MISSING_SOURCE_BYTES' : result.status,
+    missingRequiredWeb, missingSourceSif, missingSourceWeb, missingSourceWebRuntime,
     note: 'Physical source checks do not authorize fiscal activation or deployment'
   };
 }
@@ -81,4 +87,4 @@ if (require.main === module) {
   if (process.argv.includes('--strict') && !result.ready) process.exitCode = 1;
 }
 
-module.exports = { evaluate, fromRepo, REQUIRED_SIF, REQUIRED_PAY };
+module.exports = { evaluate, fromRepo, REQUIRED_SIF, REQUIRED_PAY, REQUIRED_WEB };
