@@ -1,0 +1,24 @@
+<?php
+
+// Pure UC-004 selection-ID regression. No PDO, HTTP, AEAT, PDF or flags.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require __DIR__ . '/../src/autoload.php';
+require __DIR__ . '/Support/Assert.php';
+require __DIR__ . '/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php';
+$test = new \Prisma\Sif\Tests\Unit\InvoiceBeforePaymentSelectionRepositoryIdTest();
+$methods = array_filter(get_class_methods($test), static fn (string $m): bool => str_starts_with($m, 'test'));
+$failed = 0;
+foreach ($methods as $method) {
+    try {
+        $test->$method();
+        echo "PASS {$method}\n";
+    } catch (Throwable $error) {
+        fwrite(STDERR, "FAIL {$method}: {$error->getMessage()}\n");
+        $failed++;
+    }
+}
+echo (count($methods) - $failed) . '/' . count($methods) . " PASS\n";
+exit($failed || count($methods) === 0 ? 1 : 0);

@@ -1,0 +1,40 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "source_repository": "orgmeriemprismacat-del/verifactu",
+  "code_head_tested": "fa12e50e290bbcf74647eb4ef7fd2d5f06808621",
+  "test": "sif/tests/run-uc004-selection-id-no-db.php",
+  "execution": {
+    "php": "8.4.24 CLI",
+    "type": "isolated exact-source execution",
+    "runner_test_methods": 4,
+    "passed": 4,
+    "failed": 0,
+    "php_lint_passed": 5,
+    "php_lint_failed": 0,
+    "git_blob_matches": 5,
+    "description": "Runner, selection repository, test class, SifException and Assert were reconstructed into a disposable directory; exact Git blob SHA of each was verified. A minimal local-only autoload.php was used to load these source classes. No database, HTTP or other integration was used.",
+    "command": "php sif/tests/run-uc004-selection-id-no-db.php",
+    "outputs": [
+      "PASS testPreservesNumericLegacyTextWithoutAliasing",
+      "PASS testRejectsMalformedAndOverflowedSelectionBeforeSql",
+      "PASS testRejectsAliasesAndRepeatedSourceIds",
+      "PASS testLegacyRowIdMustNotTruncateIntoAnotherInvoiceOrigin",
+      "4/4 PASS"
+    ]
+  },
+  "source_blob_shas": {
+    "sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php": "f921ba2d531113eb84b816360a65f64ffa104ada",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php": "ce1916a34a2b7b5bde6ebbaad7686d76af6c4ffd",
+    "sif/tests/run-uc004-selection-id-no-db.php": "42e75cbcc32995cd1bcbab34dbbc7787ac5c3ce5",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "limitations": [
+    "Full repository checkout not available locally; autoload is a minimal synthetic fixture.",
+    "The UC-004 assembler money runner was not executed against this candidate.",
+    "MySQL, HTTP/HMAC, browser, PDF/QR, concurrency, AEAT, Redsys, SMTP, DEV/TEST/PRE and PROD not executed.",
+    "PDF crash deliberately deferred; no worker or filesystem durability verification.",
+    "No deployment, migration, flag activation, FTP, or merge."
+  ]
+}
