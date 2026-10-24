@@ -97,5 +97,29 @@ checkUc118(throwsUc118(
     fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026', '10 OR 1'),
     'UC118_GROUP_EDITION_SELECTION_INVALID'
 ), 'malformed edition rejected');
+checkUc118(
+    Uc118GroupCurrentPriceGuard::formatGroupTotal('79.99', 4) === '319,96',
+    'exact 79.99 x4 total'
+);
+checkUc118(
+    Uc118GroupCurrentPriceGuard::formatGroupTotal('0.01', 3) === '0,03',
+    'exact small-cent total'
+);
+checkUc118(
+    Uc118GroupCurrentPriceGuard::formatGroupTotal('25.00', 4) === '100',
+    'integer euro total omits zero decimals'
+);
+checkUc118(
+    Uc118GroupCurrentPriceGuard::formatGroupTotal('1234.56', 3) === '3.703,68',
+    'thousands and decimal total format'
+);
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::formatGroupTotal('12.345', 3),
+    'UC118_GROUP_MONEY_INVALID'
+), 'reject malformed group unit price');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::formatGroupTotal('1', 0),
+    'UC118_GROUP_MEMBER_COUNT_INVALID'
+), 'reject invalid group count');
 echo "UC-118 price guard: $pass PASS, $fail FAIL (pure, no MySQL)\n";
 exit($fail ? 1 : 0);
