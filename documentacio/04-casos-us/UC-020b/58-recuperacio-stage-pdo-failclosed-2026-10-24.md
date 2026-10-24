@@ -28,3 +28,11 @@ El lector `one()` ja distingia `fetch(false)` amb SQLSTATE correcte, però la co
 - `uc020b_recovery_pdo_failclosed_source.test.cjs@932e505cd0f107713f6310c20b7d7546072f6f90`.
 
 **Reexecució estructural d'aquest HEAD: 16/16 PASS V8**, amb imports Node simulats i els tres blobs exactes de GitHub. Els 14/14 del primer fragment eren d'un SHA anterior. Encara **NO EXECUTAT** el runner PHP FakePDO actualitzat, MySQL físic ni el CLI complet a DEV, i no s'han activat flags.
+
+## Compleció de consultes PDO (24/10, revisió posterior)
+
+També s'han normalitzat explícitament les excepcions de `prepare()`, `bindValue()` i `execute()` en les quatre consultes del recuperador. Això evita que els missatges privats de `PDOException` siguin retornats o tractats com una dada absent. L'API del recuperador continua intacta i és només de lectura.
+
+**Blobs vigents de #973:** `web/inc/UC020bPendingStageRecovery.php@66aff94ef1c80742e47ee277dbd1593b6d463034`, FakePDO `web/tests/uc020b_pending_stage_recovery_fakepdo.php@e5ef429b271b4da85467fd42e69bf4f1985055b3`, contracte `web/tests/uc020b_recovery_pdo_failclosed_source.test.cjs@a7c902fb31833acde86930c505c38516254879c8`.
+
+**Prova executada més recent:** **20/20 PASS estructural V8**, amb imports Node simulats i contingut exacte recuperat de GitHub; cobreix també les noves fallades sintètiques de `prepare` i `execute`. Els totals previs 14 i 16 s'han produït sobre SHA anteriors i **no s'han de sumar** al nou resultat. El FakePDO PHP està versionat, però **encara NO executat nativament** amb aquest HEAD. No hi ha evidència de MySQL real, HTTP, Redsys ni de validació fiscal.
