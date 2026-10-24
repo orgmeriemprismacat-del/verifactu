@@ -87,7 +87,7 @@ final class Uc091GroupInvoicePayloadVerifier
         $requested = self::cents($payment['amount'] ?? null);
         $paidDigits = $sourceParts[2];
         if ($requested < 1 || !isset($payment['idpag'])
-            || (string) $payment['idpag'] !== $sourceParts[1]
+            || (string) self::id($payment['idpag']) !== $sourceParts[1]
             || (string) (int) $paidDigits !== $paidDigits
             || (int) $paidDigits >= $expectedNet
             || $requested > $expectedNet - (int) $paidDigits) {
