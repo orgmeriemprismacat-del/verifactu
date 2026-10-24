@@ -23,6 +23,8 @@ final class FiscalNoEffectApprovalService
         private FiscalCorrectionSourceGuard $sourceGuard,
         private FiscalCorrectionSourceFingerprint $sourceFingerprints,
         private FiscalNoEffectApprovalPolicy $policy,
+        private FiscalNoEffectSourceVerifier $sourceVerifier,
+        private FiscalNoEffectSourceEvidenceGuard $sourceEvidenceGuard,
         private string $environment
     ) {
         $this->environment = strtoupper(trim($environment));
@@ -91,6 +93,18 @@ final class FiscalNoEffectApprovalService
                 }
                 $this->sourceGuard->assertUsable($invoice, $record);
                 $sourceFingerprint = $this->sourceFingerprints->calculate($invoice, $record);
+                // A validated invoice ALTA is necessary but not sufficient:
+                // the owning business UC must also attest to its real,
+                // unchanged operation from an authoritative server source.
+                $proof = $this->sourceVerifier->verify(
+                    $db, $invoice, $record, $decision['classification']
+                );
+                $businessFingerprint = $this->sourceEvidenceGuard->assertVerified(
+                    $proof,
+                    $decision['classification'],
+                    $invoiceUuid,
+                    $sourceFingerprint
+                );
 
                 $stmt = $db->prepare(
                     "SELECT UUID_EVENT, RESOURCE_ID, ACTOR_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
@@ -109,6 +123,7 @@ final class FiscalNoEffectApprovalService
                         || ($saved['classification'] ?? null) !== $decision['classification']
                         || ($saved['approval_evidence'] ?? null) !== $decision['approval_evidence']
                         || ($saved['source_fingerprint'] ?? null) !== $sourceFingerprint
+                        || ($saved['business_source_fingerprint'] ?? null) !== $businessFingerprint
                     ) {
                         throw SifException::conflict('UC-074 approval request reused with different fiscal evidence');
                     }
@@ -126,6 +141,7 @@ final class FiscalNoEffectApprovalService
                 $changeset = [
                     'classification' => $classification,
                     'source_fingerprint' => $sourceFingerprint,
+                    'business_source_fingerprint' => $businessFingerprint,
                     'approval_evidence' => $decision['approval_evidence'],
                 ];
                 $operationUuid = $this->operational->append($db, [
