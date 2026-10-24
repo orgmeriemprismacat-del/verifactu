@@ -32,8 +32,9 @@ final class Uc091FakeStmt {
         return true;
     }
     public function execute(): bool {
-        if (str_contains($this->sql, '@@session.in_transaction')) {
-            $this->rows = [[$this->db->inTransaction ? 1 : 0, $this->db->isolation]];
+        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
+            $this->rows = [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
+                str_replace('-', ' ', $this->db->isolation)]];
         } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
