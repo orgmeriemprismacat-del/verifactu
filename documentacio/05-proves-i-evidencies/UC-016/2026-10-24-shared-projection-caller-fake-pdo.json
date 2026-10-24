@@ -53,5 +53,43 @@
     "WEB ahead of SIF confirmed money rolls back"
   ],
   "test_limits": "Local PHP execution with verified byte-identical Git blobs and simulated PDO. SQL is not executed by MySQL. No real money/invoices/notifications.",
-  "integration_status": "PR #1312 DRAFT; no merge to #1099 or main; no deployment or flags"
+  "integration_status": "PR #1312 remains draft; source and three additional regression scenarios are published, not merged or deployed.",
+  "historical_execution_note": "The 12 PASS PHP CLI refer only to the prior byte-identical blob pair 77fb5250/67e5067b recorded earlier on 2026-10-24; the source and runner have since changed.",
+  "current_candidate": {
+    "timestamp_local": "2026-10-24 evening",
+    "source_git_blob": "d8d9734a15117d107139dd854fbb5ed9f953c648",
+    "runner_git_blob": "0afccaee6f4ff5d1edfc014030a290eabac33210",
+    "scenarios_in_runner": 15,
+    "added_scenarios": [
+      "canonical numeric strings in immutable fiscal source_id and WEB enrollment IDPAG still pass",
+      "noncanonical immutable fiscal source_id rejected before projection",
+      "noncanonical WEB enrollment IDPAG rejected and earlier WEB writes rolled back"
+    ],
+    "static_git_source_contract": {
+      "status": "PASS_STATIC",
+      "assertions": 6,
+      "sha_verified": true
+    },
+    "standalone_php_native_identifier_contract": {
+      "status": "PASS",
+      "passed": 16,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "scope": "Literal reproduction of canonicalPositiveId method; not execution of the full production projector"
+    },
+    "full_15_case_runner": {
+      "status": "NOT_EXECUTED",
+      "passed": null,
+      "failed": null,
+      "reason": "full exact Git source+test checkout not run in this continuation"
+    },
+    "php_lint_current_git_files": {
+      "status": "NOT_EXECUTED"
+    },
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "end_to_end": "NOT_EXECUTED",
+    "merge": "NOT_MERGED",
+    "deploy": "NOT_DEPLOYED"
+  }
 }
