@@ -63,13 +63,21 @@ final class Uc049InvoiceMailInspectionService
             throw SifException::conflict('UC049 frozen fiscal evidence is unavailable');
         }
         $frozenEmail = $frozen['payload']['billing']['email'] ?? null;
-        if (!is_array($frozen['invoice'] ?? null)
-            || strtolower((string) ($frozen['invoice']['uuid_factura'] ?? '')) !== strtolower($uuid)
-            || (string) ($frozen['invoice']['num_visible'] ?? '') !== (string) ($invoice['NUM_VISIBLE'] ?? '')
-            || ($frozen['record']['record_type'] ?? '') !== 'ALTA'
-            || preg_match('/^[0-9a-f]{64}$/D', strtolower((string) ($frozen['record']['hash'] ?? ''))) !== 1
-            || !is_string($frozenEmail)
-            || strtolower(trim($frozenEmail)) !== strtolower(trim((string) ($invoice['BILLING_EMAIL'] ?? '')))
+        $frozenInvoice = $frozen['invoice'] ?? null;
+        $frozenRecord = $frozen['record'] ?? null;
+        $frozenUuid = is_array($frozenInvoice) ? ($frozenInvoice['uuid_factura'] ?? null) : null;
+        $frozenNumber = is_array($frozenInvoice) ? ($frozenInvoice['num_visible'] ?? null) : null;
+        $frozenHash = is_array($frozenRecord) ? ($frozenRecord['hash'] ?? null) : null;
+        $invoiceNumber = $invoice['NUM_VISIBLE'] ?? null;
+        $invoiceEmail = $invoice['BILLING_EMAIL'] ?? null;
+        if (!is_string($frozenUuid) || strtolower($frozenUuid) !== $uuid
+            || !is_string($frozenNumber) || !is_string($invoiceNumber)
+            || $frozenNumber !== $invoiceNumber
+            || !is_array($frozenRecord) || ($frozenRecord['record_type'] ?? null) !== 'ALTA'
+            || !is_string($frozenHash)
+            || preg_match('/^[0-9a-f]{64}$/D', strtolower($frozenHash)) !== 1
+            || !is_string($frozenEmail) || !is_string($invoiceEmail)
+            || strtolower(trim($frozenEmail)) !== strtolower(trim($invoiceEmail))
         ) {
             throw SifException::conflict('UC049 frozen fiscal invoice or recipient snapshot is inconsistent');
         }
@@ -80,7 +88,8 @@ final class Uc049InvoiceMailInspectionService
         // Reject invalid sender metadata before opening immutable private PDF bytes.
         // The preflight repeats these checks after a verified read; neither
         // precheck grants mailbox authorization or permission to send email.
-        if (strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED') {
+        $invoiceStatus = $invoice['ESTAT_FACTURA'] ?? null;
+        if (!is_string($invoiceStatus) || strtoupper(trim($invoiceStatus)) !== 'ISSUED') {
             throw SifException::conflict('UC049 cannot preview a non-issued invoice');
         }
         $visibleNumber = $invoice['NUM_VISIBLE'] ?? null;
@@ -112,16 +121,27 @@ final class Uc049InvoiceMailInspectionService
         ) {
             throw SifException::conflict('UC049 persisted PDF SHA-256 is invalid');
         }
-        if (!in_array(strtoupper(trim((string) ($document['ESTAT'] ?? ''))), ['READY', 'ARCHIVED'], true)
-            || strtoupper(trim((string) ($document['TIPUS'] ?? ''))) !== 'PDF'
+        $documentStatus = $document['ESTAT'] ?? null;
+        $documentType = $document['TIPUS'] ?? null;
+        if (!is_string($documentStatus)
+            || !in_array(strtoupper(trim($documentStatus)), ['READY', 'ARCHIVED'], true)
+            || !is_string($documentType) || strtoupper(trim($documentType)) !== 'PDF'
         ) {
             throw SifException::conflict('UC049 document is not a published PDF');
         }
-        $storageRef = trim((string) ($document['STORAGE_REF'] ?? ''));
-        $path = $storageRef !== '' ? $storageRef : (string) ($document['PATH_FITXER'] ?? '');
+        $storageRefRaw = $document['STORAGE_REF'] ?? null;
+        $legacyPath = $document['PATH_FITXER'] ?? null;
+        if ($storageRefRaw !== null && !is_string($storageRefRaw)) {
+            throw SifException::conflict('UC049 document storage reference is invalid');
+        }
+        $storageRef = trim($storageRefRaw ?? '');
+        $path = $storageRef !== '' ? $storageRef : $legacyPath;
+        if (!is_string($path) || trim($path) === '') {
+            throw SifException::conflict('UC049 document storage path is invalid');
+        }
         // PrivateDocumentStore fails closed on traversal, symlinks, missing bytes
         // and mismatching hashes. Do not copy a public storage URL into the mail.
-        $bytes = $this->store->readVerified($path, (string) ($document['HASH_FITXER'] ?? ''));
+        $bytes = $this->store->readVerified($path, $documentHash);
 
         return $this->preflight->inspect(
             $authenticatedResolvedActor, $invoice, $relations, $document, $bytes, $recipient
