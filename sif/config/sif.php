@@ -141,6 +141,24 @@ $configuration = [
         'policy_version' => trim((string) (
             getenv('SIF_UC074_POLICY_VERSION') ?: ''
         )),
+        // Independent, explicit HUMAN no-fiscal-effect approval. All gates OFF
+        // until a validated business source and the exact intranet roles exist.
+        'no_effect_enabled' => filter_var(
+            getenv('SIF_UC074_NO_EFFECT_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'no_effect_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_WRITE_ROLES') ?: '')
+        ))),
+        'no_effect_reason_codes' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_REASON_CODES') ?: '')
+        ))),
+        'no_effect_operation_types' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_OPERATION_TYPES') ?: '')
+        ))),
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
