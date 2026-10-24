@@ -77,7 +77,8 @@ try {
     Uc118GroupPresentedQuoteGate::verify(
         $_SESSION, $_POST['quote_token'] ?? null,
         $_POST['confirmacio_oferta'] ?? null,
-        $descompteGrup->obtenirEmpremtaOfertaGrup(), session_id(), time()
+        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $tipusInsc),
+        session_id(), time()
     );
 
     // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
