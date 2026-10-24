@@ -475,6 +475,15 @@ final class NotificationOutboxDeliveryService
                 throw new \RuntimeException('Notification transaction BEGIN not acknowledged');
             }
         } catch (\Throwable) {
+            // A failed BEGIN may still leave an open transaction on this PDO.
+            // Close it best-effort; never let a later request COMMIT it.
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Treat as unsafe connection; the caller must discard it.
+            }
             // No SMTP has been attempted by this transaction owner.
             throw SifException::unavailable(
                 'Notification outbox BEGIN uncertain; do not dispatch delivery'
