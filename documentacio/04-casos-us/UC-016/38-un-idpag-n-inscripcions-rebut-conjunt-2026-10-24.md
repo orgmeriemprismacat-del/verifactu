@@ -83,3 +83,23 @@ La fotografia inicial que indicava que faltava `web/inc/SifLegacySummaryReader.p
 - Aquesta inspecció **resol només la manca física anterior d'aquesta ruta**, no certifica un builder `--require-complete`, paritat de tots els fitxers de release, cap hosting ni la validació funcional UC-047. Conservar l'issue #1142 com a seguiment de proves d'entorn, no com a prova que el fitxer encara és absent.
 
 #1099 ha avançat amb canvis aliens després de la base d'aquesta branca de tests; els blobs del planificador, adaptador i política ledger revisats han continuat idèntics al HEAD comprovat. Cal reconciliar la branca abans d'integrar-la, sense force-push ni merge automàtic.
+
+
+## Complement 24/10 — exercici del caller real de projecció WEB (PDO sintètic)
+
+El planificador i `SharedReceiptLegacyLedgerPolicy` ja disposaven de 20 comprovacions pures. Per evitar confondre-les amb el cablejat real s'afegeix `sif/tests/run-uc016-shared-projection-caller-no-db.php`, que importa la classe real `SharedReceiptLegacyProjectionService` i li passa dues connexions `PDO` simulades, sense base de dades.
+
+**10 escenaris codificats**: tres cobraments de 80+120+100 € en un sol `IDPAG=1500` per a tres inscripcions, projecció de 100 € per matrícula; replay amb imports absoluts; primer cobrament parcial 80 € sense marcar el grup complet; `IDPAG` bancari equivocat; obligació SIF aliena; matrícula vinculada a un altre `IDPAG` amb rollback de les escriptures anteriors; lot incomplet; ajustament històric; matrícula de tipus no GRUP; i saldo WEB anterior superior als diners SIF verificats.
+
+La fixture retorna files sintètiques de `payment_transaction`, `commercial_operation`, línies comercials, `payment_allocation` i `enrollment_fund_movement`. **No valida** SQL contra MySQL ni locks concurrents. La transacció simulada només restaura estat WEB fictici; no prova el funcionament real del hosting ni del callback.
+
+**Procedència:** `SharedReceiptLegacyProjectionService.php` és Git blob `070806ae3af589d2da38b3aff4c4f7f2e624c850` tant a main com a candidata; `SharedReceiptLegacyLedgerPolicy.php` és `779eed96bd87e5df9c6475197eecce4a095f9652`. Runner nou Git blob `039c51bee9a34cce0aad588e084bc7bc584c126c`.
+
+**Verificació en aquesta represa:** 10 escenaris identificats i 7 comprovacions estructurals del codi **PASS per inspecció estàtica de font**. **NO EXECUTAT** el nou runner amb l'autoloader complet ni acreditat el lint del blob publicat, PHP sobre les classes versionades, MySQL, Redsys, worker, HTTP, SMTP, PDF, AEAT o E2E. Les 20 comprovacions pures de l'apartat anterior no s'han tornat a executar avui.
+
+```bash
+php -l sif/tests/run-uc016-shared-projection-caller-no-db.php
+php sif/tests/run-uc016-shared-projection-caller-no-db.php
+```
+
+**Integració pendent:** #1302 divergeix de #1099 (comparació: 8 ahead / 46 behind respecte a la integradora). Sense rebase, merge, force-push, DDL, FTP, flags ni desplegament. La UC-016 continua PARCIAL/NO-GO.
