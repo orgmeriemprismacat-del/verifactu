@@ -32,6 +32,8 @@ El runner PHP `sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php` s'ha amplia
 
 **Proves estructurals CJS executades en V8 amb blobs Git exactes:** 35 + 21 + 23 = **79 PASS / 0 FAIL**. [Evidència i SHAs](../../05-proves-i-evidencies/UC-049/2026-10-24-uc069-contact-evidence-v8.json).
 
+La suite local actualitzada preveu **27 invocacions** (12 lints PHP, 5 runners PHP, 5 comprovacions de sintaxi Node i 5 contractes Node). La xifra històrica de 26 invocacions del dossier 13 queda **SUPERADA** per la incorporació del nou lector de contacte fiscal al lint. No s'ha executat aquesta suite real.
+
 **NO executat:** la suite PHP i Node nativa en checkout complet, proves MySQL, HMAC/HTTP real, PDF/QR òptic, SMTP, hosting i GitHub Actions efectiva. La suite `sif/tests/run-uc049-offline-suite.cjs` inclou el nou fitxer PHP en el lint i és independent de la CI, però encara no s'ha executat de manera nativa.
 
 ## 4. Fronteres de desplegament i pendents
