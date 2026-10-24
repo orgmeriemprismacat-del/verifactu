@@ -17,7 +17,8 @@ final class Uc091GroupTierQuoteReader
         string $courseCode,
         int $year,
         string $month,
-        int $serverMemberCount
+        int $serverMemberCount,
+        bool $lockTariffs = false
     ): array {
         if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $courseCode)
             || $year < 2000 || $year > 2200
@@ -25,6 +26,29 @@ final class Uc091GroupTierQuoteReader
             || $serverMemberCount < 3 || $serverMemberCount > 2000
         ) {
             throw new InvalidArgumentException('Invalid UC-091 course or group scope');
+        }
+
+        if ($lockTariffs) {
+            // An offer is locked only inside its enrollment transaction. Under
+            // READ COMMITTED, missing/overlapping rows can race with inserts.
+            $preflight = $db->prepare(
+                'SELECT @@session.in_transaction, @@session.transaction_isolation'
+            );
+            if (!$preflight) {
+                throw new RuntimeException('UC-091 locking preflight unavailable');
+            }
+            try {
+                if (!$preflight->execute()) {
+                    throw new RuntimeException('UC-091 locking preflight failed');
+                }
+                $preflight->bind_result($inTransaction, $isolation);
+                if (!$preflight->fetch() || (int) $inTransaction !== 1
+                    || strtoupper((string) $isolation) !== 'REPEATABLE-READ') {
+                    throw new DomainException('UC-091 requires a REPEATABLE READ enrollment transaction');
+                }
+            } finally {
+                $preflight->close();
+            }
         }
 
         $query = $db->prepare('SELECT DATE_FORMAT(CURRENT_TIMESTAMP(), \'%Y-%m-%d %H:%i:%s\')');
@@ -48,6 +72,7 @@ final class Uc091GroupTierQuoteReader
                FROM curs AS c
                INNER JOIN preu AS p ON p.ID = c.ID_PREU
               WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? LIMIT 2'
+            . ($lockTariffs ? ' FOR SHARE' : '')
         );
         if (!$edition) {
             throw new RuntimeException('UC-091 course price query unavailable');
@@ -85,6 +110,7 @@ final class Uc091GroupTierQuoteReader
             'SELECT ID_PREU, NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU, DATAI, DATAF
                FROM descomptes_grup WHERE ID_PREU = ?
               ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, DATAI LIMIT 2001'
+            . ($lockTariffs ? ' FOR SHARE' : '')
         );
         if (!$tiers) {
             throw new RuntimeException('UC-091 group tier query unavailable');
