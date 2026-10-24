@@ -54,9 +54,32 @@ Els fallbacks comercials legítims només s'apliquen després d'una **denegació
 
 ## 4. Límits de la integració i tasques pendents
 
-1. **#1162 no està del tot integrada per aquest lot:** aquesta candidata aporta **la política AP, el repositori històric AP i el reconstruïdor de tarifa**, però altres repositoris compartits i serveis de checkout/ledger/bloqueig de pagaments de #1162 continuen en la PR propietària. No importar la resta en bloc ni atribuir proves PHP natives als tres runners PDO que només s'han incorporat al checkout.
+1. **Actualització de la cobertura #1162:** aquest lot ja ha portat **els 12 fitxers de runtime** de #1162 (i els seus 15 fitxers de test) a la candidata, amb SHA byte-idèntic al HEAD propietari; la PR d'origen es manté DRAFT i cap commit d'aquesta candidata està integrat a main. Els nous tests PDO/ledger/guards encara no han estat executats nativament en el checkout integrat. No donar per provat Redsys/AEAT ni la funció de cobrament només perquè el codi existeixi.
 2. **#973 / UC-020b documental segueix DRAFT/NO-GO:** la pantalla i operació provisional no són accessibles pel simple merge d'aquest PR. Rols/grants, política documental 5–8, retenció, consentiment privat, payment fence de tots els canals i proves de funcionament segueixen a [issue #1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304).
 3. **GET llegat de `calcularPreu.php` temporalment admès:** el formulari mantingut ja fa POST en totes dues crides amb DNI; abans d'eliminar GET cal inventariar possibles consumidors externs, verificar rutes i errors amb HTTP real. No confondre el POST amb absència total de logs dels GET històrics.
 4. **Per validar després de publicació autoritzada:** PHP 8.4/Node natiu de checkout, dues sessions WEB/SIF MySQL 8, SOAP de CJ, mutacions IDPAG/idempotència, Redsys sandbox i factura SIF/PDF/QR/AEAT. Cap d'aquestes proves d'entorn no s'ha executat en aquesta integració.
 
 **Estat formal:** desenvolupament implementat en branca d'integració, **no implementació completa de UC-020/020a en main ni PROVAT E2E**. No merge, FTP, migracions, flags ni desplegament.
+
+## 5. Tancament selectiu del codi SIF de #1162 (24/10/2026)
+
+S'ha verificat a GitHub la llista **completa** de canvis de la PR propietària #1162: **12 fitxers `sif/src/**` i 15 tests `sif/tests/**`**. Tots estan a la branca d'integració, cada fitxer amb el seu **blob SHA idèntic** al de #1162. No s'ha fet merge de #1162, ni s'ha recuperat el workflow d'Actions (no disponible) o documentació històrica sobreposada a dossiers vigents.
+
+**Runtime SIF promot selectivament:**
+
+| Bloc | Fitxers executables (provinents de #1162, exactes) |
+| --- | --- |
+| Alumne PrisMa i històric | `Domain/PrismaStudentDiscountPolicy.php`, `Repository/LegacyPrismaStudentHistoryRepository.php`, `Service/LegacyPrismaStudentPriceSnapshotResolver.php` |
+| Persistència i identificació | `Repository/CommercialOperationRepository.php`, `CommercialOperationLineRepository.php`, `CommercialOperationPartyRepository.php`, `OperationalEventRepository.php` |
+| Validació i bloqueig | `Repository/DiscountValidationRepository.php`, `EnrollmentPaymentFlowLockRepository.php`, `Service/PaymentLinkSourceBlockGuard.php` |
+| Fiscal/cobrament i assumpció escolar | `Service/RedsysCourseSifBalanceGuard.php`, `GroupSchoolPayerTakeoverGuard.php` |
+
+El `CommercialPdoBoundary` queda en el mateix fitxer `CommercialOperationRepository.php`, i els repositoris de línies/receptors/esdeveniments el carreguen amb `require_once`. S'han preservat les signatures públiques del `CommercialOperationRepository` i els seus consumidors, sense canviar esquemes SQL ni inventar estats, imports o fluxos d'AEAT. Les escriptures i lectures que retornin `false` o `PDOException` han de fallar tancades en lloc de suggerir absència de rebut, una revocació inexistent o un saldo lliure.
+
+**Proves a la candidata:** els **15/15 fitxers de tests propietaris** són byte-idèntics, inclosos els runners de canvis comercials, bloqueig UC-020, `SQLSTATE`, preflight de cobrament, `source-block`, assumpció escolar, saldo de curs, conservació de 4.000 casos i reconstrucció de tarifa. Nou test additiu `sif/tests/uc020_commercial_pdo_integration_contract.test.cjs` ha obtingut **23/23 PASS V8 estructural** en el HEAD de la candidata, amb fonts directes GitHub i `node:fs/path/assert` simulats.
+
+**Distinció crítica:** els **143 PASS PHP natius** de la secció anterior corresponen només a les suites ja executades sobre historial WEB/PrismaStudentPolicy. En aquest tall els altres runners PHP/PDO de #1162 **NO s'han executat nativament** i els 23 PASS V8 **NO acrediten PHP, MySQL, Redsys, fiscal o concurrència real**. La infraestructura GitHub Actions segueix no operativa; no atribuir a checks absents un PASS ni FAIL.
+
+**Integració documental #973:** UC-020b continua a la branca propietària amb política de TIPUS 5–8, rols/consentiment, custòdia i payment fence sense configuració aprovada. No portar els 191 fitxers de #973 en bloc. L'issue [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304) conserva la llista de gates i proves d'entorn autoritzades abans de GO. El front de 020c/d ja existent a main de #1097 continua preservat.
+
+Sense merge, FTP, DDL, flags, migracions ni desplegament.
