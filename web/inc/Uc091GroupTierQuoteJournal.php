@@ -93,6 +93,10 @@ final class Uc091GroupTierQuoteJournal
                 throw new DomainException('UC-091 incomplete frozen quote');
             }
         }
+        if (!is_string($sealed['group_quoted_snapshot_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $sealed['group_quoted_snapshot_sha256']) !== 1) {
+            throw new DomainException('UC-091 missing independently presented commercial identity');
+        }
         if (!is_string($sealed['group_payload_sha256'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $sealed['group_payload_sha256']) !== 1) {
             throw new DomainException('UC-091 missing accepted group composition hash');
@@ -103,7 +107,8 @@ final class Uc091GroupTierQuoteJournal
                 'participant' => $sealed['participant'],
                 'group_total' => $sealed['group_total'] ?? null,
                 'quoted_at' => $sealed['quoted_at'] ?? null,
-                'group_payload_sha256' => $sealed['group_payload_sha256']],
+                'group_payload_sha256' => $sealed['group_payload_sha256'],
+                'group_quoted_snapshot_sha256' => $sealed['group_quoted_snapshot_sha256']],
             $sealed['inscription_ids']
         );
     }
