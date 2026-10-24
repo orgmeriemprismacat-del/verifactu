@@ -96,6 +96,13 @@ final class FiscalRecordUc074EvidenceGuard
             || trim((string) ($classification['reason_code'] ?? '')) === ''
             || ($classification['policy_version'] ?? null) !== $this->policyVersion
             || (int) ($classification['source_fiscal_order'] ?? -1) !== (int) ($originalFiscalRecord['FISCAL_ORDER'] ?? -2)
+            || ($classification['previous_aeat_state'] ?? null)
+                !== strtoupper(trim((string) ($originalFiscalRecord['ESTAT_AEAT'] ?? '')))
+            || ($classification['previous_queue_status'] ?? null)
+                !== strtoupper(trim((string) ($originalFiscalRecord['QUEUE_STATUS'] ?? '')))
+            || ($classification['previous_queue_attempts'] ?? 'missing')
+                !== ($originalFiscalRecord['QUEUE_ATTEMPTS'] === null
+                    ? null : (int) $originalFiscalRecord['QUEUE_ATTEMPTS'])
         ) {
             throw SifException::conflict('UC-074 record approval type, mode or policy does not match');
         }
