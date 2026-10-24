@@ -65,6 +65,32 @@
 
 **No implementat:** lector de tarifa dins el flux real, escriptura del snapshot acceptat amb cada `ID_INSC`, reconstrucció sota lock, persistència de l'oferta, revalidació postcommit, cablejat del validador `GroupIntentSnapshotValidator` al GRUP actual, proves amb SQL/MySQL i E2E. Fins a això, aquesta PR aporta una política/fixtures, **no una UC completada**. El `source_id` actual de fraccions (`IDPAG|PAID_BEFORE`) no coincideix amb el `source_id` numèric que exigeix el validador històric: cal reconciliar el contracte SIF dins el seu front propietari.
 
+### Continuació real de la PR #1291 — lector WEB, membres i replay (24/10)
+
+**SUPERADA PER aquesta continuació** la fotografia de 27 casos PHP sobre dos fitxers: el codi de la política s'ha corregit perquè `quoted_at` sigui una metadada i **NO formi part de `pricing.rule_hash`**. Sense això, dues consultes a hores diferents rebutjaven fins i tot una mateixa tarifa vigent, una falsa discrepància de replay. La data continua servint per seleccionar el tram efectiu; el hash estable es manté igual mentre no canviïn regla, vigència, preu o nombre de membres.
+
+S'han afegit, **només en la branca #1291**, sense modificar els fitxers que porten altres fronts:
+
+| Fitxer nou | SHA blob provat | Funció i límit |
+| --- | --- | --- |
+| `web/inc/Uc091GroupTierQuoteReader.php` | `723f2c9fc60a2d4beb352b9a9a2a07754a0b3aeb` | Tres `SELECT` preparats WEB: rellotge BD, edició `curs→preu`, totes les versions `descomptes_grup` per `ID_PREU`; exigeix mínim 3, una única fila d'edició i delega al càlcul pur. **No bloqueja ni persisteix cap oferta** |
+| `web/inc/Uc091GroupTierQuoteSeal.php` | `4da09e8ad13cdc98ebfe7ada25269d7bd1b8a98d` | Empremta immutable de la tarifa, edició, imports i `ID_INSC` ordenats; compara oferta acceptada amb lectura fresca i membres actuals. **SHA-256 no és MAC, signatura, consentiment ni autorització** |
+| `web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php` | `3e3d2192a680f862c46a7911b53f284a590ba24f` | SQL amb `mysqli` simulat; 29/29 proves PASS, inclòs el canvi de rellotge, tarifa o membres |
+| `web/tests/uc091_group_tier_quote_seal_pure.php` | `769f559b3b7766b1c8561bcde9ccd9170d38a71d` | 18/18 PASS: membres duplicats/substituïts, hash alterat, descompte, import, edició i nova tarifa |
+| `web/database/diagnostics/UC091_GROUP_TIER_READ_ONLY.sql` | Read-only, no aplicat | Inspecció de motors/columnes/vigències i possibles versions duplicades abans de provar sobre WEB DEV |
+
+**Blobs vigents de les altres dues peces:** `Uc091GroupTierQuotePolicy.php@6a02c98d525941ae97c7f446e9076db95dd925ac` i `uc091_group_tier_quote_pure.php@0f63127ba1b4b56d60316a9e626d623fe2c61773`.
+
+**Evidència local d'aquesta continuació:** PHP 8.4.24, **28 + 29 + 18 = 75 PASS / 0 FAIL**, sis `php -l` PASS, verificació `git hash-object` dels sis blobs exactes. [JSON d'evidència](../../../documentacio/05-proves-i-evidencies/UC-091/2026-10-24-pure-reader-seal-offline.json). El runner `mysqli` s'executa amb `php -n` i substitut de PDO/driver, **NO** una base de dades real. Cap test de `MySQL`, `WEB→PAY`, `DS_ORDER`, worker, SMTP, PDF, AEAT o navegador executat.
+
+#### Integració necessària als fronts propietaris (NO IMPLEMENTADA en aquest lot)
+
+1. **#1287 UC-118 — WEB alta / consumidors.** Usar `Uc091GroupTierQuoteReader::preview($db, $curs, $any, $mes, count($participantsServidor))` abans de la reserva de pagament, sota preflight de motors i consistència de lectura. **No acceptar l'import ni el recompte des del POST**. Revalidar després de registrar els `ID_INSC`; llavors `Uc091GroupTierQuoteSeal::seal($quote, $ids)` pot registrar una oferta autoritativa i un fingerprint durable en una persistència per definir. **No hi ha encara escriptura o taula de snapshot de UC-091**, i aquest SHA sense firma no es pot tractar com a prova de consentiment del client.
+2. **#976/#1099 UC-016 — PAY/SIF.** Consumir només un snapshot revalidat del servidor amb edició, membres, base/desc/net i versió; rebutjar `DS_ORDER` si no coincideix. El lector SIF actual no obté `ID_PREU` ni el tram, i el `source_id` actual (`IDPAG:n|PAID_BEFORE:n`) no és el número pur admès pel `GroupIntentSnapshotValidator` històric; la traducció/guard exigeixen la seva pròpia prova amb fraccions. No substituir `A_PAGAR` residual pel preu original.
+3. **Dades i entorn.** Validar columnes reals, tipus de dates, motors, concurrència i trams solapats amb el SQL read-only. Si la BD no permet una lectura transaccional coherent, **NO GO** abans de TPV; no simular-ho amb un hash. Definir l'owner/contracte de custòdia durable de l'oferta després de l'alta i abans del primer intent.
+
+**Conclusió:** aquesta PR ja ofereix lectura WEB real codificada (no invocada pels endpoints), resolució en cèntims i comparació de membres/preu reexecutables, però **el recorregut transaccional d'alta a Redsys continua absent/pendent als fronts propietaris**. No atribuir-li implementació completa d'UC-091, cap canvi de tarifa oficial, merge o desplegament.
+
 ## Proves i criteri per avançar
 
 `node scripts/uc091-group-tier-contract-gate.cjs --self-test`: prova pura de les regles estàtiques amb dades sintètiques; **no** valida el checkout ni el PHP. `node scripts/uc091-group-tier-contract-gate.cjs`: llegeix fitxers canònics, emet JSON i torna **exit 2** si hi ha bloquejos, **exit 3** fins i tot si passen els marcadors perquè cal verificació humana i funcional. Mai retorna GO operatiu.
