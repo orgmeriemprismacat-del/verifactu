@@ -62,6 +62,7 @@ Aquesta matriu acredita **presència i diferència de blobs**, no una equivalèn
 | --- | --- | --- |
 | Fitxers i blobs `main` / codi-drive / original | **PASS estàtic parcial** | Comparació de SHA de les rutes a la matriu |
 | Semàntica de mètodes `money`/`sumMoney` | **REVISIÓ ESTÀTICA** | Substitució exacta d'una secció identificada en blob |
+| Algorisme exacte de parsatge + dos mètodes de verificació reconstruïts localment | **19 PASS / 0 FAIL, PHP 8.4.24** | `php -l` correcte en reproducció aïllada; no és el runner del checkout ni prova de wire-up |
 | Runner nou `php sif/tests/run-uc015-pack-evidence-decimals-no-db.php` | **NO EXECUTAT al checkout** | No es disposa de còpia local completa i idèntica del repositori privat en aquest entorn |
 | Suite `php sif/tests/run-uc015-tests.php` | **NO EXECUTAT** | Demana BD/fixtures; respectar ajornament |
 | MySQL, HTTP PAY-DEV, Redsys, SMTP, PDF/QR, AEAT | **NO EXECUTAT** | Acceptació d'entorn posterior i autorització separada |
