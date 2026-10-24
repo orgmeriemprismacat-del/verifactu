@@ -78,9 +78,9 @@ final class Uc091JournalFixtureStmt
                 ? [[$this->db->frozen['key'], $this->db->frozen['digest'], $this->db->frozen['json']]] : [];
         } elseif (str_starts_with($this->sql, 'INSERT INTO uc091_group_quote_snapshot')) {
             if ($this->db->failInsert || $this->db->frozen !== null) return false;
-            if (count($this->params) !== 4 || $this->params[0] !== $this->db->idpag) return false;
+            if (count($this->params) !== 5 || $this->params[0] !== $this->db->idpag) return false;
             if ($this->db->fakeNoAffectedRows) return true;
-            $this->db->frozen = ['key' => $this->params[1], 'digest' => $this->params[2], 'json' => $this->params[3]];
+            $this->db->frozen = ['key' => $this->params[1], 'digest' => $this->params[2], 'json' => $this->params[3], 'acceptance_digest' => $this->params[4]];
             $this->affected_rows = 1;
         } else {
             throw new RuntimeException('Unrecognised SQL: ' . $this->sql);
@@ -137,6 +137,10 @@ $case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$ch
     $check($status === 'STAGED_UNCOMMITTED', 'Invalid initial status');
     $check($db->frozen !== null, 'No staged evidence');
     $check(hash_equals(hash('sha256', '77|' . $key . '|' . $db->frozen['json']), $db->frozen['digest']), 'Custody hash mismatch');
+    $session = 'UC091-AUTHENTICATED-SESSION';$secret=str_repeat('S',48);$now=1792854000;
+    $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
+    $check(hash_equals(hash('sha256',$token),$db->frozen['acceptance_digest']), 'Initial acceptance digest missing');
+    $check(!str_contains($db->frozen['json'],$token), 'Bearer token leaked to quote JSON');
     $check(count($db->queries) === 5, 'Unexpected SQL statements');
     $check(str_contains($db->queries[1], 'FOR UPDATE') && str_contains($db->queries[2], 'FOR UPDATE')
         && str_contains($db->queries[3], 'FOR UPDATE'), 'Missing locks');
@@ -144,10 +148,22 @@ $case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$ch
     $check(count(array_filter($db->queries, static fn($x) => preg_match('/^\s*(UPDATE|DELETE|REPLACE)\b/i', $x))) === 0,
         'Unexpected existing-row mutation');
 });
+$case('reissued-valid-token-keeps-first-acceptance', static function() use ($sealed,$key,$invoke,$check) {
+    $db=new mysqli();$invoke($db,$sealed,$key);
+    $first=$db->frozen['acceptance_digest'];
+    $session='UC091-AUTHENTICATED-SESSION';$secret=str_repeat('S',48);$now=1792854000;
+    $nextToken=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now-30);
+    $status=Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed,$nextToken,$session,$secret,$now);
+    $check($status==='REUSED_UNCOMMITTED','Duplicate stage after renewed acceptance');
+    $check(hash_equals($first,$db->frozen['acceptance_digest']),'First accepted token digest was overwritten');
+    $check(!hash_equals($first,hash('sha256',$nextToken)),'Renewed token not distinct');
+});
 $case('identical-replay-idempotent', static function() use ($sealed,$invoke,$check) {
     $db = new mysqli();$invoke($db, $sealed);$result = $invoke($db, $sealed);
     $check($result === 'REUSED_UNCOMMITTED', 'Replay not idempotent');
     $check(count(array_filter($db->queries, static fn($s) => str_starts_with($s, 'INSERT INTO'))) === 1, 'Two inserts');
+    $oldAcceptance=$db->frozen['acceptance_digest'];
+    $check(preg_match('/^[a-f0-9]{64}$/D',$oldAcceptance)===1,'Missing stored digest');
 });
 $cases = [
     'not-in-transaction' => static fn(mysqli $d) => $d->active = false,
