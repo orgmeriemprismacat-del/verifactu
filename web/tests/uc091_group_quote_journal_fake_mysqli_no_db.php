@@ -1,0 +1,154 @@
+<?php
+declare(strict_types=1);
+
+// Must be php -n: never access a live database in this test.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+if (extension_loaded('mysqli')) {
+    throw new RuntimeException('Run php -n to use the synthetic mysqli');
+}
+final class mysqli {
+    public bool $inTransaction = true;
+    public bool $insertFails = false;
+    public bool $schemaMissing = false;
+    public array $members = [
+        [101, 'G01', 2026, '10'], [102, 'G01', 2026, '10'], [103, 'G01', 2026, '10'],
+    ];
+    public ?array $journal = null;
+    public array $sql = [];
+    public function prepare(string $sql): Uc091JournalFakeStmt|false {
+        $this->sql[] = $sql;
+        if ($this->schemaMissing && str_contains($sql, 'uc091_group_quote_snapshot')) return false;
+        return new Uc091JournalFakeStmt($this, $sql);
+    }
+}
+final class Uc091JournalFakeStmt {
+    public int $affected_rows = 0;
+    private array $bindings = [];
+    private array $bound = [];
+    private array $rows = [];
+    private int $offset = 0;
+    public function __construct(private mysqli $db, private string $sql) {}
+    public function bind_param(string $types, mixed &...$args): bool {
+        foreach ($args as &$value) $this->bindings[] =& $value;
+        return true;
+    }
+    public function execute(): bool {
+        if (str_contains($this->sql, '@@session.in_transaction')) {
+            $this->rows = [[$this->db->inTransaction ? 1 : 0]];
+        } elseif (str_contains($this->sql, 'FROM inscripcions')) {
+            $this->rows = $this->db->members;
+        } elseif (str_contains($this->sql, 'SELECT REQUEST_KEY')) {
+            $this->rows = $this->db->journal === null ? [] : [[
+                $this->db->journal['request'], $this->db->journal['sha'], $this->db->journal['json']
+            ]];
+        } elseif (str_starts_with($this->sql, 'INSERT INTO uc091_group_quote_snapshot')) {
+            if ($this->db->insertFails) throw new RuntimeException('Ambiguous or rejected SQL INSERT');
+            if ($this->db->journal !== null) throw new RuntimeException('Duplicate journal record');
+            if (count($this->bindings) !== 4 || $this->bindings[0] !== 77) {
+                throw new RuntimeException('Wrong IDPAG or bind count');
+            }
+            $this->db->journal = [
+                'request' => $this->bindings[1],
+                'sha' => $this->bindings[2],
+                'json' => $this->bindings[3],
+            ];
+            $this->affected_rows = 1;
+        } else throw new RuntimeException('Unexpected UC-091 SQL');
+        return true;
+    }
+    public function bind_result(mixed &...$args): bool {
+        foreach ($args as &$v) $this->bound[] =& $v;
+        return true;
+    }
+    public function fetch(): bool {
+        if ($this->offset >= count($this->rows)) return false;
+        foreach ($this->rows[$this->offset++] as $i => $value) $this->bound[$i] = $value;
+        return true;
+    }
+    public function close(): bool {return true;}
+}
+
+require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuotePolicy.php';
+require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuoteJournal.php';
+
+$rule = [[
+    'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
+    'PREU' => '100.00', 'DATAI' => '2026-01-01', 'DATAF' => null
+]];
+$quote = Uc091GroupTierQuotePolicy::resolve(
+    33, 3, '120.00', '2026-01-01', null, $rule, '2026-10-24 12:00:00'
+);
+$quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
+$sealed = Uc091GroupTierQuoteSeal::seal($quote, [101,102,103]);
+$key = str_repeat('a', 32);
+$ok = 0; $errors = [];
+$case = static function (string $name, callable $fn) use (&$ok,&$errors): void {
+    try {$fn(); ++$ok;} catch (Throwable $e) {$errors[] = $name . ': ' . $e::class . ' ' . $e->getMessage();}
+};
+$check = static function (bool $condition,string $reason):void {
+    if (!$condition) throw new RuntimeException($reason);
+};
+$reject = static function (callable $fn):void {
+    try {$fn();} catch (DomainException|InvalidArgumentException|RuntimeException $e) {return;}
+    throw new RuntimeException('Expected fail-closed rejection');
+};
+$case('stage-first-under-lock', static function () use ($sealed,$key,$check):void {
+    $db = new mysqli();
+    $status = Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $check($status === 'STAGED_UNCOMMITTED','Must not claim COMMITTED');
+    $check($db->journal !== null, 'Row not staged');
+    $check(count($db->sql) === 4, 'Must use transaction, locked members, lookup, insert');
+    $check(str_contains($db->sql[1], 'FOR UPDATE'),'Members not locked');
+    $check(str_contains($db->sql[2], 'FOR UPDATE'),'Quote not locked');
+});
+$case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check):void {
+    $db = new mysqli();
+    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $status = Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $check($status === 'REUSED_UNCOMMITTED','Identical replay must reuse');
+    $check(count(array_filter($db->sql,static fn($s)=>str_starts_with($s,'INSERT')))===1,'Replay duplicate INSERT');
+});
+$variations = [
+    'no-tx' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->inTransaction=false;},
+    'invalid-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$id=0;},
+    'invalid-key' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$k='INVALID';},
+    'member-missing' => static function(mysqli $db,array &$s,string &$k,int &$id):void {array_pop($db->members);},
+    'member-replaced' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[2][0]=105;},
+    'member-duplicate' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[2][0]=101;},
+    'member-edition-change' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[1][3]='11';},
+    'member-course-change' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][1]='OTHER';},
+    'member-year-change' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][2]=2027;},
+    'tampered-seal' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$s['group_total']='301.00';},
+    'bad-inscription-id' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][0]='abc';},
+    'missing-journal-schema' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->schemaMissing=true;},
+    'insert-error' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->insertFails=true;},
+];
+foreach($variations as $name=>$change) {
+    $case('reject-'.$name,static function()use($change,$sealed,$key,$reject):void {
+        $db=new mysqli(); $s=$sealed;$k=$key;$id=77;
+        $change($db,$s,$k,$id);
+        $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,$id,$k,$s));
+    });
+}
+$case('different-request-key-rejected', static function()use($sealed,$key,$reject):void {
+    $db=new mysqli();
+    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,str_repeat('b',32),$sealed));
+});
+$case('different-quote-rejected', static function()use($sealed,$key,$reject):void {
+    $db=new mysqli();
+    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $new=$sealed;$new['snapshot_sha256']=str_repeat('0',64);
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$new));
+});
+$case('corrupt-existing-hash-rejected', static function()use($sealed,$key,$reject):void {
+    $db=new mysqli();
+    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $db->journal['sha']=str_repeat('0',64);
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed));
+});
+echo json_encode(['scope'=>'UC091_INITIAL_QUOTE_JOURNAL_FAKE_MYSQLI',
+ 'passed'=>$ok,'failed'=>count($errors),'errors'=>$errors,
+ 'database'=>'NOT_EXECUTED','migration'=>'NOT_APPLIED','outer_commit'=>'NOT_EXECUTED'],
+ JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
+exit($errors===[]?0:1);
