@@ -1,0 +1,233 @@
+<?php
+declare(strict_types=1);
+
+// Run with php -n so the real PHP mysqli extension cannot access databases.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
+if (extension_loaded('mysqli')) { throw new RuntimeException('Requires php -n'); }
+
+final class mysqli
+{
+    public bool $active = true;
+    public string $isolation = 'REPEATABLE READ';
+    public bool $instrumented = true;
+    public bool $journalExists = true;
+    public bool $failPrepare = false;
+    public bool $failInsert = false;
+    public bool $failExecute = false;
+    public bool $fakeNoAffectedRows = false;
+    public string $requestKey = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    public string $groupPayload = 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
+    public int $idpag = 77;
+    public array $members = [
+        [101, 'G01', 2026, '10', 'G', '0', '100.00'],
+        [102, 'G01', 2026, '10', 'G', '0', '100.00'],
+        [103, 'G01', 2026, '10', 'G', '0', '100.00'],
+    ];
+    public ?array $frozen = null;
+    public array $queries = [];
+    public function prepare(string $sql): Uc091JournalFixtureStmt|false
+    {
+        $this->queries[] = $sql;
+        if ($this->failPrepare || (!$this->journalExists && str_contains($sql, 'uc091_group_quote_snapshot'))) {
+            return false;
+        }
+        return new Uc091JournalFixtureStmt($this, $sql);
+    }
+}
+
+final class Uc091JournalFixtureStmt
+{
+    public int $affected_rows = 0;
+    private array $rows = [];
+    private array $params = [];
+    private array $resultBindings = [];
+    private int $position = 0;
+
+    public function __construct(private mysqli $db, private string $sql) {}
+    public function bind_param(string $types, mixed &...$args): bool
+    {
+        $this->params = array_map(static fn($x) => $x, $args);
+        return true;
+    }
+    public function execute(): bool
+    {
+        if ($this->db->failExecute) {return false;}
+        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
+            $this->rows = $this->db->instrumented
+                ? [[$this->db->active ? 'ACTIVE' : 'COMMITTED', $this->db->isolation]] : [];
+        } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
+            $this->rows = $this->params[0] === $this->db->requestKey
+                ? [[$this->db->idpag, $this->db->groupPayload]] : [];
+        } elseif (str_contains($this->sql, 'FROM inscripcions')) {
+            $this->rows = $this->params[0] === $this->db->idpag ? $this->db->members : [];
+        } elseif (str_contains($this->sql, 'FROM uc091_group_quote_snapshot')) {
+            $this->rows = ($this->db->frozen !== null && $this->params[0] === $this->db->idpag)
+                ? [[$this->db->frozen['key'], $this->db->frozen['digest'], $this->db->frozen['json']]] : [];
+        } elseif (str_starts_with($this->sql, 'INSERT INTO uc091_group_quote_snapshot')) {
+            if ($this->db->failInsert || $this->db->frozen !== null) return false;
+            if (count($this->params) !== 4 || $this->params[0] !== $this->db->idpag) return false;
+            if ($this->db->fakeNoAffectedRows) return true;
+            $this->db->frozen = ['key' => $this->params[1], 'digest' => $this->params[2], 'json' => $this->params[3]];
+            $this->affected_rows = 1;
+        } else {
+            throw new RuntimeException('Unrecognised SQL: ' . $this->sql);
+        }
+        return true;
+    }
+    public function bind_result(mixed &...$args): bool
+    {
+        foreach ($args as &$a) $this->resultBindings[] =& $a;
+        return true;
+    }
+    public function fetch(): bool
+    {
+        if ($this->position >= count($this->rows)) return false;
+        foreach ($this->rows[$this->position++] as $k => $v) $this->resultBindings[$k] = $v;
+        return true;
+    }
+    public function close(): bool {return true;}
+}
+
+require_once __DIR__ . '/../inc/Uc091GroupTierQuotePolicy.php';
+require_once __DIR__ . '/../inc/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/../inc/Uc091GroupTierQuoteJournal.php';
+
+$rows = [[
+    'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
+    'PREU' => '100.00', 'DATAI' => '2026-01-01', 'DATAF' => null
+]];
+$quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00');
+$quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
+$quote['group_payload_sha256'] = str_repeat('f', 64);
+$sealed = Uc091GroupTierQuoteSeal::seal($quote, [101, 102, 103]);
+$key = str_repeat('a', 32);
+$passed = 0; $failed = [];
+$case = static function(string $name, callable $fn) use (&$passed, &$failed): void {
+    try {$fn(); ++$passed;}
+    catch (Throwable $e) {$failed[] = "$name: " . get_class($e) . ': ' . $e->getMessage();}
+};
+$check = static function(bool $ok, string $msg): void {if (!$ok) throw new RuntimeException($msg);};
+$reject = static function(callable $fn): void {
+    try {$fn();} catch (RuntimeException|DomainException|InvalidArgumentException $e) {return;}
+    throw new LogicException('Expected guarded failure');
+};
+$invoke = static fn(mysqli $db, array $data, string $request = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    => Uc091GroupTierQuoteJournal::stageInitial($db, 77, $request, $data);
+
+$case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$check) {
+    $db = new mysqli(); $status = $invoke($db, $sealed, $key);
+    $check($status === 'STAGED_UNCOMMITTED', 'Invalid initial status');
+    $check($db->frozen !== null, 'No staged evidence');
+    $check(hash_equals(hash('sha256', '77|' . $key . '|' . $db->frozen['json']), $db->frozen['digest']), 'Custody hash mismatch');
+    $check(count($db->queries) === 5, 'Unexpected SQL statements');
+    $check(str_contains($db->queries[1], 'FOR UPDATE') && str_contains($db->queries[2], 'FOR UPDATE')
+        && str_contains($db->queries[3], 'FOR UPDATE'), 'Missing locks');
+    $check(count(array_filter($db->queries, static fn($x) => str_starts_with($x, 'INSERT INTO'))) === 1, 'Expected one INSERT');
+    $check(count(array_filter($db->queries, static fn($x) => preg_match('/^\s*(UPDATE|DELETE|REPLACE)\b/i', $x))) === 0,
+        'Unexpected existing-row mutation');
+});
+$case('identical-replay-idempotent', static function() use ($sealed,$invoke,$check) {
+    $db = new mysqli();$invoke($db, $sealed);$result = $invoke($db, $sealed);
+    $check($result === 'REUSED_UNCOMMITTED', 'Replay not idempotent');
+    $check(count(array_filter($db->queries, static fn($s) => str_starts_with($s, 'INSERT INTO'))) === 1, 'Two inserts');
+});
+$cases = [
+    'not-in-transaction' => static fn(mysqli $d) => $d->active = false,
+    'unobserved-transaction' => static fn(mysqli $d) => $d->instrumented = false,
+    'wrong-isolation' => static fn(mysqli $d) => $d->isolation = 'READ COMMITTED',
+    'missing-enrollment-operation' => static fn(mysqli $d) => $d->requestKey = str_repeat('b',32),
+    'wrong-enrollment-idpag' => static fn(mysqli $d) => $d->idpag = 78,
+    'different-enrollment-digest' => static fn(mysqli $d) => $d->groupPayload = str_repeat('e',64),
+    'no-group-members' => static fn(mysqli $d) => $d->members = [],
+    'member-removed' => static fn(mysqli $d) => array_pop($d->members),
+    'member-substituted' => static fn(mysqli $d) => $d->members[2][0] = 104,
+    'member-duplicate' => static fn(mysqli $d) => $d->members[2][0] = 101,
+    'member-other-course' => static fn(mysqli $d) => $d->members[0][1] = 'OTHER',
+    'member-other-year' => static fn(mysqli $d) => $d->members[0][2] = 2027,
+    'member-other-month' => static fn(mysqli $d) => $d->members[0][3] = '11',
+    'member-not-group' => static fn(mysqli $d) => $d->members[0][4] = 'C',
+    'member-ineligible-status' => static fn(mysqli $d) => $d->members[0][5] = '9',
+    'member-undercharged' => static fn(mysqli $d) => $d->members[0][6] = '99.99',
+    'member-overcharged' => static fn(mysqli $d) => $d->members[0][6] = '100.01',
+    'member-subcent' => static fn(mysqli $d) => $d->members[0][6] = '100.001',
+    'member-numeric-float' => static fn(mysqli $d) => $d->members[0][6] = 100.0,
+    'member-unexpected-additional' => static fn(mysqli $d) => $d->members[] = [104,'G01',2026,'10','C','0','100.00'],
+    'query-unavailable' => static fn(mysqli $d) => $d->failPrepare = true,
+    'query-execution-failed' => static fn(mysqli $d) => $d->failExecute = true,
+    'snapshot-schema-missing' => static fn(mysqli $d) => $d->journalExists = false,
+    'insert-not-acknowledged' => static fn(mysqli $d) => $d->fakeNoAffectedRows = true,
+    'insert-fails' => static fn(mysqli $d) => $d->failInsert = true,
+];
+foreach ($cases as $name => $change) {
+    $case('reject-' . $name, static function () use ($change,$sealed,$reject,$invoke) {
+        $db = new mysqli();$change($db);
+        $reject(static fn() => $invoke($db, $sealed));
+    });
+}
+$case('deny-changed-quote-same-REQUEST_KEY', static function() use ($sealed,$invoke,$reject) {
+    $db=new mysqli();$invoke($db,$sealed);$new=$sealed;$new['snapshot_sha256']=str_repeat('0',64);
+    $reject(static fn()=>$invoke($db,$new));
+});
+$case('deny-corrupt-existing-row', static function() use ($sealed,$invoke,$reject) {
+    $db=new mysqli();$invoke($db,$sealed);$db->frozen['digest']=str_repeat('0',64);
+    $reject(static fn()=>$invoke($db,$sealed));
+});
+$case('deny-different-request-key', static function() use ($sealed,$invoke,$reject) {
+    $db=new mysqli();$invoke($db,$sealed);
+    $reject(static fn()=>$invoke($db,$sealed,str_repeat('b',32)));
+});
+$case('deny-invalid-payload-sha', static function() use ($sealed,$invoke,$reject) {
+    $db=new mysqli();$new=$sealed;$new['group_payload_sha256']='1234';
+    $reject(static fn()=>$invoke($db,$new));
+});
+$case('deny-fraudulent-discount', static function() use ($sealed,$invoke,$reject) {
+    $db=new mysqli();$new=$sealed;$new['participant']['DESC_IMPORT']='19.99';
+    $reject(static fn()=>$invoke($db,$new));
+});
+
+// Real acceptance + seal + bridge + journal. Only the tariff reader is a stub;
+// it supplies a server-controlled quote and requires an explicit lock flag.
+require_once __DIR__ . '/../inc/Uc091GroupTierEnrollmentBridge.php';
+$testSession = 'UC091-AUTHENTICATED-SESSION';
+$testSecret = str_repeat('S', 48);
+$testNow = 1792854000;
+Uc091GroupTierQuoteReader::$trustedQuote = $quote;
+$case('bridge-acceptance-stages-unchanged-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$check) {
+    $db = new mysqli();
+    $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $status = Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow);
+    $check($status === 'STAGED_UNCOMMITTED' && $db->frozen !== null,'Acceptance did not reach journal');
+    $check(Uc091GroupTierQuoteReader::$reads >= 1, 'Authoritative price reader not called');
+});
+$case('bridge-rejects-wrong-session-before-SQL', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db = new mysqli();
+    $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,'ANOTHER-SESSION',$testSecret,$testNow));
+    if ($db->queries !== []) throw new RuntimeException('Mutating DB reached before acceptance');
+});
+$case('bridge-rejects-changed-member-payload-before-SQL', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db = new mysqli();
+    $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $newQuote = $quote; $newQuote['group_payload_sha256'] = str_repeat('e',64);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$newQuote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    if ($db->queries !== []) throw new RuntimeException('Mutating DB reached before acceptance');
+});
+$case('bridge-rejects-tariff-change-before-journal', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db = new mysqli();
+    $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $fresh = $quote; $fresh['participant']['TOTAL'] = '90.00';
+    Uc091GroupTierQuoteReader::$trustedQuote = $fresh;
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    if ($db->frozen !== null) throw new RuntimeException('Changed tariff was staged');
+    Uc091GroupTierQuoteReader::$trustedQuote = $quote;
+});
+$case('bridge-rejects-unbound-group-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db = new mysqli();
+    $noPayload = $quote; unset($noPayload['group_payload_sha256']);
+    $reject(static fn()=>Uc091GroupQuoteAcceptance::issue($noPayload,$key,$testSession,$testSecret,$testNow));
+    if ($db->queries !== []) throw new RuntimeException('Unbound quote reached SQL');
+});
+echo json_encode(['scope'=>'UC091_JOURNAL_ACTUAL_CLASS_FAKE_MYSQLI', 'passed'=>$passed,
+    'failed'=>count($failed), 'failures'=>$failed, 'mysql'=>'NOT_EXECUTED',
+    'outer_commit'=>'NOT_EXECUTED', 'redsys'=>'NOT_EXECUTED'], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
+exit($failed===[]?0:1);
