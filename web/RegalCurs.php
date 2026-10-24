@@ -1270,6 +1270,7 @@ class RegalCurs{
       }
 
       /* ############################# ENVIAR MSG CURT ########################## */
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
       //envia un missatge curt a gestio i botiga

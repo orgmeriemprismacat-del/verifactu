@@ -181,6 +181,7 @@ class IntranetProva
 			"buscarParamValorOrder" 	=> "SELECT VALOR FROM params WHERE TIPUS = ?
 											AND VALOR LIKE ? AND DATAI <= CURRENT_TIMESTAMP AND
 											(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) ORDER BY ?",
+			"buscarParamHoresPack" => "SELECT VALOR FROM params WHERE TIPUS = ? AND VALOR LIKE ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) ORDER BY VALOR ASC LIMIT 1",
 			"buscarPersonal"		=> "SELECT NOM, COGNOMS, MAIL_PRISMA, MAIL_PERSONAL
 			 								FROM personal WHERE DNI = ?",
 			"buscarInfoInscDni" 	=> "SELECT ID, NOM, COGNOMS, CORREU, DNI, ADRECA,
@@ -6579,7 +6580,7 @@ class IntranetProva
 			&laquo;".$pagobs."&raquo;
 		</ul>
 		<p>Quan rebem cada pagament t'enviarem un missatge de confirmaci&oacute; al teu correu electr&ograve;nic <a
-		href='mailto:".$emilInsc."' style='font-weight: bold; text-decoration: none;
+		href='mailto:".$emailInsc."' style='font-weight: bold; text-decoration: none;
 		color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$emailInsc."</a>.</p>
 
 		".$recordatori."
@@ -7638,7 +7639,7 @@ class IntranetProva
 		$urlIdPag .= $hashIdPag;
 
 		/* ############## Creem el text de l'opcions de pagament ############## */
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
@@ -10803,12 +10804,14 @@ class IntranetProva
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$cnt = 0;
+				$cnt = 0; $horesPrimerCurs = 0;
 
 				$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
 					$dataResEd, $anyEd, $mesEd, $cursEd, $horesEd, $idInfoEd, $idUrlCurs, $titolCurs, $estatEd, $titolPack);
 				$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>";
 				while ( $stmt->fetch() ) {
+
+					if ( $cnt === 0 ) $horesPrimerCurs = $horesEd;
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarDadesUrlAmig"] ) ) {
 						$stmt2->bind_param("d", $idUrlCurs);
@@ -11088,10 +11091,10 @@ class IntranetProva
 		$dataFiLlarga = $objDataF->getDataLlarga();
 
 		if ( !$cursHaAcabat ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamHoresPack"] ) ) {
 				$stmt->bind_param("ss", $tipusParam, $valorParam);
 				$tipusParam='dies-inscriu-cursos';
-				$valorParam=$hores.'%';
+				$valorParam=$horesPrimerCurs.'%';
 				$stmt->execute();
 				$stmt->bind_result($valor);
 				$stmt->fetch();
@@ -14715,7 +14718,7 @@ class IntranetProva
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
@@ -15435,7 +15438,7 @@ class IntranetProva
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
@@ -18829,7 +18832,7 @@ class IntranetProva
 
 						$dataIPronom = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 
-						require_once 'Template.php';
+						require_once __DIR__ . '/Template.php';
 					   $templates = new Template();
 					   $msg = $templates->getTemplate_Secretaria_AnularCurs_Alumne($dates, $pagament);
 
@@ -23930,7 +23933,7 @@ class IntranetProva
 
 			$pendent = $aPagar - $pagament;
 
-			require_once 'Template.php';
+			require_once __DIR__ . '/Template.php';
 			$templates = new Template();
 			$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 			$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
@@ -24992,7 +24995,7 @@ class IntranetProva
 	*/
 	public function viewTemplateComunicate_OberturaAules() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_OberturaAules(0,0);
 
@@ -25424,7 +25427,7 @@ class IntranetProva
    */
 	public function getTemplate_Comunicat_OberturaAules($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       $cas2 = 0;
@@ -25693,7 +25696,7 @@ class IntranetProva
    */
    public function viewTemplateComunicate__PuntComencar() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_aPuntComencar(0);
 
@@ -26129,7 +26132,7 @@ class IntranetProva
    */
 	public function getTemplate_Comunicat_PuntComencar($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
@@ -26414,7 +26417,7 @@ class IntranetProva
 	*/
 	public function viewTemplateComunicate_ServeiAtencio() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -26848,7 +26851,7 @@ class IntranetProva
 	*/
 	public function viewComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -26866,7 +26869,7 @@ class IntranetProva
 	*/
 	public function insertComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $message = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -27009,7 +27012,7 @@ class IntranetProva
    */
    public function viewTemplateComunicate_AulesObertes() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_AulesObertes(0);
 
@@ -27441,7 +27444,7 @@ class IntranetProva
    */
 	public function getTemplate_Comunicat_AulesObertes($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
@@ -27671,7 +27674,7 @@ class IntranetProva
    */
    public function viewTemplateComunicate_Certificat() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Certificat();
 
@@ -28106,7 +28109,7 @@ class IntranetProva
    */
 	public function getTemplate_Comunicat_Certificat($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
@@ -28345,7 +28348,7 @@ class IntranetProva
    */
    public function viewTemplateComunicate_Tancament() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Tancament(0);
 
@@ -28778,7 +28781,7 @@ class IntranetProva
    */
    public function getTemplate_Comunicat_Tancament($any, $mes, $curs, $aula) {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$cas1 = 0;
@@ -29019,7 +29022,7 @@ class IntranetProva
 	*/
 	public function viewTemplateComunicate_IA() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -29452,7 +29455,7 @@ class IntranetProva
 	*/
 	public function viewComunicate_IA($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -33568,7 +33571,7 @@ class IntranetProva
 
 		$pendent = $apagar - $pagament;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
@@ -34530,7 +34533,7 @@ class IntranetProva
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayNoApproveTut();
 
@@ -34596,7 +34599,7 @@ class IntranetProva
 		$keyEncr = $this->getAuthKey();
 		$despesesGestio = $this->__getParamsBD('despeses-gestio', $hores);
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -34797,7 +34800,7 @@ class IntranetProva
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayApproveTut();
 
@@ -34874,7 +34877,7 @@ class IntranetProva
 		if ( $tipusCurs != 'G' ) $urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 		else $urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -34963,7 +34966,7 @@ class IntranetProva
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -36421,7 +36424,7 @@ class IntranetProva
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -36541,7 +36544,7 @@ class IntranetProva
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -36621,7 +36624,7 @@ class IntranetProva
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -38093,7 +38096,7 @@ class IntranetProva
 	public function insertPublicacio_Xarxes_Mensual($nomPost, $tipusPost, $descPost, $any, $mes, $dia ) {
 
 		// TEMPLATE
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		require_once 'Date.php';
 		$templates = new Template();
 		if ( $tipusPost == 'FRASE')
