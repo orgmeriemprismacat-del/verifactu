@@ -63,6 +63,9 @@ const groupFormEnd = group.indexOf('public function mostraFormulariDadesContacte
 assert.ok(groupFormStart >= 0 && groupFormEnd > groupFormStart);
 const groupForm = group.slice(groupFormStart, groupFormEnd);
 assert.match(groupForm, /\$this->preus = \[\]/);
+assert.ok(groupForm.indexOf('$this->preus = []') < groupForm.indexOf('require_once'), 'stale tier reset must happen before DB load');
+assert.match(groupForm, /UC118_GROUP_COURSE_NOT_AVAILABLE/);
+assert.match(groupForm, /ctype_digit\(\(string\) \$idPreu\)/);
 assert.match(groupForm, /WHERE ID_PREU = \?/);
 assert.match(groupForm, /ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, ID/);
 assert.match(groupForm, /Uc118GroupCurrentPriceGuard::normalizeActiveTiers/);
