@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/Uc091GroupTierQuoteReader.php';
 require_once __DIR__ . '/Uc091GroupTierQuoteSeal.php';
 require_once __DIR__ . '/Uc091GroupTierQuoteJournal.php';
+require_once __DIR__ . '/Uc091GroupQuoteAcceptance.php';
 
 /**
  * Integration seam for the UC-118 owner, not a standalone HTTP endpoint.
@@ -20,7 +21,11 @@ final class Uc091GroupTierEnrollmentBridge
         int $idpag,
         string $requestKey,
         array $originalServerQuote,
-        array $actualPersistedMemberIds
+        array $actualPersistedMemberIds,
+        string $acceptanceToken,
+        string $authenticatedSessionId,
+        string $hmacSecret,
+        int $now
     ): string {
         $edition = $originalServerQuote['edition'] ?? null;
         if (!is_array($edition) || !is_string($edition['course_code'] ?? null)
@@ -29,6 +34,15 @@ final class Uc091GroupTierEnrollmentBridge
             || count($actualPersistedMemberIds) < 3) {
             throw new InvalidArgumentException('UC-091 cannot stage incomplete group offer');
         }
+
+        // This must be a token actually returned from an authenticated
+        // explicit quote confirmation handler. The caller must still prove
+        // session/CSRF/actor and show the amounts; an issued token alone
+        // is not evidence of legal consent or a financial transaction.
+        Uc091GroupQuoteAcceptance::verify(
+            $acceptanceToken, $originalServerQuote, $requestKey,
+            $authenticatedSessionId, $hmacSecret, $now
+        );
 
         // Compare against freshly locked authoritative WEB tables; never
         // reconstruct or accept a replacement from browser-supplied amounts.
