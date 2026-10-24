@@ -115,6 +115,10 @@ final class FiscalRecordService
                 if ($this->uc074Guard === null) {
                     throw SifException::unavailable('UC-074 fiscal record approval guard is missing');
                 }
+                // Existing exact replays have already returned above; a NEW
+                // approved correction requires the canonical original AEAT
+                // snapshot, otherwise the fiscal writer must never run.
+                (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload);
                 $this->uc074Guard->assertApproved(
                     $db, $approvalEventUuid, $invoice, $previous, $recordType, $input, $payload
                 );
