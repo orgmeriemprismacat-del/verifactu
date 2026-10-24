@@ -1,0 +1,192 @@
+Baseline: 175bb506144a2b13223f310a83e5a79e8eb4536f
+Date: 2026-10-24
+PHP: 8.4.27 CLI; Europe/Madrid
+Scope: offline / no live DB / no live external services
+
+SOURCE INVENTORY TESTS
+PASS comments and closures do not invent named methods
+PASS balanced body ignores quoted braces and interpolation
+PASS next method excluded
+PASS exact line interval
+PASS direct helper reference preserved
+PASS query dictionary scope preserved
+PASS last method ends before class brace
+PASS hash covers exact method bytes
+PASS nested named helpers belong to their enclosing method
+PASS inline SQL outside dictionary is retained
+PASS missing required method fails explicitly
+PASS truncated body is not treated as absent or complete
+PASS duplicate names fail instead of choosing wrong class
+PASS duplicate SQL definitions retained for manual review
+PASS same SQL key in different database dictionary stays separate
+PASS missing SQL never silently omitted
+PASS all five complete methods in original/intranet/Intranet.php
+PASS long cancellation method tail retained in original/intranet/Intranet.php
+PASS all five complete methods in codi-drive/intranet-actual/Intranet.php
+PASS long cancellation method tail retained in codi-drive/intranet-actual/Intranet.php
+PASS all five complete methods in intranet/Intranet.php
+PASS long cancellation method tail retained in intranet/Intranet.php
+22 PASS / 0 FAIL; source inspection only, no application execution
+
+RETIRED METHODS AND ENDPOINTS
+No syntax errors detected in intranet/Intranet.php
+No syntax errors detected in intranet/IntranetProva.php
+No syntax errors detected in intranet/LegacyConnexioWeb.php
+No syntax errors detected in intranet/tests/test-uc001-retired-class-methods.php
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=1 state=constructed: retired before dependencies/output
+UC-001 retired class methods: 80 PASS / 0 FAIL (complete classes; no DB or SIF)
+PASS guardarDadesFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [PUT]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [PUT]: 410 + JSON + no mutation
+UC-001 retired endpoints: 6/6 successful method tests (PHP CLI only)
+
+run-cancellation-no-fiscal-effect-pure.php
+[PASS] Prisma\Sif\Tests\Unit\CancellationNoFiscalEffectEvidenceGuardTest::testRejectsUc74RectificationEventMisrepresentedAsNoFiscalEffect
+[PASS] Prisma\Sif\Tests\Unit\CancellationNoFiscalEffectEvidenceGuardTest::testRejectsEmptyMalformedOrWrongInvoiceEvidence
+[PASS] Prisma\Sif\Tests\Unit\CancellationNoFiscalEffectEvidenceGuardTest::testRejectsNoEffectClassificationWithoutProvenanceOrWithRectificationFields
+[PASS] Prisma\Sif\Tests\Unit\CancellationNoFiscalEffectEvidenceGuardTest::testAcceptsOnlyExplicitSourceBoundNonFiscalDecision
+[PASS] Prisma\Sif\Tests\Unit\CancellationRectificationEvidenceGuardTest::testAcceptsMatchingApprovedRectification
+[PASS] Prisma\Sif\Tests\Unit\CancellationRectificationEvidenceGuardTest::testRejectsNoEffectEventInsteadOfRectificationApproval
+[PASS] Prisma\Sif\Tests\Unit\CancellationRectificationEvidenceGuardTest::testRejectsWrongOriginTypeOrMode
+[PASS] Prisma\Sif\Tests\Unit\CancellationRectificationEvidenceGuardTest::testRejectsMissingImmutableClassificationEvidence
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testIssuedUnpaidInvoiceStillRequiresFiscalReview
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testUnpaidInvoiceCannotCreateRefundOrCredit
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testInvoiceCannotBeIgnoredBecausePaymentIsZero
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testPartialDecisionMustResolveAllCanonicalFunds
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testCompensationCannotPointToSameEnrollment
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testSharedInvoiceAttributionForcesPendingEconomicDecision
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testReturnRequiresConfirmedExternalEvidence
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testConfirmedRedsysReturnCanBeRegistered
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testCompletedRectificationRequiresItsUc74ClassificationEvent
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testNoInvoiceAndNoFundsCanResolveWithoutFiscalMutation
+UC-027 fiscal evidence guards: 18 pass, 0 fail
+
+run-course-change-consolidation-pure.php
+PASS: UsocCourseChangeTargetResolverTest::testResolvesStudentEntitySplitAndAssignsFeeToStudent
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroEntityDifferenceForValidatedUsocFinancing
+PASS: UsocCourseChangeTargetResolverTest::testNormalizesCommaDecimalsWithoutUsingFloats
+PASS: UsocCourseChangeTargetResolverTest::testRejectsStudentAmountAboveStandardTarget
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroStudentUntilFreeCoursePolicyExists
+PASS: UsocCourseChangeTargetResolverTest::testRejectsNegativeOrMalformedAmounts
+PASS: UsocCourseChangeFundPlanServiceTest::testSeparatesStudentAndEntityCompensation
+PASS: UsocCourseChangeFundPlanServiceTest::testSameAmountsAreFullyCompensatedPerPayer
+PASS: UsocCourseChangeFundPlanServiceTest::testKeepsExcessWithSamePayerForExplicitResolution
+PASS: UsocCourseChangeFundPlanServiceTest::testNoEntityInvoiceMeansNoEntityFundsAndAmountDueIfTargetHasEntityPart
+PASS: UsocCourseChangeFundPlanServiceTest::testRejectsNonCourseChangePlan
+PASS: UsocCourseChangeIdempotencyTest::testKeysAreStableCompactAndSeparatedByPayerAndEffect
+PASS: UsocCourseChangeIdempotencyTest::testRejectsUnknownRoleEffectAndMalformedRequestId
+PASS: persisted status identity COMPLETED, three SELECTs only
+PASS: persisted status identity FISCAL_PENDING, three SELECTs only
+PASS: persisted status identity ECONOMIC_PENDING, three SELECTs only
+PASS: persisted status identity ACADEMIC_PENDING, three SELECTs only
+PASS: persisted status identity COMMUNICATION_PENDING, three SELECTs only
+PASS: persisted status identity REVIEW_REQUIRED, three SELECTs only
+Course change consolidation: 20 PASS / 0 FAIL; pure plans and PDO fixtures, no effects
+
+run-uc027-rectification-wiring.php
+[PASS] rectification branch present
+[PASS] relation to original invoice checked
+[PASS] issued rectification loaded
+[PASS] approved fiscal event loaded
+[PASS] typed decision checked
+[PASS] requires event input on completed R
+[PASS] no effect guard preserved
+[PASS] fiscal check before refund
+[PASS] guard requires explicit rectification
+[PASS] guard restricts R types and mode
+
+run-uc027-runtime-no-effect-wiring.php
+[PASS] one NO_FISCAL_EFFECT branch
+[PASS] rectification branch follows
+[PASS] strict guard called in NO_FISCAL_EFFECT branch
+[PASS] guard requires explicit matching decision
+[PASS] source guard rejects missing fingerprint
+[PASS] fiscal evidence checked before economic processing
+
+Recorded command exit statuses:
+run-cancellation-no-fiscal-effect-pure.php 0
+run-course-change-consolidation-pure.php 0
+run-uc027-runtime-no-effect-wiring.php 0
+run-uc027-rectification-wiring.php 0

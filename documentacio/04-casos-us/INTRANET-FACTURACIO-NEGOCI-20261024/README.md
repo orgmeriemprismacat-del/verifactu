@@ -1,0 +1,41 @@
+# Auditoria i reconstrucció del negoci Intranet — Facturació
+
+**Tall:** `main` `175bb506144a2b13223f310a83e5a79e8eb4536f`, 24/10/2026. **Front propi:** `audit/intranet-business-methods-facturacio-20261024`. No és una implementació d'UC-074. **DOCUMENTAT / eina offline IMPLEMENTADA; flux operatiu NO integrat ni desplegat.**
+
+## Lliurables i límit de la reconstrucció
+
+- [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.
+- [Matriu origen/destí/SHA i integració](matriu-metodes.md), amb SHA-1 Git del fitxer i SHA-256 exacte de cada mètode; [inventari reproduïble](inventari-fonts.json) amb intervals complets, crides, SQL de diccionari i SQL inline.
+- [Pantalles i reconstrucció d'«Anul·lar factura»](pantalles-i-contracte.md): consulta → fets/causa → proposta del servei propietari → confirmació humana → execució separada. No conté un classificador alternatiu ni habilita cap acció.
+- [Dependències de PR i pla de transferència](dependencies.md).
+- [Proves executades i ajornades](proves.md).
+
+El canvi executable d'aquest front és **exclusivament una eina CLI d'inspecció de fonts** a `intranet/tools/business-method-audit/`, amb proves. No es modifiquen monòlits, serveis SIF, pantalles operatives, AJAX, permisos, flags, migracions ni dades. La reconstrucció de pantalla és un contracte funcional revisable, no una pantalla activa. L'absència d'adaptació de producció és deliberada: els mutadors ja estan retirats, els serveis compartits pertanyen a altres fronts i falten connexió UC-074/UC-005, components de canal i mapping de permisos reals; implementar-los aquí seria competir amb aquells fronts.
+
+## Decisions aplicables i aprovació
+
+S'han consultat `AGENTS.md`, els README arrel/documentació/Intranet/SIF, el [protocol canònic](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), el [registre de decisions](../../../00-control/01-governanca/registre-decisions.md) (02/06 i 18/06/2026), i la [política de rectificació/subsanació/anul·lació](../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md). També els dossiers UC-001/005/007/027, UC-072 en #908 i UC-074 en #1296/#1313.
+
+**Font d'aprovació d'aquest encàrrec:** instrucció expressa de la responsable en la conversa «Auditoria i reconstrucció de mètodes de negoci de la Intranet — Facturació», 24/10/2026. Ratifica, sense substituir les decisions canòniques, aquests límits:
+
+1. El decisor fiscal segons causa real substitueix l'anul·lació genèrica des del 18/06/2026.
+2. Si una operació afecta una factura emesa, cal proposta de tractament i confirmació d'una persona autoritzada abans de la mutació fiscal.
+3. Secretaria, Gestió i Facturació són àmbits funcionals autoritzats per a aprovació fiscal ordinària; els **rols i permisos efectius** es comproven al backend. No són literals de rol nous ni autorització universal de qualsevol usuari d'aquests departaments.
+4. Rectificativa i retorn bancari són decisions independents. Factures emeses i registres fiscals immutables.
+5. No duplicar UC-074 ni #1296/#1313/#880, ni modificar fronts aliens. Cap merge, deploy, FTP, migració o flag.
+
+La fitxa aprovada de rols `DEC-UC074-APROVACIO-ROLS-2026-10-24-01` existeix a [#1296](https://github.com/orgmeriemprismacat-del/verifactu/pull/1296), commit verificat `77adaea33b8486e056159073189d4f3dee6d2c5c`, **no integrada al `main` inspeccionat**. Aquest dossier registra la ratificació i la dependència, sense crear un segon ID o alterar aquell contracte en una PR competidora. El criteri fiscal material de cada cas continua **PENDENT VALIDACIÓ FISCAL** quan requereixi assessorament.
+
+## Com reproduir l'auditoria sense executar el monòlit
+
+Des de l'arrel, PHP 8.4 CLI:
+
+```sh
+php intranet/tests/test-business-method-source-inventory.php
+php intranet/tools/business-method-audit/inventory.php > /tmp/inventari-intranet.json
+bash intranet/tests/run-uc001-retired-methods.sh
+```
+
+La primera ordre valida l'extractor amb comentaris, funcions niades, claus entre cometes/interpolacions, mètodes finals, fonts truncades i SQL; després comprova les tres fonts completes. La segona només llegeix text: **no inclou ni instancia** el monòlit, no consulta BD i no fa HTTP. Un mètode/helper/SQL requerit absent provoca error, no una afirmació d'absència basada en sortida truncada. Les crides i l'SQL inventariats són evidència estàtica; no prova que totes les branques siguin assolibles. Els cossos rere els `throw 410` consten com a font, mai com a writers actius.
+
+No executar els cinc mètodes originals per «provar-los»: tenen efectes reals sense transacció global. La suite de retirada usa classes completes sense constructor operatiu ni BD. Les proves d'entorn de Moodle/SMTP/SIF es mantenen ajornades.
