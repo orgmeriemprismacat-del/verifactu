@@ -32,7 +32,10 @@ final class ManualCourseReceiptNoticeService
             throw new \LogicException('Manual notice queue owns one SIF transaction');
         }
 
-        $sif->beginTransaction();
+        if (!$sif->beginTransaction()) {
+            throw SifException::unavailable('Manual receipt notice could not begin its outbox transaction');
+        }
+        $commitAttempted = false;
         try {
             $plan = $this->sourcePlan($sif, $web, $uuidPayment, true);
             if ($plan['template_code'] === 'MANUAL_INSTALLMENT_RECEIPT'
@@ -40,11 +43,28 @@ final class ManualCourseReceiptNoticeService
                 throw SifException::unavailable('UC-023 installment notice needs separate private authorization');
             }
             $result = $this->outbox->enqueue($sif, $plan);
-            $sif->commit();
+            // COMMIT false or an exception is not a confirmed queued notice.
+            // The SIF receipt/F1 are already committed independently; never
+            // change their outcome or submit a second payment to repair mail.
+            $commitAttempted = true;
+            if (!$sif->commit()) {
+                throw new \RuntimeException('Manual receipt outbox COMMIT did not acknowledge');
+            }
             return $result;
         } catch (\Throwable $error) {
-            if ($sif->inTransaction()) {
-                $sif->rollBack();
+            try {
+                if ($sif->inTransaction() && !$sif->rollBack()) {
+                    throw new \RuntimeException('Manual notice rollback did not acknowledge');
+                }
+            } catch (\Throwable) {
+                throw SifException::unavailable(
+                    'Manual receipt notice transaction uncertain; reconcile the original UUID_PAYMENT'
+                );
+            }
+            if ($commitAttempted) {
+                throw SifException::unavailable(
+                    'Manual receipt notice COMMIT acknowledgement ambiguous; inspect the original outbox key'
+                );
             }
             throw $error;
         }
