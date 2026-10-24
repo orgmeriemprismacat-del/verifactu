@@ -58,11 +58,10 @@ final class Uc091FrozenGroupQuoteReader
         if (!is_array($quote)) {
             throw new DomainException('UC091 accepted quote is not an object');
         }
-        $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, c.ID_PREU '
-            . 'FROM inscripcions AS i INNER JOIN curs AS c '
+        $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, i.TIPUS_INSC, i.`INSC CURS`, i.A_PAGAR, c.ID_PREU '
+            . 'FROM inscripcions AS i LEFT JOIN curs AS c '
             . 'ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES '
-            . "WHERE i.IDPAG=? AND i.TIPUS_INSC='G' "
-            . "AND i.`INSC CURS` IN ('0','1','M') ORDER BY i.ID FOR SHARE");
+            . "WHERE i.IDPAG=? ORDER BY i.ID FOR SHARE");
         if (!$rows || !$rows->execute([$idpag])) {
             throw new DomainException('UC091 current group member read unavailable');
         }
@@ -72,8 +71,11 @@ final class Uc091FrozenGroupQuoteReader
                 throw new DomainException('UC091 invalid group member set');
             }
             $line = $quote['participant'] ?? null;
-            if (!is_array($line)) {
-                throw new DomainException('UC091 missing frozen unit price');
+            if (!is_array($line)
+                || ($member['TIPUS_INSC'] ?? null) !== 'G'
+                || !in_array((string) ($member['INSC CURS'] ?? ''), ['0','1','M'], true)
+                || self::exactEnrollmentPrice($member['A_PAGAR'] ?? null) !== ($line['TOTAL'] ?? null)) {
+                throw new DomainException('UC091 group enrollment amount, kind or state mismatches accepted quote');
             }
             $items[] = [
                 'inscription' => [
@@ -82,7 +84,7 @@ final class Uc091FrozenGroupQuoteReader
                     'MES' => $member['MES'] ?? null,
                     'IMPORT_BASE' => $line['IMPORT_BASE'] ?? null,
                     'DESC_IMPORT' => $line['DESC_IMPORT'] ?? null,
-                    'TOTAL' => $line['TOTAL'] ?? null,
+                    'TOTAL' => self::exactEnrollmentPrice($member['A_PAGAR']),
                 ],
                 'course' => ['ID_PREU' => $member['ID_PREU'] ?? null],
             ];
@@ -92,4 +94,17 @@ final class Uc091FrozenGroupQuoteReader
         );
         return ['quote' => $quote, 'scope' => $verified];
     }
+    private static function exactEnrollmentPrice(mixed $raw): string
+    {
+        if (!is_string($raw) && !is_int($raw)) {
+            throw new DomainException('UC091 real enrollment amount missing or non-exact');
+        }
+        $value = (string) $raw;
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw new DomainException('UC091 real enrollment amount invalid');
+        }
+        [$euros, $cents] = array_pad(explode('.', $value, 2), 2, '');
+        return $euros . '.' . str_pad($cents, 2, '0');
+    }
+
 }
