@@ -28,6 +28,7 @@ final class Uc020bJournalFakePdo extends PDO
     public array $sqlLog = [];
     public bool $failedInsert = false;
     public bool $failedUpdate = false;
+    public ?string $returnFalseForSql = null;
     public bool $multipleReviews = false;
     public bool $active = false;
     public bool $returnFalseBegin=false;
@@ -101,6 +102,10 @@ final class Uc020bJournalFakeStatement extends PDOStatement
     {
         $p=$params??[];
         $this->single=false;$this->all=[];$this->affected=0;
+        if (is_string($this->db->returnFalseForSql)
+            && str_contains($this->sql, $this->db->returnFalseForSql)) {
+            return false; // PDO with ERRMODE_SILENT: technical failure, not CAS conflict.
+        }
         if (str_contains($this->sql,'FROM commercial_operation') && str_contains($this->sql,'WHERE UUID_OPERATION=?')) {
             $this->single = $p[0] === O ? $this->db->operation : false;
         } elseif (str_contains($this->sql,'FROM discount_validation') && str_contains($this->sql,'WHERE UUID_VALIDATION=?')) {
@@ -262,6 +267,10 @@ $db=fixtures();call($db);$db->failedUpdate=true;
 try{ack($db);check(false,'injected update failure surfaces');}
 catch(RuntimeException $e){check($e->getMessage()==='FAKE_UPDATE_FAILURE','injected update failure surfaces');}
 check(!$db->inTransaction() && $db->projection[0]['STATUS']==='WAITING_RECONFIRMATION','SQL failure rolls back confirmation atomically');
+$db=fixtures();call($db);$db->returnFalseForSql='UPDATE discount_evidence_work';
+rejection(503,fn()=>ack($db),'PDO execute false on confirmation UPDATE is 503, not 409');
+check(!$db->inTransaction() && $db->projection[0]['STATUS']==='WAITING_RECONFIRMATION',
+    'PDO false on confirmation UPDATE rolls back without durable READY');
 $db=fixtures();call($db);$db->case['RULE_VERSION']='r2';
 rejection(409,fn()=>ack($db),'newly changed rule does not confirm stale quote');
 $db=fixtures();call($db);$db->evidence['STORAGE_STATUS']='FAILED';
