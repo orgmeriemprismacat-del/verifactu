@@ -10,15 +10,34 @@ $input = [
     'billing_province'=>'Barcelona'
 ];
 $fingerprint=str_repeat('a',64);
+$operation='11111111-1111-4111-8111-111111111111';
 $session=[];
 Uc023FiscalApprovalSessionJournal::recordPreview(
-    $session,'secretaria-test',$input,$fingerprint
+    $session,'secretaria-test',$input,$fingerprint,$operation
 );
 $requestId=Uc023FiscalApprovalSessionJournal::reserveConfirmation(
     $session,'secretaria-test',$input,$fingerprint
 );
 if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',
     $requestId)!==1) throw new RuntimeException('Server command must be UUIDv4');
+Uc023FiscalApprovalSessionJournal::assertConfirmationAck(
+    $session,'secretaria-test',$input,$fingerprint,$requestId,$operation
+);
+foreach ([
+    [$fingerprint,$requestId,'22222222-2222-4222-8222-222222222222'],
+    [str_repeat('b',64),$requestId,$operation],
+    [$fingerprint,'33333333-3333-4333-8333-333333333333',$operation]
+] as [$sha,$rid,$uuid]) {
+    try {
+        Uc023FiscalApprovalSessionJournal::assertConfirmationAck(
+            $session,'secretaria-test',$input,$sha,$rid,$uuid
+        );
+        throw new RuntimeException('Mismatched fiscal ACK accepted');
+    } catch (RuntimeException $e) {
+        if ($e->getCode()!==409) throw $e;
+    }
+}
+
 try {
     Uc023FiscalApprovalSessionJournal::reserveConfirmation(
         $session,'secretaria-test',$input,$fingerprint
@@ -29,7 +48,7 @@ try {
 }
 try {
     Uc023FiscalApprovalSessionJournal::recordPreview(
-        $session,'secretaria-test',$input,$fingerprint
+        $session,'secretaria-test',$input,$fingerprint,$operation
     );
     throw new RuntimeException('Ambiguous fiscal ACK was reset by preview');
 } catch (RuntimeException $expected) {
@@ -47,4 +66,4 @@ foreach ([
         if ($expected->getCode()!==409) throw $expected;
     }
 }
-echo "UC023 fiscal session: server UUID, single dispatch, ambiguous ACK and stale proposal blocked (NO HTTP/SQL)\n";
+echo "UC023 fiscal session: preview-operation/ACK binding, single dispatch, ambiguous ACK and stale proposal blocked (NO HTTP/SQL)\n";
