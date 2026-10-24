@@ -61,3 +61,52 @@ La diferència d'origen **no** converteix una adaptació en incorrecta. `origina
 4. **Decisions/funcionalitat de correu:** no presumir un PDF adjunt ni una prova de recepció només perquè existeixi SENT. Qualsevol canvi de política comercial/fiscal requereix decisió registrada i validació corresponent.
 
 **Conclusió exacta:** productor i worker CURS, inspector, contractes bàsics, manifest i codi preparatori de rebut manual ja existeixen a main, a diferència del relat històric de #1221. **La UC-058 no es marca implementada completament dins el recorregut conjunt**, perquè resta reconciliació de cobertura documental/de proves i dependències inter-UC, amb acceptació d'entorn expressament ajornada. Aquest dossier és una addenda, no una substitució silenciosa del registre de decisions ni de les PR propietàries.
+
+
+## 6. Reauditoria 25/10/2026 — vigència dels guards i recuperació postcommit
+
+**Aquesta secció supera els estats de branca i pendents de reconciliació dels apartats 1, 3 i 5 quan es refereixen al HEAD antic de #1221.** L'històric anterior es conserva; les regles funcionals no canvien.
+
+### Tall consultat directament
+
+| Font | SHA / blob |
+| --- | --- |
+| main | `175bb506144a2b13223f310a83e5a79e8eb4536f` |
+| #1221 oberta / draft | `733330015f3348df2d0b10738e2cb5e77932d77d` |
+| Compare main → #1221 | 8 commits ahead / 0 behind, 18 paths; cap manifest ni recuperador CLI modificats |
+| #1218 oberta / draft | `cefd4e74bcc10a0613b268476dbf0729490764bc` |
+| Recuperador UC-023, main i #1218 | `ebff96abe25fd1297ad4b9b596f72a1f7a71dd67`, idèntic |
+| Runtime UC-058 main | `108040d44df7de448f72580cf4de8063a5b156fd` |
+| Runtime UC-058 #1221 | `4f7b40d964964a14847be78c349d1e6733651b7c` |
+| Dispatcher #1221 | `beae2df997ca6336223a02d969fbc965301d4b62` |
+| Resum UC-047 main | `f1175de84ee35b44b31b750837b6e122eac9073b` |
+| Projector UC-023 main | `14faa796f5dc95f3e4104e304b16f8221a486002` |
+
+AGENTS, README general/documentació/SIF, plantilla PR, protocol, registre, decisions de fraccionament i decisió del paquet conjunt rellegits. #1239 manté l'ajornament; aquesta auditoria no el revoca.
+
+### Troballes traçades
+
+**R1 — recuperació conjunta incompleta (pendent d'implementació al propietari #1218).**
+`recover-uc023-web-family.php` descobreix inscripcions amb CHARGE/CONFIRMED i assignacions INSTALLMENT_PAYMENT; sense --apply només inspecciona. Amb --apply autoritzat invoca exclusivament `CourseInstallmentFamilyWebProjection::sync` i retorna PROJECTED. No reconstrueix una identitat fiscal per cada UUID_PAYMENT ni invoca `Uc047PostcommitInvoiceSummaryRuntime` o `Uc023PostcommitManualNoticeRuntime`. El mateix blob és a main i al HEAD actual #1218. Per tant, el retorn PROJECTED del CLI no acredita resum VERIFIED ni avís encuat. Exemple derivat de la lectura: F1+CHARGE confirmats, projecció/resum/encolament interromputs, recuperació WEB reeixida → els dos passos posteriors continuen sense executor en aquest CLI. És una absència de wiring observada al codi, no una prova d'incidència real en entorn. No crear un segon recuperador des d'UC-058.
+
+**R2 — gates preparats però no integrats (propietari #1221).**
+Main encara té la signatura afterCommit de quatre arguments i el primer guard PROJECTED + flags; no conté els mètodes `verifiedUc023Projection` i `verifiedUc047Summary` de la candidata. #1221 exigeix l'ACK WEB amb factura i inscripció originals, UUID_PAYMENT original, import decimal positiu i retry_payment=false, més resum UC-047 VERIFIED del mateix cobrament, amb invoice_count positiu i sense nous moviments. L'import projectat és de la família: no s'ha d'interpretar com l'import individual d'un rebut. El servei d'encolament continua rellegint CHARGE, factura, assignació, fons i destinatari. La candidata afegeix límits Throwable independents dels consumidors postcommit i conserva ok=true / safe_to_repeat_settlement=false després del COMMIT fiscal. És codi en branca, no una protecció ja integrada a main ni comportament PHP executat aquí.
+
+**R3 — reconciliació de #1221 feta en branca; no repetir-la.**
+El relat antic «95 behind» queda superat: compare actual 8 ahead / 0 behind. La candidata conserva les cinc proves inicials i afegeix les tres regressions de replay; main continua amb cinc mètodes (blob `efd6a87e0beaf2e5e6ea6fde08e18d1a181267d3`) i #1221 amb vuit (blob `5b50613c16149f178946936ab23120f018e34832`). README UC/scripts/tests i decisions tenen deltes additius a la mateixa candidata. El pendent és integració revisada del delta i acceptació conjunta, no tornar a programar aquestes peces.
+
+### Contracte pendent del recuperador, sense nova decisió funcional
+
+1. Recuperar només identitats originals persistides i inequívocament confirmades per cada cobrament admissible; discrepància/ambigüitat → PENDING/REVIEW, mai nou CHARGE/F1.
+2. Després de PROJECTED verificat de la família, reprendre el resum UC-047 del UUID_PAYMENT original.
+3. Només amb el resum VERIFIED i els arguments tipificats de #1221, reprendre l'encolament UC-058 idempotent.
+4. Informar per separat projecció, resum i outbox. Una fallada de resum/avís conserva el cobrament confirmat i retry_payment=false.
+5. Reutilitzar els serveis i autoritzacions existents. SENT/SENDING reutilitzats no autoritzen SMTP ni reenviament; inspecció per defecte continua sense efectes.
+
+Aquests punts concreten DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01 i els contractes existents; no creen política fiscal/comercial ni autoritzen flags, CLI amb efectes, transport o cutover.
+
+### Evidència d'aquesta continuació
+
+12/12 predicats estructurals JS/V8 executats sobre les fonts llegides: absència de gate UC047 a main; presència del gate i coincidències originals de factura/cobrament/inscripció a candidata; estat d'outbox tipificat; arguments originals passats pel dispatcher; no repetir settlement; recuperador només projector, sense resum/avís ni retorn individual de UUID_PAYMENT; delta #1221 sense canvis al recuperador. Compare i recompte de mètodes contrastats directament amb GitHub. Aquesta evidència és textual/estructural: **no és execució PHP, reproducció funcional, prova PDO ni acceptació de la recuperació**.
+
+**Estat:** auditoria documental actualitzada; codi d'aquest increment sense canvis. PHP/lint, suites, MySQL8, concurrència, HTTP, SMTP, E2E i hosting no executats, d'acord amb #1239. Sense merge, desplegament ni activació. UC-058 continua parcialment integrada + millores en #1221 + recuperació inter-UC incompleta; no declarar el conjunt implementat completament.
