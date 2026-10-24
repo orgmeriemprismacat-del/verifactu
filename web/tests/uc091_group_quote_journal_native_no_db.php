@@ -114,6 +114,7 @@ $rows = [[
 $quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00');
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
 $quote['group_payload_sha256'] = str_repeat('f', 64);
+$quote['group_quoted_snapshot_sha256'] = str_repeat('c', 64);
 $sealed = Uc091GroupTierQuoteSeal::seal($quote, [101, 102, 103]);
 $key = str_repeat('a', 32);
 $passed = 0; $failed = [];
