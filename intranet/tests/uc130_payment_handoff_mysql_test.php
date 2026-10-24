@@ -77,6 +77,23 @@ if($exit!==0)throw new RuntimeException('Recovery worker failed: '.$errors);
 $recovered=json_decode($output,true,64,JSON_THROW_ON_ERROR);
 $check($recovered['state']==='COMMITTED'&&$recovered['result']['recovered']===true,'recovery never reports premature NOT_FOUND before in-flight commit');
 $check(count($handoff->list('secretaria',$groupId)['handoffs'])===1,'authorized handoff listing');
+// Export and payment preparation must obey the same confirmed-version gate:
+// a newly staged draft blocks an old queued export until discarded/confirmed.
+$activeDraft=$repo->transaction(function()use($repo,$groupId):array {
+    return $repo->saveDraft($groupId,'secretaria',null,[
+        'base_version'=>1,'enrollment_ids'=>[1,2],
+        'agreements'=>[],'source_hash'=>'synthetic-draft','lines'=>[]
+    ]);
+});
+$reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
+    'a newly staged commercial draft blocks even an older queued export');
+$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='QUEUED',
+    'blocked export preserves immutable outbox and audit');
+$repo->transaction(function()use($repo,$activeDraft):void {
+    $repo->closeDraft($activeDraft['draft_id'],'DISCARDED');
+});
+$check($handoff->requestStatus('secretaria',$groupId,'prepare-1')['state']==='COMMITTED',
+    'discarding a draft does not erase previous preparation journal');
 $export=$handoff->export('secretaria',$groupId,$queued['handoff_id']);
 $check(CommercialValue::hash($export['snapshot'])===$queued['payload_hash'],'export immutable hash matches actual stored content');
 
