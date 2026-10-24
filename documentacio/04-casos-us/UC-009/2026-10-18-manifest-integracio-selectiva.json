@@ -746,7 +746,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "83c674a80884fe8844dc7eeb16afa95691ddb74a",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "33db92d09c1557712f8e31a3e1c0a379156c73bd",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "08c7f4d1a2ab61904a553191cce93e12d79eb884",
     "sif/config/pay-domain-deployment.json": "31553f63d2f25ba6ba0f514586e06430c34eae70",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -1128,6 +1128,7 @@
       "fail": 0,
       "mode": "synthetic PDO and exception shim, exact candidate guard blob"
     },
-    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md"
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md",
+    "provenance_checker_blob": "08c7f4d1a2ab61904a553191cce93e12d79eb884"
   }
 }
