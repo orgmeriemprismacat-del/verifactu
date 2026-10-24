@@ -125,11 +125,11 @@ final class UC020bPendingStageRecovery
 
     private function assertSchema(): void
     {
-        $stmt = $this->web->prepare(
-            "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
-            . "AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')"
-        );
         try {
+            $stmt = $this->web->prepare(
+                "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
+                . "AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')"
+            );
             if ($stmt === false || $stmt->execute() !== true) {
                 throw new RuntimeException('UC020B_RECOVERY_METADATA_UNAVAILABLE', 503);
             }
@@ -147,12 +147,12 @@ final class UC020bPendingStageRecovery
             || ($tables['uc020b_pending_enrollment_request'] ?? '') !== 'INNODB') {
             throw new RuntimeException('UC020B_RECOVERY_REQUIRES_INNODB', 503);
         }
-        $stmt = $this->web->prepare(
-            "SELECT TABLE_NAME,INDEX_NAME,COLUMN_NAME,NON_UNIQUE,SEQ_IN_INDEX "
-            . "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() "
-            . "AND TABLE_NAME='uc020b_pending_enrollment_request' ORDER BY INDEX_NAME,SEQ_IN_INDEX"
-        );
         try {
+            $stmt = $this->web->prepare(
+                "SELECT TABLE_NAME,INDEX_NAME,COLUMN_NAME,NON_UNIQUE,SEQ_IN_INDEX "
+                . "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() "
+                . "AND TABLE_NAME='uc020b_pending_enrollment_request' ORDER BY INDEX_NAME,SEQ_IN_INDEX"
+            );
             if ($stmt === false || $stmt->execute() !== true) {
                 throw new RuntimeException('UC020B_RECOVERY_KEYS_UNAVAILABLE', 503);
             }
@@ -184,8 +184,8 @@ final class UC020bPendingStageRecovery
 
     private function one(string $sql): ?array
     {
-        $stmt = $this->web->prepare($sql);
         try {
+            $stmt = $this->web->prepare($sql);
             if ($stmt === false || $stmt->execute() !== true) {
                 throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
             }
