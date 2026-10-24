@@ -115,3 +115,17 @@ UC091/107/118/112/016/021/023/088/006 NO EXECUTADES; cap fitxer propietari canvi
 DOCUMENTAT: sí. IMPLEMENTAT: components independents i maqueta en branca.
 PROVAT: només navegador sintètic i sintaxi JS. VERIFICAT entorn: no.
 DESPLEGAT: no. **UC-130 global INCOMPLETA; NO-GO operatiu.**
+
+
+## Continuació 24/10/2026 — guard PENDING, cobertura completa i model candidat
+
+**Tall d'aquesta continuació:** main `175bb506144a2b13223f310a83e5a79e8eb4536f`; PR #1315 segueix DRAFT i cap canvi a main o als fronts propietaris. La PR documental #1301 i #1310 continuen separades, sense assumir cap merge. La DEC-UC130-...-04 obliga a bloqueig preventiu en intents PENDING no conciliats: PENDING **no és** CONFIRMED.
+
+1. **Error corregit:** el guard `Uc130CommercialEditPolicy::evaluate` anterior retornava `EDITABLE` amb PENDING mentre l'editor podia entrar en carrera amb una resposta bancària. Ara retorna **REVIEW**, `can_edit=false`, HTTP candidat 503 i motiu tipificat `PAYMENT_ATTEMPT_PENDING`. Cobrament CONFIRMED (encara parcial) manté **LOCKED** 409, fins i tot combinat amb un intent pendent; el guard no autoritza operacions econòmiques.
+2. **Maqueta P0–P6:** també deshabilita Afegir/editar/confirmar en escenari PENDING i indica **REVIEW preventiu, no cobrament confirmat**. Prova de navegador actualitzada per exigir la deshabilitació i continuar el recorregut sintètic en escenari sense cobrament; **Chromium NO REEXECUTAT** en aquesta continuació.
+3. **Nou `Uc130FiscalCoverageScope.php`:** uneix IDs de membres **efectius, proposats i històrics**, elimina duplicats i ordena, exigeix confirmació explícita que l'historial es va carregar complet, rebutja entrades de navegador/tipus inconsistents i límit excessiu. És **component pur** per alimentar un futur lector SIF; no llegeix SIF, no autentica, ni pot assegurar per si sol que els repositoris aportin tots els ID_INSC.
+4. **SQL candidat:** a `uc130_membership`, la columna generada `active_enrollment_id` queda situada **després** de `ended_at`, a la qual fa referència. Només s'ha revisat estàticament la definició. **Cap DDL executada; MySQL 8 NO PROVAT**.
+5. **Proves natives locals:** PHP 8.4.24 `php -l` del guard i dels dos fitxers nous **PASS**; `uc130_fiscal_coverage_scope_test.php` **12/12 PASS** (unions, eliminats, propostes, històric incomplet, IDs invàlids i límits); guard PENDING/CONFIRMED/NONE/POST amb **4 grups d'asserccions PASS** usant `-d zend.assertions=1 -d assert.exception=1`. Per aquests fitxers, `git hash-object` local correspon als SHA GitHub: guard `b8110819a59f6f06893b2ceb5b06b6481223636b`, scope `4eaa8b271db03f146899dd9af9204b239ca0308f`, test `c6cd3a79e5ba85920f1cd511b95a6a53936c3d84`.
+6. **Límit de la verificació:** el runner complet `uc130_commercial_policy_test.php`, l'HTML Chromium real, MySQL/DDL, HTTP/auth/CSRF, SIF i GI-01..GI-54 **no s'han reexecutat com a suite completa** aquí. La resta d'evidències de la PR original mantenen el seu estat de tall, no es reetiqueten com a PASS noves.
+
+**Segueixen bloquejant l'alta operativa:** adaptador autoritatiu real de cobertura fiscal exhaustiva amb identificadors històrics, control de concurrència/fencing amb PAY/SIF, model aprovat i desplegat en la BD comercial, ACL/CSRF servidor i coordinador de commit únic de membres+preus. Cap resultat d'aquests helpers autoritza per si mateix un COMMIT comercial, un pagament o un desbloqueig per devolució.
