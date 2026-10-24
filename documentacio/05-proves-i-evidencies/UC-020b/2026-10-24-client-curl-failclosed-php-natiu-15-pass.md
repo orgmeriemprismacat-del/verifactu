@@ -10,7 +10,7 @@ El client `UC020bWebStageClient::stage()` configurava `curl_setopt_array()` sens
 
 ## Test executat exactament sobre el blob publicat
 
-`web/tests/uc020b_web_stage_curl_failclosed_pure.php@82852b540bac35ae07d1a01dfa3d4e075b65e9e0` s'ha creat per executar amb `php -n`, amb primitives cURL sintètiques i URL de referència fixa. No hi ha extensió cURL carregada ni connexió HTTP o DNS.
+`web/tests/uc020b_web_stage_curl_failclosed_pure.php@1725ae1fa00da166ee33b7add0718bce0fa669d0` s'ha creat per executar amb `php -n`, amb primitives cURL sintètiques i URL de referència fixa. No hi ha extensió cURL carregada ni connexió HTTP o DNS.
 
 ```sh
 php -l web/inc/UC020bWebStageClient.php
@@ -20,7 +20,7 @@ php -n -l web/tests/uc020b_web_stage_curl_failclosed_pure.php
 git hash-object web/inc/UC020bWebStageClient.php
 # 4980c646462724b32854be42a7a27c854ae49713
 git hash-object web/tests/uc020b_web_stage_curl_failclosed_pure.php
-# 82852b540bac35ae07d1a01dfa3d4e075b65e9e0
+# 1725ae1fa00da166ee33b7add0718bce0fa669d0
 php -n web/tests/uc020b_web_stage_curl_failclosed_pure.php
 # UC020b cURL failclosed mock: 15 PASS / 0 FAIL
 # exit 0
@@ -40,3 +40,5 @@ La suite pròpia `uc020b_web_stage_hmac_pure.php@6665700264029b9e856a6f885357287
 - `payment_fence` de tots els canals, política documental 5–8, rols/grants, retenció i consentiment privat continuen pendents a [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304).
 
 **Estat:** CODI EN BRANCA i PROVAT NATIVAMENT EN AÏLLAMENT, NO INTEGRAT A MAIN, NO VERIFICAT EN HOSTING NI DESPLEGAT. Cap merge/DDL/flags/FTP.
+
+**Complement de portabilitat del mateix test:** les funcions cURL simulades ara es declaren condicionalment després de la comprovació d'extensió, per evitar un fatal per redeclaració si algú el llança accidentalment amb PHP cURL real. Test local reconstruït al nou SHA **1725ae1f...**; `php -n -l` PASS i **15/15 PASS** de nou. El mode suportat continua essent exclusivament `php -n` i no obre cap connexió.
