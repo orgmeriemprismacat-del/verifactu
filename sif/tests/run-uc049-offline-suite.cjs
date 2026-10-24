@@ -44,6 +44,7 @@ const phpSources = [
 const phpTests = [
   'sif/tests/run-uc049-invoice-mail-preflight-pure.php',
   'sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php',
+  'sif/tests/run-uc049-contact-evidence-pdo-no-db.php',
   'sif/tests/run-uc049-preview-input-pure.php',
   'sif/tests/run-uc049-preview-api-no-db.php',
   'sif/tests/run-uc049-preview-audit-no-db.php',
