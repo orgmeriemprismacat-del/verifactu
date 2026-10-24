@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../web/inc/Uc091GroupTierQuotePolicy.php';
+require_once __DIR__ . '/../../web/inc/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/../src/Service/Uc091FrozenGroupQuoteContract.php';
+require_once __DIR__ . '/../src/Repository/Uc091FrozenGroupQuoteReader.php';
+
+use Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader;
+final class QuoteFakeStmt extends PDOStatement {
+    private int $pos=0;
+    public function __construct(private array $rows) {}
+    public function execute(?array $params=null): bool {return true;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return $this->rows[$this->pos++] ?? false;}
+}
+final class QuoteFakeDb extends PDO {
+    public bool $active=true;
+    public array $sql=[];
+    public array $quoteRows=[];
+    public array $members=[];
+    public bool $failPrepare=false;
+    public function __construct() {}
+    public function inTransaction(): bool {return $this->active;}
+    public function prepare(string $query, array $options=[]): PDOStatement|false {
+        $this->sql[]=$query;
+        if ($this->failPrepare) return false;
+        if (str_contains($query,'uc091_group_quote_snapshot')) return new QuoteFakeStmt($this->quoteRows);
+        if (str_contains($query,'FROM inscripcions')) return new QuoteFakeStmt($this->members);
+        throw new RuntimeException('Unexpected SQL in reader');
+    }
+}
+function makeFixture(): QuoteFakeDb {
+    $tiers=[['ID_PREU'=>33,'NUM_ALUMN_MIN'=>3,'NUM_ALUMN_MAX'=>4,'PREU'=>'100.00','DATAI'=>'2026-01-01','DATAF'=>null]];
+    $quote=Uc091GroupTierQuotePolicy::resolve(33,3,'120.00','2026-01-01',null,$tiers,'2026-10-24 15:00:00');
+    $quote['edition']=['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33];
+    $sealed=Uc091GroupTierQuoteSeal::seal($quote,[101,102,103]);
+    $json=json_encode($sealed,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+    $key=str_repeat('a',32);
+    $db=new QuoteFakeDb();
+    $db->quoteRows=[['REQUEST_KEY'=>$key,'SNAPSHOT_JSON'=>$json,
+        'SNAPSHOT_SHA256'=>hash('sha256','77|'.$key.'|'.$json)]];
+    $db->members=array_map(static fn($id)=>['ID'=>$id,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','ID_PREU'=>33],[101,102,103]);
+    return $db;
+}
+$passed=0;$errors=[];
+$test=static function(string $name,callable $fn)use(&$passed,&$errors):void{try{$fn();$passed++;}catch(Throwable $e){$errors[]=$name.': '.$e::class.' '.$e->getMessage();}};
+$reject=static function(callable $fn):void{try{$fn();}catch(DomainException $e){return;}throw new RuntimeException('Unexpected success');};
+$read=static fn(QuoteFakeDb $db,string $amount='75.00',string $paid='0.00',string $source='IDPAG:77|PAID_BEFORE:0')
+    =>(new Uc091FrozenGroupQuoteReader())->read($db,77,$amount,$paid,$source);
+$test('valid-first-fraction',static function()use($read):void{$r=$read(makeFixture());if($r['scope']['commercial_total']!=='300.00')throw new RuntimeException('Wrong total');});
+$test('valid-followup-fraction',static function()use($read):void{$r=$read(makeFixture(),'125.00','75.00','IDPAG:77|PAID_BEFORE:7500');if($r['scope']['pending_before']!=='225.00')throw new RuntimeException('Wrong balance');});
+$test('two-SELECT-readonly',static function()use($read):void{$db=makeFixture();$read($db);if(count($db->sql)!==2||!str_contains($db->sql[0],'FOR SHARE')||!str_contains($db->sql[1],'FOR SHARE'))throw new RuntimeException('Unexpected SQL');});
+foreach([
+ 'missing-transaction'=>static function(QuoteFakeDb $db){$db->active=false;},
+ 'missing-quote'=>static function(QuoteFakeDb $db){$db->quoteRows=[];},
+ 'bad-request-key'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['REQUEST_KEY']='BAD';},
+ 'tampered-journal-digest'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_SHA256']=str_repeat('0',64);},
+ 'bad-quote-json'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_JSON']='INVALID';$db->quoteRows[0]['SNAPSHOT_SHA256']=hash('sha256','77|'.str_repeat('a',32).'|INVALID');},
+ 'member-removed'=>static function(QuoteFakeDb $db){array_pop($db->members);},
+ 'member-added'=>static function(QuoteFakeDb $db){$db->members[]=['ID'=>104,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','ID_PREU'=>33];},
+ 'changed-course'=>static function(QuoteFakeDb $db){$db->members[0]['CURS']='OTHER';},
+ 'changed-price-code'=>static function(QuoteFakeDb $db){$db->members[0]['ID_PREU']=44;},
+ 'changed-idpag'=>static function(QuoteFakeDb $db){$db->members[0]['IDPAG']=99;},
+ 'duplicate-member'=>static function(QuoteFakeDb $db){$db->members[2]['ID']=101;},
+ 'missing-quote-table'=>static function(QuoteFakeDb $db){$db->failPrepare=true;},
+]as$name=>$mut){$test('reject-'.$name,static function()use($mut,$read,$reject){$db=makeFixture();$mut($db);$reject(static fn()=>$read($db));});}
+$test('reject-stale-installment',static fn()=>$reject(static fn()=>$read(makeFixture(),'100.00','75.00','IDPAG:77|PAID_BEFORE:0')));
+$test('reject-overcharge',static fn()=>$reject(static fn()=>$read(makeFixture(),'300.01')));
+echo json_encode(['scope'=>'UC091_AUTH_WEB_QUOTE_READER_PDO_OFFLINE','passed'=>$passed,'failed'=>count($errors),'errors'=>$errors,'mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
+exit($errors===[]?0:1);
