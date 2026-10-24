@@ -46,16 +46,20 @@ final class GroupConfirmedReceiptFundAttributionService
         $lines = [];
         $lineSum = 0;
         foreach ($lineRows as $row) {
+            $sourceId = $row['SOURCE_ID'] ?? null;
             if (strtoupper((string) ($row['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
-                || (int) ($row['SOURCE_ID'] ?? 0) <= 0) {
+                || (!is_int($sourceId) && !is_string($sourceId))
+                || preg_match('/^[1-9][0-9]*$/D', (string) $sourceId) !== 1
+                || filter_var($sourceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
                 throw SifException::conflict('Group receipt has unmapped or discount-only invoice lines');
             }
+            $idInsc = (int) $sourceId;
             $cents = $this->cents($row['TOTAL']);
             if ($cents <= 0) {
                 throw SifException::conflict('Group participant invoice line must be positive');
             }
             $lineSum += $cents;
-            $lines[] = ['id_insc' => (int) $row['SOURCE_ID'], 'amount' => $this->money($cents)];
+            $lines[] = ['id_insc' => $idInsc, 'amount' => $this->money($cents)];
         }
         if ($lineSum <= 0 || $lineSum !== $this->cents($invoiceAmount)) {
             throw SifException::conflict('Group invoice lines do not match the immutable invoice total');
