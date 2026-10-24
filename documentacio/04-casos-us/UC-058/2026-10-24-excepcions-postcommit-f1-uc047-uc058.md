@@ -18,3 +18,10 @@ A `Uc023FirstManualSettlementDispatcher::execute()`, un cop `ManualFirstFraction
 `sif/tests/run-uc058-postcommit-exception-boundary-no-db.php` és un contracte **estàtic i no destructiu** del dispatcher: comprova l'ordre COMMIT→WEB→UC-047→UC-058, els `try/catch` diferenciats, els valors dels fallbacks i els invariants de no reenviar diners ni SMTP. Preparat i versionat, **NO EXECUTAT en PHP** per l'ajornament exprés [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). Les comprovacions de fragments de font no substitueixen tests d'excepcions PHP reals, MySQL, HTTP, SMTP, ni E2E.
 
 **Estat:** implementació candidata, documentada, pendent proves/acceptació conjunta. No hi ha merge, deploy, FTP, DDL, flags, AEAT ni enviament.
+
+
+## Resultat privat i recuperació distingible
+
+El dispatcher comunica `web_summary_code` i `notification_code` només quan l'etapa ha retornat un dels **codis interns permesos**. Qualsevol altre valor és `null`. No exposa missatges d'excepció, SQL, referències bancàries, dades del destinatari ni contrasenyes SMTP. Aquests camps complementen `PENDING_OR_REVIEW`: permeten diferenciar un error inesperat de construcció del consumidor dels casos esperats que ja gestiona el servei. No constitueixen una autorització per reexecutar diners o correus. `SENT` d'outbox segueix indicant acceptació de transport, no lliurament final.
+
+Els controls de whitelist estan preparats al contracte de regressió, **NO EXECUTAT en PHP** per #1239. La lectura estàtica no acredita una excepció real ni recuperació amb MySQL.

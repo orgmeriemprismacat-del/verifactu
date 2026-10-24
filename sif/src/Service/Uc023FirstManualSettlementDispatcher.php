@@ -201,7 +201,17 @@ final class Uc023FirstManualSettlementDispatcher
                 ? 'PROJECTED':'PENDING_OR_REVIEW',
             'web_summary_status'=>($summary['status'] ?? null)==='VERIFIED'
                 ? 'VERIFIED':'PENDING_OR_REVIEW',
+            // Bounded internal reason codes, never raw Throwable/SQL/SMTP.
+            'web_summary_code'=>self::safePostcommitCode($summary, [
+                'UC047_MANUAL_SUMMARY_PENDING_OR_REVIEW',
+                'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ]),
             'notification_status'=>$notice['status'],
+            'notification_code'=>self::safePostcommitCode($notice, [
+                'UC058_UC047_SUMMARY_NOT_VERIFIED',
+                'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW',
+                'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ]),
             'notification_queued'=>$notice['notification_queued'],
             // Private, typed trace of the ORIGINAL outbox row. In a replay
             // this can describe SENT/SENDING but MUST NOT trigger SMTP.
@@ -215,6 +225,16 @@ final class Uc023FirstManualSettlementDispatcher
             'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false,
         ];
+    }
+
+    /**
+     * Only stable internal postcommit codes may leave the dispatcher. Never
+     * surface exception text, SQL details, bank references or SMTP addresses.
+     */
+    private static function safePostcommitCode(array $stage, array $allowed): ?string
+    {
+        $code = $stage['code'] ?? null;
+        return is_string($code) && in_array($code, $allowed, true) ? $code : null;
     }
 
     public static function scopeFromFrozenOperation(

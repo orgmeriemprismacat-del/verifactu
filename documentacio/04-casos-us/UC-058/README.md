@@ -87,3 +87,6 @@ Aquest canvi és de traçabilitat del rebut ja confirmat, no afegeix un consumid
 ### 24/10/2026 — excepcions UC-047/058 després del COMMIT fiscal
 
 El dispatcher conserva ara l'ACK monetari confirmat si un consumidor opcional falla en construir-se o executar-se després del COMMIT. El resum UC-047 i la notificació UC-058 disposen de `try/catch (\\Throwable)` independents i fallbacks `PENDING` tipificats que preserven el `UUID_PAYMENT`, no creen un altre F1/CHARGE ni autoritzen SMTP. Vegeu [el dossier de contenció postcommit](2026-10-24-excepcions-postcommit-f1-uc047-uc058.md). El runner de regressió és només font preparada, **NO EXECUTADA en PHP** per #1239. L'aprovació de l'outbox exigeix igualment els ACK WEB/UC-047 tipificats i l'idempotència preexistent.
+
+
+**UC-058 — codis privats de recuperació postcommit (24/10/2026):** la resposta de primera F1 inclou `web_summary_code` i `notification_code` només quan provenen de la whitelist d'incidències UC-047/058. Són codis operatius estables, no errors SQL ni dades bancàries; `null` si no hi ha codi autoritzat. Manté `safe_to_repeat_settlement=false` i `smtp_attempted=false`. La regressió estàtica s'ha preparat a #1221, proves natives ajornades #1239.

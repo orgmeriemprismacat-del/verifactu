@@ -30,6 +30,16 @@ $tests = [
         str_contains($source, "'retry_payment'=>false"),
     'no implied SMTP delivery' =>
         str_contains($source, "'smtp_attempted'=>false"),
+    'summary has a whitelisted review code' =>
+        str_contains($source, "'web_summary_code'=>self::safePostcommitCode(") &&
+        str_contains($source, "'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW'"),
+    'notice has a whitelisted review code' =>
+        str_contains($source, "'notification_code'=>self::safePostcommitCode(") &&
+        str_contains($source, "'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW'"),
+    'raw errors not reflected in ACK' =>
+        str_contains($source, 'private static function safePostcommitCode(') &&
+        str_contains($source, 'in_array($code, $allowed, true)'),
+
 ];
 $commit = strpos($source, '$issued = (new ManualFirstFractionApprovedSettlement())->executeHumanReviewed(');
 $web = strpos($source, '$projection = (new Uc023WebPaymentProjectionRuntime())->afterCommit(');
