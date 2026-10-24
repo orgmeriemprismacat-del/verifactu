@@ -701,8 +701,11 @@ class PagamentGrupAutomatic {
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
       }
 
-      if ($this->tipusInsc === 'P'
-          && filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+      if ($this->tipusInsc === 'P') {
+         // A new PACK charge must never bypass fiscal confirmation.
+         if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+            return '<p role="status">El pagament del pack no està disponible temporalment. Contacta amb secretaria.</p>';
+         }
          require_once __DIR__ . '/PackCheckoutToken.php';
          $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');
