@@ -53,6 +53,15 @@ try {
         throw new RuntimeException('No es pot acreditar el context SIF',502);
     }
     $scope = $response['scope'];
+    [$major, $minor] = array_pad(explode('.', $request['amount'], 2), 2, '');
+    $expectedAmount = (int) $major . '.' . str_pad($minor, 2, '0', STR_PAD_RIGHT);
+    if (($scope['amount'] ?? null) !== $expectedAmount
+        || !is_bool($scope['invoice_already_issued'] ?? null)
+        || !is_string($scope['uuid_operation'] ?? null)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $scope['uuid_operation']) !== 1) {
+        throw new RuntimeException('La identitat o import del rebut SIF no coincideix',409);
+    }
     if (($scope['origin'] ?? null) !== 'SIF_FROZEN_COMMERCIAL_SCOPE'
         || ($scope['inscription_id'] ?? null) !== $identity['id_insc']
         || ($scope['idpag'] ?? null) !== $identity['idpag']
