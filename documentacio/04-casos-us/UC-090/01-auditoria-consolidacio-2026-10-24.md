@@ -1,6 +1,6 @@
 # UC-090 — Auditoria selectiva i consolidació d'un preview de diferència, 24/10/2026
 
-**Estat:** desenvolupament de la UC completa PENDENT. Només s'ha implementat un helper de càlcul segur, sense wiring. NO-GO per cobrament, fiscalitat, notificacions i desplegament. No és una aprovació nova de negoci.
+**Estat al tall inicial d'aquest dossier:** desenvolupament UC-090 PENDENT; en aquell moment només hi havia un helper de càlcul segur. **SUPERADA PARCIALMENT PER** [continuació d'implementació del 24/10](02-continuacio-conciliacio-eleccio-2026-10-24.md) pel que fa a la quantitat de components en branca. La UC completa continua sense wiring, NO-GO per cobrament, fiscalitat, notificacions i desplegament.
 **Main revisat:** 62755589d449ea8ba2ce49a43f37bf2987e4bd74 (arbre afe6797798249234698bcf44f61077af77222dbc).
 **AGENTS.md blob:** 8ece6077a291e927a528219a3fc70a4564fadaef.
 **Fonts:** registre canònic de decisions, protocol DEC-GOV-2026-10-11-01, DEC-GOV-UC-DEV-2026-10-16-01, README del repositori i de SIF/Intranet, fitxa històrica UC-090 (blob 7bc7a953f29a18b67e0e57e440b769dd410a14a6), UML històric UC-090 (blob cea51f9c9e1f22ab358523a5657d206d3cf0c9bb), UC-116 i UC-019. No s'han promogut automàticament fitxes o UML històrics.
@@ -99,3 +99,7 @@ En cas de superàvit confirmat, **sol·licitar al pagador** una elecció entre d
 **Proves locals noves:** PHP 8.4.24; lints del nou helper i de la prova PASS; 18 afirmacions PASS/0 FAIL, amb blobs Git comprovats. [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-24-choice-policy-pure.md). NO EXECUTAT: MySQL, HTTP, rol/pagador real, Redsys, rectificatives, saldo bancari, E2E o desplegament.
 
 **Tall posterior:** el main s'ha mogut de 62755589d449ea8ba2ce49a43f37bf2987e4bd74 a 0393b9b277791c08b3c16e25749151492b6e775a; el diff consultat correspon a altres fronts i no s'ha fet rebase automàtic. Abans de merge, revalidar el HEAD de main i els fitxers afectats per PR simultànies.
+
+## Continuació i procedència posterior — 24/10/2026
+
+**SUPERADA PARCIALMENT** la identificació de 'només un helper' en el tall inicial: aquesta mateixa PR ara inclou LateDiscountCustomerChoicePolicy, LateDiscountSettlementPreview i LateDiscountChoiceJournal, amb DDL preparat no executat. Vegeu el [dossier de continuació](02-continuacio-conciliacio-eleccio-2026-10-24.md) i les [proves locals acotades](../../05-proves-i-evidencies/UC-090/2026-10-24-settlement-journal-offline.md). Tot continua EN BRANCA i la UC funcional completa **NO ESTÀ INTEGRADA**. Es preserven els SHAs històrics dels fitxers antics, sense atribuir els nous blocs al baseline original de `main`.
