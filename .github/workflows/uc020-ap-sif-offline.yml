@@ -1,0 +1,117 @@
+name: UC-020 AP SIF history and SQL parity offline
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Domain/PrismaStudentDiscountPolicy.php'
+      - 'sif/src/Repository/LegacyPrismaStudentHistoryRepository.php'
+      - 'sif/src/Repository/DiscountValidationRepository.php'
+      - 'sif/src/Repository/CommercialOperationRepository.php'
+      - 'sif/src/Repository/EnrollmentPaymentFlowLockRepository.php'
+      - 'sif/src/Service/RedsysCourseSifBalanceGuard.php'
+      - 'sif/src/Service/PaymentLinkSourceBlockGuard.php'
+      - 'sif/src/Service/GroupSchoolPayerTakeoverGuard.php'
+      - 'sif/src/Repository/CommercialOperationPartyRepository.php'
+      - 'sif/src/Repository/CommercialOperationLineRepository.php'
+      - 'sif/src/Repository/OperationalEventRepository.php'
+      - 'sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php'
+      - 'sif/tests/Unit/PrismaStudentDiscountPolicyTest.php'
+      - 'sif/tests/run-uc020a-history-pdo-failclosed-offline.php'
+      - 'sif/tests/run-uc020a-pdo-modes-offline.php'
+      - 'sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php'
+      - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
+      - 'sif/tests/run-uc020-discount-repo-failclosed-offline.php'
+      - 'sif/tests/run-uc020-discount-sqlstate-offline.php'
+      - 'sif/tests/run-uc020-commercial-pdo-no-db.php'
+      - 'sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php'
+      - 'sif/tests/run-uc020-course-balance-pdo-offline.php'
+      - 'sif/tests/run-uc020-balance-conservation-property-offline.php'
+      - 'sif/tests/run-uc020-payment-source-block-pdo-offline.php'
+      - 'sif/tests/run-uc020-school-payer-guard-pdo-offline.php'
+      - 'sif/tests/run-uc020-pay-guards-composed-pdo-offline.php'
+      - 'sif/tests/run-uc020-payment-preflight-composed-pdo-offline.php'
+      - '.github/workflows/uc020-ap-sif-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap-sif-pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare PHP 8.4 without database credentials
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo
+      - name: Syntax-check the exact source and regression tests
+        run: |
+          set -eu
+          php -l sif/src/Domain/PrismaStudentDiscountPolicy.php
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Repository/LegacyPrismaStudentHistoryRepository.php
+          php -l sif/src/Repository/DiscountValidationRepository.php
+          php -l sif/src/Repository/CommercialOperationRepository.php
+          php -l sif/src/Repository/EnrollmentPaymentFlowLockRepository.php
+          php -l sif/src/Service/RedsysCourseSifBalanceGuard.php
+          php -l sif/src/Service/PaymentLinkSourceBlockGuard.php
+          php -l sif/src/Service/GroupSchoolPayerTakeoverGuard.php
+          php -l sif/src/Repository/CommercialOperationPartyRepository.php
+          php -l sif/src/Repository/CommercialOperationLineRepository.php
+          php -l sif/src/Repository/OperationalEventRepository.php
+          php -l sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
+          php -l sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+          php -l sif/tests/run-uc020a-pdo-modes-offline.php
+          php -l sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php
+          php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
+          php -l sif/tests/run-uc020-discount-repo-failclosed-offline.php
+          php -l sif/tests/run-uc020-discount-sqlstate-offline.php
+          php -l sif/tests/run-uc020-commercial-pdo-no-db.php
+          php -l sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php
+          php -l sif/tests/run-uc020-course-balance-pdo-offline.php
+          php -l sif/tests/run-uc020-balance-conservation-property-offline.php
+          php -l sif/tests/run-uc020-payment-source-block-pdo-offline.php
+          php -l sif/tests/run-uc020-school-payer-guard-pdo-offline.php
+          php -l sif/tests/run-uc020-pay-guards-composed-pdo-offline.php
+          php -l sif/tests/run-uc020-payment-preflight-composed-pdo-offline.php
+          php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
+      - name: Fail closed on simulated PDO prepare execute and fetch errors
+        run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+      - name: Execute exact PHP modes and historical AP price smoke (32 cases)
+        run: php sif/tests/run-uc020a-pdo-modes-offline.php
+      - name: Reject out-of-range historical AP tariff IDs before querying SQL
+        run: php sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php
+      - name: Reject silent PDO failures on AP discount validation persistence
+        run: php sif/tests/run-uc020-discount-repo-failclosed-offline.php
+      - name: Distinguish legitimate no-row from unknown discount SQLSTATE
+        run: php sif/tests/run-uc020-discount-sqlstate-offline.php
+      - name: Fail closed on shared AP commercial operation and journal persistence
+        run: php sif/tests/run-uc020-commercial-pdo-no-db.php
+      - name: Fail closed before AP mutex and source scoping when PDO fails
+        run: php sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php
+      - name: Reject missing or misattributed confirmed course money in SIF
+        run: php sif/tests/run-uc020-course-balance-pdo-offline.php
+      - name: Preserve SIF confirmed and historical opening balances through deterministic replay property cases
+        run: php sif/tests/run-uc020-balance-conservation-property-offline.php
+      - name: Reject unavailable or revoked individual source payment links
+        run: php sif/tests/run-uc020-payment-source-block-pdo-offline.php
+      - name: Preserve immutable individual payer boundary after school takeover
+        run: php sif/tests/run-uc020-school-payer-guard-pdo-offline.php
+      - name: Compose real school payer and source-block policies end to end without DB
+        run: php sif/tests/run-uc020-pay-guards-composed-pdo-offline.php
+      - name: Compose AP mutex, real school and source revocation, and SIF payment ledger with PDO faults
+        run: php sif/tests/run-uc020-payment-preflight-composed-pdo-offline.php
+      - name: Preserve WEB SQL and SIF policy eligibility parity
+        run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php
+      - name: Execute canonical AP policy unit class without a database
+        run: |
+          php -r 'require "sif/tests/bootstrap.php";
+            require "sif/tests/Unit/PrismaStudentDiscountPolicyTest.php";
+            $class = "Prisma\\Sif\\Tests\\Unit\\PrismaStudentDiscountPolicyTest";
+            $instance = new $class();
+            foreach (get_class_methods($instance) as $method) {
+              if (str_starts_with($method, "test")) {
+                $instance->$method();
+                echo "PASS {$method}\n";
+              }
+            }'

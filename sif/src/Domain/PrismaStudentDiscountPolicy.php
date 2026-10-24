@@ -21,14 +21,22 @@ final class PrismaStudentDiscountPolicy
                 continue;
             }
 
-            $status = strtoupper(trim((string) ($row['INSC_CURS'] ?? $row['INSC CURS'] ?? '')));
+            // SQL excludes NULL statuses: NULL != 'D' AND NULL != 'M' is
+            // UNKNOWN, not TRUE. An empty non-NULL status remains compatible.
+            $statusValue = array_key_exists('INSC_CURS', $row)
+                ? $row['INSC_CURS']
+                : ($row['INSC CURS'] ?? null);
+            if ($statusValue === null) {
+                continue;
+            }
+            $status = strtoupper(trim((string) $statusValue));
             if (in_array($status, ['D', 'M'], true)) {
                 continue;
             }
 
             $amountDue = $this->number($row['A_PAGAR'] ?? null);
             $amountPaid = $this->number($row['PAGAMENT'] ?? null);
-            $generated = $this->truthy($row['GENERAT'] ?? null);
+            $generated = $this->generatedEqualsOne($row['GENERAT'] ?? null);
             $observations = strtoupper((string) ($row['OBSERVACIONS'] ?? ''));
 
             $reason = null;
@@ -68,16 +76,10 @@ final class PrismaStudentDiscountPolicy
         return is_numeric($value) ? (float) $value : 0.0;
     }
 
-    private function truthy(mixed $value): bool
+    private function generatedEqualsOne(mixed $value): bool
     {
-        if ($value === null || $value === '' || $value === false) {
-            return false;
-        }
-
-        if (is_numeric($value)) {
-            return (float) $value !== 0.0;
-        }
-
-        return true;
+        // Mirror the executable WEB query: GENERAT = 1, not PHP truthiness.
+        // PDO may expose MySQL's numeric flag as an int or numeric string.
+        return $value === true || (is_numeric($value) && (float) $value === 1.0);
     }
 }
