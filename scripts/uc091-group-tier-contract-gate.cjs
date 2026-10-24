@@ -79,7 +79,7 @@ function selfTest() {
   const baseline = inspect((file) => byFile[file]);
   assert(baseline.every((r) => r.status === 'STATIC_MATCH'), 'complete synthetic markers');
   for (const rule of requirements) {
-    const modified = {...byFile, [rule.file]: 'synthetic-missing-dependency'};
+    const modified = {...byFile, [rule.file]: rule.none ? byFile[rule.file] + '\n' + rule.none[0] : 'synthetic-missing-dependency'};
     const row = inspect((file) => modified[file]).find((r) => r.id === rule.id);
     assert(row.status === 'FAIL', rule.id + ' must fail closed');
   }
