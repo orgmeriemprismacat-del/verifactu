@@ -36,8 +36,15 @@ try {
         $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
         $_GET['any'], $_GET['edicio'], $_GET['conegut']
     );
+    // The summary must be served on a distinct GET before the accepting POST.
+    // A random bearer is shown to the session, but only its digest is retained server-side.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    $quoteToken = Uc118GroupPresentedQuoteGate::present(
+        $_SESSION, $descompteGrup->obtenirEmpremtaOfertaGrup(), session_id(), time()
+    );
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
-    echo $mostrar;
+    echo $mostrar . "<input type='hidden' id='uc118_quote_token' value='" .
+        htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>";
 } catch (DomainException $error) {
     // GET està completament abans d'IDPAG, SMTP i INSERT. Nova selecció necessària.
     http_response_code(409);
