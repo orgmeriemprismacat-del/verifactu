@@ -1,0 +1,55 @@
+{
+  "case": "UC-118",
+  "date": "2026-10-24",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1287,
+  "subject": "Selected edition's live tariff becomes visible quote; price category bound to both idempotent identity and the last precommit check",
+  "sources": {
+    "web/DescompteGrup.php": "015b001c86a562209e427de89dfd19e82188bf9e",
+    "web/inc/Uc118GroupCurrentPriceGuard.php": "187f61c18afa5bfc26c21c7bc3fd6003321fd178",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "93d718de6318ad719e0fe5226018dee0dc975d6c",
+    "web/tests/uc118_group_current_price_guard_test.php": "e17e51aed5c0fbf0da763c0f50b7ffce8767bccc",
+    "web/tests/uc118_group_current_price_reader_fake_db.php": "30060c54064acc9ade6746d4b482de1738d2a174",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "dd6bc85663efaa645d621265ca849c69da2c2b85"
+  },
+  "result": {
+    "type": "Actual exact CJS source executed in a sandboxed V8 isolate with read-only Node fs/path/assert adapters, pointing at the exact GitHub blobs above; not Node CLI",
+    "final_assertions_pass": 91,
+    "final_assertions_fail": 0,
+    "first_run": {
+      "result": "FAIL",
+      "assertions_completed": 16,
+      "reason": "Test regex incorrectly expected LIMIT 2 preceding every SQL lockSuffix; first SELECT had concatenated ESTAT condition"
+    },
+    "fix_to_test": "Regex counts a lockSuffix appended to each of the three SELECTs regardless of string concatenation style",
+    "validated": [
+      "Replay lookup occurs before new enrollment pricing or effects",
+      "Nonlocking first selected course/base/tier read before IDPAG and SMTP",
+      "Second read of course/base/tier locked within transaction before first INSERT",
+      "Selected edition live price replaces only session quote, no GET financial side effects",
+      "Accepted positive ID_PREU is included in newly confirmed quote",
+      "Tariff identity checked in both preflight and locked transaction",
+      "New idempotency hash contains selected tariff ID",
+      "Exact legacy hash accepted only for lookup of already-committed enrollment journal",
+      "No SMTP, INSERT or IDPAG allocator inside legacy replay read function",
+      "Course-specific tier list and min-three guard",
+      "409/422/503 error boundaries and no automated client retry"
+    ]
+  },
+  "tests_prepared_not_executed": [
+    "Native PHP price guard tests for equal and changed ID_PREU",
+    "Native PHP fake DB tests for editions with same amount and different tariff ID",
+    "Native Node CLI run of source contract"
+  ],
+  "not_executed": [
+    "php -l of complete group PHP",
+    "PHP pure/fake tests of this new HEAD",
+    "MySQL 8 real prices and concurrent inserts",
+    "WEB-DEV -> PAY-DEV -> SIF E2E",
+    "mail/TPV/AEAT",
+    "deploy"
+  ],
+  "release": "DRAFT / NO MERGE / NO SQL / NO FTP / NO FLAGS / NO DEPLOY",
+  "limitations": "A post-internal-SMTP revalidation mismatch remains 503/manual reconciliation. The tariff writer's concurrency/phantom protocol and real CURS/MES policy are not certified."
+}
