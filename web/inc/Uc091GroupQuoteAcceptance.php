@@ -19,7 +19,7 @@ final class Uc091GroupQuoteAcceptance
             throw new InvalidArgumentException('UC091 invalid acceptance lifetime');
         }
         $payload = [
-            'version' => 1,
+            'version' => isset($quote['group_quoted_snapshot_sha256']) ? 2 : 1,
             'request_key' => $requestKey,
             'session_sha256' => hash('sha256', $sessionId),
             'quote_sha256' => self::quoteHash($quote),
@@ -53,7 +53,7 @@ final class Uc091GroupQuoteAcceptance
             throw new DomainException('UC091 malformed quote acceptance', 0, $e);
         }
         if (!is_array($data)
-            || ($data['version'] ?? null) !== 1
+            || ($data['version'] ?? null) !== (isset($serverQuote['group_quoted_snapshot_sha256']) ? 2 : 1)
             || ($data['request_key'] ?? null) !== $requestKey
             || !is_string($data['session_sha256'] ?? null)
             || !hash_equals(hash('sha256', $sessionId), $data['session_sha256'])
