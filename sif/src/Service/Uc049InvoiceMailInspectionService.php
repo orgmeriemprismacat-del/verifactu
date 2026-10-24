@@ -21,7 +21,8 @@ final class Uc049InvoiceMailInspectionService
         private InvoiceReadRepository $invoices,
         private PrivateDocumentStore $store,
         private Uc049InvoiceEmailPreflight $preflight,
-        private ?\Closure $frozenReader = null
+        private ?\Closure $frozenReader = null,
+        private ?Uc049FiscalContactEvidenceReader $contactEvidenceReader = null
     ) {
     }
 
@@ -139,12 +140,36 @@ final class Uc049InvoiceMailInspectionService
         if (!is_string($path) || trim($path) === '') {
             throw SifException::conflict('UC049 document storage path is invalid');
         }
+        // An operator-confirmed UC069 fiscal snapshot is useful evidence,
+        // but even a perfect match is NOT proof of mailbox ownership or a
+        // license to attach/transmit a fiscal PDF. Absence is not approval.
+        $contact = $this->contactEvidenceReader !== null
+            ? $this->contactEvidenceReader->inspect($this->db, $uuid, $billingEmail, $frozenEmail)
+            : [
+                'state' => 'NOT_EVALUATED',
+                'mailbox_authorization' => 'NOT_PROVEN',
+                'send_allowed' => false,
+            ];
+        if (!is_array($contact)
+            || !in_array($contact['state'] ?? null, [
+                'NOT_EVALUATED',
+                'NO_OPERATOR_CONFIRMATION_RECORD',
+                'UC069_OPERATOR_SNAPSHOT_CONFIRMED',
+            ], true)
+            || ($contact['mailbox_authorization'] ?? null) !== 'NOT_PROVEN'
+            || ($contact['send_allowed'] ?? null) !== false
+        ) {
+            throw SifException::conflict('UC049 contact evidence must not authorize email delivery');
+        }
         // PrivateDocumentStore fails closed on traversal, symlinks, missing bytes
         // and mismatching hashes. Do not copy a public storage URL into the mail.
         $bytes = $this->store->readVerified($path, $documentHash);
 
-        return $this->preflight->inspect(
+        $review = $this->preflight->inspect(
             $authenticatedResolvedActor, $invoice, $relations, $document, $bytes, $recipient
         );
+        $review['fiscal_contact_evidence'] = $contact['state'];
+
+        return $review;
     }
 }
