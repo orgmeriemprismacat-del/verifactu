@@ -15,6 +15,9 @@ final class Uc020bAmountPdo extends PDO
     public array $op; public array $case; public array $works;
     public bool $active=false;public bool $failUpdate=false;public bool $duplicateWork=false;
     public bool $returnFalseBegin=false;public bool $returnFalseCommit=false;
+    public ?string $returnFalseSql=null;
+    public ?string $returnFalsePrepare=null;
+    public bool $throwFetch=false,$throwFetchAll=false;
     private array $backup=[];
     public function __construct(){
         $uuid='11111111-1111-4111-8111-111111111111';
@@ -35,7 +38,10 @@ final class Uc020bAmountPdo extends PDO
     public function beginTransaction():bool{if($this->returnFalseBegin)return false;$this->backup=[$this->case,$this->works];$this->active=true;return true;}
     public function commit():bool{if($this->returnFalseCommit)return false;$this->active=false;return true;}
     public function rollBack():bool{[$this->case,$this->works]=$this->backup;$this->active=false;return true;}
-    public function prepare(string $query,array $options=[]):PDOStatement|false{return new Uc020bAmountStatement($this,$query);}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{
+        if (is_string($this->returnFalsePrepare) && str_contains($query,$this->returnFalsePrepare)) return false;
+        return new Uc020bAmountStatement($this,$query);
+    }
 }
 final class Uc020bAmountStatement extends PDOStatement
 {
@@ -43,6 +49,7 @@ final class Uc020bAmountStatement extends PDOStatement
     public function __construct(private Uc020bAmountPdo $db, private string $sql){}
     public function execute(?array $params=null):bool{
         $params??=[];$this->affected=0;$this->row=false;$this->rows=[];
+        if (is_string($this->db->returnFalseSql) && str_contains($this->sql,$this->db->returnFalseSql)) return false;
         if(str_contains($this->sql,'SELECT UUID_OPERATION FROM discount_validation')){
             $this->row=$params[0]===$this->db->case['UUID_VALIDATION']?['UUID_OPERATION'=>$this->db->case['UUID_OPERATION']]:false;
         }elseif(str_contains($this->sql,'FROM commercial_operation WHERE')){
@@ -60,8 +67,14 @@ final class Uc020bAmountStatement extends PDOStatement
         }else throw new RuntimeException('Unexpected test SQL '.$this->sql);
         return true;
     }
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->row;}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if ($this->db->throwFetch) throw new PDOException('UC020B_BINDER_FETCH_FAILED');
+        return $this->row;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if ($this->db->throwFetchAll) throw new PDOException('UC020B_BINDER_FETCH_ALL_FAILED');
+        return $this->rows;
+    }
     public function rowCount():int{return $this->affected;}
 }
 const VALIDATION='22222222-2222-4222-8222-222222222222';
@@ -113,6 +126,22 @@ code(409,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'19.
 code(409,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'20.001','net'=>'79.999','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'fractional cents blocked');
 $db=new Uc020bAmountPdo();$db->case['RESULT_DISCOUNT_AMOUNT']='15.00';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'previous different amount blocked');
+$db=new Uc020bAmountPdo();$db->returnFalsePrepare='SELECT UUID_OPERATION';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder SELECT prepare false is technical outage');
+$db=new Uc020bAmountPdo();$db->returnFalseSql='SELECT UUID_OPERATION';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder parent SELECT execute false is 503');
+$db=new Uc020bAmountPdo();$db->returnFalseSql='FROM commercial_operation';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder locked operation SELECT false is 503');
+ok($db->case['RESULT_DISCOUNT_AMOUNT']===null&&!$db->inTransaction(),'binder locked SELECT failure leaves no amount');
+$db=new Uc020bAmountPdo();$db->returnFalseSql='FROM discount_evidence_work';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder REVIEW SELECT execute false is 503');
+$db=new Uc020bAmountPdo();$db->returnFalseSql='UPDATE discount_validation';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder UPDATE execute false is 503 not concurrent conflict');
+ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'binder false UPDATE rolls back and never stores amount');
+$db=new Uc020bAmountPdo();$db->throwFetch=true;
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder FETCH exception is technical 503');
+$db=new Uc020bAmountPdo();$db->throwFetchAll=true;
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'binder fetchAll exception is technical 503');
 $db=new Uc020bAmountPdo();$db->failUpdate=true;
 try{binder()->bind($db,'secretary',VALIDATION);ok(false,'injected failure surfaces');}catch(RuntimeException $e){ok($e->getMessage()==='FAKE_UPDATE_FAILED','injected failure surfaces');}
 ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'update failure rolls back');
