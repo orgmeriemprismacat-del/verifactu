@@ -47,7 +47,7 @@ try {
     }
     $request = (new FiscalRecordUc074ApiRequest())->parse($json);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
-    $recordConfig = (array) ($config['fiscal_record_correction'] ?? []);
+    $recordConfig = require dirname(__DIR__, 3) . '/config/uc074-fiscal-record.php';
     $approval = $request['action'] === 'approve_record';
 
     // Disabled actions do not open a DB connection or consume an HMAC nonce.
@@ -86,7 +86,7 @@ try {
         $_SERVER,
         $body,
         'POST',
-        (string) ($apiConfig['fiscal_record_correction_signed_path']
+        (string) ($recordConfig['signed_path']
             ?? '/api/factures/fiscal-record-correction.php')
     );
 
