@@ -37,6 +37,8 @@ final class FinalizerSifPdo extends PDO
     public bool $returnFalseBegin=false;
     public bool $returnFalseCommit=false;
     public bool $returnFalseRead=false;
+    public bool $throwOnFetch=false;
+    public bool $throwOnFetchAll=false;
     public bool $returnFalseWorkExecute=false;
     public bool $returnFalseReviewExecute=false;
     public int $updates=0;
@@ -116,8 +118,14 @@ final class FinalizerSifStmt extends PDOStatement
         }else throw new RuntimeException('Unsupported test SQL '.$this->sql);
         return true;
     }
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->row;}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if ($this->db->throwOnFetch) throw new PDOException('SYNTHETIC_PDO_FETCH');
+        return $this->row;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if ($this->db->throwOnFetchAll) throw new PDOException('SYNTHETIC_PDO_FETCH_ALL');
+        return $this->rows;
+    }
     public function rowCount():int{return $this->affected;}
 }
 final class FinalizerWebPdo extends PDO
@@ -212,6 +220,12 @@ check(!$sif->inTransaction()&&$sif->review['STATUS']==='PENDING_PROJECTION'&&$si
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseRead=true;
 rejects(503,fn()=>finalize($sif,$web),'SIF SELECT execute(false) fails closed');
 check($sif->updates===0&&!$sif->inTransaction(),'failed SIF read cannot mutate journals');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->throwOnFetch=true;
+rejects(503,fn()=>finalize($sif,$web),'SIF fetch PDOException is normalized to technical 503');
+check($sif->updates===0&&!$sif->inTransaction(),'fetch PDOException has no durable effect');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->throwOnFetchAll=true;
+rejects(503,fn()=>finalize($sif,$web),'SIF fetchAll PDOException is normalized to technical 503');
+check($sif->updates===0&&!$sif->inTransaction(),'fetchAll PDOException has no durable effect');
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseWorkExecute=true;
 rejects(503,fn()=>finalize($sif,$web),'projection UPDATE execute(false) denied despite stale rowCount');
 check($sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','false projection UPDATE rolls back SIF transaction');
