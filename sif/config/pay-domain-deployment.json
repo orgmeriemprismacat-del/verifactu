@@ -1038,7 +1038,9 @@
     "src/Service/Uc023CommercialScopeReadModel.php",
     "public/api/payments/uc023-fiscal-approval.php",
     "src/Service/Uc023FiscalApprovalProposal.php",
-    "src/Service/Uc023FiscalApprovalRecorder.php"
+    "src/Service/Uc023FiscalApprovalRecorder.php",
+    "public/api/payments/uc023-first-manual-settlement.php",
+    "src/Service/Uc023FirstManualSettlementDispatcher.php"
   ],
   "webFiles": [
     ".htaccess",
