@@ -204,4 +204,19 @@ foreach ([['dni'=>''],['any'=>'20A6'], ['dni'=>['wrong']],['mes'=>"\0"],['curs'=
 }
 try { Uc107EnrollmentMutex::run(new FakeUc107MutexStore(), $id, static fn () => [], 31); throw new RuntimeException('FAIL timeout'); }
 catch (InvalidArgumentException $expected) { $check(true, 'invalid timeout'); }
+
+// UC-087: the WEB enrollment column and lock must agree for foreign docs.
+$longStudentId = str_repeat('P', 30);
+$longNormalized = Uc107EnrollmentMutex::normalize([
+    'dni'=>$longStudentId, 'curs'=>'TEA', 'any'=>'2026', 'mes'=>'10'
+]);
+$check($longNormalized['dni'] === $longStudentId, 'UC087 30-character document accepted');
+try {
+    Uc107EnrollmentMutex::normalize([
+        'dni'=>str_repeat('P',31), 'curs'=>'TEA', 'any'=>'2026', 'mes'=>'10'
+    ]);
+    throw new RuntimeException('FAIL: UC087 long academic ID accepted');
+} catch (InvalidArgumentException $expected) {
+    $check($expected->getMessage() === 'UC107_INVALID_LENGTH', 'UC087 31-character document rejected');
+}
 echo "UC107 mutex offline PASS $n assertions\n";

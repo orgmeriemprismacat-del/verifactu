@@ -31,7 +31,8 @@ final class Uc087StudentDocument
         }
         $country = strtoupper(trim($rawCountry));
         if (!preg_match('/^[A-Z]{2}$/D', $country)
-            || !\Prisma\Sif\Aeat\AeatRecipientCountryCatalog::allows($country)) {
+            || !\Prisma\Sif\Aeat\AeatRecipientCountryCatalog::allows($country)
+            || in_array($country, ['QU', 'XB', 'XU', 'XN', 'XG'], true)) {
             throw new InvalidArgumentException('UC087_DOCUMENT_COUNTRY_INVALID');
         }
         if (in_array($type, [self::DNI, self::NIE], true) && $country !== 'ES') {
@@ -61,7 +62,9 @@ final class Uc087StudentDocument
             $number = trim($rawDocument);
             $count = preg_match_all('/./us', $number);
             if (!is_int($count) || $count < 3 || $count > 30
-                || preg_match('/\A[\p{L}\p{N}][\p{L}\p{N} .\/-]*[\p{L}\p{N}]\z/uD', $number) !== 1) {
+                // UC107 academic lock still requires ASCII to avoid non-binary
+                // collation ambiguity; this is a format policy, not authenticity.
+                || preg_match('/\A[A-Za-z0-9][A-Za-z0-9 .\/-]*[A-Za-z0-9]\z/D', $number) !== 1) {
                 throw new InvalidArgumentException('UC087_FOREIGN_DOCUMENT_FORMAT_INVALID');
             }
         }

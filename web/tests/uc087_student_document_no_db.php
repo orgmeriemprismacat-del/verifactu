@@ -27,6 +27,7 @@ foreach ([
     ['tipus_document'=>'NIE','pais_emissor_document'=>'ES','dni'=>'X1234567A'],
     ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'XX','dni'=>'AA1234567'],
     ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'FR','dni'=>"ABC\x0BDEF"],
+    ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'FR','dni'=>'ÉAB123456'],
     ['tipus_document'=>'ALTRE_ACREDITATIU','pais_emissor_document'=>'FR','dni'=>'ab'],
     ['tipus_document'=>'ALTRE_ACREDITATIU','pais_emissor_document'=>'FR','dni'=>str_repeat('x',31)],
     ['tipus_document'=>'Altres','pais_emissor_document'=>'FR','dni'=>'AA1234567'],
