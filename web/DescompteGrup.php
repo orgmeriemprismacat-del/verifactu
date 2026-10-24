@@ -1203,9 +1203,6 @@ class DescompteGrup {
 		$this->conegut = new Text($conegut);
 
 		$preuSenseDescompte = $this->obtenirPreuSenseDescompte()->obtenirNumero();
-		$objTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $objTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-
 		$i = 0; $trobat = false;
 		while ( $i < count($this->preus) && !$trobat ) {
 			if ( 	intval($numAlumnes) >= floatval($this->preus[$i][0]) &&
@@ -1245,8 +1242,12 @@ class DescompteGrup {
 		} finally {
 			$previewConnexio->desconectarBD();
 		}
-		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
-		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuSenseDescompte, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$this->preus[$i][2], $numAlumnes
+		);
 
 		$dadesCurs = "<h3>Dades del curs</h3>
 			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
@@ -1533,7 +1534,7 @@ class DescompteGrup {
 		$textEdicio = new Text($this->obtenirMesEdicio());
 		$textConegut = $this->obtenirConegut();
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
-		$numPreuDescompte = new Numero( floatval($this->preus[$i][2]) );
+		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
 		$textCodiCurs->arreglarParaulaBD('text_maj');
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
@@ -1664,10 +1665,12 @@ class DescompteGrup {
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
 		$preuDescompte = $numPreuDescompte->obtenirNumero();
-		$numTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$numTotalPreuDescompte =  new Numero(floatval( floatval($preuDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $numTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-		$totalPreuDescompte = $numTotalPreuDescompte->mostrarNumeroDecimalsSense0();
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuSenseDescompte, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuDescompte, $numAlumnes
+		);
 
 		/* ######################################################################### */
 
