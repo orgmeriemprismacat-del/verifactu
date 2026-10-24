@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Revalidació 24/10/2026** · [07 — Main actual, propietats, hashes i correcció de lectura privada](07-revalidacio-main-i-custodia-2026-10-24.md). `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`: la #1188 continua DRAFT/no merge i encara no és una release; el tall del 20/10 de la resta d'aquest README és històric. Corregit en branca que un SHA-256 invàlid no desencadeni lectura privada; proves PHP/Node natives i QA d'entorn d'aquest nou HEAD **no executades**.
+
 **Tall revalidat 20/10/2026:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`; [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) **OPEN/DRAFT, no merge ni desplegament**.
 
 **Estat funcional de la UC: PARCIAL / NO-GO d'enviament general.** El codi publicat a #1188 **prepara i previsualitza** el document fiscal; no envia ni encola cap comunicació. La UC-049 defineix el **contingut i el destinatari** d'un missatge; la UC-058 és propietària de **SMTP, outbox, intents, reintents i conciliació**. La custòdia PDF/QR i lectura signada són responsabilitat de les UC-055/078/080.
