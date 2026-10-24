@@ -154,17 +154,42 @@ final class Uc023FirstManualSettlementDispatcher
             $projection=['status'=>'PENDING','retry_payment'=>false,
                 'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
         }
-        $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$projection
-        );
+        // Postcommit consumers are OPTIONAL and must be isolated from the
+        // already acknowledged F1+CHARGE. Even constructor/autoload failures
+        // cannot convert an issued receipt into a repeatable payment request.
+        $summary = [
+            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+            'retry_payment'=>false, 'invoice_issued'=>false,
+            'payment_created'=>false,
+            'code'=>'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+        ];
+        try {
+            $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
+                $sif,$config,$issued['uuid_payment'],$projection
+            );
+        } catch (\Throwable) {
+            // Never retry the original transaction or expose an exception from
+            // a failed optional WEB writer as a failed fiscal settlement.
+        }
         // A receipt notice should not claim all accounting projections are
         // complete when the versioned UC-047 summary still needs recovery.
         // The SIF CHARGE is never retried, even on a failed summary.
         $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
             ? $projection : ['status'=>'PENDING','retry_payment'=>false];
-        $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary
-        );
+        $notice = [
+            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+            'notification_queued'=>false, 'smtp_attempted'=>false,
+            'retry_payment'=>false,
+            'code'=>'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+        ];
+        try {
+            $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+                $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary
+            );
+        } catch (\Throwable) {
+            // A missing notification dependency, WEB failure or uncertain
+            // enqueue is for outbox inspection/recovery, never a second F1.
+        }
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$operationUuid,

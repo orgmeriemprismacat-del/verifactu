@@ -224,3 +224,8 @@ El contracte de propietat dels consumidors té punt d'entrada independent `php s
 
 
 **UC-058 · ACK UC-023 complet:** el runner `run-uc058-postcommit-summary-guard-no-db.php` inclou negatius de `PROJECTED` sense UUID factura/ID inscripció/import exacte o amb `retry_payment=true`. `php -l` i execució PHP natives continuen expressament **NO EXECUTADES** per #1239; comprovació de fonts/contracte no equival a E2E.
+
+
+### UC-058 · contenció d'excepcions postcommit (preparada, no executada)
+
+`php sif/tests/run-uc058-postcommit-exception-boundary-no-db.php` és una verificació estàtica de font que revisa separació dels `try/catch` de WEB, UC-047 i UC-058, manté el COMMIT fiscal previ i els fallbacks `PENDING` sense nou CHARGE/F1/SMTP. El test no obre bases de dades ni envia correus, però la seva execució PHP, el lint i les regressions de flux continuen **NO EXECUTATS** per l'ajornament #1239. No usar aquest contracte per declarar el recorregut conjunt GO.

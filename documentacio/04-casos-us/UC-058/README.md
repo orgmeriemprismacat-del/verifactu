@@ -82,3 +82,8 @@ Aquest canvi és de traçabilitat del rebut ja confirmat, no afegeix un consumid
 
 
 **Precisió del gate UC-023/058 (24/10/2026):** `PROJECTED` per si sol és insuficient per a UC-058: el runtime exigeix la forma tipificada de `Uc023WebPaymentProjectionRuntime` (`uuid_factura`, `inscription_id`, `projected_payment`, `retry_payment=false`) abans de validar el resum UC-047 del cobrament. El servei d'outbox continua validant la identitat SIF/WEB i el destinatari. Regressions escrites al runner offline, NO EXECUTADES per #1239. Sense canvis a flags, DDL, 503/410, SMTP ni F1/CHARGE.
+
+
+### 24/10/2026 — excepcions UC-047/058 després del COMMIT fiscal
+
+El dispatcher conserva ara l'ACK monetari confirmat si un consumidor opcional falla en construir-se o executar-se després del COMMIT. El resum UC-047 i la notificació UC-058 disposen de `try/catch (\\Throwable)` independents i fallbacks `PENDING` tipificats que preserven el `UUID_PAYMENT`, no creen un altre F1/CHARGE ni autoritzen SMTP. Vegeu [el dossier de contenció postcommit](2026-10-24-excepcions-postcommit-f1-uc047-uc058.md). El runner de regressió és només font preparada, **NO EXECUTADA en PHP** per #1239. L'aprovació de l'outbox exigeix igualment els ACK WEB/UC-047 tipificats i l'idempotència preexistent.
