@@ -14,7 +14,8 @@ final class FiscalRecordService
         private ManualPaymentInvoiceRepository $invoices,
         private FiscalRecordRepository $records,
         private FiscalRecordPayloadBuilder $payloads,
-        private ?FiscalRecordUc074EvidenceGuard $uc074Guard = null
+        private ?FiscalRecordUc074EvidenceGuard $uc074Guard = null,
+        private ?FiscalRecordUc074SubsanationSourceVerifier $subsanationSourceVerifier = null
     ) {
     }
 
@@ -119,6 +120,11 @@ final class FiscalRecordService
                 // approved correction requires the canonical original AEAT
                 // snapshot, otherwise the fiscal writer must never run.
                 (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
+                if ($recordType === 'SUBSANACIO') {
+                    ($this->subsanationSourceVerifier
+                        ?? new FiscalRecordUc074SubsanationSourceUnavailable())
+                        ->assertAuthoritative($db, $invoice, $previous, $input);
+                }
                 $this->uc074Guard->assertApproved(
                     $db, $approvalEventUuid, $invoice, $previous, $recordType, $input, $payload
                 );
