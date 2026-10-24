@@ -12,7 +12,7 @@ require __DIR__.'/../src/Service/SensitiveDiscountApprovedAmountBinder.php';
 
 final class Uc020bAmountPdo extends PDO
 {
-    public array $op; public array $case; public array $works;
+    public array $op; public array $case; public array $works; public array $evidence;
     public bool $active=false;public bool $failUpdate=false;public bool $duplicateWork=false;
     public bool $returnFalseBegin=false;public bool $returnFalseCommit=false;
     public ?string $returnFalseSql=null;
@@ -35,8 +35,13 @@ final class Uc020bAmountPdo extends PDO
             'subject'=>'BENEF:712','decision'=>'APPROVED',
             'content_hash'=>str_repeat('c',64)];
         $json=json_encode($review,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
-        $this->works=[['WORK_KIND'=>'REVIEW','STATUS'=>'PENDING_PROJECTION',
+        $evidenceId='33333333-3333-4333-8333-333333333333';
+        $this->works=[['WORK_KIND'=>'REVIEW','UUID_VALIDATION'=>$validation,
+            'UUID_EVIDENCE'=>$evidenceId,'STATUS'=>'PENDING_PROJECTION',
             'PAYLOAD_JSON'=>$json,'PAYLOAD_HASH'=>hash('sha256',$json)]];
+        $this->evidence=['UUID_EVIDENCE'=>$evidenceId,'STORAGE_STATUS'=>'READY',
+            'ACCESS_CLASSIFICATION'=>'RESTRICTED','CONTENT_HASH'=>str_repeat('c',64),
+            'DELETED_AT'=>null];
     }
     public function inTransaction():bool{return $this->active;}
     public function beginTransaction():bool{if($this->returnFalseBegin)return false;$this->backup=[$this->case,$this->works];$this->active=true;return true;}
@@ -63,6 +68,8 @@ final class Uc020bAmountStatement extends PDOStatement
         }elseif(str_contains($this->sql,'FROM discount_evidence_work')){
             $this->rows=$params[0]===$this->db->case['UUID_VALIDATION']?$this->db->works:[];
             if($this->db->duplicateWork)$this->rows[]=$this->rows[0];
+        }elseif(str_contains($this->sql,'FROM discount_evidence WHERE')){
+            $this->row=$params[0]===$this->db->evidence['UUID_EVIDENCE']?$this->db->evidence:false;
         }elseif(str_contains($this->sql,'UPDATE discount_validation')){
             if($this->db->failUpdate)throw new RuntimeException('FAKE_UPDATE_FAILED');
             if($params[1]===$this->db->case['UUID_VALIDATION'] && $this->db->case['STATUS']==='APPROVED' && $this->db->case['RESULT_DISCOUNT_AMOUNT']===null){
@@ -124,6 +131,21 @@ $db=new Uc020bAmountPdo();$db->works[0]['STATUS']='SENDING';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'ambiguous work status blocked');
 $db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_JSON']='{}';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'wrong review binding blocked');
+$db=new Uc020bAmountPdo();$db->evidence['CONTENT_HASH']=str_repeat('0',64);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'changed sealed evidence content blocks amount binding');
+ok($db->case['RESULT_DISCOUNT_AMOUNT']===null,'changed evidence has no approved amount');
+$db=new Uc020bAmountPdo();$db->evidence['STORAGE_STATUS']='FAILED';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'failed evidence storage blocks amount binding');
+$db=new Uc020bAmountPdo();$db->evidence['ACCESS_CLASSIFICATION']='PUBLIC';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'unrestricted evidence blocks documentary binding');
+$db=new Uc020bAmountPdo();$db->evidence['DELETED_AT']='2026-10-24 10:00:00';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'deleted evidence cannot back approved amount');
+$db=new Uc020bAmountPdo();$db->works[0]['UUID_EVIDENCE']='44444444-4444-4444-8444-444444444444';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'REVIEW linked to another evidence id cannot bind amount');
+$db=new Uc020bAmountPdo();$db->returnFalseSql='FROM discount_evidence WHERE';
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'unavailable evidence SELECT is technical 503');
+$db=new Uc020bAmountPdo();$db->works[0]['UUID_VALIDATION']='11111111-1111-4111-8111-111111111111';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'REVIEW validation id mismatch blocks binding');
 $db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_HASH']=str_repeat('0',64);
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'tampered REVIEW hash never binds commercial amount');
 ok($db->case['RESULT_DISCOUNT_AMOUNT']===null,'tampered REVIEW does not mutate amount');
