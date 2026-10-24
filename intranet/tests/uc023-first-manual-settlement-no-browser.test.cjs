@@ -42,7 +42,8 @@ const fetcher=async (url,opts)=>{
         uuid_payment:'22222222-2222-4222-8222-222222222222',
         invoice_issued:true,payment_registered:true,
         retry_payment:false,safe_to_repeat_settlement:false,
-        web_projection_status:'PENDING_OR_REVIEW',notification_status:'PENDING'
+        web_projection_status:'PENDING_OR_REVIEW',
+        web_summary_status:'PENDING_OR_REVIEW',notification_status:'PENDING'
     };}};
 };
 function fireAck() {

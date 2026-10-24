@@ -52,6 +52,11 @@ $checks=[
     && str_contains($service,"'status'=>'PENDING'")
     && str_contains($service,"'retry_payment'=>false")
     && str_contains($service,"'safe_to_repeat_settlement'=>false"),
+ 'UC047 versioned invoice summary precedes notice enqueue'=>
+    str_contains($service,'(new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(')
+    && strpos($service,'(new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(')
+        < strpos($service,'(new Uc023PostcommitManualNoticeRuntime())->afterCommit(')
+    && str_contains($service,"'web_summary_status'=>"),
  'postcommit notice is separate SMTP-free queue'=>
     str_contains($service,'(new Uc023PostcommitManualNoticeRuntime())->afterCommit(')
     && str_contains($service,"'smtp_attempted'=>false"),
