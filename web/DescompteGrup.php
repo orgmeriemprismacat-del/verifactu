@@ -24,6 +24,7 @@ class DescompteGrup {
 	private $conegut; /** String Com has conegut a PrisMa */
 	private $groupEnrollmentRequestKey;
 	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
+	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -41,6 +42,7 @@ class DescompteGrup {
 		$this->edicio = [];
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -467,6 +469,7 @@ class DescompteGrup {
 		// fins i tot si el curs nou no existeix o una consulta falla.
 		$this->preus = [];
 		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 		// Una altra compra, després d'una alta confirmada, obté una clau nova.
 		if ($this->groupEnrollmentCommitted) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
@@ -896,7 +899,37 @@ class DescompteGrup {
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
 	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris){
+		if ($this->groupEnrollmentCommitted) {
+			throw new DomainException('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED');
+		}
+		$document = strtoupper(trim((string) $dni));
+		if ($document === '') {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED');
+		}
+		foreach ($this->dadesGrup as $participant) {
+			if (isset($participant[2]) &&
+				strtoupper(trim((string) $participant[2])) === $document) {
+				throw new DomainException('UC118_GROUP_DUPLICATE_MEMBER');
+			}
+		}
 		$this->dadesGrup[] = [$nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris];
+		// Un nou participant pot canviar la tarifa i sempre canvia la
+		// composicio acceptada: el resum ha de tornar-se a mostrar.
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/**
+	 * Hash de la proposta mostrada: no exposa dades personals al client.
+	 * La comparacio a POST es fa a l'entrada, abans de normalitzar Text.
+	 */
+	private function groupQuoteFingerprint() {
+		return hash('sha256', serialize(array(
+			$this->dadesContacte, $this->dadesGrup, $this->curs,
+			$this->edicio, $this->dates, $this->conegut,
+			$this->groupQuotedPriceId, $this->preuSenseDescompte,
+			$this->preus
+		)));
 	}
 
    /*
@@ -1003,6 +1036,9 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
+		// Tornar a editar responsable o curs invalida la proposta anterior.
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 
       require_once 'Curs.php';
       $curs = new Curs($codi, 'ordinador');
@@ -1240,6 +1276,7 @@ class DescompteGrup {
 		]];
 		$preuSenseDescompte = $basePreview;
 		$i = 0;
+		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
 
 		// GET conté textos informatius: escapem el HTML sense canviar-ne
 		// el valor comercial o el format que es guarda a la sessio.
@@ -1509,6 +1546,9 @@ class DescompteGrup {
 			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
+		// La composicio ha de coincidir amb la vista confirmada. Es
+		// captura abans de les normalitzacions Text del legacy.
+		$quoteFingerprintAtEntry = $this->groupQuoteFingerprint();
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 		/* ######## Càlcul del preu amb descompte segons el nombre de participants ######## */
@@ -1604,6 +1644,14 @@ class DescompteGrup {
 			$this->groupEnrollmentCommitted = true;
 			$connexio->desconectarBD();
 			return $completedGroupToken;
+		}
+		// Mai acceptar una inscripcio nova si hi ha hagut una alta,
+		// edicio o modificacio del responsable posterior al resum.
+		if (!is_string($this->groupQuotedSnapshotHash) ||
+			!preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash) ||
+			!hash_equals($this->groupQuotedSnapshotHash, $quoteFingerprintAtEntry)) {
+			$connexio->desconectarBD();
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
 		}
 		// UC-118: l'oferta a la sessio es compara amb curs/edicio i tarifes
 		// VIGENTS abans de reservar IDPAG o enviar SMTP. No recalcular ni
