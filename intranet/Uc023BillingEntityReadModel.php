@@ -68,6 +68,51 @@ final class Uc023BillingEntityReadModel
         ];
     }
 
+    /**
+     * Search only active billing entities; never expose the full directory.
+     * Caller must already have payment-edit ACL and a valid CSRF token.
+     */
+    public function search(object $db, mixed $rawTerm): array
+    {
+        if (!is_string($rawTerm) || trim($rawTerm) !== $rawTerm
+            || strlen($rawTerm) < 2 || strlen($rawTerm) > 80
+            || preg_match('/[\\x00-\\x1f\\x7f%_]/', $rawTerm) === 1) {
+            throw new InvalidArgumentException('Cal un text de cerca vàlid', 422);
+        }
+        $stmt = $db->prepare(
+            'SELECT DISTINCT e.ID, e.RAO, e.CIF
+               FROM entitats e
+               INNER JOIN entitats_resp r ON r.ID_RESP = e.ID_RESP
+              WHERE r.DATAI <= CURRENT_TIMESTAMP
+                AND (r.DATAF IS NULL OR r.DATAF >= CURRENT_TIMESTAMP)
+                AND (e.RAO LIKE CONCAT(?, "%") OR e.CIF = ?)
+              ORDER BY e.RAO, e.ID
+              LIMIT 26'
+        );
+        if (!$stmt || $stmt->bind_param('ss', $rawTerm, $rawTerm) !== true
+            || $stmt->execute() !== true || $stmt->store_result() !== true) {
+            throw new RuntimeException('Cerca d’entitats no disponible', 503);
+        }
+        if ($stmt->num_rows > 25) {
+            throw new RuntimeException('Massa entitats coincidents; afina la cerca', 422);
+        }
+        if ($stmt->bind_result($id, $name, $nif) !== true) {
+            throw new RuntimeException('No es poden vincular els resultats', 503);
+        }
+        $result = [];
+        while (true) {
+            $ok = $stmt->fetch();
+            if ($ok === null) break;
+            if ($ok !== true) throw new RuntimeException('Cerca d’entitats incompleta', 503);
+            $positive = self::positiveId($id);
+            $display = self::value($name, 160);
+            if ($display === null) continue;
+            $result[] = ['id' => $positive, 'name' => $display, 'nif' => self::value($nif, 32)];
+        }
+        if (count($result) > 25) throw new RuntimeException('Cerca d’entitats ambigua', 409);
+        return $result;
+    }
+
     private function one(object $db, string $sql, int $id, int $columns): ?array
     {
         // ConnexioIntranet::prepare enforces SELECT-only, pinned schema, no locks.
