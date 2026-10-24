@@ -50,7 +50,22 @@
     "actual_http_hmac_acl": "NOT_EXECUTED",
     "optical_qr_from_final_pdf": "NOT_EXECUTED",
     "production_or_staging": "NOT_EXECUTED",
-    "crash_physical_696": "EXPLICITLY_DEFERRED"
+    "crash_physical_696": "EXPLICITLY_DEFERRED",
+    "private_read_exact_blob_php": {
+      "status": "PASS",
+      "result": "10/10",
+      "php_version": "8.4.24 CLI",
+      "execution": "2026-10-24",
+      "execution_scope": "isolated local fixture, no DB/HTTP/SMTP/AEAT; small PSR-4 autoload stub; exactly matching git hashes for service, exception and runner",
+      "source_blob_sha": {
+        "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+        "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+        "sif/tests/run-uc055-private-read-no-db.php": "6550524bbb338884f96b067e969e79962c67f2cc"
+      },
+      "checks": "relative/absolute reads, hash mismatch, empty/missing/oversize, absolute/relative path escape, invalid expected SHA and symlink escape",
+      "lint": "3/3 PASS",
+      "caveat": "Not native full-repo autoload, MySQL, HTTP endpoint or hosting end-to-end."
+    }
   },
   "historical_results_not_reexecuted": {
     "pr921_php": "49/49 PASS on owner blobs",
