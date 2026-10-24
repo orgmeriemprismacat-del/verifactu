@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Continuació 24/10 — auditoria amb tipus malformats i actor HMAC UTF-8:** [12 — Correcció de registres d'auditoria, preflight i identitat interna](12-auditoria-malformats-identitat-hmac-2026-10-24.md). Tres contractes estructurals exactes V8 **71 PASS / 0 FAIL**, evidència [JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-audit-utf8-type-contract-v8.json). Les regressions PHP són codi escrit però **NO executat nativament**; la PR continua DRAFT, sense autorització de destinatari, enviament, merge ni desplegament.
+
 > **Continuació 24/10 — denegació de camps fiscals malformats:** [11 — Tipus fiscals i 15 regressions amb PDF absent](11-guards-tipus-fiscals-sense-lectura-pdf-2026-10-24.md). Tres suites estructurals exactes V8 **67 PASS / 0 FAIL**; PHP natiu i entorn **NO EXECUTATS**, evidència [JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-fiscal-row-type-guard-v8.json). La PR #1188 continua DRAFT, sense send/merge/deploy.
 
 > **Continuació del 24/10 — identitat abans dels bytes:** [10 — Identitat document/factura i sis regressions sense PDF](10-identitat-document-factura-abans-custodia-2026-10-24.md). Guards nous en branca, proves estructurals V8 de tres suites **65 PASS / 0 FAIL** sobre blobs exactes i [evidència JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-identity-early-gate-v8.json); PHP/Node natius i entorn continuen sense executar. **PR #1188 DRAFT; cap SMTP, merge o deploy.**
