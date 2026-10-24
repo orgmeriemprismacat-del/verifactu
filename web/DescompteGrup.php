@@ -590,63 +590,40 @@ class DescompteGrup {
 
 		$thSenseDescompte .= "<td scope='col'>".$preu." €</td>";
 
-		//Es busca el nº de descomptes diferents per nombre de participants
-		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
-		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
+		// UC-118: cada curs mostra nomes els trams vigents del seu ID_PREU.
+		// Reinicialitzem l'oferta de sessio per evitar restes d'un altre curs.
+		$this->preus = [];
+		$cnsGrupsPart = "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU
+		FROM descomptes_grup
+		WHERE ID_PREU = ? AND DATAI <= CURRENT_TIMESTAMP
+		AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+		ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, ID";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
-		$stmtGrupsPart->execute();
-		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax);
+		if (!$stmtGrupsPart) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_param('i', $idPreu);
+		if (!$stmtGrupsPart->execute()) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax, $preuGrup);
+		$tramsActius = [];
 		while ($stmtGrupsPart->fetch()) {
-			$numeroParticipants[] = [$numAlumnMin, $numAlumnMax];
+			$tramsActius[] = [$numAlumnMin, $numAlumnMax, $preuGrup];
 		}
 		$connexio->closeStmt();
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		$this->preus = Uc118GroupCurrentPriceGuard::normalizeActiveTiers($tramsActius);
 
-		/* Es calcula els imports per cada tram de participants  */
 		$trTrams = "";
-		for ($i=0; $i<count($numeroParticipants); $i++) {
-			$trTrams .= "<tr>";
-
-			//primera columna
-			$trTrams .= "<td>";
-			if ( $numeroParticipants[$i][1] == null or $numeroParticipants[$i][1] == '' ) {
-				$trTrams .= ">".$numeroParticipants[$i][0];
-			}
-			else {
-				$trTrams .= "".$numeroParticipants[$i][0]."-".$numeroParticipants[$i][1];
-			}
-			$trTrams .= " persones</td>";
-			//fi de la primera columna
-
-			if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-				  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
-			}
-			else {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-				  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
-
-			}
-			$numAlumnMin = $numeroParticipants[$i][0];
-			$numAlumnMax = $numeroParticipants[$i][1];
-			$stmtPreu->execute();
-			$stmtPreu->bind_result($preu);
-			$stmtPreu->fetch();
-			$connexio->closeStmt();
-
-			$objPreu = new Numero($preu);
+		foreach ($this->preus as $tram) {
+			$minim = $tram[0];
+			$maxim = $tram[1];
+			$preuGrup = $tram[2];
+			$interval = $maxim === null ? ">".$minim : $minim."-".$maxim;
+			$objPreu = new Numero($preuGrup);
 			$preuFormatCorrecte = $objPreu->mostrarNumeroDecimalsSense0();
-
-			$trTrams .= "<td>".$preuFormatCorrecte." €</td>";
-
-			$trTrams .= "</tr>";
-
-			$this->preus[$i] = [$numeroParticipants[$i][0], $numeroParticipants[$i][1], $preu];
-
+			$trTrams .= "<tr><td>".$interval." persones</td><td>".$preuFormatCorrecte." €</td></tr>";
 		}
 
 		//Es prepara la taula dels descomptes
