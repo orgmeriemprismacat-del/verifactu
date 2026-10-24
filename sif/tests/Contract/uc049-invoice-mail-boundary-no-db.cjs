@@ -62,6 +62,11 @@ check(test.includes('non-issued invoice rejected before private PDF access')
   && test.includes('recipient mismatch rejected before private PDF access')
   && test.includes('invalid persisted hash rejected before private PDF access'),
   'native regression removes custody bytes for invalid metadata');
+check(p.includes('is_string($documentUuid)') && p.includes('is_string($hashRaw)')
+  && p.includes('is_string($relationUuid)') && p.includes('is_string($relationSource)')
+  && test.includes('pure preflight rejects malformed')
+  && test.includes('pure preflight malformed'),
+  'pure preflight rejects malformed fields and marks invalid relations review-only');
 check(!/->commit\s*\(|->beginTransaction\s*\(|->execute\s*\(|UPDATE\s+|INSERT\s+|DELETE\s+/.test(s), 'read-only inspection service');
 check(cli.includes('PHP_SAPI') && cli.includes("['development', 'test']") && cli.includes('SIF_UC049_INSPECTOR_ENABLED'), 'private disabled-by-default QA CLI');
 check(cli.includes("'send_allowed' => false") && cli.includes("'outbox_queued' => false"), 'CLI cannot enable delivery');
