@@ -32,7 +32,9 @@ final class Uc091GroupTierQuoteReader
             // An offer is locked only inside its enrollment transaction. Under
             // READ COMMITTED, missing/overlapping rows can race with inserts.
             $preflight = $db->prepare(
-                'SELECT @@session.in_transaction, @@session.transaction_isolation'
+                "SELECT STATE, ISOLATION_LEVEL " .
+                "FROM performance_schema.events_transactions_current " .
+                "WHERE THREAD_ID = PS_CURRENT_THREAD_ID()"
             );
             if (!$preflight) {
                 throw new RuntimeException('UC-091 locking preflight unavailable');
@@ -41,10 +43,10 @@ final class Uc091GroupTierQuoteReader
                 if (!$preflight->execute()) {
                     throw new RuntimeException('UC-091 locking preflight failed');
                 }
-                $preflight->bind_result($inTransaction, $isolation);
-                if (!$preflight->fetch() || (int) $inTransaction !== 1
-                    || strtoupper((string) $isolation) !== 'REPEATABLE-READ') {
-                    throw new DomainException('UC-091 requires a REPEATABLE READ enrollment transaction');
+                $preflight->bind_result($transactionState, $isolation);
+                if (!$preflight->fetch() || strtoupper((string) $transactionState) !== 'ACTIVE'
+                    || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
+                    throw new DomainException('UC-091 requires an active REPEATABLE READ enrollment transaction');
                 }
             } finally {
                 $preflight->close();
