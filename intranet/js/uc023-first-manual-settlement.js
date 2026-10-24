@@ -103,6 +103,7 @@
                     || result.payment_registered!==true
                     || result.retry_payment!==false
                     || result.safe_to_repeat_settlement!==false
+                    || !['VERIFIED','PENDING_OR_REVIEW'].includes(result.web_summary_status)
                     || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
                         .test(result.uuid_factura||'')
                     || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
@@ -111,6 +112,7 @@
                 }
                 status.textContent='F1 i cobrament confirmats al SIF. '
                     +'Projecció WEB: '+String(result.web_projection_status||'PENDING')+'. '
+                    +'Resum fiscal: '+String(result.web_summary_status||'PENDING')+'. '
                     +'Notificació: '+String(result.notification_status||'PENDING')+'. '
                     +'No tornis a registrar aquest moviment.';
             } catch(error) {
