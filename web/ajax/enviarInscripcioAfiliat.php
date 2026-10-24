@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
@@ -104,6 +105,9 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// Reject an incompletely migrated WEB schema before any UC107 lock,
+	// IDPAG reservation, outgoing mail or enrollment transaction.
+	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');

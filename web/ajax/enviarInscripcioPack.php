@@ -22,6 +22,7 @@ require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -108,6 +109,9 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// Reject an incompletely migrated WEB schema before any UC107 lock,
+	// IDPAG reservation, outgoing mail or enrollment transaction.
+	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 
 	/* ######################################################################### */
 	//consulta per buscar la key de prisma $key
