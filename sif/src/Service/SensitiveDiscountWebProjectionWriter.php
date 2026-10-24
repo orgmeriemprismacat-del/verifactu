@@ -318,7 +318,9 @@ final class SensitiveDiscountWebProjectionWriter
             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_web_projection_receipt')");
         if ($stmt === false) throw SifException::unavailable('UC020b WEB engine preflight unavailable.');
         if ($stmt->execute() !== true) throw SifException::unavailable('UC020b WEB engine metadata query failed.');
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        try { $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b WEB engine metadata fetch failed.'); }
+        if (!is_array($rows)) throw SifException::unavailable('UC020b WEB engine metadata fetch failed.');
         $engines = [];
         foreach ($rows as $row) $engines[$row['TABLE_NAME'] ?? ''] = strtoupper((string)($row['ENGINE'] ?? ''));
         if (count($engines) !== 2
@@ -394,8 +396,10 @@ final class SensitiveDiscountWebProjectionWriter
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b query unavailable.');
         if ($statement->execute($parameters) !== true) throw SifException::unavailable('UC020b query execution failed.');
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        try { $row = $statement->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b WEB/SIF projection row fetch failed.'); }
+        if ($row !== false && !is_array($row)) throw SifException::unavailable('UC020b WEB/SIF projection row fetch failed.');
+        return $row === false ? null : $row;
     }
 
     private static function rows(\PDO $db, string $sql, array $parameters): array
@@ -403,8 +407,10 @@ final class SensitiveDiscountWebProjectionWriter
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b query unavailable.');
         if ($statement->execute($parameters) !== true) throw SifException::unavailable('UC020b query execution failed.');
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows) ? $rows : [];
+        try { $rows = $statement->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b WEB/SIF projection rows fetch failed.'); }
+        if (!is_array($rows)) throw SifException::unavailable('UC020b WEB/SIF projection rows fetch failed.');
+        return $rows;
     }
 
     private static function emptyBinding(mixed $value): bool
