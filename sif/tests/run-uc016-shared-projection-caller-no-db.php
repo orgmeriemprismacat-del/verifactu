@@ -169,6 +169,17 @@ $tests = [
         [$s,$w,$i]=uc016Fixture(); array_pop($s->data['lots']);
         uc016Blocked(static fn()=> $service->sync($s,$w,$i)); uc016Equal([],$w->writes);
     },
+    'historical refund or adjustment blocks the ordinary projector' => static function () use ($service): void {
+        [$s,$w,$i]=uc016Fixture(); $s->data['adjustments']=1;
+        uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+        uc016Equal([],$w->writes);
+    },
+    'foreign legacy group membership cannot receive fiscal funds' => static function () use ($service): void {
+        [$s,$w,$i]=uc016Fixture(); $w->data['enrollments'][703]['TIPUS_INSC']='P';
+        uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+        uc016Equal('0.00',$w->data['enrollments'][701]['PAGAMENT']);
+        uc016Equal(1,$w->rollbacks);
+    },
     'WEB amount ahead of SIF verified funds rolls back' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $s->data['assignments']=array_slice($s->data['assignments'],0,1);
         $s->data['lots']=array_slice($s->data['lots'],0,1); $i['ds_order']='GROUPORDER1502';
