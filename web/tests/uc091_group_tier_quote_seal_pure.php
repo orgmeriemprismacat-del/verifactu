@@ -37,6 +37,7 @@ $rejectCases=[
  'member-zero'=>static fn()=>Uc091GroupTierQuoteSeal::seal($quote(),[0,102,103]),
  'member-count-too-low'=>static fn()=>Uc091GroupTierQuoteSeal::seal($quote(),[101,102]),
  'tamper-member'=>static function()use($sealed,$quote,$ids){$s=$sealed;$s['inscription_ids'][0]=100;Uc091GroupTierQuoteSeal::assertCurrentMatches($s,$quote(),$ids);},
+ 'tamper-original-quote-time'=>static function()use($sealed,$quote,$ids){$s=$sealed;$s['quoted_at']='2026-10-23 12:00:00';Uc091GroupTierQuoteSeal::assertCurrentMatches($s,$quote(),$ids);},
  'tamper-hash'=>static function()use($sealed,$quote,$ids){$s=$sealed;$s['snapshot_sha256']=str_repeat('0',64);Uc091GroupTierQuoteSeal::assertCurrentMatches($s,$quote(),$ids);},
  'tamper-total'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['group_total']='301.00';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
  'tamper-base'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['participant']['IMPORT_BASE']='130.00';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
