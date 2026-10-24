@@ -8,6 +8,8 @@
 | Diagrames PlantUML de recorregut actual | 7 |
 | Validació estructural de delimitadors `@startuml`/`@enduml` i sense `!include` | **11/11 PASS (estructura només)** |
 | Motor PlantUML disponible en aquest entorn | **NO**: executable/JAR absent |
+| Script de render: `bash -n` sobre blob exacte `a1613e67b8bb1be50ae9e35cc60a47743a2f4c40` | **PASS**, PHP/Node/MySQL no implicats |
+| Intent offline del script, sense JAR ni executable | **BLOQUEJAT, exit 127**: `motor PlantUML local no disponible` |
 | `plantuml -checkonly` i render SVG oficial | **NO EXECUTATS / PENDENTS**, no atribuir PASS |
 | Inspecció visual dels SVG i hash dels outputs | **PENDENTS** |
 | PHP/Node/MySQL8/HTTP/HMAC/ACL/CSRF/E2E | **AJORNATS** a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) |
