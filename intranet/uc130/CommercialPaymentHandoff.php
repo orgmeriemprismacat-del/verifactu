@@ -95,7 +95,7 @@ final class CommercialPaymentHandoff
                     if (!is_string($row['owner_snapshot_hash']??null)
                         || !hash_equals($row['owner_snapshot_hash'],$owner['owner_snapshot_hash']))
                         throw new Uc130Error('UC130_HANDOFF_OWNER_CHANGED',409);
-                } catch (\\Throwable $error) {
+                } catch (\Throwable $error) {
                     throw new Uc130Error('UC130_HANDOFF_OWNER_REVIEW',409);
                 }
             }
