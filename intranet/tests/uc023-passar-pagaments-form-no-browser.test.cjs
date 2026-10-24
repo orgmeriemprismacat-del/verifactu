@@ -30,6 +30,9 @@ const selectors = [
     '[data-uc023-custom-group]', '[data-uc023-fiscal-confirmation]'
 ];
 const controls = Object.fromEntries(selectors.map(s => [s, element()]));
+for (const field of ['name', 'nif', 'address', 'city', 'province', 'country', 'cp']) {
+    controls['[data-uc023-billing-' + field + ']'] = element();
+}
 controls['[data-uc023-origin]'].value = 'TPV';
 controls['[data-uc023-billing-mode]'].value = 'ORIGINAL';
 controls['[data-uc023-reference]'].value = 'TPV-EXISTING';
@@ -69,7 +72,25 @@ check('bank fields describe transfer references', () => {
 });
 check('bank checkbox is unchecked on source change', () => {
     assert.equal(controls['[data-uc023-bank-review]'].checked, false);
+    controls['[data-uc023-reference]'].value = 'BBVA-TRANSF-01';
     controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+});
+check('editing bank reference invalidates reviewed receipt', () => {
+    controls['[data-uc023-reference]'].value = 'BBVA-TRANSF-02';
+    controls['[data-uc023-reference]'].fire('input');
+    assert.equal(controls['[data-uc023-bank-review]'].checked, false);
+    assert.equal(app.readDraft().bank_review_confirmed, false);
+});
+check('silent reference mutation cannot preserve checked bank approval', () => {
+    controls['[data-uc023-reference]'].value = 'BBVA-TRANSF-03';
+    controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+    controls['[data-uc023-reference]'].value = 'BBVA-TRANSF-04';
+    assert.equal(app.readDraft().bank_review_confirmed, false);
+    controls['[data-uc023-bank-review]'].fire('change');
     assert.equal(app.readDraft().bank_review_confirmed, true);
 });
 check('changing bank to Caixa clears reference and check', () => {
@@ -102,6 +123,35 @@ check('custom fiscal mode does not leak previous selected entity', () => {
     assert.equal(controls['[data-uc023-saved-entity-group]'].hidden, true);
     assert.equal(controls['[data-uc023-custom-group]'].hidden, false);
     assert.equal(app.readDraft().billing_entity_id, undefined);
+});
+check('editing custom fiscal data invalidates approval', () => {
+    const name = controls['[data-uc023-billing-name]'];
+    const address = controls['[data-uc023-billing-address]'];
+    name.value = 'Empresa Sintètica';
+    address.value = 'Adreça inicial';
+    controls['[data-uc023-fiscal-confirmation]'].checked = true;
+    controls['[data-uc023-fiscal-confirmation]'].fire('change');
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, true);
+    address.value = 'Adreça nova';
+    address.fire('input');
+    assert.equal(controls['[data-uc023-fiscal-confirmation]'].checked, false);
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
+});
+check('silent custom-data mutation invalidates frozen fiscal snapshot', () => {
+    const field = controls['[data-uc023-billing-country]'];
+    field.value = 'ES';
+    controls['[data-uc023-fiscal-confirmation]'].checked = true;
+    controls['[data-uc023-fiscal-confirmation]'].fire('change');
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, true);
+    field.value = 'FR';
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
+});
+check('changing bank source invalidates fiscal approval', () => {
+    controls['[data-uc023-fiscal-confirmation]'].checked = true;
+    controls['[data-uc023-fiscal-confirmation]'].fire('change');
+    controls['[data-uc023-origin]'].value = 'BBVA';
+    controls['[data-uc023-origin]'].fire('change');
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
 });
 check('readDraft never claims bank MAC, verified_by or CHARGE', () => {
     const draft = app.readDraft();
