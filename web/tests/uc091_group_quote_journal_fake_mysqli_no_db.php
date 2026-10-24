@@ -65,13 +65,14 @@ final class Uc091JournalFakeStmt {
         } elseif (str_starts_with($this->sql, 'INSERT INTO uc091_group_quote_snapshot')) {
             if ($this->db->insertFails) throw new RuntimeException('Ambiguous or rejected SQL INSERT');
             if ($this->db->journal !== null) throw new RuntimeException('Duplicate journal record');
-            if (count($this->bindings) !== 4 || $this->bindings[0] !== 77) {
+            if (count($this->bindings) !== 5 || $this->bindings[0] !== 77) {
                 throw new RuntimeException('Wrong IDPAG or bind count');
             }
             $this->db->journal = [
                 'request' => $this->bindings[1],
                 'sha' => $this->bindings[2],
                 'json' => $this->bindings[3],
+                'acceptance_digest' => $this->bindings[4],
             ];
             $this->affected_rows = 1;
         } else throw new RuntimeException('Unexpected UC-091 SQL');
