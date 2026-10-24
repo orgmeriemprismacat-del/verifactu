@@ -185,6 +185,90 @@
             return section;
         }
 
+        function openFamilyInvoice(uuid) {
+            if (normalizeUuid(uuid) !== uuid || uuid === currentUuid || !mayDiscard()) return;
+            // An existing family edge is navigation data, never an authorization.
+            // The same fixed read endpoint must authorize this UUID independently.
+            mode = 'uuid_factura';
+            if (criterion) criterion.value = mode;
+            presentMode();
+            return requestInvoice(mode, uuid);
+        }
+
+        function familySection(collection) {
+            var section = element('section', null, 'treatment-context');
+            section.id = 'treatment-fiscal-family';
+            var heading = element('h3', 'Factures originals i rectificatives vinculades');
+            heading.id = section.id + '-title';
+            section.setAttribute('aria-labelledby', heading.id);
+            section.append(heading, element('p', 'Relacions registrades de la família de factures. Obrir-ne una torna a comprovar-ne l’accés; la relació no autoritza a rectificar-la ni a retornar diners.'));
+            var rows = collection && collection.availability === 'ROWS_EXPOSED'
+                && Array.isArray(collection.rows) && collection.rows.length > 0
+                && collection.rows.every(function (row) {
+                    return row && typeof row === 'object' && !Array.isArray(row)
+                        && typeof row.original_uuid === 'string' && normalizeUuid(row.original_uuid) === row.original_uuid
+                        && typeof row.rectification_uuid === 'string' && normalizeUuid(row.rectification_uuid) === row.rectification_uuid
+                        && row.original_uuid !== row.rectification_uuid;
+                }) ? collection.rows : null;
+            if (!rows) {
+                var empty = collection && collection.availability === 'EMPTY_PROJECTION'
+                    && Array.isArray(collection.rows) && collection.rows.length === 0;
+                section.appendChild(element('p', empty
+                    ? 'La resposta de consulta no exposa relacions entre originals i rectificatives; això no acredita que no existeixin.'
+                    : 'Família de factures no disponible en aquesta resposta. No se’n poden deduir rectificacions o permisos.', 'treatment-notice'));
+                return section;
+            }
+            var wrapper = element('div', null, 'treatment-table-scroll');
+            wrapper.tabIndex = 0;
+            wrapper.setAttribute('role', 'region');
+            wrapper.setAttribute('aria-labelledby', heading.id);
+            var table = element('table', null, 'treatment-context-table');
+            table.appendChild(element('caption', 'Factura original → factura rectificativa: relacions registrades exposades per la consulta autoritzada'));
+            var headerRow = element('tr');
+            ['Factura original', 'Factura rectificativa', 'Motiu registrat', 'Mode registrat', 'Data registrada'].forEach(function (label) {
+                var th = element('th', label);
+                th.scope = 'col';
+                headerRow.appendChild(th);
+            });
+            var head = element('thead');
+            head.appendChild(headerRow);
+            var body = element('tbody');
+            function endpoint(row, role) {
+                var uuid = role === 'original' ? row.original_uuid : row.rectification_uuid;
+                var number = role === 'original' ? row.original_number : row.rectification_number;
+                var cell = element('td');
+                cell.appendChild(element('div', typeof number === 'string' && number !== '' ? number : 'Número no informat'));
+                cell.appendChild(element('div', uuid));
+                if (uuid === currentUuid) {
+                    cell.appendChild(element('span', 'Factura actual', 'treatment-family-current'));
+                } else {
+                    var button = element('button', role === 'original' ? 'Obrir original' : 'Obrir rectificativa', 'treatment-secondary treatment-family-open');
+                    button.type = 'button';
+                    button.dataset.uuid = uuid;
+                    button.dataset.familyUuid = uuid;
+                    button.dataset.familyRole = role;
+                    button.setAttribute('aria-label', (role === 'original' ? 'Obrir factura original ' : 'Obrir factura rectificativa ') + uuid);
+                    button.addEventListener('click', function () {
+                        if (result.contains(button)) openFamilyInvoice(uuid);
+                    });
+                    cell.appendChild(button);
+                }
+                return cell;
+            }
+            rows.forEach(function (row) {
+                var tr = element('tr');
+                tr.append(endpoint(row, 'original'), endpoint(row, 'rectification'));
+                ['reason', 'mode', 'created_at'].forEach(function (key) {
+                    tr.appendChild(element('td', typeof row[key] === 'string' && row[key] !== '' ? row[key] : 'No informat'));
+                });
+                body.appendChild(tr);
+            });
+            table.append(head, body);
+            wrapper.appendChild(table);
+            section.appendChild(wrapper);
+            return section;
+        }
+
         function render(view) {
             var invoice = view.invoice;
             currentUuid = invoice.uuid;
@@ -239,6 +323,8 @@
                     {label: 'Tipus d’assignació', key: 'allocation_type'},
                     {label: 'Estat registrat', key: 'state'}
                 ]));
+
+            result.appendChild(familySection(view.fiscal_family));
 
             var history = element('section', null, 'treatment-history');
             history.appendChild(element('h3', 'Historial de classificació fiscal'));
@@ -316,11 +402,15 @@
         async function search(event) {
             if (event) event.preventDefault();
             if (!mayDiscard()) return;
-            stopPending();
-            resetResult();
             var requestMode = mode;
             var identifier = requestMode === 'uuid_factura' ? normalizeUuid(input.value)
                 : (requestMode === 'num_visible' ? normalizeNumber(input.value) : null);
+            return requestInvoice(requestMode, identifier);
+        }
+
+        async function requestInvoice(requestMode, identifier) {
+            stopPending();
+            resetResult();
             if (!identifier) { setStatus(errorMessage(422), 'error'); return; }
             input.value = identifier;
             var query = {};

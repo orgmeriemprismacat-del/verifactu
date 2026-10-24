@@ -13,6 +13,7 @@ final class InvoiceTreatmentContextProjection
                 static fn (array $row): array => self::relation($row, $uuid)),
             'movements' => self::collection($authorizedView, 'payments',
                 static fn (array $row): array => self::movement($row)),
+            'fiscal_family' => self::family($authorizedView, $uuid),
         ];
     }
 
@@ -31,6 +32,53 @@ final class InvoiceTreatmentContextProjection
         }
         // MINIMAL visibility also returns []; this says nothing about physical rows.
         return ['availability' => $rows === [] ? 'EMPTY_PROJECTION' : 'ROWS_EXPOSED', 'rows' => $rows];
+    }
+
+    private static function family(array $view, string $uuid): array
+    {
+        $family = self::collection($view, 'rectifications', static function (array $row): array {
+            $original = self::uuid($row['UUID_FACTURA_RECTIFICADA'] ?? null);
+            $rectification = self::uuid($row['UUID_FACTURA_RECTIFICATIVA'] ?? null);
+            if ($original === $rectification) {
+                throw new RuntimeException('Invoice fiscal relation cannot reference itself', 502);
+            }
+            return [
+                'original_uuid' => $original,
+                'original_number' => self::text($row['RECTIFICADA_NUM_VISIBLE'] ?? null),
+                'rectification_uuid' => $rectification,
+                'rectification_number' => self::text($row['RECTIFICATIVA_NUM_VISIBLE'] ?? null),
+                'reason' => self::text($row['MOTIU'] ?? null),
+                'mode' => self::text($row['MODE_RECTIFICACIO'] ?? null),
+                'created_at' => self::text($row['CREATED_AT'] ?? null),
+            ];
+        });
+        if ($family['availability'] !== 'ROWS_EXPOSED') return $family;
+
+        // The read API returns the whole family, including siblings and edges
+        // that do not directly touch the queried invoice. Validate membership
+        // through undirected reachability without deduplicating displayed rows
+        // or interpreting this graph as permission to issue a rectification.
+        $graph = [];
+        foreach ($family['rows'] as $row) {
+            $graph[$row['original_uuid']][$row['rectification_uuid']] = true;
+            $graph[$row['rectification_uuid']][$row['original_uuid']] = true;
+        }
+        $seen = [$uuid => true];
+        $queue = [$uuid];
+        for ($position = 0; $position < count($queue); $position++) {
+            foreach ($graph[$queue[$position]] ?? [] as $neighbor => $_) {
+                if (!isset($seen[$neighbor])) {
+                    $seen[$neighbor] = true;
+                    $queue[] = $neighbor;
+                }
+            }
+        }
+        foreach ($family['rows'] as $row) {
+            if (!isset($seen[$row['original_uuid']], $seen[$row['rectification_uuid']])) {
+                throw new RuntimeException('Invoice fiscal family is disconnected from the requested invoice', 502);
+            }
+        }
+        return $family;
     }
 
     private static function relation(array $row, string $uuid): array

@@ -1,6 +1,6 @@
 ## Finalitat i abast
 
-Lots 1, 2 i 3 de la reconstrucció de l'antiga pantalla «Anul·lar factura»: nova pantalla consumidora factura-tractament.php amb consulta immutable SIF, historial de classificació registrat, context canònic d’orígens/assignacions i esborrany temporal dels fets. El POST de lectura accepta exactament UUID o número visible. La cerca per número fixa criteri exacte i límit 2, exigeix unicitat i rerelectura autoritativa UUID/número amb permisos revalidats; no genera, classifica, aprova, rectifica o retorna diners.
+Lots 1, 2, 3 i 4 de la reconstrucció de l'antiga pantalla «Anul·lar factura»: nova pantalla consumidora factura-tractament.php amb consulta immutable SIF, historial de classificació registrat, context canònic d’orígens/assignacions, navegació original/rectificativa amb permisos independents i esborrany temporal dels fets. El POST de lectura accepta exactament UUID o número visible. La cerca per número fixa criteri exacte i límit 2, exigeix unicitat i rerelectura autoritativa UUID/número amb permisos revalidats; no genera, classifica, aprova, rectifica o retorna diners.
 
 La resposta actual de consulta exposa una decisió ja registrada, no una proposta nova. La UI ho distingeix explícitament. Proposta/confirmació continuen bloquejades fins al contracte propietari UC-074 i permisos reals; el backend rebutja accions, rols, correccions o fets del navegador. No es modifica UC-074 ni cap fitxer propietat de #1296/#1313/#880. Inclou l'auditoria prèvia i els seus SHA, SQL, dependències i contracte de pantalles.
 
@@ -13,17 +13,17 @@ La resposta actual de consulta exposa una decisió ja registrada, no una propost
 
 ## Verificació i estat real
 
-DOCUMENTAT: documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/implementacio-lot1.md, implementacio-lot2.md, implementacio-lot3.md i evidències separades per lot.
+DOCUMENTAT: documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/implementacio-lot1.md, implementacio-lot2.md, implementacio-lot3.md, implementacio-lot4.md i evidències separades per lot.
 IMPLEMENTAT: pantalla, recursos locals, adaptador/proxy read-only i proves en aquesta branca.
-PROVAT: PHP pur 90 PASS; projector de context 58 PASS; Chromium real 33 grups PASS; HTTP real 38 PASS; composició Chromium + PHP + gate/origen PASS (sessió i SIF de fixture); lint 6 PASS. Retirada preexistent 80+6 PASS.
-VERIFICAT: UUID i resposta coincident, allowlist sense dades bancàries, provider, DS_ORDER, XML o correcció executable; assignacions i relacions canòniques sense totals/refund inferit, mateix origen amb capçalera AJAX, gates/pins existents, redacció MINIMAL preservada, XSS, esborrany sense storage/xarxa i protecció de respostes antigues.
+PROVAT: PHP pur 90 PASS; projector de context 58 PASS; família fiscal 41 PASS; Chromium real 40 grups PASS; HTTP real 41 PASS; composició Chromium + PHP + gate/origen PASS (sessió i SIF de fixture); lint del lot actual 3 PASS (lots previs documentats). Retirada preexistent 80+6 PASS.
+VERIFICAT: UUID i resposta coincident, allowlist sense dades bancàries, provider, DS_ORDER, XML o correcció executable; assignacions i relacions canòniques sense totals/refund inferit; graf familiar complet coherent i navegació UUID amb nova ACL, mateix origen amb capçalera AJAX, gates/pins existents, redacció MINIMAL preservada, XSS, esborrany sense storage/xarxa i protecció de respostes antigues.
 DESPLEGAT/ACTIVAT: NO. Cap migració, merge, FTP, dades de PrisMa, flags o pins operatius.
 
 ## Dependències i límits
 
 - #1296 versió de política i rols; #1313 productor NO_FISCAL_EFFECT; #880 adaptador UC-005: intactes.
 - Cap canvi a monòlits, original/, codi-drive/, SIF, JS existent fixat per SHA, pins o tombstones.
-- Nova pàgina amb enllaç des de Consulta de factures; cap canvi de menú global ni .htaccess. Recurs JS/CSS v3. Projecció MINIMAL preservada; pagaments repetits no es sumen ni es dedupliquen. Utilitza autorització de consulta UC-001/007; aquesta no concedeix aprovació.
+- Nova pàgina amb enllaç des de Consulta de factures; cap canvi de menú global ni .htaccess. Recurs JS/CSS v4. Projecció MINIMAL preservada; pagaments repetits no es sumen ni es dedupliquen. Utilitza autorització de consulta UC-001/007; aquesta no concedeix aprovació.
 - Connexió de proposta/aprovació i operacions de baixa/canvi: lots posteriors dels fronts propietaris. Sessió/rols reals, HMAC contra PAY-DEV i entorns de PrisMa: NO EXECUTAT/AJORNAT.
 - API GitHub denegada per proxy impedeix inventari global d'OPEN; refs i diffs específics inspeccionats i sense col·lisió dels camins nous. No confondre una ref de PR amb estat obert.
 

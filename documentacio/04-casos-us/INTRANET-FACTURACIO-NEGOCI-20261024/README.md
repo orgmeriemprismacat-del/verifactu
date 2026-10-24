@@ -8,6 +8,8 @@
 
 **Lot 3 (25/10/2026):** [context canònic d’orígens i moviments assignats](implementacio-lot3.md), sense sumar assignacions ni inferir saldo retornable; visibilitat MINIMAL preservada.
 
+**Lot 4:** [família fiscal i navegació original/rectificativa](implementacio-lot4.md), amb nova consulta i autorització independent per a cada destí; sense aprovacions fiscals noves.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.

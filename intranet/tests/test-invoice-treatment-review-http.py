@@ -61,10 +61,14 @@ final class SifInternalApiClient {
     if ($actor !== 'fixture-reader' || $roles !== ['READ_ONLY']) throw new RuntimeException('Bad actor', 403);
     file_put_contents(__DIR__.'/read-calls.log', "VIEW\\n", FILE_APPEND);
     $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
-    if (in_array($mode, ['denied','revoked'], true)) return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
+    if (in_array($mode, ['denied','revoked'], true)
+      || ($mode === 'deny-related' && $uuid === '22222222-2222-4222-8222-222222222222')) {
+      return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
+    }
     $result = ['ok'=>true, '_http_status'=>200,
       'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
-        'num_visible'=>$mode === 'number-changed' ? 'A2026/43' : 'A2026/42',
+        'num_visible'=>$mode === 'number-changed' ? 'A2026/43'
+          : ($uuid === '22222222-2222-4222-8222-222222222222' ? 'R2026/7' : 'A2026/42'),
         'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
       'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
       'resolved_relations'=>[
@@ -77,17 +81,31 @@ final class SifInternalApiClient {
           'IMPORT'=>'100.00','IMPORT_ASSIGNAT'=>'70.00','PROVIDER_REF'=>'SECRET REF'],
         ['UUID_PAYMENT'=>'44444444-4444-4444-8444-444444444444', 'TIPUS_MOVIMENT'=>'CHARGE',
           'IMPORT'=>'100.00','IMPORT_ASSIGNAT'=>'30.00','REFERENCIA_BANCARIA'=>'SECRET BANK']],
+      'rectifications'=>[
+        ['UUID_FACTURA_RECTIFICADA'=>'33333333-3333-4333-8333-333333333333',
+          'UUID_FACTURA_RECTIFICATIVA'=>'11111111-1111-4111-8111-111111111111',
+          'RECTIFICADA_NUM_VISIBLE'=>'F2025/1', 'RECTIFICATIVA_NUM_VISIBLE'=>'A2026/42', 'DETAILS'=>'SECRET PAYLOAD'],
+        ['UUID_FACTURA_RECTIFICADA'=>'11111111-1111-4111-8111-111111111111',
+          'UUID_FACTURA_RECTIFICATIVA'=>'22222222-2222-4222-8222-222222222222',
+          'RECTIFICADA_NUM_VISIBLE'=>'A2026/42', 'RECTIFICATIVA_NUM_VISIBLE'=>'R2026/7'],
+        ['UUID_FACTURA_RECTIFICADA'=>'33333333-3333-4333-8333-333333333333',
+          'UUID_FACTURA_RECTIFICATIVA'=>'55555555-5555-4555-8555-555555555555',
+          'RECTIFICADA_NUM_VISIBLE'=>'F2025/1', 'RECTIFICATIVA_NUM_VISIBLE'=>'R2026/8']],
       'fiscal_record'=>['XML'=>'SECRET XML'],
       'fiscal_correction_decision'=>['event_uuid'=>'event-from-read','executed'=>true,
         'ready_for_uc005_ui'=>true, 'classification'=>['decision'=>'RECTIFICATION', 'policy_version'=>'old-version']]];
     if ($mode === 'foreign-graph') $result['resolved_relations'][0]['RESOLVED_FOR_UUID'] = '22222222-2222-4222-8222-222222222222';
     if ($mode === 'bad-movements') $result['payments'] = ['unexpected'=>'SECRET PRIVATE'];
+    if ($mode === 'foreign-family') $result['rectifications'][] = [
+      'UUID_FACTURA_RECTIFICADA'=>'66666666-6666-4666-8666-666666666666',
+      'UUID_FACTURA_RECTIFICATIVA'=>'77777777-7777-4777-8777-777777777777'];
+    if ($mode === 'self-family') $result['rectifications'][0]['UUID_FACTURA_RECTIFICATIVA'] = $result['rectifications'][0]['UUID_FACTURA_RECTIFICADA'];
     if ($mode === 'minimal') {
-      $result['resolved_relations'] = []; $result['payments'] = [];
+      $result['resolved_relations'] = []; $result['payments'] = []; $result['rectifications'] = [];
       unset($result['invoice']['billing'], $result['invoice']['totals']);
       $result['lines'] = []; $result['fiscal_correction_decision'] = null;
     }
-    if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments']);
+    if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments'], $result['rectifications']);
     return $result;
   }
 }
@@ -185,6 +203,8 @@ return false;
             assert result['relations']['rows'][1]['resolution'] == 'RECTIFIED_ORIGIN'
             assert [row['allocated_amount'] for row in result['movements']['rows']] == ['70.00', '30.00']
             assert result['movements']['rows'][0]['payment_uuid'] == result['movements']['rows'][1]['payment_uuid']
+            assert len(result['fiscal_family']['rows']) == 3
+            assert result['fiscal_family']['rows'][2]['original_uuid'] == '33333333-3333-4333-8333-333333333333'
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'mismatch'})
             request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'denied'})
             assert len((fixture / 'read-calls.log').read_text().splitlines()) == 3
@@ -200,13 +220,18 @@ return false;
             request(endpoint, 403, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': 'revoked'})
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'foreign-graph'})
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'bad-movements'})
+            request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'foreign-family'})
+            request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'self-family'})
+            request(endpoint, 403, data={'uuid_factura': '22222222-2222-4222-8222-222222222222'}, headers={'X-Test-Upstream': 'deny-related'})
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'minimal'})
             minimal = json.loads(data)
             assert minimal['relations'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert minimal['movements'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
+            assert minimal['fiscal_family'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert '70.00' not in data and '9007199254740993' not in data
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'not-exposed'})
             assert json.loads(data)['movements']['availability'] == 'NOT_EXPOSED'
+            assert json.loads(data)['fiscal_family']['availability'] == 'NOT_EXPOSED'
             before_browser = len((fixture / 'read-calls.log').read_text().splitlines())
             # Composition test: load the actual PHP page, CSS and JS against the
             # real proxy/gate. This catches missing AJAX headers and CSP mistakes
@@ -230,12 +255,26 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#treatment-relations').textContent(), /9007199254740993/);
     assert.match(await page.locator('#treatment-movements').textContent(), /70.00/);
     assert.match(await page.locator('#treatment-movements').textContent(), /30.00/);
+    const B = '22222222-2222-4222-8222-222222222222';
+    await page.locator('#treatment-fiscal-family button[data-uuid="'+B+'"]').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready'
+      && document.querySelector('#treatment-result').textContent.includes('R2026/7'));
+    assert.equal(await page.locator('#treatment-criterion').inputValue(), 'uuid_factura');
+    assert.equal(await page.locator('#treatment-uuid').inputValue(), B);
+    await page.setExtraHTTPHeaders({'X-Test-Actor':'reader', 'X-Test-Upstream':'deny-related'});
+    await page.locator('#treatment-fiscal-family button[data-uuid="11111111-1111-4111-8111-111111111111"]').first().click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
+    await page.locator('#treatment-fiscal-family button[data-uuid="'+B+'"]').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+    assert.equal(await page.locator('#treatment-result').textContent(), '');
+    await page.setExtraHTTPHeaders({'X-Test-Actor':'reader'});
     await page.locator('#treatment-criterion').selectOption('uuid_factura');
     await page.locator('#treatment-uuid').fill('11111111-1111-4111-8111-111111111111');
     await page.locator('button[type=submit]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
     assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
-    assert.equal(await page.locator('#treatment-result button:not([disabled])').count(), 1); // local draft discard only
+    assert.equal(await page.locator('#treatment-request-proposal').isDisabled(), true);
+    assert.equal(await page.locator('#treatment-confirm-classification').isDisabled(), true);
     assert.equal(await page.locator('main').evaluate(n => getComputedStyle(n).maxWidth), '1024px');
     assert.deepEqual(errors, []);
     console.log('PASS real Chromium + PHP page/proxy/gate composition; fixture session and upstream');
@@ -243,7 +282,7 @@ const assert = require('node:assert/strict');
 })().catch(e => { console.error(e); process.exitCode=1; });
 '''
             subprocess.run(['node', '-e', browser_script, origin], cwd=ROOT.parent, check=True, timeout=30)
-            assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 3
+            assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 6
             print(f'{passed} PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation')
         finally:
             server.terminate()

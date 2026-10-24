@@ -9,6 +9,8 @@ const ui = require('../js/invoice-treatment-review.js');
 const source = fs.readFileSync(path.join(__dirname, '../js/invoice-treatment-review.js'), 'utf8');
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
+const C = '55555555-5555-4555-8555-555555555555';
+const D = '33333333-3333-4333-8333-333333333333';
 const markup = '<main class="invoice-treatment-review"><form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php">' +
     '<label for="treatment-uuid">UUID</label><input id="treatment-uuid" name="uuid_factura"><button type="submit">Consulta</button></form>' +
     '<p id="treatment-status" role="status"></p><section id="treatment-result"></section></main>';
@@ -45,6 +47,21 @@ function contextView(uuid = A) {
                 transaction_amount: '100.00', allocated_amount: '-12.30', allocation_type: 'REFUND_ALLOCATION',
                 state: 'PENDING', occurred_at: null, REFERENCIA_BANCARIA: 'DO_NOT_RENDER_BANK'}
         ]}
+    });
+}
+
+function familyView(uuid = A) {
+    return view(uuid, {
+        fiscal_family: {availability: 'ROWS_EXPOSED', rows: [
+            {original_uuid: D, original_number: '<img src=x onerror="window.familyXss=1">',
+                rectification_uuid: A, rectification_number: 'A/1', reason: '<b>RECORDED CAUSE</b>',
+                mode: 'SUBSTITUCIO', created_at: '2026-10-25', DETAILS: 'DO_NOT_RENDER_FAMILY_DETAILS'},
+            {original_uuid: A, original_number: 'A/1', rectification_uuid: B, rectification_number: 'R/2',
+                reason: 'Second recorded relation', mode: 'DIFERENCIES', created_at: null},
+            {original_uuid: D, original_number: 'ORIGINAL/3', rectification_uuid: C, rectification_number: 'R/5',
+                reason: 'Sibling recorded relation', mode: null, created_at: null}
+        ]},
+        capabilities: {request_proposal: true, confirm_classification: true}
     });
 }
 
@@ -453,6 +470,125 @@ function contextView(uuid = A) {
         await page.waitForTimeout(25);
         assert.equal(await page.locator('#treatment-relations, #treatment-movements').count(), 0);
         pass('a late response cannot restore origin or movement context after review clear');
+
+        // A canonical fiscal family can include siblings and multi-hop edges
+        // that do not directly touch the current invoice. Both endpoints stay
+        // explicit, and opening any other invoice is a new authorized read.
+        pageMarkup = numberMarkup;
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json',
+            body: JSON.stringify(familyView(route.request().postDataJSON().uuid_factura || A))});
+        await page.goto('http://treatment.test/');
+        await page.addScriptTag({content: source});
+        await lookup('A/1');
+        await ready(A);
+        assert.equal(await page.locator('#treatment-fiscal-family tbody tr').count(), 3);
+        assert.equal(await page.locator('#treatment-fiscal-family caption').count(), 1);
+        assert.equal(await page.locator('#treatment-fiscal-family th:not([scope="col"])').count(), 0);
+        assert.equal(await page.locator('#treatment-fiscal-family .treatment-table-scroll').getAttribute('role'), 'region');
+        assert.equal(await page.locator('#treatment-fiscal-family .treatment-family-current').count(), 2);
+        assert.equal(await page.locator('[data-family-uuid="' + A + '"]').count(), 0);
+        assert.equal(await page.locator('[data-family-uuid="' + D + '"]').count(), 2);
+        assert.equal(await page.locator('[data-family-uuid="' + B + '"]').getAttribute('data-family-role'), 'rectification');
+        assert.equal(await page.locator('#treatment-fiscal-family a').count(), 0);
+        assert.equal(await page.locator('#treatment-fiscal-family img, #treatment-fiscal-family script, #treatment-fiscal-family b').count(), 0);
+        assert.equal(await page.evaluate(() => window.familyXss), undefined);
+        assert.ok((await page.locator('#treatment-fiscal-family').textContent()).includes('<img src=x'));
+        assert.ok(!(await page.locator('#treatment-fiscal-family').textContent()).includes('DO_NOT_RENDER_FAMILY_DETAILS'));
+        assert.ok((await page.locator('#treatment-fiscal-family').textContent()).includes('no autoritza a rectificar-la ni a retornar diners'));
+        pass('fiscal family renders both endpoints, multi-hop and sibling rows safely with accessible markup and current-invoice markers');
+
+        await page.locator('#treatment-operation').fill('FAMILY LOCAL OPERATION');
+        await page.locator('#treatment-facts').fill('FAMILY LOCAL FACTS');
+        const beforeFamilyNavigation = requests.length;
+        page.once('dialog', dialog => dialog.dismiss());
+        await page.locator('[data-family-uuid="' + B + '"]').click();
+        assert.equal(requests.length, beforeFamilyNavigation);
+        assert.equal(await page.locator('#treatment-criterion').inputValue(), 'num_visible');
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), 'A/1');
+        assert.equal(await page.locator('#treatment-facts').inputValue(), 'FAMILY LOCAL FACTS');
+        assert.equal(await page.locator('#treatment-fiscal-family tbody tr').count(), 3);
+        pass('declining a linked-invoice read preserves number mode, input, family and unsent draft without HTTP');
+
+        let familyDialogs = 0;
+        const acceptFamilyDiscard = async dialog => { familyDialogs++; await dialog.accept(); };
+        page.on('dialog', acceptFamilyDiscard);
+        await page.locator('[data-family-uuid="' + B + '"]').click();
+        await ready(B);
+        page.off('dialog', acceptFamilyDiscard);
+        assert.equal(familyDialogs, 1);
+        assert.equal(requests.length, beforeFamilyNavigation + 1);
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: B});
+        assert.equal(requests.at(-1).url, 'http://treatment.test/ajax/alumnes/sifTractamentFactura.php');
+        assert.equal(await page.locator('#treatment-criterion').inputValue(), 'uuid_factura');
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), B);
+        assert.equal(await page.locator('#treatment-facts').inputValue(), '');
+        assert.equal(await page.locator('#treatment-operation').inputValue(), '');
+        assert.ok(!JSON.stringify(requests).includes('FAMILY LOCAL'));
+        assert.equal(page.url(), 'http://treatment.test/');
+        assert.equal(await page.locator('[data-family-uuid="' + B + '"]').count(), 0);
+        assert.ok(await page.locator('#treatment-request-proposal').isDisabled());
+        assert.ok(await page.locator('#treatment-confirm-classification').isDisabled());
+        pass('accepted linked-invoice read asks once, switches to UUID and sends no facts or fiscal action');
+
+        await page.locator('[data-family-uuid="' + A + '"][data-family-role="original"]').click();
+        await ready(A);
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: A});
+        await page.locator('[data-family-uuid="' + D + '"]').first().click();
+        await ready(D);
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: D});
+        await page.locator('[data-family-uuid="' + C + '"]').click();
+        await ready(C);
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: C});
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + C);
+        assert.equal(await page.locator('[data-family-uuid="' + C + '"]').count(), 0);
+        pass('original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice');
+
+        handler = async route => route.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'PRIVATE FAMILY DENIAL'})});
+        await page.locator('[data-family-uuid="' + B + '"]').click();
+        await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+        assert.equal(await page.locator('#treatment-result').textContent(), '');
+        assert.ok(!(await page.locator('body').textContent()).includes('PRIVATE FAMILY DENIAL'));
+        assert.equal(await page.locator('#treatment-status').textContent(), ui.errorMessage(403));
+        pass('linked invoice access denial clears the previous family and does not leak raw details or reuse related-invoice access');
+
+        for (const family of [undefined, null, {availability: 'NOT_EXPOSED', rows: []},
+            {availability: 'ROWS_EXPOSED', rows: [{original_uuid: 'javascript:alert(1)', rectification_uuid: B}]},
+            {availability: 'ROWS_EXPOSED', rows: [{original_uuid: A, rectification_uuid: A}]}]) {
+            handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(A, {fiscal_family: family}))});
+            await lookup(A);
+            await ready(A);
+            assert.equal(await page.locator('#treatment-fiscal-family .treatment-family-open').count(), 0);
+            assert.ok((await page.locator('#treatment-fiscal-family').textContent()).includes('Família de factures no disponible'));
+        }
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json',
+            body: JSON.stringify(view(A, {fiscal_family: {availability: 'EMPTY_PROJECTION', rows: []}}))});
+        await lookup(A);
+        await ready(A);
+        assert.ok((await page.locator('#treatment-fiscal-family').textContent()).includes('això no acredita que no existeixin'));
+        assert.equal(await page.locator('#treatment-fiscal-family .treatment-family-open').count(), 0);
+        pass('missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority');
+
+        await page.goto('http://treatment.test/');
+        await page.evaluate(() => {
+            window.pendingResponses = [];
+            window.fetch = (url, options) => new Promise(resolve => window.pendingResponses.push({options, resolve}));
+        });
+        await page.addScriptTag({content: source});
+        await lookup('A/1');
+        await page.evaluate(data => window.pendingResponses[0].resolve({ok: true, json: () => Promise.resolve(data)}), familyView(A));
+        await ready(A);
+        await page.locator('[data-family-uuid="' + B + '"]').click();
+        assert.equal(await page.locator('#treatment-fiscal-family').count(), 0);
+        await lookup(C);
+        await page.evaluate(data => window.pendingResponses[2].resolve({ok: true, json: () => Promise.resolve(data)}), familyView(C));
+        await ready(C);
+        await page.evaluate(data => window.pendingResponses[1].resolve({ok: true, json: () => Promise.resolve(data)}), familyView(B));
+        await page.waitForTimeout(25);
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + C);
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), C);
+        assert.equal(await page.evaluate(() => window.pendingResponses[1].options.signal.aborted), true);
+        assert.equal(await page.locator('[data-family-uuid="' + C + '"]').count(), 0);
+        pass('a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort');
         await context.close();
         process.stdout.write(passed + ' PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only\n');
     } finally {
