@@ -1,0 +1,51 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "base_ref": "b6930630ad7ffa90d5a89462d1f221421bac6a7a",
+  "main_ref": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "subject": "Regressió del guard del tipus billing a F2 abans de llegir name i cadena fiscal",
+  "finding": "El test estàtic anterior 19/19 PASS no detectava una mutació sintètica que invertia !is_array a is_array al guard F2. El PHP productiu en main conserva el guard correcte; només és un defecte de cobertura estàtica.",
+  "mutation": {
+    "file": "sif/src/Aeat/FiscalSnapshotFactory.php",
+    "actual_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+    "from": "&& !is_array($payload['billing'])) {",
+    "to": "&& is_array($payload['billing'])) {",
+    "before_fix": "NOT DETECTED by old static contract",
+    "after_fix": "REJECTED with F2 rejects non-array supplied billing before name access"
+  },
+  "added_test": {
+    "name": "F2 rejects non-array supplied billing before name access",
+    "rule": "array_key_exists('billing', $payload) plus !is_array guard and validation exception before dereferencing billing, all in scoped F2 branch"
+  },
+  "tests": {
+    "static": {
+      "file": "sif/tests/run-uc087-postmerge-contract-static.cjs",
+      "sha": "e2b17bbd450f630f6964d54abe4a30adf47386ed",
+      "isolated_v8": "PASS",
+      "assertions": 20
+    },
+    "selftest": {
+      "file": "sif/tests/run-uc087-postmerge-contract-selftest.cjs",
+      "sha": "98307a77c54df70fc5da8d48ac7b990669d48032",
+      "isolated_v8": "PASS",
+      "checks": 24,
+      "baseline": 1,
+      "negative_mutants": 23
+    },
+    "fixture_sources_php": 18,
+    "js": 2
+  },
+  "environment": {
+    "native_node": "NO EXECUTAT — ajornat expressament",
+    "native_php": "NO EXECUTAT — ajornat expressament",
+    "db_http_redsys_aeat_pdf": "NO EXECUTAT"
+  },
+  "preserved": [
+    "PHP F2 production unchanged",
+    "IDOtro OFF",
+    "UC088 separate recipient CHARGEs",
+    "No merge, flags, FTP, DDL or deployment"
+  ],
+  "limitations": "V8 memory-only fs/path/assert/vm shims; tests of PHP source invariants, not execution of PHP billing cases."
+}
