@@ -13,6 +13,7 @@ El runner anterior `run-uc049-invoice-mail-preflight-pure.php` substituïa `Invo
 - L'escenari vàlid crea una factura F1/ALTA sintètica coherent, un PDF temporal amb SHA-256 correcte i una relació d'inscripció. El resultat ha de continuar `REVIEW_REQUIRED`, `recipient_authorization=NOT_PROVEN`, `send_allowed=false` i `outbox_queued=false`.
 - Quatre errors conservadors: `HASH_FACT` manipulat, ALTA absent, correu de factura diferent de l'ALTA i discrepància entre `payload.billing` i `payload.fiscal_snapshot.invoice.billing` encara que el nou hash sigui coherent. Les proves retiren el PDF abans de repetir aquests casos: un intent de lectura prematur dóna un error diferent i falla.
 - El PDO sintètic accepta exclusivament consultes parametrizades de document, factura, ALTA i relacions, i rebutja qualsevol SQL mutador. No desa dades fiscals.
+- La fixture reconeix tant el SELECT de factura d'una sola línia com el SELECT multiline del lector ALTA mitjançant un patró que permet espais i salts de línia; preserva l'obligació de passar el mateix UUID parametritzat.
 
 **IMPORTANT:** el codi de prova està **ESCRIT / NO EXECUTAT NATIVAMENT**. No declarar que les asserts PHP siguin PASS ni que s'hagi provat MySQL, el PDF real o HTTP.
 
