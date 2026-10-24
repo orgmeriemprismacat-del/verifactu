@@ -28,6 +28,7 @@ final class Uc091GroupTierQuoteJournal
         }
         self::requireTransaction($db);
         self::validateSeal($sealed);
+        self::lockEnrollmentRequest($db, $idpag, $requestKey);
         self::lockAndCheckMembers($db, $idpag, $sealed);
 
         $json = json_encode($sealed,
@@ -98,6 +99,31 @@ final class Uc091GroupTierQuoteJournal
             $stmt->bind_result($active);
             if (!$stmt->fetch() || (int) $active !== 1) {
                 throw new DomainException('UC-091 requires an open WEB enrollment transaction');
+            }
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    private static function lockEnrollmentRequest(mysqli $db, int $idpag, string $requestKey): void
+    {
+        // Same transactional enrollment journal inserted earlier by
+        // DescompteGrup::enviarDades(). No standalone quote without enrollment.
+        $stmt = $db->prepare(
+            'SELECT IDPAG FROM group_enrollment_attempts '
+            . 'WHERE REQUEST_KEY = ? FOR UPDATE'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('UC-091 enrollment journal linkage unavailable');
+        }
+        try {
+            $stmt->bind_param('s', $requestKey);
+            if (!$stmt->execute()) {
+                throw new RuntimeException('UC-091 enrollment journal lookup failed');
+            }
+            $stmt->bind_result($actualIdpag);
+            if (!$stmt->fetch() || (string) $actualIdpag !== (string) $idpag) {
+                throw new DomainException('UC-091 quote has no matching group enrollment journal');
             }
         } finally {
             $stmt->close();
