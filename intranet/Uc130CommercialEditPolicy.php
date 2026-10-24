@@ -30,6 +30,7 @@ final class Uc130CommercialEditPolicy
         }
         $seen = [];
         $uncertain = !$readerComplete || $required === [];
+        $pending = false;
         $confirmed = false;
         foreach ($observations as $row) {
             if (!is_array($row)) { $uncertain = true; continue; }
@@ -42,12 +43,17 @@ final class Uc130CommercialEditPolicy
             }
             $seen[$id] = true;
             $confirmed = $confirmed || $state === 'CONFIRMED';
+            $pending = $pending || $state === 'PENDING';
             $uncertain = $uncertain || $state === 'UNCERTAIN';
         }
         if ($confirmed) return self::result('LOCKED', false, 409, 'FIRST_CONFIRMED_RECEIPT');
         if ($uncertain || count($seen) !== count($required)) return self::review();
-        // PENDING alone is not a confirmed receipt. This does not authorize
-        // application while a cross-system payment race remains unfenced.
+        // An active PENDING attempt is not a confirmed receipt. However it can
+        // settle during commercial editing; prohibit mutation until UC112/016
+        // reconciles or definitively revokes it. Do not claim PAID or unlock.
+        if ($pending) return self::result('REVIEW', false, 503, 'PAYMENT_ATTEMPT_PENDING');
+        // This permits a *read-only preview* in the absence of coverage.
+        // Confirmation still needs cross-system fencing and a durable lock.
         return self::result('EDITABLE', true, 200, 'NO_CONFIRMED_RECEIPT');
     }
 
