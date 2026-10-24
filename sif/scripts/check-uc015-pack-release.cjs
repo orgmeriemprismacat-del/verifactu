@@ -39,10 +39,37 @@ function evaluate(sifManifest, payDependencies) {
     note: 'Manifest completeness alone never authorizes fiscal activation or deployment' };
 }
 
+function presentSource(root, scope, relative) {
+  if (typeof relative !== 'string' || relative === '' || path.isAbsolute(relative)
+      || relative.includes('\\')) return false;
+  const directory = path.resolve(root, scope);
+  const file = path.resolve(directory, relative);
+  if (!file.startsWith(directory + path.sep)) return false;
+  try { return fs.statSync(file).isFile(); }
+  catch { return false; }
+}
+
 function fromRepo(root) {
   const sif = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-domain-deployment.json'), 'utf8'));
   const pay = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-web-dependencies.json'), 'utf8'));
-  return evaluate(sif, pay);
+  const result = evaluate(sif, pay);
+  if (!Array.isArray(sif.webFiles) || !Array.isArray(sif.webRuntimeFiles)
+      || sif.webFiles.some(x => typeof x !== 'string')
+      || sif.webRuntimeFiles.some(x => typeof x !== 'string')) {
+    return { ...result, ready: false, status: 'INVALID_MANIFEST' };
+  }
+  const missingSourceSif = sif.sifFiles.filter(p => !presentSource(root, 'sif', p));
+  const missingSourceWeb = sif.webFiles.filter(p => !presentSource(root, 'web', p));
+  const missingSourceWebRuntime = sif.webRuntimeFiles.filter(p => !presentSource(root, 'web', p));
+  const physicalComplete = missingSourceSif.length === 0
+    && missingSourceWeb.length === 0 && missingSourceWebRuntime.length === 0;
+  return {
+    ...result,
+    ready: result.ready && physicalComplete,
+    status: result.ready && !physicalComplete ? 'NO_GO_MISSING_SOURCE_BYTES' : result.status,
+    missingSourceSif, missingSourceWeb, missingSourceWebRuntime,
+    note: 'Physical source checks do not authorize fiscal activation or deployment'
+  };
 }
 
 if (require.main === module) {
