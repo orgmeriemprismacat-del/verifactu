@@ -9,6 +9,7 @@ const p = file('sif/src/Service/Uc049InvoiceEmailPreflight.php');
 const s = file('sif/src/Service/Uc049InvoiceMailInspectionService.php');
 const cli = file('sif/scripts/inspect-uc049-invoice-email.php');
 const test = file('sif/tests/run-uc049-invoice-mail-preflight-pure.php');
+const frozenBridge = file('sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php');
 let passed = 0;
 let failed = 0;
 function check(condition, label) {
@@ -82,5 +83,19 @@ check(!/class\s+\w+\s+extends\s+(?:DocumentAccessRepository|InvoiceReadRepositor
 check(test.includes('class Uc049ReadOnlyFixturePdo extends PDO') && test.includes('class Uc049FixtureStatement extends PDOStatement'), 'PDO/PDOStatement synthetic fixture exercises real repository objects');
 check(test.includes('new DocumentAccessRepository()') && test.includes('new InvoiceReadRepository()') && test.includes('real final repositories perform exactly three parameterized reads'), 'read-only integration test uses canonical final repositories');
 check(test.includes('Write query attempted during UC049 read-only inspection') && test.includes('Unexpected bound parameter in UC049 read-only test'), 'synthetic test rejects writes or changed SQL bindings')
+check(frozenBridge.includes('new Uc049InvoiceMailInspectionService(')
+  && frozenBridge.includes('new HashCalculator())->calculate(')
+  && frozenBridge.includes('real ALTA verifier and private PDF return review-only'),
+  'native bridge explicitly tests canonical ALTA verifier and custody together');
+check(frozenBridge.includes("['DOCUMENT', 'INVOICE', 'INVOICE', 'FROZEN_ALTA', 'RELATIONS']")
+  && frozenBridge.includes('UC049 frozen bridge: mutating SQL is forbidden')
+  && frozenBridge.includes('UC049 frozen bridge: unexpected bound SQL parameters'),
+  'frozen bridge covers exact parameterized SQL reads with no writes');
+check(frozenBridge.includes('tampered ALTA hash rejected before reading custody bytes')
+  && frozenBridge.includes('missing fiscal ALTA rejected before reading custody bytes')
+  && frozenBridge.includes('relational email differing from immutable ALTA rejected before private read')
+  && frozenBridge.includes('ALTA duplicated fiscal billing disagreement rejected before private read')
+  && frozenBridge.includes("unlink($root . '/invoice.pdf');"),
+  'immutable ALTA corruption tests reject before physical private PDF bytes');
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
