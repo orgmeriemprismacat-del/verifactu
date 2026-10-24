@@ -35,3 +35,14 @@ Els 118 blobs tenen la procedència SHA que consta al manifest anterior, excepte
 **Pendents separats:** #723 (subsanació/anul·lació i cobertura fiscal de les seves UC), #732 (traçabilitat de fonts antigues), política operativa UC-054 `PROP-UC054-QUEUE-HEAD-2026-10-18-01` pendent de ratificació, i verificació en entorn autoritzat. No qualificar funcionalitat fiscal no revalidada com completa.
 
 **Estat:** desenvolupament del subrecorregut UC-009 **codificat a la candidata**; no fusionat ni desplegat; entrada operativa inactiva per decisió; global UC-009 encara **NO-GO** d'operació.
+
+## Proves natives locals, posteriors al primer commit (24/10/2026)
+
+**Evidència versionada:** [PHP pur 57 PASS sobre blobs exactes](../../05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json). S'ha executat PHP CLI 8.4.24 Linux en un arbre aïllat, amb **Git blob SHA verificat idèntic** per a tres guards i els seus tres runners oficials:
+
+- `run-uc009-terminal-response-pure.php`: **25 PASS / 0 FAIL** (inclou resultats contradictoris, flags i HOLD).
+- `run-uc009-record-binding-pure.php`: **12 PASS / 0 FAIL** (UUID, FK, ordre fiscal i identificadors no decimals).
+- `run-uc009-latest-attempt-pure.php`: **20 PASS / 0 FAIL** (última attempt, empat, SELECT sota lock amb FakePDO i error PDO propagat).
+- `php -l`: **6/6 PASS** (els sis fitxers exactes).
+
+**Límit important:** autoload mínim local i `SifException::conflict` 409 simulat; aquests 57 casos purs no equivalen al bootstrap complet, MySQL real, transaccions concurrents, HTTP, mTLS ni proves d'entorn. GitHub Actions continua pre-runner; no atribuir-hi cap PASS.
