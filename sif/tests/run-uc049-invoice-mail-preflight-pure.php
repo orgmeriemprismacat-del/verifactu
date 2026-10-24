@@ -277,6 +277,10 @@ try {
         );
         $expect(409, static fn() => $failedFrozen->inspect($actor, 7), 'frozen fiscal evidence ' . $name);
     }
+    // Remove the custody bytes deliberately: invalid metadata must still
+    // produce the relevant 409/403 BEFORE any attempt to read the private PDF.
+    unlink($root . '/invoice.pdf');
+    try {
     // A malicious/malformed repository row must not cross the invoice
     // boundary, even when an earlier lookup was parameterized by UUID.
     $inconsistentInvoice = $fixtureService(
@@ -302,11 +306,6 @@ try {
     );
     $expect(409, static fn() => $invalidDocumentUuid->inspect($actor, 7),
         'malformed document UUID rejected before custody read');
-
-    // Remove the custody bytes deliberately: invalid metadata must still
-    // produce the relevant 409/403 BEFORE any attempt to read the private PDF.
-    unlink($root . '/invoice.pdf');
-    try {
         $notIssued = $fixtureService(
             new Uc049ReadOnlyFixturePdo(
                 $document, array_replace($invoice, ['ESTAT_FACTURA' => 'DRAFT']), $relations
