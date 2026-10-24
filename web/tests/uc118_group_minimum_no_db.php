@@ -38,6 +38,22 @@ foreach ([0, 1, 2] as $count) {
             ++$fail;
         }
     }
+    // El resum ignora un recompte GET manipulat i rebutja grups inferiors a 3.
+    try {
+        $group->mostraResumDades('CURS', 999, 'grup', '', 2026, '10', '');
+        fwrite(STDERR, "FAIL: preview with $count participants was accepted\n");
+        ++$fail;
+    } catch (InvalidArgumentException $error) {
+        if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
+            ++$pass;
+        } else {
+            fwrite(STDERR, "FAIL: preview with $count participants: unexpected validation\n");
+            ++$fail;
+        }
+    } catch (Throwable $error) {
+        fwrite(STDERR, "FAIL: preview with $count participants: unexpected exception\n");
+        ++$fail;
+    }
 }
 
 // Tres participants passen el control de mínim però, sense trams,
