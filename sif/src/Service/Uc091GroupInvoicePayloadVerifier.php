@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * UC-091: last pure, fail-closed commercial boundary AFTER UC-016 builds its
+ * invoice payload but BEFORE fiscal staging or bank-intent creation.
+ *
+ * This class is inert until the UC-016 owner calls it. It does not establish
+ * billing-recipient eligibility, invoice coverage, or bank settlement.
+ */
+final class Uc091GroupInvoicePayloadVerifier
+{
+    public static function assertMatches(array $enriched, array $payload): void
+    {
+        $sourceId = $enriched['uc091_payment_source_id'] ?? null;
+        $quoteHash = $enriched['uc091_accepted_quote_sha256'] ?? null;
+        $items = $enriched['items'] ?? null;
+        $lines = $payload['lines'] ?? null;
+        $totals = $payload['totals'] ?? null;
+        if (!is_string($sourceId)
+            || preg_match('/^IDPAG:[1-9][0-9]*\\|PAID_BEFORE:[0-9]+$/D', $sourceId) !== 1
+            || !is_string($quoteHash) || preg_match('/^[a-f0-9]{64}$/D', $quoteHash) !== 1
+            || !is_array($items) || !array_is_list($items) || count($items) < 3
+            || count($items) > 2000 || !is_array($lines)
+            || !array_is_list($lines) || count($items) !== count($lines)
+            || !is_array($totals) || ($payload['source_type'] ?? null) !== 'GRUP') {
+            throw new \DomainException('UC091 invoice payload is not linked to a trusted group quote');
+        }
+        $byInscription = [];
+        $expectedGross = $expectedDiscount = $expectedNet = 0;
+        foreach ($items as $item) {
+            if (!is_array($item) || !is_array($item['inscription'] ?? null)) {
+                throw new \DomainException('UC091 malformed frozen commercial item');
+            }
+            $row = $item['inscription'];
+            $id = self::id($row['ID'] ?? null);
+            if (isset($byInscription[$id])) {
+                throw new \DomainException('UC091 duplicated enrollment in frozen commercial items');
+            }
+            $base = self::cents($row['IMPORT_BASE'] ?? null);
+            $discount = self::cents($row['DESC_IMPORT'] ?? null);
+            $net = self::cents($row['TOTAL'] ?? null);
+            if ($base < 1 || $discount < 0 || $net < 1 || $base - $discount !== $net) {
+                throw new \DomainException('UC091 invalid frozen gross/discount/net for participant');
+            }
+            $byInscription[$id] = [$base, $discount, $net];
+            $expectedGross = self::sum($expectedGross, $base);
+            $expectedDiscount = self::sum($expectedDiscount, $discount);
+            $expectedNet = self::sum($expectedNet, $net);
+        }
+        $seen = [];
+        foreach ($lines as $line) {
+            if (!is_array($line) || ($line['source_type'] ?? null) !== 'INSCRIPCIO') {
+                throw new \DomainException('UC091 fiscal line is not an inscription');
+            }
+            $id = self::id($line['source_id'] ?? null);
+            if (!isset($byInscription[$id]) || isset($seen[$id])) {
+                throw new \DomainException('UC091 fiscal line membership is missing or duplicated');
+            }
+            $seen[$id] = true;
+            [$base, $discount, $net] = $byInscription[$id];
+            foreach ([
+                'unit_price' => $base, 'import_base' => $base,
+                'discount_amount' => $discount, 'taxable_base' => $net,
+                'total' => $net,
+            ] as $key => $expected) {
+                if (self::cents($line[$key] ?? null) !== $expected) {
+                    throw new \DomainException('UC091 fiscal line amount differs from accepted quote');
+                }
+            }
+        }
+        if (count($seen) !== count($byInscription)
+            || self::cents($totals['import_base'] ?? null) !== $expectedGross
+            || self::cents($totals['discount'] ?? null) !== $expectedDiscount
+            || self::cents($totals['total'] ?? null) !== $expectedNet
+            || self::cents($enriched['uc091_commercial_total'] ?? null) !== $expectedNet) {
+            throw new \DomainException('UC091 fiscal totals differ from frozen commercial obligation');
+        }
+        // The entire accepted obligation must NOT be replaced by the
+        // requested installment. Partial payments remain separate.
+        $payment = $enriched['payment'] ?? null;
+        if (!is_array($payment) || self::cents($payment['amount'] ?? null) < 1) {
+            throw new \DomainException('UC091 invalid requested group payment');
+        }
+    }
+
+    private static function id(mixed $value): int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $value) !== 1
+            || (string) (int) $value !== (string) $value) {
+            throw new \DomainException('UC091 noncanonical enrollment identity');
+        }
+        return (int) $value;
+    }
+
+    private static function cents(mixed $amount): int
+    {
+        if (!is_string($amount)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount) !== 1) {
+            throw new \DomainException('UC091 noncanonical invoice or commercial amount');
+        }
+        [$whole, $fraction] = explode('.', $amount, 2);
+        return (int) $whole * 100 + (int) $fraction;
+    }
+
+    private static function sum(int $a, int $b): int
+    {
+        if ($b < 0 || $b > PHP_INT_MAX - $a) {
+            throw new \DomainException('UC091 money total overflow');
+        }
+        return $a + $b;
+    }
+}
