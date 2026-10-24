@@ -32,14 +32,31 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             }
         }
 
+        // Validate the identifier in *both* branches before a PDO query.
+        // Casting an oversized decimal saturates to PHP_INT_MAX, potentially
+        // selecting a different historical tariff or matching a stale offer.
+        $idPreu = $this->positiveInt($course['ID_PREU'], 'course.ID_PREU');
+
         // A denied USOC inscription has a new offer at the decision date, not
         // its original USOC DATA_INSC. Never reconstruct this from today's AP
         // catalogue or relabel the denial as approval.
         if ((int) ($inscription['TIPUS_DESC'] ?? -1) === 1
             && (int) ($inscription['VALID_DESC'] ?? -1) === 2) {
-            $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
-            $stmt->execute([$inscription['ID']]);
-            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            try {
+                $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
+                if ($stmt === false) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be prepared.');
+                }
+                if ($stmt->execute([$inscription['ID']]) !== true) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be executed.');
+                }
+                $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($rows)) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be read.');
+                }
+            } catch (\PDOException $exception) {
+                throw SifException::unavailable('Denied USOC Alumne PrisMa source query is unavailable.');
+            }
             if (count($rows) !== 1) throw SifException::conflict('Denied USOC AP source missing or ambiguous');
             foreach (['ID', 'IDPAG', 'ANY', 'MES', 'CURS', 'A_PAGAR', 'TIPUS_DESC', 'VALID_DESC'] as $field) {
                 if ((string) ($rows[0][$field] ?? '') !== (string) ($inscription[$field] ?? '')) {
@@ -47,7 +64,7 @@ final class LegacyPrismaStudentPriceSnapshotResolver
                 }
             }
             $offer = (new UsocSecretaryDenialOffer())->validate($legacyDb, $rows[0]);
-            if ((int) $course['ID_PREU'] !== $offer['id_preu']) throw SifException::conflict('Denied USOC AP course tariff changed');
+            if ($idPreu !== $offer['id_preu']) throw SifException::conflict('Denied USOC AP course tariff changed');
             return [
                 'gross_amount' => $offer['base_amount'], 'discount_amount' => $offer['discount_amount'],
                 'net_amount' => $offer['net_amount'], 'course_title' => trim((string) $course['NOM_CURS']),
@@ -57,7 +74,6 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             ];
         }
 
-        $idPreu = $this->positiveInt($course['ID_PREU'], 'course.ID_PREU');
         $evaluationAt = (string) $inscription['DATA_INSC'];
 
         $baseRows = $this->many(
@@ -127,11 +143,21 @@ final class LegacyPrismaStudentPriceSnapshotResolver
     private function positiveInt(mixed $value, string $label): int
     {
         $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw < 1) {
+        if ($raw === '' || !ctype_digit($raw)) {
             throw SifException::validation('Invalid ' . $label);
         }
 
-        return (int) $raw;
+        // Decimal strings larger than PHP_INT_MAX are saturated by PHP's
+        // integer cast; compare the canonical digits before casting.
+        $digits = ltrim($raw, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($digits === ''
+            || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return (int) $digits;
     }
 
     private function moneyToCents(mixed $value, string $label): int
@@ -151,9 +177,22 @@ final class LegacyPrismaStudentPriceSnapshotResolver
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
-        $statement = $db->prepare($sql);
-        $statement->execute($parameters);
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be prepared.');
+            }
+            if ($statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be executed.');
+            }
 
-        return $statement->fetchAll(\PDO::FETCH_ASSOC);
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be read.');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Historical Alumne PrisMa tariff query is unavailable.');
+        }
+        return $rows;
     }
 }
