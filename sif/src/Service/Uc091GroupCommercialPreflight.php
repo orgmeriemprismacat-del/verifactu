@@ -40,6 +40,38 @@ final class Uc091GroupCommercialPreflight
         );
     }
 
+    /**
+     * One explicit fail-closed seam for the UC-016 owner: prepare the trusted
+     * WEB commercial snapshot, call the existing fiscal builder, and reject
+     * any invoice-line drift BEFORE commercial staging or a bank intent.
+     *
+     * The supplied builder is the already owned LegacyGroupInvoicePayloadBuilder;
+     * this wrapper never creates a competing fiscal writer or DS_ORDER.
+     * The caller still owns SIF-locked paid-before coverage and both PDO
+     * transaction lifetimes. No cross-database atomicity is claimed here.
+     *
+     * @return array{snapshot:array,invoice_payload:array}
+     */
+    public static function prepareAndBuild(
+        PDO $authorizedWebDb,
+        array $authoritativeLegacySnapshot,
+        int $idpag,
+        string $requestedAmount,
+        string $sifLockedPaidBefore,
+        callable $buildInvoicePayload
+    ): array {
+        $verified = self::prepare(
+            $authorizedWebDb, $authoritativeLegacySnapshot, $idpag,
+            $requestedAmount, $sifLockedPaidBefore
+        );
+        $payload = $buildInvoicePayload($verified);
+        if (!is_array($payload)) {
+            throw new DomainException('UC091 invoice builder did not return a fiscal payload');
+        }
+        Uc091GroupInvoicePayloadVerifier::assertMatches($verified, $payload);
+        return ['snapshot' => $verified, 'invoice_payload' => $payload];
+    }
+
     private static function cents(string $value): int
     {
         if (preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $value) !== 1) {
