@@ -151,6 +151,23 @@ $tests = [
         uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>false],$service->sync($s,$w,$i));
         uc016Equal([[701,'80.00'],[702,'0.00'],[703,'0.00']],$w->writes);
     },
+    'string numeric IDPAG retains the same legitimate commercial identity' => static function () use ($service): void {
+        [$s,$w,$i]=uc016Fixture(); $i['idpag']='1500';
+        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true],$service->sync($s,$w,$i));
+        uc016Equal(1,$w->commits);
+    },
+    'invalid IDPAG forms fail before any payment lookup or WEB write' => static function () use ($service): void {
+        foreach (['1500bad', '1.5e3', '1500.0', '0', '99999999999999999999999', true, [], null] as $id) {
+            [$s,$w,$i]=uc016Fixture(); $i['idpag']=$id;
+            try { $service->sync($s,$w,$i); }
+            catch (SifException $e) {
+                uc016Equal(422,$e->getCode());
+                uc016Equal([],$w->writes);
+                continue;
+            }
+            throw new RuntimeException('Expected strict 422 rejection');
+        }
+    },
     'wrong commercial IDPAG cannot select a different bank charge' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $i['idpag']=1501;
         uc016Blocked(static fn()=> $service->sync($s,$w,$i)); uc016Equal([],$w->writes);
