@@ -79,6 +79,22 @@ $check($recovered['state']==='COMMITTED'&&$recovered['result']['recovered']===tr
 $check(count($handoff->list('secretaria',$groupId)['handoffs'])===1,'authorized handoff listing');
 $export=$handoff->export('secretaria',$groupId,$queued['handoff_id']);
 $check(CommercialValue::hash($export['snapshot'])===$queued['payload_hash'],'export immutable hash matches actual stored content');
+
+$changedBilling=$owner;
+$changedBilling['confirmed_billing']['address']='Carrer Nou 2';
+$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')
+    ->execute([json_encode($changedBilling,JSON_THROW_ON_ERROR),$intent]);
+$reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
+    'changed persisted fiscal recipient profile refuses queued export');
+$reject(fn()=>$offline->export('secretaria',$groupId,$queued['handoff_id']),503,
+    'offline SIF must not export a formerly valid queue');
+$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='QUEUED',
+    'rejected export never destroys audit outbox');
+$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')
+    ->execute([json_encode($owner,JSON_THROW_ON_ERROR),$intent]);
+$check(CommercialValue::hash($handoff->export('secretaria',$groupId,$queued['handoff_id'])['snapshot'])===$queued['payload_hash'],
+    'restored persisted receiver permits identical immutable export');
+
 $reject(fn()=>$handoff->status('intruder',$groupId,$queued['handoff_id']),403,'company authorization repeated');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],'00000000-0000-4000-a000-000000000099','verify-missing'),409,'nonexistent owner intent never acknowledged');
 $legacy=$owner;foreach($legacy['items']as&$item)unset($item['course']);unset($item);$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($legacy),$intent]);
