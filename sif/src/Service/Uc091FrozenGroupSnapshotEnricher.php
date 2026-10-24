@@ -113,6 +113,7 @@ final class Uc091FrozenGroupSnapshotEnricher
         $candidate['pricing'] = $quote['pricing'];
         $candidate['uc091_accepted_quote_sha256'] = $verified['quote_sha256'];
         $candidate['uc091_group_payload_sha256'] = $quote['group_payload_sha256'];
+        $candidate['uc091_group_quoted_snapshot_sha256'] = $quote['group_quoted_snapshot_sha256'];
         $candidate['uc091_acceptance_token_sha256'] = $acceptance;
         $candidate['uc091_commercial_total'] = $verified['commercial_total'];
         $candidate['uc091_payment_source_id'] = $verified['event_source_id'];
