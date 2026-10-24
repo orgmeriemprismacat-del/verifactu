@@ -57,14 +57,23 @@ try {
         throw SifException::validation('UC023 read requires JSON');
     }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
-    if (!is_array($input) || array_keys($input) !== ['action','uuid_operation','amount']
-        || $input['action'] !== 'INSPECT_SCOPE'
-        || !is_string($input['uuid_operation']) || !is_string($input['amount'])) {
-        throw SifException::validation('UC023 read allows only a typed operation and exact receipt');
+    if (!is_array($input) || !is_string($input['action'] ?? null)) {
+        throw SifException::validation('UC023 read requires a typed action');
     }
-    $scope = (new Uc023CommercialScopeReadModel())->inspect(
-        $db, $input['uuid_operation'], $input['amount']
-    );
+    $reader = new Uc023CommercialScopeReadModel();
+    if ($input['action'] === 'INSPECT_SCOPE'
+        && array_keys($input) === ['action','uuid_operation','amount']
+        && is_string($input['uuid_operation']) && is_string($input['amount'])) {
+        $scope = $reader->inspect($db, $input['uuid_operation'], $input['amount']);
+    } elseif ($input['action'] === 'RESOLVE_ENROLLMENT'
+        && array_keys($input) === ['action','id_insc','idpag','amount']
+        && is_int($input['id_insc']) && is_int($input['idpag'])
+        && is_string($input['amount'])) {
+        $scope = $reader->resolveEnrollment($db, $input['id_insc'], $input['idpag'],
+            $input['amount']);
+    } else {
+        throw SifException::validation('Unsupported or incomplete UC023 scope observation');
+    }
     JsonResponse::send(['ok'=>true,'scope'=>$scope,
         'mutation_performed'=>false,'can_register_payment'=>false,
         'can_issue_invoice'=>false], 200);
