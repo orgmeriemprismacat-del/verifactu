@@ -817,7 +817,7 @@
     "sif/tests/run-uc009-offline-gate-selftest.php": "0d98c6df83db3b78880de143e8d9a15399a3d483",
     "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
     "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d",
-    "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "dad320cf3ec99e255e57f0cf7b634e233f093986"
+    "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "c8da8987caf2dd9cab038a3178bcc3da75880038"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1228,6 +1228,13 @@
     "regression_scenarios": 10,
     "full_checkout_execution": "NOT_EXECUTED",
     "safety": "Intranet 503 and production OFF; JS cannot bypass server lock/guard",
-    "regex_correction": "Use explicit ASCII [0-9]+ to avoid escaping ambiguity in JS source; source inspected after Git publication"
+    "regex_correction": "Use explicit ASCII [0-9]+ to avoid escaping ambiguity in JS source; source inspected after Git publication",
+    "isolated_node_contract": {
+      "node": "22.16.0",
+      "parser_cases": 12,
+      "selection_cases": 10,
+      "result": "PASS",
+      "kind": "isolated copied logic, not the official browser VM runner"
+    }
   }
 }

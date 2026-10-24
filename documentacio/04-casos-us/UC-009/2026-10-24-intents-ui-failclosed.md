@@ -17,3 +17,9 @@ La prova `intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs` inclou *
 ## Límits
 
 Cap modificació de serveis PHP, worker, base de dades, migracions, SOAP, flags, menús, rol o release. Panell i bridge HTTP 503; PROD OFF. La validació amb Node sobre checkout complet, MySQL8, sessions, CSRF/HMAC i AEAT TEST segueix pendent a #1309. Cap GO de merge/FTP/desplegament.
+
+## Comprovació local limitada del criteri numèric
+
+Node.js v22.16.0: **12/12 casos** del helper de conversió decimal i **10/10 combinacions** de selecció d'intent executades en un script local aïllat, amb `[0-9]+` i el criteri del codi publicat. Inclou valors canònics, zeros inicials, null, notació exponencial, text decimal, zeros, enters negatius, enters fora del rang segur i empats. **No és execució del fitxer complet de la UI ni del runner `.cjs` sobre checkout real**. Aquest últim continua no executat i no s'atribueix un PASS a les 10 regressions oficials fins a executar-lo sobre el HEAD concret.
+
+Revisió final de la candidata: expressió regular ASCII explícita `/^[0-9]+$/`, sense doble escapament, per evitar acceptar o rebutjar silenciosament la notació de les files de MySQL. Regla fiscal i comprovació d'últim intent del backend sense canvis.
