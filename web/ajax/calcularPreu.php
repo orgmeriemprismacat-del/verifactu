@@ -18,7 +18,8 @@ $previewInput = $previewMethod === 'POST' ? $_POST : $_GET;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
+// UC-020 price preview is side-effect-free: do not include the legacy
+// HTML/SMTP error handler in this AJAX request.
 include("../Numero.php");
 
 try {
@@ -191,7 +192,7 @@ try {
    echo $mostrar;
 
 }
-catch(Exception $e) {
+catch(Throwable $e) {
    if ($e instanceof mysqli_sql_exception || in_array($e->getMessage(), [
       'COURSE_PREVIEW_BASE_QUERY_FAILED',
       'COURSE_PREVIEW_DISCOUNT_QUERY_FAILED',
@@ -219,10 +220,16 @@ catch(Exception $e) {
       echo 'No s\'ha pogut verificar el dret al descompte. Torna-ho a provar abans de confirmar la inscripció.';
       return;
    }
-   if ($e->getCode()==404)
+   if ($e->getCode() === 404) {
+      http_response_code(404);
       echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+      return;
+   }
+   // Unclassified runtime failures and PHP Errors are not commercial
+   // denials. Avoid the legacy HTML/SMTP/log handler and suppress details
+   // (which can otherwise include the submitted personal document).
+   http_response_code(503);
+   echo 'No s\'ha pogut verificar el preu del curs. Torna-ho a provar abans de confirmar la inscripció.';
 }
 
 ?>
