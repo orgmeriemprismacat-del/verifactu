@@ -44,8 +44,10 @@ final class Uc091FrozenGroupQuoteContract
             throw new \DomainException('UC091 incomplete accepted quote');
         }
         if (!is_string($quote['group_payload_sha256'] ?? null)
-            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
-            throw new \DomainException('UC091 missing verified enrollment composition hash');
+            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1
+            || !is_string($quote['group_quoted_snapshot_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_quoted_snapshot_sha256']) !== 1) {
+            throw new \DomainException('UC091 missing final enrollment or presented commercial identity');
         }
         if (($pricing['source'] ?? null) !== 'descomptes_grup'
             || !is_int($pricing['id_preu'] ?? null)
