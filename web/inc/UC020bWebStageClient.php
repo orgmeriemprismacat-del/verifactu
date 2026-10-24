@@ -110,9 +110,10 @@ final class UC020bWebStageClient
             ||($op['subject_party_key']??null)!=='INSCRIPCIO:'.$idInsc
             ||($op['id_insc']??null)!==$idInsc
             ||!is_bool($op['idempotency_reused']??null)
-            ||!is_string($op['status']??null)
-            ||preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D',$op['status'])!==1
-            ||in_array($op['status'],['BILLABLE','READY_FOR_PAYMENT','PAID','PAYMENT_RECEIVED','INVOICED','ISSUED','SETTLED','COMPLETED'],true)
+            // Canonical UC020b staging is only PENDING_VALIDATION.
+            // A deny-list can miss an unrecognized terminal/revoked status
+            // and incorrectly report it to the WEB buyer as STAGED.
+            ||($op['status']??null)!=='PENDING_VALIDATION'
             ||($op['sif_case_created']??null)!==false
             ||($op['payment_enabled']??null)!==false
             ||($op['fiscal_authorized']??null)!==false){
