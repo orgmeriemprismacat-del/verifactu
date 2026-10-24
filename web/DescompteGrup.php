@@ -1549,12 +1549,15 @@ class DescompteGrup {
 		)));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
-		// El rollback de GRUP nomes es fiable amb taules transaccionals.
-		// Rebutgem el legacy MyISAM abans de reservar IDPAG o enviar cap correu.
+		// UC-118: cal garantir InnoDB tant per l'alta com per les files
+		// comercials bloquejades amb SELECT ... FOR UPDATE. Sense aixo,
+		// la revalidacio transaccional no protegeix les tarifes vigents.
+		// Rebutgem motors no transaccionals abans d'IDPAG o SMTP.
 		$engineResult = $connexio->connexio->query(
 			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
 			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
+			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', " .
+			"'curs', 'preu', 'descomptes_grup')"
 		);
 		if (!$engineResult) {
 			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
@@ -1567,9 +1570,9 @@ class DescompteGrup {
 		} finally {
 			$engineResult->free();
 		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup') as $tableName) {
 			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
-				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
+				throw new RuntimeException('UC118_GROUP_TABLE_ENGINE_INVALID');
 			}
 		}
 
