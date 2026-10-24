@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Real loopback HTTP; real gate/proxy/projection, fixture session and SIF client. No DB."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+UUID = '11111111-1111-4111-8111-111111111111'
+
+
+def blob(data):
+    return hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+
+
+def main():
+    passed = 0
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with tempfile.TemporaryDirectory(prefix='invoice-treatment-http-') as tmp:
+        fixture = Path(tmp)
+        for name in ['InvoiceTreatmentReview.php', 'InvoiceTreatmentReviewRuntime.php',
+                     'Uc001ReadChannelGate.php', 'LegacyInvoiceMutationAuthorization.php',
+                     'factura-tractament.php', 'ajax/alumnes/sifTractamentFactura.php',
+                     'js/invoice-treatment-review.js', 'css/invoice-treatment-review.css']:
+            (fixture / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, fixture / name)
+        (fixture / 'inc').mkdir()
+        (fixture / 'inc/comprovarSessio.php').write_text('<?php /* synthetic session boundary; no DB */')
+        (fixture / 'SifInvoiceReadContext.php').write_text('''<?php
+final class SifInvoiceReadContext {
+  static function authenticate(): array {
+    if (($_SERVER['HTTP_X_TEST_ACTOR'] ?? '') !== 'reader') throw new RuntimeException('fixture denied', 403);
+    return ['fixture-reader', ['READ_ONLY']];
+  }
+}
+''')
+        (fixture / 'SifInternalApiClient.php').write_text('''<?php
+final class SifInternalApiClient {
+  function viewInvoice(string $actor, array $roles, string $uuid): array {
+    if ($actor !== 'fixture-reader' || $roles !== ['READ_ONLY']) throw new RuntimeException('Bad actor', 403);
+    file_put_contents(__DIR__.'/read-calls.log', "VIEW\\n", FILE_APPEND);
+    $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
+    if ($mode === 'denied') return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
+    return ['ok'=>true, '_http_status'=>200,
+      'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
+        'num_visible'=>'A2026/42','totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
+      'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
+      'payments'=>[['AMOUNT'=>'99999.99']], 'fiscal_record'=>['XML'=>'SECRET XML'],
+      'fiscal_correction_decision'=>['event_uuid'=>'event-from-read','executed'=>true,
+        'ready_for_uc005_ui'=>true, 'classification'=>['decision'=>'RECTIFICATION', 'policy_version'=>'old-version']]];
+  }
+}
+''')
+        with socket.socket() as listener:
+            listener.bind(('127.0.0.1', 0))
+            port = listener.getsockname()[1]
+        origin = f'http://127.0.0.1:{port}'
+        settings = {
+            'SIF_ENV': 'test', 'SIF_INTERNAL_API_ALLOW_HTTP': '1',
+            'SIF_INTERNAL_API_URL': origin + '/api/factures/query.php',
+            'SIF_INTERNAL_API_SIGNED_PATH': '/api/factures/query.php',
+            'SIF_INTERNAL_API_KEY_ID': 'fixture', 'SIF_INTERNAL_API_SECRET': 'synthetic-test-only-' * 3,
+            'INTRANET_ALLOWED_ORIGINS': origin,
+            'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB': blob((fixture / 'inc/comprovarSessio.php').read_bytes()),
+            'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB': blob((fixture / 'SifInvoiceReadContext.php').read_bytes()),
+        }
+        router = fixture / 'router.php'
+        router.write_text('<?php\n' + '\n'.join(
+            'putenv(' + json.dumps(k + '=' + v) + ');' for k, v in settings.items()) + '''
+putenv('SIF_UC001_INVOICE_PAGE_ENABLED='.($_SERVER['HTTP_X_TEST_ENABLED'] ?? '1'));
+putenv('SIF_UC007_QUERY_ENABLED='.($_SERVER['HTTP_X_TEST_ENABLED'] ?? '1'));
+return false;
+''')
+        server = subprocess.Popen([os.environ.get('PHP_BINARY', 'php'), '-S', f'127.0.0.1:{port}',
+                                   '-t', str(fixture), str(router)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(150):
+                if server.poll() is not None:
+                    raise RuntimeError('PHP fixture server exited')
+                try:
+                    with socket.create_connection(('127.0.0.1', port), timeout=.1):
+                        break
+                except OSError:
+                    time.sleep(.1)
+            else:
+                raise RuntimeError('PHP server did not become ready')
+
+            def request(path, expected, method='POST', data=None, headers=None):
+                nonlocal passed
+                combined = {'Content-Type': 'application/json', 'Origin': origin,
+                            'X-Requested-With': 'XMLHttpRequest', 'X-Test-Actor': 'reader'}
+                combined.update(headers or {})
+                raw = json.dumps(data).encode() if isinstance(data, (dict, list)) else data
+                req = urllib.request.Request(origin + path, data=raw, headers=combined, method=method)
+                try:
+                    response = opener.open(req, timeout=10)
+                except urllib.error.HTTPError as error:
+                    response = error
+                with response:
+                    body = response.read().decode()
+                    assert response.status == expected, (path, response.status, body)
+                    assert 'no-store' in response.headers.get('Cache-Control', ''), 'Private response cached'
+                    assert 'SECRET' not in body, 'Raw upstream data leaked'
+                    if expected != 200 and method != 'HEAD':
+                        assert json.loads(body)['ok'] is False
+                    passed += 1
+                    return body, response.headers
+
+            page = '/factura-tractament.php'
+            endpoint = '/ajax/alumnes/sifTractamentFactura.php'
+            request(page, 503, 'GET', headers={'X-Test-Enabled': '0'})
+            request(endpoint, 503, data={'uuid_factura': UUID}, headers={'X-Test-Enabled': 'true'})
+            request(page, 405, 'POST')
+            request(endpoint, 405, 'GET')
+            request(endpoint, 405, 'DELETE')
+            request(page + '?uuid_factura=' + UUID, 422, 'GET')
+            request(page, 403, 'GET', headers={'X-Test-Actor': 'unauthorized'})
+            request(endpoint, 403, data={'uuid_factura': UUID}, headers={'Origin': 'https://other.invalid'})
+            request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Requested-With': ''})
+            request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Actor': 'unauthorized'})
+            request(endpoint, 415, data=b'{}', headers={'Content-Type': 'text/plain'})
+            request(endpoint, 413, data=b'x' * 1025)
+            request(endpoint, 422, data=b'not JSON')
+            request(endpoint, 422, data=[])
+            request(endpoint, 422, data={'uuid_factura': [UUID]})
+            request(endpoint, 422, data={'uuid_factura': UUID, 'action': 'approve_rectification'})
+            request(endpoint, 422, data={'uuid_factura': UUID, 'roles': ['ADMIN']})
+            request(endpoint, 422, data={'uuid_factura': UUID, 'facts': 'must stay in browser'})
+            assert not (fixture / 'read-calls.log').exists(), 'Rejected request reached SIF'
+            body, headers = request(page, 200, 'GET')
+            assert 'id="treatment-search"' in body and 'frame-ancestors' in headers['Content-Security-Policy']
+            data, _ = request(endpoint, 200, data={'uuid_factura': UUID})
+            result = json.loads(data)
+            assert result['invoice']['total'] == '100.00'
+            assert result['lines'][0]['total'] == '100.00'
+            assert result['decision']['executed'] is True
+            assert all(value is False for value in result['capabilities'].values())
+            assert '99999.99' not in data, 'Payment incorrectly exposed as refundable funds'
+            request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'mismatch'})
+            request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'denied'})
+            assert len((fixture / 'read-calls.log').read_text().splitlines()) == 3
+            # Composition test: load the actual PHP page, CSS and JS against the
+            # real proxy/gate. This catches missing AJAX headers and CSP mistakes
+            # that separate JS fixtures and hand-written HTTP headers would miss.
+            browser_script = r'''
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    headless:true,args:['--no-sandbox']});
+  try {
+    const page = await browser.newPage({extraHTTPHeaders:{'X-Test-Actor':'reader'}});
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(process.argv[1]+'/factura-tractament.php');
+    await page.locator('#treatment-uuid').fill('11111111-1111-4111-8111-111111111111');
+    await page.locator('button[type=submit]').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
+    assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
+    assert.equal(await page.locator('#treatment-result button:not([disabled])').count(), 1); // local draft discard only
+    assert.equal(await page.locator('main').evaluate(n => getComputedStyle(n).maxWidth), '1024px');
+    assert.deepEqual(errors, []);
+    console.log('PASS real Chromium + PHP page/proxy/gate composition; fixture session and upstream');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode=1; });
+'''
+            subprocess.run(['node', '-e', browser_script, origin], cwd=ROOT.parent, check=True, timeout=30)
+            assert len((fixture / 'read-calls.log').read_text().splitlines()) == 4
+            print(f'{passed} PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation')
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait(timeout=5)
+
+
+if __name__ == '__main__':
+    main()

@@ -2,6 +2,8 @@
 
 **Tall:** `main` `175bb506144a2b13223f310a83e5a79e8eb4536f`, 24/10/2026. **Front propi:** `audit/intranet-business-methods-facturacio-20261024`. No és una implementació d'UC-074. **DOCUMENTAT / eina offline IMPLEMENTADA; flux operatiu NO integrat ni desplegat.**
 
+**Continuació autoritzada:** [lot 1 de pantalla consumidora implementat en branca](implementacio-lot1.md). Consulta immutable, esborrany transitori i historial fiscal; proposta/aprovació UC-074 encara pendents del contracte propietari, sense activació ni deploy. La resta d'aquest README descriu l'abast i les evidències de l'auditoria inicial.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.

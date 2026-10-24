@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
+try {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('Method not allowed', 405);
+    }
+    // UUID and all facts stay out of navigation URLs, browser history and logs.
+    if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
+    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css'] as $asset) {
+        if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
+            throw new RuntimeException('Review asset unavailable', 503);
+    }
+    InvoiceTreatmentReviewRuntime::authorize(false);
+} catch (Throwable $error) {
+    [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    return;
+}
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!doctype html>
+<html lang="ca">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Revisar tractament de la factura · PrisMa</title>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css">
+    <script src="/js/invoice-treatment-review.js" defer></script>
+</head>
+<body><main class="invoice-treatment-review">
+    <a href="/alumnes/factura/">← Consulta de factures</a>
+    <h1>Revisar tractament de la factura</h1>
+    <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>
+    <form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
+        <label for="treatment-uuid">Identificador UUID de la factura SIF</label>
+        <input id="treatment-uuid" name="uuid_factura" type="text" maxlength="36" required spellcheck="false">
+        <button type="submit">Consultar factura</button>
+    </form>
+    <p id="treatment-status" role="status" aria-live="polite"></p>
+    <section id="treatment-result" aria-label="Revisió de la factura"></section>
+    <noscript>Cal activar JavaScript per fer aquesta consulta.</noscript>
+</main></body>
+</html>

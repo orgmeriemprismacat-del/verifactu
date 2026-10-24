@@ -1,0 +1,256 @@
+(function (root, factory) {
+    'use strict';
+    var api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    if (root && root.document) {
+        root.InvoiceTreatmentReview = api;
+        if (root.document.readyState === 'loading') {
+            root.document.addEventListener('DOMContentLoaded', function () { api.mount(root.document); });
+        } else api.mount(root.document);
+    }
+}(typeof window === 'object' ? window : null, function () {
+    'use strict';
+
+    var ENDPOINT = '/ajax/alumnes/sifTractamentFactura.php';
+    var UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+    var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+    function normalizeUuid(value) {
+        if (typeof value !== 'string') return null;
+        var normalized = value.trim().toLowerCase();
+        return UUID.test(normalized) ? normalized : null;
+    }
+
+    function errorMessage(status) {
+        if (status === 401) return 'La sessió ha caducat. Torna a iniciar sessió.';
+        if (status === 403) return 'No tens autorització per consultar aquesta factura.';
+        if (status === 404) return 'No s’ha trobat la factura sol·licitada.';
+        if (status === 409) return 'La consulta no és coherent amb la factura sol·licitada. Cal revisar-la.';
+        if (status === 422) return 'L’identificador de factura no és vàlid.';
+        return 'La consulta no està disponible. Torna-ho a provar més endavant.';
+    }
+
+    function mount(doc, options) {
+        options = options || {};
+        var form = doc.getElementById('treatment-search');
+        var input = doc.getElementById('treatment-uuid');
+        var result = doc.getElementById('treatment-result');
+        var status = doc.getElementById('treatment-status');
+        if (!form || !input || !result || !status) return null;
+        if (mounted && mounted.has(form)) return mounted.get(form);
+        var win = doc.defaultView;
+        var fetcher = options.fetch || win.fetch.bind(win);
+        var confirmDiscard = options.confirm || win.confirm.bind(win);
+        var generation = 0;
+        var pending = null;
+        var dirty = false;
+        var currentUuid = null;
+        var facts = null;
+        var operation = null;
+        var lookupButton = form.querySelector('button[type="submit"]') || form.querySelector('button');
+        var clearButton = doc.getElementById('treatment-clear');
+        if (!clearButton) {
+            clearButton = element('button', 'Neteja la consulta', 'treatment-secondary');
+            clearButton.id = 'treatment-clear';
+            clearButton.type = 'button';
+            form.appendChild(clearButton);
+        }
+
+        function element(tag, text, className) {
+            var node = doc.createElement(tag);
+            if (text !== undefined && text !== null) node.textContent = String(text);
+            if (className) node.className = className;
+            return node;
+        }
+
+        function setStatus(message, state) {
+            status.textContent = message;
+            status.dataset.state = state;
+        }
+
+        function resetResult() {
+            result.replaceChildren();
+            dirty = false;
+            currentUuid = null;
+            facts = operation = null;
+        }
+
+        function stopPending() {
+            generation++;
+            if (pending) pending.abort();
+            pending = null;
+            form.removeAttribute('aria-busy');
+            if (lookupButton) lookupButton.disabled = false;
+        }
+
+        function mayDiscard() {
+            return !dirty || confirmDiscard('Descartes els fets que has escrit? Encara no s’han desat ni enviat.');
+        }
+
+        function detail(list, label, value) {
+            list.appendChild(element('dt', label));
+            list.appendChild(element('dd', value === undefined || value === null || value === '' ? 'No informat' : value));
+        }
+
+        function render(view) {
+            var invoice = view.invoice;
+            currentUuid = invoice.uuid;
+            result.appendChild(element('h2', 'Revisar tractament de la factura'));
+            result.appendChild(element('p', 'Consulta immutable. La factura emesa no s’edita des d’aquesta pantalla.', 'treatment-notice'));
+            var data = element('dl', null, 'treatment-details');
+            detail(data, 'Número', invoice.number);
+            detail(data, 'UUID', invoice.uuid);
+            detail(data, 'Emissió', invoice.issued_at);
+            detail(data, 'Tipus', invoice.type);
+            detail(data, 'Estat de la factura', invoice.state);
+            detail(data, 'Receptor', invoice.billing && invoice.billing.name);
+            detail(data, 'NIF/CIF', invoice.billing && invoice.billing.nif);
+            var totalLabel = invoice.total === null || invoice.total === undefined || String(invoice.total).trim() === ''
+                ? null : String(invoice.total).trim();
+            var currency = invoice.currency === null || invoice.currency === undefined ? '' : String(invoice.currency).trim();
+            detail(data, 'Import facturat', totalLabel === null ? null : totalLabel + (currency ? ' ' + currency : ''));
+            detail(data, 'Estat del registre fiscal', view.fiscal_record && view.fiscal_record.state);
+            result.appendChild(data);
+            if (Array.isArray(view.lines) && view.lines.length) {
+                result.appendChild(element('h3', 'Prestació facturada'));
+                var lines = element('ul');
+                view.lines.forEach(function (line) {
+                    lines.appendChild(element('li', String(line.description || '') + ' · ' + String(line.total || '')));
+                });
+                result.appendChild(lines);
+            }
+
+            var history = element('section', null, 'treatment-history');
+            history.appendChild(element('h3', 'Historial de classificació fiscal'));
+            history.appendChild(element('p', 'La informació registrada no és una proposta nova ni acredita que es pugui executar ara.'));
+            if (view.decision) {
+                var decision = view.decision;
+                var record = element('dl', null, 'treatment-details');
+                detail(record, 'Esdeveniment registrat', decision.event_uuid);
+                detail(record, 'Tractament registrat', decision.decision);
+                detail(record, 'Versió de política registrada', decision.policy_version);
+                detail(record, 'Motiu registrat', decision.reason_code);
+                detail(record, 'Tipus fiscal registrat', decision.invoice_type);
+                detail(record, 'Mode registrat', decision.mode);
+                detail(record, 'Data registrada', decision.occurred_at);
+                detail(record, 'Execució registrada', decision.executed === true ? 'Consta execució fiscal' : 'No consta execució fiscal');
+                if (decision.execution) {
+                    detail(record, 'Document de l’execució', decision.execution.uuid_invoice);
+                    detail(record, 'Resultat registrat', decision.execution.result);
+                }
+                history.appendChild(record);
+            } else history.appendChild(element('p', 'No hi ha una classificació fiscal consultable en aquesta resposta.'));
+            result.appendChild(history);
+            result.appendChild(element('p', 'L’import facturat no és el saldo retornable. Una rectificativa no implica una devolució bancària; qualsevol operació econòmica requereix el seu circuit i evidència.', 'treatment-notice'));
+
+            var draft = element('section', null, 'treatment-draft');
+            draft.appendChild(element('h3', 'Fets i causa a revisar'));
+            draft.appendChild(element('p', 'Esborrany temporal en aquesta pantalla. No es desa ni s’envia; es descarta quan neteges o canvies la consulta.'));
+            var operationLabel = element('label', 'Referència de l’operació d’origen');
+            operationLabel.htmlFor = 'treatment-operation';
+            operation = element('input');
+            operation.id = 'treatment-operation';
+            operation.type = 'text';
+            operation.maxLength = 190;
+            operation.autocomplete = 'off';
+            var factsLabel = element('label', 'Què ha passat i quins fets cal revisar?');
+            factsLabel.htmlFor = 'treatment-facts';
+            facts = element('textarea');
+            facts.id = 'treatment-facts';
+            facts.maxLength = 4000;
+            facts.rows = 5;
+            facts.autocomplete = 'off';
+            function markDirty() { dirty = operation.value !== '' || facts.value !== ''; }
+            operation.addEventListener('input', markDirty);
+            facts.addEventListener('input', markDirty);
+            draft.append(operationLabel, operation, factsLabel, facts);
+            var cancel = element('button', 'Descarta l’esborrany', 'treatment-secondary');
+            cancel.type = 'button';
+            cancel.id = 'treatment-discard';
+            cancel.addEventListener('click', function () {
+                if (!mayDiscard()) return;
+                operation.value = '';
+                facts.value = '';
+                dirty = false;
+                setStatus('Esborrany descartat. La factura continua en consulta.', 'ready');
+            });
+            draft.appendChild(cancel);
+            var unavailable = element('p', 'La sol·licitud de proposta i la confirmació de classificació encara no estan disponibles en aquest canal. Els fets escrits no autoritzen cap canvi fiscal.', 'treatment-blocked');
+            unavailable.id = 'treatment-unavailable';
+            draft.appendChild(unavailable);
+            [['treatment-request-proposal', 'Sol·licitar proposta fiscal'], ['treatment-confirm-classification', 'Confirmar classificació']].forEach(function (item) {
+                var button = element('button', item[1]);
+                button.type = 'button';
+                button.id = item[0];
+                button.disabled = true;
+                button.setAttribute('aria-describedby', unavailable.id);
+                draft.appendChild(button);
+            });
+            result.appendChild(draft);
+            var link = element('a', 'Obrir la consulta de factures i el circuit autoritzat disponible');
+            link.id = 'treatment-query-link';
+            link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
+            result.appendChild(link);
+        }
+
+        async function search(event) {
+            if (event) event.preventDefault();
+            if (!mayDiscard()) return;
+            stopPending();
+            resetResult();
+            var uuid = normalizeUuid(input.value);
+            if (!uuid) { setStatus(errorMessage(422), 'error'); return; }
+            input.value = uuid;
+            var requestGeneration = generation;
+            pending = new win.AbortController();
+            form.setAttribute('aria-busy', 'true');
+            if (lookupButton) lookupButton.disabled = true;
+            setStatus('Consultant la factura…', 'loading');
+            try {
+                var response = await fetcher(ENDPOINT, {
+                    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                    body: JSON.stringify({uuid_factura: uuid}), signal: pending.signal
+                });
+                if (requestGeneration !== generation) return;
+                if (!response.ok) {
+                    setStatus(errorMessage(response.status), 'error');
+                    return;
+                }
+                var view = await response.json();
+                if (requestGeneration !== generation) return;
+                if (!view || view.ok !== true || !view.invoice || view.invoice.uuid !== uuid) {
+                    setStatus(errorMessage(409), 'error');
+                    return;
+                }
+                render(view);
+                setStatus('Consulta carregada. La proposta fiscal i la seva confirmació continuen pendents del circuit autoritzat.', 'ready');
+            } catch (error) {
+                if (requestGeneration !== generation) return;
+                resetResult();
+                setStatus(errorMessage(503), 'error');
+            } finally {
+                if (requestGeneration === generation) {
+                    pending = null;
+                    form.removeAttribute('aria-busy');
+                    if (lookupButton) lookupButton.disabled = false;
+                }
+            }
+        }
+
+        form.addEventListener('submit', search);
+        clearButton.addEventListener('click', function () {
+            if (!mayDiscard()) return;
+            stopPending();
+            resetResult();
+            input.value = '';
+            setStatus('Consulta netejada. No s’ha modificat cap factura.', 'idle');
+            input.focus();
+        });
+        var controller = {search: search, clearButton: clearButton};
+        if (mounted) mounted.set(form, controller);
+        return controller;
+    }
+
+    return {mount: mount, normalizeUuid: normalizeUuid, errorMessage: errorMessage};
+}));
