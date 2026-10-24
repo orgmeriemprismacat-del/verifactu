@@ -39,8 +39,31 @@ for (const filename of scripts) {
     assert.equal(validate(number,type)==='',expected,filename+': '+name);
     count++;
   }
-  assert.ok(script.includes('function validarPass() {'));
-  assert.ok(script.includes('number.length > 30'));
-  assert.ok(script.includes("const issuer = ($('#pais_emissor_document').val()"));
+  const passStart = script.indexOf('function validarPass() {');
+  const passEnd = script.indexOf('\nfunction validarPerfils() {',passStart);
+  assert.ok(passStart >= 0 && passEnd > passStart, filename+': passport validation missing');
+  const foreign = script.slice(passStart,passEnd);
+  const passportCases = [
+    ['valid passport','AA1234567','FR',true],
+    ['valid lowercase issuer','AB-1234','fr',true],
+    ['too short','AB','FR',false],
+    ['too long','A'.repeat(31),'FR',false],
+    ['control character','AB\u000B123','FR',false],
+    ['invalid country','AA1234567','F1',false],
+    ['empty country','AA1234567','',false],
+    ['underscore','AA_12345','FR',false]
+  ];
+  for (const [label,number,country,valid] of passportCases) {
+    let lastError = '';
+    const context = {
+      $: selector => ({val:()=>selector === '#pass' ? number : country}),
+      validacioCampBuit: () => number === '' ? 'Camp obligatori' : '',
+      mostrarError: (_,error) => { lastError=error; },
+      eliminarError: () => { lastError=''; }
+    };
+    const validatePassport=vm.runInNewContext(foreign+'\nvalidarPass;',context);
+    assert.equal(validatePassport()==='',valid,filename+': '+label);
+    count++;
+  }
 }
-console.log('UC087 student document browser regression: '+count+'/36 PASS (isolated pure JS, no PHP/MySQL/browser).');
+console.log('UC087 student document browser regression: '+count+'/60 PASS (isolated pure JS, no PHP/MySQL/browser).');
