@@ -1,5 +1,8 @@
 # UC-130 — Encarrec d'implementacio per a Codex (NO executar sense decisions)
 
+**DECISIÓ POSTERIOR ACORDADA 24/10/2026 — PRIMER COBRAMENT PARCIAL BLOQUEJA UC-130.** Des del **primer cobrament real confirmat** d'una matrícula/obligació del grup, encara que sigui una fracció, el grup comercial s'ha de mostrar bloquejat i no editable; impedir al backend afegir/retirar, modificar pactes/imports comercials i confirmar esborranys. Consulta i historial continuen; **les fraccions pendents sí es poden continuar cobrant** mitjançant les UC econòmiques autoritzades sense reobrir l'editor. Intent PENDING ≠ cobrament confirmat, però resultat incert = bloqueig preventiu i conciliació. **SUPERADA PER** [DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04](../../../00-control/01-governanca/DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04.md) l'anterior «pagament parcial pendent / només bloqueig provisional»; les referències antigues es conserven com a històric. Correccions postcobrament via UC fiscal propietària, **PENDENT VALIDACIÓ FISCAL**. Decisió documentada en la PR #1301, encara NO a main ni implementada.
+
+
 **DECISIÓ POSTERIOR APROVADA — D130-11 (24/10/2026):** La responsable ha confirmat la recomanació de **confirmar conjuntament els canvis de participants i els preus**. Tot canvi es prepara en un únic esborrany; el preview mostra membres i imports abans/després; només una confirmació expressa i autoritzada publica una nova versió comercial coherent. El commit de membres comercials i preus dins el mateix servei/BD és **tot o res**, amb validació de permisos/versions, locks, import en cèntims, cobertura SIF, idempotència i auditoria. **No es declara atomicitat distribuïda** amb l'alta acadèmica UC-107, WEB o PAY/SIF: si UC-107 havia creat una matrícula i falla l'adscripció comercial, conservar-la i reconciliar-la, sense facturar ni cobrar per la proposta. Grup pagat de només lectura; parcial/incert fail-closed. **SUPERADA PER** [DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03](../../../00-control/01-governanca/DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.md) qualsevol anotació antiga D130-11 com a pendent, recomanació o no aprovada. La nova decisió és en la PR #1301, **no a main**; no hi ha implementació transaccional certificada.
 
 
@@ -50,3 +53,7 @@ La maqueta mostra Escola Exemple (Alumne A Curs 1 80 EUR, Alumne B Curs 1 80 EUR
 ## Format del lliurament de Codex
 
 Per funcionalitat/P0-P6: SHA main/branch/PR, fitxers, recorregut real, origen i desti, decisio, implementacio main/en PR/absent, proves PASS/FAIL/NO EXECUTAT, riscos, dades i validacions d'entorn, compatibilitat amb PR propietaries i seguent pas. **No donar UC-130 per acabada fins a prova real de tot el recorregut.**
+
+## Regla final de bloqueig (Codex)
+
+Implementar **verificació de cobrament autoritatiu al SIF** per tots els ID_INSC del grup, amb cobertura i allocations, no solament `A_PAGAR` o un IDPAG. Amb qualsevol cobrament confirmat, rebutjar totes les mutacions comercials al servidor i mantenir fitxa en mode consulta. Diferenciar un intent PENDING/estat desconegut (bloqueig preventiu, no PAGAT). **No deshabilitar el pagament legítim de les fraccions restants** via UC econòmica ni crear un emissor competidor. Afegir GI-47..54, revisar UML d'estats, activitats i seqüències. Cap merge/DDL/FTP/deploy.

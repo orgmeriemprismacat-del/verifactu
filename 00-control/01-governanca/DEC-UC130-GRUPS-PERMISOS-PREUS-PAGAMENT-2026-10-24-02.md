@@ -29,3 +29,7 @@ S'escull flexibilitat administrativa sense trencar immutabilitat de cobrament: g
 ## Actualització de vigència: DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03
 
 **SUPERADA PER** la nova decisió la qualificació «D130-11 pendent» de l'apartat històric anterior. La responsable ha aprovat explícitament confirmar **membres i preus junts**. Conservar l'apartat anterior com a antecedent; la política vigent es troba a [DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03](DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.md). Es mantenen pendents el pagament parcial i fiscalitat postcobrament.
+
+## Vigència posterior — DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04
+
+**SUPERADA PER** [DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04](DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04.md) la qualificació del **bloqueig per primer pagament parcial com a pendent**. La responsable l'ha aprovat expressament. Conservar text anterior com a antecedent; bloqueig d'edició del grup des del primer cobrament confirmat, sense impedir nous cobraments de fraccions per vies UC econòmiques. Correccions postcobrament, PENDENT VALIDACIÓ FISCAL.

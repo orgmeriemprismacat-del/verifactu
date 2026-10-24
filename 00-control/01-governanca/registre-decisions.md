@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-24 · DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04 — primer cobrament, encara parcial, bloqueja edició
+
+**ACORDADA EXPRESSAMENT** per la responsable: **des del primer cobrament confirmat de qualsevol matrícula del grup, encara que sigui fracció, el grup comercial UC-130 és no editable** (participants, pactes, preus, confirmacions), amb botons deshabilitats i denegació al backend; consulta i historial continuen. **No** bloqueja els cobraments posteriors legítims del saldo pendent mitjançant les UC econòmiques. PENDING no és un cobrament confirmat; resultat incert = bloqueig preventiu + conciliació. Postcobrament via UC-006/016a/016b, **PENDENT VALIDACIÓ FISCAL**. **SUPERADA PER aquesta decisió** l'antiga qualificació «pagament parcial pendent de decisió» de DEC-UC130-...-02 i dels dossiers. [Decisió](DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04.md). **Només en PR #1301, no a main ni desplegat**.
+
+
 ## 2026-10-24 · DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03 — D130-11 confirmació conjunta aprovada
 
 **ACORDADA EXPRESSAMENT:** la responsable confirma la recomanació de confirmar **participants i preus conjuntament**. Els canvis viuen en un esborrany amb previsualització completa; només una confirmació expressa aplica una nova versió coherent, amb validació, locks, idempotència i efecte tot-o-res **dins el domini comercial**. Les altes de matrícula UC-107 i el SIF són serveis separats; no inventar rollback distribuït. **SUPERADA PER aquesta decisió** la menció «D130-11 PENDENT» de DEC-UC130-...-02 i dels dossiers anteriors. La resta de punts sobre pagament parcial i fiscalitat postcobrament segueixen pendents. **Documentada en PR #1301, no integrada a main**. [Decisió](DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.md).

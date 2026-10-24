@@ -1,5 +1,8 @@
 # UC-130 — Matriu de proves d'acceptació (24/10/2026)
 
+**DECISIÓ POSTERIOR ACORDADA 24/10/2026 — PRIMER COBRAMENT PARCIAL BLOQUEJA UC-130.** Des del **primer cobrament real confirmat** d'una matrícula/obligació del grup, encara que sigui una fracció, el grup comercial s'ha de mostrar bloquejat i no editable; impedir al backend afegir/retirar, modificar pactes/imports comercials i confirmar esborranys. Consulta i historial continuen; **les fraccions pendents sí es poden continuar cobrant** mitjançant les UC econòmiques autoritzades sense reobrir l'editor. Intent PENDING ≠ cobrament confirmat, però resultat incert = bloqueig preventiu i conciliació. **SUPERADA PER** [DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04](../../../00-control/01-governanca/DEC-UC130-BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04.md) l'anterior «pagament parcial pendent / només bloqueig provisional»; les referències antigues es conserven com a històric. Correccions postcobrament via UC fiscal propietària, **PENDENT VALIDACIÓ FISCAL**. Decisió documentada en la PR #1301, encara NO a main ni implementada.
+
+
 **DECISIÓ POSTERIOR APROVADA — D130-11 (24/10/2026):** La responsable ha confirmat la recomanació de **confirmar conjuntament els canvis de participants i els preus**. Tot canvi es prepara en un únic esborrany; el preview mostra membres i imports abans/després; només una confirmació expressa i autoritzada publica una nova versió comercial coherent. El commit de membres comercials i preus dins el mateix servei/BD és **tot o res**, amb validació de permisos/versions, locks, import en cèntims, cobertura SIF, idempotència i auditoria. **No es declara atomicitat distribuïda** amb l'alta acadèmica UC-107, WEB o PAY/SIF: si UC-107 havia creat una matrícula i falla l'adscripció comercial, conservar-la i reconciliar-la, sense facturar ni cobrar per la proposta. Grup pagat de només lectura; parcial/incert fail-closed. **SUPERADA PER** [DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03](../../../00-control/01-governanca/DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.md) qualsevol anotació antiga D130-11 com a pendent, recomanació o no aprovada. La nova decisió és en la PR #1301, **no a main**; no hi ha implementació transaccional certificada.
 
 
@@ -63,3 +66,16 @@
 | GI-46 | Pacte excepcional amb tarifes per curs diferents | Preu pactat vigent i alternativa fins a confirmació conjunta; cap tram transversal | NO EXECUTAT |
 
 **El resultat anterior GI-40 «pendent de decisió» queda SUPERAT PER DEC-UC130-CONFIRMACIO-CONJUNTA-2026-10-24-03.** L'execució real segueix NO EXECUTADA.
+
+## GI-47..GI-54 — decisió de primer cobrament (tots NO EXECUTAT)
+
+| Cas | Condició | Resultat esperat | Estat |
+|---|---|---|---|
+| GI-47 | Un grup de 3 té primera fracció de 0,01 € confirmada | Tota edició de membres i preus del grup bloquejada | NO EXECUTAT |
+| GI-48 | Grup mixt, una sola matrícula cobrada, altres pendents | Grup complet bloquejat, sense edició parcial per línia | NO EXECUTAT |
+| GI-49 | Membres amb IDPAG històrics diferents, un cobrament confirmat | Detectar cobertura SIF de tots els membres, no només un IDPAG | NO EXECUTAT |
+| GI-50 | UI deshabilitada i POST forçat / CSRF vàlid | Backend retorna bloqueig sense cap mutació comercial | NO EXECUTAT |
+| GI-51 | Grup bloquejat amb fraccions per cobrar | Cobrament restant via UC propietària, sense reobrir editor ni doble CHARGE | NO EXECUTAT |
+| GI-52 | DS_ORDER PENDING, callback tardà o SIF caigut | No declarar PAGAT prematurament, bloqueig preventiu i conciliació | NO EXECUTAT |
+| GI-53 | Confirmació concurrent amb primer cobrament | No s'aplica una versió comercial desfasada; locks + revalidació + resultat consistent | NO EXECUTAT |
+| GI-54 | Factura emesa sense pagament confirmat / rectificació posterior | No confondre factura amb cobrament; tractament fiscal separat | NO EXECUTAT |
