@@ -8,6 +8,10 @@ if (extension_loaded('mysqli')) {
 }
 final class mysqli {
     public bool $inTransaction = true;
+    public string $isolation = 'REPEATABLE-READ';
+    public string $clock = '2026-10-24 12:00:00';
+    public array $editionRows = [['33','120.00','2026-01-01',null]];
+    public array $tierRows = [['33','3','4','100.00','2026-01-01',null]];
     public bool $insertFails = false;
     public bool $schemaMissing = false;
     public bool $enrollmentExists = true;
@@ -37,11 +41,19 @@ final class Uc091JournalFakeStmt {
     }
     public function execute(): bool {
         if (str_contains($this->sql, '@@session.in_transaction')) {
-            $this->rows = [[$this->db->inTransaction ? 1 : 0]];
+            $this->rows = str_contains($this->sql, 'transaction_isolation')
+                ? [[$this->db->inTransaction ? 1 : 0, $this->db->isolation]]
+                : [[$this->db->inTransaction ? 1 : 0]];
         } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->db->enrollmentExists
                 && $this->bindings[0] === $this->db->enrollmentRequest
                 ? [[$this->db->enrollmentIdpag]] : [];
+        } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
+            $this->rows = [[$this->db->clock]];
+        } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
+            $this->rows = $this->db->editionRows;
+        } elseif (str_contains($this->sql, 'FROM descomptes_grup')) {
+            $this->rows = $this->db->tierRows;
         } elseif (str_contains($this->sql, 'FROM inscripcions')) {
             $this->rows = $this->db->members;
         } elseif (str_contains($this->sql, 'SELECT REQUEST_KEY')) {
@@ -77,6 +89,7 @@ final class Uc091JournalFakeStmt {
 
 require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuotePolicy.php';
 require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuoteJournal.php';
+require_once dirname(__DIR__) . '/inc/Uc091GroupTierEnrollmentBridge.php';
 
 $rule = [[
     'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
@@ -156,6 +169,42 @@ $case('corrupt-existing-hash-rejected', static function()use($sealed,$key,$rejec
     Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
     $db->journal['sha']=str_repeat('0',64);
     $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed));
+});
+$case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):void{
+    $db=new mysqli();
+    $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $status=Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]);
+    $check($status==='STAGED_UNCOMMITTED','Bridge failed to stage');
+    $check($db->journal!==null,'Bridge lost durable quote');
+    $record=json_decode($db->journal['json'],true,512,JSON_THROW_ON_ERROR);
+    $check($record['quoted_at']==='2026-10-24 12:00:00','Original accepted time missing');
+});
+$case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check):void{
+    $db=new mysqli();
+    $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $db->clock='2026-10-24 13:00:00';
+    $status=Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]);
+    $check($status==='STAGED_UNCOMMITTED','False conflict from server clock');
+});
+$case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
+    $db=new mysqli();
+    $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $db->tierRows[0][3]='95.00';
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+    if($db->journal!==null)throw new RuntimeException('Changed tariff was staged');
+});
+$case('bridge-rejects-read-committed',static function()use($key,$reject):void{
+    $db=new mysqli();
+    $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $db->isolation='READ-COMMITTED';
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+});
+$case('bridge-rejects-member-change',static function()use($key,$reject):void{
+    $db=new mysqli();
+    $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $db->members[2][0]=104;
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+    if($db->journal!==null)throw new RuntimeException('Wrong members were staged');
 });
 echo json_encode(['scope'=>'UC091_INITIAL_QUOTE_JOURNAL_FAKE_MYSQLI',
  'passed'=>$ok,'failed'=>count($errors),'errors'=>$errors,
