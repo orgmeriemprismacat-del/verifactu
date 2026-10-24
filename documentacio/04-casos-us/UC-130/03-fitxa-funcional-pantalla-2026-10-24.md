@@ -17,7 +17,7 @@
 
 La pantalla permetria **consultar grups existents, crear agrupacions administratives, incorporar i retirar inscripcions, revisar preus i gestionar la preparació del pagament**. Un grup comercial administratiu pot reunir matrícules d'una empresa de **cursos/edicions diferents**, incloent-hi preus negociats. El model acadèmic WEB «Grup» i el camp IDPAG no defineixen automàticament aquesta agrupació.
 
-Actors candidats: **Secretaria** (consulta, gestió d'inscripcions), **Gestió** (propostes i aprovació comercial subjecta a permís pendent de determinar), **Facturació** (consulta de cobertura/situació econòmica i derivacions fiscals), **SIF/PAY** (estat autoritatiu de cobraments i factures), **UC-107** (matrícula), **UC-091** (tarifes per curs), **UC-112/016/021/088** (preparació/confirmació de pagament). Les facultats concretes són PENDENT DECISIÓ D130-02.
+**Actors UC-130 aprovats (DEC -02):** Secretaria i Gestió poden cercar, crear, editar esborranys, proposar/confirmar canvis comercials i accedir a les accions de cobrament delegades segons autorització real. Facturació no adquireix automàticament facultats dins UC-130; les pantalles i serveis econòmics conserven les ACL pròpies. **SIF/PAY** és font autoritativa de cobrament/facturació, **UC-107** valida matrícules, **UC-091** tarifes de cada curs, i **UC-112/016/021/023/088** orquestren pagaments. No inventar IDs de rol.
 
 ## 2. Vistes, accions i informació requerida
 
@@ -37,15 +37,15 @@ Actors candidats: **Secretaria** (consulta, gestió d'inscripcions), **Gestió**
 
 **F01 Consultar:** sessió → autoritzar P0 → cercador → pàgina de resultats → fitxa P2 → llegir relacions d'inscripcions, permisos, fonts de preu i cobertura fiscal → mostrar estats parcials explícits si manca font. **No** s'utilitza el grup acadèmic com a grup comercial sense mapping validat.
 
-**F02 Crear:** des de P0/P1 l'actor proposa un grup amb empresa/responsable i matrícules seleccionades. Verificar duplicats, identitat, edició i capacitat (UC-107); registre de grup comercial amb ID propi **proposat**, mai usar IDPAG com a clau de grup. Previsualitzar condicions comercials, guardant la composició proposada sense sobreescriure les matrícules i els pactes existents; confirmació de creació/participació pendent de D130-01 i D130-05.
+**F02 Crear:** des de P0/P1 l'actor proposa un grup amb empresa/responsable i matrícules seleccionades. Verificar duplicats, identitat, edició i capacitat (UC-107); registre de grup comercial amb ID propi **proposat**, mai usar IDPAG com a clau de grup. Previsualitzar condicions comercials, guardant la composició proposada sense sobreescriure les matrícules i els pactes existents; les decisions D130-01 i D130-05 ja permeten matrícula existent o nova via UC-107, grup d'empresa de mínim 1 i unicitat d'adscripció activa; només una confirmació conjunta de membres i imports publica l'estat comercial.
 
 **F03 Afegir/retirar:** des de P2/P3 afegir inscripció existent o iniciar alta separada amb UC-107, o retirar-la del grup comercial sense donar de baixa la matrícula acadèmica automàticament. Versionar esborrany i cridar el càlcul automàtic; mostrar els canvis sense aplicar preus. Si hi ha operacions o factures prèvies, marcar REVISIÓ ECONÒMICA sense mutació.
 
 **F04 Recalcular:** l'actor canvia composició o clica explícitament «Recalcular preus». Motor server-side llegeix les condicions **per curs i per pacte**, no un tram universal. Genera abans/després exactes en cèntims i indicadors d'elegibilitat. **La proposta no és un preu aplicat**. Import pactat: mostrar pactat vigent i alternativa, mai substituir-lo sense confirmació.
 
-**F05 Modificar imports:** l'actor sol·licita import especial motivat per persona o grup, sense tocar immediatament preu ni A_PAGAR. La proposta passa per validació de motiu, límits, rol i cobertura; confirmar canvis només amb autorització definida (D130-02/03/04). Les accions de rectificació econòmica o fiscal es deriven a la UC propietària.
+**F05 Modificar imports:** l'actor sol·licita import especial motivat **per matrícula**, sense tocar immediatament preu ni A_PAGAR. La proposta passa per validació de motiu, límits, rol i cobertura; confirmar canvis només amb permisos reals de Secretaria o Gestió, amb motiu, autor, import i vigència del pacte segons D130-02/03/04. Les accions de rectificació econòmica o fiscal es deriven a la UC propietària.
 
-**F06 Confirmar/descartar:** verificar autorització, versió/hash de proposta, clau idempotent, possibles canvis de tarifa, places, pactes, cobertura SIF i intents de pagament. Si la situació és comercialment admissible, confirmar **una nova versió comercial** i auditar el motiu; si no, bloquejar o derivar a revisió. Descartar conserva els valors efectius antics. Composició, preus i confirmació tenen fronteres pròpies (política detallada pendent).
+**F06 Confirmar/descartar:** verificar autorització, versió/hash de proposta, clau idempotent, possibles canvis de tarifa, places, pactes, cobertura SIF i intents de pagament. Si la situació és comercialment admissible, confirmar **una nova versió comercial** i auditar el motiu; si no, bloquejar o derivar a revisió. Descartar conserva els valors efectius antics. **D130-11 aprovada:** una sola confirmació comercial de membres i preus en una transacció local tot-o-res; no implica atomicitat distribuïda amb UC-107 ni PAY/SIF. El primer cobrament confirmat, encara parcial, impedeix aquesta confirmació.
 
 **F07 Preparar/gestionar pagament:** mostrar saldo verificat i existència de factures, cobraments, enllaços i intents. Segmentar per receptor fiscal: **un receptor per pagament**, encara que un grup tingui moltes matrícules i IDPAG d'origen diferents. Després de confirmar una versió comercial lícita, delegar la preparació en UC-112/016/021/088; consulta/renovació/bloqueig via serveis existents. No reemetre factures ni reassignar fons des d'UC130.
 
@@ -57,7 +57,8 @@ Actors candidats: **Secretaria** (consulta, gestió d'inscripcions), **Gestió**
 - **APROVAT transversal UC088**: un receptor fiscal per pagament. IDPAG, grup administratiu, factura i cobrament no són el mateix.
 - **SEGURETAT**: càlcul monetari en cèntims, sessió i rols reals, anti-CSRF, validació server-side, versions i locks transaccionals abans d'aplicar, no refiar-se de valors del client, journaling idempotent i fail-closed.
 - **FISCAL**: SIF autoritatiu per factura/cobertura/saldo real. No modificar factures, allocations, CHARGE, DS_ORDER, saldo o deute històrics en una operació comercial de grup.
-- **NO APROVAT**: mínim per grup administratiu, creació multiempresa, permís exacte de confirmació, prioritat pactes/promocions, llindars, congelació i postcobrament. Veure D130-01..09.
+- **APROVAT (DEC -02/-03/-04):** grup ordinari d'empresa/entitat amb mínim 1, una matrícula en un únic grup actiu, Secretaria i Gestió amb operacions comercials UC-130, pacte per matrícula, confirmació conjunta i bloqueig total de l'editor des del primer cobrament confirmat (encara parcial).
+- **ENCARA NO ACREDITAT/OBERT:** model persistent real, autorització tècnica per identificador de rol, precedència fina amb promocions segons decisions transversals, revocació d'intents en tràmit, política fiscal de correccions postcobrament i execució de GI-01..GI-54. No deduir-ne aprovació de DDL, merge ni desplegament.
 
 ## 5. Errors, alternatives i recuperació
 
