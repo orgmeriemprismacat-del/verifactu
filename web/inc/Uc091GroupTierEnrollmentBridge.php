@@ -31,7 +31,10 @@ final class Uc091GroupTierEnrollmentBridge
         if (!is_array($edition) || !is_string($edition['course_code'] ?? null)
             || !is_int($edition['year'] ?? null)
             || !is_string($edition['month'] ?? null)
-            || count($actualPersistedMemberIds) < 3) {
+            || count($actualPersistedMemberIds) < 3
+            || !is_string($originalServerQuote['group_payload_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D',
+                $originalServerQuote['group_payload_sha256']) !== 1) {
             throw new InvalidArgumentException('UC-091 cannot stage incomplete group offer');
         }
 
