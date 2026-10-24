@@ -80,6 +80,7 @@ const HASH_B='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
 final class OutboxSifPdo extends \PDO {
     public bool $active=false,$failOutbox=false,$returnFalseBegin=false,$returnFalseCommit=false;
+    public bool $throwOnFetch=false;
     public array $operation,$case,$review,$projection,$outbox=[],$snapshot=[];
     public int $commitCount=0,$rollbackCount=0;
     public function __construct() {
@@ -136,11 +137,15 @@ final class OutboxSifStatement extends \PDOStatement {
         } else { throw new \RuntimeException('Unexpected SIF SQL '.$this->sql); }
         return true;
     }
-    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->one;}
+    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if ($this->db->throwOnFetch) throw new \PDOException('UC020B_OUTBOX_SIF_FETCH_FAILED');
+        return $this->one;
+    }
     public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->all;}
 }
 final class OutboxWebPdo extends \PDO {
     public bool $active=false;
+    public bool $throwOnFetchAll=false;
     public array $receiptRow,$enrollment;
     public array $engines=[
         ['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
@@ -185,7 +190,10 @@ final class OutboxWebStatement extends \PDOStatement {
         else throw new \LogicException('Unknown WEB SELECT: '.$this->sql);
         return true;
     }
-    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if ($this->db->throwOnFetchAll) throw new \PDOException('UC020B_OUTBOX_WEB_FETCH_ALL_FAILED');
+        return $this->rows;
+    }
 }
 
 function subject(bool $allow=true,bool $template=true):SensitiveDiscountNeutralNotificationOutboxService {
@@ -228,6 +236,12 @@ $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$web->enrollment['CORREU']="stud
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$web->enrollment['A_PAGAR']='79.99';rejects(409,fn()=>send(subject(),$sif,$web),'changed WEB amount blocked');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$web->enrollment['TIPUS_DESC']=0;rejects(409,fn()=>send(subject(),$sif,$web),'WEB category changed');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->failOutbox=true;try{send(subject(),$sif,$web);ok(false,'outbox failure surfaces');}catch(\RuntimeException $e){ok($e->getMessage()==='FAKE_OUTBOX_FAILURE','outbox failure surfaces');}ok(!$sif->inTransaction()&&$sif->outbox===[]&&$sif->rollbackCount===1,'outbox insert failure rolls back');
+$sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->throwOnFetch=true;
+rejects(503,fn()=>send(subject(),$sif,$web),'SIF PDO fetch error blocks neutral outbox');
+ok($sif->outbox===[],'SIF PDO fetch failure does not enqueue');
+$sif=new OutboxSifPdo();$web=new OutboxWebPdo();$web->throwOnFetchAll=true;
+rejects(503,fn()=>send(subject(),$sif,$web),'WEB PDO fetchAll error blocks neutral outbox');
+ok($sif->outbox===[],'WEB PDO fetchAll failure does not enqueue');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->returnFalseBegin=true;rejects(503,fn()=>send(subject(),$sif,$web),'SIF BEGIN false blocked');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->returnFalseCommit=true;rejects(409,fn()=>send(subject(),$sif,$web),'SIF COMMIT false cannot claim enqueued');ok($sif->outbox===[]&&!$sif->inTransaction(),'COMMIT false rolls back provisional outbox');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->case['STATUS']='PENDING';rejects(409,fn()=>send(subject(),$sif,$web),'unresolved case blocked');
