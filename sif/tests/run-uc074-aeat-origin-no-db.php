@@ -47,6 +47,12 @@ $cases = [
     'bad issue date' => [array_replace_recursive($valid, [
         'aeat_original' => ['record' => ['IDFactura' => ['FechaExpedicionFactura' => '31-02-2026']]],
     ]), $invoice, false],
+    'malformed issue date with NUL' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['IDFactura' => ['FechaExpedicionFactura' => "24-10-2026\0"]]],
+    ]), $invoice, false],
+    'wrong lexical issue date' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['IDFactura' => ['FechaExpedicionFactura' => '2026-10-24']]],
+    ]), $invoice, false],
     'missing VERIFACTU usage flag' => [array_replace_recursive($valid, [
         'aeat_original' => ['record' => ['SistemaInformatico' => ['TipoUsoPosibleSoloVerifactu' => 'N']]],
     ]), $invoice, false],
