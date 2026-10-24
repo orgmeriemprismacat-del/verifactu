@@ -51,6 +51,9 @@ final class Uc091GroupTierQuoteJournal
             throw new DomainException('UC-091 quote evidence exceeds safe size');
         }
         $fingerprint = hash('sha256', $idpag . '|' . $requestKey . '|' . $json);
+        // Retain a privacy-minimizing reference to the VERIFIED first token,
+        // never the bearer token, WEB session ID or secret itself.
+        $acceptanceDigest = hash('sha256', $acceptanceToken);
 
         $existing = self::findInitialForUpdate($db, $idpag);
         if ($existing !== null) {
@@ -66,14 +69,14 @@ final class Uc091GroupTierQuoteJournal
 
         $insert = $db->prepare(
             'INSERT INTO uc091_group_quote_snapshot '
-            . '(IDPAG, REVISION, REQUEST_KEY, SNAPSHOT_SHA256, SNAPSHOT_JSON) '
-            . 'VALUES (?, 1, ?, ?, ?)'
+            . '(IDPAG, REVISION, REQUEST_KEY, SNAPSHOT_SHA256, SNAPSHOT_JSON, ACCEPTANCE_TOKEN_SHA256) '
+            . 'VALUES (?, 1, ?, ?, ?, ?)'
         );
         if (!$insert) {
             throw new RuntimeException('UC-091 quote journal insert unavailable');
         }
         try {
-            $insert->bind_param('isss', $idpag, $requestKey, $fingerprint, $json);
+            $insert->bind_param('issss', $idpag, $requestKey, $fingerprint, $json, $acceptanceDigest);
             if (!$insert->execute() || $insert->affected_rows !== 1) {
                 throw new RuntimeException('UC-091 quote journal insert not acknowledged');
             }
