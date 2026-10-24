@@ -269,3 +269,33 @@ Nova comprovació de codi i proves de contracte, **en PR #1291, no a main**:
 **Proves natives executades en fitxers idèntics al SHA GitHub (PHP 8.4.24):** 26 HMAC + 42 journal/bridge/lector WEB real (mysqli sintètic) + 13 trams + 28 contracte SIF + 31 lector SIF PDO sintètic + 8 interop WEB–SIF = **148/148 PASS, 0 FAIL**; comprovació `php -l` de les fonts/runners actuals PASS. Prova nova específica: primer token verificat queda referenciat de manera immutable, i un segon token vàlid de la mateixa oferta **no el sobreescriu**. Proves SIF noves: sense referència d'acceptació o amb valor malformat la lectura falla tancat. Evidència `documentacio/05-proves-i-evidencies/UC-091/2026-10-24-native-148-and-acceptance-digest.json`.
 
 **Bloqueig real per donar per implementada UC-091:** encara falta integrar la confirmació UI a #1287 (amb `groupPayloadHash` real, actor i CSRF, primer POST explícit, `group_enrollment_attempts` i l'únic COMMIT WEB), aplicar DDL en entorn autoritzat, passar el consumidor de quote a #1099/#976 amb saldo/factura coberta bloquejada al SIF abans `DS_ORDER`, i provar-ho en MySQL/Redsys/AEAT real. El contracte continua `DRAFT/NO-GO`; no s'ha fet merge, FTP, DDL, flags ni deploy.
+
+## Represa 24/10 vespre — pont concret cap al constructor fiscal UC-016
+
+**Continuació executable només EN BRANCA PR #1291 / sense tocar el servei compartit #1099/#976.** A `main@175bb506144a2b13223f310a83e5a79e8eb4536f` aquestes classes encara no són codi productiu. La propietat del recorregut Redsys, factura/cobertura i DS_ORDER es manté a #1099/#976.
+
+### Implementat i provat
+
+- **`sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php@5a29662f4796f0c1ce4ebeb585c7cea0bbb076ca`**: `enrich(legacySnapshot, trustedWebQuoteRead, IDPAG, requestedAmount, sifLockedPaidBefore, eventSourceId)`. A partir de la quota obtinguda **exclusivament del lector WEB autoritzat**, compara el `IDPAG` i TOTS els `ID_INSC`, `A_PAGAR`, curs/edició/estat/tipus reals del snapshot legacy; no permet `TOTAL`/base/descompte o alias preexistents contradictoris. Incorpora `IMPORT_BASE`, `DESC_IMPORT`, `TOTAL`, `course.ID_PREU` **congelats** per línia i `pricing` al snapshot resultant, preservant `payment.amount` (el cobrament de la fracció) i el responsable. Verifica de nou tota la composició contra el **`Uc091FrozenGroupQuoteContract` real** i exigeix que coincidi amb les proves del reader `scope`. No fa SQL, crea DS_ORDER, factura ni efectes secundaris.
+- **`sif/src/Service/Uc091GroupCommercialPreflight.php@ac76ea57f68e1ec55278d1b4722a78bf7091b0eb`**: interfície única del front integrador: `prepare(PDO $authorizedWebDb, array $authoritativeLegacySnapshot, int $idpag, string $requestedAmount, string $sifLockedPaidBefore): array`. Calcula `sourceId = IDPAG:n|PAID_BEFORE:centims` a partir del saldo fiscal ja determinat pel caller, requereix transacció WEB, consulta internament amb `Uc091FrozenGroupQuoteReader` i enriqueix el snapshot amb la classe anterior. **No rep cap JSON de quotes del POST**. És responsabilitat ineludible de #1099/#976 aportar el saldo bloquejat del SIF, la connexió WEB autenticada, el receptor fiscal confirmat i mantenir totes les proteccions del flux bancari.
+- **Prova nativa real PHP 8.4.24:** `sif/tests/run-uc091-snapshot-enricher-pure.php@295b3e745634fb0057ba1b15550bf7b8e7d1405e`, **37/37 PASS**, sobre l'adaptador publicat **i el `Uc091FrozenGroupQuoteContract@83aa9b005e7b47d638a4cd88f86620d10d3d8c42` REAL** (no doble). Inclou imports contradictoris, alias, IDs, identitats/edició, impost explícit i conservació de fraccions.
+- **Prova nativa del preflight complet amb DB sintètica:** `sif/tests/run-uc091-commercial-preflight-fake-pdo.php@b912d74c2b209372e79a282cfac37833f18c1f57`, **19/19 PASS** fent servir les classes reals `Uc091FrozenGroupQuoteReader@5dd3235ef46d16a478ddef177f50c54c2855117e` + contracte + enricher + preflight. Comprova quote absent/manipulada, conflictes de membres/precisió, `READ COMMITTED`, instrumentació P_S absent, saldo SIF verificat rebut del caller i rebuig de fracció superior al pendent.
+- **Nova prova de constructor fiscal PREPARADA però NO EXECUTADA:** `sif/tests/run-uc091-enricher-to-payload-pure.php@bee0fc90c02818f223f74cbe2bc4b19ce6aa91c1`, que usa l'autèntic `LegacyGroupInvoicePayloadBuilder` de #1099 i comprova exemple **brut 360 €, descompte 60 €, net 300 €, petició bancària 75 €**, tres línies d'inscripció i relacions. Feta revisió de sintaxi amb `php -l`, però **no es declara PASS** sense executar totes les dependències autèntiques del builder.
+- **Evidència:** `documentacio/05-proves-i-evidencies/UC-091/2026-10-24-authoritative-legacy-fiscal-handoff-php84.json`. **56/56 PASS reals en els dos runners executats**, 4 lints PASS i SHA dels fitxers iguals als blobs de GitHub. No sumar-los com E2E ni reutilitzar PASS històrics com si fossin la nova release.
+
+### Punt d'integració que ha d'executar el propietari del GRUP
+
+Al `RedsysGroupPaymentIntentService::create` del tall #1099, el codi actual executa `LegacyGroupSnapshotRepository::loadByIdpag` i després `LegacyGroupInvoicePayloadBuilder::build` sense incloure `pricing/IMPORT_BASE/DESC_IMPORT` de l'oferta UC-091. L'integrador ha de **situar el nou preflight abans del constructor fiscal i de qualsevol staging/intent**. Això requereix reorganitzar la lectura de `paidBefore` per partir de cobertura fiscal **ja bloquejada** pel SIF, no del JSON WEB o d'un `PAGAMENT` legacy no reconciliat; llavors:
+
+```php
+// Esquema conceptual; NO és un callsite actiu ni prova de cobertura fiscal.
+$verifiedLegacySnapshot = Uc091GroupCommercialPreflight::prepare(
+    $authenticatedWebPdoWithReadTransaction, $legacySnapshot,
+    $idpag, $requestedAmount, $sifLockedPaidBefore
+);
+$invoicePayload = $legacyPayloads->build($verifiedLegacySnapshot);
+```
+
+S'ha de preservar la validació fiscal del pagador/receptor **per pagament** de DEC-UC088, el `DS_ORDER` únic, els guards de notificació bancària, l'operació i factura ja coberta, les fraccions i el rollback/recuperació dels dos dominis WEB i SIF. **No és acceptable desactivar aquests guards per aconseguir que passi el nou runner.**
+
+**Estat:** pont pre-escenificació comercial codificat i provat amb fixtures, però **encara no està cridat per l'API real** i la migració WEB tampoc no està aplicada. No MySQL8 real, no bloqueig/transacció de dues BD real, no Redsys/AEAT, FTP, flags, merge ni deploy. **UC-091 no és una implementació end-to-end ni està certificada per a producció.**
