@@ -154,8 +154,16 @@ final class Uc023FirstManualSettlementDispatcher
             $projection=['status'=>'PENDING','retry_payment'=>false,
                 'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
         }
-        $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+        $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
             $sif,$config,$issued['uuid_payment'],$projection
+        );
+        // A receipt notice should not claim all accounting projections are
+        // complete when the versioned UC-047 summary still needs recovery.
+        // The SIF CHARGE is never retried, even on a failed summary.
+        $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
+            ? $projection : ['status'=>'PENDING','retry_payment'=>false];
+        $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+            $sif,$config,$issued['uuid_payment'],$noticeProjection
         );
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
@@ -166,6 +174,8 @@ final class Uc023FirstManualSettlementDispatcher
             'fiscal_postcondition_verified'=>true,
             'web_projection_status'=>($projection['status'] ?? null)==='PROJECTED'
                 ? 'PROJECTED':'PENDING_OR_REVIEW',
+            'web_summary_status'=>($summary['status'] ?? null)==='VERIFIED'
+                ? 'VERIFIED':'PENDING_OR_REVIEW',
             'notification_status'=>$notice['status'],
             'notification_queued'=>$notice['notification_queued'],
             'smtp_attempted'=>false,
