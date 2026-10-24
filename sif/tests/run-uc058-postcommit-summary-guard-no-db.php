@@ -21,6 +21,13 @@ final class Uc058SummaryFakeSif extends PDO
 }
 
 $payment = '11111111-1111-4111-8111-111111111111';
+$projected = [
+    'status'=>'PROJECTED',
+    'uuid_factura'=>'44444444-4444-4444-8444-444444444444',
+    'inscription_id'=>34,
+    'projected_payment'=>'10.00',
+    'retry_payment'=>false,
+];
 $valid = [
     'status'=>'VERIFIED',
     'uuid_payment'=>$payment,
@@ -51,15 +58,23 @@ try {
     putenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED=1');
     $runtime = new Uc023PostcommitManualNoticeRuntime($queue);
     foreach ([
-        ['family'=>['status'=>'PENDING'],'summary'=>$valid],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>[]],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['status'=>'PENDING'])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['uuid_payment'=>'33333333-3333-4333-8333-333333333333'])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['invoice_count'=>0])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['invoice_count'=>'1'])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['retry_payment'=>true])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['invoice_issued'=>true])],
-        ['family'=>['status'=>'PROJECTED'],'summary'=>array_replace($valid,['payment_created'=>true])],
+        ['family'=>array_replace($projected,['status'=>'PENDING']),'summary'=>$valid],
+        ['family'=>$projected,'summary'=>[]],
+        ['family'=>$projected,'summary'=>array_replace($valid,array_replace($projected,['status'=>'PENDING']))],
+        ['family'=>$projected,'summary'=>array_replace($valid,['uuid_payment'=>'33333333-3333-4333-8333-333333333333'])],
+        ['family'=>$projected,'summary'=>array_replace($valid,['invoice_count'=>0])],
+        ['family'=>$projected,'summary'=>array_replace($valid,['invoice_count'=>'1'])],
+        ['family'=>$projected,'summary'=>array_replace($valid,['retry_payment'=>true])],
+        ['family'=>$projected,'summary'=>array_replace($valid,['invoice_issued'=>true])],
+        ['family'=>$projected,'summary'=>array_replace($valid,['payment_created'=>true])],
+        ['family'=>['status'=>'PROJECTED'],'summary'=>$valid],
+        ['family'=>array_replace($projected,['uuid_factura'=>null]),'summary'=>$valid],
+        ['family'=>array_replace($projected,['uuid_factura'=>'BAD']), 'summary'=>$valid],
+        ['family'=>array_replace($projected,['inscription_id'=>'34']),'summary'=>$valid],
+        ['family'=>array_replace($projected,['inscription_id'=>0]),'summary'=>$valid],
+        ['family'=>array_replace($projected,['projected_payment'=>10.0]),'summary'=>$valid],
+        ['family'=>array_replace($projected,['projected_payment'=>'10.000']),'summary'=>$valid],
+        ['family'=>array_replace($projected,['retry_payment'=>true]),'summary'=>$valid],
     ] as $index => $case) {
         $before = $enqueueCalls;
         $result = $runtime->afterCommit(new Uc058SummaryFakeSif(),[], $payment,
@@ -72,7 +87,7 @@ try {
     }
 
     $success=$runtime->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,['status'=>'PROJECTED'],$valid);
+        $payment,$projected,$valid);
     $expect(($success['status']??null)==='QUEUED_OR_REUSED'
         && ($success['notification_queued']??null)===true
         && ($success['outbox_status']??null)==='PENDING'
@@ -91,7 +106,7 @@ try {
         ]
     );
     $replayed=$reused->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,['status'=>'PROJECTED'],$valid);
+        $payment,$projected,$valid);
     $expect(($replayed['status']??null)==='QUEUED_OR_REUSED'
         && ($replayed['outbox_status']??null)==='SENT'
         && ($replayed['idempotency_reused']??null)===true
@@ -108,7 +123,7 @@ try {
             ]
         );
         $out=$invalid->afterCommit(new Uc058SummaryFakeSif(),[],
-            $payment,['status'=>'PROJECTED'],$valid);
+            $payment,$projected,$valid);
         $expect(($out['status']??null)==='PENDING'
             && ($out['notification_queued']??null)===false
             && !array_key_exists('outbox_status',$out)
@@ -117,14 +132,14 @@ try {
     }
 
     $blocked=$runtime->afterCommit(new Uc058SummaryFakeSif(true),[],
-        $payment,['status'=>'PROJECTED'],$valid);
+        $payment,$projected,$valid);
     $expect(($blocked['status']??null)==='PENDING'
         && ($blocked['notification_queued']??null)===false
         && $enqueueCalls===1, 'no-enqueue-inside-transaction');
 
     putenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED=0');
     $blocked=$runtime->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,['status'=>'PROJECTED'],$valid);
+        $payment,$projected,$valid);
     $expect(($blocked['status']??null)==='PENDING'
         && $enqueueCalls===1, 'flags-off-fail-closed');
 

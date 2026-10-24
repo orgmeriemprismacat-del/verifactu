@@ -221,3 +221,6 @@ El contracte de propietat dels consumidors té punt d'entrada independent `php s
 ## UC-058 · gate de resum postcommit (font preparada, execució ajornada)
 
 `php sif/tests/run-uc058-postcommit-summary-guard-no-db.php` comprovarà amb PDO fals i outbox injectat que una projecció WEB sense resum UC-047 `VERIFIED`, amb `UUID_PAYMENT` divergent o `invoice_count` invàlid, **no encola**; també cobreix l'èxit sintètic tipificat i un resultat de cua inconsistent, sense enviar SMTP ni escriure diners. El runner canvia flags només dins el seu procés i els restaura en acabar; **NO EXECUTAT** en aquest tall per ajornament #1239. Les 24 suites UC-002, MySQL8, HTTP i E2E també segueixen ajornades. No executar la suite destructiva genèrica contra cap BD real.
+
+
+**UC-058 · ACK UC-023 complet:** el runner `run-uc058-postcommit-summary-guard-no-db.php` inclou negatius de `PROJECTED` sense UUID factura/ID inscripció/import exacte o amb `retry_payment=true`. `php -l` i execució PHP natives continuen expressament **NO EXECUTADES** per #1239; comprovació de fonts/contracte no equival a E2E.

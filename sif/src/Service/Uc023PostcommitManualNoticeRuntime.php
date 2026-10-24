@@ -26,7 +26,7 @@ final class Uc023PostcommitManualNoticeRuntime
             'smtp_attempted'=>false,
             'retry_payment'=>false
         ];
-        if (($projection['status'] ?? null) !== 'PROJECTED'
+        if (!self::verifiedUc023Projection($projection)
             || getenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED') !== '1'
             || getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED') !== '1') {
             return $pending;
@@ -73,6 +73,31 @@ final class Uc023PostcommitManualNoticeRuntime
             // Preserve original payment identity for inspector/recovery only.
             return $pending + ['code'=>'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW'];
         }
+    }
+
+    /**
+     * The family writer returns the exact invoice, enrollment and amount it
+     * verified against the committed SIF fiscal family. A bare PROJECTED
+     * status is not sufficient evidence to enqueue a receipt.
+     *
+     * This is only an ACK-shape guard; the queue service still rechecks the
+     * original CHARGE, coverage, fiscal invoice and WEB recipient.
+     */
+    public static function verifiedUc023Projection(array $projection): bool
+    {
+        $invoice = $projection['uuid_factura'] ?? null;
+        $inscription = $projection['inscription_id'] ?? null;
+        $amount = $projection['projected_payment'] ?? null;
+        return ($projection['status'] ?? null) === 'PROJECTED'
+            && ($projection['retry_payment'] ?? null) === false
+            && is_string($invoice)
+            && preg_match(
+                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+                $invoice
+            ) === 1
+            && is_int($inscription) && $inscription > 0
+            && is_string($amount)
+            && preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D', $amount) === 1;
     }
 
     /**

@@ -24,3 +24,10 @@ El CLI `sif/scripts/recover-uc023-web-family.php` (propietari [#1218](https://gi
 El valor `QUEUED_OR_REUSED` **no distingeix per si sol** una notificació nova d'una notificació que ja era `SENT` o `SENDING`. El runtime UC-058 exposa ara `outbox_status` **només després d'un resultat tipificat vàlid**, sense consultar ni tornar a enviar SMTP. El dispatcher privat copia els camps `notification_uuid`, `notification_outbox_status` i `notification_idempotency_reused` al resultat de la primera F1; si no hi ha outbox acreditat, són `null` i `notification_queued=false`. `SENT` significa acceptació anterior del transport, **mai lliurament a bústia**.
 
 Aquest canvi és de traçabilitat del rebut ja confirmat, no afegeix un consumidor ni un estat fiscal. Els casos de regressió sintètica cobreixen `PENDING` nou, `SENT` reutilitzat i terminals falsament declarats com a nous. Proves PHP reals **NO EXECUTADES** per #1239.
+
+
+## 24/10/2026 · ACK de projecció WEB UC-023 complet
+
+L'ACK de `Uc023WebPaymentProjectionRuntime` no és un simple estat `PROJECTED`: porta `uuid_factura` canònic, `inscription_id` positiu, `projected_payment` decimal de dos dígits i `retry_payment=false`. El guard local `Uc023PostcommitManualNoticeRuntime::verifiedUc023Projection` comprova ara aquests camps **abans d'intentar el lector WEB/outbox**. Un `PROJECTED` orfe o incomplet retorna `PENDING` sense correu ni reintent econòmic. Això complementa, però **no substitueix**, les relectures autoritatives de CHARGE, factura, assignació i receptor del servei d'encolament. No es canvia l'esquema ni el productor UC-023.
+
+Regressions negatives amb ACK sense UUID, identificador textual, quantitat no exacta i `retry_payment=true` afegides al runner sintètic. Execució nativa ajornada per #1239; no certificar PASS funcional per lectura estructural.
