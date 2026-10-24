@@ -1550,10 +1550,17 @@ class DescompteGrup {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		}
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
-		$groupPayloadHash = hash('sha256', serialize(array(
+		$groupPayloadFields = array(
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
 			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
-		)));
+		);
+		// Per a les propostes noves, l'ID de tarifa forma part de
+		// la identitat idempotent. Els replays legacy sense proposta
+		// conserven el seu hash historic, sense repetir SMTP/INSERT.
+		if (is_int($this->groupQuotedPriceId) && $this->groupQuotedPriceId > 0) {
+			$groupPayloadFields[] = array('uc118_quoted_price_id' => $this->groupQuotedPriceId);
+		}
+		$groupPayloadHash = hash('sha256', serialize($groupPayloadFields));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 		// UC-118: cal garantir InnoDB tant per l'alta com per les files
