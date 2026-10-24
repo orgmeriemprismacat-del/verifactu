@@ -33,3 +33,7 @@ El runner inclou ara **23 comprovacions**: les 18 anteriors, més quatre suites 
 **Evidència local, amb orquestrador byte-idèntic al publicat:** PHP 8.4.24 `php -l` PASS; `--list` mostra 23/23 ordres; checkout **sintètic** amb 23 fitxers substituïts per stubs: **23/23 processos PASS, exit 0**. Amb `run-uc009-evidence-pure.php` substituït temporalment per `exit(42)`: **22/23 PASS, 1 FAIL, exit global 1**. S'ha restaurat el stub després de la prova. Els 23 PASS del fixture **no són les 23 suites reals**.
 
 **Encara no executat:** les 23 comprovacions amb el checkout real complet de la PR, MySQL 8/concurrència, HTTP d'entorn, secrets/CSRF/HMAC/RBAC reals, AEAT TEST, preproducció i desplegament. GitHub Actions continua sense runners fiables. Sense rebase, merge, DDL, FTP, flags, SOAP ni obertura del 503.
+
+## Alineació addicional del workflow (24/10)
+
+El workflow existent `.github/workflows/uc009-integration-offline.yml` incorpora expressament el path del runner local com a trigger, `php -l` del mateix runner i les tres suites pures d'evidència, ledger i gate de producció que encara no executava. El contracte d'Intranet ja tenia `run-uc009-client-boundary-pure.php` i `node --check` del JS. **És només codi de workflow revisat de forma estàtica; no s'han executat jobs d'Actions ni totes les suites en checkout complet.**

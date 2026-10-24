@@ -12,6 +12,7 @@ on:
       - "intranet/css/sif-registres-aeat.css"
       - "intranet/tests/*uc009*"
       - "sif/src/Aeat/AeatReleaseGate.php"
+      - "sif/scripts/run-uc009-offline.php"
       - "sif/src/Service/Aeat*Reconciliation*.php"
       - "sif/src/Service/AeatTerminalResponseConsistency.php"
       - "sif/src/Service/AeatQueueOperationalAlerts.php"
@@ -106,6 +107,7 @@ jobs:
           php -l sif/src/Repository/AeatOperationsReadRepository.php
           php -l sif/public/api/aeat/operations.php
           php -l sif/scripts/preflight-aeat-worker.php
+          php -l sif/scripts/run-uc009-offline.php
           php -l sif/tests/run-uc054-queue-alerts-pure.php
           php -l documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
           php -l sif/tests/Integration/AeatOperationsReadRepositoryTest.php
@@ -148,6 +150,9 @@ jobs:
           php sif/tests/run-uc009-record-binding-pure.php
           php sif/tests/run-uc009-record-binding-pdo-no-db.php
           php sif/tests/run-uc009-latest-attempt-pure.php
+          php sif/tests/run-uc009-evidence-pure.php
+          php sif/tests/run-uc009-ledger-pure.php
+          php sif/tests/run-uc009-release-gate-pure.php
           php sif/tests/run-uc054-queue-alerts-pure.php
           php sif/tests/run-uc054-queue-head-no-db.php
           php sif/tests/run-uc054-metrics-fail-closed-no-db.php
