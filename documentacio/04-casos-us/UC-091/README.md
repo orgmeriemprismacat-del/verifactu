@@ -1,0 +1,74 @@
+# UC-091 — Auditoria del descompte GRUP per trams (24/10/2026)
+
+**Tall auditat:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. **Àmbit:** selecció de tram de grup, import per inscrit, snapshot comercial, intenció de pagament i facturació afectada; NO és una reauditoria de tot UC-016 ni d'UC-015.
+
+**Estat:** DOCUMENTAT / REVISIÓ ESTÀTICA; **UC-091 NO TANCADA**. L'eina read-only de contracte és una peça nova independent; no modifica cap productor/worker compartit, no activa flags, no fa DDL ni desplegament. La manca de proves d'entorn és diferent dels buits de codi descrits aquí.
+
+## Fonts i regles vigents
+
+- `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, protocol de decisions i `registre-decisions.md@b32c36bf4fa5aa77fd99dc1319b7717d26b953a3` consultats. Cap decisió explícita nova sobre trams de grup es presumeix aprovada.
+- La fitxa antiga `documentacio-pendent-validacio/06-fitxes-funcionals/uc-091.md@8ad0d008beaa4f8b2d4dd9741538750061d63496` i l'UML `documentacio-pendent-validacio/07-uml-integrat/uc-091-descompte-grup-per-trams.md@5a5634459c8f946a342128aac8a708aa3c648577` són antecedents **no promocionats**: la seva afirmació que manca qualsevol validació de tram queda **SUPERADA PARCIALMENT per #636**, que va integrar una política pura al SIF, però no pas el seu cablejat operatiu.
+- `DECISIONS-FRACCIONAMENT-2026-10-11.md`: el preu original, el descompte, l'import net de la inscripció i la fracció cobrada no són intercanviables; no cobrar ni facturar dues vegades.
+- `DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01`: un únic receptor fiscal per pagament; receptors fiscals diferents exigeixen `DS_ORDER` i `UUID_PAYMENT` diferents. **SUPERADA PARCIALMENT** l'antiga interpretació d'un CHARGE únic per a diferents receptors.
+- La WEB actual presenta preus de `descomptes_grup` per persona i indica que no s'acumulen amb altres promocions. El criteri comercial de vigència històrica, desempat de trams solapats, cancel·lacions postemissió i revisió de tarifes requereix comprovació/decisió específica; **no inventem percentatges ni una taula nova**.
+
+## Recorregut observat i límits
+
+1. **Entrada WEB:** `web/pagina_descompte_grup.php` i `web/DescompteGrup.php` consulten `preu` i `descomptes_grup` (`ID_PREU`, `NUM_ALUMN_MIN/MAX`, `DATAI/F`), presenten la taula i escullen el tram pel recompte de `dadesGrup`. La vista i `enviarDades` calculen preus amb `floatval`; no s'ha certificat conversió decimal exacta a la capa comercial.
+2. **Persistència de l'alta:** `DescompteGrup::enviarDades` persisteix `respGrups` i `inscripcions` (`TIPUS_INSC=G`, `IDPAG`, `A_PAGAR`) sota preflight InnoDB, journal `group_enrollment_attempts`, bloqueig d'alta/rollback i retorn de token idempotent. No conserva en aquest camí acreditat el snapshot complet de tarifa `ID_PREU / vigència / tram / preu base / descompte / hash` per `ID_INSC`.
+3. **Checkout WEB/PAY:** `web/pagina_efectuar_pagament_grup_automatic.php` fa lectura servidor `GroupBillingScopeReader`, confirmació fiscal i crea intenció SIF via `SifRedsysGroupIntentClient`; el navegador no és autoritat de diners. Els retorns bancaris de navegador són de consulta, no confirmen el cobrament.
+4. **Lector SIF:** `LegacyGroupSnapshotRepository::loadByIdpag` llegeix `A_PAGAR`, dades d'inscripció, responsable i curs. A main **no selecciona** `ID_PREU`, `IMPORT_BASE`, `DESC_IMPORT`, `descomptes_grup` ni `pricing` congelat; risc de confondre el deute pendent amb el preu comercial original.
+5. **Constructor i intenció:** `LegacyGroupInvoicePayloadBuilder::lineAmounts` usa `TOTAL/A_PAGAR`; amb base i descompte explícits a main **no prova** `base − descompte = total`. `RedsysGroupPaymentIntentService` fa preflight econòmic, comercial, pagador i locks; `RedsysPaymentIntentService` valida snapshots CURS/PACK/REGAL, però **no invoca el validador GRUP** de #636. Per això una classe de validació present no certifica la ruta completa.
+6. **Cobrament confirmat i fiscal:** `RedsysGroupInvoiceService` consulta intenció/notificació signada, prepara operació i atribucions/recuperació segons configuració; no s'ha verificat un cobrament real, una factura/rectificativa, PDF/QR ni enviament a AEAT en aquesta auditoria. Qualsevol avís posterior és independent del dret fiscal i del journal bancari.
+
+### Errors i recuperació que no s'han d'eludir
+
+- Tram inexistent, rangs solapats sense resolució, valor monetari amb subcèntims, base/descompte/net contradictoris, membres duplicats o diferents d'una intenció existent: **NO-GO** de nova intenció fins reconstruir preu autoritatiu i exigir nova confirmació. No reparar `SNAPSHOT_JSON` ni reutilitzar `DS_ORDER` quan varia el grup.
+- Reintent d'alta WEB: el journal de `group_enrollment_attempts` retorna el token de l'alta ja confirmada quan coincideix hash; les fallades de motor/preflight obliguen a revisar i no enviar correus previs. Fallada SMTP postcommit: `REVIEW_REQUIRED`, no inscriure de nou.
+- Fallada de crida SIF o retorn de banc incert: reconcilia intenció, signatura, journal i saldo SIF; cap segon CHARGE automàtic. El callback V1 `web/realitzaPagamentGrupAutomatic.php` és exclusivament custòdia de notificació signada per a revisió; **no** reactivar escriptures fiscals ni acadèmiques.
+- Alta/baixa després d'emissió o canvi de tram: preservar snapshots, factures i pagaments originals; derivació a UC-016A/B i UC-074/090/105 sota la seva pròpia decisió fiscal, sense rectificació, retorn o nou cobrament automàtics.
+
+## Procedència i classificació per fitxer
+
+| Fitxer / component | Blob main revisat | Estat a aquest tall | Acció / propietari |
+| --- | --- | --- | --- |
+| `web/DescompteGrup.php` | `f92159e04b20d891bf1fbb5f8b6c97a2a698304d` | **Adaptat**, no complet UC-091 | WEB calcula trams; cal revisar cents/snapshot, coordinat amb alta UC-107 |
+| `codi-drive/web-actual/DescompteGrup.php` | `75967f7ee77ad68654619cc74071dfa7bb2a4d8b` | **Origen comparat**, no candidat a copiar en bloc | 2669 línies; la WEB canònica en té 2923 i conté millores de journal/alta |
+| `original/web/DescompteGrup.php` | `dcda092f484ddf962d0ad4869514b32aa093846e` | **Històric immutable** | Comparat, no editar |
+| `web/pagina_descompte_grup.php` | `b77674da3b5d2555e6c407411f33f7fcf4bf0e38` | **Adaptat** | Font codi-drive `9312b06c1de0823a34d8713f2d1c18636efb1725`; no copiar-la |
+| `sif/src/Service/GroupIntentSnapshotValidator.php` | `af726e2438a2f014b4742560ae659047c65860da` | **Ja consolidat per #636**, només política pura | Preserveu els 8 casos de prova; manca productor i invocació |
+| `sif/src/Repository/LegacyGroupSnapshotRepository.php` | `adb053358143e20f9bb91ce5e346dc7cf60c3210` | **Pendent d'adaptació**, no absència del fitxer | Reservat a PR #976/#1099; atenció a imports, dades/versionat i `ID_PREU` |
+| `sif/src/Service/RedsysGroupPaymentIntentService.php` | `b763365cd0ca8178dc6988b0a43c029d7bc9c5c7` | **Parcial, sense frozen tier** | Reservat #976/#1099 |
+| `sif/src/Service/RedsysPaymentIntentService.php` | `eb87465b0e1dd666bc0e830b1acf7372bbcfc555` | **Parcial, no crida validador GRUP** | Reservat #976; no cablejar-lo sense font autoritativa |
+| `sif/src/Service/LegacyGroupInvoicePayloadBuilder.php` | `22727831112120f49338ba61912cb7c153b2a315` | **Adaptat parcial a main** | #976/#1099 tenen invariant de línia en branca; #872 propietari del constructor |
+| `web/pagina_efectuar_pagament_grup_automatic.php` | `f0dcc8e961737f518e93c2f0f1aaf54ae7a37aa2` | **Adaptat, checkout parcial** | Propietaris #1051/#1099; no competir |
+| `web/realitzaPagamentGrupAutomatic.php` | `240bb671b7dc96ccc24c3a86f27506f48fc31796` | **Substituït com a escriptor** per custòdia/revisió | Conservar sense emisió ni canvis econòmics |
+
+`codi-drive` i `original` no són fonts d'autoritat fiscal, ni còpies per promocionar indiscriminadament. Sense evidència d'entorn no s'identifica `main` amb producció.
+
+## Branques/PR i separació respecte de main
+
+- **#636 fusionada**: validador `GroupIntentSnapshotValidator` i proves pures; **no** cablejat del checkout.
+- **#976 oberta, sense merge**: `cc78ab8038091a57aabd55bfd0ee62a2570aa3f6`; toca `LegacyGroupSnapshotRepository`, `RedsysGroupPaymentIntentService`, `RedsysPaymentIntentService`, constructor i staging. El seu repositori de snapshots no incorpora encara `descomptes_grup` ni `pricing` i el seu constructor **sí** comprova imports de línia.
+- **#1099 oberta, sense merge**: `8756f166da80957ed2f2c108e8bd719e6bf8463c`; canvia repositori i serveis GRUP, builder i checkout. El constructor també conté la correcció d'invariant de línia; **no** s'ha detectat el snapshot de política de trams al lector.
+- **#872 / #1051 obertes**, controls de precisió constructor i checkout WEB; no crear correccions competidores.
+- **#210 / #234 tancades sense merge**: antecedents UC-016 i canvis de participants; no presumeixen implementació.
+- **Aquesta branca UC-091:** únicament `scripts/uc091-group-tier-contract-gate.cjs` i aquest dossier. **Cap fitxer compartit propietat de PR aliena modificat**.
+
+## Proves i criteri per avançar
+
+`node scripts/uc091-group-tier-contract-gate.cjs --self-test`: prova pura de les regles estàtiques amb dades sintètiques; **no** valida el checkout ni el PHP. `node scripts/uc091-group-tier-contract-gate.cjs`: llegeix fitxers canònics, emet JSON i torna **exit 2** si hi ha bloquejos, **exit 3** fins i tot si passen els marcadors perquè cal verificació humana i funcional. Mai retorna GO operatiu.
+
+Proves següents per als propietaris del codi: rangs consecutius i solapats; 3→4 participants amb i sense `DS_ORDER`; descompte negatiu i `100.00-20.00!=90.00`; id-preu vigent vs caducat; descompte 0, fraccionament i `A_PAGAR` residual; mateix `IDPAG` amb diversos receptors; diferència d'import al POST i al callback; replay idempotent; COMMIT desconegut; doble worker; saldo, PDF i notificacions. Les dades de `descomptes_grup`, `preu`, `curs`, `inscripcions` i `respGrups` s'han de verificar a WEB/SIF per entorn (tipus, vigències, superposicions, motors, índexs), **sense aplicar migracions en aquesta UC**.
+
+**NO EXECUTAT / AJORNAT:** MySQL 8 real, PHP checkout E2E, Redsys, HTTP/navegador, SMTP, emissions/rectificatives, custòdia PDF/QR, AEAT, hosting, FTP, desplegament i flags. La revisió estàtica i les proves pures no són proves d'entorn ni certificació fiscal.
+
+## Pendents i propietat de les correccions
+
+1. **Propietaris #976/#1099:** aportar tram autoritatiu/versionat i imports de cada participant al lector, congelar-lo i revalidar-lo abans d'emetre `DS_ORDER`; preservar preu comercial vs saldo cobrat.
+2. **Propietari #976:** invocar el validador GRUP només quan el productor sigui capaç de generar el contracte exigible; tenir en compte que actualment el `source_id` SIF de fraccions inclou `IDPAG|PAID_BEFORE` i no simplement el `IDPAG` del test antic. Cal reconciliar el contracte de la PR #636, no copiar-la literalment.
+3. **Propietari #872/#1099:** integrar exact-money i `base − desc = net` del constructor al `main` vigent després de la reconciliació; en aquesta UC només s'ha detectat, no duplicat.
+4. **WEB / front d'alta de grup:** verificar centims, vigència i unicitat del tram, política de repricing, no-acumulació i persistència de l'oferta acceptada; no inferir política fiscal de la vista HTML.
+5. **Proves/decisió:** concretar casos de solapament, canvi després de factura, regla històrica de tarifes i fiscalitat de receptors diferents. Les decisions no aprovades segueixen **PENDENT DE DECISIÓ / PENDENT VALIDACIÓ FISCAL**, no `ACORDADA`.
+
+**Tancament de dossier ≠ tancament de UC-091.** No s'autoritza merge, FTP, DDL, FLAGS ni deploy.
