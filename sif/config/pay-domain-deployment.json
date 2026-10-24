@@ -1025,7 +1025,15 @@
     "src/Service/ManualHumanBankReceiptReviewPolicy.php",
     "src/Service/ManualInstallmentReceiptIdentityPolicy.php",
     "src/Service/ManualUncoveredInstallmentPreflight.php",
-    "src/Service/Uc023WebPaymentProjectionRuntime.php"
+    "src/Service/Uc023WebPaymentProjectionRuntime.php",
+    "public/api/payments/manual-notice.php",
+    "scripts/process-uc002-manual-receipt-notice.php",
+    "scripts/queue-uc002-manual-receipt-notice.php",
+    "src/Service/ManualCourseReceiptDeliveryWorker.php",
+    "src/Service/ManualCourseReceiptMailComposer.php",
+    "src/Service/ManualCourseReceiptNoticePlan.php",
+    "src/Service/ManualCourseReceiptNoticeService.php",
+    "src/Service/Uc002ManualNoticeWebReader.php"
   ],
   "webFiles": [
     ".htaccess",
