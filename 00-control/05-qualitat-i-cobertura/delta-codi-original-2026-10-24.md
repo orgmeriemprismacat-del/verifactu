@@ -21,7 +21,7 @@
 ## Dependències de plantilla incorporades
 
 - `intranet/Template.php` recuperada de `codi-drive/intranet-actual/Template.php`, amb els 21 includes convertits a rutes relatives a `__DIR__`. És la versió més completa; no es rebaixa a la classe històrica d'`original/`.
-- 17 plantilles recuperades als seus camins canònics, **14 de codi-drive** i **3 de l'original**, després de confirmar que aquestes tres no hi eren a codi-drive: `templates/facturacio/control-morosos/alumnes-sense-certificat.php`, `templates/secretaria/comunicats/certificat.php`, `templates/secretaria/enviament-certificat.php`.
+- 18 plantilles recuperades als seus camins canònics, **14 de codi-drive/intranet-actual**, **1 de codi-drive/web-actual** (requadre de dades personals, només presentació) i **3 de l'original**, després de confirmar que aquestes tres no hi eren a codi-drive: `templates/facturacio/control-morosos/alumnes-sense-certificat.php`, `templates/secretaria/comunicats/certificat.php`, `templates/secretaria/enviament-certificat.php`.
 - L'origen `codi-drive/intranet-actual/templates/inscripcions/pagaments/missatgeTextManeresPagar.php` manté els marcadors `[URL_PAGAMENT]`, `[TITOL]`, `[CODI_CURS]`, `[MES]`. No s'han modificat beneficiaris/IBAN. **Cal validar imports i titulars bancaris reals abans d'enviar correus.**
 
 **Encara sense font homòloga a `codi-drive/intranet-actual/` ni a `original/intranet/`:**
@@ -32,7 +32,7 @@
 
 `codi-drive/web-actual/` conté peces funcionalment semblants però amb altres noms, llocs i contracts d'arguments. **No** copiar-les fent-les passar per equivalents; resten pendents d'anàlisi de l'UC corresponent.
 
-A més, el monòlit crida tres noms no definits a la classe de codi-drive: `getTemplate_Comunicat_PuntComencar`, `getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter`, `getTemplate_Dades_RequadreDadesPersonals`. Cal identificar quines crides són vives i conciliar la seva API abans d'autoritzar aquells circuits. Els includes absents fan fallar tancat les crides corresponents.
+A més, `getTemplate_Dades_RequadreDadesPersonals($tipus)` s'ha recuperat de la font `codi-drive/web-actual/Template.php` i `templates/dades/requadreDadesPersonals.php`: és només HTML informatiu, sense cobrament. `getTemplate_Comunicat_PuntComencar` **sí que està definit en `Intranet.php` i `IntranetProva.php`** i no era un mètode de `Template` absent. Resta **una incompatibilitat real**: `Intranet.php` crida `$templates->getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter()`, mentre codi-drive només defineix `getTemplate_RespEntity_EntityClaimPayDefaulter()`; no crear una equivalència de contingut de reclamació sense contrastar-ne el contracte. Els quatre includes d'inscripció absents fallen tancats.
 
 ## Portal de col·laboradors: per què no és encara operatiu
 

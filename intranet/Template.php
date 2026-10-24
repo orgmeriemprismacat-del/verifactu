@@ -315,6 +315,12 @@ class Template
 		return $missatge;
 	}
 
+	/** Dades de contacte: font codi-drive/web-actual revisada, sense escriptures. */
+	public function getTemplate_Dades_RequadreDadesPersonals($tipus) {
+		require (__DIR__ . '/templates/dades/requadreDadesPersonals.php');
+		return $missatge;
+	}
+
 	/* ########################################################################## */
 	/* #######################            WEB            ####################### */
 	/* #######################       INSCRIPCIONS       ####################### */
