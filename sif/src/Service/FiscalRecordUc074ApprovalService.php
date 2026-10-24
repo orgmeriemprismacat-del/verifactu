@@ -103,7 +103,8 @@ final class FiscalRecordUc074ApprovalService
                 // checking the latest fiscal record: the prior approval may
                 // already have been consumed by a queued ANULACIO/SUBSANACIO.
                 $existingStmt = $db->prepare(
-                    "SELECT UUID_EVENT, ACTOR_ID, RESOURCE_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
+                    "SELECT UUID_EVENT, ACTOR_ID, ACTOR_ROLE, RESULT, RESOURCE_TYPE,
+                            RESOURCE_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
                      FROM sif_audit_event
                      WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
                      ORDER BY ID LIMIT 1 FOR UPDATE"
@@ -115,11 +116,17 @@ final class FiscalRecordUc074ApprovalService
                     $storedClassification = is_array($stored)
                         ? ($stored['classification'] ?? null) : null;
                     $approvedCauses = $this->allowedReasonsByType[$recordType] ?? [];
-                    if (strtolower((string) ($existing['RESOURCE_ID'] ?? '')) !== $invoiceUuid
+                    if (strtoupper((string) ($existing['RESULT'] ?? '')) !== 'SUCCEEDED'
+                        || strtoupper((string) ($existing['RESOURCE_TYPE'] ?? '')) !== 'FACTURA'
+                        || (string) ($existing['ACTOR_ROLE'] ?? '') !== (string) $actor['fiscal_correction_role']
+                        || strtolower((string) ($existing['RESOURCE_ID'] ?? '')) !== $invoiceUuid
                         || (string) ($existing['ACTOR_ID'] ?? '') !== $actorId
                         || strtoupper((string) ($existing['SOURCE_ENVIRONMENT'] ?? '')) !== $this->environment
                         || !is_array($storedClassification)
                         || ($storedClassification['record_type'] ?? null) !== $recordType
+                        || ($storedClassification['decision'] ?? null) !== (
+                            $recordType === 'ANULACIO' ? 'REGISTER_CANCELLATION' : 'REGISTER_SUBSANATION'
+                        )
                         || ($storedClassification['source_uc'] ?? null) !== 'UC-74'
                         || ($storedClassification['policy_version'] ?? null) !== $this->policyVersion
                         || !is_array($approvedCauses)
