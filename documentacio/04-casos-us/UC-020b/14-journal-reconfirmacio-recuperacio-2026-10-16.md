@@ -71,4 +71,3 @@ També `php -l` dels 9 serveis i 9 runners: **18 PASS**, verificació local. Els
 Productor autoritzat des del WEB/INTRANET i creació d'operació/inscripció prèvia; permisos d'expedient i política de tipus real; endpoint signat de `prepare`/`acknowledge`; productor real de confirmació d'oferta; guard de cobrament inter-BD a #996 i mutació WEB amb un rebut durable, finalitzador SIF `DONE`, reintegrament documental amb UC-116 #958/#972, notificacions postcommit sense causes privades, decisions i fiscalitat aprovades. El P05 canònic segueix en 503. No crear una implementació competidora sobre fitxers dels fronts propietaris.
 
 **Estat:** codi de preparació/consentiment/recuperació **implementat en branca** i provat aïlladament; UC-020b completa **PARCIAL / NO-GO**, ni integrada ni desplegada.
-

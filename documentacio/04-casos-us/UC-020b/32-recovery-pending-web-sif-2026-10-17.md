@@ -1,7 +1,7 @@
 # UC-020b — Recuperació manual de WEB pendent → stage SIF (17/10/2026)
 
-**Estat:** PR #973 **DRAFT, NO MERGED, NO DEPLOY**. Implementació de conciliació, no d'aprovació documental ni de cobrament.  
-**Baselines consultats:** main@8b7efc6d33391703e711e8cefd4119d20bb31c16; #973@d4a99fc492b4d50c95d6435c3f2dbf1c19a27b1d abans del dossier.  
+**Estat:** PR #973 **DRAFT, NO MERGED, NO DEPLOY**. Implementació de conciliació, no d'aprovació documental ni de cobrament.
+**Baselines consultats:** main@8b7efc6d33391703e711e8cefd4119d20bb31c16; #973@d4a99fc492b4d50c95d6435c3f2dbf1c19a27b1d abans del dossier.
 **Governança:** DEC-GOV-2026-10-11-01, DEC-UC020-FALLBACK-2026-10-16-01; sense aprovar categories, permisos, fiscalitat o compatibilitats noves.
 
 ## Fallada que es recupera
@@ -34,7 +34,7 @@ Cap taula nova és necessària per a aquesta eina. El scanner exigeix que **insc
 
 ## Proves i estat
 
-**PASS local PHP 8.4.24, blobs exactes verificats:**  
+**PASS local PHP 8.4.24, blobs exactes verificats:**
 - Runner web/tests/uc020b_pending_stage_recovery_fakepdo.php: **33 PASS / 0 FAIL**.
 - Runner web/tests/uc020b_pending_stage_recovery_cli_offline.php: **17 PASS / 0 FAIL** en processos CLI que no arriben a DB. SHA Git 56ee38ea12b97be0bc28f85ae61758621f985110.
 - php -l dels quatre PHP: **4 PASS / 0 FAIL**.

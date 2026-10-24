@@ -83,8 +83,8 @@ La nota `[DISSENY]` del catàleg històric és una **fotografia datada**; queda 
 | `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `453bae55207bd2e7ab85b289fb27131342102afc` | **JA CONSOLIDAT com a barrera 503**, no com a servei activat |
 | `intranet/js/alumnes-validar-descomptes.js` | `42e4823e544496cfb873edffc9143ac1da3ea516` | **JA PRESENT / PARCIAL**; PR #906 propietària d'un canvi de reintent, no duplicar |
 | `intranet/alumnes-validar-descomptes.php` | No trobat | **PENDENT DE DETERMINAR** promoció de pàgina i dependències, abans de provar l'entrada real |
-| `intranet/Intranet.php` | `5fbd833c4e04922101ceb49d6df71c00b67d8d7d` | **JA ADAPTAT respecte de l'origen** (connexió legacy separada i fallback AP millorat), però el mètode P05 roman **insegur/inactiu**: comunica causes sensibles, UPDATE abans de SMTP i manca d'outbox | 
-| `codi-drive/intranet-actual/Intranet.php` | `1c264f683a9030c3e9954e0dd69dd6b42aeeef17` | **SUBSTITUÏT PARCIALMENT per main**: mateixa lògica P05 de 622 línies, connector diferent; no restaurar | 
+| `intranet/Intranet.php` | `5fbd833c4e04922101ceb49d6df71c00b67d8d7d` | **JA ADAPTAT respecte de l'origen** (connexió legacy separada i fallback AP millorat), però el mètode P05 roman **insegur/inactiu**: comunica causes sensibles, UPDATE abans de SMTP i manca d'outbox |
+| `codi-drive/intranet-actual/Intranet.php` | `1c264f683a9030c3e9954e0dd69dd6b42aeeef17` | **SUBSTITUÏT PARCIALMENT per main**: mateixa lògica P05 de 622 línies, connector diferent; no restaurar |
 | `original/intranet/Intranet.php` | `80ad7ade3df319607e3ce2bcf5a12d9326b4db13` | **SUBSTITUÏT com a font d'implementació**: 566 línies P05, sense enduriment AP v2; només procedència històrica |
 | `sif/src/Service/LegacyCourseInvoicePayloadBuilder.php` | `84e74296781706bf9a029667448b5d601957c046` | **JA CONSOLIDAT com a transport**, no com a verificador de dret |
 | `sif/src/Service/InvoiceDiscountLineSplitter.php` | `9390cc01485662a960751a347d4fca08a9f40dd7` | **JA CONSOLIDAT**; `detail` inclou `discount_origin`: risc de divulgació indirecta pendent |

@@ -1,6 +1,6 @@
 # UC-020b — Preflight WEB-DEV de només lectura (17/10/2026)
 
-**Estat: IMPLEMENTAT I PROVAT LOCALMENT A #973, NO FUSIONAT / NO DESPLEGAT.**  
+**Estat: IMPLEMENTAT I PROVAT LOCALMENT A #973, NO FUSIONAT / NO DESPLEGAT.**
 Baseline main@8b7efc6d33391703e711e8cefd4119d20bb31c16, #973@c85b9a0aa5da1f331ae822ede16c14d7b3bac7fa abans del dossier. La política de decisions continua sent DEC-GOV-2026-10-11-01 i el fallback AP després de denegació segueix DEC-UC020-FALLBACK-2026-10-16-01.
 
 ## Defecte i objectiu

@@ -1,7 +1,7 @@
 # UC-020b — Forward-port selectiu de main i reconciliació del writer compartit (17/10/2026)
 
-**Estat:** #973 DRAFT, **NO MERGED**, no desplegat. L'objectiu d'aquest tall és incorporar només dependències **ja integrades** a main que faltaven a la branca antiga, sense recuperar el writer d'original/codi-drive ni duplicar les PR propietàries.  
-**Baselines:** main@8b7efc6d33391703e711e8cefd4119d20bb31c16; #973@0ef9339f3cbdb35e9da57f473e522ade0f32954d abans del dossier.  
+**Estat:** #973 DRAFT, **NO MERGED**, no desplegat. L'objectiu d'aquest tall és incorporar només dependències **ja integrades** a main que faltaven a la branca antiga, sense recuperar el writer d'original/codi-drive ni duplicar les PR propietàries.
+**Baselines:** main@8b7efc6d33391703e711e8cefd4119d20bb31c16; #973@0ef9339f3cbdb35e9da57f473e522ade0f32954d abans del dossier.
 **Governança:** AGENTS.md i DEC-GOV-2026-10-11-01. DEC-UC020-FALLBACK-2026-10-16-01 continua exigint AP després de denegació definitiva, no davant d'error o document pendent.
 
 ## Recorregut real que cal preservar

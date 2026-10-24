@@ -29,5 +29,5 @@
 El front #996 encara ha d'oferir un `payment fence` permanent i compartit entre WEB/SIF/Redsys que sobrevisqui a l'interval WEB-commit → SIF-commit, incloent denegacions que canvien TIPUS_DESC a 0/1. Falta l'entrada autoritzada WEB/INTRANET que crea operació i expedient, connecta UC116, aplicació de grants/sessió, proveïdors de cotització/AP, notificacions postcommit i proves realistes de concurrència/rollbacks. Decisions de catàleg, percentatges/compatibilitat, retenció i fiscalitat continuen pendents.
 
 **NO-GO de UC-020b complet:** a més dels scripts offline, cal MySQL amb dos processos, HMAC/CSRF i rols, SMTP mock, Redsys sandbox, factura/PDF i E2E a DEV/PRE quan la propietària ho autoritzi. Aquest canvi no executa DDL, desplegament, merge ni canvis d'entorn.
- 
+
 **Regressions addicionals:** `prepare()`/`acknowledge()` fan projecció amb llista de camps admesos i descarten explícitament camps privats desconeguts; `prepare` exigeix `requires_reconfirmation=true`, i `DONE` necessita un `uuid_validation` vàlid. Cinc asserts nous: **37/37 PASS**, 2 lints PHP PASS amb blobs exactes del HEAD actual.

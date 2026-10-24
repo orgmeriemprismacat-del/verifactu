@@ -44,4 +44,3 @@ La bateria local **actual** de 10 runners UC-020b suma **273 PASS / 0 FAIL i 20/
 Falta el productor autoritzat WEB/INTRANET i de validació PENDING, la creació d'operacions i justificants, un writer WEB amb recibo CAS durable/segur i reintents amb control de concurrència, el `payment fence` compartit a #996 abans de cap UPDATE de VALID_DESC, consumidors SMTP postcommit, catàleg/rols/textos/retenció aprovats i la classificació fiscal. El callback del finalitzador **no** és una implementació d'aquest writer ni substitueix les proves d'entorn.
 
 **Estat final d'aquesta revisió: implementació SIF avançada en branca, UC-020b encara PARCIAL / NO-GO.**
-
