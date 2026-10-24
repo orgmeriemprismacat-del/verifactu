@@ -21,6 +21,13 @@ function check(condition, label) {
   }
 }
 check(p.includes('assertInternalFullReader') && p.includes('INTERNAL_ROLE') && p.includes("'FULL'"), 'actor resolved FULL gate');
+check(p.includes("preg_match('//u', $actorId)")
+  && p.includes("preg_match_all('/./us', $actorId)")
+  && p.includes('actorLength > 120')
+  && test.includes('signed UTF-8 internal actor passes the canonical preview gate')
+  && test.includes('zero width format')
+  && test.includes('invalid UTF-8'),
+  'signed UTF-8 operator accepted while unsafe controls are rejected');
 check(p.includes('BILLING_EMAIL') && p.includes('requestedRecipient') && p.includes('hash_equals'), 'recipient pinned to persisted billing email');
 check(p.includes('SOURCE_TYPE') && p.includes('VISIBLE_ALUMNE') && p.includes('COMPLEX_REVIEW_REQUIRED'), 'ambiguous group/enterprise scope is review-only');
 check(p.includes("'ESTAT_FACTURA'") && p.includes("'ISSUED'"), 'issued invoice status required');
