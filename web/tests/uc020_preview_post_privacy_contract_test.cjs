@@ -17,6 +17,17 @@ const request = js.slice(begin, end);
 assert.match(request, /method:\s*"POST"/, 'UI does not send document in GET query');
 assert.doesNotMatch(request, /method:\s*"GET"/, 'no fallback to GET in maintained UI');
 assert.ok(request.includes('doc : doc'), 'document included in POST form body');
+const stackBegin = js.indexOf("url: path + 'ajax/calcularPreu.php'");
+assert.ok(stackBegin > -1, 'stacked ACUM1 pricing endpoint preserved from main');
+const stackEnd = js.indexOf("dataType: 'html'", stackBegin);
+assert.ok(stackEnd > stackBegin, 'stacked pricing request closed');
+const stacked = js.slice(stackBegin,stackEnd);
+assert.match(stacked,/method:\\s*'POST'/,'stacked promo request uses POST');
+assert.doesNotMatch(stacked,/method:\\s*'GET'/,'stacked promo does not leak the document in URL');
+assert.ok(stacked.includes('doc: doc'),'stacked promo sends document in POST body');
+assert.ok(js.includes('function calcularCodiAcumulableUC020('),'modern UC020c/d accumulation flow retained');
+assert.ok(!js.includes('url: path + "ajax/inscripcioDuplicada.php"'),'retired duplicate inscription AJAX not restored');
+
 assert.ok(php.includes("$previewMethod === 'POST' ? $_POST : $_GET"), 'server reads the POST form first');
 assert.ok(php.includes("header('Cache-Control: private, no-store, max-age=0')"), 'private response not cached');
 assert.ok(php.includes("header('Referrer-Policy: no-referrer')"), 'preview forbids referrer forwarding');
@@ -26,4 +37,4 @@ assert.ok(test.includes("foreach (['POST', 'GET'] as $method)") &&
           test.includes("$_GET = $method === 'GET' ? $request : []"),
           'full endpoint test covers POST and legacy GET with isolated inputs');
 assert.ok(php.includes("['GET', 'POST']"), 'legacy GET is intentional and remains a TODO');
-console.log('UC020 preview POST privacy source contract: 10 PASS; GET removal pending inventory');
+console.log('UC020 preview POST privacy source contract: 17 PASS; GET removal pending inventory');
