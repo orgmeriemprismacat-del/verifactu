@@ -122,6 +122,17 @@ const hashBlock = upload.slice(
 assert.match(hashBlock, /is_int\(\$this->groupQuotedPriceId\)/);
 assert.match(hashBlock, /uc118_quoted_price_id/);
 assert.match(hashBlock, /hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(hashBlock, /\$groupLegacyPayloadHash = hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(upload, /\$completedGroupToken = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
+assert.match(upload, /\$completedAfterConflict = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
+const replayPolicy = group.slice(
+  group.indexOf('private function groupEnrollmentCommittedToken('),
+  group.indexOf('private function groupEnrollmentNotificationStatus(')
+);
+assert.match(replayPolicy, /\$legacyPayloadHash === null/);
+assert.match(replayPolicy, /hash_equals\(\(string\) \$previousHash, \(string\) \$legacyPayloadHash\)/);
+assert.doesNotMatch(replayPolicy, /INSERT INTO|new MailSMTPComvive|reserveIdPag/);
+
 assert.match(preview, /\$this->groupQuotedPriceId = \$currentPreview\['priceId'\]/);
 assert.match(preview, /\$this->preus = \[\[/);
 assert.match(preview, /\$this->preuSenseDescompte = new Numero\(\$basePreview\)/);
