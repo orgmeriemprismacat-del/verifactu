@@ -41,10 +41,6 @@ try {
         (int)($auth['max_clock_skew_seconds']??300)
     ))->authenticate($_SERVER,$raw,'POST','/api/payments/uc023-fiscal-approval.php');
     $input=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
-    if (!is_array($input) || !array_is_list(array_keys($input)) === false) {
-        // The exact expected key set below is authoritative. Never cast
-        // a list into a fiscal acceptance object.
-    }
     if (!is_array($input) || !is_string($input['action']??null)) {
         throw SifException::validation('Invalid UC023 approval request');
     }
@@ -53,7 +49,7 @@ try {
         throw SifException::validation('Unknown UC023 fiscal action');
     }
     $keys=['action','id_insc','idpag','amount','billing_mode'];
-    if ($input['billing_mode']??null==='SAVED_ENTITY') {
+    if (($input['billing_mode'] ?? null) === 'SAVED_ENTITY') {
         $keys[]='billing_entity_id';
         $keys[]='billing_province';
     } elseif (($input['billing_mode']??null)==='ORIGINAL') {
