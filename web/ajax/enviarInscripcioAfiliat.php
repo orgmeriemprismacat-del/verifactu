@@ -157,7 +157,7 @@ try {
 	// UC107: possession of the original random capability is required for replay.
 	$uc107Attempted = true;
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
-	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio);
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
 	$uc107Attempt = new Uc107EnrollmentReceipt(
@@ -173,7 +173,17 @@ try {
 	}
 
 
-	/* ######################################################################### */
+	
+    // After a proven UC-107 replay, check the same academic key under its
+    // existing named lock before IDPAG/SMTP. Identical numbers with distinct
+    // type/issuer fail closed; matching rows remain legacy duplicates.
+    $uc107Scope->assertOwned();
+    if ($uc107Store->hasMatchingEnrollment($uc107Identity)) {
+        throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
+    }
+    $uc107Scope->assertOwned();
+
+/* ######################################################################### */
 	// $datesRealitzacio = $textDates->obtenirText();
 
 	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU FROM curs WHERE CURS=? AND ANY=? AND MES=?";

@@ -499,7 +499,7 @@ try {
 		];
 	}
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
-		new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107Identities
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities
 	);
 	$uc107Engine = $connexio->connexio->prepare(
 		"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'"
