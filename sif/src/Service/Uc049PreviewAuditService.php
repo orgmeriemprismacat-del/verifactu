@@ -97,6 +97,11 @@ final class Uc049PreviewAuditService
         $this->append($event, 'REQUESTED', 'BEFORE_PRIVATE_READ');
 
         try {
+            // Reject invalid persisted SHA-256 before opening private custody bytes.
+            // REQUESTED is already durable; the catch appends FAILED without a read.
+            if (preg_match('/^[0-9a-f]{64}$/D', $expectedHash) !== 1) {
+                throw SifException::conflict('UC049 persisted PDF checksum is invalid');
+            }
             $review = $this->inspectForTest !== null
                 ? ($this->inspectForTest)($actor, $documentId)
                 : $this->inspector->inspect($actor, $documentId);
