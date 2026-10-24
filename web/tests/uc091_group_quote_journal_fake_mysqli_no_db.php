@@ -8,6 +8,7 @@ if (extension_loaded('mysqli')) {
 }
 final class mysqli {
     public bool $inTransaction = true;
+    public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
     public string $clock = '2026-10-24 12:00:00';
     public array $editionRows = [['33','120.00','2026-01-01',null]];
@@ -41,8 +42,9 @@ final class Uc091JournalFakeStmt {
     }
     public function execute(): bool {
         if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
-            $this->rows = [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
-                str_replace('-', ' ', $this->db->isolation)]];
+            $this->rows = $this->db->transactionInstrumented
+                ? [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
+                    str_replace('-', ' ', $this->db->isolation)]] : [];
         } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->db->enrollmentExists
                 && $this->bindings[0] === $this->db->enrollmentRequest
@@ -130,6 +132,7 @@ $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check
 });
 $variations = [
     'no-tx' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->inTransaction=false;},
+    'no-performance-schema-observation' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->transactionInstrumented=false;},
     'no-enrollment-journal' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentExists=false;},
     'enrollment-journal-wrong-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentIdpag=78;},
     'invalid-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$id=0;},
