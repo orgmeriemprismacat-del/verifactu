@@ -55,7 +55,7 @@ La subsanació UC076 i anul·lació registral UC075 tenen el seu propi motor `Fi
 | `sif/public/api/factures/classify-correction.php` | Adaptat; acció nova sense substituir R1/R3/R4 |
 | `sif/config/sif.php` | Adaptat; quatre controls OFF/buits |
 | `sif/tests/run-uc074-no-effect-no-db.php` | Nou; validació sense BD |
-| `sif/tests/Integration/FiscalNoEffectApprovalServiceTest.php` | Nou; contracte MySQL descartable, NO EXECUTAT |
+| `sif/tests/Integration/FiscalNoEffectApprovalServiceTest.php` i `sif/tests/run-uc074-no-effect-mysql.php` | Nous; integració MySQL descartable, amb opt-in obligatori, NO EXECUTAT |
 | `original/`, `codi-drive/`, `intranet/`, `FiscalRecordService`, `FiscalCorrectionClassifier` | Intactes |
 
 ## Proves i portes
@@ -69,3 +69,8 @@ La subsanació UC076 i anul·lació registral UC075 tenen el seu propi motor `Fi
 **Estat:** codi proposat en branca, no integrat, proves d'entorn NO EXECUTADES, desplegament NO. El producte UC074 complet continua **PARCIAL / NO-GO** mentre les altres vies i consumidors no estiguin connectats.
 
 Fonts: registre de decisions 18/06/2026 i 24/10/2026 (aquesta última en #1296), dossier de política AEAT del 10/10, #734, #528, #1296, UC-005, UC027/072 i `AGENTS.md`.
+
+
+### Evidència local posterior
+
+[Log dels 13 casos locals i 3 lints amb SHA exactes](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-no-effect-pure.log). Les tres classes noves de domini/scope han passat `php -l` (3/3). El harness aïllat ha verificat 13/13, amb les mateixes classes exactes de la branca. L'endpoint, el runner versionat i MySQL continuen NO EXECUTATS; no extrapolar aquest PASS a E2E.
