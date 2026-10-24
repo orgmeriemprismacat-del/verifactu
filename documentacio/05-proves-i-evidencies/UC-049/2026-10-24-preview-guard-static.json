@@ -1,0 +1,54 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "status": "STATIC_CHECK_ONLY",
+  "baseline_main": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "baseline_pr_head": "e4f9d8a2602006ed3e6ec63a17cfc26a7cb6fa19",
+  "code": {
+    "path": "sif/src/Service/Uc049PreviewAuditService.php",
+    "before_blob": "8e5b846d83482b28d40ccc0ecc774ca66f3b4e17",
+    "after_blob": "72863b0945f2e29d496742bf4dbce061ae9a6fec"
+  },
+  "test_sources": [
+    {
+      "path": "sif/tests/run-uc049-preview-audit-no-db.php",
+      "blob": "f99a08f5d06fec6f87622c208ff557bf7aaaaed6"
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "blob": "1b9c76282a8e0ad5d2547357ea339354fd494e1d"
+    }
+  ],
+  "result": {
+    "pass": 7,
+    "fail": 0,
+    "checks": [
+      "REQUESTED append appears before invalid SHA check",
+      "SHA invalid rejection appears before inspector call",
+      "ALLOWED append appears after inspector call",
+      "the rejection is inside try/catch appending FAILED",
+      "PHP regression source explicitly tests no PRIVATE_READ when SHA invalid",
+      "Node contract source checks invalid SHA ordering and the PHP regression",
+      "preview audit service does not import or call mail/outbox services"
+    ]
+  },
+  "regression": {
+    "old_guard_present": false,
+    "new_guard_present": true,
+    "new_guard_before_inspector": true,
+    "old_blob": "8e5b846d83482b28d40ccc0ecc774ca66f3b4e17",
+    "new_blob": "72863b0945f2e29d496742bf4dbce061ae9a6fec"
+  },
+  "methods": "Read exact GitHub blob content and evaluate JavaScript string/order assertions within a connector orchestration session. Neither native PHP code, Node contract script, nor database/SMTP was executed.",
+  "not_executed": [
+    "php -l",
+    "php sif/tests/run-uc049-preview-audit-no-db.php",
+    "node sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+    "MySQL 8",
+    "HTTP HMAC",
+    "SMTP",
+    "PDF/QR E2E",
+    "GitHub Actions effective runner"
+  ],
+  "decision": "NO-GO; PR open draft; no merge/deploy/FTP/DDL/flag or email"
+}
