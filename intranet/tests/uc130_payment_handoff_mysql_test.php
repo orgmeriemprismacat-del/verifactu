@@ -111,6 +111,8 @@ $check($offline->status('secretaria',$groupId,$queued['handoff_id'])['owner_snap
 $sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($wrong),$intent]);
 $changed=$handoff->status('secretaria',$groupId,$queued['handoff_id']);
 $check($changed['state']==='ACKNOWLEDGED'&&$changed['owner_snapshot_verified']===false&&$changed['verification_state']==='REVIEW','stale owner snapshot does not retain live verified flag');
+$reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
+    'acknowledged but subsequently altered owner intent is never re-exported');
 $sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($owner),$intent]);
 $repo->transaction(function()use($repo,$groupId,$lines):void{$repo->publish($repo->group($groupId,true),$lines);});
 $check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['stale_commercial_version']===true,'old commercial version visibly stale');
