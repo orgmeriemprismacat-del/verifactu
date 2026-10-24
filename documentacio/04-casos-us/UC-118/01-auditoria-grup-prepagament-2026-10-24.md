@@ -76,3 +76,33 @@ Les plantilles restants del grup presents al destí amb hash coincident amb codi
 5. **Acceptació:** prova funcional de 2 participants rebutjats amb 422; GET amb recompte de participants manipulat sense canviar el brut; 3 vàlids; canvi de tram 3→N abans de confirmar; duplicat DNI/curs/edició, rollback a l'alumne 2, reintent amb resposta perduda, fallada SMTP abans de COMMIT, postcommit, consentiment fiscal distint del contacte, 2 receptors→2 pagaments, pagament previ, privadesa i canvi després de TPV.
 
 **Conclusió:** el microdefecte del llindar queda corregit **en branca**; UC118 continua **PARCIAL** i no és segura una declaració de funcionalitat completa ni desplegament sense el coordinador pre-TPV, decisions pendents i proves d'entorn.
+
+
+## 7. Continuació executable · validació de tarifa vigent abans de l'alta (24/10/2026)
+
+**NO substituir el tall històric anterior:** s'ha continuat el mateix front [PR #1287](https://github.com/orgmeriemprismacat-del/verifactu/pull/1287), encara **DRAFT, sense merge**. `main` reconsultat en començar aquest lot: `175bb506144a2b13223f310a83e5a79e8eb4536f`; el blob de `web/DescompteGrup.php` a main encara era `f92159e04b20d891bf1fbb5f8b6c97a2a698304d`. La PR #1287 no és main.
+
+### Canvi que funciona a la candidata
+
+1. `web/inc/Uc118GroupCurrentPriceGuard.php` és un lector **només SELECT** que identifica `curs.CURS/ANY/MES` i `ID_PREU` d'una edició pública; comprova una única fila de preu base `preu.IMPORT` vigent i un únic tram `descomptes_grup` pel recompte real. Rebutja edicions absents, tarifes absents o més d'un tram concurrent. Les dates `DATAI/DATAF` són `TIMESTAMP`, per això la consulta usa `CURRENT_TIMESTAMP`. Reconcilia `NUM_ALUMN_MAX=0` o `NULL` com a límit obert llegat.
+2. Compara **preu base, preu unitari i límits del tram** de la sessió amb les files autoritatives, normalitzant imports en **cèntims enters** i refusant més de dues xifres decimals. No accepta imports alternatius aportats per GET/POST. Canvi de tarifa o tram ⇒ `DomainException('UC118_GROUP_OFFER_STALE')`.
+3. `web/DescompteGrup.php::enviarDades` fa aquesta relectura **després** d'un possible `groupEnrollmentCommittedToken()` idempotent, per recuperar una alta antiga encara que la tarifa hagi canviat, però **abans** d'obtenir dades auxiliars, reservar `IDPAG`, enviar SMTP, fer `INSERT` o activar PAY. La nova validació no emet ni factura ni cobrament i no actualitza automàticament `A_PAGAR`.
+4. Les consultes de vigència `DATAI/DATAF` de les dues vistes comercials `DescompteGrup::__obtenirContingutInici` i `mostraFormulariInscripcionsGrup` comparen `TIMESTAMP` amb `CURRENT_TIMESTAMP` (22 ocurrències `CURRENT_TIME` del segment), preservant la consulta per ID de tarifa/curs i la resta de composició existent. No és una reescriptura del motor UC-091.
+5. `web/ajax/enviaDades_DescompteGrup.php` retorna **409** amb missatge de revisar el resum quan la discrepància de preu es detecta abans d'efectes. Faltes de schema, tarifa ambigua, error inesperat o resultat indeterminat continuen **503**, sense reconduir-se a una alta ni segon SMTP.
+6. Les decisions de **preus pactats/recàlcul suggerit de grup administratiu** són pròpies de la proposta **UC-130**, documentada en [PR #1301](https://github.com/orgmeriemprismacat-del/verifactu/pull/1301). La WEB pública de UC-118 segueix amb un sol curs; aquest guard **refusa** una oferta que s'ha fet obsoleta, no implementa la pantalla de negociació.
+
+### Proves realment executades i traça
+
+- **PHP 8.4.24, 18 PASS / 0 FAIL:** `php web/tests/uc118_group_current_price_guard_test.php`, guard de preu/intervals i cèntims exactes, reproduït amb blob GitHub idèntic.
+- **PHP 8.4.24, 16 PASS / 0 FAIL:** `php web/tests/uc118_group_current_price_reader_fake_db.php`, classe real amb consultes/params, curs/edició exactes, tram actual i límit 0, tarifes duplicades/absents, canvi detectat i queries de només lectura; fake preparat, **NO MySQL real**.
+- **PHP lint PASS** de les tres fonts exactes anteriors (classe + dos runners), SHA verificats mitjançant `git hash-object` contra GitHub. Evidència: `documentacio/05-proves-i-evidencies/UC-118/2026-10-24-group-price-guard-offline.json`.
+- **Revisió estructural** de la integració a `DescompteGrup.php` i classificació HTTP a l'endpoint; inspecció del blob a GitHub, no `php -l` ni execució del monòlit complet.
+
+### Límits i NO-GO
+
+- **NO EXECUTAT:** MYSQLI/MySQL 8 real, taules `curs`/`preu`/`descomptes_grup` reals i `DATAI/DATAF`, rangs `NUM_ALUMN_MAX=0/NULL`, collation/edicions, transaccions amb SMTP i prova de carrera de tarifa modificada entre la relectura i el COMMIT de l'alta. Aquesta última carrera requereix un bloqueig/versió comercial compatible amb l'SMTP intern pre-INSERT, abans de certificar el flux.
+- **NO EXECUTAT:** PHP lint de `web/DescompteGrup.php` complet, test de 3 participants contra classe completa, `web/tests/group_enrollment_channel_contract_test.cjs`, sessions HTTP autoritzades, Redsys, cobrament, PDF/QR, AEAT, outbox, hosting o desplegament.
+- **Cap acció d'entorn:** no merge, DDL, FTP, flags, migració, proveïdor bancari ni correu real.
+- **Decisió funcional del múltiple curs actualitzada:** WEB = **un curs/edició**; gestió empresarial multi-curs i pactes **UC-130 separada**. Per tant, la frase antiga «decidir si el grup WEB ha d'incloure cursos diferents» queda **SUPERADA PER** la delimitació confirmada i registrada a #1301; no convertir-la en un bloqueig nou de UC-118.
+
+**Conseqüència:** s'ha reduït el risc de tarifes de sessió obsoletes amb codi real de revalidació, però **UC-118 encara PARCIAL**, perquè falten concurrència, persistència de versió/snapshot comercial pre-TPV, places i validació integral amb PAY/SIF.
