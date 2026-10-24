@@ -144,7 +144,11 @@ final class Uc049InvoiceMailInspectionService
         // but even a perfect match is NOT proof of mailbox ownership or a
         // license to attach/transmit a fiscal PDF. Absence is not approval.
         $contact = $this->contactEvidenceReader !== null
-            ? $this->contactEvidenceReader->inspect($this->db, $uuid, $billingEmail, $frozenEmail)
+            ? $this->contactEvidenceReader->inspect(
+                $this->db, $uuid, $billingEmail,
+                is_array($frozen['payload']['billing'] ?? null)
+                    ? $frozen['payload']['billing'] : []
+            )
             : [
                 'state' => 'NOT_EVALUATED',
                 'mailbox_authorization' => 'NOT_PROVEN',
