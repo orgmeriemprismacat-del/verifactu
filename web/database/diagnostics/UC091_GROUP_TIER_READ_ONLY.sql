@@ -39,3 +39,24 @@ HAVING COUNT(*) > 1
 
 -- Disallow false READY claims until the physical DB transaction and
 -- tariff/version reads are tested with actual data and concurrency.
+
+-- Quote custody availability: metadata-only, safe even when DDL was not applied.
+SELECT TABLE_NAME, ENGINE
+  FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA = DATABASE()
+   AND TABLE_NAME IN ('group_enrollment_attempts','uc091_group_quote_snapshot')
+ ORDER BY TABLE_NAME;
+
+SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'uc091_group_quote_snapshot'
+ ORDER BY ORDINAL_POSITION;
+
+SELECT TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NON_UNIQUE
+  FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE()
+   AND TABLE_NAME IN ('uc091_group_quote_snapshot','descomptes_grup')
+ ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX;
+
+-- No SELECT on the quote table itself until the prepared DDL has been
+-- reviewed, explicitly authorized and applied in the chosen WEB environment.
