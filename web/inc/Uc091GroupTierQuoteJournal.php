@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/Uc091GroupQuoteAcceptance.php';
 
 /**
  * UC-091: initial, write-once commercial quote custody.
@@ -19,15 +20,25 @@ final class Uc091GroupTierQuoteJournal
         mysqli $db,
         int $idpag,
         string $requestKey,
-        array $sealed
+        array $sealed,
+        string $acceptanceToken,
+        string $authenticatedSessionId,
+        string $hmacSecret,
+        int $now
     ): string {
         if ($idpag <= 0
             || preg_match('/^[a-f0-9]{32}$/D', $requestKey) !== 1
         ) {
             throw new InvalidArgumentException('Invalid UC-091 group enrollment identity');
         }
-        self::requireTransaction($db);
+        // No direct writer bypass: even callers that do not use the WEB
+        // bridge must prove the explicit server-issued commercial acceptance.
         self::validateSeal($sealed);
+        Uc091GroupQuoteAcceptance::verify(
+            $acceptanceToken, $sealed, $requestKey,
+            $authenticatedSessionId, $hmacSecret, $now
+        );
+        self::requireTransaction($db);
         self::lockEnrollmentRequest(
             $db, $idpag, $requestKey, $sealed['group_payload_sha256'] ?? null
         );
