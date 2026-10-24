@@ -19,6 +19,7 @@ $GLOBALS['UC020B_CURL_FAKE'] = [
     'configured' => false, 'executed' => 0, 'closed' => 0,
     'options' => [], 'http_status' => 200, 'result' => [],
 ];
+if (!extension_loaded('curl')) {
 function curl_init(string $url): object { return (object)['url' => $url]; }
 function curl_setopt_array(object $curl, array $options): bool {
     $GLOBALS['UC020B_CURL_FAKE']['options'] = $options;
@@ -38,6 +39,7 @@ function curl_getinfo(object $curl, int $option): int {
     return $GLOBALS['UC020B_CURL_FAKE']['http_status'];
 }
 function curl_close(object $curl): void { ++$GLOBALS['UC020B_CURL_FAKE']['closed']; }
+}
 require __DIR__ . '/../inc/UC020bWebStageClient.php';
 
 putenv('SIF_ENV=development');
