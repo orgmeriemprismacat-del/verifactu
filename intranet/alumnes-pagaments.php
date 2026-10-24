@@ -43,6 +43,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' https://c
     <?php if ($uc023Panel !== ''): ?>
     <script src="/js/passar-pagaments-uc023-form.js" defer></script>
     <script src="/js/uc023-billing-entity-preview.js" defer></script>
+    <script src="/js/uc023-scope-preview.js" defer></script>
     <script src="/js/uc023-passar-pagaments-page-mount.js" defer></script>
     <?php endif; ?>
 </head><body><?= Uc002PaymentPageView::render() ?><?= $uc023Panel ?></body></html>
