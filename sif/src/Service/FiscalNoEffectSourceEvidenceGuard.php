@@ -25,7 +25,9 @@ final class FiscalNoEffectSourceEvidenceGuard
         $sourceUuid = strtolower(trim((string) ($proof['invoice_uuid'] ?? '')));
         $sourceFiscalHash = strtolower(trim((string) ($proof['source_fingerprint'] ?? '')));
 
-        if (($proof['no_fiscal_change'] ?? null) !== true
+        if (($classification['decision'] ?? null) !== 'NO_FISCAL_EFFECT'
+            || ($classification['source_uc'] ?? null) !== 'UC-74'
+            || ($proof['no_fiscal_change'] ?? null) !== true
             || !hash_equals($invoiceUuid, $sourceUuid)
             || !hash_equals($operation, (string) ($proof['source_operation_type'] ?? ''))
             || !hash_equals($operationId, (string) ($proof['source_operation_id'] ?? ''))
