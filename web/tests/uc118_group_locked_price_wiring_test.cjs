@@ -104,4 +104,8 @@ assert.equal((totalEmail.match(/formatGroupTotal\(/g) || []).length, 2, 'email c
 assert.doesNotMatch(totalEmail, /floatval\(/);
 assert.match(previewEndpoint, /UC118_GROUP_COURSE_NOT_AVAILABLE/);
 assert.match(guard, /ESTAT NOT IN \('0','T'\)/);
+assert.match(preview, /htmlspecialchars\(\(string\) \$dates, ENT_QUOTES, 'UTF-8'\)/);
+assert.match(preview, /htmlspecialchars\(\(string\) \$conegut, ENT_QUOTES, 'UTF-8'\)/);
+assert.match(preview, /\$datesVisuals/);
+assert.match(preview, /\$conegutVisual/);
 console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
