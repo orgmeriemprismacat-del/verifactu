@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/Uc091GroupTierQuoteReader.php';
+require_once __DIR__ . '/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/Uc091GroupTierQuoteJournal.php';
+
+/**
+ * Integration seam for the UC-118 owner, not a standalone HTTP endpoint.
+ *
+ * Precondition: the owner has already authenticated the form and obtained the
+ * initial quote from the WEB server (never from POST); the authoritative
+ * member insertions and group_enrollment_attempts are in the SAME open
+ * REPEATABLE READ InnoDB transaction. Invoke before COMMIT, after inserts.
+ */
+final class Uc091GroupTierEnrollmentBridge
+{
+    public static function stageAccepted(
+        mysqli $db,
+        int $idpag,
+        string $requestKey,
+        array $originalServerQuote,
+        array $actualPersistedMemberIds
+    ): string {
+        $edition = $originalServerQuote['edition'] ?? null;
+        if (!is_array($edition) || !is_string($edition['course_code'] ?? null)
+            || !is_int($edition['year'] ?? null)
+            || !is_string($edition['month'] ?? null)
+            || count($actualPersistedMemberIds) < 3) {
+            throw new InvalidArgumentException('UC-091 cannot stage incomplete group offer');
+        }
+
+        // Compare against freshly locked authoritative WEB tables; never
+        // reconstruct or accept a replacement from browser-supplied amounts.
+        $fresh = Uc091GroupTierQuoteReader::preview(
+            $db, $edition['course_code'], $edition['year'], $edition['month'],
+            count($actualPersistedMemberIds), true
+        );
+        $original = Uc091GroupTierQuoteSeal::seal(
+            $originalServerQuote, $actualPersistedMemberIds
+        );
+        Uc091GroupTierQuoteSeal::assertCurrentMatches(
+            $original, $fresh, $actualPersistedMemberIds
+        );
+
+        // Locks and verifies the committed-intent REQUEST_KEY + IDPAG and
+        // member rows, then inserts the immutable initial quote into the
+        // caller's existing transaction. NO outer COMMIT or automatic retry.
+        return Uc091GroupTierQuoteJournal::stageInitial(
+            $db, $idpag, $requestKey, $original
+        );
+    }
+}
