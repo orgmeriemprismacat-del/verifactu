@@ -17,6 +17,7 @@ use Prisma\Sif\Service\FiscalRecordService;
 use Prisma\Sif\Service\FiscalRecordUc074ApprovalService;
 use Prisma\Sif\Service\FiscalRecordUc074EvidenceGuard;
 use Prisma\Sif\Service\FiscalRecordUc074Fingerprint;
+use Prisma\Sif\Service\FiscalRecordUc074SubsanationSourceVerifier;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -162,12 +163,12 @@ final class FiscalRecordUc074BoundaryTest
             'reference' => 'UC074-REG-SUB-001',
         ];
 
-        $approved = $this->producer()->approve(
+        $approved = $this->producer(true)->approve(
             $db, $this->actor(), $issued['uuid_factura'], 'SUBSANACIO',
             $input, $this->evidence(), 'uc074-record-approval-sub-001'
         );
         Assert::same('REGISTER_SUBSANATION', $approved['classification']['decision']);
-        $result = $this->writer($db)->createApprovedSubsanationByUuid(
+        $result = $this->writer($db, true)->createApprovedSubsanationByUuid(
             $issued['uuid_factura'], $input, $approved['decision_event_uuid']
         );
         Assert::same('SUBSANACIO', $result['record_type']);
@@ -286,7 +287,7 @@ final class FiscalRecordUc074BoundaryTest
         );
     }
 
-    private function producer(): FiscalRecordUc074ApprovalService
+    private function producer(bool $allowSyntheticSubsanation = false): FiscalRecordUc074ApprovalService
     {
         return new FiscalRecordUc074ApprovalService(
             new ManualPaymentInvoiceRepository(),
@@ -301,19 +302,46 @@ final class FiscalRecordUc074BoundaryTest
             [
                 'ANULACIO' => ['FACTURA_EMESA_PER_ERROR'],
                 'SUBSANACIO' => ['REBUIG_AEAT'],
-            ]
+            ],
+            $allowSyntheticSubsanation ? $this->syntheticSubsanationFixtureVerifier() : null
         );
     }
 
-    private function writer(\PDO $db): FiscalRecordService
+    private function writer(\PDO $db, bool $allowSyntheticSubsanation = false): FiscalRecordService
     {
         return new FiscalRecordService(
             new TransactionRunner($db),
             new ManualPaymentInvoiceRepository(),
             new FiscalRecordRepository(new HashCalculator()),
             new FiscalRecordPayloadBuilder(),
-            new FiscalRecordUc074EvidenceGuard('TEST', 'UC074-RECORD-POLICY-1')
+            new FiscalRecordUc074EvidenceGuard('TEST', 'UC074-RECORD-POLICY-1'),
+            $allowSyntheticSubsanation ? $this->syntheticSubsanationFixtureVerifier() : null
         );
+    }
+
+    /** TEST ONLY. Never wire this fixture into production API or SIF config. */
+    private function syntheticSubsanationFixtureVerifier(): FiscalRecordUc074SubsanationSourceVerifier
+    {
+        return new class implements FiscalRecordUc074SubsanationSourceVerifier {
+            public function assertAuthoritative(
+                \PDO $db,
+                array $invoice,
+                array $previousFiscalRecord,
+                array $input
+            ): void {
+                $old = json_decode(
+                    (string) ($previousFiscalRecord['PAYLOAD_JSON'] ?? ''),
+                    true, 512, JSON_THROW_ON_ERROR
+                );
+                if (!is_array($input['corrected_fields'] ?? null)
+                    || ($old['aeat']['record']['IDFactura'] ?? null)
+                        !== ($input['corrected_fields']['IDFactura'] ?? null)
+                    || !isset($invoice['UUID_FACTURA'])
+                ) {
+                    throw SifException::conflict('Test fixture source identity mismatch');
+                }
+            }
+        };
     }
 
     private function actor(): array
