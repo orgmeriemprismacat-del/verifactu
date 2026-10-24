@@ -20,7 +20,7 @@ final class Uc091GroupInvoicePayloadVerifier
         $lines = $payload['lines'] ?? null;
         $totals = $payload['totals'] ?? null;
         if (!is_string($sourceId)
-            || preg_match('/^IDPAG:[1-9][0-9]*\\|PAID_BEFORE:[0-9]+$/D', $sourceId) !== 1
+            || preg_match('/^IDPAG:([1-9][0-9]*)\\|PAID_BEFORE:(0|[1-9][0-9]*)$/D', $sourceId, $sourceParts) !== 1
             || !is_string($quoteHash) || preg_match('/^[a-f0-9]{64}$/D', $quoteHash) !== 1
             || !is_array($items) || !array_is_list($items) || count($items) < 3
             || count($items) > 2000 || !is_array($lines)
@@ -81,8 +81,17 @@ final class Uc091GroupInvoicePayloadVerifier
         // The entire accepted obligation must NOT be replaced by the
         // requested installment. Partial payments remain separate.
         $payment = $enriched['payment'] ?? null;
-        if (!is_array($payment) || self::cents($payment['amount'] ?? null) < 1) {
-            throw new \DomainException('UC091 invalid requested group payment');
+        if (!is_array($payment)) {
+            throw new \DomainException('UC091 missing requested group payment');
+        }
+        $requested = self::cents($payment['amount'] ?? null);
+        $paidDigits = $sourceParts[2];
+        if ($requested < 1 || !isset($payment['idpag'])
+            || (string) $payment['idpag'] !== $sourceParts[1]
+            || (string) (int) $paidDigits !== $paidDigits
+            || (int) $paidDigits >= $expectedNet
+            || $requested > $expectedNet - (int) $paidDigits) {
+            throw new \DomainException('UC091 requested payment exceeds the frozen uncovered balance');
         }
     }
 
