@@ -14,6 +14,20 @@ $check($built['snapshot']['enrollment_ids']===[1,2]&&$built['total_cents']===160
 $check($built['snapshot']['lines'][0]['origin_idpag_reference']==='11'&&$built['snapshot']['lines'][1]['origin_idpag_reference']==='12','historical identifiers preserved');
 $check($built===CommercialPaymentSnapshot::build($group,[1,2],[2=>$binding,1=>$binding]),'canonical idempotent snapshot');
 $check($built['payload_hash']===CommercialValue::hash($built['snapshot']),'canonical payload digest');
+
+CommercialPaymentSnapshot::assertFreshRecipient($built['snapshot'],[2=>$binding,1=>$binding]);
+$check(true,'fresh persisted recipient matches all selected members');
+$changedRecipient=$binding;$changedRecipient['identity_hash']=str_repeat('a',64);
+$reject(fn()=>CommercialPaymentSnapshot::assertFreshRecipient($built['snapshot'],[1=>$binding,2=>$changedRecipient]),409,
+    'changed recipient identity blocks export even if only one member changed');
+$changedVersion=$binding;$changedVersion['recipient_version']=str_repeat('b',64);
+$reject(fn()=>CommercialPaymentSnapshot::assertFreshRecipient($built['snapshot'],[1=>$changedVersion,2=>$binding]),409,
+    'changed confirmed fiscal profile version blocks stale export');
+$reject(fn()=>CommercialPaymentSnapshot::assertFreshRecipient($built['snapshot'],[1=>$binding]),503,
+    'partial recipient reread cannot release snapshot');
+$reject(fn()=>CommercialPaymentSnapshot::assertFreshRecipient($built['snapshot'],[1=>$binding,3=>$binding]),503,
+    'wrong enrollment binding cannot substitute recipient proof');
+
 $check(CommercialPaymentSnapshot::build($group,[1],[1=>$binding])['total_cents']===8000,'subset for single recipient');
 $unconfirmed=$group;$unconfirmed['commercial_version']=0;$reject(fn()=>CommercialPaymentSnapshot::build($unconfirmed,[1],[1=>$binding]),422,'unconfirmed composition rejected');
 $reject(fn()=>CommercialPaymentSnapshot::build($group,[3],[3=>$binding]),409,'nonmember rejected');
