@@ -168,8 +168,10 @@ final class SensitiveDiscountPendingEnrollmentGuard
         if ($stmt === false || $stmt->execute($params) !== true) {
             throw SifException::unavailable('UC020b pending WEB read unavailable.');
         }
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        try { $row = $stmt->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b pending WEB row fetch failed.'); }
+        if ($row !== false && !is_array($row)) throw SifException::unavailable('UC020b pending WEB row fetch failed.');
+        return $row === false ? null : $row;
     }
 
     private function rows(\PDO $db, string $sql, array $params): array
@@ -178,7 +180,9 @@ final class SensitiveDiscountPendingEnrollmentGuard
         if ($stmt === false || $stmt->execute($params) !== true) {
             throw SifException::unavailable('UC020b pending WEB read unavailable.');
         }
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows) ? $rows : [];
+        try { $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b pending WEB rows fetch failed.'); }
+        if (!is_array($rows)) throw SifException::unavailable('UC020b pending WEB rows fetch failed.');
+        return $rows;
     }
 }
