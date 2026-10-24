@@ -1,5 +1,14 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Revisió 24/10/2026 — errors PDO excepcionals a cobertura UC-004 (EN BRANCA)
+
+La PR #1143 amplia `InvoiceBeforePaymentCoverageRepository::findClaims()` per retornar **503** tant si el SELECT retorna `false` com si llança `PDOException` (prepare/execute/fetchAll). **No** atrapa `PDOException` a `claim()`, perquè el duplicat UNIQUE de coverage ha de continuar arribant a `InvoiceService` i generar el conflicte fiscal previst (409). No es modifica el contracte funcional, l'SQL, ni els bloquejos HTTP 503.
+
+**Proves nadiues noves:** `run-uc004-coverage-pdo-no-db.php` **11/11 PASS**, `php -l` **6/6 PASS**, tots sis Git blobs exactes; PHP CLI 8.4.24 sense BD. [Auditoria/recorregut](2026-10-24-coverage-pdo-exception-reconciliacio.md) · [evidència](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-pdo-exceptions-11pass.json).
+
+**SUPERADA PER aquesta fotografia**, només per cobertura PDO i execució de prova, la nota anterior de 7/7 del 18/10. Les altres evidències es conserven amb el seu HEAD. UC-069 #944 continua sent propietària dels gates HTTP, receptor i consentiment. **UC-004 global PARCIAL / NO-GO**; MySQL/E2E, PDF/QR i entorns pendents, crash PDF expressament ajornat.
+
+
 ## Estat vigent 21/10/2026 — selector PDO completat en aquesta branca
 
 **PR #1143 OPEN/DRAFT, sense merge.** La selecció WEB tracta com a **503** errors PDO tant per retorn `false` com per excepció en `prepare/execute/fetchAll`; conserva **409** per selecció vàlida absent/inconsistent, IDs exactes, límit 200, consulta read-only i gates HTTP 503. Comprovació real PHP CLI sobre blobs Git exactes: **13/13 PASS** (9 casos PDO + 4 IDs), `php -l` **3/3 PASS**. S'afegeix `.github/workflows/uc004-core-pure.yml` per a futurs cinc runners sense BD; **CI no acreditada com a executada**.
