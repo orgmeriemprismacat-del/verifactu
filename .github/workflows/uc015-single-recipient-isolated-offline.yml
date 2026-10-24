@@ -14,6 +14,7 @@ on:
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/tests/run-uc015-single-recipient-isolated-offline.cjs'
+      - 'web/tests/uc015_pack_view_single_recipient_no_db.php'
       - '.github/workflows/uc015-single-recipient-isolated-offline.yml'
   workflow_dispatch:
 permissions:
@@ -46,6 +47,7 @@ jobs:
           php -l sif/src/Service/RedsysPackInvoiceService.php
           php -l sif/src/Service/RedsysPackEvidenceVerifier.php
           php -l sif/public/api/redsys/intents/create.php
+          php -l web/tests/uc015_pack_view_single_recipient_no_db.php
       - name: PACK single-recipient offline regressions
         run: |
           node --check sif/tests/run-uc015-single-recipient-isolated-offline.cjs
