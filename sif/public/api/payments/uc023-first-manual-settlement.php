@@ -50,7 +50,7 @@ try {
         throw SifException::validation('UC023 settlement accepts only one persisted reviewed receipt UUID');
     }
     $result=(new Uc023FirstManualSettlementDispatcher())->execute(
-        $sif,$actor,$request['uuid_review']
+        $sif,$actor,$request['uuid_review'],$config
     );
     JsonResponse::send($result,200);
 } catch (\Throwable $error) {
