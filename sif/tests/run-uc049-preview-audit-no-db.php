@@ -265,9 +265,14 @@ foreach ([
         && $db->events[1][12] === 'DOCUMENT_CONFLICT', 'refused review durably audited');
 }
 $db = new Uc049AuditFakeDb(array_replace($document, ['HASH_FITXER' => 'not-a-hash']));
-$gate = $service($db, static fn() => $review);
+$read = false;
+$gate = $service($db, static function () use (&$read, $review): array {
+    $read = true;
+    return $review;
+});
 $expect(409, static fn() => $gate->inspect($actor, 7), 'initial document has invalid SHA-256');
 $assert(count($db->events) === 2 && $db->events[1][4] === 'FAILED', 'invalid metadata audited as FAILED');
+$assert(!$read && !in_array('PRIVATE_READ', $db->timeline, true), 'malformed SHA blocked before private read');
 
 foreach ([403 => 'DENIED', 409 => 'FAILED', 503 => 'FAILED'] as $code => $result) {
     $db = new Uc049AuditFakeDb($document);
