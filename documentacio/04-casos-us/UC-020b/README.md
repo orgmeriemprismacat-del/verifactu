@@ -330,3 +330,9 @@ S'han corregit selectivament els serveis `SensitiveDiscountProjectionPreflight` 
 **Proves executades:** 22/22 PASS del test estructural V8 compartit de privadesa/preview i 18/18 PASS de contrast d'invariants de la UI de matrícula pendent. **No executades nativament:** 66 proves PHP del preview, runner PHP de pantalla UC020b, navegador, MySQL i E2E. Els blobs JS complets de #1306 i #973 continuen diferint per la funcionalitat UC-020b; en consolidar, portar selectivament el bloc pendent i no sobreescriure el JS de main.
 
 Sense merge/FTP/DDL/flags/desplegament. Els gates funcionals restants segueixen a [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304).
+
+## 37. Recuperació de stage WEB amb lectures PDO fiables — 24/10/2026
+
+[58. Recuperador de matrícula pendent sense falses absències SQL](58-recuperacio-stage-pdo-failclosed-2026-10-24.md): la lectura de sessió, engines InnoDB, índexs únics i llista de candidats ara distingeix `PDOStatement::fetch/fetchAll` buit legítim de `false/PDOException` i de `PDOStatement::errorCode()` fallit, i classifica també `prepare/bindValue/execute` com a error 503 neutre. S'han incorporat proves FakePDO per a les quatre etapes, més fallades de prepare/execute i SQLSTATE.
+
+**Codi publicat a #973, encara NO a main:** `web/inc/UC020bPendingStageRecovery.php@66aff94ef1c80742e47ee277dbd1593b6d463034`, `web/tests/uc020b_pending_stage_recovery_fakepdo.php@e5ef429b271b4da85467fd42e69bf4f1985055b3` i `web/tests/uc020b_recovery_pdo_failclosed_source.test.cjs@a7c902fb31833acde86930c505c38516254879c8`. **Evidència 20/20 PASS estructural V8** sobre blobs GitHub exactes, imports Node simulats. **NO EXECUTAT nativament:** FakePDO PHP, `php -l` d'aquests blobs, MySQL 8/locks i script DEV. No s'han activat flags ni cap reintent de matrícula real.
