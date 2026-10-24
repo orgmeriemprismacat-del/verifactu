@@ -48,3 +48,27 @@ php -n sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
 Abans de declarar la UC-016 implementada a `main`, falta integrar de manera selectiva el codi candidat propietari, comprovar que el primer cobrament i els següents comparteixen `IDPAG` comercial i reconcilien les inscripcions amb cobertura de factura prèvia/descoberta, i confirmar que outbox, postcommit i retorn són consumits realment. **NO EXECUTAT**: MySQL amb dues sessions, emissió F1 i CHARGE reals, callbacks Redsys, cues, SMTP, PDF/QR, AEAT, E2E i empaquetat estricte. Github Actions amb jobs buits no substitueix aquestes proves.
 
 **Resultat:** regressió pura provada i documentada; UC-016 encara PARCIAL. Cap merge, FTP, DDL, flag ni desplegament.
+
+
+## Complement 24/10 — comprovació dels lots SIF abans de projectar WEB
+
+**No n'hi ha prou amb un repartiment pur vàlid:** després de registrar diversos cobraments del mateix GRUP, la projecció WEB només pot reflectir els imports acreditats si **tots els CHARGE i totes les assignacions de factura** es reconcilien amb els **lots de fons per inscripció i la titularitat immutable**. No s'ha modificat la política de negoci ni el motor de liquidació.
+
+La regressió addicional `sif/tests/run-uc016-grup-postcommit-ledger-no-db.php` crida consecutivament les **classes de producció reals** `GroupPaymentAllocationPlanner`, `GroupPaymentAllocationPayloadAdapter` i `SharedReceiptLegacyLedgerPolicy` sobre el mateix UUID d'operació i una única factura prèviament emesa:
+
+- Tres inscripcions de 100,00 €, tres rebuts de 80,00 + 120,00 + 100,00 €, tres CHARGE sintètics i **quatre lots** de fons sintètics → 300,00 € conciliats; import final **100,00 € per inscripció**.
+- Després del primer rebut, el resultat admissible és 80,00 € per al primer alumne i zero per als altres dos; **no** marcar el GRUP complet.
+- Bloquejos comprovats quan manca un lot, n'hi ha un duplicat, es canvia l'ID d'inscripció, manca titularitat, l'operació o factura és aliena, la cobertura bancària global no quadra, el CHARGE no està confirmat, falta el rebut exigit o se sobrepassa l'import d'un participant.
+
+**Resultats executats:** PHP CLI 8.4.24, `php` **12 PASS / 0 FAIL** i `php -n` **12 PASS / 0 FAIL**, sintaxi de runner i política PASS en ambdós modes. El runner publicat té el Git blob **`0e7cd7a97c5cfb37317c665e0c11b006d29a1881`** i la política productiva és byte-idèntica al blob **`779eed96bd87e5df9c6475197eecce4a095f9652`**. [Evidència exacta](../../05-proves-i-evidencies/UC-016/2026-10-24-group-postcommit-ledger-php84.json).
+
+**Límit important:** la prova és de dades simulades i de polítiques pures. `SharedReceiptLegacyLedgerPolicy` no rep el `IDPAG` com a argument: és responsabilitat del seu caller `SharedReceiptLegacyProjectionService` comprovar el `IDPAG` i llegir les files SIF/WEB autoritatives; aquest caller **no** s'ha executat amb MySQL. No s'han emès factures, cobrat diners, projectat WEB, creat outbox, enviat SMTP ni executat E2E.
+
+Execució al checkout complet:
+
+```bash
+php sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+php sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
+```
+
+**Estat de tancament:** 8 casos previs + 12 casos addicionals executats com a suites pures; **UC-016 no declarada implementada ni validada en entorn**. Reconciliar el lot en #1099 sense fer merge automàtic.
