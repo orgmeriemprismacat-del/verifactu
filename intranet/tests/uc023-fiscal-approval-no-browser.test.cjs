@@ -50,6 +50,7 @@ const fetcher=async (url,opts)=>{
         tax:{exemption_reason:'E1'}
     }:{
         ok:true,status:'SIF_FISCAL_APPROVAL_RECORDED',
+        uuid_operation:'11111111-1111-4111-8111-111111111111',
         fingerprint:'b'.repeat(64),fiscal_approval_recorded:true,
         creates_invoice:false,creates_payment:false,payment_authorized:false,
         invoice_issued:false
