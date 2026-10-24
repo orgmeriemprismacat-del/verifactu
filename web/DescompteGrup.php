@@ -1210,6 +1210,11 @@ class DescompteGrup {
 	* @return Mostra el resum de les dades
 	*/
 	public function mostraResumDades($codi, $numAlumnes, $tipusInsc, $dates, $any, $edicio, $conegut) {
+		// UC-118: el navegador no decideix el nombre d'inscrits ni el total comercial.
+		$numAlumnes = count($this->dadesGrup);
+		if ($numAlumnes < 3) {
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
+		}
 		$this->dates = new Text($dates);
 		$this->edicio = [intval($any), $edicio];
 		$this->conegut = new Text($conegut);
@@ -1218,7 +1223,7 @@ class DescompteGrup {
 		$objTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
 		$totalPreuSenseDescompte = $objTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
 
-		$i = 0; $trobat = false; $numAlumnes = count($this->dadesGrup);
+		$i = 0; $trobat = false;
 		while ( $i < count($this->preus) && !$trobat ) {
 			if ( 	intval($numAlumnes) >= floatval($this->preus[$i][0]) &&
 					( $this->preus[$i][1] == null || intval($numAlumnes) <= floatval($this->preus[$i][1] ) ) )
@@ -1227,7 +1232,7 @@ class DescompteGrup {
 				$i++;
 		}
 
-		if (!$trobat || $numAlumnes < 3) {
+		if (!$trobat) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
 		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
