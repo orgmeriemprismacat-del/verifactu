@@ -114,7 +114,7 @@ final class CoursePaymentNotificationService
             throw SifException::validation('Missing course notification course identity');
         }
 
-        return $this->outbox->enqueue($db, [
+        $message = [
             'idempotency_key' => 'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'COURSE_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -139,7 +139,32 @@ final class CoursePaymentNotificationService
                 'num_visible' => $numVisible,
                 'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
             ],
-        ]);
+        ];
+
+        // A Redsys job may replay after another confirmed installment changed
+        // the aggregate WEB projection. The original receipt's immutable
+        // message must remain frozen: never replace its PAID/remaining snapshot
+        // with the current total on replay. Let the outbox repository compare
+        // every other field, UUID, recipient and correlation strictly.
+        $existing = $this->outbox->findByIdempotencyKey(
+            $db, (string) $message['idempotency_key']
+        );
+        if ($existing !== null) {
+            $storedPayload = json_decode((string) ($existing['PAYLOAD_JSON'] ?? ''), true);
+            if (!is_array($storedPayload)) {
+                throw SifException::conflict('Stored course notification payload is invalid');
+            }
+            foreach (['confirmed_amount', 'projected_payment',
+                      'remaining_after', 'payment_status'] as $aggregateField) {
+                if (!isset($storedPayload[$aggregateField])
+                    || !is_string($storedPayload[$aggregateField])) {
+                    throw SifException::conflict('Stored course notification snapshot is incomplete');
+                }
+                $message['payload'][$aggregateField] = $storedPayload[$aggregateField];
+            }
+        }
+
+        return $this->outbox->enqueue($db, $message);
     }
 
     private function positiveInt(mixed $value, string $message): int

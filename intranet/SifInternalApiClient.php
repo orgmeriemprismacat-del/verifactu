@@ -190,6 +190,93 @@ class SifInternalApiClient
         ]);
     }
 
+    /**
+     * UC-023 signed READ-ONLY observation of a SIF-frozen CURS_PAYMENT event.
+     * No browser-derived enrollment, IDPAG, invoice or fiscal recipient here.
+     * Caller must separately revalidate the session ACL and operation ownership.
+     */
+    public function inspectUc023CommercialScope(
+        string $actorId,
+        array $roles,
+        string $operationUuid,
+        string $receiptAmount
+    ): array {
+        $path = '/api/payments/uc023-frozen-scope.php';
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $operationUuid) !== 1
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $receiptAmount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 commercial scope request', 422);
+        }
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'INSPECT_SCOPE',
+            'uuid_operation'=>strtolower($operationUuid),
+            'amount'=>$receiptAmount,
+        ]);
+    }
+
+    /**
+     * UC-023 safe HMAC-only observation: IDPAG comes from WEB read-only server,
+     * and SIF must find exactly one immutable matching CURS_PAYMENT event.
+     */
+    public function resolveUc023EnrollmentScope(
+        string $actorId, array $roles, int $idInsc, int $idpag, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 WEB enrollment scope', 422);
+        }
+        $path = '/api/payments/uc023-frozen-scope.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'RESOLVE_ENROLLMENT', 'id_insc'=>$idInsc,
+            'idpag'=>$idpag, 'amount'=>$amount,
+        ]);
+    }
+
+    /**
+     * UC-023 server-to-server fiscal PREVIEW/CONFIRM, separate from payment.
+     * The caller MUST first resolve enrollment IDPAG and edit ACL in INTRANET.
+     * The SIF then independently re-reads the WEB, INTRANET and fiscal source.
+     */
+    public function uc023FiscalApproval(string $actorId, array $roles, array $request): array
+    {
+        $action = $request['action'] ?? null;
+        if (!in_array($action, ['PREVIEW','CONFIRM'], true)
+            || !is_int($request['id_insc'] ?? null)
+            || !is_int($request['idpag'] ?? null)
+            || $request['id_insc'] < 1 || $request['idpag'] < 1
+            || !is_string($request['amount'] ?? null)) {
+            throw new InvalidArgumentException('Invalid UC023 signed fiscal request', 422);
+        }
+        $path = '/api/payments/uc023-fiscal-approval.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    /**
+     * UC-023 TERMINAL payment/fiscal command: dedicated signed server-only
+     * route, accepts only the SIF UUID of a pre-existing audited bank review.
+     * Never send a browser amount, fiscal receiver, bank boolean or DS_ORDER.
+     */
+    public function settleUc023FirstManual(
+        string $actorId, array $roles, string $uuidReview
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $uuidReview) !== 1) {
+            throw new InvalidArgumentException('UC023 original SIF bank review UUID invalid',422);
+        }
+        $path = '/api/payments/uc023-first-manual-settlement.php';
+        $url = $this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'ISSUE_FIRST_MANUAL_F1',
+            'uuid_review'=>strtolower($uuidReview)
+        ]);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,

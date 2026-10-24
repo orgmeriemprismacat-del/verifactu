@@ -1,0 +1,11 @@
+-- DEC-UC047-STATE-2026-10-16-01. Prepare only; apply after explicit authorization.
+CREATE TABLE IF NOT EXISTS sif_legacy_summary_revision (
+    UUID_FACTURA CHAR(36) NOT NULL PRIMARY KEY,
+    VERSION_NO BIGINT NOT NULL DEFAULT 0,
+    SNAPSHOT_HASH CHAR(64) NOT NULL,
+    LAST_CHECKED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    KEY idx_legacy_summary_refresh (LAST_CHECKED_AT, UUID_FACTURA),
+    CONSTRAINT fk_legacy_summary_revision_invoice FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE sif_legacy_summary_projection ADD COLUMN SUPERSEDED_BY CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL;

@@ -43,7 +43,7 @@ final class CourseLegacyPaymentSyncService
         }
 
         try {
-            return $this->syncWhileLocked(
+            $result = $this->syncWhileLocked(
                 $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible
             );
         } finally {
@@ -55,6 +55,29 @@ final class CourseLegacyPaymentSyncService
                 throw new \RuntimeException('Course legacy projection lock release failed; retry original callback');
             }
         }
+        if (isset($result['ordinary_projection_required'])) {
+            if ($result['ordinary_projection_required'] !== $uuidFactura) {
+                throw SifException::conflict('Manual receipt belongs to another fiscal family; callback reconciliation required');
+            }
+            if (getenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED') !== '1'
+                || !in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+                throw SifException::conflict('Manual receipt projection is pending qualification; IDPAG-only overwrite refused');
+            }
+            // The IDPAG-only total cannot see a UC-002 manual receipt. Release
+            // our single mutex first, then acquire the full ordered lock set.
+            $projection = (new OrdinaryEnrollmentPaymentProjection())->sync(
+                $sifDb, $legacyDb, $result['ordinary_projection_required'], [$idInsc => $idpag]
+            );
+            foreach ($projection['enrollments'] as $enrollment) {
+                if ($enrollment['inscription_id'] === $idInsc) {
+                    return ['idpag' => $idpag, 'id_insc' => $idInsc,
+                        'confirmed_amount' => $enrollment['projected_payment'],
+                        'projected_payment' => $enrollment['projected_payment'], 'status' => $enrollment['status']];
+                }
+            }
+            throw SifException::conflict('Ordinary projection lost its course enrollment');
+        }
+        return $result;
     }
 
     private function syncWhileLocked(
@@ -93,6 +116,32 @@ final class CourseLegacyPaymentSyncService
             $row = $legacy->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($row)) {
                 throw SifException::conflict('Legacy inscription not found during SIF payment sync');
+            }
+
+            // UC-002 staged coexistence guard: when OFF, keep the established
+            // course projection SQL and result path byte-identical in behavior.
+            // Even an accidentally enabled production flag must not run this path.
+            if (getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
+                && in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+                // Recheck AFTER the WEB lock, while holding the course mutex.
+                // A manual projector cannot already have published a later value
+                // between this check and the legacy IDPAG-only update below.
+                $manual = $sifDb->prepare("SELECT DISTINCT pa.UUID_FACTURA
+                    FROM payment_transaction pt
+                    JOIN payment_allocation pa ON pa.UUID_PAYMENT = pt.UUID_PAYMENT
+                    JOIN factura_linia fl ON fl.UUID_FACTURA = pa.UUID_FACTURA
+                    WHERE fl.SOURCE_TYPE = 'INSCRIPCIO' AND fl.SOURCE_ID = ?
+                      AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
+                      AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA')
+                    ORDER BY pa.UUID_FACTURA LIMIT 2");
+                $manual->execute([$idInsc]);
+                $manualInvoices = $manual->fetchAll(\PDO::FETCH_ASSOC);
+                if (count($manualInvoices) > 1) throw SifException::conflict('Multiple manual invoice families require reconciliation');
+                if ($manualInvoices !== []) {
+                    if (!$legacyDb->rollBack()) throw SifException::conflict('Could not release course WEB discovery transaction');
+                    return ['ordinary_projection_required' => (string) $manualInvoices[0]['UUID_FACTURA']];
+                }
+
             }
 
             $contractTotalCents = $this->signedCents($row['A_PAGAR'] ?? 0, 'legacy contract total');

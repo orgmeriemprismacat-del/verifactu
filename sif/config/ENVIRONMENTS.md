@@ -214,3 +214,15 @@ PROD
 ```
 
 PRE no és un lloc de desenvolupament continu: ha de representar el candidat que es vol promoure a producció.
+
+## UC-047 — escriptor de resum WEB independent
+
+La sincronització versionada `SIF → WEB` s'ha integrat al worker Redsys amb una **via separada i desactivada per defecte**. `SIF_UC047_WEB_WRITE_ENABLED` ha de continuar absent o `0` fins a les proves/autorització de cutover conjunta. En aquest estat no es crea la connexió nova ni es canvia el comportament històric del worker.
+
+Quan es validi explícitament en DEV/TEST/PRE, el servei `Uc047LegacyWebWriterConnection` exigeix un compte MySQL WEB diferent del lector amb:
+- `SIF_UC047_WEB_WRITE_ENABLED=1`;
+- `SIF_UC047_WEB_WRITE_DSN` (el mateix esquema WEB que el lector del mateix entorn, no l'esquema SIF);
+- `SIF_UC047_WEB_WRITE_USER` (identitat diferent del lector);
+- `SIF_UC047_WEB_WRITE_PASSWORD` (secret privat, mai versionat).
+
+El servei bloqueja producció i entorns desconeguts, confronta `DATABASE()`, exigeix transaccions i evita compartir PDO amb SIF/WEB reader. Un error després de COMMIT fiscal significa recuperació/REVIEW de projecció, **mai un segon CHARGE o F1**. La CLI d'UC-047 no s'ha d'executar automàticament sense consentiment operatiu. Les proves MySQL8, dues sessions, HMAC/HTTP i worker real continuen ajornades segons #1239. Mai publicar contrasenyes, DSN reals, documents bancaris o dades d'alumnes.

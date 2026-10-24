@@ -41,7 +41,7 @@ final class NotificationOutboxDeliveryService
             throw new \LogicException('Notification delivery claim owns its transaction');
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             // UC-111: journal lock FIRST, followed by outbox row lock.
             // Lock ordering matches NoviceSecretaryDecisionJournalRepository.
@@ -101,7 +101,7 @@ final class NotificationOutboxDeliveryService
 
             $status = strtoupper((string) $row['STATUS']);
             if ($status === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -112,7 +112,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -123,7 +123,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'FAILED') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -134,7 +134,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'CANCELLED') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -157,7 +157,7 @@ final class NotificationOutboxDeliveryService
                     new \DateTimeZone('Europe/Madrid')
                 ))->format('Y-m-d H:i:s.u')
             ) {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -198,7 +198,7 @@ final class NotificationOutboxDeliveryService
                 [$uuidNotification]
             );
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'should_send' => true,
@@ -243,7 +243,7 @@ final class NotificationOutboxDeliveryService
             );
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             $row = $this->one(
                 $db,
@@ -270,7 +270,7 @@ final class NotificationOutboxDeliveryService
                     );
                 }
 
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => true,
@@ -284,7 +284,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -296,7 +296,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -308,7 +308,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status !== 'PENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -331,7 +331,7 @@ final class NotificationOutboxDeliveryService
                 [$reason, $uuidNotification]
             );
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'cancelled' => true,
@@ -369,7 +369,7 @@ final class NotificationOutboxDeliveryService
             throw new \LogicException('Notification delivery completion owns its transaction');
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             $outbox = $this->one(
                 $db,
@@ -394,7 +394,7 @@ final class NotificationOutboxDeliveryService
             $attemptStatus = strtoupper((string) $attempt['STATUS']);
 
             if ($outboxStatus === 'SENT' && $attemptStatus === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'uuid_notification' => $uuidNotification,
@@ -449,7 +449,7 @@ final class NotificationOutboxDeliveryService
                 );
             }
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'uuid_notification' => $uuidNotification,
@@ -461,6 +461,52 @@ final class NotificationOutboxDeliveryService
                 $db->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Every delivery stage owns a distinct transaction. A failed BEGIN
+     * cannot be treated as an open transaction or a deliverable claim.
+     */
+    private static function beginConfirmed(\PDO $db): void
+    {
+        try {
+            if (!$db->beginTransaction()) {
+                throw new \RuntimeException('Notification transaction BEGIN not acknowledged');
+            }
+        } catch (\Throwable) {
+            // A failed BEGIN may still leave an open transaction on this PDO.
+            // Close it best-effort; never let a later request COMMIT it.
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Treat as unsafe connection; the caller must discard it.
+            }
+            // No SMTP has been attempted by this transaction owner.
+            throw SifException::unavailable(
+                'Notification outbox BEGIN uncertain; do not dispatch delivery'
+            );
+        }
+    }
+
+    /**
+     * A false/throw COMMIT may already have committed in MySQL. Never
+     * return should_send=true or SENT from an unacknowledged transaction.
+     * The existing catch may roll back a still-open transaction, but that
+     * is not evidence that the prior COMMIT was unsuccessful.
+     */
+    private static function commitConfirmed(\PDO $db): void
+    {
+        try {
+            if (!$db->commit()) {
+                throw new \RuntimeException('Notification outbox COMMIT not acknowledged');
+            }
+        } catch (\Throwable) {
+            throw SifException::unavailable(
+                'Notification outbox COMMIT ambiguous; inspect original notification and attempt, no automatic SMTP retry'
+            );
         }
     }
 
