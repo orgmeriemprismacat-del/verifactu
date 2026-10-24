@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once __DIR__ . '/../src/Service/Uc091GroupInvoicePayloadVerifier.php';
+use Prisma\Sif\Service\Uc091GroupInvoicePayloadVerifier as Guard;
+
+function fixture(): array {
+    $rows = array_map(static fn (int $id): array => ['inscription' => [
+        'ID'=>$id,'IDPAG'=>77,'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'
+    ]], [101,102,103]);
+    $invoiceLines = array_map(static fn (int $id): array => [
+        'source_type'=>'INSCRIPCIO','source_id'=>$id,'unit_price'=>'120.00',
+        'import_base'=>'120.00','discount_amount'=>'20.00',
+        'taxable_base'=>'100.00','total'=>'100.00'
+    ],[101,102,103]);
+    return [
+        ['items'=>$rows,'uc091_payment_source_id'=>'IDPAG:77|PAID_BEFORE:0',
+         'uc091_accepted_quote_sha256'=>str_repeat('a',64),
+         'uc091_commercial_total'=>'300.00','payment'=>['idpag'=>77,'amount'=>'75.00']],
+        ['source_type'=>'GRUP','lines'=>$invoiceLines,
+         'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']]
+    ];
+}
+$passes=0;$errors=[];
+$test=static function(string $name,callable $run)use(&$passes,&$errors):void {
+    try{$run();$passes++;}catch(Throwable $e){$errors[]=$name.': '.$e::class.': '.$e->getMessage();}
+};
+$deny=static function(callable $run):void {
+    try{$run();}catch(DomainException $e){return;}
+    throw new RuntimeException('Expected mismatch rejected');
+};
+$check=static fn(array $a,array $b)=>Guard::assertMatches($a,$b);
+$test('matched-group-invoice',static function()use($check):void{[$a,$b]=fixture();$check($a,$b);});
+$test('permuted-fiscal-line-order',static function()use($check):void{[$a,$b]=fixture();$b['lines']=array_reverse($b['lines']);$check($a,$b);});
+$test('legitimate-second-installment',static function()use($check):void{[$a,$b]=fixture();$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:7500';$check($a,$b);});
+$test('legitimate-final-installment',static function()use($check):void{[$a,$b]=fixture();$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:7500';$a['payment']['amount']='225.00';$check($a,$b);});
+$mutations=[
+ 'no-quote'=>static function(&$a,&$b){unset($a['uc091_accepted_quote_sha256']);},
+ 'no-source'=>static function(&$a,&$b){unset($a['uc091_payment_source_id']);},
+ 'wrong-source-idpag'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:88|PAID_BEFORE:0';},
+ 'wrong-payment-idpag'=>static function(&$a,&$b){$a['payment']['idpag']=88;},
+ 'source-leading-zero'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:077|PAID_BEFORE:0';},
+ 'paid-leading-zero'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:00';},
+ 'source-overflow'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:9999999999999999999999999999';},
+ 'already-paid'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:30000';},
+ 'overcharge'=>static function(&$a,&$b){$a['payment']['amount']='300.01';},
+ 'fraction-over-pending'=>static function(&$a,&$b){$a['payment']['amount']='75.01';$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:22500';},
+ 'negative-payment'=>static function(&$a,&$b){$a['payment']['amount']='-1.00';},
+ 'subcent-payment'=>static function(&$a,&$b){$a['payment']['amount']='75.001';},
+ 'zero-payment'=>static function(&$a,&$b){$a['payment']['amount']='0.00';},
+ 'wrong-commercial-total'=>static function(&$a,&$b){$a['uc091_commercial_total']='301.00';},
+ 'no-items'=>static function(&$a,&$b){$a['items']=[];},
+ 'extra-items'=>static function(&$a,&$b){$a['items'][]=['inscription'=>['ID'=>104,'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00']];},
+ 'duplicate-commercial-id'=>static function(&$a,&$b){$a['items'][2]['inscription']['ID']=101;},
+ 'line-deleted'=>static function(&$a,&$b){array_pop($b['lines']);},
+ 'line-extra'=>static function(&$a,&$b){$b['lines'][]=$b['lines'][0];},
+ 'line-duplicate'=>static function(&$a,&$b){$b['lines'][2]['source_id']=101;},
+ 'line-non-enrollment'=>static function(&$a,&$b){$b['lines'][0]['source_type']='GRUP';},
+ 'line-base-wrong'=>static function(&$a,&$b){$b['lines'][0]['import_base']='119.00';},
+ 'line-unit-price-wrong'=>static function(&$a,&$b){$b['lines'][0]['unit_price']='100.00';},
+ 'line-discount-wrong'=>static function(&$a,&$b){$b['lines'][0]['discount_amount']='19.00';},
+ 'line-net-wrong'=>static function(&$a,&$b){$b['lines'][0]['total']='99.00';},
+ 'line-taxable-base-wrong'=>static function(&$a,&$b){$b['lines'][0]['taxable_base']='120.00';},
+ 'line-subcent'=>static function(&$a,&$b){$b['lines'][0]['discount_amount']='20.001';},
+ 'sum-gross'=>static function(&$a,&$b){$b['totals']['import_base']='359.00';},
+ 'sum-discount'=>static function(&$a,&$b){$b['totals']['discount']='59.00';},
+ 'sum-net'=>static function(&$a,&$b){$b['totals']['total']='299.00';},
+ 'invoice-not-group'=>static function(&$a,&$b){$b['source_type']='PACK';},
+ 'base-less-than-discount'=>static function(&$a,&$b){$a['items'][0]['inscription']['IMPORT_BASE']='10.00';},
+ 'commercial-price-subcent'=>static function(&$a,&$b){$a['items'][0]['inscription']['TOTAL']='100.001';},
+];
+foreach($mutations as $name=>$change){$test('deny-'.$name,static function()use($deny,$change,$check):void{
+    [$a,$b]=fixture();$change($a,$b);$deny(static fn()=>$check($a,$b));
+});}
+echo json_encode(['scope'=>'UC091_FROZEN_VS_BUILT_FISCAL_PAYLOAD_PURE','passed'=>$passes,
+'failed'=>count($errors),'errors'=>$errors,'mysql'=>'NOT_EXECUTED',
+'legacy_builder'=>'FIXTURE_ONLY','redsys'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
+exit(count($errors)===0?0:1);
