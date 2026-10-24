@@ -70,10 +70,14 @@
             opt.textContent = label;
             picker.appendChild(opt);
         }
-        async function searchEntities() {
+        function resetEntities() {
             clearPreview();
             clearChildren(picker);
             addOption('', 'Selecciona una entitat...');
+            picker.value = '';
+        }
+        async function searchEntities() {
+            resetEntities();
             var text = search.value.trim();
             if (text.length < 2 || text.length > 80 || /[%_\x00-\x1f\x7f]/.test(text)) {
                 status.textContent = 'Escriu entre 2 i 80 caràcters per cercar.';
@@ -103,8 +107,7 @@
                     : 'No s’han trobat entitats amb aquest criteri.';
             } catch (error) {
                 if (serial !== revision) return;
-                clearChildren(picker);
-                addOption('', 'Selecciona una entitat...');
+                resetEntities();
                 status.textContent = 'No s’han pogut consultar les entitats.';
             }
         }
@@ -152,9 +155,9 @@
         }
 
         button.addEventListener('click', searchEntities);
-        mode.addEventListener('change', clearPreview);
+        mode.addEventListener('change', resetEntities);
         picker.addEventListener('change', function () { selectedEntity(picker.value); });
-        search.addEventListener('input', clearPreview);
+        search.addEventListener('input', resetEntities);
 
         return Object.freeze({searchEntities: searchEntities, selectedEntity: selectedEntity});
     }
