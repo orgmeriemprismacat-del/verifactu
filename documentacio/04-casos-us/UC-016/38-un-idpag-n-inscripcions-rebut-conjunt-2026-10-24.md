@@ -103,3 +103,21 @@ php sif/tests/run-uc016-shared-projection-caller-no-db.php
 ```
 
 **Integració pendent:** #1302 divergeix de #1099 (comparació: 8 ahead / 46 behind respecte a la integradora). Sense rebase, merge, force-push, DDL, FTP, flags ni desplegament. La UC-016 continua PARCIAL/NO-GO.
+
+
+## Reconciliació a la integradora #1099 i execució PHP real — 24/10
+
+Aquest dossier i sis fitxers més de #1302 s'han promocionat per Git blob a la candidata [#1312](https://github.com/orgmeriemprismacat-del/verifactu/pull/1312), derivada de `#1099@701d17a22eb9cf5f3315e412dcbe052151b95132` (sense merge a la integradora ni a main). Compare inicial: **1 ahead / 0 behind i set fitxers només afegits**.
+
+### Error d'IDPAG detectat i corregit en la candidata
+A `SharedReceiptLegacyProjectionService::sync()`, la conversió `(int) ($sync['idpag'] ?? 0)` acceptava lexemes com `'1500bad'` i els reduïa a `1500`, la qual cosa podia seleccionar el CHARGE del grup 1500 malgrat una identitat de payload incorrecta. La candidata valida ara **integer positiu o cadena decimal canònica positiva dins del rang enter** abans de fer consultes: denega textos amb sufix, exponent, decimal, booleans, arrays, `null`, zero i overflow. La cadena `'1500'` continua sent vàlida. És un reforç del perímetre existent, no un canvi de política de facturació.
+
+La modificació del servei SIF (únic fitxer productiu en aquesta candidata) té blob Git `77fb52509c2913543306fa90c0ddf979d4c3339d`, partint del blob anterior `070806ae3af589d2da38b3aff4c4f7f2e624c850`. Runner amb 12 escenaris `67e5067b20a7be2411d49a9de41c4cf7feb4f1d5`; política ledger `779eed96bd87e5df9c6475197eecce4a095f9652` i excepció `666b776e462322f5112b52908a178e9a026cc979` inalterades.
+
+### Resultat verificat
+PHP **8.4.24 CLI** executant les fonts bytes-idèntiques (hash Git comprovat) amb connexions `PDO` simulades: **12 PASS / 0 FAIL**, exit 0, `php -l` PASS per projector, política i runner. El **control negatiu** amb el projector antic genera **11 PASS / 1 FAIL esperat**: falla el rebuig d'IDPAG malformat i demostra que la nova regressió distingeix el defecte. `php -n` no carrega `PDOStatement` en aquest runtime, per tant el runner amb PDO **no és executable** en aquest mode; no és un FAIL de negoci.
+
+Aquesta evidència **supera** les notes anteriors que deien que el runner de projecció només havia estat inspeccionat estàticament. Evidència actualitzada: `documentacio/05-proves-i-evidencies/UC-016/2026-10-24-shared-projection-caller-fake-pdo.json`.
+
+### Límits i sortida
+S'han provat classes reals i PDO fictici; encara **NO** s'ha executat MySQL real, dues sessions, SQL de producció, Redsys, callback, worker/outbox, SMTP, AEAT, builder de release o E2E WEB-DEV→PAY-DEV. La PR #1312 continua DRAFT i requereix reconciliació autoritzada amb #1099, verificació d'entorn i el seguiment dels owners abans de classificar la UC-016 com a completament implementada. No merge, FTP, DDL ni flags.
