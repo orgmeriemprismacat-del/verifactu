@@ -52,3 +52,14 @@ No s'ha escrit a `original/`, `codi-drive/`, configuració d'entorn real, flags 
 ## Revisió estàtica final del lot
 
 Les comprovacions sobre els blobs exactes GitHub de la branca han resultat **23 PASS / 0 FAIL ESTÀTICS**: presència de les dues entrades aprovades, guard dins la transacció i abans del writer, `FOR UPDATE`, identitat/rol/política, fingerprints d'origen i petició, estat AEAT/cua, referència explícita UC074 al registre immutable, protecció del replay, preflight AEAT existent i runner MySQL opt-in. Aquests són controls de codi **no** tests PHP executats; la sintaxi PHP, MySQL i HTTP encara resten **NO EXECUTATS**. [Evidència estàtica](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md).
+
+
+## Addenda 24/10 · API signada, configuració segregada i estat actual
+
+**SUPERADA PARCIALMENT per aquesta addenda** l'afirmació anterior «No s'exposa una API nova en aquest lot»: s'ha implementat la ruta `POST /api/factures/fiscal-record-correction.php` amb dues accions `approve_record` i `execute_record`. En tots dos casos l'actor s'autentica per HMAC; els rols d'aprovar i executar i els gates són independents, per defecte OFF. [Contracte actual](2026-10-24-04-api-registres-signada.md).
+
+**Subsanació HTTP NO-GO deliberat:** manca un resolver autoritatiu que construeixi els `corrected_fields` internament; `SUBSANACIO` és refusada (503) pel parser signat. El servei intern de UC075/076 només és un contracte preparatori; no es publica una via AEAT nativa controlable des de navegador.
+
+**Sense solapament de configuració amb PR #1313:** la configuració d'aquest lot es troba a `sif/config/uc074-fiscal-record.php`. El fitxer compartit `sif/config/sif.php` conserva el blob de main `0d258c927044dcd265a0d4a4af2aa2524963d4bc`; la nova ruta utilitza l'HMAC amb la ruta signada definida al fitxer dedicat.
+
+**PHP realment executat en local:** 15/15 proves del runner HTTP pur, 5/5 lints exactes de classes, runner, endpoint i config, i verificació que tots els flags continuen desactivats. No MySQL, HTTP/HMAC, AEAT TEST ni E2E. [Evidència](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md).
