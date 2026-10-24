@@ -118,6 +118,12 @@ check('registration checks the frozen recipient before previous chain read',
 const simplifiedF2 = between(factory,
   "if (in_array($type, ['F2', 'R5'], true)) {",
   "\n        $billing = $payload['billing'] ?? null;");
+check('F2 rejects non-array supplied billing before name access',
+  simplifiedF2.includes("if (array_key_exists('billing', $payload)")
+  && simplifiedF2.includes("&& !is_array($payload['billing'])) {")
+  && before(simplifiedF2,
+    "throw SifException::validation('Invalid simplified invoice recipient billing');",
+    "$billing = $payload['billing'] ?? [];"));
 check('F2 postal exception retains AEAT name-length guard',
   simplifiedF2.includes("if (in_array($type, ['F2', 'R5'], true)) {")
   && simplifiedF2.includes("self::assertAeatRecipientNameLength($billing['name']);"));
@@ -152,4 +158,4 @@ check('PDF refuses a different mutable recipient versus fiscal snapshot',
   && pdf.includes('PDF recipient differs from immutable fiscal snapshot')
   && pdf.includes('PDF requires one immutable AEAT recipient'));
 
-console.log('UC-087 postmerge static contract: ' + passed + '/19 PASS; PHP/DB/HTTP/AEAT not executed.');
+console.log('UC-087 postmerge static contract: ' + passed + '/20 PASS; PHP/DB/HTTP/AEAT not executed.');

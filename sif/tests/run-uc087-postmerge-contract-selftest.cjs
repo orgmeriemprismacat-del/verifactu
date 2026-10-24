@@ -208,6 +208,14 @@ const mutants = [
   }
   ,
   {
+    title: 'F2 malformed billing array rejection cannot be inverted',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: "&& !is_array($payload['billing'])) {",
+    after: "&& is_array($payload['billing'])) {",
+    error: 'F2 rejects non-array supplied billing before name access'
+  }
+  ,
+  {
     title: 'commented ordinary issue guard cannot pass source check',
     file: 'sif/src/Service/InvoiceService.php',
     before: '        $payload = $this->validator->validate($payload);\n\n        if ($this->requiresBeforePaymentCoverage',
@@ -230,8 +238,8 @@ const mutants = [
   }
  ];
 
-assert.equal(mutants.length, 22, 'UC-087 19 primary + 3 comment-bypass mutants required');
-assert.equal(new Set(mutants.slice(0, 19).map(test => test.error)).size, 19,
+assert.equal(mutants.length, 23, 'UC-087 20 primary + 3 comment-bypass mutants required');
+assert.equal(new Set(mutants.slice(0, 20).map(test => test.error)).size, 20,
   'UC-087 primary mutants must target distinct invariants');
 
 for (const test of mutants) {
@@ -253,4 +261,4 @@ for (const test of mutants) {
   console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
 }
 
-console.log('UC-087 postmerge contract selftest: ' + passed + '/23 PASS (baseline + 22 isolated mutants; no PHP/DB/HTTP).');
+console.log('UC-087 postmerge contract selftest: ' + passed + '/24 PASS (baseline + 23 isolated mutants; no PHP/DB/HTTP).');
