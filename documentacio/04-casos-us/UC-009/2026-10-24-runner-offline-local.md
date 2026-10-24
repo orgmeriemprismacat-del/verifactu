@@ -41,3 +41,11 @@ El workflow existent `.github/workflows/uc009-integration-offline.yml` incorpora
 ## Cobertura del trigger de guards (24/10)
 
 `AeatLatestSubmissionAttemptGuard.php` i `AeatReconciliationRecordGuard.php` consten ara explícitament a `on.pull_request.paths`. Això evita que un canvi al guard d'últim intent quedi fora del workflow, sense donar cap resultat de CI per acreditat. El workflow només executar-se quan GitHub assigni runner; fins llavors, usar el runner local en un checkout complet.
+
+## Autoprova versionada del runner, independent d'Actions (24/10)
+
+Nou script: `sif/tests/run-uc009-offline-gate-selftest.php` (**blob Git SHA `0d98c6df83db3b78880de143e8d9a15399a3d483`**). Llegeix el runner real de la mateixa branca, verifica que conserva 23 ordres, el copia a un directori privat temporal i genera exclusivament 23 **stubs locals** PHP/Node. Cap font fiscal ni servei real no s'executa en aquesta prova. Al final elimina el directori de prova.
+
+**Execució efectiva de la font exacta** amb PHP CLI 8.4.24 i Node.js v22.16.0: `php -l` **PASS**, `php sif/tests/run-uc009-offline-gate-selftest.php` **6 PASS / 0 FAIL**. Escenaris: `--list` retorna 23; 23 subprocessos stubs acaben bé; un subprocessament amb `exit(42)` força error global; fitxer de checkout absent fa fallar tancat; opció desconeguda rebutjada; error de lint d'un guard sintètic es propaga. Aquest PASS és de l'**orquestrador**, no de les 23 suites fiscals, ni del checkout complet, ni de MySQL8, HTTP, AEAT o desplegament.
+
+`uc009-integration-offline.yml` incorpora el self-test (i el seu `php -l`) i el dispara quan canvia el script. GitHub Actions continua sense runner validat, per tant no hi ha resultats de CI atribuïbles al HEAD. El manifest de procedència passa a **73 fonts i 71 auxiliars pinats** més ell mateix, i el checker read-only valida el recompte nou. Panell Intranet HTTP 503 i PROD OFF inalterats. Seguiment de la validació real a #1309.
