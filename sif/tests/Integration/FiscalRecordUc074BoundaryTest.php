@@ -176,6 +176,62 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
+    public function testSubsanationWithoutAuthoritativeSourceFailsBeforeApproval(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SUB|NO-VERIFIER'])
+        );
+        $db->prepare(
+            "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?"
+        )->execute([$issued['uuid_factura']]);
+        $old = json_decode((string) $db->query(
+            'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
+        )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        $input = [
+            'reason' => 'REBUIG_AEAT',
+            'subsanation_kind' => 'RECHAZO_PREVIO',
+            'corrected_fields' => $old['aeat']['record'],
+            'reference' => 'UC074-SUB-NO-VERIFIER',
+        ];
+        Assert::throws(SifException::class, fn () => $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'SUBSANACIO',
+            $input, $this->evidence(), 'uc074-sub-no-verifier'
+        ), 503);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testSubsanationRequiresSourceRevalidationAtExecution(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|SUB|EXEC-VERIFIER'])
+        );
+        $db->prepare(
+            "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?"
+        )->execute([$issued['uuid_factura']]);
+        $old = json_decode((string) $db->query(
+            'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
+        )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        $input = [
+            'reason' => 'REBUIG_AEAT',
+            'subsanation_kind' => 'RECHAZO_PREVIO',
+            'corrected_fields' => $old['aeat']['record'],
+            'reference' => 'UC074-SUB-EXEC-VERIFIER',
+        ];
+        $approved = $this->producer(true)->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'SUBSANACIO',
+            $input, $this->evidence(), 'uc074-sub-exec-verifier'
+        );
+        Assert::throws(SifException::class, fn () => $this->writer($db)->createApprovedSubsanationByUuid(
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+        ), 503);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
     public function testCannotReuseLegacyFiscalRecordThatNeverPersistedUc074Decision(): void
     {
         $db = TestDatabase::fresh();
