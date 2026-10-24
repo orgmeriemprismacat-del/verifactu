@@ -1,0 +1,105 @@
+# UC-016 · GRUP ordinari: un IDPAG, N inscripcions i cobrament conjunt (24/10/2026)
+
+**Regressió de consolidació executable; no és una decisió nova ni un canvi de negoci.** Branca derivada de la integradora [#1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099) `f05287b257afea0bb4854f8f66803c8380446d44`. Sense canvis a `main`, `original/`, `codi-drive/`, serveis de producció, esquemes o configuració.
+
+## Contracte aprovat i perímetre
+
+Un `IDPAG` identifica l'operació comercial conjunta del GRUP i es pot reutilitzar com a vincle de **N inscripcions**. **No s'ha de crear automàticament un IDPAG, receptor o factura per cada inscripció.** El GRUP ordinari amb **un únic receptor fiscal legítim** pot cobrar conjuntament l'import pendent de les N inscripcions. La factura comuna és possible quan correspon fiscalment i hi ha la cobertura adient; **la política anterior de «factura única obligatòria per IDPAG» està SUPERADA PER** `DEC-INT-PACK-GRUP-2026-10-12-01` i `DEC-FRAC-2026-10-11-01..06`: una mateixa compra pot tenir successius cobraments i diferents factures vàlidament emeses quan falta cobertura. Cada cobrament Redsys té la seva identitat `DS_ORDER`/`UUID_PAYMENT`; això **no divideix l'IDPAG comercial**.
+
+La UC-088 de diferents destinataris per un mateix `IDPAG` té un perímetre funcional separat i **no bloqueja aquesta prova del GRUP ordinari**. El seu guard `SharedSingleRecipientWorkerBoundary` es conserva; no obrir el checkout per a repartiments fiscals no implementats. Casos de tercers o obligacions especials: **PENDENT VALIDACIÓ FISCAL**.
+
+## Recorregut i regressió publicada
+
+Nou runner `sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php` amb 8 casos:
+
+- Escenari de referència: `IDPAG=1500`, tres matrícules `701/702/703` de `100.00 EUR`, un únic UUID de factura anterior vàlida.
+- Cobrament íntegre `300.00`: exactament tres assignacions `100.00` a les inscripcions, totes sobre la **mateixa factura**.
+- Cobrament fraccionat `80 + 120 + 100`: 701 rep `80+20`, 702 rep `100` i 703 rep `100`; tots els imports sumen `300.00` sense nova factura fictícia.
+- `150+150`: mateix saldo final i dues distribucions parcials legítimes.
+- Ordre de visualització dels membres independent del repartiment canònic.
+- Reexecució del mateix pla pur determinista; **no** demostra que Redsys/worker impedeixin un segon CHARGE.
+- Delta zero no es converteix en nova assignació de cobrament.
+- Excés d'un cèntim, matrícula duplicada, identificador invàlid i formats monetaris exponent/subcèntim rebutjats.
+
+La font de diners d'aquesta prova és **una factura ja emesa i una família d'imports congelats**: `GroupPaymentAllocationPlanner` i `GroupPaymentAllocationPayloadAdapter` són funcions pures i no creen pagaments, factures, `fact_rels` o `IDPAG`. No presentar el test com a validació de la cardinalitat efectiva a MySQL ni del contracte complet del checkout.
+
+## Resultat executable i procedència
+
+Es van llegir els fitxers reals de GitHub i copiar byte-idèntics al runtime PHP 8.4.24. Hashes Git blob verificats:
+
+- Runner nou: `d5da94555e41c71f480c05d222ecdf2cfc125ea0`
+- `GroupPaymentAllocationPlanner.php`: `f68b507afe64b0cf991944999ed808514d5600b1`
+- `GroupPaymentAllocationPayloadAdapter.php`: `85d117d15a24e45e1cc87167eb637b0eab568d84`
+- `SifException.php`: `666b776e462322f5112b52908a178e9a026cc979`
+
+**PHP 8.4.24: 8 PASS / 0 FAIL** (execució normal); **8 PASS / 0 FAIL** amb `php -n`. `php -l` de fitxers executats PASS. Còpia local amb autoloader mínim equivalent, no el bootstrap complet de SIF. [Evidència JSON](../../05-proves-i-evidencies/UC-016/2026-10-24-one-idpag-multi-enrollment-php84.json).
+
+Reexecutar amb el checkout complet quan estigui disponible:
+
+```bash
+php sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+php -n sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+```
+
+## Què continua pendent d'implementació i integració
+
+**No duplicar els fronts propietaris.** GRUP `#976/#1099` té els serveis, el postcommit SIF→WEB pertany a UC-047, la composició de correu pre-SMTP està a #1017, els fragments de checkout a #1051/#1078/#1163. La mancança física anterior de `web/inc/SifLegacySummaryReader.php` s'ha tornat a verificar i està resolta a main i #1099; el builder complet i la validació d'entorn continuen pendents a [#1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142).
+
+Abans de declarar la UC-016 implementada a `main`, falta integrar de manera selectiva el codi candidat propietari, comprovar que el primer cobrament i els següents comparteixen `IDPAG` comercial i reconcilien les inscripcions amb cobertura de factura prèvia/descoberta, i confirmar que outbox, postcommit i retorn són consumits realment. **NO EXECUTAT**: MySQL amb dues sessions, emissió F1 i CHARGE reals, callbacks Redsys, cues, SMTP, PDF/QR, AEAT, E2E i empaquetat estricte. Github Actions amb jobs buits no substitueix aquestes proves.
+
+**Resultat:** regressió pura provada i documentada; UC-016 encara PARCIAL. Cap merge, FTP, DDL, flag ni desplegament.
+
+
+## Complement 24/10 — comprovació dels lots SIF abans de projectar WEB
+
+**No n'hi ha prou amb un repartiment pur vàlid:** després de registrar diversos cobraments del mateix GRUP, la projecció WEB només pot reflectir els imports acreditats si **tots els CHARGE i totes les assignacions de factura** es reconcilien amb els **lots de fons per inscripció i la titularitat immutable**. No s'ha modificat la política de negoci ni el motor de liquidació.
+
+La regressió addicional `sif/tests/run-uc016-grup-postcommit-ledger-no-db.php` crida consecutivament les **classes de producció reals** `GroupPaymentAllocationPlanner`, `GroupPaymentAllocationPayloadAdapter` i `SharedReceiptLegacyLedgerPolicy` sobre el mateix UUID d'operació i una única factura prèviament emesa:
+
+- Tres inscripcions de 100,00 €, tres rebuts de 80,00 + 120,00 + 100,00 €, tres CHARGE sintètics i **quatre lots** de fons sintètics → 300,00 € conciliats; import final **100,00 € per inscripció**.
+- Després del primer rebut, el resultat admissible és 80,00 € per al primer alumne i zero per als altres dos; **no** marcar el GRUP complet.
+- Bloquejos comprovats quan manca un lot, n'hi ha un duplicat, es canvia l'ID d'inscripció, manca titularitat, l'operació o factura és aliena, la cobertura bancària global no quadra, el CHARGE no està confirmat, falta el rebut exigit o se sobrepassa l'import d'un participant.
+
+**Resultats executats:** PHP CLI 8.4.24, `php` **12 PASS / 0 FAIL** i `php -n` **12 PASS / 0 FAIL**, sintaxi de runner i política PASS en ambdós modes. El runner publicat té el Git blob **`0e7cd7a97c5cfb37317c665e0c11b006d29a1881`** i la política productiva és byte-idèntica al blob **`779eed96bd87e5df9c6475197eecce4a095f9652`**. [Evidència exacta](../../05-proves-i-evidencies/UC-016/2026-10-24-group-postcommit-ledger-php84.json).
+
+**Límit important:** la prova és de dades simulades i de polítiques pures. `SharedReceiptLegacyLedgerPolicy` no rep el `IDPAG` com a argument: és responsabilitat del seu caller `SharedReceiptLegacyProjectionService` comprovar el `IDPAG` i llegir les files SIF/WEB autoritatives; aquest caller **no** s'ha executat amb MySQL. No s'han emès factures, cobrat diners, projectat WEB, creat outbox, enviat SMTP ni executat E2E.
+
+Execució al checkout complet:
+
+```bash
+php sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+php sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
+```
+
+**Estat de tancament:** 8 casos previs + 12 casos addicionals executats com a suites pures; **UC-016 no declarada implementada ni validada en entorn**. Reconciliar el lot en #1099 sense fer merge automàtic.
+
+
+## Revalidació del manifest PAY després dels darrers merges a main (24/10)
+
+La fotografia inicial que indicava que faltava `web/inc/SifLegacySummaryReader.php` ha estat **SUPERADA PER** el nou estat verificat de main i de la integradora #1099:
+
+- El fitxer existeix a ambdós arbres amb el mateix Git blob **`c975d17abf2205d75d5fcdb107ee0e1c6042af19`**.
+- Els dos manifests declaren `inc/SifLegacySummaryReader.php` a la llista `webFiles`. Blobs de manifest: main **`efda9d2ec98f4b2ac31b2f394b6a27fe24225315`**, #1099 **`9bf5e22de62d203a7221dd94f8a26eaa7171d78f`**.
+- Aquesta inspecció **resol només la manca física anterior d'aquesta ruta**, no certifica un builder `--require-complete`, paritat de tots els fitxers de release, cap hosting ni la validació funcional UC-047. Conservar l'issue #1142 com a seguiment de proves d'entorn, no com a prova que el fitxer encara és absent.
+
+#1099 ha avançat amb canvis aliens després de la base d'aquesta branca de tests; els blobs del planificador, adaptador i política ledger revisats han continuat idèntics al HEAD comprovat. Cal reconciliar la branca abans d'integrar-la, sense force-push ni merge automàtic.
+
+
+## Complement 24/10 — exercici del caller real de projecció WEB (PDO sintètic)
+
+El planificador i `SharedReceiptLegacyLedgerPolicy` ja disposaven de 20 comprovacions pures. Per evitar confondre-les amb el cablejat real s'afegeix `sif/tests/run-uc016-shared-projection-caller-no-db.php`, que importa la classe real `SharedReceiptLegacyProjectionService` i li passa dues connexions `PDO` simulades, sense base de dades.
+
+**10 escenaris codificats**: tres cobraments de 80+120+100 € en un sol `IDPAG=1500` per a tres inscripcions, projecció de 100 € per matrícula; replay amb imports absoluts; primer cobrament parcial 80 € sense marcar el grup complet; `IDPAG` bancari equivocat; obligació SIF aliena; matrícula vinculada a un altre `IDPAG` amb rollback de les escriptures anteriors; lot incomplet; ajustament històric; matrícula de tipus no GRUP; i saldo WEB anterior superior als diners SIF verificats.
+
+La fixture retorna files sintètiques de `payment_transaction`, `commercial_operation`, línies comercials, `payment_allocation` i `enrollment_fund_movement`. **No valida** SQL contra MySQL ni locks concurrents. La transacció simulada només restaura estat WEB fictici; no prova el funcionament real del hosting ni del callback.
+
+**Procedència:** `SharedReceiptLegacyProjectionService.php` és Git blob `070806ae3af589d2da38b3aff4c4f7f2e624c850` tant a main com a candidata; `SharedReceiptLegacyLedgerPolicy.php` és `779eed96bd87e5df9c6475197eecce4a095f9652`. Runner nou Git blob `039c51bee9a34cce0aad588e084bc7bc584c126c`.
+
+**Verificació en aquesta represa:** 10 escenaris identificats i 7 comprovacions estructurals del codi **PASS per inspecció estàtica de font**. **NO EXECUTAT** el nou runner amb l'autoloader complet ni acreditat el lint del blob publicat, PHP sobre les classes versionades, MySQL, Redsys, worker, HTTP, SMTP, PDF, AEAT o E2E. Les 20 comprovacions pures de l'apartat anterior no s'han tornat a executar avui.
+
+```bash
+php -l sif/tests/run-uc016-shared-projection-caller-no-db.php
+php sif/tests/run-uc016-shared-projection-caller-no-db.php
+```
+
+**Integració pendent:** #1302 divergeix de #1099 (comparació: 8 ahead / 46 behind respecte a la integradora). Sense rebase, merge, force-push, DDL, FTP, flags ni desplegament. La UC-016 continua PARCIAL/NO-GO.
