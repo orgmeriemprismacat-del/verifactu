@@ -239,13 +239,17 @@ final class SensitiveDiscountProjectionFinalizer
     {
         $s=$db->prepare($sql);if($s===false)throw SifException::unavailable('UC020b SIF reconciliation query unavailable.');
         if ($s->execute($args) !== true) throw SifException::unavailable('UC020b SIF reconciliation SELECT failed.');
-        $row=$s->fetch(\PDO::FETCH_ASSOC);return is_array($row)?$row:null;
+        try { $row=$s->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $e) { throw SifException::unavailable('UC020b SIF reconciliation fetch failed.'); }
+        if ($row !== false && !is_array($row)) throw SifException::unavailable('UC020b SIF reconciliation fetch failed.');
+        return $row === false ? null : $row;
     }
     private function all(\PDO $db,string $sql,array $args):array
     {
         $s=$db->prepare($sql);if($s===false)throw SifException::unavailable('UC020b SIF reconciliation query unavailable.');
         if ($s->execute($args) !== true) throw SifException::unavailable('UC020b SIF reconciliation SELECT failed.');
-        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+        try { $rows=$s->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $e) { throw SifException::unavailable('UC020b SIF reconciliation fetchAll failed.'); }
         if (!is_array($rows)) throw SifException::unavailable('UC020b SIF reconciliation fetchAll failed.');
         return $rows;
     }
