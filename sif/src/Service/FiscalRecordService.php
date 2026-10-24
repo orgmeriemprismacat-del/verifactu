@@ -118,6 +118,9 @@ final class FiscalRecordService
                 $this->uc074Guard->assertApproved(
                     $db, $approvalEventUuid, $invoice, $previous, $recordType, $input, $payload
                 );
+                // Preserve an explicit audit-event reference in the immutable
+                // fiscal registration payload, not only its request hash.
+                $payload['uc074_classification_event_uuid'] = strtolower(trim($approvalEventUuid));
             }
 
             (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
