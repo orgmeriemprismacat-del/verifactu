@@ -52,7 +52,8 @@ class PagamentGrupAutomatic {
       AND GTAF IS NOT NULL AND GTAF!='' GROUP BY rg.IDPAG";
 
       $cnsInscPack = "SELECT
-         (SELECT SUM(p.A_PAGAR) FROM inscripcions p
+         (SELECT CASE WHEN COUNT(*) = COUNT(p.A_PAGAR) THEN SUM(p.A_PAGAR) ELSE NULL END
+             FROM inscripcions p
              WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
                AND p.`INSC CURS` IN ('0','1','M')) AS pack_due,
          (SELECT COALESCE(SUM(p.PAGAMENT),0) FROM inscripcions p
@@ -69,7 +70,7 @@ class PagamentGrupAutomatic {
               SELECT 1 FROM inscripcions mixed
               WHERE mixed.IDPAG=i.IDPAG
                 AND mixed.`INSC CURS` IN ('0','1','M')
-                AND mixed.TIPUS_INSC<>'P'
+                AND (mixed.TIPUS_INSC IS NULL OR mixed.TIPUS_INSC<>'P')
            )
          ORDER BY i.ID ASC LIMIT 1";
 
