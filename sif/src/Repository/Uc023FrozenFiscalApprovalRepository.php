@@ -172,7 +172,7 @@ final class Uc023FrozenFiscalApprovalRepository
     private static function money(string $v): bool
     {
         return preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $v) === 1
-            && $v !== '0' && $v !== '0.00';
+            && preg_match('/^0(?:\.0{1,2})?$/D', $v) !== 1;
     }
 
     private static function safeActor(mixed $v, int $max): bool
