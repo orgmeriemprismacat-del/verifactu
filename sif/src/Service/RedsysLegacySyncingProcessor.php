@@ -87,7 +87,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 (int) $idpagRaw,
                 (int) $idInscRaw,
                 $uuidFactura,
-                $numVisible
+                $numVisible,
+                array_key_exists('uc130_commercial_snapshot', $snapshot)
+                    ? (string) ($job['DS_ORDER'] ?? '') : null
             );
             $result['legacy_sync_executed'] = true;
 

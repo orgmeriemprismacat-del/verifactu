@@ -1,0 +1,204 @@
+{
+  "document_date": "2026-10-25 Europe/Madrid",
+  "recorded_at_utc": "2026-10-24T22:51:47.073240+00:00",
+  "status": "IMPLEMENTED_IN_REVIEW_BRANCHES_LOCAL_VALIDATION_ONLY",
+  "main_reconsulted_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "main_pr_parent": "c1fc41199829633b776a04537579270b3c5844bc",
+  "owner_base_pr": 976,
+  "owner_base_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+  "runtime": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "browser": "Chromium/Playwright"
+  },
+  "passed_suites": [
+    {
+      "suite": "main fullstack browser to actual PHP and exact three-schema MySQL",
+      "checks": 43,
+      "authentication": "synthetic login bootstrap; actual role/assignment rows",
+      "owner_checkout": "separate owner bridge suite below"
+    },
+    {
+      "suite": "main HTTP/auth dispatch",
+      "checks": 64,
+      "scope": "actual classes with synthetic session/DB transport"
+    },
+    {
+      "suite": "main owner runtime authority",
+      "checks": 5,
+      "scope": "actual composition with synthetic PDO transport"
+    },
+    {
+      "suite": "main owner UI",
+      "checks": 61,
+      "scope": "production JS with synthetic HTTP transport"
+    },
+    {
+      "suite": "existing workspace UI",
+      "checks": 35,
+      "scope": "production JS with synthetic HTTP transport"
+    },
+    {
+      "suite": "existing continuation UI",
+      "checks": 34,
+      "scope": "production JS with synthetic HTTP transport"
+    },
+    {
+      "suite": "actual main owner bridge",
+      "checks_per_variant": 58,
+      "variants": [
+        "full pending amount",
+        "installment proposals"
+      ],
+      "scope": "real MySQL, actual consent/canonical owner/launcher; explicit synthetic company ACL only"
+    },
+    {
+      "suite": "SIF receipt fence and shared admission",
+      "checks": 72,
+      "scope": "actual independent processes/PDO/MySQL triggers, grants, MDL"
+    },
+    {
+      "suite": "payment snapshot lineage",
+      "checks": 51,
+      "scope": "pure actual classes"
+    },
+    {
+      "suite": "payment handoff",
+      "checks": 41,
+      "scope": "real MySQL; synthetic persisted owner snapshots"
+    },
+    {
+      "suite": "hosting preflight detectors",
+      "checks": 63,
+      "scope": "synthetic metadata/paths and real isolated MySQL permissions; no hosting"
+    },
+    {
+      "suite": "review package boundaries",
+      "tests": 23
+    },
+    {
+      "suite": "owner canonical consumer",
+      "cases": 15,
+      "scope": "actual MySQL and locally signed callback to canonical worker/invoice/WEB projection; no bank"
+    },
+    {
+      "suite": "owner fractions independent review",
+      "cases": 5,
+      "scope": "actual MySQL 40.01+35.00, stable paid replay and shared IDPAG/new subset"
+    },
+    {
+      "suite": "owner fiscal projection review",
+      "checks": 18,
+      "scope": "pure source/exact money/provenance"
+    },
+    {
+      "suite": "historical owner projection regressions",
+      "checks": 15
+    },
+    {
+      "suite": "initial billing consent",
+      "checks": 41,
+      "scope": "actual MySQL and restricted SELECT/INSERT accounts"
+    },
+    {
+      "suite": "native checkout form",
+      "checks": 20,
+      "scope": "offline SDK V2 and independent HMAC; no HTTP to bank"
+    },
+    {
+      "suite": "legacy card checkout ownership guard",
+      "checks": 24,
+      "scope": "actual MySQL two-process IDPAG row/range locking and wrapper rejection before staging"
+    }
+  ],
+  "not_passed": [
+    {
+      "suite": "full canonical owner release builder",
+      "status": "BLOCKED",
+      "reason": "100 declared baseline paths absent:69SIF,4WEB,27WEB-runtime; no broad promotion"
+    },
+    {
+      "suite": "full canonical owner migration bootstrap",
+      "status": "BLOCKED",
+      "reason": "pre-existing WEB invoice outbox FK UUID collation mismatch; owner fixture excludes that migration"
+    }
+  ],
+  "not_executed": [
+    "new PAY native HTTP session and CSRF browser end-to-end",
+    "hosting/operational credentials",
+    "cross-host deployment acceptance",
+    "bank/Redsys network requests",
+    "SMTP",
+    "AEAT",
+    "17 explicitly deferred UC107 tests"
+  ],
+  "activation": {
+    "operational_ddl": false,
+    "grants": false,
+    "flags": false,
+    "merge": false,
+    "ftp": false,
+    "deployment": false
+  },
+  "source_sha256": {
+    "main_pr/intranet/ajax/uc130/groups.php": "42b5a17ce0761c153f2afc376a922bc545d9006e5aab02f80d1c9e41872fee0f",
+    "main_pr/intranet/config/uc130-deployment-manifest.json": "7f02024db33d1cf567dd176749087ab442afd5537a3e0b52de41fb18d6ebb952",
+    "main_pr/intranet/config/uc130-pay-manifest-delta.json": "d8f64c717765e5b9e4edafef5a591803c804937ab499095aa7c912df4735b0af",
+    "main_pr/intranet/database/schema-candidates/uc130_owner_checkout_mysql8.sql": "8641f577a17ab47a52e731b85a0541e02dbfce11c0c8078c1819b77d91897926",
+    "main_pr/intranet/js/uc130-groups.js": "cbae935ceebc03c5e8fe013181cfcbc8ff12850c45bbae29c2a0b6d47be6b0aa",
+    "main_pr/intranet/scripts/build-uc130-review-package.py": "393e66171a12e2b103242502494022b0b1f8a9ba27fa49a607c59b72b5bd4510",
+    "main_pr/intranet/scripts/uc130-preflight.php": "6cc520cab0ac164319bf8b2bd81cd717caa8b8695f939a38014c524f61e99f78",
+    "main_pr/intranet/tests/uc130_fullstack_browser_test.cjs": "080be9313b13ef2d5c898fcdf4d763b2becef685096d3869a2240c0b51c8cd08",
+    "main_pr/intranet/tests/uc130_fullstack_fixture.php": "776456fb997cc0b383de4ac1d458dbe69c506997ec64ea83583cd69b68ee9e9d",
+    "main_pr/intranet/tests/uc130_http_test.php": "35460092fbaa83a2f789dcdb337bb05772a34a5dee117e79791e15746128c238",
+    "main_pr/intranet/tests/uc130_owner_checkout_browser_test.cjs": "b22bbb03cde8d48b68081498052c39e18febdbd9cb0da5839743b7994c41597d",
+    "main_pr/intranet/tests/uc130_owner_checkout_mysql_test.php": "d4cbe02414f80532056a5c8c133c6268d46d8f8299f61408730b1ce6f58c7c42",
+    "main_pr/intranet/tests/uc130_owner_runtime_test.php": "cbd3a4fa9d2087f51e41276f15e267c4e483bb38970a5f165b9670d7ffa9fc08",
+    "main_pr/intranet/tests/uc130_package_test.py": "a164517405f3fc39ddf7d1de0938d5d3e1f53917fa9e312d6f78ad22692e50ad",
+    "main_pr/intranet/tests/uc130_payment_handoff_mysql_test.php": "d6c753ae29e57c73776548d938cac4b48ad222caac302d7a9d14f14bb607c385",
+    "main_pr/intranet/tests/uc130_payment_snapshot_test.php": "2f8d68c689458ed845dd97737bd812eeddeface852735252a55efda24ba4194f",
+    "main_pr/intranet/tests/uc130_preflight_test.php": "97d9f57c7ade407071f0c99d82ad93fbd2043803864765e63508c76537031bd9",
+    "main_pr/intranet/uc130/CommercialOwnerCheckout.php": "12be9d87f4743cd39a704290de0689cc50dcdecc1e4038a261366489dfeb70bb",
+    "main_pr/intranet/uc130/CommercialPaymentHandoff.php": "a6798cd1e4d5d5fdc34d40bfa82bbb725fa7f18563a417ec4464dddcc8c81b29",
+    "main_pr/intranet/uc130/CommercialPaymentSnapshot.php": "42a20d0a9f8eb5810c30c2f575a921fb57200308983827c0f69da594ab5f40d0",
+    "main_pr/intranet/uc130/HttpBootstrap.php": "408103877887762a52f6f17e2a002e2a2eef7d71d2e5038f20fa711ed149e811",
+    "main_pr/intranet/uc130/HttpController.php": "2435d9c33e9402957b1acff1f7b483b314dd0ed378ecd3da9273141307afcfc6",
+    "main_pr/intranet/uc130/pay-runtime.example.php": "d04c3d121b2b98414ba7eb04a7eda987ef7e5da75a80eb8688249d8c5df6ae02",
+    "main_pr/intranet/uc130/runtime.example.php": "8eb29615549c1207ac50149c36aeb299b3cfc566e56d5e6a1d5ecca377b030f0",
+    "main_pr/sif/src/Service/Uc130ReceiptFence.php": "44183e3fa8f2089ddffeb4f31ec256d77c74fb5c1507466083a7c9f725da34ad",
+    "main_pr/sif/tests/run-uc130-receipt-fence-mysql.php": "818d11db8a4663519596c5d6fb3b9ef8d577110d04405db8838c146b6280de07",
+    "owner_companion/documentacio/05-proves-i-evidencies/UC-130/2026-10-25-owner-dependency-inventory.json": "e53f726583d618e3604b0a3c64a508f8510ed29520507d0c74260f749ae42522",
+    "owner_companion/sif/config/pay-domain-deployment.json": "bbb9bff54ee53019ea7caaf9720036767a314768ad20dfc3146da9f12ffe35b4",
+    "owner_companion/sif/database/schema-candidates/uc130_billing_consent_mysql8.sql": "bf8d9d686477893322be8f811dbdf270b63c44919105e81c6e19bd9499d13ee7",
+    "owner_companion/sif/public/uc130-checkout.php": "ed8b8b4bd765272ff57553572ed17451615879e8c8c7b03618f3e12822adacd3",
+    "owner_companion/sif/src/Service/CourseBillingConfirmationPolicy.php": "621587c71bf04552a42de036b520e3692611f74582ddc274a82fb78a9e630d1c",
+    "owner_companion/sif/src/Service/CourseLegacyPaymentSyncService.php": "ca72ce05c1e477136edf2d956da47500c9105b646fc2864177acff432dda8669",
+    "owner_companion/sif/src/Service/RedsysCoursePaymentIntentService.php": "073a87f81b5d49519d4aaa7c8ed969a3ccdc9cbe09d2654c6bf778cdc463f361",
+    "owner_companion/sif/src/Service/RedsysCoursePaymentStatusService.php": "04a1f76097778f3394a746a46a513639a0dfc5bc1a2cd548023fc0fd65113372",
+    "owner_companion/sif/src/Service/RedsysCourseSifBalanceGuard.php": "1f274105b00059e7c47adc36e42e83fbf5989b215dd3d3e21974a63fd2f93e8b",
+    "owner_companion/sif/src/Service/RedsysGroupPaymentIntentService.php": "046d9b35dfd1b7a64ea4c74037f3467b88e6e7b59f32de58da68aadaf1dc4889",
+    "owner_companion/sif/src/Service/RedsysLegacySyncingProcessor.php": "ee8e7c13351fd63fa52c09d919bc0c31d7c82a37d65b38f8107db274b2453394",
+    "owner_companion/sif/src/Service/RedsysPackPaymentIntentService.php": "6c0110db65f84281eaef11ed4c726204250eea6ecb91f9bde90ba8412e89c574",
+    "owner_companion/sif/src/Service/Uc130BillingConsentService.php": "29debb554ab5224d013db20e503b6e0435cc917a7091530e3d5ce3389e92d96c",
+    "owner_companion/sif/src/Service/Uc130CheckoutLaunch.php": "4da4f33acc9f75c8ae35c41210d06efe32dcb4f75ad355de3f75208dde3842df",
+    "owner_companion/sif/src/Service/Uc130CourseCheckoutConsumer.php": "deac14e69e49540bddf25f36d69722a1d0de971149da9bfc5bf877332cedea5b",
+    "owner_companion/sif/src/Service/Uc130CourseCheckoutContext.php": "6c20a91ae9d91a0c6d1de2bcf85f2c077cd304513b030cbca204e1d0d3aa4496",
+    "owner_companion/sif/src/Service/Uc130CourseReceiptScope.php": "b85e2a9955c10c227e6863aa84a3a7b56e877fd9d6bad077f5454e64ce998924",
+    "owner_companion/sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php": "4afb59db417622710d7f040135f4f7b7519533143a50447dcbb343fed776551b",
+    "owner_companion/sif/tests/Unit/Uc130CourseFiscalProjectionTest.php": "a9a58d98e3f5c089797347f26fdcad1bbd76d937f8497f79cae9d875c0c66ebf",
+    "owner_companion/sif/tests/run-uc130-billing-consent-mysql.php": "7a1825120a0ed6c12adcb3a79b6870ec5c0fced8d792d5f8163d68d0444aa9a2",
+    "owner_companion/sif/tests/run-uc130-checkout-launch-pure.php": "1280bb71b089450414e8a121eda28a586e4d7abd8719a71c7d34f951e608c5f6",
+    "owner_companion/sif/tests/run-uc130-fiscal-projection-pure.php": "232285df29c2f0e2d53d205160c8fcb55cf915570c3c8741e0c23b9ddcbf6230",
+    "owner_companion/sif/tests/run-uc130-fractions-review-mysql.php": "8e3e66b631a592d58568e9a9d0ed7753f7d666a1b6396589fb355f6ffd259307",
+    "owner_companion/sif/tests/run-uc130-legacy-checkout-ownership-mysql.php": "50eaa89869f8dbbec8fd1e05c6549a5e6496f726bbe013795e0b02b6811c1315",
+    "owner_companion/sif/tests/run-uc130-owner-consumer-mysql.php": "f084a37457b8829a76bbc0b798c068d0f5d943ec1aa3f41ddbdc665d95842209"
+  },
+  "review_package_entries": 49,
+  "php_lint_files_passed": 40,
+  "local_review_archive": {
+    "name": "uc130-intranet-review-20261025.tar.gz",
+    "sha256": "c08c7d3f5442d92a214503ee7beab51fd769002b611f8673a89002add9e76b09",
+    "module_entries": 49,
+    "status": "GENERATED_LOCALLY_VERIFIED_NOT_DEPLOYMENT"
+  }
+}

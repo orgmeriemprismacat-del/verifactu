@@ -973,7 +973,14 @@
     "src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
     "src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
     "src/Service/InvoiceBeforePaymentProvinceInput.php",
-    "src/Service/InvoiceBeforePaymentRecipientInput.php"
+    "src/Service/InvoiceBeforePaymentRecipientInput.php",
+    "public/uc130-checkout.php",
+    "src/Service/Uc130BillingConsentService.php",
+    "src/Service/Uc130CheckoutLaunch.php",
+    "src/Service/Uc130CourseCheckoutConsumer.php",
+    "src/Service/Uc130CourseCheckoutContext.php",
+    "src/Service/Uc130CourseReceiptScope.php",
+    "src/Service/Uc130LegacyCheckoutOwnershipGuard.php"
   ],
   "webFiles": [
     ".htaccess",
