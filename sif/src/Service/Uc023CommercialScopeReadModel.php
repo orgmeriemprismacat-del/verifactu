@@ -49,14 +49,28 @@ final class Uc023CommercialScopeReadModel
               WHERE r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
               ORDER BY f.UUID_FACTURA",
             [(string) $idInsc]);
+        // A different CURS/CURS_PAYMENT operation may already point to a
+        // prior invoice even when this exact operation has no fiscal UUID.
+        // A missing historic relation is a REVIEW condition, never "no F1".
+        $operations = $this->select($db,
+            "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA, CURRENCY
+               FROM commercial_operation
+              WHERE (SOURCE_TYPE = 'CURS' AND SOURCE_ID = ?)
+                 OR (SOURCE_TYPE = 'CURS_PAYMENT'
+                     AND SOURCE_ID LIKE CONCAT('ID_INSC:', ?, '|IDPAG:%'))
+              ORDER BY UUID_OPERATION LIMIT 201",
+            [(string) $idInsc, (string) $idInsc]);
+        if (count($operations) > 200) {
+            throw SifException::conflict('UC023 commercial operation history too large');
+        }
         return self::validateSnapshot($operation, $receiptAmount,
-            $idInsc, $idpag, $coverage, $relations);
+            $idInsc, $idpag, $coverage, $relations, $operations);
     }
 
     /** Validates supplied SQL rows; available to offline tests without PDO. */
     public static function validateSnapshot(
         array $operation, string $amount, int $idInsc, int $idpag,
-        array $coverage, array $relations
+        array $coverage, array $relations, array $operations
     ): array {
         $source = 'ID_INSC:' . $idInsc . '|IDPAG:' . $idpag . '|PAID_BEFORE:';
         if (($operation['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
@@ -106,6 +120,37 @@ final class Uc023CommercialScopeReadModel
             throw SifException::conflict('UC023 course fiscal coverage ledger is not reconciled');
         }
         $primary = strtolower(trim((string) ($operation['UUID_FACTURA'] ?? '')));
+        $found = false;
+        foreach ($operations as $sourceOperation) {
+            if (!is_array($sourceOperation)
+                || ($sourceOperation['CURRENCY'] ?? null) !== 'EUR'
+                || !self::uuid($sourceOperation['UUID_OPERATION'] ?? null)) {
+                throw SifException::conflict('UC023 commercial history is invalid');
+            }
+            $historyType = $sourceOperation['SOURCE_TYPE'] ?? null;
+            $historySource = (string) ($sourceOperation['SOURCE_ID'] ?? '');
+            if ($historyType === 'CURS') {
+                if ($historySource !== (string) $idInsc) {
+                    throw SifException::conflict('UC023 historic course identity differs');
+                }
+            } elseif ($historyType === 'CURS_PAYMENT') {
+                if (preg_match('/^ID_INSC:([1-9][0-9]*)\\|IDPAG:([1-9][0-9]*)\\|PAID_BEFORE:([0-9]+)$/D',
+                    $historySource, $matches) !== 1
+                    || $matches[1] !== (string) $idInsc) {
+                    throw SifException::conflict('UC023 historic course payment identity differs');
+                }
+            } else {
+                throw SifException::conflict('UC023 historic operation type invalid');
+            }
+            $opInvoice = strtolower(trim((string) ($sourceOperation['UUID_FACTURA'] ?? '')));
+            if ($opInvoice !== '' && !isset($ledger[$opInvoice])) {
+                throw SifException::conflict('UC023 earlier course operation has unreconciled F1');
+            }
+            if (strcasecmp($sourceOperation['UUID_OPERATION'], $operation['UUID_OPERATION']) === 0) {
+                $found = true;
+            }
+        }
+        if (!$found) throw SifException::conflict('UC023 requested operation absent from course history');
         if ($primary !== '' && !isset($ledger[$primary])) {
             throw SifException::conflict('UC023 operation points to an unreconciled invoice');
         }
