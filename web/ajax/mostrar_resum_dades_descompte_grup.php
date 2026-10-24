@@ -1,6 +1,16 @@
 <?php
+/**
+ * UC-118: resum de GRUP d'un sol curs. GET sense efectes econòmics.
+ * Preus i curs/edició es revaliden server-side abans de mostrar totals.
+ */
 header('Cache-Control: no-store');
-if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/html; charset=utf-8');
+if (session_status() !== PHP_SESSION_ACTIVE && !session_start()) {
+    http_response_code(503);
+    echo 'No es pot carregar el resum del grup';
+    exit;
+}
 include("../ConnexioBBDD_PreparedStatment.php");
 include('../Text.php');
 include('../Url.php');
@@ -11,26 +21,37 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 
 try {
-	$codi = $_GET['codi'];
-	$tipusInsc = $_GET['tipusInsc'];
-	$numAlumnes = $_GET['numAlumnes'];
-	$dates = $_GET['dates'];
-	$conegut = $_GET['conegut'];
-	$any = $_GET['any'];
-	$edicio = $_GET['edicio'];
+    $keys = array('codi','tipusInsc','numAlumnes','dates','conegut','any','edicio');
+    foreach ($keys as $key) {
+        if (!array_key_exists($key, $_GET) || !is_string($_GET[$key])) {
+            throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+        }
+    }
+    $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', array('allowed_classes' => true));
+    if (!($descompteGrup instanceof DescompteGrup)) {
+        throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+    }
 
-	$descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', ['allowed_classes' => true]);
-	$mostrar = $descompteGrup->mostraResumDades($codi, $numAlumnes, $tipusInsc, $dates, $any, $edicio, $conegut);
-
-	$_SESSION['descompteGrup'] = serialize($descompteGrup);
-
-	echo $mostrar;
+    $mostrar = $descompteGrup->mostraResumDades(
+        $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
+        $_GET['any'], $_GET['edicio'], $_GET['conegut']
+    );
+    $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    echo $mostrar;
+} catch (DomainException $error) {
+    // GET està completament abans d'IDPAG, SMTP i INSERT. Nova selecció necessària.
+    http_response_code(409);
+    echo '<p>El curs, l\'edició o el preu del grup ha canviat. Torna a seleccionar el curs i revisa el resum.</p>';
+} catch (InvalidArgumentException $error) {
+    if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
+        http_response_code(422);
+        echo '<p>El grup requereix almenys tres participants.</p>';
+    } else {
+        http_response_code(503);
+        echo '<p>No es pot carregar el resum del grup.</p>';
+    }
+} catch (Throwable $error) {
+    error_log('UC118 group preview failed; type=' . get_class($error));
+    http_response_code(503);
+    echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
 }
-catch(Throwable $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
