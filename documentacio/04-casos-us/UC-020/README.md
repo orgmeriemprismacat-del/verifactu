@@ -1,5 +1,7 @@
 # UC-020 — Paquet candidat de revalidació
 
+**25/10/2026 · candidat de consolidació tècnica:** [codi, SHA, correccions natives i pendents precisos](2026-10-25-consolidacio-tecnica-main.md). Base main `175bb506...`, codi candidat `f1875b34...`; 16/16 runners PHP d'integració (preview 66/66), 39/39 documentals, promocions i regressions UC107/116 executades. Preservats els 49 paths protegits de main. Aquest tall supera només els pendents de desenvolupament provats; provider privat/decisions UC020b i validació física continuen oberts. Sense merge ni activació/desplegament.
+
 **Estat de la fitxa històrica: CANDIDAT EN REVISIÓ, NO VERIFICAT NI DESPLEGAT.** La implementació posterior UC-020c/d sí que està integrada a `main` segons el registre de la PR #1097. El codi integrat no implica verificació operativa.
 
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.

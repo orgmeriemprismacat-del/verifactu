@@ -2255,3 +2255,9 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
+
+## 2026-10-25 · UC-020/020a–d: consolidació tècnica candidata, sense nova regla
+
+Traça de les decisions ja aprovades `DEC-UC020-FALLBACK-2026-10-16-01`, `DEC-UC020C-2026-10-17-02` i UC107 V2: [consolidació, SHA reals i proves natives](../../documentacio/04-casos-us/UC-020/2026-10-25-consolidacio-tecnica-main.md). Base `main@175bb506144a2b13223f310a83e5a79e8eb4536f`; codi en branca `integration/uc020-complete-20261025`, commit `f1875b34bd0a11634279fd6c1ee5a2e130537711`. Integra selectivament #1306 i #973, preservant UC107/116 i ACUM0/1. 16 runners PHP principals (66 casos preview), 39 documentals i regressions promocionals executats; fonts i logs versionats. No equival a integració a main ni verificació d'entorn.
+
+**Cap nova aprovació funcional/fiscal:** es mantenen pendents de #1304 elegibilitat/prova documental, custòdia/retenció, mapa d'autoritzacions, emissor de consentiment, provider privat i fence intercanal, qualificació provisional→checkout, notificació neutra i fiscalitat. S'assenyala explícitament l'adaptació privada encara condicionada, sense camuflar-la com a simple prova d'entorn. Sense merge, DDL, flags, FTP o desplegament. Les fotografies històriques de proves pendents queden superades només per les execucions i blobs del dossier nou.

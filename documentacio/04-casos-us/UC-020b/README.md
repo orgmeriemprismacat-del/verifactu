@@ -1,5 +1,7 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+**25/10/2026 · estat de desenvolupament actual:** [consolidació sobre main i evidència nativa](../UC-020/2026-10-25-consolidacio-tecnica-main.md). Commit de codi `f1875b34bd0a11634279fd6c1ee5a2e130537711`: suite documental **39/39 PASS**, stager FakePDO **49/49**, HMAC/cURL **32+15 PASS**, Node de Secretaria **28+22 PASS**. Els «NO EXECUTAT» dels dossiers datats següents són històrics i queden superats exclusivament per aquests tests i SHA. Provider privat/consentiment/fence intercanal, qualificació provisional→checkout, decisions de documentació/retenció/grants/text i fiscalitat continuen pendents, amb desenvolupament condicionat; MySQL/hosting/E2E no verificats. No s'ha fet merge, DDL, flags ni desplegament.
+
 > **18/10/2026 — consentiment privat ara vinculat a `request_id`:** [Dossier 48: contracte SIF de 4 arguments i regressions](48-consentiment-vinculat-request-id-2026-10-18.md). SIF i fàbrica transmeten l'identificador **idempotent de negoci**, independent del nonce HMAC; plantilla fail-closed actualitzada i proves versionades. **8/8 revisió estàtica PASS; les noves proves PHP SIF NO EXECUTADES**. Es mantenen els 21 PHP / 28 Node PASS del dossier 47. **BREAKING CHANGE** per a qualsevol futur hook privat de tres paràmetres; cap hook actiu ni política autoritzada, no hi ha GO fiscal/comercial.
 
 
