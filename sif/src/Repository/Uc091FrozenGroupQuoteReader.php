@@ -31,7 +31,7 @@ final class Uc091FrozenGroupQuoteReader
             || strtoupper(str_replace(' ', '-', (string) ($evidence['ISOLATION_LEVEL'] ?? ''))) !== 'REPEATABLE-READ') {
             throw new DomainException('UC091 WEB transaction is not active REPEATABLE READ');
         }
-        $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, a.PAYLOAD_SHA256 '
+        $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, q.ACCEPTANCE_TOKEN_SHA256, a.PAYLOAD_SHA256 '
             . 'FROM uc091_group_quote_snapshot AS q '
             . 'INNER JOIN group_enrollment_attempts AS a '
             . 'ON a.IDPAG=q.IDPAG AND a.REQUEST_KEY=q.REQUEST_KEY '
@@ -45,6 +45,13 @@ final class Uc091FrozenGroupQuoteReader
             || !is_string($row['SNAPSHOT_JSON'] ?? null)
             || !is_string($row['SNAPSHOT_SHA256'] ?? null)) {
             throw new DomainException('UC091 accepted quote is absent or malformed');
+        }
+        // The writer preserves a SHA256 *reference* to the first verified HMAC
+        // commercial acceptance. It is not customer identity or fiscal consent.
+        $acceptanceDigest = $row['ACCEPTANCE_TOKEN_SHA256'] ?? null;
+        if (!is_string($acceptanceDigest)
+            || preg_match('/^[a-f0-9]{64}$/D', $acceptanceDigest) !== 1) {
+            throw new DomainException('UC091 missing commercial acceptance audit reference');
         }
         $journalHash = hash('sha256', $idpag . '|' . $row['REQUEST_KEY'] . '|' . $row['SNAPSHOT_JSON']);
         if (!hash_equals($journalHash, $row['SNAPSHOT_SHA256'])) {
@@ -99,7 +106,7 @@ final class Uc091FrozenGroupQuoteReader
         $verified = Uc091FrozenGroupQuoteContract::verify(
             $quote, $items, $idpag, $requested, $paidBefore, $sourceId
         );
-        return ['quote' => $quote, 'scope' => $verified];
+        return ['quote' => $quote, 'scope' => $verified, 'acceptance_token_sha256' => $acceptanceDigest];
     }
     private static function exactEnrollmentPrice(mixed $raw): string
     {
