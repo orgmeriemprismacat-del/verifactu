@@ -1,0 +1,53 @@
+{
+  "uc": "UC-049",
+  "day": "2026-10-24",
+  "base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "execution": "Original CJS source evaluated in V8 with exact GitHub blob content and read-only in-memory node:fs/node:path shims; NOT native node/php or E2E.",
+  "suites": [
+    {
+      "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "blob": "bcb20015a61b0bb517e116868bbaa7d20b2af797",
+      "passed": 26,
+      "failed": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "blob": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+      "passed": 20,
+      "failed": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "blob": "1b9c76282a8e0ad5d2547357ea339354fd494e1d",
+      "passed": 21,
+      "failed": 0,
+      "exit": 0
+    }
+  ],
+  "totals": {
+    "passed": 67,
+    "failed": 0
+  },
+  "exact_source_blobs": {
+    "sif/src/Service/Uc049InvoiceEmailPreflight.php": "c32e37d79c60e17efaeea4c918e11351b907a021",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "0051817de192dd6232e17fecf61bb228b67d0fd9",
+    "sif/tests/run-uc049-invoice-mail-preflight-pure.php": "8e2f8779a2ccfabe89b8f93fd93b0058b7ce5d3f",
+    "sif/src/Service/Uc049PreviewAuditService.php": "72863b0945f2e29d496742bf4dbce061ae9a6fec",
+    "sif/public/api/notifications/uc049-preview.php": "732038e01f15d4bfeb0dc16511d2e7f2119b0ffb"
+  },
+  "changes": "9 typed malformed-row PHP regressions using ErrorException warnings and a physically missing PDF fixture, on top of 6 earlier missing-PDF guards. PHP cases are WRITTEN_NOT_EXECUTED.",
+  "unsafe_mail_fences": "Neither email recipient proof nor SMTP permission is inferred from billing email, FULL download scope, or presence of existing PDF. No outbox/SEND.",
+  "release_gaps": [
+    "GRUP #1017 fiscal PDF guard",
+    "PACK #976 per-recipient PDF authorization",
+    "UC-058 #969/#1020 SMTP and retry chain",
+    "manual command, approved recipient verification, versioned template and SIF outbox wiring",
+    "PAY deployment manifest paths",
+    "native PHP/Node suite",
+    "host MySQL8/HMAC/HTTP/QR/SMTP QA"
+  ],
+  "permissions": "No merges, DB changes, flags, FTP, external email or production deployment."
+}
