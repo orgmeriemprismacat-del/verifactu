@@ -15,11 +15,15 @@ final class IncidentDurableRequestGuard
         'prepare', 'prepared_status', 'assign', 'evidence',
         'resolve', 'dismiss', 'reopen',
     ];
+    // The four panel reads also need a safe error boundary with the flag
+    // OFF: a failed journal or connection must not reflect private SQL/DSN.
+    private const READS = ['recover', 'view', 'summary', 'list'];
 
     public static function isGuarded(string $action): bool
     {
-        return getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'
-            && in_array($action, self::GUARDED, true);
+        return in_array($action, self::READS, true)
+            || (getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'
+                && in_array($action, self::GUARDED, true));
     }
 
     public static function sanitize(\Throwable $error): \Throwable
