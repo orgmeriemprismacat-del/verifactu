@@ -19,6 +19,7 @@ use Prisma\Sif\Service\InternalInvoiceScopeResolver;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\Uc049InvoiceEmailPreflight;
 use Prisma\Sif\Service\Uc049InvoiceMailInspectionService;
+use Prisma\Sif\Service\Uc049FiscalContactEvidenceReader;
 use Prisma\Sif\Service\Uc049PreviewRequest;
 use Prisma\Sif\Service\Uc049PreviewAuditService;
 
@@ -101,7 +102,9 @@ try {
             (string) ($documentsConfig['root'] ?? ''),
             (int) ($documentsConfig['max_bytes'] ?? 20971520)
         ),
-        new Uc049InvoiceEmailPreflight()
+        new Uc049InvoiceEmailPreflight(),
+        null,
+        new Uc049FiscalContactEvidenceReader()
     );
     // Security replay claim is already persisted by authenticate(). The audit
     // wrapper appends PREVIEW/REQUESTED BEFORE custody access and a terminal
@@ -124,6 +127,8 @@ try {
         'subject_preview' => $review['subject_preview'],
         'text_preview' => $review['text_preview'],
         'document_integrity_verified' => true,
+        // This is UC069 operator fiscal-profile evidence, NOT email consent.
+        'fiscal_contact_evidence' => $review['fiscal_contact_evidence'],
         'recipient_authorization' => 'NOT_PROVEN',
         'send_allowed' => false,
         'outbox_queued' => false,
