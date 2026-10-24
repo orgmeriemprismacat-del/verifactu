@@ -28,6 +28,8 @@ $classification = [
 
 $cases = [
     'valid verified source proof' => [$proof, $classification, null],
+    'wrong fiscal classification rejected' => [$proof, array_replace($classification, ['decision' => 'RECTIFICATION']), 409],
+    'wrong source UC rejected' => [$proof, array_replace($classification, ['source_uc' => 'UC-005']), 409],
     'false effect statement' => [array_replace($proof, ['no_fiscal_change' => false]), $classification, 409],
     'source invoice mismatch' => [array_replace($proof, ['invoice_uuid' => 'different']), $classification, 409],
     'source operation kind mismatch' => [array_replace($proof, ['source_operation_type' => 'CANCELLATION']), $classification, 409],
