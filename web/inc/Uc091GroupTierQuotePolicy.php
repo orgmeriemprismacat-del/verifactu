@@ -48,7 +48,7 @@ final class Uc091GroupTierQuotePolicy
             }
             $min = self::positiveInteger($row['NUM_ALUMN_MIN'] ?? null);
             $maxRaw = $row['NUM_ALUMN_MAX'] ?? null;
-            $max = $maxRaw === null || $maxRaw === ''
+            $max = $maxRaw === null || $maxRaw === '' || $maxRaw === 0 || $maxRaw === '0'
                 ? null : self::positiveInteger($maxRaw);
             if ($max !== null && $max < $min) {
                 throw new InvalidArgumentException('Invalid group tier interval');
