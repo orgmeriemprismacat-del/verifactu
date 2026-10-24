@@ -104,6 +104,12 @@ $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'i
 $quote['group_payload_sha256'] = str_repeat('f', 64);
 $sealed = Uc091GroupTierQuoteSeal::seal($quote, [101,102,103]);
 $key = str_repeat('a', 32);
+function uc091Stage(mysqli $db, int $idpag, string $key, array $sealed): string {
+    $session='fixture-session';$secret=str_repeat('S',48);$now=1792854000;
+    $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
+    return Uc091GroupTierQuoteJournal::stageInitial(
+        $db,$idpag,$key,$sealed,$token,$session,$secret,$now);
+}
 $ok = 0; $errors = [];
 $case = static function (string $name, callable $fn) use (&$ok,&$errors): void {
     try {$fn(); ++$ok;} catch (Throwable $e) {$errors[] = $name . ': ' . $e::class . ' ' . $e->getMessage();}
@@ -117,7 +123,7 @@ $reject = static function (callable $fn):void {
 };
 $case('stage-first-under-lock', static function () use ($sealed,$key,$check):void {
     $db = new mysqli();
-    $status = Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    $status = uc091Stage($db,77,$key,$sealed);
     $check($status === 'STAGED_UNCOMMITTED','Must not claim COMMITTED');
     $check($db->journal !== null, 'Row not staged');
     $check(count($db->sql) === 5, 'Must use transaction, request lock, members, lookup, insert');
@@ -127,8 +133,8 @@ $case('stage-first-under-lock', static function () use ($sealed,$key,$check):voi
 });
 $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check):void {
     $db = new mysqli();
-    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
-    $status = Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    uc091Stage($db,77,$key,$sealed);
+    $status = uc091Stage($db,77,$key,$sealed);
     $check($status === 'REUSED_UNCOMMITTED','Identical replay must reuse');
     $check(count(array_filter($db->sql,static fn($s)=>str_starts_with($s,'INSERT')))===1,'Replay duplicate INSERT');
 });
@@ -159,25 +165,25 @@ foreach($variations as $name=>$change) {
     $case('reject-'.$name,static function()use($change,$sealed,$key,$reject):void {
         $db=new mysqli(); $s=$sealed;$k=$key;$id=77;
         $change($db,$s,$k,$id);
-        $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,$id,$k,$s));
+        $reject(static fn()=>uc091Stage($db,$id,$k,$s));
     });
 }
 $case('different-request-key-rejected', static function()use($sealed,$key,$reject):void {
     $db=new mysqli();
-    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
-    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,str_repeat('b',32),$sealed));
+    uc091Stage($db,77,$key,$sealed);
+    $reject(static fn()=>uc091Stage($db,77,str_repeat('b',32),$sealed));
 });
 $case('different-quote-rejected', static function()use($sealed,$key,$reject):void {
     $db=new mysqli();
-    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    uc091Stage($db,77,$key,$sealed);
     $new=$sealed;$new['snapshot_sha256']=str_repeat('0',64);
-    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$new));
+    $reject(static fn()=>uc091Stage($db,77,$key,$new));
 });
 $case('corrupt-existing-hash-rejected', static function()use($sealed,$key,$reject):void {
     $db=new mysqli();
-    Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
+    uc091Stage($db,77,$key,$sealed);
     $db->journal['sha']=str_repeat('0',64);
-    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed));
+    $reject(static fn()=>uc091Stage($db,77,$key,$sealed));
 });
 $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):void{
     $db=new mysqli();
@@ -256,6 +262,19 @@ $case('deny-substituted-group-on-same-count-and-price',static function()use($quo
         $db,77,$key,$replacement,[101,102,103],
         $token,'fixture-session',str_repeat('S',48),1792854000));
     if($db->journal!==null)throw new RuntimeException('Replaced members reached quote storage');
+});
+$case('denies-HMAC-bypass-to-journal',static function()use($sealed,$key,$reject):void{
+    $db=new mysqli();
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial(
+        $db,77,$key,$sealed,'invalid-token','fixture-session',str_repeat('S',48),1792854000));
+    if($db->sql!==[])throw new RuntimeException('Invalid HMAC reached SQL');
+});
+$case('denies-another-session-direct-to-journal',static function()use($sealed,$key,$reject):void{
+    $db=new mysqli();$session='fixture-session';$secret=str_repeat('S',48);$now=1792854000;
+    $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial(
+        $db,77,$key,$sealed,$token,'DIFFERENT-SESSION',$secret,$now));
+    if($db->sql!==[])throw new RuntimeException('Wrong session reached SQL');
 });
 echo json_encode(['scope'=>'UC091_INITIAL_QUOTE_JOURNAL_FAKE_MYSQLI',
  'passed'=>$ok,'failed'=>count($errors),'errors'=>$errors,
