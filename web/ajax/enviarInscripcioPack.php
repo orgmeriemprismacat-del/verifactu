@@ -21,10 +21,11 @@ include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
-		'nom', 'cog', 'dni', 'telf', 'email', 'adreca', 'codiPostal', 'poblacio',
+		'nom', 'cog', 'dni', 'tipus_document', 'pais_emissor_document', 'telf', 'email', 'adreca', 'codiPostal', 'poblacio',
 		'perfil', 'perfilAltres', 'titulacio', 'titulacioAltres', 'titulacioSecundaria',
 		'titulacioEstudiant', 'tbTitulacio', 'conegut', 'comentaris', 'mailing', 'idPack'
 	];
@@ -81,6 +82,13 @@ if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'non
 }
 
 $request = $_POST;
+// Validate academic data before request locks, banking or enrollment inserts.
+try {
+    $uc087Student = Uc087StudentDocument::fromRequest($request);
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    exit('Error: revisa el tipus, número i país emissor del document de matrícula.');
+}
 
 $requestId = strtolower(trim((string) ($request['requestId'] ?? '')));
 if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1) {
@@ -212,7 +220,7 @@ try {
 	/* Només una alta nova valida i normalitza el formulari legacy. */
 	$textNom = new Text($request['nom']);
 	$textCog = new Text($request['cog']);
-	$textDocumentacio = new Text($request['dni']);
+	$textDocumentacio = new Text($uc087Student['number']);
 	$numTelf = new Numero($request['telf']);
 	$textEmail = new Text($request['email']);
 	$textAdreca = new Text($request['adreca']);
@@ -729,17 +737,20 @@ try {
 
 	$perenne = 'X';
 
-	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+	// Student document classification is committed atomically with the enrollment.
+    $uc087StudentType = $uc087Student['type'];
+    $uc087Issuer = $uc087Student['country'];
+    $insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_INSC, OBSERVACIONS)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$connexio->beginTransaction();
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
-			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
+		$stmt->bind_param("dsssssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
+			$nomBD, $cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
 

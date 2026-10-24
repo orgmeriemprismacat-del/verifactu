@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
+require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
@@ -30,10 +31,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+    // UC-087: only document format and issuing country, never authenticity.
+    try {
+        $uc087Student = Uc087StudentDocument::fromRequest($_POST);
+    } catch (InvalidArgumentException $error) {
+        http_response_code(422);
+        echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
+        return;
+    }
 	$tipusCurs = $_POST['tipusCurs'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
-	$textDocumentacio = new Text($_POST['dni']);
+	$textDocumentacio = new Text($uc087Student['number']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
@@ -508,15 +517,18 @@ try {
 	$connexio->beginTransaction();
 	$usocTransaction = true;
 	$uc107Scope->assertOwned();
-	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+	// Student document classification is committed atomically with the enrollment.
+    $uc087StudentType = $uc087Student['type'];
+    $uc087Issuer = $uc087Student['country'];
+    $insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
 					 ENTITAT, USOC_PAYMENT_MODEL)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssdssdssddssddss", $any, $edicioBD, $codiCursBD, $nomBD,
-		$cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
+	$stmt->bind_param("dsssssssssssssdssdssddssddss", $any, $edicioBD, $codiCursBD, $nomBD,
+		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
 		$tipusDesc, $validDesc, $entitatBD, $usocPaymentModel);
