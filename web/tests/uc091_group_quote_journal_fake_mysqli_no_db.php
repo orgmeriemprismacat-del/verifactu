@@ -18,8 +18,9 @@ final class mysqli {
     public bool $enrollmentExists = true;
     public int $enrollmentIdpag = 77;
     public string $enrollmentRequest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    public string $enrollmentPayloadHash = 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
     public array $members = [
-        [101, 'G01', 2026, '10'], [102, 'G01', 2026, '10'], [103, 'G01', 2026, '10'],
+        [101, 'G01', 2026, '10', 'G', '0', '100.00'], [102, 'G01', 2026, '10', 'G', '0', '100.00'], [103, 'G01', 2026, '10', 'G', '0', '100.00'],
     ];
     public ?array $journal = null;
     public array $sql = [];
@@ -48,7 +49,7 @@ final class Uc091JournalFakeStmt {
         } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->db->enrollmentExists
                 && $this->bindings[0] === $this->db->enrollmentRequest
-                ? [[$this->db->enrollmentIdpag]] : [];
+                ? [[$this->db->enrollmentIdpag, $this->db->enrollmentPayloadHash]] : [];
         } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
@@ -100,6 +101,7 @@ $quote = Uc091GroupTierQuotePolicy::resolve(
     33, 3, '120.00', '2026-01-01', null, $rule, '2026-10-24 12:00:00'
 );
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
+$quote['group_payload_sha256'] = str_repeat('f', 64);
 $sealed = Uc091GroupTierQuoteSeal::seal($quote, [101,102,103]);
 $key = str_repeat('a', 32);
 $ok = 0; $errors = [];
@@ -135,6 +137,11 @@ $variations = [
     'no-performance-schema-observation' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->transactionInstrumented=false;},
     'no-enrollment-journal' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentExists=false;},
     'enrollment-journal-wrong-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentIdpag=78;},
+    'enrollment-journal-wrong-payload' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentPayloadHash=str_repeat('e',64);},
+    'wrong-registered-unit-price' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][6]='99.00';},
+    'wrong-member-type' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][4]='C';},
+    'wrong-member-status' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[0][5]='9';},
+    'extra-nongroup-row' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->members[]=[104,'G01',2026,'10','C','0','100.00'];},
     'invalid-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$id=0;},
     'invalid-key' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$k='INVALID';},
     'member-missing' => static function(mysqli $db,array &$s,string &$k,int &$id):void {array_pop($db->members);},
@@ -175,6 +182,7 @@ $case('corrupt-existing-hash-rejected', static function()use($sealed,$key,$rejec
 $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
@@ -187,6 +195,7 @@ $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):v
 $case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $db->clock='2026-10-24 13:00:00';
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -197,6 +206,7 @@ $case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check)
 $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $db->tierRows[0][3]='95.00';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -207,6 +217,7 @@ $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
 $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $db->isolation='READ-COMMITTED';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -216,6 +227,7 @@ $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
 $case('bridge-rejects-member-change',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $db->members[2][0]=104;
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
