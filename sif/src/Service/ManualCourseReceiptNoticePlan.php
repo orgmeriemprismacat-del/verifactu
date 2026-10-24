@@ -38,7 +38,22 @@ final class ManualCourseReceiptNoticePlan
                 && preg_match('/^INTRANET\\|PAGAMENT\\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $key) === 1;
             $directIdentity = is_string($key)
                 && preg_match('/^MANUAL\\|FRACCIO\\|EVENT:[^\\x00-\\x20\\x7F]{1,90}$/D', $key) === 1;
-            if (!$workspaceIdentity && !$directIdentity) {
+            // The dedicated UC-023 first-F1+CHARGE issuer creates this
+            // canonical immutable key through ConfirmedReceiptInvoiceRoutingPolicy.
+            // It is NOT a generic bank-reference key: bind the asserted IDPAG
+            // and its SHA-256 receipt identity to the persisted movement.
+            $canonicalFirstInvoiceIdentity = false;
+            if (is_string($key)
+                && preg_match('/^PAYMENT\\|SIF\\|ISSUE\\|IDPAG:([1-9][0-9]*)\\|RECEIPT:([a-f0-9]{64})$/D',
+                    $key, $canonical) === 1
+                && is_string($payment['REFERENCIA_BANCARIA'] ?? null)
+                && $payment['REFERENCIA_BANCARIA'] !== ''
+                && trim($payment['REFERENCIA_BANCARIA']) === $payment['REFERENCIA_BANCARIA']
+                && hash_equals($canonical[2], hash('sha256', $payment['REFERENCIA_BANCARIA']))) {
+                $idpag = self::positiveId($payment['IDPAG'] ?? null);
+                $canonicalFirstInvoiceIdentity = $canonical[1] === (string) $idpag;
+            }
+            if (!$workspaceIdentity && !$directIdentity && !$canonicalFirstInvoiceIdentity) {
                 throw SifException::conflict('Installment notice requires immutable receipt identity');
             }
             if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
