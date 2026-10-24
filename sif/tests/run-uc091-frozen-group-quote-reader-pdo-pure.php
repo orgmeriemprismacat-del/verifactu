@@ -37,11 +37,12 @@ function makeFixture(): QuoteFakeDb {
     $tiers=[['ID_PREU'=>33,'NUM_ALUMN_MIN'=>3,'NUM_ALUMN_MAX'=>4,'PREU'=>'100.00','DATAI'=>'2026-01-01','DATAF'=>null]];
     $quote=Uc091GroupTierQuotePolicy::resolve(33,3,'120.00','2026-01-01',null,$tiers,'2026-10-24 15:00:00');
     $quote['edition']=['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33];
+    $quote['group_payload_sha256']=str_repeat('f',64);
     $sealed=Uc091GroupTierQuoteSeal::seal($quote,[101,102,103]);
     $json=json_encode($sealed,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
     $key=str_repeat('a',32);
     $db=new QuoteFakeDb();
-    $db->quoteRows=[['REQUEST_KEY'=>$key,'SNAPSHOT_JSON'=>$json,
+    $db->quoteRows=[['REQUEST_KEY'=>$key,'PAYLOAD_SHA256'=>str_repeat('f',64),'SNAPSHOT_JSON'=>$json,
         'SNAPSHOT_SHA256'=>hash('sha256','77|'.$key.'|'.$json)]];
     $db->members=array_map(static fn($id)=>['ID'=>$id,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','TIPUS_INSC'=>'G','INSC CURS'=>'0','A_PAGAR'=>'100.00','ID_PREU'=>33],[101,102,103]);
     return $db;
@@ -61,6 +62,8 @@ foreach([
  'missing-quote'=>static function(QuoteFakeDb $db){$db->quoteRows=[];},
  'bad-request-key'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['REQUEST_KEY']='BAD';},
  'tampered-journal-digest'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_SHA256']=str_repeat('0',64);},
+ 'group-payload-journal-drift'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['PAYLOAD_SHA256']=str_repeat('e',64);},
+ 'group-payload-journal-missing'=>static function(QuoteFakeDb $db){unset($db->quoteRows[0]['PAYLOAD_SHA256']);},
  'bad-quote-json'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_JSON']='INVALID';$db->quoteRows[0]['SNAPSHOT_SHA256']=hash('sha256','77|'.str_repeat('a',32).'|INVALID');},
 
  'wrong-registered-price'=>static function(QuoteFakeDb $db){$db->members[0]['A_PAGAR']='99.99';},
