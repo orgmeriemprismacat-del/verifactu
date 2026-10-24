@@ -142,6 +142,34 @@ $configuration = [
             getenv('SIF_UC074_POLICY_VERSION') ?: ''
         )),
     ],
+    // UC-074 record approval and execution are independent and default OFF.
+    // Actual role codes and cause codes must be explicitly configured after
+    // authorization and fiscal validation; never infer them from the client.
+    'fiscal_record_correction' => [
+        'approval_enabled' => filter_var(
+            getenv('SIF_UC074_RECORD_APPROVAL_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'execution_enabled' => filter_var(
+            getenv('SIF_UC074_RECORD_EXECUTION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'approval_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_RECORD_APPROVAL_ROLES') ?: '')
+        ))),
+        'execution_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_RECORD_EXECUTION_ROLES') ?: '')
+        ))),
+        'allowed_record_types' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_RECORD_TYPES') ?: '')
+        ))),
+        'anulacio_reason_codes' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_ANULACIO_REASON_CODES') ?: '')
+        ))),
+        'subsanacio_reason_codes' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_SUBSANACIO_REASON_CODES') ?: '')
+        ))),
+    ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
             'trim',
@@ -219,6 +247,8 @@ $configuration = [
         'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
         'fiscal_correction_signed_path' => getenv('SIF_INTERNAL_UC074_SIGNED_PATH')
             ?: '/api/factures/classify-correction.php',
+        'fiscal_record_correction_signed_path' => getenv('SIF_INTERNAL_UC074_RECORD_SIGNED_PATH')
+            ?: '/api/factures/fiscal-record-correction.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',
         'course_change_manage_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php',
