@@ -54,6 +54,13 @@ blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'string repl
 $valid['idempotency_reused']=false;
 $valid['status']='READY_FOR_PAYMENT';
 blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'payment-ready SIF operation refused');
+// A response can carry all non-payment booleans correctly but represent
+// a terminal or unsupported business state. None may claim STAGED.
+foreach (['REJECTED','CANCELLED','FAILED','PENDING_PAYMENT','PENDING_REVIEW'] as $unexpected) {
+    $valid['status']=$unexpected;
+    blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),
+        'noncanonical stage state '.$unexpected.' is refused');
+}
 $valid['status']='PENDING_VALIDATION';
 $valid['payment_enabled']=true;
 blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'paid SIF operation cannot masquerade as pending');
