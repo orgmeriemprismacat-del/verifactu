@@ -58,6 +58,33 @@ $test('deny-issue-malformed-payload-digest',static function()use($q,$key,$sessio
     $malformed=$q;$malformed['group_payload_sha256']='INVALID';
     $deny(static fn()=>Uc091GroupQuoteAcceptance::issue($malformed,$key,$session,$secret,$now));
 });
+$test('signed-summary-commercial-digest-not-final-post-payload',static function()use($q,$key,$session,$secret,$now,$check){
+    $display=$q;
+    unset($display['group_payload_sha256']);
+    $display['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    $token=Uc091GroupQuoteAcceptance::issue($display,$key,$session,$secret,$now);
+    $submitted=$display;
+    $submitted['group_payload_sha256']=str_repeat('f',64);
+    $check($token,$submitted,$key,$session,$secret,$now+1);
+});
+$test('POST-comments-change-final-idempotency-hash-but-not-commercial-price',static function()use($q,$key,$session,$secret,$now,$check){
+    $summary=$q;$summary['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    unset($summary['group_payload_sha256']);
+    $token=Uc091GroupQuoteAcceptance::issue($summary,$key,$session,$secret,$now);
+    $submitted=$summary;
+    $submitted['group_payload_sha256']=str_repeat('d',64);
+    $check($token,$submitted,$key,$session,$secret,$now+1);
+});
+$test('reject-changed-summary-member-hash-with-same-final-idempotency',static function()use($q,$key,$session,$secret,$now,$deny,$check){
+    $summary=$q;$summary['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    $token=Uc091GroupQuoteAcceptance::issue($summary,$key,$session,$secret,$now);
+    $submitted=$summary;$submitted['group_quoted_snapshot_sha256']=str_repeat('d',64);
+    $deny(static fn()=>$check($token,$submitted,$key,$session,$secret,$now+1));
+});
+$test('reject-malformed-stable-summary-hash-even-if-final-hash-good',static function()use($q,$key,$session,$secret,$now,$deny){
+    $summary=$q;$summary['group_quoted_snapshot_sha256']='BAD';
+    $deny(static fn()=>Uc091GroupQuoteAcceptance::issue($summary,$key,$session,$secret,$now));
+});
 $test('deny-invalid-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,3601)));
 $test('deny-zero-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,0)));
 echo json_encode(['scope'=>'UC091_HMAC_ACCEPTANCE_PURE','passed'=>$pass,'failed'=>count($errors),'errors'=>$errors,'http'=>'NOT_EXECUTED','mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
