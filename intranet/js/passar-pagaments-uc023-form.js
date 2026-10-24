@@ -59,13 +59,42 @@
         var customGroup = q('[data-uc023-custom-group]');
         var fiscalConfirmation = q('[data-uc023-fiscal-confirmation]');
         var lastSource = source.value;
+        // A confirmation belongs to the exact origin/reference or billing
+        // snapshot that the operator saw, not to a mutable checkbox alone.
+        var acknowledgedReceipt = null;
+        var acknowledgedBilling = null;
+        var fiscalFields = ['name', 'nif', 'address', 'city', 'province', 'country', 'cp'];
+        function receiptIdentity() {
+            return JSON.stringify([source.value, reference.value.trim()]);
+        }
+        function billingIdentity() {
+            var identity = [receiptIdentity(), billingMode.value];
+            if (billingMode.value === 'SAVED_ENTITY') {
+                identity.push(savedEntity.value);
+            } else if (billingMode.value === 'CUSTOM') {
+                fiscalFields.forEach(function (field) {
+                    var input = host.querySelector('[data-uc023-billing-' + field + ']');
+                    identity.push(input ? input.value.trim() : null);
+                });
+            }
+            return JSON.stringify(identity);
+        }
+        function invalidateReceipt() {
+            acknowledgedReceipt = null;
+            bankReview.checked = false;
+        }
+        function invalidateFiscal() {
+            acknowledgedBilling = null;
+            fiscalConfirmation.checked = false;
+        }
 
         function syncSource() {
             var cfg = configForOrigin(source.value);
             if (lastSource !== source.value) {
                 // A stored reference belongs to precisely one receipt source.
                 reference.value = '';
-                bankReview.checked = false;
+                invalidateReceipt();
+                invalidateFiscal();
                 lastSource = source.value;
             }
             referenceLabel.textContent = cfg.label;
@@ -85,15 +114,34 @@
             savedEntityGroup.hidden = !saved;
             savedEntity.required = saved;
             customGroup.hidden = !custom;
-            fiscalConfirmation.checked = false;
+            invalidateFiscal();
             // Selecting an entity is ONLY a proposed receiver. The server
             // reloads by ID and the operator confirms the fiscal snapshot.
         }
 
         source.addEventListener('change', syncSource);
+        ['input', 'change'].forEach(function (event) {
+            reference.addEventListener(event, function () {
+                invalidateReceipt();
+                invalidateFiscal();
+            });
+        });
+        bankReview.addEventListener('change', function () {
+            acknowledgedReceipt = bankReview.checked ? receiptIdentity() : null;
+        });
+        fiscalConfirmation.addEventListener('change', function () {
+            acknowledgedBilling = fiscalConfirmation.checked ? billingIdentity() : null;
+        });
+        fiscalFields.forEach(function (field) {
+            var input = host.querySelector('[data-uc023-billing-' + field + ']');
+            if (!input) return;
+            ['input', 'change'].forEach(function (event) {
+                input.addEventListener(event, invalidateFiscal);
+            });
+        });
         billingMode.addEventListener('change', syncBilling);
         savedEntity.addEventListener('change', function () {
-            fiscalConfirmation.checked = false;
+            invalidateFiscal();
             if (typeof onEntitySelection === 'function') {
                 onEntitySelection(savedEntity.value);
             }
@@ -111,7 +159,10 @@
                 var data = {
                     payment_origin: source.value,
                     payment_reference: reference.value.trim(),
-                    bank_review_confirmed: cfg.requiresHumanBankCheck && bankReview.checked,
+                    bank_review_confirmed: cfg.requiresHumanBankCheck
+                        && bankReview.checked && reference.value.trim() !== ''
+                        && acknowledgedReceipt !== null
+                        && acknowledgedReceipt === receiptIdentity(),
                     billing_mode: billingMode.value
                 };
                 if (billingMode.value === 'SAVED_ENTITY') {
@@ -119,13 +170,14 @@
                 }
                 if (billingMode.value === 'CUSTOM') {
                     data.billing_custom = {};
-                    ['name', 'nif', 'address', 'city', 'province', 'country', 'cp']
-                        .forEach(function (field) {
+                    fiscalFields.forEach(function (field) {
                             var input = host.querySelector('[data-uc023-billing-' + field + ']');
                             data.billing_custom[field] = input ? input.value.trim() : '';
                         });
                 }
-                data.fiscal_confirmed_in_ui = fiscalConfirmation.checked;
+                data.fiscal_confirmed_in_ui = fiscalConfirmation.checked
+                    && acknowledgedBilling !== null
+                    && acknowledgedBilling === billingIdentity();
                 // No actor, verified_at, bank MAC, invoice or CHARGE status.
                 return data;
             }
