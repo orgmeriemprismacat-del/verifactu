@@ -12,6 +12,7 @@ on:
       - "intranet/css/sif-registres-aeat.css"
       - "intranet/tests/*uc009*"
       - "sif/src/Aeat/AeatReleaseGate.php"
+      - "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql"
       - "sif/scripts/run-uc009-offline.php"
       - "sif/tests/run-uc009-offline-gate-selftest.php"
       - "sif/src/Service/Aeat*Reconciliation*.php"

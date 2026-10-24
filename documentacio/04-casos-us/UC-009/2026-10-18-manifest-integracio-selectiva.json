@@ -672,7 +672,7 @@
     "exact_git_blobs": 48,
     "adapted": 25,
     "manifest_files": 1,
-    "additional_integration_files": 71
+    "additional_integration_files": 73
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -745,8 +745,8 @@
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
-    ".github/workflows/uc009-integration-offline.yml": "8f365571cdbaf9d7fd373ece8aa15cf1741b346a",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "67e75ad9747b7c68cb555f3b54e777aaa2b6c1c8",
+    ".github/workflows/uc009-integration-offline.yml": "dc0f75409f26a4c3fc4d4205792fc91e7c9968b2",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "d58ceb6bf0c942dfed088ff233b43f5dde41956d",
     "sif/config/pay-domain-deployment.json": "31553f63d2f25ba6ba0f514586e06430c34eae70",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -814,7 +814,9 @@
     "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "a2e82628447c5dc3f711c2644a56527b06f7929b",
     "sif/scripts/run-uc009-offline.php": "932f346fc4bc2925f0a80c5253b743e70b19e427",
     "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": "6657b18fe322ecf591bfbf70cf1056c7fb1f7a6b",
-    "sif/tests/run-uc009-offline-gate-selftest.php": "0d98c6df83db3b78880de143e8d9a15399a3d483"
+    "sif/tests/run-uc009-offline-gate-selftest.php": "0d98c6df83db3b78880de143e8d9a15399a3d483",
+    "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+    "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1205,5 +1207,14 @@
       ],
       "does_not_prove": "23 real suites, MySQL8, host HTTP, mTLS, AEAT TEST, PROD, deployment"
     }
+  },
+  "uc009_mysql8_schema_preflight_2026_10_24": {
+    "sql": "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+    "sql_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md",
+    "statements": 5,
+    "execution": "NOT_EXECUTED_ON_MYSQL",
+    "safety": "information_schema SELECT only; no user rows, migration, DDL or DML",
+    "dependency": "Await schema environment inspection #1309; do not mark schema proven"
   }
 }
