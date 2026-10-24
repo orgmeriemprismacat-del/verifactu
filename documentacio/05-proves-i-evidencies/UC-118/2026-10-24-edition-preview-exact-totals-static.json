@@ -1,0 +1,58 @@
+{
+  "case": "UC-118",
+  "date": "2026-10-24",
+  "scope": "edition-bound live group preview and integer-cent display; WEB only, not UC-130",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "pr": 1287,
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "source_blobs": {
+    "web/DescompteGrup.php": "47ca6d5d437462af1bf0839990acc89eeaee1971",
+    "web/inc/Uc118GroupCurrentPriceGuard.php": "a4b04bd509b21babce9b27dbd5b748ac2b472c16",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "93d718de6318ad719e0fe5226018dee0dc975d6c",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "9e30ce70092218c12cb76c65e1d1033175b26973",
+    "web/tests/uc118_group_current_price_guard_test.php": "6745541715ddb9e73247c17cf7ff3f8f0b065e02",
+    "web/tests/uc118_group_current_price_reader_fake_db.php": "b2e3580be42970620bfbca8d056d2d1c22835fd1",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "01d92332d44697ee07b7da88512a3c9851d4f0b8"
+  },
+  "executed": {
+    "type": "static structural inspection of exact current GitHub blobs",
+    "pass": 30,
+    "fail": 0,
+    "verified": [
+      "server session course equals GET course",
+      "4-digit year, 1–2-character edition",
+      "live DB read of selected edition before HTML",
+      "compare current and offered tier/base in cents",
+      "reject canceled and closed editions",
+      "read-only preview 409/422/503 classification",
+      "browser returns to course or members",
+      "format integer cents in summary and email totals",
+      "escape GET dates and marketing source in HTML",
+      "pricing reader remains scoped by ID_PREU"
+    ]
+  },
+  "test_sources_prepared": {
+    "php_pure": "Expanded with seven edition validation cases and six integer-cent total cases — NOT EXECUTED on this HEAD",
+    "php_fake_db": "Expanded to verify closed edition SQL — NOT EXECUTED on this HEAD",
+    "node_source_contract": "Expanded to verify GET preview/edition, totals and HTML escapes — NOT EXECUTED on this HEAD"
+  },
+  "historical_tests": "51/51 native PHP assertions in an earlier branch snapshot; do not count as executing newly modified helper/test files",
+  "not_executed": [
+    "PHP lint on changed helper, runners, AJAX endpoint and full DescompteGrup.php",
+    "PHP pure / fake DB tests of this HEAD",
+    "Node source contract test in full checkout",
+    "MySQL8 live course/edition/price rows, locks and phantom trial",
+    "WEB browser session step 2→4→5 after changed edition",
+    "SMTP simulation and uncertain 503 recovery",
+    "PAY/SIF Redsys and AEAT E2E",
+    "FTP, migration, deployment"
+  ],
+  "residual_risks": [
+    "course editions with different ID_PREU may be blocked rather than transparently repriced",
+    "descomptes_grup.CURS/MES precedence not assumed",
+    "price writer phantom transaction guarantee not certified",
+    "existing shared PHP code remains large and needs syntax/runtime validation"
+  ],
+  "status": "IMPLEMENTED IN DRAFT PR ONLY; NO MERGE OR DEPLOY; UC118 PARTIAL"
+}
