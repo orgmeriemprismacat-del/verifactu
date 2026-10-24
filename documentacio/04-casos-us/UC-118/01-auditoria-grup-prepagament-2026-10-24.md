@@ -265,13 +265,15 @@ L'esquema candidat WEB del 11/10 mostra `descomptes_grup` amb **únicament PK(ID
 
 - `web/DescompteGrup.php::mostraFormulariDadesCursIGrup` **ignora `numAlumnes` del GET** per al recompte presentat i substitueix el valor pel `count($this->dadesGrup)` de l'objecte de sessió. El llistat de persones ja era server-side i continua així.
 - `mostrarDescompteGrup.min.js` consulta `#num-alumnes` de la pàgina retornada, valida que sigui enter segur no negatiu i reconstrueix `numAlumnesGrup` i la longitud de la llista local. El navegador només utilitza `dadesGrup` per saber si hi ha almenys 3 membres; les dades personals continuen a la sessió i a la taula del formulari, no s'envia cap nou JSON de PII.
-- Quan `afegirAlumne.fail` no pot confirmar el resultat, la UI torna a cridar **`mostrarPagina()` de l'etapa 4, que fa un GET de consulta**, mai repeteix el POST d'alta, i mostra un avís perquè es revisi la llista.
+- Quan `afegirAlumne.fail` no pot confirmar el resultat, la UI torna a cridar **`mostrarPagina()` de l'etapa 4, que fa un GET de renderització del formulari**, mai repeteix el POST d'alta, i mostra un avís perquè es revisi la llista.
 - L'existència d'aquesta recuperació **NO** demostra la distribució exactament-una-vegada de transport ni substitueix la deduplicació per document i la idempotència d'alta final.
+
+**Precisió important:** el GET existent `ajax/mostra_dades_curs_i_grup.php` **no és estrictament read-only de sessió**: reconstrueix dades de contacte i torna a desar l'objecte del grup, invalidant la proposta comercial anterior. No emet factura, IDPAG, SMTP ni alta a la BD, però l'actualització de la sessió s'haurà de validar amb navegació real. No anunciar una nova API purament de consulta.
 
 ### Evidència
 
-- **PASS 120/120** assercions del contracte estructural CJS exacte del repositori executat en V8 sobre blobs GitHub amb adaptadors de fitxer read-only. Les últimes 7 comproven que el recompte server-side precedeix l'HTML, que el client reconcilia els comptadors després de llegir la resposta, i que l'error de participant pot recuperar-se amb GET sense `$.ajax` nou de tipus POST.
+- **PASS 120/120** assercions del contracte estructural CJS exacte del repositori executat en V8 sobre blobs GitHub amb adaptadors de fitxer read-only. Les últimes 7 comproven que el recompte server-side precedeix l'HTML, que el client reconcilia els comptadors després de llegir la resposta, i que l'error de participant pot recuperar-se amb el GET de la pantalla sense `$.ajax` nou de tipus POST.
 - **NO EXECUTAT** en el nou HEAD: Node CLI real, PHP natiu/lint del monòlit, servidor HTTP amb sessions reals, simulació d'ACK perdut, prova MySQL8, FTP, SMTP o PAY/SIF.
 - Continua pendent verificar que el GET de recuperació de la pàgina 4 preservi les seleccions d'edició/contingut quan es produeixen errors de xarxa i que no reapliqui cap proposta comercial anterior. El codi ja invalida la proposta en entrar de nou a la pàgina d'edició, però falta prova integrada.
 
-**Estat:** read-only count reconciliation implementada en PR #1287; contracte font executat 120 PASS; **no declarada verificada en entorn**.
+**Estat:** reconciliació del recompte mitjançant la vista de sessió implementada en PR #1287; contracte font executat 120 PASS; **no declarada verificada en entorn**.
