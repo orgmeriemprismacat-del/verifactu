@@ -18,6 +18,7 @@ const required = [
     'src/Service/Uc049InvoiceMailInspectionService.php',
     'src/Service/Uc049PreviewRequest.php',
     'src/Service/Uc049PreviewAuditService.php',
+    'src/Service/Uc049FiscalContactEvidenceReader.php',
     'scripts/inspect-uc049-invoice-email.php',
     'public/api/notifications/uc049-preview.php',
 ];
