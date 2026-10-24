@@ -110,3 +110,42 @@ Proves següents per als propietaris del codi: rangs consecutius i solapats; 3�
 5. **Proves/decisió:** concretar casos de solapament, canvi després de factura, regla històrica de tarifes i fiscalitat de receptors diferents. Les decisions no aprovades segueixen **PENDENT DE DECISIÓ / PENDENT VALIDACIÓ FISCAL**, no `ACORDADA`.
 
 **Tancament de dossier ≠ tancament de UC-091.** No s'autoritza merge, FTP, DDL, FLAGS ni deploy.
+
+## Continuació 24/10 (tall main avançat) — custòdia d'oferta inicial UC-091
+
+**Fotografia de main:** baseline d'aquesta PR `62755589d449ea8ba2ce49a43f37bf2987e4bd74`; després s'ha consultat `main@f80d7603abe70355e0e6415693378b40844052a8` (2 commits per davant, cap ruta UC-091 dels deltes inspeccionats). **La PR #1291 continua DRAFT i sense merge.** #1287 conserva la WEB alta, #976 i #1099 els serveis de cobrament i quotes SIF, que no hem modificat aquí.
+
+### Contracte nou, encara no connectat a un endpoint productiu
+
+S'han preparat tres peces **exclusives d'aquesta branca**:
+
+- `web/inc/Uc091GroupTierQuoteJournal.php`: `stageInitial(mysqli $db, IDPAG, REQUEST_KEY, sealedQuote)` obliga a transacció ja oberta, bloqueja i valida `group_enrollment_attempts.REQUEST_KEY/IDPAG`, compara `ID_INSC` real i curs/edició de la mateixa alta sota `FOR UPDATE`, i introdueix només un registre immutable de revisió 1. Retorna `STAGED_UNCOMMITTED` o `REUSED_UNCOMMITTED`, **mai COMMITTED**. Repetició contradictòria, falta de taula, SQL ambigu, membre/edició discrepant o canvi de `REQUEST_KEY`: **error sense fallback**, caller decideix `ROLLBACK` i conciliació.
+- `web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql`: **DDL només preparat, NO APLICAT**, taula WEB InnoDB `uc091_group_quote_snapshot`, PK `(IDPAG,REVISION)`, unicitat de `REQUEST_KEY`, JSON vàlid i `CHECK(REVISION=1)`. Revisar privilegis `INSERT/SELECT` sense `UPDATE/DELETE`, motors i suport del `CHECK` real; cap activació ni permís nou aquí. No és prova que ni tan sols existeixi físicament la taula.
+- `web/inc/Uc091GroupTierEnrollmentBridge.php`: crida d'integració futura que exigeix `originalServerQuote` **d'origen exclusivament servidor, mai imports POST**, refà la tarifa sota `REPEATABLE READ` + `FOR SHARE`, compara els membres i el preu acceptats i delega al journal **abans del COMMIT de la transacció de l'alta**. SHA de contingut no és autorització de l'actor ni consentiment HTTP. No obre, confirma o desfà cap transacció per compte propi.
+
+El reader `Uc091GroupTierQuoteReader::preview` ara accepta `lockTariffs=true` i exigeix `@@session.in_transaction=1`, `@@session.transaction_isolation=REPEATABLE-READ`; consulta l'edició i els trams amb `FOR SHARE`. Això **requereix contrast de motors, índexs i phantom/next-key locking MySQL real**: no equival a prova que la composició comercial i totes les franges es congelin sense carreres. El SQL de diagnòstic de només lectura s'ha ampliat per identificar taula, columnes i índexs sense invocar-la si encara no existeix.
+
+**Traça de `quoted_at`:** es conserva l'hora original de la BD dins del `snapshot_sha256` de l'oferta per a evidència; en canvi `pricing.rule_hash` exclou el rellotge canviant i la revalidació compara únicament edició/membres/preu sense rebutjar automàticament per una hora posterior. Una alteració de l'hora original segellada invalida el hash. **SUPERADA PER aquesta separació** qualsevol interpretació anterior que eliminava `quoted_at` completament de la custòdia.
+
+### Punt d'integració exacte sense duplicar el front #1287
+
+A `web/DescompteGrup.php`, propietat de #1287, s'ha verificat la seqüència existent:
+
+1. Preflight min 3 i cotització servidor abans de qualsevol SMTP/IDPAG; el resum HTML legacy és informatiu, no autoritat fiscal.
+2. Reserva `IDPAG` persistent i antics efectes pre-INSERT — **qualsevol fallada posterior pot requerir conciliació del correu previ**, no reenviament automàtic.
+3. `beginTransaction()` (prop de línia 2024 del tall #1287) i INSERT de `group_enrollment_attempts` (prop de 2028), `respGrups` i N `inscripcions`.
+4. El propietari ha de recollir **tots** els IDs persistits durant el bucle d'altes — no només `$uc107LastGroupId` — i cridar `Uc091GroupTierEnrollmentBridge::stageAccepted($connexio->connexio, $idPag, $groupRequestKey, $quotedServerPrice, $createdIds)` **després de l'últim INSERT i abans de `commitTransaction()`** (prop de línia 2173 del tall). Si falla, rollback complet i recuperació segons el journal UC-107; no convertir-lo en retry automàtic.
+5. El propietari #976/#1099 ha de llegir només la revisió aprovada del journal, vincular `IDPAG` i cada `ID_INSC` a import comercial congelat i cobertura SIF, adaptar el contracte `source_id` de fraccions i fer el guard abans de `DS_ORDER`; no reinterpretar `A_PAGAR` residual com el preu de prestació.
+
+Aquest és el **punt d'encaix proposat amb traça real**, no un callsite publicat en aquesta PR; no es toquen `web/DescompteGrup.php` ni `sif/src/Repository/LegacyGroupSnapshotRepository.php` ja reservats.
+
+### Proves i estats, sense falsejar PASS
+
+- **Prèvies ja registrades abans d'aquest lot**: 75/75 PHP pur/fake mysqli sobre els blobs i contractes de la fase anterior. No extrapolar-les automàticament als blobs modificats de `QuoteSeal` i `QuoteReader`.
+- **Noves proves escrites i publicades, NO EXECUTADES en aquesta continuació**: `web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php` (request-key i IDPAG, members, replay, missing transaction, insert uncertain, bridge amb tariff drift/isolation); revisions als runners `uc091_group_tier_quote_seal_pure.php` i `uc091_group_tier_reader_fake_mysqli_no_db.php` (hora original, locking, read-committed). Cap afirmació de 75+ casos reexecutats.
+- **Comprovació estàtica feta sobre GitHub**: nous fitxers, SHA, absència de canvis en fitxers d'altres propietaris i correcció de backticks de la consulta SQL de membres. Sintaxi PHP nativa completa del lot nou **NO EXECUTADA**.
+- **NO EXECUTAT**: MySQL 8 contra esquema real, transaccions de dues sessions, phantom/next-key, alteració de tarifa concurrent, desconnexió i COMMIT ambigu, HTTP/CSRF, Redsys real, CHARGE/F1, PDF/QR, AEAT, SMTP i ús real del panell d'intranet.
+- **PENDENT DE DECISIÓ/FRONT**: revisió de grup abans/després d'intent, persistència d'acceptació explícita i receptor fiscal per pagament; revisió 2 prohibida fins nova aprovació i flux de modificació UC-118/016A/B. La mateixa matrícula pot tenir N pagaments però la quota comercial original no es duplica per fracció.
+
+**ESTAT:** política, reader, seal, bridge, custòdia i DDL **EN PR DRAFT**; cap writer/consumidor productiu integrat ni migració aplicada. UC-091 encara **NO IMPLEMENTADA END-TO-END / NO GO**. No merge, FTP, dades, flags o desplegament.
+
