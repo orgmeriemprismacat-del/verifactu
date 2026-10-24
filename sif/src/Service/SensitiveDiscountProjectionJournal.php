@@ -185,7 +185,9 @@ final class SensitiveDiscountProjectionJournal
                     PAYLOAD_HASH, PAYLOAD_JSON, STATUS)
                 VALUES (?,\'PRICE_PROJECTION\',?,?,?,?,?,\'WAITING_RECONFIRMATION\')');
             if ($insert === false) throw SifException::unavailable('UC020b projection journal insert not available.');
-            $insert->execute([$requestId, $validation, $review['UUID_EVIDENCE'], $actor, $payloadHash, $json]);
+            if ($insert->execute([$requestId, $validation, $review['UUID_EVIDENCE'], $actor, $payloadHash, $json]) !== true) {
+                throw SifException::unavailable('UC020b projection journal insert execution failed.');
+            }
             if ($insert->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection journal insert did not persist.');
             }
@@ -309,7 +311,9 @@ final class SensitiveDiscountProjectionJournal
     {
         $s = $db->prepare($sql);
         if ($s === false) throw SifException::unavailable('UC020b projection database query unavailable.');
-        $s->execute($params);
+        if ($s->execute($params) !== true) {
+            throw SifException::unavailable('UC020b projection journal SELECT execution failed.');
+        }
         $row = $s->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
@@ -319,9 +323,14 @@ final class SensitiveDiscountProjectionJournal
     {
         $s = $db->prepare($sql);
         if ($s === false) throw SifException::unavailable('UC020b projection journal read unavailable.');
-        $s->execute($params);
+        if ($s->execute($params) !== true) {
+            throw SifException::unavailable('UC020b projection journal SELECT execution failed.');
+        }
         $rows = $s->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows) ? $rows : [];
+        if (!is_array($rows)) {
+            throw SifException::unavailable('UC020b projection journal fetchAll failed.');
+        }
+        return $rows;
     }
 
     private static function result(string $requestId, string $validation, string $status, bool $reused): array
