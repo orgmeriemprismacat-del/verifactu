@@ -14,6 +14,7 @@ final class mysqli {
     public array $sql = [];
     public bool $failQuery = false;
     public bool $inTransaction = true;
+    public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
     public function prepare(string $sql): Uc091FakeStmt|false {
         $this->sql[] = $sql;
@@ -33,8 +34,9 @@ final class Uc091FakeStmt {
     }
     public function execute(): bool {
         if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
-            $this->rows = [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
-                str_replace('-', ' ', $this->db->isolation)]];
+            $this->rows = $this->db->transactionInstrumented
+                ? [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
+                    str_replace('-', ' ', $this->db->isolation)]] : [];
         } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
@@ -116,6 +118,10 @@ $run('locked-quote-in-same-transaction',static function()use($assert){
 });
 $run('locked-quote-requires-transaction',static function()use($reject){
     $db = new mysqli();$db->inTransaction=false;
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+});
+$run('locked-quote-rejects-uninstrumented-server',static function()use($reject){
+    $db = new mysqli();$db->transactionInstrumented = false;
     $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
 });
 $run('locked-quote-rejects-read-committed',static function()use($reject){
