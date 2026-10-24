@@ -1,0 +1,35 @@
+# UC-015 · Candidata selectiva de PACK íntegre / receptor únic — 24/10/2026
+
+**Abast:** primera compra i cobrament íntegre d'un PACK amb N inscripcions, **un únic receptor fiscal confirmat**, un IDPAG i sense factures prèvies ni fraccions cobertes. No amplia el fraccionament o el multireceptor; no reprèn la regla històrica superada N receptors/1 CHARGE.
+
+**Font de governança:** `AGENTS.md`, `00-control/01-governanca/registre-decisions.md`, `PROTOCOL-DECISIONS-2026-10-11.md`, `DECISIONS-FRACCIONAMENT-2026-10-11.md`, `DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md`, `DEC-PAY-BILLING-CONFIRM-2026-10-12-01` (registre canònic).
+**Base de `main`:** `175bb506144a2b13223f310a83e5a79e8eb4536f`. **Origen de blobs:** #1099@701d17a22eb9cf5f3315e412dcbe052151b95132, que ja havia consolidat #1138 (writer), #1154 (import SIF), #1161 (lector gp2), #1286 (evidència decimal). Les proves i fitxers de main byte-idèntics no s'han recreat.
+**Destí exclusiu:** `integration/uc015-pack-integre-receptor-unic-20261024`. Aquesta branca, fins a fusió verificada, **NO és main**.
+
+## Composició selectiva i propietaris
+
+1. **WEB comercial**: `web/ajax/enviarInscripcioPack.php` + `PackEnrollmentMoneyAllocator`, `PackEnrollmentRequestFingerprint`, `PackEnrollmentPostCommitMailer`. La reserva persistent d'IDPAG continua separada dels INSERT; `IDPAG` es vincula com a `i` en el 19è argument, i `A_PAGAR` continua com a cadena DECIMAL en el 17è. Es conserven els correus interns de recuperació **abans** d'INSERT; un COMMIT desconegut no obre una alta automàtica nova.
+2. **WEB/PAY de compra**: `PackPaymentGate`, `PackIntentResponseGuard`, `PackPaymentConfirmationPost`, lector de token `mostrar_pagina_pagament_grup_automatic.php`, vista `paginaPagaments/pack.php`. Les pàgines mixtes `PagamentGrupAutomatic.php` i `pagina_efectuar_pagament_grup_automatic.php` **parteixen del blob de main** i reben **únicament** les modificacions necessàries per a PACK: flag de confirmació OFF no ofereix formulari de targeta, PAY rebutja nou intent abans de Redsys, el nonce/token han de ser de tipus text, i es valida el contracte SIF complet. **No** importar els altres canvis GRUP de #1099 ni revertir les millores posteriors de main.
+3. **SIF**: `RedsysPackInvoiceService` (import confirmat exacte i assignació per inscripció), `RedsysPackEvidenceVerifier` (DECIMAL exacte sense float) i guard `source_type=PACK` a `sif/public/api/redsys/intents/create.php`: un actor intern signat també ha de respectar la confirmació fiscal obligatòria. `RedsysPackPaymentIntentService` i worker d'un receptor ja existents a main, no duplicats.
+4. **Paquet**: addició de cinc helpers WEB al `webRuntimeFiles` de `pay-domain-deployment.json`, només dos dels quals són també a `pay-web-dependencies.json`. Cap còpia massiva dels manifests de #1099: el SIF de base i altres fronts es preserven.
+5. **Tests**: proves pures i contractes existents incorporats selectivament, més runner `sif/tests/run-uc015-single-recipient-isolated-offline.cjs` i workflow propi. No inclou el runner destrutiu `sif/tests/run-uc015-tests.php` ni modifica taules/flags.
+
+## Evidència d'inspecció i estats separats
+
+- **PASS estàtic de fonts remotes GitHub**: 11/11 controls sobre el codi de la branca (ordre WEB→PAY→SIF, echo tipat abans del banc, 23 tipus de `bind_param` amb posicions exactes, `RID/RH1`, imports en cèntims, flags, ruta dels cinc helpers i dues dependències PAY).
+- **PASS presència del paquet**: `sifFiles=1042`, `webFiles=128`, `webRuntimeFiles=681`, `pay-web-dependencies=83`; 0 rutes absents i 0 duplicats a l'arbre GitHub de la candidata. És un **inventari estàtic**, no un build físic ni una prova del servidor.
+- **Proves natives del checkout complet**: NO EXECUTADES. Cal fer `node sif/tests/run-uc015-single-recipient-isolated-offline.cjs` (11 comprovacions estàtiques + 10 proves existents sense DB), i `php -l` de les rutes modificades. El workflow s'ha deixat preparat, però GitHub Actions pateix bloqueig de runners (#235).
+- **MySQL 8, HTTP, Redsys, SMTP, documents, QR i AEAT**: NO EXECUTATS, proves de validació apartades de la comprovació de codi. Només `sif_test*` amb autorització per a suites amb `TestDatabase::fresh()`: mai executar-les a `sif_dev`, `sif_pre`, `factures`, `web_dev` o `gestio`.
+
+## Dependències funcionals amb propietat separada
+
+- **UC-047 / #946**: projector durable del resum de pagaments i recuperació postcommit; part del codi encara només existeix en PR oberta. L'existència del lector `web/inc/SifLegacySummaryReader.php` i les entrades del manifest **no demostren que el writer/cues/reintents siguin end-to-end operatius**.
+- **UC-058 / #1221**: garanties complementàries d'outbox/avisos postcommit; les vies de notificació PACK presents a main no acrediten idempotència de correus reals ni dependències conjuntes acabades.
+- **UC-023/088**: factura preexistent, cobrament sobre cobertura anterior, successives fraccions o pagaments a receptors diferents **exclosos deliberadament** d'aquest increment; mantenir 409/REVIEW fail-closed i prohibició d'inferir titularitat fiscal del pagador bancari.
+- **Altres fronts #1099/#1006**: el seu desenvolupament continua DRAFT; aquesta extracció no és un merge indirecte de la integradora.
+
+## Criteri d'integració i tancament
+
+Per classificar aquesta variant com **IMPLEMENTADA A MAIN**, cal comprovar el HEAD exacte de la candidata, executar i conservar les proves de codi exigides, fer revisió de regressions amb el PAY/GRUP de main i **fusionar exclusivament la PR selectiva**. Mentre UC-047 i els productors/consumidors postcommit pendents no siguin compatibles i reconciliats, no declarar recorregut global complet ni activar flags. Per a **PROVADA/VERIFICADA/DESPLEGADA**, exigir les fases d'entorn, banc, correus i fiscalitat per separat.
+
+**Cap pagament real, merge a main, DDL, FTP, canvi de flags o desplegament en aquest lot**. Seguiment funcional UC-015: issue [#1300](https://github.com/orgmeriemprismacat-del/verifactu/issues/1300); estats de UC-047: [#1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142).
