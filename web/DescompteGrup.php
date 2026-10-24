@@ -1559,7 +1559,7 @@ class DescompteGrup {
 		}
 	}
 
-	public function enviarDades($comentaris, $mailing, $tipusInsc) {
+	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false) {
 
 		$numAlumnes = count($this->dadesGrup);
 		if ($numAlumnes < 3) {
@@ -1583,6 +1583,11 @@ class DescompteGrup {
 
 		if (!$trobat) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
+		}
+		// Even a future internal caller must not skip the GET/POST proof.
+		// Only the verified HTTP entry point passes true, BEFORE opening the DB.
+		if ($uc118PresentedQuoteVerified !== true) {
+			throw new DomainException('UC118_GROUP_PRESENTATION_REQUIRED');
 		}
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
