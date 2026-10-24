@@ -18,6 +18,9 @@ final class mysqli
     public string $requestKey = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     public string $groupPayload = 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
     public int $idpag = 77;
+    public string $clock = '2026-10-24 12:00:00';
+    public array $editionRows = [['33','120.00','2026-01-01',null]];
+    public array $tierRows = [['33','3','4','100.00','2026-01-01',null]];
     public array $members = [
         [101, 'G01', 2026, '10', 'G', '0', '100.00'],
         [102, 'G01', 2026, '10', 'G', '0', '100.00'],
@@ -55,6 +58,16 @@ final class Uc091JournalFixtureStmt
         if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
             $this->rows = $this->db->instrumented
                 ? [[$this->db->active ? 'ACTIVE' : 'COMMITTED', $this->db->isolation]] : [];
+        } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
+            $this->rows = [[$this->db->clock]];
+        } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
+            if (!str_contains($this->sql,'c.PUBLIC = 1') || $this->params !== ['G01',2026,'10']) {
+                throw new RuntimeException('Reader requested an unexpected WEB edition');
+            }
+            $this->rows = $this->db->editionRows;
+        } elseif (str_contains($this->sql, 'FROM descomptes_grup')) {
+            if ($this->params !== [33]) throw new RuntimeException('Reader requested the wrong tariff');
+            $this->rows = $this->db->tierRows;
         } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->params[0] === $this->db->requestKey
                 ? [[$this->db->idpag, $this->db->groupPayload]] : [];
@@ -209,13 +222,15 @@ require_once __DIR__ . '/../inc/Uc091GroupTierEnrollmentBridge.php';
 $testSession = 'UC091-AUTHENTICATED-SESSION';
 $testSecret = str_repeat('S', 48);
 $testNow = 1792854000;
-Uc091GroupTierQuoteReader::$trustedQuote = $quote;
 $case('bridge-acceptance-stages-unchanged-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$check) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $status = Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow);
     $check($status === 'STAGED_UNCOMMITTED' && $db->frozen !== null,'Acceptance did not reach journal');
-    $check(Uc091GroupTierQuoteReader::$reads >= 1, 'Authoritative price reader not called');
+    $check(count(array_filter($db->queries, static fn($q) => str_contains($q, 'INNER JOIN preu'))) === 1,
+        'Real WEB tariff reader not called');
+    $check(count(array_filter($db->queries, static fn($q) => str_contains($q, 'FOR SHARE'))) === 2,
+        'Missing shared locks on tariff and course');
 });
 $case('bridge-rejects-wrong-session-before-SQL', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
@@ -233,11 +248,21 @@ $case('bridge-rejects-changed-member-payload-before-SQL', static function() use 
 $case('bridge-rejects-tariff-change-before-journal', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $fresh = $quote; $fresh['participant']['TOTAL'] = '90.00';
-    Uc091GroupTierQuoteReader::$trustedQuote = $fresh;
+    $db->tierRows[0][3] = '95.00';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
     if ($db->frozen !== null) throw new RuntimeException('Changed tariff was staged');
-    Uc091GroupTierQuoteReader::$trustedQuote = $quote;
+    });
+$case('bridge-denies-unpublished-edition', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db=new mysqli();$db->editionRows=[];
+    $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    if($db->frozen!==null)throw new RuntimeException('Unavailable edition reached journal');
+});
+$case('bridge-denies-overlapping-active-tier', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
+    $db=new mysqli();$db->tierRows[]=['33','3','4','100.00','2026-01-01',null];
+    $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    if($db->frozen!==null)throw new RuntimeException('Overlapping tier reached journal');
 });
 $case('bridge-rejects-unbound-group-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
