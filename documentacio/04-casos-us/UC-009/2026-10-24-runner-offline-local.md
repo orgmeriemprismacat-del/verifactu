@@ -37,3 +37,7 @@ El runner inclou ara **23 comprovacions**: les 18 anteriors, més quatre suites 
 ## Alineació addicional del workflow (24/10)
 
 El workflow existent `.github/workflows/uc009-integration-offline.yml` incorpora expressament el path del runner local com a trigger, `php -l` del mateix runner i les tres suites pures d'evidència, ledger i gate de producció que encara no executava. El contracte d'Intranet ja tenia `run-uc009-client-boundary-pure.php` i `node --check` del JS. **És només codi de workflow revisat de forma estàtica; no s'han executat jobs d'Actions ni totes les suites en checkout complet.**
+
+## Cobertura del trigger de guards (24/10)
+
+`AeatLatestSubmissionAttemptGuard.php` i `AeatReconciliationRecordGuard.php` consten ara explícitament a `on.pull_request.paths`. Això evita que un canvi al guard d'últim intent quedi fora del workflow, sense donar cap resultat de CI per acreditat. El workflow només executar-se quan GitHub assigni runner; fins llavors, usar el runner local en un checkout complet.
