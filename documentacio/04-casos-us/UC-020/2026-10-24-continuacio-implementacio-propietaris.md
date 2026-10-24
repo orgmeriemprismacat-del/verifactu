@@ -67,3 +67,13 @@ El front propi #973 ha endurit `SensitiveDiscountPendingCommercialStager.php@5d8
 El lot #1292 no modifica el writer, el journal, el finalizer, ni els fitxers WEB de #963/#973, perquè tota la implementació executable correspon a aquestes PR propietàries. Tots aquests SHAs són en **branca**. No es pot declarar desenvolupament UC020b complet fins que les decisions de categoria/document/retenció/permís/consentiment i el payment fence quedin resolts i els consumidors puguin compondre's sobre `main` sense regressió.
 
 **Tests físics i entorns de tot el lot: NO EXECUTATS/ajornats;** aquesta prova V8 no equival a PHP ni MySQL. No merge, DDL, FTP, flags, dades productives ni desplegament.
+
+## Quart tall 24/10 — nou main, correccions de codi en #973 i gates explícits
+
+- **main actualitzat:** `0393b9b277791c08b3c16e25749151492b6e775a` (13 commits sobre el baseline anterior `62755589...`), sense integració automàtica de cap PR d'UC-020. La branca #1292 és documental/verificació additiva, no un rebase ni substitut dels fronts executables.
+- **#973 propietària:** [dossier UC020b/53](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020b-sensitive-invoice-projection-20261016/documentacio/04-casos-us/UC-020b/53-preflight-web-outbox-pdo-failclosed-2026-10-24.md) amb correcció dels errors PDO de preflight, WEB CAS i notificació: test estàtic compost 15/15 PASS V8. [Dossier UC020b/54](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020b-sensitive-invoice-projection-20261016/documentacio/04-casos-us/UC-020b/54-approved-amount-pending-intake-receipt-failclosed-2026-10-24.md) amb correccions del binder d'import aprovat (16/16 PASS V8) i de la lectura de matrícula/rebut immutables (test compost 15/15 PASS V8).
+- **Issue #1304:** [bloquejos aprovacions, integració i proves postpujada](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304). No duplica els serveis en una nova branca: la propietària #973 encara té el codi NO FUSIONAT.
+- **NO EXECUTAT:** PHP natiu dels nous FakePDO i lint al HEAD, suite checkout integrada, MySQL/HTTP/HMAC/CSRF, Redsys, factura SIF/PDF/QR/AEAT, FTP/hosting. Els PASS V8 són verificació estàtica de fonts, no són proves d'entorn.
+- **Criteri de desenvolupament:** #1162/#1156/#963 encara obertes, #1097 i #1013 ja integrades; recompondre selectivament el contracte comercial de UC020b només després de resoldre polítiques 5–8, permisos/retenció/consentiment privat i el fence de cobraments intercanal. No activar fins a GO explícit, ni crear una política permissiva per fer passar els tests.
+
+Cap merge, DDL, migració, flags o desplegament executat en aquest tall.
