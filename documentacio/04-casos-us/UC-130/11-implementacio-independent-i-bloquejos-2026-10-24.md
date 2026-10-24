@@ -1,3 +1,8 @@
+> **SUPERADA PARCIALMENT PER la continuació de codi de la mateixa PR #1315:**
+> [pantalla real i backend persistent](13-pantalla-i-backend-persistent-2026-10-24.md).
+> Les absències i proves NO EXECUTADES que segueixen són les fotografies dels increments previs;
+> consultar la matriu 14 per al resultat actual. Es conserva l’històric.
+
 # UC-130 · Increment independent, NO implementació funcional completa
 
 Base comprovada amb connector GitHub: `main@175bb506144a2b13223f310a83e5a79e8eb4536f`.

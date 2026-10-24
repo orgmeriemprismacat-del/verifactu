@@ -2271,3 +2271,23 @@ P0–P6 sintètica. [Abast, SHA, proves i bloquejos](../../documentacio/04-casos
 17 comprovacions de navegador sintètic PASS; PHP/MySQL/auth/CSRF/SIF NO EXECUTATS.
 Coordinador i adaptadors reals ABSENTS; UC-130 global INCOMPLETA, NO DESPLEGADA.
 No merge, DDL aplicada, flags, FTP ni operacions econòmiques.
+
+
+## 2026-10-24 · UC-130: continuació de pantalla i persistència (mateixa PR #1315)
+
+Encàrrec explícit de la responsable: «vull que implementis aquest apartat de la intranet».
+Implementació de les mateixes decisions UC130 -01/-02/-03/-04 de #1301, sense
+reobrir-les ni crear permisos fiscals. **SUPERADA PARCIALMENT PER aquesta continuació**
+la fotografia anterior «només maqueta / coordinador i adaptadors absents».
+Pantalla real P0–P6, API autenticada amb rols reals/CSRF, repositori i servei
+comercial MySQL, versions/pactes/journal, adaptadors de lectura INTRA/WEB/SIF i
+derivació econòmica implementats en branca.
+[Fitxers, comportament, fonts i límits](../../documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md) ·
+[GI-01..54 i verificació local](../../documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md).
+Proves PHP/MySQL8/concurrència/navegador locals amb fixtures, no hosting ni
+SIF real. Confirmar falla tancat sense fencing autoritatiu; nous enllaços
+requereixen consum/verificació del snapshot comercial pel propietari econòmic.
+Aquests dos protocols resten dependències d’integració, no noves regles aprovades
+implícitament. DDL comercial candidat preparat/provat només en BD sintètica.
+No flags activats, migració operativa, merge, FTP ni desplegament.
+Tractament postcobrament: PENDENT VALIDACIÓ FISCAL.
