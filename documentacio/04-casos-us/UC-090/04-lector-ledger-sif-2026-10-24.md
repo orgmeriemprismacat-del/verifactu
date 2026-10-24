@@ -6,8 +6,8 @@
 
 - `main` consultat: `175bb506144a2b13223f310a83e5a79e8eb4536f`.
 - Branca propietària: `audit/uc090-late-discount-line-preview-20261024`, PR #1295; no merge ni rebase.
-- Nova classe `sif/src/Service/LateDiscountSifLedgerEvidenceReader.php`, blob `68ae1530f38b6b86e374a38c48c930b4d78062a2`.
-- Nova prova `sif/tests/Unit/LateDiscountSifLedgerEvidenceReaderFakePdoTest.php`, blob `4fa80821cd10651fda5f036b9db59b3bb595f9bc`.
+- Nova classe `sif/src/Service/LateDiscountSifLedgerEvidenceReader.php`, blob `974ee6f0d373ee811cf3733defaf338908b6e2e8`.
+- Nova prova `sif/tests/Unit/LateDiscountSifLedgerEvidenceReaderFakePdoTest.php`, blob `e1535805213b3e79793356baa5678e93e353167c`.
 - Esquema consultat a `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` (`factura`, `factura_linia`, `payment_allocation`, `payment_transaction`, `fact_rels`), `2026_09_30_000030_add_enrollment_fund_movement.sql` i repositoris SIF canònics de pagaments i moviments. `codi-drive/` i `original/` preservats.
 - Decisió aprovada prepagament/postpagament: `DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01`. No s'aprova cap regla fiscal nova.
 
@@ -34,7 +34,7 @@ El lector **sempre** respon `REVIEW_REQUIRED`, `reconciliation_complete=false`, 
 
 ## Proves executades i NO executades
 
-- **PASS:** `php -l` dels 2 PHP, PHP CLI 8.4.24. `php sif/tests/Unit/LateDiscountSifLedgerEvidenceReaderFakePdoTest.php` **24 PASS / 0 FAIL**.
+- **PASS:** `php -l` dels 2 PHP, PHP CLI 8.4.24. `php sif/tests/Unit/LateDiscountSifLedgerEvidenceReaderFakePdoTest.php` **25 PASS / 0 FAIL**.
 - Comprovat que els blobs Git locals coincideixen amb els 2 blobs de GitHub publicats. [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-24-ledger-sif-reader-offline.md).
 - **NO EXECUTAT:** MySQL 8 de debò, locks/processos simultanis, schema aplicat, HTTP/HMAC, WEB+SIF, recuperació després de crash, AEAT, Redsys, saldos, bank exits, E2E o hosting. Fake PDO només demostra consulta/validació de retorns del lector.
 
