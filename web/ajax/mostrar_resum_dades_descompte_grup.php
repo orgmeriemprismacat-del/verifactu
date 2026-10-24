@@ -32,6 +32,10 @@ try {
         throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
     }
 
+    // Enrollment type is commercially relevant and must not be switched in POST.
+    if (!in_array($_GET['tipusInsc'], ['grup', 'centre-escolar'], true)) {
+        throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+    }
     $mostrar = $descompteGrup->mostraResumDades(
         $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
         $_GET['any'], $_GET['edicio'], $_GET['conegut']
@@ -40,7 +44,9 @@ try {
     // A random bearer is shown to the session, but only its digest is retained server-side.
     require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
     $quoteToken = Uc118GroupPresentedQuoteGate::present(
-        $_SESSION, $descompteGrup->obtenirEmpremtaOfertaGrup(), session_id(), time()
+        $_SESSION,
+        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $_GET['tipusInsc']),
+        session_id(), time()
     );
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $mostrar . "<input type='hidden' id='uc118_quote_token' value='" .
