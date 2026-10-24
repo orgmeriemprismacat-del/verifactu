@@ -139,17 +139,34 @@
         ).join('');
 
         const attempts = Array.isArray(data.attempts) ? data.attempts : [];
-        const latestAttemptNo = attempts.reduce((max, attempt) => Math.max(max, Number(attempt.ATTEMPT_NO) || 0), 0);
-        // The server refuses any queue with two attempts tied for the maximum
-        // ATTEMPT_NO, even if both rows look independently reconcilable.
-        const latestMatches = attempts.filter(attempt => Number(attempt.ATTEMPT_NO) === latestAttemptNo);
-        const uniqueLatest = latestAttemptNo > 0 && latestMatches.length === 1;
-        if (latestMatches.length > 1) {
+        // Match the PHP fail-closed contract: MySQL INT can arrive as a decimal
+        // string or JS integer. Number('2e0'), Number('2.0') and Number(null)
+        // must never authorize an operator action on ambiguous fiscal data.
+        const validAttemptNo = value => {
+            if (typeof value !== 'string' && !(typeof value === 'number' && Number.isSafeInteger(value))) {
+                return null;
+            }
+            const text = String(value).trim();
+            if (!/^\\d+$/.test(text)) return null;
+            const number = Number(text);
+            return Number.isSafeInteger(number) && number > 0 ? number : null;
+        };
+        const attemptNumbers = attempts.map(attempt => validAttemptNo(attempt.ATTEMPT_NO));
+        const malformedAttempt = attemptNumbers.some(no => no === null);
+        const latestAttemptNo = !malformedAttempt && attemptNumbers.length
+            ? Math.max(...attemptNumbers) : null;
+        // Never expose reconciliation buttons for corrupt attempts or a tie
+        // on the maximum. The backend independently enforces this under lock.
+        const latestMatches = malformedAttempt ? [] : attemptNumbers.filter(no => no === latestAttemptNo);
+        const uniqueLatest = latestAttemptNo !== null && latestMatches.length === 1;
+        if (malformedAttempt) {
+            showAlert('Hi ha números d’intent AEAT invàlids. Cal revisar el ledger abans de conciliar.', 'warning');
+        } else if (latestMatches.length > 1) {
             showAlert('Hi ha més d’un intent amb el número màxim. Cal revisar el ledger abans de conciliar.', 'warning');
         }
         document.getElementById('sif-aeat-attempts').innerHTML = attempts.length ? attempts.map(attempt => {
             const terminal = ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'].includes(String(attempt.STATUS));
-            const isLatest = uniqueLatest && Number(attempt.ATTEMPT_NO) === latestAttemptNo;
+            const isLatest = uniqueLatest && validAttemptNo(attempt.ATTEMPT_NO) === latestAttemptNo;
             const reconcile = canReconcile
                 && String(queue.STATUS) === 'REVIEW' && terminal && isLatest
                 ? '<button class="btn btn-sm btn-warning sif-aeat-reconcile" data-attempt="' +

@@ -1,0 +1,19 @@
+# UC-009 — UI fail-closed per a números d'intent AEAT (24/10/2026)
+
+**Àmbit:** només el JavaScript del panell AEAT preparat i la prova de comportament en DOM simulat. PR #1297 DRAFT, sense activar pàgina ni bridge.
+
+## Incidència trobada
+
+En la composició anterior, `intranet/js/sif-registres-aeat.js` calculava l'intent màxim amb `Number(attempt.ATTEMPT_NO)`. JavaScript converteix `'2e0'` i `'2.0'` a `2`, tot i que el guard PHP `AeatLatestSubmissionAttemptGuard::positiveInteger()` rebutja representacions que no són dígits decimals canònics. També pot ignorar un segon intent nul per `Number(null) === 0`.
+
+Això **podia oferir visualment** els botons de conciliació terminal o per evidència quan el servidor finalment rebutjaria amb conflicte. No és evidència d'un reenviament o incident al hosting: el servidor continua tenint el seu guard independent sota lock.
+
+## Solució acotada
+
+La UI ara accepta només un enter JavaScript segur o una cadena de dígits decimals positius (amb zeros inicials, com el guard PHP). Rebutja `null`, zero, valors amb notació exponencial/decimal, números insegurs i qualsevol fila d'intent malformada. Si hi ha valors invàlids o dos intents amb el mateix màxim, no presenta botons de conciliació i mostra advertiment. Es manté `SENT != ACCEPTED`, l'escapament HTML i `REVIEW` com a únic estat que ofereix accions.
+
+La prova `intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs` inclou **10 escenaris en lloc de 3**: 3 casos previs, 6 invalidacions i 1 cas decimal vàlid amb zeros inicials. El test utilitza la JS real de la branca quan s'executa sobre un checkout complet, amb resposta HTTP simulada en memòria. **No s'ha executat sobre checkout complet en aquesta passada; no atribuir PASS als 10 escenaris.**
+
+## Límits
+
+Cap modificació de serveis PHP, worker, base de dades, migracions, SOAP, flags, menús, rol o release. Panell i bridge HTTP 503; PROD OFF. La validació amb Node sobre checkout complet, MySQL8, sessions, CSRF/HMAC i AEAT TEST segueix pendent a #1309. Cap GO de merge/FTP/desplegament.

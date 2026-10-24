@@ -128,6 +128,10 @@ async function scenario(name, attempts, expected) {
     if (expected.ambiguous) {
         assert.match(element('sif-aeat-alert').textContent || '', /més d’un intent/);
     }
+    if (expected.invalid) {
+        assert.match(element('sif-aeat-alert').textContent || '', /números d’intent AEAT invàlids/,
+            name + ': missing fail-closed warning on malformed attempt number');
+    }
 
     const clickPreflight = element('sif-aeat-preflight').listeners.click;
     assert.equal(typeof clickPreflight, 'function');
@@ -163,7 +167,33 @@ async function main() {
         {...baseAttempt, UUID_ATTEMPT: 'attempt-uncertain', STATUS: 'UNCERTAIN',
             EVIDENCE_ID: 'fixture-evidence', EVIDENCE_RECONCILABLE: 1}
     ], {terminal: false, evidence: true, ambiguous: false});
-    console.log('UC-009 prepared browser contract: 3 PASS / 0 FAIL; in-memory only');
+    // Regression: Number() used to accept exponent/decimal notation as an
+    // attempt number and exposed actions that PHP rejects under lock.
+    await scenario('scientific notation cannot offer terminal action', [
+        {...baseAttempt, ATTEMPT_NO: '2e0', UUID_ATTEMPT: 'bad-sci', STATUS: 'ACCEPTED'}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('scientific notation in runner-up disables otherwise valid action', [
+        {...baseAttempt, ATTEMPT_NO: '1e0', UUID_ATTEMPT: 'bad-runner', STATUS: 'REJECTED'},
+        {...baseAttempt, ATTEMPT_NO: 2, UUID_ATTEMPT: 'newest', STATUS: 'ACCEPTED'}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('decimal notation cannot offer UNCERTAIN evidence action', [
+        {...baseAttempt, ATTEMPT_NO: '2.0', UUID_ATTEMPT: 'bad-decimal', STATUS: 'UNCERTAIN',
+            EVIDENCE_ID: 'fixture-evidence', EVIDENCE_RECONCILABLE: 1}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('null runner-up disables terminal action', [
+        {...baseAttempt, ATTEMPT_NO: null, UUID_ATTEMPT: 'bad-null', STATUS: 'FAILED'},
+        {...baseAttempt, ATTEMPT_NO: 2, UUID_ATTEMPT: 'newest', STATUS: 'ACCEPTED'}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('zero attempt number cannot offer terminal action', [
+        {...baseAttempt, ATTEMPT_NO: 0, UUID_ATTEMPT: 'bad-zero', STATUS: 'ACCEPTED'}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('unsafe integer must not round into a selectable attempt', [
+        {...baseAttempt, ATTEMPT_NO: '9007199254740993', UUID_ATTEMPT: 'unsafe', STATUS: 'ACCEPTED'}
+    ], {terminal: false, evidence: false, invalid: true});
+    await scenario('canonical leading-zero decimal remains selectable', [
+        {...baseAttempt, ATTEMPT_NO: '0002', UUID_ATTEMPT: 'valid-leading-zero', STATUS: 'ACCEPTED'}
+    ], {terminal: true, evidence: false, invalid: false});
+    console.log('UC-009 prepared browser contract: 10 PASS / 0 FAIL; in-memory only');
 }
 
 main().catch(error => {

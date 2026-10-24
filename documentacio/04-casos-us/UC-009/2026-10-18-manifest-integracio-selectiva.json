@@ -369,8 +369,8 @@
       "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
       "source_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "ce8547b45990a88285efaa0d73a2e84d0f93291a",
-      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API."
+      "candidate_blob_sha": "25c23df1415a701ab26c7032047f59f3734f73c6",
+      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API. Follow-up 24/10: reject non-decimal/unsafe attempt numbers in the prepared UI, keeping backend reconciliation authoritative."
     },
     {
       "path": "intranet/tests/test-uc009-panel-static.php",
@@ -672,7 +672,7 @@
     "exact_git_blobs": 48,
     "adapted": 25,
     "manifest_files": 1,
-    "additional_integration_files": 73
+    "additional_integration_files": 74
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -746,9 +746,9 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc0f75409f26a4c3fc4d4205792fc91e7c9968b2",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "d58ceb6bf0c942dfed088ff233b43f5dde41956d",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "f4823f723569f87b9552f76aa5bbdb52b314ae4f",
     "sif/config/pay-domain-deployment.json": "31553f63d2f25ba6ba0f514586e06430c34eae70",
-    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
     "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
@@ -816,7 +816,8 @@
     "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": "6657b18fe322ecf591bfbf70cf1056c7fb1f7a6b",
     "sif/tests/run-uc009-offline-gate-selftest.php": "0d98c6df83db3b78880de143e8d9a15399a3d483",
     "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
-    "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d"
+    "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d",
+    "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "dad320cf3ec99e255e57f0cf7b634e233f093986"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1216,5 +1217,16 @@
     "execution": "NOT_EXECUTED_ON_MYSQL",
     "safety": "information_schema SELECT only; no user rows, migration, DDL or DML",
     "dependency": "Await schema environment inspection #1309; do not mark schema proven"
+  },
+  "uc009_ui_attempt_format_2026_10_24": {
+    "ui": "intranet/js/sif-registres-aeat.js",
+    "ui_blob_sha": "25c23df1415a701ab26c7032047f59f3734f73c6",
+    "contract": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+    "contract_blob_sha": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
+    "document": "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md",
+    "document_blob_sha": "dad320cf3ec99e255e57f0cf7b634e233f093986",
+    "regression_scenarios": 10,
+    "full_checkout_execution": "NOT_EXECUTED",
+    "safety": "Intranet 503 and production OFF; JS cannot bypass server lock/guard"
   }
 }
