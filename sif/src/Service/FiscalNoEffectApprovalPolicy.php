@@ -54,10 +54,10 @@ final class FiscalNoEffectApprovalPolicy
         $basis = $evidence['legal_basis'] ?? null;
         $facts = $evidence['business_facts'] ?? null;
         if (!is_string($basis) || !is_string($facts)
-            || mb_strlen(trim($basis), 'UTF-8') < 12
-            || mb_strlen(trim($basis), 'UTF-8') > 2000
-            || mb_strlen(trim($facts), 'UTF-8') < 12
-            || mb_strlen(trim($facts), 'UTF-8') > 4000
+            || strlen(trim($basis)) < 12
+            || strlen(trim($basis)) > 2000
+            || strlen(trim($facts)) < 12
+            || strlen(trim($facts)) > 4000
             || ($evidence['no_fiscal_change_confirmed'] ?? null) !== true
         ) {
             throw SifException::validation('UC-074 requires explicit non-fiscal justification and confirmation');
