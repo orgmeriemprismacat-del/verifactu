@@ -175,6 +175,42 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
+    public function testCannotReuseLegacyFiscalRecordThatNeverPersistedUc074Decision(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|LEGACY|001'])
+        );
+        $input = [
+            'reason' => 'FACTURA_EMESA_PER_ERROR',
+            'reference' => 'UC074-REG-LEGACY-001',
+        ];
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            $input, $this->evidence(), 'uc074-record-approval-legacy-001'
+        );
+
+        // Deliberately simulate a historical local CLI calling the old method
+        // with the same textual approval UUID, WITHOUT the guarded writer.
+        // Its immutable payload must NOT count as an approved fiscal record.
+        $oldInput = $input;
+        $oldInput['classification_event_uuid'] = $approved['decision_event_uuid'];
+        $legacyWriter = new FiscalRecordService(
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder()
+        );
+        $legacyWriter->createCancellationByUuid($issued['uuid_factura'], $oldInput);
+
+        Assert::throws(SifException::class, fn () =>
+            $this->writer($db)->createApprovedCancellationByUuid(
+                $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+            ), 409
+        );
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
     public function testApprovalGateMustBeInstalled(): void
     {
         $db = TestDatabase::fresh();
