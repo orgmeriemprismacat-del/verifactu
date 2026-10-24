@@ -22,7 +22,7 @@ El callback `authorizePayer(PDO,caseId,actorId,payerKey)` ha de resoldre autenti
 | Prova | Evidència | Resultat |
 | --- | --- | --- |
 | `LateDiscountSettlementPreviewPureTest.php` | PHP 8.4.24, sense DB; 26 casos: fraccions, pagament complet, saldo ja aplicat, pagador empresa, PACK/GRUP, inputs malformats | **26 PASS / 0 FAIL** |
-| `LateDiscountChoiceJournalFakePdoTest.php` | PHP 8.4.24, PDO simulat; 22 casos: tx obligatòria, replay, autorització del pagador, canvi de snapshot, concurrència simulada i no-effect | **22 PASS / 0 FAIL** |
+| `LateDiscountChoiceJournalFakePdoTest.php` | PHP 8.4.24, PDO simulat; 25 casos: tx obligatòria, replay, autorització del pagador, canvi de snapshot, concurrència simulada i no-effect | **25 PASS / 0 FAIL** |
 | `php -l` dels quatre PHP nous | CLI local, blobs exactes a GitHub | **4 PASS** |
 | Comprovació de blobs Git | Local `git hash-object` = GitHub per als cinc fitxers nous | **5/5 PASS** |
 | Integració MySQL 8 / locks / migra DDL | No executada; no hi ha PDO_MYSQL al contenidor de prova | **NO EXECUTAT** |
@@ -40,3 +40,5 @@ El callback `authorizePayer(PDO,caseId,actorId,payerKey)` ha de resoldre autenti
 - Revalidació contra HEAD de main actual i PRs simultànies, SQL migratòria numerada, CI/proves MySQL/HTTP/E2E, permís explícit d'aplicar DDL, cutover i desplegament.
 
 **Estat:** codi de càlcul i journal implementat en branca, amb proves locals acotades; **desenvolupament UC-090 global INCOMPLET**. No s'ha fet cap merge, FTP, migració física, configuració, cobrament, devolució, saldo ni SMTP.
+
+**Revalidació posterior del mateix lot (fail-closed):** davant PDO `prepare/execute` que retorna `false`, el servei ara falla explícitament en comptes de continuar. Test fake-PDO ampliat a **25 PASS / 0 FAIL**; tant el codi com la prova tenen nous SHA documentats a l'evidència. `main@175bb506144a2b13223f310a83e5a79e8eb4536f` contrastat posteriorment: els paths avançats des del baseline no se solapen amb els 17 paths UC-090, però la branca encara no s'ha rebasat ni fusionat.
