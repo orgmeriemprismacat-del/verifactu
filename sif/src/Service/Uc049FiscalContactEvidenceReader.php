@@ -21,13 +21,19 @@ final class Uc049FiscalContactEvidenceReader
         \PDO $db,
         string $invoiceUuid,
         string $billingEmail,
-        string $frozenEmail
+        array $frozenBilling
     ): array {
         $uuid = strtolower(trim($invoiceUuid));
         $email = strtolower(trim($billingEmail));
-        $frozen = strtolower(trim($frozenEmail));
+        $frozenEmail = $frozenBilling['email'] ?? null;
+        $frozenName = $frozenBilling['name'] ?? null;
+        $frozenNif = $frozenBilling['nif'] ?? null;
+        $frozen = is_string($frozenEmail) ? strtolower(trim($frozenEmail)) : '';
         if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1
             || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || !is_string($frozenEmail)
+            || !is_string($frozenName) || trim($frozenName) === ''
+            || !is_string($frozenNif) || trim($frozenNif) === ''
             || !hash_equals($email, $frozen)
         ) {
             throw SifException::conflict('UC049 fiscal contact evidence identity is inconsistent');
@@ -57,6 +63,9 @@ final class Uc049FiscalContactEvidenceReader
             throw SifException::conflict('UC049 fiscal confirmation version is ambiguous');
         }
         $row = $rows[0];
+        if (!is_array($row)) {
+            throw SifException::conflict('UC049 fiscal confirmation row has invalid type');
+        }
         $hash = $row['SNAPSHOT_HASH'] ?? null;
         $rawJson = $row['BILLING_SNAPSHOT_JSON'] ?? null;
         $version = $row['VERSION_NO'] ?? null;
@@ -74,11 +83,15 @@ final class Uc049FiscalContactEvidenceReader
         } catch (\JsonException) {
             throw SifException::conflict('UC049 fiscal confirmation snapshot is not valid JSON');
         }
-        $snapshotEmail = is_array($snapshot)
-            ? ($snapshot['billing']['email'] ?? null)
-            : null;
+        $snapshotBilling = is_array($snapshot) ? ($snapshot['billing'] ?? null) : null;
+        $snapshotEmail = is_array($snapshotBilling) ? ($snapshotBilling['email'] ?? null) : null;
+        $snapshotName = is_array($snapshotBilling) ? ($snapshotBilling['name'] ?? null) : null;
+        $snapshotNif = is_array($snapshotBilling) ? ($snapshotBilling['nif'] ?? null) : null;
         if (!is_array($snapshot)
             || !is_string($snapshotEmail)
+            || !is_string($snapshotName) || !is_string($snapshotNif)
+            || !hash_equals(trim($frozenName), trim($snapshotName))
+            || !hash_equals(strtoupper(trim($frozenNif)), strtoupper(trim($snapshotNif)))
             || !filter_var(trim($snapshotEmail), FILTER_VALIDATE_EMAIL)
             || !hash_equals($email, strtolower(trim($snapshotEmail)))
             || !hash_equals(strtolower($hash),
