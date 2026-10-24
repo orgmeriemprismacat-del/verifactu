@@ -99,6 +99,8 @@ $sif->active=true;$sif->fixtures['payment'][0]['IDPAG']=442;
 $bad(fn()=> $service->inspect($web,$sif,10,$payment),'mismatched IDPAG');
 $sif->fixtures['payment'][0]['IDPAG']=441;
 $web->fixtures['projection']=[];
-$ok($service->inspect($web,$sif,10,$payment)['has_approved_documentary_projection']===false,'missing approval still review');
+$missing=$service->inspect($web,$sif,10,$payment);
+$ok($missing['has_approved_documentary_projection']===false,'missing approval still review');
+$ok($missing['status']==='COMMERCIAL_APPROVAL_REVIEW','missing approval never looks ready');
 echo "UC090 group coordinator: {$n} PASS / 0 FAIL\n";
 }
