@@ -8,7 +8,7 @@
 - [Continuació de codi i límits](02-continuacio-conciliacio-eleccio-2026-10-24.md): funcionalitat nova, camps/estats del journal, locks i dependències, proves i pendents reals.
 - [Prova inicial del càlcul de diferències](../../05-proves-i-evidencies/UC-090/2026-10-24-preview-pure.md): 21 PASS del primer lot.
 - [Barrera de confirmació del pagador](../../05-proves-i-evidencies/UC-090/2026-10-24-choice-policy-pure.md): 18 PASS del segon lot.
-- [Conciliació + journal](../../05-proves-i-evidencies/UC-090/2026-10-24-settlement-journal-offline.md): 26 PASS aritmètics + 22 PASS sobre PDO simulat, amb SHA exactes.
+- [Conciliació + journal](../../05-proves-i-evidencies/UC-090/2026-10-24-settlement-journal-offline.md): 26 PASS aritmètics + 25 PASS sobre PDO simulat, amb SHA exactes.
 
 **DDL només preparat** en sif/database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql, no aplicat en cap base de dades. Sense merge, FTP, flags, SMTP o trasllats de diners. No acreditar MySQL real o idempotència concurrent amb una prova PDO simulada.
 
