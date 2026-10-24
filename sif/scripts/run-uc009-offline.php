@@ -24,13 +24,18 @@ $checks = [
     ['Frozen record linkage pure', PHP_BINARY, 'sif/tests/run-uc009-record-binding-pure.php'],
     ['Real repository frozen linkage FakePDO', PHP_BINARY, 'sif/tests/run-uc009-record-binding-pdo-no-db.php'],
     ['Terminal AEAT response pure', PHP_BINARY, 'sif/tests/run-uc009-terminal-response-pure.php'],
+    ['Evidence XML integrity pure', PHP_BINARY, 'sif/tests/run-uc009-evidence-pure.php'],
+    ['Ledger and environment context pure', PHP_BINARY, 'sif/tests/run-uc009-ledger-pure.php'],
+    ['Production release gate isolated fixture', PHP_BINARY, 'sif/tests/run-uc009-release-gate-pure.php'],
     ['Release and transport controls no database', PHP_BINARY, 'sif/tests/run-uc009-release-controls-no-db.php'],
     ['Disabled intranet entry points', PHP_BINARY, 'intranet/tests/run-uc009-panel-disabled.php'],
     ['Intranet panel static contract', PHP_BINARY, 'intranet/tests/test-uc009-panel-static.php'],
     ['Intranet access context', PHP_BINARY, 'intranet/tests/test-uc009-access-context.php'],
+    ['Intranet AEAT signed client boundary pure', PHP_BINARY, 'intranet/tests/run-uc009-client-boundary-pure.php'],
     ['Intranet menu discovery', PHP_BINARY, 'intranet/tests/test-uc009-menu-discovery.php'],
     ['Prepared intranet page', PHP_BINARY, 'intranet/tests/test-uc009-prepared-page.php'],
     ['Prepared browser contract', 'node', 'intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs'],
+    ['Prepared browser JavaScript syntax', 'node', '--check', 'intranet/js/sif-registres-aeat.js'],
     ['PAY manifest current closure', 'node', 'sif/tests/run-uc054-release-manifest-no-db.cjs', '--check-current'],
     ['UC087 WEB/PAY declared sources', 'node', 'sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs', '--require-sources'],
     ['PAY manifest self-test', 'node', 'sif/tests/run-pay-main-manifest-parity-no-db.cjs', '--self-test'],
@@ -51,7 +56,7 @@ foreach ($checks as $index => $check) {
     [$label, $binary] = $check;
     $arguments = array_slice($check, 2);
     $file = $arguments[0];
-    if ($file === '-l') {
+    if ($file === '-l' || $file === '--check') {
         $file = $arguments[1] ?? '';
     }
     if (!is_file($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file))) {
