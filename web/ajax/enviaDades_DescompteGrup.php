@@ -76,6 +76,11 @@ try {
     }
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
+} catch (InvalidArgumentException $error) {
+    // Errors de validacio comercial previs als efectes no son indisponibilitat del servei.
+    // No exposar dades personals ni internals al client.
+    http_response_code(422);
+    echo 'Error: dades de la inscripcio no valides';
 } catch (Throwable $error) {
     // No exposar detalls SMTP, dades personals ni SQL al navegador.
     error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
