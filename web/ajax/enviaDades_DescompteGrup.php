@@ -76,14 +76,17 @@ try {
     }
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
-} catch (InvalidArgumentException $error) {
-    // Errors de validacio comercial previs als efectes no son indisponibilitat del servei.
-    // No exposar dades personals ni internals al client.
-    http_response_code(422);
-    echo 'Error: dades de la inscripcio no valides';
 } catch (Throwable $error) {
-    // No exposar detalls SMTP, dades personals ni SQL al navegador.
-    error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
-    http_response_code(503);
-    echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
+    // Altres excepcions poden ocorrer post-SMTP/post-COMMIT: no assumir rollback.
+    if ($error instanceof InvalidArgumentException
+        && $error->getMessage() === 'GRUP requereix almenys tres participants') {
+        http_response_code(422);
+        echo 'Error: el grup requereix almenys tres participants';
+    } else {
+        // No exposar detalls SMTP, dades personals ni SQL al navegador.
+        error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
+        http_response_code(503);
+        echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    }
 }
