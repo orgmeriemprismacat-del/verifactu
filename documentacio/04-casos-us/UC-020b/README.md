@@ -300,3 +300,11 @@ El client `web/inc/UC020bWebStageClient.php` ara deriva totes les respostes conf
 **Dependències propietàries sense duplicació:** #963 de preview AP i compatibilitat POST, #1156 d'historial WEB, #1162 de política/ledger AP, #1097 ja a main per promocions 020c/d, UC116 i UC107 integrats parcialment. La futura composició de JS #963/#973 ha superat només contrast estàtic en la PR d'auditoria #1292, no un E2E ni un merge.
 
 Sense merge, DDL, dades reals, desplegament, flags ni FTP.
+
+## 33. Tres fronteres PDO restants endurides — 24/10/2026
+
+[53. Preflight, projecció WEB i outbox fail-closed](53-preflight-web-outbox-pdo-failclosed-2026-10-24.md). El tall posterior de `main` revisat és `0393b9b277791c08b3c16e25749151492b6e775a`; **aquesta correcció segueix en PR #973, no integrada**.
+
+S'han corregit selectivament els serveis `SensitiveDiscountProjectionPreflight` (SHA `92f0960e`), `SensitiveDiscountWebProjectionWriter` (SHA `a10f9c0d`) i `SensitiveDiscountNeutralNotificationOutboxService` (SHA `2941144e`): la resposta falsa de `fetchAll` i les excepcions PDO de fetch no poden autoritzar un estat, una matrícula modificada o una notificació. Els tres runners PHP FakePDO tenen noves fallades injectades, **no executades encara nativament**. Test estructural compost **15/15 PASS V8** sobre set fonts de GitHub, però **NO** equival a PHP, MySQL, HTTP ni GO.
+
+**PENDENTS DE DESENVOLUPAMENT I DECISIÓ:** reconciliació transversal #963/#1156/#1162/#973; política documental 5–8, rols i grants, retenció, consentiment privat, fonts autoritatives i verificació real del bloqueig de cobrament intercanal. Abans de GO: tests PHP natius, MySQL/InnoDB/dues connexions, HMAC/HTTP/CSRF, WEB/PAY/SIF, Redsys i factura fiscal. Flags OFF; cap DDL, FTP, merge ni deploy autoritzats.
