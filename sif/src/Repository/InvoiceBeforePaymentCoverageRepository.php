@@ -43,23 +43,30 @@ final class InvoiceBeforePaymentCoverageRepository
         $origins = $this->inscriptionOrigins($relations);
         $placeholders = implode(',', array_fill(0, count($origins), '?'));
 
-        $stmt = $db->prepare(
-            'SELECT SOURCE_ID, UUID_FACTURA, IDEMPOTENCY_KEY
-             FROM invoice_before_payment_coverage
-             WHERE SOURCE_TYPE = ?
-               AND SOURCE_ID IN (' . $placeholders . ')
-             ORDER BY SOURCE_ID' . ($forUpdate ? ' FOR UPDATE' : '')
-        );
-        if (!$stmt instanceof \PDOStatement) {
-            throw SifException::unavailable('UC004 coverage lookup could not be prepared');
-        }
-        if ($stmt->execute(array_merge(['INSCRIPCIO'], $origins)) !== true) {
-            throw SifException::unavailable('UC004 coverage lookup could not be executed');
-        }
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows)) {
-            // A failed SELECT is not evidence that no fiscal claim exists.
-            throw SifException::unavailable('UC004 coverage lookup returned no usable result');
+        try {
+            $stmt = $db->prepare(
+                'SELECT SOURCE_ID, UUID_FACTURA, IDEMPOTENCY_KEY
+                 FROM invoice_before_payment_coverage
+                 WHERE SOURCE_TYPE = ?
+                   AND SOURCE_ID IN (' . $placeholders . ')
+                 ORDER BY SOURCE_ID' . ($forUpdate ? ' FOR UPDATE' : '')
+            );
+            if (!$stmt instanceof \PDOStatement) {
+                throw SifException::unavailable('UC004 coverage lookup could not be prepared');
+            }
+            if ($stmt->execute(array_merge(['INSCRIPCIO'], $origins)) !== true) {
+                throw SifException::unavailable('UC004 coverage lookup could not be executed');
+            }
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                // A failed SELECT is not evidence that no fiscal claim exists.
+                throw SifException::unavailable('UC004 coverage lookup returned no usable result');
+            }
+        } catch (\PDOException) {
+            // A thrown SQL read error means coverage is UNKNOWN, never empty.
+            // Do not catch PDO exceptions in claim(): the issuer must still
+            // detect UNIQUE conflicts and apply its transactional 409 policy.
+            throw SifException::unavailable('UC004 coverage lookup failed');
         }
 
         return $rows;
