@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Reconciliació del mateix 24/10 (més recent)** · [08 — Rebase sobre main i comprovacions de privacitat PACK/GRUP](08-reconciliacio-main-receptors-correus-2026-10-24.md). PR #1188 rebasada sobre `main@0393b9b277791c08b3c16e25749151492b6e775a`, sense conflictes de fitxer; regressió G7 documentada a #976. La suite estructural estricta manté **2 FAIL de bloqueig esperats** (G1 i G7), sense execució PHP/Node nativa o entorn. Les fotografies anteriors de la divergència 314/316 commits queden **SUPERADES PER aquesta reconciliació**.
+
 > **Revalidació 24/10/2026** · [07 — Main actual, propietats, hashes i correcció de lectura privada](07-revalidacio-main-i-custodia-2026-10-24.md). `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`: la #1188 continua DRAFT/no merge i encara no és una release; el tall del 20/10 de la resta d'aquest README és històric. Corregit en branca que un SHA-256 invàlid no desencadeni lectura privada; proves PHP/Node natives i QA d'entorn d'aquest nou HEAD **no executades**.
 
 **Tall revalidat 20/10/2026:** `main@0e2d556e8c12c67d9f3e128f37069dbf1ea2de54`; [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) **OPEN/DRAFT, no merge ni desplegament**.
