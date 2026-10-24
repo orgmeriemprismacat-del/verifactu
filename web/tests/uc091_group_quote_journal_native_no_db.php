@@ -61,7 +61,9 @@ final class Uc091JournalFixtureStmt
         } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
-            if (!str_contains($this->sql,'c.PUBLIC = 1') || $this->params !== ['G01',2026,'10']) {
+            if (!str_contains($this->sql,'c.PUBLIC = 1')
+                || !str_contains($this->sql,"c.ESTAT NOT IN ('0','T')")
+                || $this->params !== ['G01',2026,'10']) {
                 throw new RuntimeException('Reader requested an unexpected WEB edition');
             }
             $this->rows = $this->db->editionRows;
