@@ -115,7 +115,7 @@ final class FiscalRecordCliTest
         $data = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
         Assert::same(false, $data['ok']);
         Assert::same(403, $data['code']);
-        Assert::stringContainsString('Legacy fiscal record CLI writes are disabled', $data['error']);
+        Assert::stringContainsString('Legacy fiscal record CLI writes require isolated TEST opt-in', $data['error']);
     }
 
     public function testProductionGuardRejectsBeforeReadingInputOrConnecting(): void
