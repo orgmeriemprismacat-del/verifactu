@@ -1,0 +1,99 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "test_kind": "GitHub blob comparison and JavaScript/V8 structural predicates only; not PHP or Node native test execution",
+  "base_main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "candidate_sha_tested": "f71b78529da6ad3e5ffbe5912d8ccb965c768d15",
+  "pull_request": 1221,
+  "prior_head_archived": "archive/uc058-1221-pre-reconciliacio-20261024-5307d580",
+  "summary": {
+    "pass": 14,
+    "fail": 0,
+    "total": 14
+  },
+  "checks": [
+    {
+      "index": 1,
+      "name": "8 regression methods and no duplicate names",
+      "result": "PASS"
+    },
+    {
+      "index": 2,
+      "name": "3 historical replay regression methods present",
+      "result": "PASS"
+    },
+    {
+      "index": 3,
+      "name": "producer Git blob remains 1203153a67ea95d7d502e8fe83210497f621d4fe",
+      "result": "PASS"
+    },
+    {
+      "index": 4,
+      "name": "worker Git blob remains 9c3c032568bccd3961509f6bd61c1d66c9476c72",
+      "result": "PASS"
+    },
+    {
+      "index": 5,
+      "name": "PAY deployment manifest Git blob remains efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "result": "PASS"
+    },
+    {
+      "index": 6,
+      "name": "PAY manifest contains 1042 unique sifFiles",
+      "result": "PASS"
+    },
+    {
+      "index": 7,
+      "name": "two private inspection files declared exactly once each",
+      "result": "PASS"
+    },
+    {
+      "index": 8,
+      "name": "two approved decisions occur exactly once in canonical candidate register",
+      "result": "PASS"
+    },
+    {
+      "index": 9,
+      "name": "UC-058 README marks old integrated-status notes as superseded",
+      "result": "PASS"
+    },
+    {
+      "index": 10,
+      "name": "scripts README documents SMTP hold and fiscal CHARGE guard",
+      "result": "PASS"
+    },
+    {
+      "index": 11,
+      "name": "tests README documents three additive cases and deferred tests",
+      "result": "PASS"
+    },
+    {
+      "index": 12,
+      "name": "historical decision dossier preserved with revalidation header",
+      "result": "PASS"
+    },
+    {
+      "index": 13,
+      "name": "existing worker still limits batch to 20",
+      "result": "PASS"
+    },
+    {
+      "index": 14,
+      "name": "existing producer still checks idempotent historical receipt fields",
+      "result": "PASS"
+    }
+  ],
+  "not_executed": [
+    "php -l",
+    "PHP native tests and 24 UC-002 suites",
+    "Node native runners",
+    "PDO/MySQL8 and database migrations",
+    "two-session concurrency",
+    "HTTP/browser/503 gates",
+    "SMTP and recipient delivery",
+    "Redsys",
+    "PDF/QR end-to-end, private overlay builder, host/FTP, AEAT"
+  ],
+  "deferment": "issue #1239; deliberate, not a PASS or FAIL",
+  "safety": "No merge, deployment, FTP, DDL, flag changes, SMTP send, banking or AEAT actions."
+}
