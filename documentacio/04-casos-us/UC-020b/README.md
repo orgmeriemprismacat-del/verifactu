@@ -285,3 +285,18 @@ El client `web/inc/UC020bWebStageClient.php` ara deriva totes les respostes conf
 ## 31. Reconciliació amb el codi original i cobertura TOTS (17/10/2026)
 
 [Auditoria de tipus 0–8 i 11–99 i validació històrica INTRANET](31-reconciliacio-tipus-descompte-original-2026-10-17.md): el criteri funcional és **5–8 per a tots els cursos que tinguin tarifa vigent aplicable**; no es crea un catàleg manual per curs ni una tarifa fictícia. Els tres serveis UC020b admeten l'abast explícit `TOTS`, mantenint consulta real de WEB, permisos revocables i bloqueig de cobrament. Tipus 1/2/3 tenen comprovació automàtica diferent; 4–8 passen per Secretaria; 11–99 i codis `promocions` són mecanismes diferenciats, amb excepció històrica TIPUS=15. Quatre asserts nous versionats, encara no executats. Sense flags, merge ni DDL.
+
+## 32. Actualització del codi UC-020b — 24/10/2026 (sense GO)
+
+**Estat:** desenvolupament addicional en PR #973, sense merge a `main`. La fotografia documental anterior del 17–18/10 resta històrica en els seus SHAs; no atribuir els PASS antics als blobs nous.
+
+- [49. Reconfirmació PDO false fail-closed](49-reconfirmacio-pdo-false-failclosed-2026-10-24.md): SELECT/UPDATE `execute=false` i `fetchAll=false` són error tècnic 503. Regressió de rollback i 9/9 PASS V8 estàtic, FakePDO PHP nou no executat.
+- [50. Journal PDO fail-closed](50-journal-silent-pdo-failclosed-2026-10-24.md): SELECT/INSERT `execute=false` i `fetchAll=false` no poden crear `PRICE_PROJECTION`; 10/10 PASS V8 estàtic.
+- [51. Finalitzador SIF fail-closed](51-finalitzacio-fetch-failclosed-2026-10-24.md): `fetchAll=false` i errors PDO de fetch s'identifiquen com indisponibilitat 503, no com falta de REVIEW; 11/11 PASS V8 estàtic.
+- [52. Stage WEB→SIF amb lectures fiables](52-staging-web-sif-fetch-failclosed-2026-10-24.md): error de lectura de la matrícula/rebut no equival a inexistència i no habilita crear operació; 11/11 PASS V8 estàtic.
+
+**Proves d'entorn i de checkout NO EXECUTADES:** FakePDO natiu dels quatre increments, PHP lint de HEAD actual, MySQL/InnoDB/locks, HTTP/HMAC, Stripe/Redsys, SMTP, outbox, PAY/SIF, factura i AEAT. Encara hi ha **decisions i configuracions privades no resoltes** (política/rols/grants 5–8, retenció de justificants, consentiment i fonts autoritatives, payment fence de tots els canals, possible fiscalitat). No inventar aprovacions ni passar flags d'OFF a ON.
+
+**Dependències propietàries sense duplicació:** #963 de preview AP i compatibilitat POST, #1156 d'historial WEB, #1162 de política/ledger AP, #1097 ja a main per promocions 020c/d, UC116 i UC107 integrats parcialment. La futura composició de JS #963/#973 ha superat només contrast estàtic en la PR d'auditoria #1292, no un E2E ni un merge.
+
+Sense merge, DDL, dades reals, desplegament, flags ni FTP.
