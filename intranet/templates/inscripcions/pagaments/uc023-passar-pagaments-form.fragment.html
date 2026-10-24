@@ -151,4 +151,16 @@
     <p class="form-text text-muted">La confirmació final requereix el snapshot fiscal
       del servidor i no permet substituir el receptor d'una factura ja emesa.</p>
   </fieldset>
+  <section aria-label="Liquidació fiscal final de la transferència">
+    <h3>Liquidació de primera fracció (F1)</h3>
+    <p>Només després de disposar al SIF d'una revisió bancària registrada
+      i de la confirmació immutable del receptor fiscal. Aquesta acció
+      pot crear una factura i un únic cobrament real quan s'autoritzi.</p>
+    <button type="button" data-uc023-final-settlement-button disabled>
+      Emetre F1 i registrar el cobrament verificat
+    </button>
+    <p data-uc023-final-settlement-status role="status" aria-live="polite">
+      Liquidació desactivada fins a l'acceptació conjunta del SIF.
+    </p>
+  </section>
 </section>

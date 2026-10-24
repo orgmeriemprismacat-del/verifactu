@@ -162,6 +162,8 @@
                 if (!result || result.ok!==true
                     || result.status!=='SIF_FISCAL_APPROVAL_RECORDED'
                     || result.fingerprint!==approvedFingerprint
+                    || typeof result.uuid_operation!=='string'
+                    || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.uuid_operation)
                     || result.fiscal_approval_recorded!==true
                     || result.creates_invoice!==false
                     || result.creates_payment!==false
@@ -171,6 +173,17 @@
                 }
                 status.textContent='Receptor fiscal confirmat al SIF. '
                     +'Encara no s’ha emès cap factura ni registrat cap cobrament.';
+                if (typeof window!=='undefined'
+                    && typeof window.dispatchEvent==='function'
+                    && typeof window.CustomEvent==='function') {
+                    window.dispatchEvent(new window.CustomEvent(
+                        'prisma:uc023-fiscal-approval-ack',{detail:{
+                            uuid_operation:result.uuid_operation,
+                            fingerprint:result.fingerprint,
+                            fiscal_input:fiscal
+                        }}
+                    ));
+                }
             } catch(error) {
                 status.textContent='El resultat de l’aprovació fiscal és incert. '
                     +'Cal conciliar el SIF abans d’enviar una altra ordre.';

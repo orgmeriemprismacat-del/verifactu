@@ -256,6 +256,27 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /**
+     * UC-023 TERMINAL payment/fiscal command: dedicated signed server-only
+     * route, accepts only the SIF UUID of a pre-existing audited bank review.
+     * Never send a browser amount, fiscal receiver, bank boolean or DS_ORDER.
+     */
+    public function settleUc023FirstManual(
+        string $actorId, array $roles, string $uuidReview
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $uuidReview) !== 1) {
+            throw new InvalidArgumentException('UC023 original SIF bank review UUID invalid',422);
+        }
+        $path = '/api/payments/uc023-first-manual-settlement.php';
+        $url = $this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'ISSUE_FIRST_MANUAL_F1',
+            'uuid_review'=>strtolower($uuidReview)
+        ]);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,
