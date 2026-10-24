@@ -2,7 +2,12 @@
 title UC-130 — Activitat P5 Preparar i consultar pagament
 start
 :Obrir Preparar pagament;
-:Comprovar autoritzacio i versio comercial;
+:Comprovar rol real Secretaria/Gestio i versio comercial;
+if (Grup PAGAT?) then (si)
+ :Mostrar estat i enllacos de pagament existents;
+ :Prohibir nova emissio/cobrament duplicat;
+ stop
+endif
 if (Hi ha proposta pendent o incompleta?) then (si)
  :Mostrar 409; cap nou intent;
  stop
@@ -18,7 +23,8 @@ if (Hi ha diferents receptors?) then (si)
 else (no)
  :Continuar amb receptor unic;
 endif
-:Delegar a UC-112/016/021/088;
+:Delegar generar/consultar enllac i transferencies/manuals;
+:Usar UC-112/016/021/023/088 sense cobrar directament a UC130;
 if (Resultat del servei conegut?) then (si)
  :Mostrar estat/enllac existent o nou autoritzat;
 else (no)
