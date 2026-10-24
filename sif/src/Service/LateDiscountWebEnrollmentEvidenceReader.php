@@ -90,7 +90,7 @@ final class LateDiscountWebEnrollmentEvidenceReader
                 || !is_string($p['REQUEST_ID'] ?? null)
                 || preg_match('/^[A-Za-z0-9._:-]{8,120}$/D', $p['REQUEST_ID']) !== 1
                 || !is_string($p['UUID_VALIDATION'] ?? null)
-                || preg_match('/^[a-f0-9-]{36}$/Di', $p['UUID_VALIDATION']) !== 1) {
+                || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $p['UUID_VALIDATION']) !== 1) {
                 throw new \DomainException('UC090 documentary approval is not bound to the enrollment.');
             }
             $old = self::cents($p['ORIGINAL_AMOUNT'] ?? null);
