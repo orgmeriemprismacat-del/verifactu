@@ -39,11 +39,25 @@ check(s.indexOf('UC049 document identity is inconsistent') < s.indexOf('readVeri
   && test.includes('malformed document UUID rejected before custody read'),
   'document row and invoice identities must match before private PDF');
 check(s.indexOf('readVerified(') < s.indexOf('->preflight->inspect('), 'readiness follows immutable custody verification');
-check(s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") >= 0
-  && s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") < s.indexOf('readVerified(')
+check(s.indexOf("$invoiceStatus = $invoice['ESTAT_FACTURA'] ?? null;") >= 0
+  && s.indexOf("$invoiceStatus = $invoice['ESTAT_FACTURA'] ?? null;") < s.indexOf('readVerified(')
   && s.indexOf('UC049 recipient differs from frozen billing mailbox') < s.indexOf('readVerified(')
   && s.indexOf('UC049 persisted PDF SHA-256 is invalid') < s.indexOf('readVerified('),
   'fiscal state, target mailbox and hash rejected before custody read');
+check(s.includes('!is_string($frozenHash)')
+  && s.includes('!is_string($frozenUuid)')
+  && s.includes('!is_string($invoiceStatus)')
+  && s.includes('!is_string($documentStatus)')
+  && s.includes('!is_string($documentType)')
+  && s.includes('!is_string($path)')
+  && s.indexOf('UC049 document storage reference is invalid') < s.indexOf('readVerified('),
+  'invalid typed DB rows fail closed before private custody');
+check(test.includes('set_error_handler(') && test.includes('restore_error_handler()')
+  && test.includes('malformed row fails without PHP warning or custody read: ')
+  && test.includes('array frozen ALTA hash')
+  && test.includes('array storage reference')
+  && test.includes('array legacy path'),
+  'malformed rows are tested with missing PDF and strict warnings');
 check(test.includes('non-issued invoice rejected before private PDF access')
   && test.includes('recipient mismatch rejected before private PDF access')
   && test.includes('invalid persisted hash rejected before private PDF access'),
