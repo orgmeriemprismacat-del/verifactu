@@ -60,6 +60,8 @@
         var savedEntityGroup = q('[data-uc023-saved-entity-group]');
         var savedEntity = q('[data-uc023-saved-entity]');
         var customGroup = q('[data-uc023-custom-group]');
+        var fiscalProvince = q('[data-uc023-fiscal-province]');
+        var fiscalProvinceGroup = q('[data-uc023-fiscal-province-group]');
         var fiscalConfirmation = q('[data-uc023-fiscal-confirmation]');
         var lastSource = source.value;
         // A confirmation belongs to the exact origin/reference or billing
@@ -80,6 +82,9 @@
             var identity = [receiptIdentity(), billingMode.value];
             if (billingMode.value === 'SAVED_ENTITY') {
                 identity.push(savedEntity.value);
+                identity.push(fiscalProvince.value.trim());
+            } else if (billingMode.value === 'ORIGINAL') {
+                identity.push(fiscalProvince.value.trim());
             } else if (billingMode.value === 'CUSTOM') {
                 fiscalFields.forEach(function (field) {
                     var input = host.querySelector('[data-uc023-billing-' + field + ']');
@@ -123,6 +128,8 @@
             savedEntityGroup.hidden = !saved;
             savedEntity.required = saved;
             customGroup.hidden = !custom;
+            fiscalProvinceGroup.hidden = custom;
+            fiscalProvince.required = !custom;
             invalidateFiscal();
             // Selecting an entity is ONLY a proposed receiver. The server
             // reloads by ID and the operator confirms the fiscal snapshot.
@@ -153,6 +160,9 @@
             ['input', 'change'].forEach(function (event) {
                 input.addEventListener(event, invalidateFiscal);
             });
+        });
+        ['input', 'change'].forEach(function (event) {
+            fiscalProvince.addEventListener(event, invalidateFiscal);
         });
         billingMode.addEventListener('change', syncBilling);
         savedEntity.addEventListener('change', function () {
@@ -186,6 +196,9 @@
                 };
                 if (billingMode.value === 'SAVED_ENTITY') {
                     data.billing_entity_id = savedEntity.value;
+                    data.billing_province = fiscalProvince.value.trim();
+                } else if (billingMode.value === 'ORIGINAL') {
+                    data.billing_province = fiscalProvince.value.trim();
                 }
                 if (billingMode.value === 'CUSTOM') {
                     data.billing_custom = {};

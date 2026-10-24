@@ -235,6 +235,27 @@ class SifInternalApiClient
         ]);
     }
 
+    /**
+     * UC-023 server-to-server fiscal PREVIEW/CONFIRM, separate from payment.
+     * The caller MUST first resolve enrollment IDPAG and edit ACL in INTRANET.
+     * The SIF then independently re-reads the WEB, INTRANET and fiscal source.
+     */
+    public function uc023FiscalApproval(string $actorId, array $roles, array $request): array
+    {
+        $action = $request['action'] ?? null;
+        if (!in_array($action, ['PREVIEW','CONFIRM'], true)
+            || !is_int($request['id_insc'] ?? null)
+            || !is_int($request['idpag'] ?? null)
+            || $request['id_insc'] < 1 || $request['idpag'] < 1
+            || !is_string($request['amount'] ?? null)) {
+            throw new InvalidArgumentException('Invalid UC023 signed fiscal request', 422);
+        }
+        $path = '/api/payments/uc023-fiscal-approval.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,

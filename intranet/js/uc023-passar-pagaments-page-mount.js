@@ -1,5 +1,5 @@
-/* UC-023: mount read-only billing and WEB/SIF lookup on an authorized page.
- * Both AJAX paths stay hard-503; never a payment or bank/fiscal mutation.
+/* UC-023: stage billing/SIF lookup, human review and explicit fiscal preview.
+ * All AJAX routes and the page remain hard-503; never a CHARGE/F1 mutation.
  */
 (function (root, document) {
     'use strict';
@@ -19,11 +19,13 @@
             var lookup = root.PrismaUc023BillingEntityPreview;
             var scopePreview = root.PrismaUc023ScopePreview;
             var reviewModule = root.PrismaUc023HumanBankReview;
+            var fiscalModule = root.PrismaUc023FiscalApproval;
             var meta = document.querySelector('meta[name="csrf-token-alumnes-pagaments"]');
             var csrf = meta && meta.getAttribute('content');
             if (!lookup || typeof lookup.mount !== 'function'
                 || !scopePreview || typeof scopePreview.mount !== 'function'
                 || !reviewModule || typeof reviewModule.mount !== 'function'
+                || !fiscalModule || typeof fiscalModule.mount !== 'function'
                 || typeof root.fetch !== 'function') {
                 host.hidden = true;
                 return;
@@ -32,6 +34,7 @@
             var reader = lookup.mount(host, csrf, fetcher, document);
             var formApp = form.mount(host, function (id) { reader.selectedEntity(id); });
             var review = reviewModule.mount(host, csrf, fetcher, formApp);
+            fiscalModule.mount(host, csrf, fetcher, formApp, document);
             scopePreview.mount(host, csrf, fetcher, root, document, function (state) {
                 review.setObservedScope(state);
             });

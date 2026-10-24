@@ -29,13 +29,15 @@ const selectors = [
     '[data-uc023-help-button]', '[data-uc023-bank-review-group]',
     '[data-uc023-bank-review]', '[data-uc023-billing-mode]',
     '[data-uc023-saved-entity-group]', '[data-uc023-saved-entity]',
-    '[data-uc023-custom-group]', '[data-uc023-fiscal-confirmation]'
+    '[data-uc023-custom-group]', '[data-uc023-fiscal-confirmation]',
+    '[data-uc023-fiscal-province]','[data-uc023-fiscal-province-group]'
 ];
 const controls = Object.fromEntries(selectors.map(s => [s, element()]));
 for (const field of ['name', 'nif', 'address', 'city', 'province', 'country', 'cp']) {
     controls['[data-uc023-billing-' + field + ']'] = element();
 }
 controls['[data-uc023-id-insc]'].value = '17';
+controls['[data-uc023-fiscal-province]'].value='Barcelona';
 controls['[data-uc023-origin]'].value = 'TPV';
 controls['[data-uc023-billing-mode]'].value = 'ORIGINAL';
 controls['[data-uc023-reference]'].value = 'TPV-EXISTING';
@@ -211,6 +213,25 @@ check('changing selected enrollment invalidates bank approval', () => {
     controls['[data-uc023-id-insc]'].fire('change');
     assert.equal(app.readDraft().bank_review_confirmed, false);
     assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
+});
+check('saved entity preview requires declared province and invalidates fiscal acceptance', () => {
+    controls['[data-uc023-billing-mode]'].value = 'SAVED_ENTITY';
+    controls['[data-uc023-billing-mode]'].fire('change');
+    assert.equal(controls['[data-uc023-fiscal-province-group]'].hidden,false);
+    assert.equal(app.readDraft().billing_province,'Barcelona');
+    controls['[data-uc023-fiscal-confirmation]'].checked=true;
+    controls['[data-uc023-fiscal-confirmation]'].fire('change');
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui,true);
+    controls['[data-uc023-fiscal-province]'].value='Girona';
+    controls['[data-uc023-fiscal-province]'].fire('input');
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui,false);
+    assert.equal(app.readDraft().billing_province,'Girona');
+});
+check('custom billing conceals separate province field', () => {
+    controls['[data-uc023-billing-mode]'].value='CUSTOM';
+    controls['[data-uc023-billing-mode]'].fire('change');
+    assert.equal(controls['[data-uc023-fiscal-province-group]'].hidden,true);
+    assert.equal(app.readDraft().billing_province,undefined);
 });
 check('readDraft never claims bank MAC, verified_by or CHARGE', () => {
     const draft = app.readDraft();
