@@ -23,12 +23,13 @@ CREATE TABLE uc130_membership (
     group_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     source_system VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     enrollment_id BIGINT UNSIGNED NOT NULL,
-    active_enrollment_id BIGINT UNSIGNED GENERATED ALWAYS AS
-        (CASE WHEN ended_at IS NULL THEN enrollment_id ELSE NULL END) STORED,
     started_version BIGINT UNSIGNED NOT NULL,
     ended_version BIGINT UNSIGNED NULL,
     started_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     ended_at DATETIME(6) NULL,
+    -- Generated expressions may only refer to columns defined earlier.
+    active_enrollment_id BIGINT UNSIGNED GENERATED ALWAYS AS
+        (CASE WHEN ended_at IS NULL THEN enrollment_id ELSE NULL END) STORED,
     PRIMARY KEY (membership_id),
     UNIQUE KEY exclusive_active_enrollment (source_system, active_enrollment_id),
     KEY group_history (group_id, membership_id),
