@@ -1233,6 +1233,17 @@ catch(Throwable $e) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
 	}
+	if ($uc107Attempted
+		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+		// Cleanup and lock release occurred above. Do not disclose which
+		// academic row matched and never request document authentication.
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure)); }
+		error_log('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION ' . get_class($e));
+		http_response_code(409);
+		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
+		return;
+	}
 	if ($uc107Attempted) {
 		// Cleanup before returning, including uncertain COMMIT/unlock outcomes.
 		try { $connexio->desconectarBD(); }

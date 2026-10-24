@@ -944,7 +944,15 @@ catch(Throwable $e) {
 		try { $uc107Batch->release($e); }
 		catch (Throwable $cleanup) { $e = $cleanup; }
 	}
-	if ($uc107Attempted && !$uc107Acknowledged) {
+	if ($uc107Attempted && !$uc107Acknowledged
+		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+		// The UC107 academic lock identified incompatible declarations.
+		// This is not a document-authenticity investigation.
+		error_log('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION ' . get_class($e));
+		http_response_code(409);
+		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
