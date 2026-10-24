@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 73
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 50
     || ($expectedCounts['adapted'] ?? null) !== 23
-    || count($extra) !== 65
+    || count($extra) !== 67
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
