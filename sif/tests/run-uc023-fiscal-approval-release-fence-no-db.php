@@ -23,7 +23,7 @@ $manifest=json_decode($read('sif/config/pay-domain-deployment.json'),true,512,JS
 $pay503=strpos($pay,'http_response_code(503);');
 $payRequire=strpos($pay,"require dirname(__DIR__,3) . '/src/autoload.php';");
 $intra503=strpos($intra,'http_response_code(503);');
-$intraRequire=strpos($intra,"require_once $root.'/Uc002PaymentAccess.php';");
+$intraRequire=strpos($intra, 'require_once $root.' . "'/Uc002PaymentAccess.php';");
 $checks=[
     'PAY fiscal endpoint remains 503 before any HMAC/DB' =>
         $pay503!==false && $payRequire!==false && $pay503<$payRequire,
