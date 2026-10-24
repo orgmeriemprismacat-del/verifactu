@@ -1,0 +1,33 @@
+@startuml
+title UC-130 — Sequencia canvi composicio i preview automatic (APROVAT)
+actor "Gestio/Secretaria" as A
+boundary "Pantalla participants" as UI
+control "GroupDraftService" as D
+control "UC-107 validation" as M
+control "Tarifes i pactes autoritatius" as T
+control "Preview pur (PR #1310)" as V
+control "SIF coverage reader" as F
+database "Draft/version" as DB
+A -> UI : afegir o retirar inscripcio
+UI -> D : stageGroupChange(requestId,expectedVersion)
+D -> M : elegibilitat, places, curs/edicio
+M --> D : comprovacio
+alt invalid o versio obsoleta
+ D --> UI : 409/422
+else valid
+ D -> DB : desa esborrany, mai factura
+ DB --> D : nova versio draft
+ D -> T : llegir tarifa per curs/edicio i pactes
+ T --> D : actual/candidat amb font i versio
+ D -> F : consultar cobertura SIF
+ F --> D : existing/none/unknown
+ D -> V : calcular deltes exactes en centims
+ V --> D : effective=current; can_apply=false
+ D --> UI : preview abans/despres i avisos
+ UI --> A : proposta visible, no aplicada
+end
+note over D,UI
+ Recalcular manual repeteix el preview.
+ Preu pactat antic sempre vigent sense confirmacio.
+end note
+@enduml

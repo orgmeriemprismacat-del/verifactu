@@ -1,0 +1,43 @@
+@startuml
+title UC-130 — Sequencia consultar i crear grup (FINAL candidat)
+actor "Secretaria/Gestio" as A
+boundary "Intranet UI" as UI
+control "Access" as Auth
+control "GroupQuery/Draft" as Svc
+database "WEB/INTRANET repositoris" as DB
+control "UC-107 matricula" as EN
+control "SIF coverage read-only" as F
+A -> UI : Cerca grups (filtres)
+UI -> Auth : autenticar i autoritzar lectura
+alt sense permís
+ Auth --> UI : 401/403
+ UI --> A : denegat
+else amb permís
+ Auth --> UI : autoritzat
+ UI -> Svc : searchGroups(filters)
+ Svc -> DB : SELECT paginat i acotat
+ DB --> Svc : grups i ID_INSC
+ Svc --> UI : paginacio / sense dades excessives
+ UI --> A : llistat de grups
+ A -> UI : Crear agrupacio + seleccionar inscripcions
+ UI -> Auth : autoritzar creacio i CSRF
+ Auth --> UI : permís / error
+ UI -> Svc : stageCreate(requestId, IDs)
+ Svc -> EN : verificar matrícules/places/duplicats
+ EN --> Svc : elegibilitat
+ alt dades incompletes/invalides
+  Svc --> UI : 409/422 no alta comercial
+ else proposta valida
+  Svc -> F : estat economic per ID_INSC
+  F --> Svc : cobertura o indisponible
+  Svc -> DB : registrar esborrany sota idempotencia
+  DB --> Svc : identificador grup/draft i versio
+  Svc --> UI : esborrany + avisos
+  UI --> A : visualitzar i recalcular proposta
+ end
+end
+note over Svc,DB
+ groupId no es IDPAG i no es el camp academic Grup.
+ Crear matricula nova es UC-107 (politica pendent D130-01).
+end note
+@enduml

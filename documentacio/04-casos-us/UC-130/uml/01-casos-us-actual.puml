@@ -1,0 +1,26 @@
+@startuml
+title UC-130 — Casos d'ús ACTUAL (codi main; no existeix pantalla UC-130)
+left to right direction
+actor "Personal Intranet" as P
+actor "WEB / matricules" as W
+actor "SIF / PAY" as F
+rectangle "INTRANET legacy (main observat)" {
+ usecase "Consultar inscripcions" as A1
+ usecase "Gestionar dades d'empresa" as A2
+ usecase "Efectuar pagament grupal legacy" as A3
+ usecase "Consultar situacio fiscal\nen rutes especialitzades" as A4
+}
+P --> A1
+P --> A2
+P --> A3
+P --> A4
+A1 --> W
+A2 --> W
+A3 --> W
+A4 --> F
+note bottom of A2
+ Existeixen funcions legacy de empresa i pagament.
+ No existeix editor UC-130 acreditat a main.
+ A3 NO s'ha de recuperar com a emissor fiscal.
+end note
+@enduml

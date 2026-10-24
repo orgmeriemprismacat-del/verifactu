@@ -1,0 +1,46 @@
+@startuml
+title UC-130 — Sequencia confirmacio optimista + locks/idempotencia
+actor "Actor confirmador (pendent rol)" as A
+boundary "Intranet UI" as UI
+control "Authorizer/CSRF" as Auth
+control "ConfirmCoordinator" as C
+database "Group, versions & journal" as DB
+control "Tarifes/UC107" as T
+control "SIF fiscal coverage" as F
+A -> UI : Confirmar proposta + motiu
+UI -> Auth : sessio, rol, CSRF, scope
+alt no autoritzat
+ Auth --> UI : 401/403
+else autoritzat
+ Auth --> UI : OK
+ UI -> C : confirm(draftId,expectedVersion,hash,requestId)
+ C -> DB : BEGIN, lock group + claim requestId
+ alt replay mateix requestId
+  DB --> C : resultat anterior
+  C --> UI : mateix resultat
+ else payload diferent / versio antiga
+  DB --> C : conflict 409
+  C -> DB : ROLLBACK
+  C --> UI : 409; tornar a preview
+ else nou intent
+  C -> T : revalidar proposta, membres, tarifes
+  T --> C : valors vigents o canviats
+  C -> F : revalidar cobertura/intents
+  F --> C : none / existing / unknown
+  alt tarifa desfasada o cobertura incompatible
+   C -> DB : ROLLBACK o journal REVIEW
+   C --> UI : 409/REVIEW; no escriure import
+  else elegible, completa i consistent
+   C -> DB : insertar nova versio comercial + audit
+   C -> DB : commit resultat idempotent
+   DB --> C : confirmat
+   C --> UI : nova versio confirmada
+  end
+ end
+end
+note over C,F
+ Transaccio nomes dins del propietari comercial.
+ Cap UPDATE de factura, CHARGE o payment_allocation.
+ La comunicacio SIF no implica atomicitat distribuida.
+end note
+@enduml

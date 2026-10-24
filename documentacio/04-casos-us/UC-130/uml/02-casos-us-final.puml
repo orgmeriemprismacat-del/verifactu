@@ -1,0 +1,47 @@
+@startuml
+title UC-130 — Casos d'ús FINAL (proposta subjecta a decisions)
+left to right direction
+actor "Secretaria" as S
+actor "Gestio" as G
+actor "Facturacio" as F
+actor "Sistema de tarifes UC-091" as T
+actor "Inscripcions UC-107" as I
+actor "PAY / SIF UC-112/016/021/088" as P
+rectangle "INTRANET — Gestio de grups comercials" {
+ usecase "Cercar i consultar grup" as U01
+ usecase "Crear agrupacio administrativa" as U02
+ usecase "Afegir/retirar inscripcio" as U03
+ usecase "Validar matricula i places" as U04
+ usecase "Recalcular i previsualitzar" as U05
+ usecase "Proposar import especial" as U06
+ usecase "Confirmar o descartar proposta" as U07
+ usecase "Consultar historial i versions" as U08
+ usecase "Preparar pagament / consultar estat" as U09
+ usecase "Consultar cobertura fiscal" as U10
+}
+S --> U01
+S --> U02
+S --> U03
+S --> U08
+G --> U01
+G --> U06
+G --> U07
+G --> U09
+F --> U08
+F --> U10
+U03 .> U04 : <<include>>
+U03 .> U05 : <<include>>
+U06 .> U05 : <<include>>
+U07 .> U05 : <<include>>
+U07 .> U10 : <<include>>
+U09 .> U10 : <<include>>
+I --> U04
+T --> U05
+P --> U10
+P --> U09
+note bottom of U07
+ Autoritats exactes i doble aprovacio PENDENTS.
+ Previsualitzacio automatica APROVADA;
+ substituir pactes nomes amb confirmacio.
+end note
+@enduml

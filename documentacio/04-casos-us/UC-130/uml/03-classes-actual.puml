@@ -1,0 +1,42 @@
+@startuml
+title UC-130 — Classes / taules ACTUALS observades (vista parcial)
+hide circle
+skinparam classAttributeIconSize 0
+package "intranet (main)" {
+ class "Intranet" as Intranet {
+   +creaEmpresa_Alumnes(...)
+   -efectuarPagamentGrupal(...)
+ }
+ class "LegacyConnexioWeb" as ConnexioWeb
+ class "ConnexioIntranet" as ConnexioIntra
+ class "SifInternalApiClient" as SifClient
+}
+package "WEB (legacy)" {
+ entity "inscripcions" as Insc {
+   ID
+   IDPAG
+   CURS
+   ANY
+   MES
+   Grup
+   A_PAGAR
+   PAGAMENT
+   FACTURA_RELACIONADA
+ }
+ entity "respGrups" as Resp
+}
+package "SIF" {
+ entity "factura / payment_allocation" as Fiscal
+}
+Intranet ..> ConnexioWeb
+Intranet ..> ConnexioIntra
+ConnexioWeb ..> Insc
+ConnexioWeb ..> Resp
+SifClient ..> Fiscal
+note right of Intranet
+ Vista d'elements del codi, no una
+ prova que una pantalla UC-130 existeixi.
+ No es mostra un aggregate commercial_group
+ ni versionat de propostes en main.
+end note
+@enduml
