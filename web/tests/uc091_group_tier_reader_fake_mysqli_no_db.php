@@ -105,6 +105,11 @@ $run('reader-seal-roundtrip',static function()use($quote){
     $sealed=Uc091GroupTierQuoteSeal::seal($quote(new mysqli()),[101,102,103]);
     Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote(new mysqli()),[101,102,103]);
 });
+$run('reader-time-advances-no-false-drift',static function()use($quote){
+    $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
+    $db->clock='2026-10-24 13:00:00';
+    Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db),[101,102,103]);
+});
 $run('reader-tariff-update-block',static function()use($quote,$reject){
     $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
     $db->tiers[0][3]='95.00';
