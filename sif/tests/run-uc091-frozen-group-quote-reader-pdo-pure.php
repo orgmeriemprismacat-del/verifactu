@@ -43,7 +43,7 @@ function makeFixture(): QuoteFakeDb {
     $db=new QuoteFakeDb();
     $db->quoteRows=[['REQUEST_KEY'=>$key,'SNAPSHOT_JSON'=>$json,
         'SNAPSHOT_SHA256'=>hash('sha256','77|'.$key.'|'.$json)]];
-    $db->members=array_map(static fn($id)=>['ID'=>$id,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','ID_PREU'=>33],[101,102,103]);
+    $db->members=array_map(static fn($id)=>['ID'=>$id,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','TIPUS_INSC'=>'G','INSC CURS'=>'0','A_PAGAR'=>'100.00','ID_PREU'=>33],[101,102,103]);
     return $db;
 }
 $passed=0;$errors=[];
@@ -62,6 +62,14 @@ foreach([
  'bad-request-key'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['REQUEST_KEY']='BAD';},
  'tampered-journal-digest'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_SHA256']=str_repeat('0',64);},
  'bad-quote-json'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_JSON']='INVALID';$db->quoteRows[0]['SNAPSHOT_SHA256']=hash('sha256','77|'.str_repeat('a',32).'|INVALID');},
+
+ 'wrong-registered-price'=>static function(QuoteFakeDb $db){$db->members[0]['A_PAGAR']='99.99';},
+ 'missing-registered-price'=>static function(QuoteFakeDb $db){unset($db->members[0]['A_PAGAR']);},
+ 'invalid-registered-price'=>static function(QuoteFakeDb $db){$db->members[0]['A_PAGAR']='99.995';},
+ 'wrong-kind'=>static function(QuoteFakeDb $db){$db->members[0]['TIPUS_INSC']='C';},
+ 'invalid-status'=>static function(QuoteFakeDb $db){$db->members[0]['INSC CURS']='9';},
+ 'extra-non-group-member'=>static function(QuoteFakeDb $db){$db->members[]=['ID'=>104,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','TIPUS_INSC'=>'C','INSC CURS'=>'0','A_PAGAR'=>'100.00','ID_PREU'=>33];},
+ 'missing-course-edition'=>static function(QuoteFakeDb $db){$db->members[0]['ID_PREU']=null;},
  'member-removed'=>static function(QuoteFakeDb $db){array_pop($db->members);},
  'member-added'=>static function(QuoteFakeDb $db){$db->members[]=['ID'=>104,'IDPAG'=>77,'CURS'=>'G01','ANY'=>2026,'MES'=>'10','ID_PREU'=>33];},
  'changed-course'=>static function(QuoteFakeDb $db){$db->members[0]['CURS']='OTHER';},
