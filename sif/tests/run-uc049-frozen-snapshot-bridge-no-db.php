@@ -85,7 +85,7 @@ final class Uc049FrozenBridgePdo extends PDO
             $this->queryKinds[] = 'FROZEN_ALTA';
             return new Uc049FrozenBridgeStatement($this->altaRow !== null ? [$this->altaRow] : [], [$this->invoiceUuid]);
         }
-        if (str_contains($query, 'FROM factura WHERE') && str_contains($query, 'UUID_FACTURA = ?')) {
+        if (preg_match('/\bFROM\s+factura\s+WHERE\s+UUID_FACTURA\s*=\s*\?/i', $query) === 1) {
             $this->queryKinds[] = 'INVOICE';
             return new Uc049FrozenBridgeStatement([$this->invoiceRow], [$this->invoiceUuid]);
         }
