@@ -50,6 +50,16 @@ try {
         http_response_code(503);
         echo '<p>No es pot carregar el resum del grup.</p>';
     }
+} catch (RuntimeException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_COURSE_NOT_AVAILABLE') {
+        // Resum GET: cap SMTP, IDPAG ni alta. Permet tornar a triar edició.
+        http_response_code(409);
+        echo '<p>El curs o l\'edició ja no està disponible. Torna a seleccionar el curs.</p>';
+    } else {
+        error_log('UC118 group preview failed; type=' . get_class($error));
+        http_response_code(503);
+        echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
+    }
 } catch (Throwable $error) {
     error_log('UC118 group preview failed; type=' . get_class($error));
     http_response_code(503);
