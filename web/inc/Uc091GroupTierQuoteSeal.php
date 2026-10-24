@@ -17,6 +17,9 @@ final class Uc091GroupTierQuoteSeal
             'group_total' => $quote['group_total'],
             'inscription_ids' => $ids,
             'quoted_at' => $quote['quoted_at']];
+        if (isset($quote['group_payload_sha256'])) {
+            $envelope['group_payload_sha256'] = $quote['group_payload_sha256'];
+        }
         $envelope['snapshot_sha256'] = self::hash($envelope);
         return $envelope;
     }
@@ -34,8 +37,9 @@ final class Uc091GroupTierQuoteSeal
         // The accepted evidence includes its original DB timestamp, but an
         // unchanged tariff can be rechecked later without a false conflict.
         $freshMaterial = $fresh;
-        unset($freshMaterial['snapshot_sha256'], $freshMaterial['quoted_at']);
-        unset($expectedEnvelope['quoted_at']);
+        unset($freshMaterial['snapshot_sha256'], $freshMaterial['quoted_at'],
+            $freshMaterial['group_payload_sha256']);
+        unset($expectedEnvelope['quoted_at'], $expectedEnvelope['group_payload_sha256']);
         if (!hash_equals($storedHash, $sealed['snapshot_sha256'])
             || !hash_equals(self::hash($freshMaterial), self::hash($expectedEnvelope))) {
             throw new DomainException('UC-091 group membership or price changed since acceptance');
@@ -53,6 +57,11 @@ final class Uc091GroupTierQuoteSeal
             || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',
                 $quote['quoted_at']) !== 1) {
             throw new DomainException('UC-091 original DB quote timestamp is required');
+        }
+        if (array_key_exists('group_payload_sha256', $quote)
+            && (!is_string($quote['group_payload_sha256'])
+                || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1)) {
+            throw new DomainException('UC-091 invalid enrollment composition digest');
         }
         $price = $quote['pricing'];
         $edition = $quote['edition'];
@@ -93,13 +102,17 @@ final class Uc091GroupTierQuoteSeal
             || !is_string($edition['month'] ?? null)) {
             throw new DomainException('UC-091 incomplete edition identity');
         }
-        return [
+        $accepted = [
             'edition' => $edition,
             'pricing' => $price,
             'participant' => $line,
             'group_total' => $quote['group_total'],
             'quoted_at' => $quote['quoted_at']
         ];
+        if (isset($quote['group_payload_sha256'])) {
+            $accepted['group_payload_sha256'] = $quote['group_payload_sha256'];
+        }
+        return $accepted;
     }
 
     private static function ids(array $raw): array
