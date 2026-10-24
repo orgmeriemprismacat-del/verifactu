@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalRecordRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/**
+ * UC-074: explicit human classification of a fiscal *record* correction.
+ * This does not create a RegistroAnulacion or RegistroAlta and cannot bypass
+ * FiscalRecordService's own in-transaction transition checks.
+ */
+final class FiscalRecordUc074ApprovalService
+{
+    public function __construct(
+        private ManualPaymentInvoiceRepository $invoices,
+        private FiscalRecordRepository $records,
+        private FiscalRecordPayloadBuilder $payloads,
+        private SifAuditEventRepository $audit,
+        private FiscalCorrectionSourceFingerprint $sources,
+        private FiscalRecordUc074Fingerprint $requests,
+        private string $environment,
+        private string $policyVersion,
+        private array $allowedRecordTypes
+    ) {
+        $this->environment = strtoupper(trim($this->environment));
+        $this->policyVersion = trim($this->policyVersion);
+        $this->allowedRecordTypes = array_values(array_unique(array_map(
+            static fn (string $type): string => strtoupper(trim($type)),
+            $this->allowedRecordTypes
+        )));
+    }
+
+    public function approve(
+        \PDO $db,
+        array $actor,
+        string $invoiceUuid,
+        string $recordType,
+        array $input,
+        array $evidence,
+        string $requestId
+    ): array {
+        if (($actor['fiscal_correction_scope']['approve_record_correction'] ?? false) !== true
+            || trim((string) ($actor['fiscal_correction_role'] ?? '')) === ''
+        ) {
+            throw SifException::forbidden('UC-074 fiscal record classification requires an approved role');
+        }
+        if ($this->environment === '' || $this->environment === 'UNKNOWN'
+            || $this->policyVersion === '' || strlen($this->policyVersion) > 40
+            || $this->allowedRecordTypes === []
+        ) {
+            throw SifException::unavailable('UC-074 fiscal record classification policy not configured');
+        }
+
+        $invoiceUuid = strtolower(trim($invoiceUuid));
+        $recordType = strtoupper(trim($recordType));
+        $actorId = trim((string) ($actor['actor_id'] ?? ''));
+        $transportId = trim((string) ($actor['request_id'] ?? ''));
+        $requestId = trim($requestId);
+        if (!in_array($recordType, $this->allowedRecordTypes, true)
+            || !in_array($recordType, ['ANULACIO', 'SUBSANACIO'], true)
+        ) {
+            throw SifException::forbidden('UC-074 fiscal record classification type not allowed');
+        }
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $invoiceUuid) !== 1
+            || $actorId === '' || strlen($actorId) > 120
+            || $transportId === '' || strlen($transportId) > 120
+            || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $requestId) !== 1
+        ) {
+            throw SifException::validation('Invalid UC-074 fiscal record approval identity');
+        }
+        foreach (['legal_basis', 'business_facts'] as $key) {
+            if (!is_string($evidence[$key] ?? null)
+                || strlen(trim($evidence[$key])) < 12
+                || strlen(trim($evidence[$key])) > ($key === 'legal_basis' ? 2000 : 4000)
+            ) {
+                throw SifException::validation('UC-074 fiscal record approval evidence is insufficient');
+            }
+        }
+        if (array_diff(array_keys($evidence), ['legal_basis', 'business_facts']) !== []) {
+            throw SifException::validation('Unexpected UC-074 fiscal record evidence');
+        }
+
+        if ($db->inTransaction()) {
+            throw SifException::conflict('UC-074 fiscal record approval requires an independent transaction');
+        }
+        $lockName = 'sif:uc074:' . substr(hash('sha256', $requestId), 0, 48);
+        $lock = $db->prepare('SELECT GET_LOCK(?, 5)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('UC-074 fiscal record approval key is already locked');
+        }
+
+        try {
+            $db->beginTransaction();
+            try {
+                $invoice = $this->invoices->findByUuid($db, $invoiceUuid, true);
+                if ($invoice === null
+                    || strtoupper((string) ($invoice['ESTAT_FACTURA'] ?? '')) === 'HISTORICAL'
+                    || strtoupper((string) ($invoice['ESTAT_AEAT'] ?? '')) === 'NO_VERIFACTU'
+                ) {
+                    throw SifException::conflict('UC-074 requires an existing VERIFACTU invoice');
+                }
+                $previous = $this->records->latestForInvoice($db, $invoiceUuid, true);
+                if ($previous === null) {
+                    throw SifException::conflict('UC-074 requires a prior fiscal record');
+                }
+                $delivery = $this->records->queueStateForRecord(
+                    $db, $invoiceUuid, (int) $previous['FISCAL_ORDER'], true
+                );
+                $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
+                $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
+
+                $payload = $recordType === 'ANULACIO'
+                    ? $this->payloads->cancellation($invoice, $previous, $input)
+                    : $this->payloads->subsanation($invoice, $previous, $input);
+                (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
+
+                $classification = [
+                    'decision' => $recordType === 'ANULACIO'
+                        ? 'REGISTER_CANCELLATION' : 'REGISTER_SUBSANATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => (string) $payload['reason'],
+                    'policy_version' => $this->policyVersion,
+                    'record_type' => $recordType,
+                    'record_mode' => $recordType === 'ANULACIO'
+                        ? $payload['cancellation_mode'] : $payload['subsanation_kind'],
+                    'source_fiscal_order' => (int) $previous['FISCAL_ORDER'],
+                ];
+                $changeset = [
+                    'classification' => $classification,
+                    'source_fingerprint' => $this->sources->calculate($invoice, $previous),
+                    'request_fingerprint' => $this->requests->calculate($recordType, $input),
+                    'approval_evidence' => [
+                        'legal_basis' => trim($evidence['legal_basis']),
+                        'business_facts' => trim($evidence['business_facts']),
+                    ],
+                ];
+
+                $stmt = $db->prepare(
+                    "SELECT UUID_EVENT, ACTOR_ID, RESOURCE_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
+                     FROM sif_audit_event
+                     WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+                     ORDER BY ID LIMIT 1 FOR UPDATE"
+                );
+                $stmt->execute([$requestId]);
+                $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
+                if (is_array($existing)) {
+                    $stored = json_decode((string) ($existing['CHANGESET_JSON'] ?? ''), true);
+                    if (strtolower((string) ($existing['RESOURCE_ID'] ?? '')) !== $invoiceUuid
+                        || (string) ($existing['ACTOR_ID'] ?? '') !== $actorId
+                        || strtoupper((string) ($existing['SOURCE_ENVIRONMENT'] ?? '')) !== $this->environment
+                        || !is_array($stored)
+                        || $stored !== $changeset
+                    ) {
+                        throw SifException::conflict('UC-074 request reused with different fiscal record evidence');
+                    }
+                    $db->commit();
+                    return [
+                        'ok' => true, 'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
+                        'idempotency_reused' => true, 'classification' => $classification,
+                    ];
+                }
+
+                $uuidEvent = $this->audit->append($db, [
+                    'request_id' => $requestId,
+                    'correlation_id' => $transportId,
+                    'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+                    'result' => 'SUCCEEDED',
+                    'resource_type' => 'FACTURA',
+                    'resource_id' => $invoiceUuid,
+                    'source_environment' => $this->environment,
+                    'source_channel' => 'INTERNAL_API',
+                    'actor_type' => 'HUMAN',
+                    'actor_id' => $actorId,
+                    'actor_role' => (string) $actor['fiscal_correction_role'],
+                    'reason_code' => $classification['reason_code'],
+                    'changeset' => $changeset,
+                ]);
+                $db->commit();
+
+                return [
+                    'ok' => true,
+                    'decision_event_uuid' => strtolower($uuidEvent),
+                    'idempotency_reused' => false,
+                    'classification' => $classification,
+                ];
+            } catch (\Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $e;
+            }
+        } finally {
+            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+        }
+    }
+}
