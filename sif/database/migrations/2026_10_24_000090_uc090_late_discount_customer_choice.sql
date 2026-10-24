@@ -17,7 +17,10 @@ CREATE TABLE IF NOT EXISTS uc090_late_discount_choice (
     CHOICE_EVIDENCE_HASH CHAR(64) NULL,
     CHOICE_AT DATETIME NULL,
     CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_uc090_source_payer (SOURCE_REF, PAYER_PARTY_KEY),
+    -- The same adjustment source cannot be claimed by a second payer.
+    -- For legitimately independent group recipients, derive separate
+    -- source refs from distinct, verified per-payer fiscal obligations.
+    UNIQUE KEY uq_uc090_source_ref (SOURCE_REF),
     UNIQUE KEY uq_uc090_choice_request (CHOICE_REQUEST_ID),
     KEY idx_uc090_status (STATUS, CREATED_AT),
     CONSTRAINT chk_uc090_status CHECK (STATUS IN ('AWAITING_CHOICE','CHOICE_RECORDED_PENDING_SETTLEMENT')),
