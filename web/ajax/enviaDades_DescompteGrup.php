@@ -82,7 +82,7 @@ try {
     );
 
     // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
-    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc);
+    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc, true);
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
