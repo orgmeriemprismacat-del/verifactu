@@ -46,6 +46,7 @@
             if (!n) throw new TypeError('Manca control UC023 ' + selector);
             return n;
         };
+        var idInsc = q('[data-uc023-id-insc]');
         var source = q('[data-uc023-origin]');
         var reference = q('[data-uc023-reference]');
         var amount = q('[data-uc023-amount]');
@@ -68,6 +69,7 @@
         var fiscalFields = ['name', 'nif', 'address', 'city', 'province', 'country', 'cp'];
         function receiptIdentity() {
             return JSON.stringify([
+                idInsc.value,
                 source.value,
                 reference.value.trim(),
                 amount.value.trim(),
@@ -126,6 +128,10 @@
             // reloads by ID and the operator confirms the fiscal snapshot.
         }
 
+        idInsc.addEventListener('change', function () {
+            invalidateReceipt();
+            invalidateFiscal();
+        });
         source.addEventListener('change', syncSource);
         ['input', 'change'].forEach(function (event) {
             [reference, amount, movementDate].forEach(function (field) {
@@ -166,6 +172,7 @@
             readDraft: function () {
                 var cfg = configForOrigin(source.value);
                 var data = {
+                    id_insc: idInsc.value,
                     payment_origin: source.value,
                     payment_reference: reference.value.trim(),
                     amount: amount.value.trim(),
