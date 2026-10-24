@@ -1036,6 +1036,10 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
+		// Comptador de membres sempre autoritatiu des de la sessio:
+		// un POST que hagi arribat malgrat un timeout no es perd al GET.
+		$numAlumnes = count($this->dadesGrup);
+
 		// Tornar a editar responsable o curs invalida la proposta anterior.
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
