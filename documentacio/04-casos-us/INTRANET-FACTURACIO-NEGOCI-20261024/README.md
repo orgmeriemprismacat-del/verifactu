@@ -9,6 +9,7 @@
 - [Pantalles i reconstrucció d'«Anul·lar factura»](pantalles-i-contracte.md): consulta → fets/causa → proposta del servei propietari → confirmació humana → execució separada. No conté un classificador alternatiu ni habilita cap acció.
 - [Dependències de PR i pla de transferència](dependencies.md).
 - [Proves executades i ajornades](proves.md).
+- [Publicació de branca i bloqueig de PR](publicacio.md), amb [descripció draft preparada](PR-DRAFT.md).
 
 El canvi executable d'aquest front és **exclusivament una eina CLI d'inspecció de fonts** a `intranet/tools/business-method-audit/`, amb proves. No es modifiquen monòlits, serveis SIF, pantalles operatives, AJAX, permisos, flags, migracions ni dades. La reconstrucció de pantalla és un contracte funcional revisable, no una pantalla activa. L'absència d'adaptació de producció és deliberada: els mutadors ja estan retirats, els serveis compartits pertanyen a altres fronts i falten connexió UC-074/UC-005, components de canal i mapping de permisos reals; implementar-los aquí seria competir amb aquells fronts.
 
