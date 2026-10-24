@@ -2,51 +2,86 @@
 
 declare(strict_types=1);
 
+/** Pure UC074 AEAT source/issuer identity contract, no database. */
 require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\FiscalRecordUc074AeatOriginGuard;
 
-$valid = ['aeat_original' => [
-    'type' => 'RegistroAlta',
-    'header' => ['Cabecera' => 'x'],
-    'record' => [
-        'IDFactura' => ['NumSerieFactura' => 'A/1'],
-        'SistemaInformatico' => ['NombreRazon' => 'Prisma'],
+$issuer = 'G12345678';
+$invoice = ['NUM_VISIBLE' => 'A/000001'];
+$valid = [
+    'aeat_original' => [
+        'type' => 'RegistroAlta',
+        'header' => ['ObligadoEmision' => ['NIF' => $issuer]],
+        'record' => [
+            'IDFactura' => [
+                'IDEmisorFactura' => $issuer,
+                'NumSerieFactura' => 'A/000001',
+                'FechaExpedicionFactura' => '24-10-2026',
+            ],
+            'SistemaInformatico' => [
+                'TipoUsoPosibleSoloVerifactu' => 'S',
+                'TipoUsoPosibleMultiOT' => 'N',
+                'IndicadorMultiplesOT' => 'N',
+            ],
+        ],
     ],
-]];
-$tests = [
-    ['full AEAT original', $valid, true],
-    ['no AEAT source', [], false],
-    ['null AEAT source', ['aeat_original' => null], false],
-    ['wrong AEAT type', array_replace_recursive($valid, ['aeat_original' => ['type' => 'RegistroAnulacion']]), false],
-    ['missing header', ['aeat_original' => ['type' => 'RegistroAlta', 'record' => $valid['aeat_original']['record']]], false],
-    ['empty header', ['aeat_original' => ['type' => 'RegistroAlta', 'header' => [], 'record' => $valid['aeat_original']['record']]], false],
-    ['wrong record scalar', ['aeat_original' => ['type' => 'RegistroAlta', 'header' => ['a' => 1], 'record' => 'invalid']], false],
-    ['missing IDFactura', ['aeat_original' => ['type' => 'RegistroAlta', 'header' => ['a' => 1], 'record' => ['SistemaInformatico' => ['b' => 1]]]], false],
-    ['missing SistemaInformatico', ['aeat_original' => ['type' => 'RegistroAlta', 'header' => ['a' => 1], 'record' => ['IDFactura' => ['b' => 1]]]], false],
 ];
+$cases = [
+    'full source bound to SIF original' => [$valid, $invoice, true],
+    'missing AEAT source' => [[], $invoice, false],
+    'wrong AEAT record type' => [array_replace_recursive($valid, [
+        'aeat_original' => ['type' => 'RegistroAnulacion'],
+    ]), $invoice, false],
+    'no issuer in header' => [array_replace_recursive($valid, [
+        'aeat_original' => ['header' => ['ObligadoEmision' => ['NIF' => '']]],
+    ]), $invoice, false],
+    'issuer mismatch' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['IDFactura' => ['IDEmisorFactura' => 'B99999999']]],
+    ]), $invoice, false],
+    'invoice number mismatch' => [$valid, ['NUM_VISIBLE' => 'B/000001'], false],
+    'missing invoice visible number' => [$valid, [], false],
+    'missing AEAT invoice identity' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['IDFactura' => []]],
+    ]), $invoice, true], // replaced below with a real absence (recursive replace preserves keys)
+    'bad issue date' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['IDFactura' => ['FechaExpedicionFactura' => '31-02-2026']]],
+    ]), $invoice, false],
+    'missing VERIFACTU usage flag' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['SistemaInformatico' => ['TipoUsoPosibleSoloVerifactu' => 'N']]],
+    ]), $invoice, false],
+    'multi OT mode forbidden' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['SistemaInformatico' => ['TipoUsoPosibleMultiOT' => 'S']]],
+    ]), $invoice, false],
+    'multiple OT forbidden' => [array_replace_recursive($valid, [
+        'aeat_original' => ['record' => ['SistemaInformatico' => ['IndicadorMultiplesOT' => 'S']]],
+    ]), $invoice, false],
+];
+$withoutId = $valid;
+unset($withoutId['aeat_original']['record']['IDFactura']);
+$cases['missing AEAT invoice identity'] = [$withoutId, $invoice, false];
 
 $guard = new FiscalRecordUc074AeatOriginGuard();
-$pass = 0;
-$fail = 0;
-foreach ($tests as [$name, $payload, $expected]) {
+$passed = 0;
+$failed = 0;
+foreach ($cases as $name => [$record, $source, $expectSuccess]) {
     $accepted = false;
     try {
-        $guard->assertOfficial($payload);
+        $guard->assertOfficial($record, $source);
         $accepted = true;
-    } catch (SifException $e) {
-        if ($e->getCode() !== 409) {
-            throw $e;
+    } catch (SifException $error) {
+        if ($error->getCode() !== 409) {
+            throw $error;
         }
     }
-    if ($accepted === $expected) {
+    if ($accepted === $expectSuccess) {
         echo "[PASS] {$name}\n";
-        ++$pass;
+        ++$passed;
     } else {
         echo "[FAIL] {$name}\n";
-        ++$fail;
+        ++$failed;
     }
 }
-echo "UC-074 AEAT original: {$pass} PASS / {$fail} FAIL\n";
-exit($fail === 0 && $pass === count($tests) ? 0 : 1);
+echo "UC-074 bound AEAT ALTA: {$passed} PASS / {$failed} FAIL\n";
+exit($failed === 0 && $passed === count($cases) ? 0 : 1);
