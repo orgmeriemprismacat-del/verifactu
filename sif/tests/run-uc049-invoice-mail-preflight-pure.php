@@ -280,6 +280,10 @@ try {
     // Remove the custody bytes deliberately: invalid metadata must still
     // produce the relevant 409/403 BEFORE any attempt to read the private PDF.
     unlink($root . '/invoice.pdf');
+    // Warnings in malformed-row handling are test failures, not benign output.
+    set_error_handler(static function (int $severity, string $message): never {
+        throw new ErrorException($message, 0, $severity);
+    });
     try {
         // A malicious/malformed repository row must not cross the invoice
         // boundary, even when an earlier lookup was parameterized by UUID.
@@ -306,6 +310,27 @@ try {
         );
         $expect(409, static fn() => $invalidDocumentUuid->inspect($actor, 7),
             'malformed document UUID rejected before custody read');
+        foreach ([
+            'array fiscal invoice status' => [$document, array_replace($invoice, ['ESTAT_FACTURA' => ['ISSUED']]), $frozenReader],
+            'array visible number' => [$document, array_replace($invoice, ['NUM_VISIBLE' => ['A-2026-0001']]), $frozenReader],
+            'array frozen billing email' => [$document, $invoice, static fn(PDO $db, string $u): array =>
+                array_replace($frozen, ['payload' => ['billing' => ['email' => ['x@example.org']]]])],
+            'array frozen UUID' => [$document, $invoice, static fn(PDO $db, string $u): array =>
+                array_replace($frozen, ['invoice' => ['uuid_factura' => [$u], 'num_visible' => 'A-2026-0001']])],
+            'array frozen ALTA hash' => [$document, $invoice, static fn(PDO $db, string $u): array =>
+                array_replace($frozen, ['record' => ['record_type' => 'ALTA', 'hash' => [str_repeat('a', 64)]]])],
+            'array document status' => [array_replace($document, ['ESTAT' => ['READY']]), $invoice, $frozenReader],
+            'array document type' => [array_replace($document, ['TIPUS' => ['PDF']]), $invoice, $frozenReader],
+            'array storage reference' => [array_replace($document, ['STORAGE_REF' => ['invoice.pdf']]), $invoice, $frozenReader],
+            'array legacy path' => [array_replace($document, ['STORAGE_REF' => null, 'PATH_FITXER' => ['invoice.pdf']]), $invoice, $frozenReader],
+        ] as $label => [$candidateDocument, $candidateInvoice, $candidateFrozen]) {
+            $typedService = $fixtureService(
+                new Uc049ReadOnlyFixturePdo($candidateDocument, $candidateInvoice, $relations),
+                $store, $policy, $candidateFrozen
+            );
+            $expect(409, static fn() => $typedService->inspect($actor, 7),
+                'malformed row fails without PHP warning or custody read: ' . $label);
+        }
         $notIssued = $fixtureService(
             new Uc049ReadOnlyFixturePdo(
                 $document, array_replace($invoice, ['ESTAT_FACTURA' => 'DRAFT']), $relations
@@ -323,6 +348,7 @@ try {
         $expect(409, static fn() => $invalidHash->inspect($actor, 7),
             'invalid persisted hash rejected before private PDF access');
     } finally {
+        restore_error_handler();
         file_put_contents($root . '/invoice.pdf', $pdf);
     }
     file_put_contents($root . '/invoice.pdf', "%PDF-1.4\ntampered\n%%EOF\n");
