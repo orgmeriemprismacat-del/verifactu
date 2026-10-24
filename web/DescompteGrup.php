@@ -932,6 +932,17 @@ class DescompteGrup {
 		)));
 	}
 
+	/** Return only the commercial fingerprint of an actual previously shown summary. */
+	public function obtenirEmpremtaOfertaGrup(): string {
+		$actual = $this->groupQuoteFingerprint();
+		if (!is_string($this->groupQuotedSnapshotHash)
+			|| !preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash)
+			|| !hash_equals($this->groupQuotedSnapshotHash, $actual)) {
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
+		}
+		return $actual;
+	}
+
    /*
    * @brief Retorna una alerta ssi existeix a la BD que ha d'apareixer aquesta alerta
    * @return Reviso si el curs té una alerta per posar a la inscripció.
@@ -1471,7 +1482,12 @@ class DescompteGrup {
 		}
 		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
 			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
-		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$containerSequencia;
+		$confirmacioOferta = "<div class='form-check my-3'>"
+			. "<input class='form-check-input' type='checkbox' id='uc118_confirmar_oferta' value='1'>"
+			. "<label class='form-check-label' for='uc118_confirmar_oferta'>"
+			. "He revisat la composicio del grup i confirmo expressament els imports mostrats."
+			. "</label></div>";
+		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$confirmacioOferta.$containerSequencia;
 
 		return $pagina;
 	}
