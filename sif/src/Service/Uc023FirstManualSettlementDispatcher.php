@@ -184,7 +184,12 @@ final class Uc023FirstManualSettlementDispatcher
         ];
         try {
             $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-                $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary
+                $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary,
+                [
+                    'uuid_payment'=>$issued['uuid_payment'],
+                    'uuid_factura'=>$issued['uuid_factura'],
+                    'inscription_id'=>$idInsc,
+                ]
             );
         } catch (\Throwable) {
             // A missing notification dependency, WEB failure or uncertain
@@ -209,6 +214,7 @@ final class Uc023FirstManualSettlementDispatcher
             'notification_status'=>$notice['status'],
             'notification_code'=>self::safePostcommitCode($notice, [
                 'UC058_UC047_SUMMARY_NOT_VERIFIED',
+                'UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED',
                 'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW',
                 'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
             ]),

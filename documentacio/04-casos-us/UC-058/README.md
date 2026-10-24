@@ -90,3 +90,6 @@ El dispatcher conserva ara l'ACK monetari confirmat si un consumidor opcional fa
 
 
 **UC-058 — codis privats de recuperació postcommit (24/10/2026):** la resposta de primera F1 inclou `web_summary_code` i `notification_code` només quan provenen de la whitelist d'incidències UC-047/058. Són codis operatius estables, no errors SQL ni dades bancàries; `null` si no hi ha codi autoritzat. Manté `safe_to_repeat_settlement=false` i `smtp_attempted=false`. La regressió estàtica s'ha preparat a #1221, proves natives ajornades #1239.
+
+
+**UC-058 · 24/10/2026 — vinculació amb el rebut fiscal del COMMIT:** el runtime exigeix, a més de `PROJECTED` i `VERIFIED`, que `uuid_factura`, `inscription_id` i `uuid_payment` coincideixin amb els valors originals de la F1+CHARGE. Una prova absent/contradictòria retorna `PENDING / UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED`, sense SMTP ni pagament nou. [Dossier del gate](2026-10-24-guard-resum-uc047-postcommit.md). Tests natius i MySQL **NO EXECUTATS** per #1239; codi només a #1221 fins a autorització de merge.

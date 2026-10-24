@@ -28,6 +28,11 @@ $projected = [
     'projected_payment'=>'10.00',
     'retry_payment'=>false,
 ];
+$original = [
+    'uuid_payment'=>$payment,
+    'uuid_factura'=>$projected['uuid_factura'],
+    'inscription_id'=>$projected['inscription_id'],
+];
 $valid = [
     'status'=>'VERIFIED',
     'uuid_payment'=>$payment,
@@ -60,7 +65,7 @@ try {
     foreach ([
         ['family'=>array_replace($projected,['status'=>'PENDING']),'summary'=>$valid],
         ['family'=>$projected,'summary'=>[]],
-        ['family'=>$projected,'summary'=>array_replace($valid,array_replace($projected,['status'=>'PENDING']))],
+        ['family'=>$projected,'summary'=>array_replace($valid,['status'=>'PENDING'])],
         ['family'=>$projected,'summary'=>array_replace($valid,['uuid_payment'=>'33333333-3333-4333-8333-333333333333'])],
         ['family'=>$projected,'summary'=>array_replace($valid,['invoice_count'=>0])],
         ['family'=>$projected,'summary'=>array_replace($valid,['invoice_count'=>'1'])],
@@ -78,7 +83,7 @@ try {
     ] as $index => $case) {
         $before = $enqueueCalls;
         $result = $runtime->afterCommit(new Uc058SummaryFakeSif(),[], $payment,
-            $case['family'], $case['summary']);
+            $case['family'], $case['summary'], $original);
         $expect(($result['status'] ?? null)==='PENDING'
             && ($result['notification_queued'] ?? null)===false
             && ($result['smtp_attempted'] ?? null)===false
@@ -86,8 +91,33 @@ try {
             && $enqueueCalls===$before, 'denied-'.(string)$index);
     }
 
+    foreach ([
+        [],
+        array_replace($original,['uuid_payment'=>'33333333-3333-4333-8333-333333333333']),
+        array_replace($original,['uuid_factura'=>'55555555-5555-4555-8555-555555555555']),
+        array_replace($original,['inscription_id'=>35]),
+        array_replace($original,['inscription_id'=>'34']),
+    ] as $index=>$wrongIdentity) {
+        $before=$enqueueCalls;
+        $out=$runtime->afterCommit(new Uc058SummaryFakeSif(),[],
+            $payment,$projected,$valid,$wrongIdentity);
+        $expect(($out['status']??null)==='PENDING'
+            && ($out['notification_queued']??null)===false
+            && ($out['code']??null)==='UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED'
+            && $enqueueCalls===$before,
+            'reject-foreign-original-identity-'.$index);
+    }
+    foreach (['0.00','000.00'] as $zero) {
+        $out=$runtime->afterCommit(new Uc058SummaryFakeSif(),[], $payment,
+            array_replace($projected,['projected_payment'=>$zero]),
+            $valid,$original);
+        $expect(($out['status']??null)==='PENDING'
+            && ($out['notification_queued']??null)===false,
+            'reject-zero-projected-payment-'.$zero);
+    }
+
     $success=$runtime->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,$projected,$valid);
+        $payment,$projected,$valid,$original);
     $expect(($success['status']??null)==='QUEUED_OR_REUSED'
         && ($success['notification_queued']??null)===true
         && ($success['outbox_status']??null)==='PENDING'
@@ -106,7 +136,7 @@ try {
         ]
     );
     $replayed=$reused->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,$projected,$valid);
+        $payment,$projected,$valid,$original);
     $expect(($replayed['status']??null)==='QUEUED_OR_REUSED'
         && ($replayed['outbox_status']??null)==='SENT'
         && ($replayed['idempotency_reused']??null)===true
@@ -123,7 +153,7 @@ try {
             ]
         );
         $out=$invalid->afterCommit(new Uc058SummaryFakeSif(),[],
-            $payment,$projected,$valid);
+            $payment,$projected,$valid,$original);
         $expect(($out['status']??null)==='PENDING'
             && ($out['notification_queued']??null)===false
             && !array_key_exists('outbox_status',$out)
@@ -132,14 +162,14 @@ try {
     }
 
     $blocked=$runtime->afterCommit(new Uc058SummaryFakeSif(true),[],
-        $payment,$projected,$valid);
+        $payment,$projected,$valid,$original);
     $expect(($blocked['status']??null)==='PENDING'
         && ($blocked['notification_queued']??null)===false
         && $enqueueCalls===1, 'no-enqueue-inside-transaction');
 
     putenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED=0');
     $blocked=$runtime->afterCommit(new Uc058SummaryFakeSif(),[],
-        $payment,$projected,$valid);
+        $payment,$projected,$valid,$original);
     $expect(($blocked['status']??null)==='PENDING'
         && $enqueueCalls===1, 'flags-off-fail-closed');
 

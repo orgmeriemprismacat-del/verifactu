@@ -31,3 +31,12 @@ Aquest canvi és de traçabilitat del rebut ja confirmat, no afegeix un consumid
 L'ACK de `Uc023WebPaymentProjectionRuntime` no és un simple estat `PROJECTED`: porta `uuid_factura` canònic, `inscription_id` positiu, `projected_payment` decimal de dos dígits i `retry_payment=false`. El guard local `Uc023PostcommitManualNoticeRuntime::verifiedUc023Projection` comprova ara aquests camps **abans d'intentar el lector WEB/outbox**. Un `PROJECTED` orfe o incomplet retorna `PENDING` sense correu ni reintent econòmic. Això complementa, però **no substitueix**, les relectures autoritatives de CHARGE, factura, assignació i receptor del servei d'encolament. No es canvia l'esquema ni el productor UC-023.
 
 Regressions negatives amb ACK sense UUID, identificador textual, quantitat no exacta i `retry_payment=true` afegides al runner sintètic. Execució nativa ajornada per #1239; no certificar PASS funcional per lectura estructural.
+
+
+## 24/10/2026 — identitat original del rebut en el gate de l'outbox
+
+El resultat `PROJECTED` de WEB i el resum `VERIFIED` d'UC-047 tenen estructura pròpia, però no demostren per si sols que el primer pertanyi a la **mateixa factura i inscripció** del `UUID_PAYMENT` retornat pel COMMIT fiscal. Ara `Uc023FirstManualSettlementDispatcher` transmet explícitament els tres identificadors originals de l'emissió confirmada: `uuid_payment`, `uuid_factura` i `inscription_id`.
+
+`Uc023PostcommitManualNoticeRuntime::verifiedUc023Projection` compara aquests valors, amb tipus estrictes, amb l'ACK WEB i el `UUID_PAYMENT` que valida UC-047. També rebutja una projecció d'import acumulat igual a zero: no és un rebut confirmat. Quan falta una identitat o hi ha contradicció, retorna `PENDING / UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED` abans d'obrir WEB/encolar; aquest codi només pot sortir del dispatcher mitjançant whitelist. El paràmetre de compatibilitat és opcional, però **sense la prova d'identitat original no hi ha encolament**, encara que els flags estiguessin habilitats.
+
+Regressions sintètiques afegides per a factura aliena, inscripció aliena, UUID_PAYMENT diferent, prova absent i `projected_payment=0.00`. **NO EXECUTADES** en PHP per l'ajornament #1239. Es preserva el lector SIF/WEB autoritatiu del servei d'outbox; aquesta comprovació no és una afirmació de prova MySQL/SMTP.

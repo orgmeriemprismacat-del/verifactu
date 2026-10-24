@@ -229,3 +229,6 @@ El contracte de propietat dels consumidors té punt d'entrada independent `php s
 ### UC-058 · contenció d'excepcions postcommit (preparada, no executada)
 
 `php sif/tests/run-uc058-postcommit-exception-boundary-no-db.php` és una verificació estàtica de font que revisa separació dels `try/catch` de WEB, UC-047 i UC-058, manté el COMMIT fiscal previ i els fallbacks `PENDING` sense nou CHARGE/F1/SMTP. El test no obre bases de dades ni envia correus, però la seva execució PHP, el lint i les regressions de flux continuen **NO EXECUTATS** per l'ajornament #1239. No usar aquest contracte per declarar el recorregut conjunt GO.
+
+
+**Regressions UC-058 de correlació fiscal original (sense executar):** `run-uc058-postcommit-summary-guard-no-db.php` cobreix l'absència o canvi de `uuid_payment`, `uuid_factura` o `inscription_id` originals i saldo WEB projectat zero; cap cas negatiu no ha d'encolar ni intentar SMTP. És font versionada, **NO EXECUTADA** per ajornament #1239. No executar la suite destructiva de proves contra entorns reals.

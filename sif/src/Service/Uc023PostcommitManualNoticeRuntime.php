@@ -17,7 +17,8 @@ final class Uc023PostcommitManualNoticeRuntime
     public function __construct(private ?\Closure $enqueue = null) {}
 
     public function afterCommit(
-        PDO $sif, array $config, string $uuidPayment, array $projection, array $summary = []
+        PDO $sif, array $config, string $uuidPayment, array $projection,
+        array $summary = [], array $originalReceipt = []
     ): array {
         $pending = [
             'status'=>'PENDING',
@@ -26,10 +27,14 @@ final class Uc023PostcommitManualNoticeRuntime
             'smtp_attempted'=>false,
             'retry_payment'=>false
         ];
-        if (!self::verifiedUc023Projection($projection)
-            || getenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED') !== '1'
+        if (getenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED') !== '1'
             || getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED') !== '1') {
             return $pending;
+        }
+        // The WEB ACK must describe the same invoice and enrollment that
+        // belong to the original committed SIF CHARGE, never a sibling F1.
+        if (!self::verifiedUc023Projection($projection, $originalReceipt, $uuidPayment)) {
+            return $pending + ['code'=>'UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED'];
         }
         // The UC-047 producer has already checked original SIF receipt/journal
         // identity. Requiring its typed ACK here prevents a future caller from
@@ -83,21 +88,28 @@ final class Uc023PostcommitManualNoticeRuntime
      * This is only an ACK-shape guard; the queue service still rechecks the
      * original CHARGE, coverage, fiscal invoice and WEB recipient.
      */
-    public static function verifiedUc023Projection(array $projection): bool
-    {
+    public static function verifiedUc023Projection(
+        array $projection, array $originalReceipt = [], string $uuidPayment = ''
+    ): bool {
         $invoice = $projection['uuid_factura'] ?? null;
         $inscription = $projection['inscription_id'] ?? null;
         $amount = $projection['projected_payment'] ?? null;
+        $originalInvoice = $originalReceipt['uuid_factura'] ?? null;
+        $originalEnrollment = $originalReceipt['inscription_id'] ?? null;
+        $originalPayment = $originalReceipt['uuid_payment'] ?? null;
+        $uuidPattern = '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D';
+
         return ($projection['status'] ?? null) === 'PROJECTED'
             && ($projection['retry_payment'] ?? null) === false
-            && is_string($invoice)
-            && preg_match(
-                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
-                $invoice
-            ) === 1
+            && is_string($invoice) && preg_match($uuidPattern, $invoice) === 1
+            && is_string($originalInvoice) && $originalInvoice === $invoice
+            && is_string($originalPayment) && $originalPayment === $uuidPayment
+            && preg_match($uuidPattern, $originalPayment) === 1
             && is_int($inscription) && $inscription > 0
+            && is_int($originalEnrollment) && $originalEnrollment === $inscription
             && is_string($amount)
-            && preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D', $amount) === 1;
+            && preg_match('/^[0-9]{1,10}\\.[0-9]{2}$/D', $amount) === 1
+            && preg_match('/[1-9]/', $amount) === 1;
     }
 
     /**
