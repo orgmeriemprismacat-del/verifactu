@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Continuació tècnica del 24/10:** [09 — Metadades i destinatari comprovats abans de la lectura privada](09-enduriment-metadades-abans-pdf-2026-10-24.md). A la PR #1188 s'han reforçat les denegacions anticipades per estat de factura, assumpte, email, destinatari i hash. Contracte estructural V8 sobre blobs actuals **23 PASS / 0 FAIL**; regressions PHP escrites però encara no executades de manera nativa. **Sense merge ni autorització d'enviament.**
+
 > **Reconciliació final del 24/10 (més recent)** · [08 — Rebase sobre main i comprovacions de privacitat PACK/GRUP](08-reconciliacio-main-receptors-correus-2026-10-24.md). PR #1188 rebasada finalment sobre `main@175bb506144a2b13223f310a83e5a79e8eb4536f` (34 paths sense conflictes; primera base `0393b9b` històrica); regressió G7 documentada a #976. La suite estructural estricta manté **2 FAIL de bloqueig esperats** (G1 i G7), sense execució PHP/Node nativa o entorn. Les fotografies anteriors de la divergència 314/316 commits queden **SUPERADES PER aquesta reconciliació**.
 
 > **Revalidació 24/10/2026** · [07 — Main actual, propietats, hashes i correcció de lectura privada](07-revalidacio-main-i-custodia-2026-10-24.md). `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`: la #1188 continua DRAFT/no merge i encara no és una release; el tall del 20/10 de la resta d'aquest README és històric. Corregit en branca que un SHA-256 invàlid no desencadeni lectura privada; proves PHP/Node natives i QA d'entorn d'aquest nou HEAD **no executades**.
