@@ -76,6 +76,21 @@ final class CommercialPaymentHandoff
         if ($this->sif===null) throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
         $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$frozen['enrollment_ids']);
         CommercialPaymentSnapshot::assertFreshRecipient($frozen,$freshBindings);
+        if ($row['state']==='ACKNOWLEDGED') {
+            // An old acknowledgement is not proof that the owner still holds
+            // the same immutable intent. Export must follow the live REVIEW
+            // behaviour already used by status(), not a stale DB badge.
+            try {
+                $owner=CommercialPaymentSnapshot::verifyOwnerIntent($frozen,
+                    $this->ownerIntent((string)$row['owner_intent_uuid']));
+                if (!is_string($row['owner_snapshot_hash']??null)
+                    || !hash_equals($row['owner_snapshot_hash'],$owner['owner_snapshot_hash'])) {
+                    throw new Uc130Error('UC130_HANDOFF_OWNER_CHANGED',409);
+                }
+            } catch (\Throwable $error) {
+                throw new Uc130Error('UC130_HANDOFF_OWNER_REVIEW',409);
+            }
+        }
         return ['handoff_id'=>$row['handoff_id'],'payload_hash'=>$row['payload_hash'],
             'snapshot'=>$frozen,'payment_authorized'=>false];
     }
