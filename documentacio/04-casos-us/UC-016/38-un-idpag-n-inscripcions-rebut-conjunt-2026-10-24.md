@@ -43,7 +43,7 @@ php -n sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
 
 ## Què continua pendent d'implementació i integració
 
-**No duplicar els fronts propietaris.** GRUP `#976/#1099` té els serveis, el postcommit SIF→WEB pertany a UC-047, la composició de correu pre-SMTP està a #1017, els fragments de checkout a #1051/#1078/#1163. El manifest del candidat encara necessita la conciliació física de `web/inc/SifLegacySummaryReader.php` coordinada per [#1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142).
+**No duplicar els fronts propietaris.** GRUP `#976/#1099` té els serveis, el postcommit SIF→WEB pertany a UC-047, la composició de correu pre-SMTP està a #1017, els fragments de checkout a #1051/#1078/#1163. La mancança física anterior de `web/inc/SifLegacySummaryReader.php` s'ha tornat a verificar i està resolta a main i #1099; el builder complet i la validació d'entorn continuen pendents a [#1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142).
 
 Abans de declarar la UC-016 implementada a `main`, falta integrar de manera selectiva el codi candidat propietari, comprovar que el primer cobrament i els següents comparteixen `IDPAG` comercial i reconcilien les inscripcions amb cobertura de factura prèvia/descoberta, i confirmar que outbox, postcommit i retorn són consumits realment. **NO EXECUTAT**: MySQL amb dues sessions, emissió F1 i CHARGE reals, callbacks Redsys, cues, SMTP, PDF/QR, AEAT, E2E i empaquetat estricte. Github Actions amb jobs buits no substitueix aquestes proves.
 
@@ -72,3 +72,14 @@ php sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
 ```
 
 **Estat de tancament:** 8 casos previs + 12 casos addicionals executats com a suites pures; **UC-016 no declarada implementada ni validada en entorn**. Reconciliar el lot en #1099 sense fer merge automàtic.
+
+
+## Revalidació del manifest PAY després dels darrers merges a main (24/10)
+
+La fotografia inicial que indicava que faltava `web/inc/SifLegacySummaryReader.php` ha estat **SUPERADA PER** el nou estat verificat de main i de la integradora #1099:
+
+- El fitxer existeix a ambdós arbres amb el mateix Git blob **`c975d17abf2205d75d5fcdb107ee0e1c6042af19`**.
+- Els dos manifests declaren `inc/SifLegacySummaryReader.php` a la llista `webFiles`. Blobs de manifest: main **`efda9d2ec98f4b2ac31b2f394b6a27fe24225315`**, #1099 **`9bf5e22de62d203a7221dd94f8a26eaa7171d78f`**.
+- Aquesta inspecció **resol només la manca física anterior d'aquesta ruta**, no certifica un builder `--require-complete`, paritat de tots els fitxers de release, cap hosting ni la validació funcional UC-047. Conservar l'issue #1142 com a seguiment de proves d'entorn, no com a prova que el fitxer encara és absent.
+
+#1099 ha avançat amb canvis aliens després de la base d'aquesta branca de tests; els blobs del planificador, adaptador i política ledger revisats han continuat idèntics al HEAD comprovat. Cal reconciliar la branca abans d'integrar-la, sense force-push ni merge automàtic.
