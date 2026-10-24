@@ -32,7 +32,9 @@ const fetcher=async(url,opts)=>{
        status:statusCode,
        async json(){return {
          ok:true,status:'BANK_REVIEW_RECORDED',
-         review_recorded:true,bank_provider_signed:false,
+         review_recorded:true,
+         uuid_review:'22222222-2222-4222-8222-222222222222',
+         bank_provider_signed:false,
          economic_mutation_performed:false,fiscal_receiver_confirmed:false,
          payment_authorized:false
        };}
