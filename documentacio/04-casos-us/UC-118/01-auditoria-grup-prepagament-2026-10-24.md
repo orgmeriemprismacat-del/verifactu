@@ -106,3 +106,31 @@ Les plantilles restants del grup presents al destí amb hash coincident amb codi
 - **Decisió funcional del múltiple curs actualitzada:** WEB = **un curs/edició**; gestió empresarial multi-curs i pactes **UC-130 separada**. Per tant, la frase antiga «decidir si el grup WEB ha d'incloure cursos diferents» queda **SUPERADA PER** la delimitació confirmada i registrada a #1301; no convertir-la en un bloqueig nou de UC-118.
 
 **Conseqüència:** s'ha reduït el risc de tarifes de sessió obsoletes amb codi real de revalidació, però **UC-118 encara PARCIAL**, perquè falten concurrència, persistència de versió/snapshot comercial pre-TPV, places i validació integral amb PAY/SIF.
+
+
+## 8. Revalidació bloquejada de tarifa al COMMIT WEB — continuació UC-118
+
+**Motiu:** la primera relectura abans de SMTP reduïa el risc de preu caducat però deixava una cursa entre el SELECT i el COMMIT de les inscripcions. Aquesta continuació adapta únicament el front WEB propi de PR #1287, no les PR SIF/GRUP #976/#1099 ni la nova UC-130.
+
+### Modificació executable en la mateixa PR
+
+1. `web/inc/Uc118GroupCurrentPriceGuard.php` incorpora el paràmetre opcional `$lockRows = false`. La primera prevalidació és SELECT sense bloqueig; el mode final emet **tres SELECT ... FOR UPDATE** (curs/edició, preu base i tram, en aquest ordre).
+2. `web/DescompteGrup.php::enviarDades` desa una única oferta esperada a partir del preu que s'havia presentat, manté intacte el replay d'alta ja confirmada, reserva IDPAG pel procés original i preserva el correu intern **anterior als INSERT**. Una vegada fa `beginTransaction()`, **abans del primer INSERT** repeteix les tres lectures amb `FOR UPDATE` i compara imports en cèntims, curs/edició, tram i preu amb el mateix snapshot de sessió.
+3. Si l'oferta ja no coincideix **abans del primer SMTP/IDPAG**, l'endpoint conserva 409 per forçar una nova consulta. Si el canvi es detecta **dins la transacció després del primer correu intern**, fa rollback i propaga `UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL` com a **503 / resultat potencialment indeterminat**, no 409 de reintent segur. Les lectures desaparellades i errors de BD també bloquegen l'alta.
+4. `inscripcions.DATA_INSC` està definit com a `DATETIME` a l'esquema candidat WEB inspeccionat; el `INSERT` grupal ara usa `CURRENT_TIMESTAMP` en lloc de `CURRENT_TIME`. No canvia columnes, placeholders, IdPag ni el model comercial.
+5. Es publica el contracte de regressió `web/tests/uc118_group_locked_price_wiring_test.cjs` per comprovar ordre dels passos i l'ús obligatori de tres bloquejos. No substitueix cap prova de dues sessions MySQL.
+
+### Proves que s'han pogut executar en aquesta continuació
+
+- PHP 8.4.24 CLI sobre fonts exactes de la branca: `web/tests/uc118_group_current_price_guard_test.php` **18 PASS**, `web/tests/uc118_group_current_price_reader_fake_db.php` **25 PASS** (inclou nou mode de tres SELECT ... FOR UPDATE sobre statements simulats), **43 PASS / 0 FAIL en total**.
+- `php -l` del guard PHP i dels dos runners: **PASS**. Blobs locals contrastats per `git hash-object` amb els de la branca (guard `700752da9b4545f421b9251a769e372150649d3d`, runner DB `4717ee17eebc44f16d521765a686bcad3d15a4ca`).
+- Contracte de cablejat: comprovació estàtica contra contingut GitHub, inclosa la posició `replay < preflight < IDPAG < SMTP < beginTransaction < locked recheck < INSERT < COMMIT`. **Node/runner de checkout complet encara NO EXECUTAT**; no anunciar que aquest runner CJS hagi passat en un checkout real.
+- `web/DescompteGrup.php` de més de 130 kB, endpoint real, MySQL 8, correus, PHP/JS de tota l'aplicació, E2E i hosting: **NO EXECUTATS**.
+
+### Límits i condicions d'activació
+
+- Els locks protegeixen **les files llegides** durant aquesta transacció. No està demostrat encara que impedeixin **insercions concurrents de noves regles de tram**, canvis administratius en altres files, caducitat de tarifa just al COMMIT o una substitució de tarifa fora de l'índex o aïllament transaccional real. Per declarar seguretat de concurrència completa, executar dues sessions MySQL 8 amb l'esquema real, verificar índexs i política dels escriptors de `preu`/`descomptes_grup` i, si cal, establir un protocol de versió/mutex compartit amb Gestió.
+- Primer SMTP intern abans d'INSERT: un canvi tardà de tarifa encara pot generar **correu de recuperació d'una alta no confirmada**; la nova relectura evita files comercials obsoletes, però no garanteix lliurament exacte ni resol la remediació manual. Cal un procediment d'incidència que recuperi aquest cas sense repetir el mateix SMTP com si no hi hagués hagut efectes.
+- No s'han fet migracions, merge, flags ni desplegament. L'alta fiscal i cobrament estan fora d'aquest lot i continuen sota les PR propietàries de SIF.
+
+**Conclusió del lot:** el segon control amb `FOR UPDATE` queda **implementat i publicat en PR #1287**, amb prova unitària/fake estesa i prova estructural preparada; **no** es declara acabada la UC-118 fins a validar concurrència real, contacte amb PAY i proves d'entorn.
