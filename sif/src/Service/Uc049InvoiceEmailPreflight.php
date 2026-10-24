@@ -51,12 +51,14 @@ final class Uc049InvoiceEmailPreflight
         self::assertInternalFullReader($actor);
         $uuidRaw = $invoice['UUID_FACTURA'] ?? null;
         $uuid = is_string($uuidRaw) ? strtolower(trim($uuidRaw)) : '';
+        $documentUuid = $document['UUID_FACTURA'] ?? null;
         if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1
-            || strtolower(trim((string) ($document['UUID_FACTURA'] ?? ''))) !== $uuid
+            || !is_string($documentUuid) || strtolower(trim($documentUuid)) !== $uuid
         ) {
             throw SifException::conflict('UC049 document does not belong to a valid frozen invoice');
         }
-        $invoiceStatus = strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')));
+        $statusRaw = $invoice['ESTAT_FACTURA'] ?? null;
+        $invoiceStatus = is_string($statusRaw) ? strtoupper(trim($statusRaw)) : '';
         if ($invoiceStatus !== 'ISSUED') {
             throw SifException::conflict('UC049 cannot claim an invoice is issued from this status');
         }
@@ -72,12 +74,16 @@ final class Uc049InvoiceEmailPreflight
         ) {
             throw SifException::validation('UC049 document id is invalid');
         }
-        if (strtoupper(trim((string) ($document['TIPUS'] ?? ''))) !== 'PDF'
-            || !in_array(strtoupper(trim((string) ($document['ESTAT'] ?? ''))), ['READY', 'ARCHIVED'], true)
+        $documentType = $document['TIPUS'] ?? null;
+        $documentStatus = $document['ESTAT'] ?? null;
+        if (!is_string($documentType) || strtoupper(trim($documentType)) !== 'PDF'
+            || !is_string($documentStatus)
+            || !in_array(strtoupper(trim($documentStatus)), ['READY', 'ARCHIVED'], true)
         ) {
             throw SifException::conflict('UC049 fiscal PDF is not available');
         }
-        $hash = strtolower(trim((string) ($document['HASH_FITXER'] ?? '')));
+        $hashRaw = $document['HASH_FITXER'] ?? null;
+        $hash = is_string($hashRaw) ? strtolower(trim($hashRaw)) : '';
         if (preg_match('/^[0-9a-f]{64}$/D', $hash) !== 1
             || strlen($bytes) < 10
             || !str_starts_with($bytes, '%PDF-')
@@ -109,10 +115,17 @@ final class Uc049InvoiceEmailPreflight
             $complex = true;
         }
         foreach ($relations as $relation) {
-            if (!is_array($relation)
-                || strtolower(trim((string) ($relation['UUID_FACTURA'] ?? ''))) !== $uuid
-                || !in_array(strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? ''))), $allowedSources, true)
-                || (string) ($relation['VISIBLE_ALUMNE'] ?? '') !== '1'
+            if (!is_array($relation)) {
+                $complex = true;
+                continue;
+            }
+            $relationUuid = $relation['UUID_FACTURA'] ?? null;
+            $relationSource = $relation['SOURCE_TYPE'] ?? null;
+            $visible = $relation['VISIBLE_ALUMNE'] ?? null;
+            if (!is_string($relationUuid) || strtolower(trim($relationUuid)) !== $uuid
+                || !is_string($relationSource)
+                || !in_array(strtoupper(trim($relationSource)), $allowedSources, true)
+                || ($visible !== '1' && $visible !== 1)
             ) {
                 $complex = true;
             }
