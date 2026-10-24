@@ -14,6 +14,9 @@ use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
 use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
 use Prisma\Sif\Service\FiscalNoEffectApprovalPolicy;
 use Prisma\Sif\Service\FiscalNoEffectApprovalService;
+use Prisma\Sif\Service\FiscalNoEffectSourceVerifier;
+use Prisma\Sif\Service\FiscalNoEffectSourceUnavailableVerifier;
+use Prisma\Sif\Service\FiscalNoEffectSourceEvidenceGuard;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -123,7 +126,44 @@ final class FiscalNoEffectApprovalServiceTest
         ), 403);
     }
 
-    private function service(): FiscalNoEffectApprovalService
+    public function testNoSourceVerifierBlocksBeforeApprovalAudit(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|NO-EFFECT|DENY'])
+        );
+
+        Assert::throws(SifException::class, fn () => $this->service(true)->approve(
+            $db,
+            $this->actor('transport-no-effect-deny'),
+            $invoice['uuid_factura'],
+            $this->proposal(),
+            'uc074-no-effect-business-deny'
+        ), 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+    }
+
+    public function testBusinessSourceBindingFailsWhenVerifierReturnsStaleEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|NO-EFFECT|STALE'])
+        );
+        Assert::throws(SifException::class, fn () => $this->service(false, true)->approve(
+            $db,
+            $this->actor('transport-no-effect-stale'),
+            $invoice['uuid_factura'],
+            $this->proposal(),
+            'uc074-no-effect-business-stale'
+        ), 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+    }
+
+    private function service(bool $unavailable = false, bool $stale = false): FiscalNoEffectApprovalService
     {
         return new FiscalNoEffectApprovalService(
             new ManualPaymentInvoiceRepository(),
@@ -136,6 +176,27 @@ final class FiscalNoEffectApprovalServiceTest
                 ['NO_PRICE_OR_SERVICE_CHANGE'],
                 ['CONTACT_CHANGE']
             ),
+            $unavailable
+                ? new FiscalNoEffectSourceUnavailableVerifier()
+                : new class($stale) implements FiscalNoEffectSourceVerifier {
+                    public function __construct(private bool $stale) {}
+                    public function verify(
+                        \PDO $db, array $invoice, array $fiscalRecord, array $classification
+                    ): array {
+                        $invoiceSource = (new FiscalCorrectionSourceFingerprint())->calculate(
+                            $invoice, $fiscalRecord
+                        );
+                        return [
+                            'invoice_uuid' => (string) $invoice['UUID_FACTURA'],
+                            'source_operation_type' => $classification['source_operation_type'],
+                            'source_operation_id' => $classification['source_operation_id'],
+                            'source_fingerprint' => $this->stale ? str_repeat('0', 64) : $invoiceSource,
+                            'business_source_fingerprint' => hash('sha256', 'fixture-business-source-123'),
+                            'no_fiscal_change' => true,
+                        ];
+                    }
+                },
+            new FiscalNoEffectSourceEvidenceGuard(),
             'TEST'
         );
     }
