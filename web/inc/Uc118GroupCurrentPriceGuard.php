@@ -22,7 +22,8 @@ final class Uc118GroupCurrentPriceGuard
         $lockSuffix = $lockRows ? ' FOR UPDATE' : '';
 
         $courseRows = $this->rows($db,
-            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 LIMIT 2' . $lockSuffix,
+            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 ' .
+            "AND ESTAT NOT IN ('0','T') LIMIT 2" . $lockSuffix,
             'sis', [$course, $year, $edition], 1);
         if (count($courseRows) !== 1 || !ctype_digit((string) $courseRows[0][0])) {
             throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
