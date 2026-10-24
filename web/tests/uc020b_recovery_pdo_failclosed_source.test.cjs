@@ -12,6 +12,11 @@ const checks=[
  ['all direct fetchAll loops removed',!code.includes('foreach ($stmt->fetchAll(')],
  ['typed rows and 503',code.includes('private static function readRows(PDOStatement $stmt, string $failure): array')&&code.includes('throw new RuntimeException($failure, 503)')],
  ['PDO exceptions normalized',code.includes('catch (PDOException $error) { throw new RuntimeException($failure, 503); }')],
+ ['prepare and execute exceptions mapped to 503',code.includes("UC020B_RECOVERY_LIST_UNAVAILABLE', 503") && code.includes("UC020B_RECOVERY_METADATA_UNAVAILABLE', 503")
+   && code.includes("UC020B_RECOVERY_KEYS_UNAVAILABLE', 503") && code.includes("UC020B_RECOVERY_SESSION_UNAVAILABLE', 503")],
+ ['four PDO operation boundaries present',code.split('} catch (PDOException $error) {').length >= 5],
+ ['synthetic PDO prepare exception covered',fake.includes("throw new PDOException('SYNTHETIC_PRIVATE_PREPARE')") && fake.includes('PDO prepare exception is technical 503')],
+ ['synthetic PDO execute exception covered',fake.includes("throw new PDOException('SYNTHETIC_PRIVATE_EXECUTE')") && fake.includes('PDO execute exception is technical 503')],
  ['session fetch failed SQLSTATE not absence',code.includes("in_array($sqlstate, ['00000', '02000'], true)")],
  ['session SQLSTATE exception normalized',code.includes("catch (PDOException $error) { throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503); }")],
  ['fake SQLSTATE exception injection tested',fake.includes('failed session SQLSTATE inspection is technical 503') && fake.includes('SYNTHETIC_PRIVATE_SQLSTATE_FAILURE')],
