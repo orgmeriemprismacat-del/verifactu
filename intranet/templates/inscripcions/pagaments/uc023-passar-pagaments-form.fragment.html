@@ -59,12 +59,26 @@
       <option value="CUSTOM">Introduir altres dades de facturació</option>
     </select>
     <div class="form-group" data-uc023-saved-entity-group hidden>
+      <label for="uc023-entity-search">Cerca d'entitats per raó social o NIF</label>
+      <div class="input-group">
+        <input id="uc023-entity-search" data-uc023-entity-search type="search"
+               class="form-control" minlength="2" maxlength="80" autocomplete="off">
+        <button type="button" data-uc023-entity-search-button>
+          Cerca entitat
+        </button>
+      </div>
+      <p data-uc023-entity-status role="status" aria-live="polite"></p>
       <label for="uc023-saved-entity">Entitat guardada</label>
       <select id="uc023-saved-entity" data-uc023-saved-entity class="form-control">
         <option value="">Selecciona una entitat...</option>
       </select>
       <p class="form-text text-muted">Les entitats es carreguen per ID des de la intranet autoritzada.
         Seleccionar-les no confirma les dades ni canvia la seva fitxa.</p>
+      <div data-uc023-entity-preview role="group" aria-label="Proposta de dades fiscals de l'entitat" hidden>
+        <p>Consulta de proposta fiscal: no és una confirmació del receptor al SIF.</p>
+        <dl data-uc023-entity-fields></dl>
+        <p data-uc023-entity-missing></p>
+      </div>
     </div>
     <div data-uc023-custom-group hidden>
       <div class="form-group"><label>Nom fiscal / raó social
