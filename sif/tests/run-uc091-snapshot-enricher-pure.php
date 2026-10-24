@@ -26,7 +26,7 @@ function prepared(): array
         'group_total' => '300.00',
         'inscription_ids' => [101, 102, 103],
         'quoted_at' => '2026-10-24 15:00:00',
-        'group_payload_sha256' => str_repeat('f', 64),
+        'group_payload_sha256' => str_repeat('f', 64), 'group_quoted_snapshot_sha256' => str_repeat('c',64),
     ];
     $original = $quote;
     ksort($original, SORT_STRING);
