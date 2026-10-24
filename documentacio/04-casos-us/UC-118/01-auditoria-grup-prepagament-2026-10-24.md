@@ -24,7 +24,7 @@ Les diferències de SHA signifiquen adaptacions o divergències **a revalidar**,
 | `web/DescompteGrup.php` | `f92159e04b20d891bf1fbb5f8b6c97a2a698304d` | `codi-drive/web-actual/DescompteGrup.php@75967f7ee77ad68654619cc74071dfa7bb2a4d8b`; `original/web/DescompteGrup.php@dcda092f484ddf962d0ad4869514b32aa093846e` | **ADAPTAT**, mantenir idempotència/InnoDB/IDPAG; correcció acotada en aquesta branca, nou blob `2f121bf77f50ce9b382f30becea7366a814bb473` |
 | `web/js1619773569/mostrarDescompteGrup.min.js` | `413b191bc329eaf806b3a75929d5dfc92bec9f2d` | codi-drive `cedfc5935f18d261baa04a50ee250df5bd845671` | **ADAPTAT**, POST + CSRF actuals; conservar |
 | `web/ajax/afegirAlumne_desompteGrup.php` | `d3de68c26c393714f0e98617d9af0117ea99e05e` | codi-drive `9ab18266ec0e1446c0b97406497ebb84569252c2` | **ADAPTAT**, no tornar al GET mutador |
-| `web/ajax/enviaDades_DescompteGrup.php` | `b711b67dcda71d234f368e736627c7953dd1d14b` | codi-drive `039101aacd103184f7315348f6f5bed4b1b5b32d` | **ADAPTAT**, POST, CSRF, idempotència; conservar |
+| `web/ajax/enviaDades_DescompteGrup.php` | `cb320eb8b106c442dbdc33439eb8c259f4986bc7` | codi-drive `039101aacd103184f7315348f6f5bed4b1b5b32d` | **ADAPTAT**, POST, CSRF, idempotència; conservar |
 | `web/ajax/mostrar_resum_dades_descompte_grup.php` | `3b2e488b4645d1d20310ce78e2606f1747d73cd8` | codi-drive `dfcb9c5ebca83e334e0b6c400a61ef30516c1308` | **ADAPTAT**, sessió/resum; autorització i dades a revalidar |
 | `web/pagina_descompte_grup.php` | `b77674da3b5d2555e6c407411f33f7fcf4bf0e38` | codi-drive `9312b06c1de0823a34d8713f2d1c18636efb1725` | **ADAPTAT**, enllaç al bundle; no restaurar plantilla antiga |
 | `web/pagina_confirmacio_descompte_grup.php` | `17b4902f3552989856096f14c42dcc95ad5abb50` | codi-drive `22a054e7f8e2b8e172ef44f356d8854b6acf4961` | **ADAPTAT**, separació WEB/PAY; no confondre token d'alta amb token de pagament |
@@ -52,7 +52,7 @@ Les plantilles restants del grup presents al destí amb hash coincident amb codi
 
 ## 4. Canvis propis, sense competir amb altres fronts
 
-**Correccions UC118 de baix risc:** a `web/DescompteGrup.php`, tant `mostraResumDades()` com `enviarDades()` exigeixen almenys 3 participants; el resum ignora el nombre `numAlumnes` controlat pel client i el recalcula des de `dadesGrup` de sessió. `web/ajax/enviaDades_DescompteGrup.php` retorna 422 per `InvalidArgumentException` de validació, i preserva 503 per fallades inesperades. La validació d'`enviarDades()` ocorre **abans** de consultes a BD, reserva d'IDPAG, SMTP, INSERT, nova inscripció o conseqüència fiscal. No canvia trams, cèntims, pagador, factura o flags.
+**Correccions UC118 de baix risc:** a `web/DescompteGrup.php`, tant `mostraResumDades()` com `enviarDades()` exigeixen almenys 3 participants; el resum ignora el nombre `numAlumnes` controlat pel client i el recalcula des de `dadesGrup` de sessió. `web/ajax/enviaDades_DescompteGrup.php` retorna 422 exclusivament per la validació del mínim **abans d'efectes**; altres excepcions, incloses les de resultat potencialment incert, mantenen 503. La validació d'`enviarDades()` ocorre **abans** de consultes a BD, reserva d'IDPAG, SMTP, INSERT, nova inscripció o conseqüència fiscal. No canvia trams, cèntims, pagador, factura o flags.
 
 **Regressió nativa preparada:** `web/tests/uc118_group_minimum_no_db.php` usa la classe real sense instanciar DB, comprova 0/1/2 participants per modalitat GRUP i centre escolar (6 rebutjos), 0/1/2 participants al resum amb recompte GET manipulat (3 rebutjos) i 3 sense preu (fail-closed abans de connexió).
 
@@ -60,8 +60,10 @@ Les plantilles restants del grup presents al destí amb hash coincident amb codi
 
 ## 5. Proves i evidència d'aquest tall
 
-- **PASS 19/19, FAIL 0:** inspecció automatitzada de blobs reals de la branca GitHub: mínim de 3 en ambdós mètodes, recompte comercial server-side abans del càlcul, 422 de validació i 503 de fallada, ordre abans de DB/IDPAG/SMTP, llindar al JS, POST/CSRF als dos mutadors i presència dels casos del runner PHP. Vegeu `documentacio/05-proves-i-evidencies/UC-118/2026-10-24-static-prebilling-minimum.json`. És **revisió estructural**, no execució PHP.
-- **NO EXECUTAT:** `php -l web/DescompteGrup.php`, `php -l web/tests/uc118_group_minimum_no_db.php`, i `php web/tests/uc118_group_minimum_no_db.php` (checkout del repositori privat no disponible en runtime PHP d'aquest treball).
+- **PASS 19/19, FAIL 0:** inspecció automatitzada de blobs reals de la branca GitHub: mínim de 3 en ambdós mètodes, recompte comercial server-side abans del càlcul, 422 només per mínim verificat pre-efectes i 503 en la resta, ordre abans de DB/IDPAG/SMTP, llindar al JS, POST/CSRF als dos mutadors i presència dels casos del runner PHP. Vegeu `documentacio/05-proves-i-evidencies/UC-118/2026-10-24-static-prebilling-minimum.json`. És **revisió estructural**, no execució PHP.
+- **PASS (PHP 8.4.24 natiu):** `php -l` sobre els blobs **exactes** `web/ajax/enviaDades_DescompteGrup.php@cb320eb8b106c442dbdc33439eb8c259f4986bc7` i `web/tests/uc118_group_minimum_no_db.php@5d97809cbe2bd4fb74d549c9439334cee85db8fc`. La integritat de les dues còpies de treball s'ha comprovat amb `git hash-object`, idèntic al blob GitHub. No requereix dependències WEB.
+- **PASS HTTP local acotat:** PHP CLI server sobre el controlador amb blob exacte: `GET` retornat **405** i `POST` sense CSRF retornat **403**. Sense sessió autoritzada, DB, SMTP ni efectes fiscals. No prova cap POST vàlid ni tota l'aplicació.
+- **NO EXECUTAT:** `php -l web/DescompteGrup.php`, `php web/tests/uc118_group_minimum_no_db.php` amb la classe real ni Node WEB complet (checkout complet del repositori privat no disponible al runtime PHP).
 - **NO EXECUTAT:** proves Node completes de WEB, MySQL8, InnoDB real/migració, dos workers/locks, SMTP simulats, HTTP amb sessió, Redsys callback i replay, PAY-DEV, AEAT, PDF/QR, privadesa d'alumnes i desplegament.
 - **NO VERIFICAT:** taules i continguts reals, descomptes vigents, flags del hosting, URLs DEV/PRE/PROD, dades de grups, integritat del package de release i acceptació funcional.
 
