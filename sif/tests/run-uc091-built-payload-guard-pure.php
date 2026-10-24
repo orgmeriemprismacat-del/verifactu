@@ -17,6 +17,8 @@ function fixture(): array {
     return [
         ['items'=>$rows,'uc091_payment_source_id'=>'IDPAG:77|PAID_BEFORE:0',
          'uc091_accepted_quote_sha256'=>str_repeat('a',64),
+         'uc091_group_quoted_snapshot_sha256'=>str_repeat('c',64),
+         'uc091_group_payload_sha256'=>str_repeat('f',64),
          'uc091_commercial_total'=>'300.00','payment'=>['idpag'=>77,'amount'=>'75.00']],
         ['source_type'=>'GRUP','lines'=>$invoiceLines,
          'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']]
@@ -37,6 +39,10 @@ $test('legitimate-second-installment',static function()use($check):void{[$a,$b]=
 $test('legitimate-final-installment',static function()use($check):void{[$a,$b]=fixture();$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:7500';$a['payment']['amount']='225.00';$check($a,$b);});
 $mutations=[
  'no-quote'=>static function(&$a,&$b){unset($a['uc091_accepted_quote_sha256']);},
+ 'missing-commercial-summary-digest'=>static function(&$a,&$b){unset($a['uc091_group_quoted_snapshot_sha256']);},
+ 'missing-final-enrollment-digest'=>static function(&$a,&$b){unset($a['uc091_group_payload_sha256']);},
+ 'malformed-commercial-summary-digest'=>static function(&$a,&$b){$a['uc091_group_quoted_snapshot_sha256']='BAD';},
+ 'malformed-final-enrollment-digest'=>static function(&$a,&$b){$a['uc091_group_payload_sha256']='BAD';},
  'no-source'=>static function(&$a,&$b){unset($a['uc091_payment_source_id']);},
  'wrong-source-idpag'=>static function(&$a,&$b){$a['uc091_payment_source_id']='IDPAG:88|PAID_BEFORE:0';},
  'wrong-payment-idpag'=>static function(&$a,&$b){$a['payment']['idpag']=88;},
