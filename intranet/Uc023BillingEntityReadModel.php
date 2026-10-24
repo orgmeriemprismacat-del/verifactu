@@ -85,7 +85,7 @@ final class Uc023BillingEntityReadModel
                INNER JOIN entitats_resp r ON r.ID_RESP = e.ID_RESP
               WHERE r.DATAI <= CURRENT_TIMESTAMP
                 AND (r.DATAF IS NULL OR r.DATAF >= CURRENT_TIMESTAMP)
-                AND (e.RAO LIKE CONCAT(?, "%") OR e.CIF = ?)
+                AND (e.RAO LIKE CONCAT(?, CHAR(37)) OR e.CIF = ?)
               ORDER BY e.RAO, e.ID
               LIMIT 26'
         );
