@@ -144,6 +144,23 @@ try {
             'country' => 'ES',
             'email' => (string) $email,
         ];
+        // UC-087: the academic student document is only an EDITABLE
+        // suggestion if the fiscal recipient is the student. Do not silently
+        // represent a declared passport as AEAT NIF merely because the
+        // default domicile is ES. An expressly different fiscal recipient
+        // is still entered and confirmed independently by the buyer.
+        if (is_array($studentDocument)) {
+            $academicType = $studentDocument['type'];
+            $billing['id_type'] = match ($academicType) {
+                'DNI', 'NIE' => 'NIF',
+                'PASSAPORT' => '03',
+                'DOC_ID_ESTRANGER' => '04',
+                'ALTRE_ACREDITATIU' => '06',
+            };
+            if ($academicType !== 'DNI' && $academicType !== 'NIE') {
+                $billing['id_country'] = $studentDocument['country'];
+            }
+        }
     }
 } catch (Throwable $error) {
     if ($db !== null) {

@@ -66,4 +66,4 @@ check('UC107 batch key stays unchanged',
 check('no manual authenticity review or fiscal IDOtro enabling',
     ![course,usoc,pack,store,guard].some(s=>s.includes('PENDENT_VERIFICACIO'))
     && ![course,usoc,pack,store].some(s=>s.includes('SIF_UC087_IDOTRO_ISSUANCE_ENABLED')));
-console.log('UC087 academic collision static contract: '+passed+'/19 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
+console.log('UC087 academic collision static contract: '+passed+'/21 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
