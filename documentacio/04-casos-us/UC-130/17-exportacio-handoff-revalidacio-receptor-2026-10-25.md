@@ -30,6 +30,18 @@ Un handoff creat amb la confirmació fiscal de receptor R1 persistia un `snapsho
 - `UC130_HANDOFF_MYSQL_TEST=1 UC130_MYSQL_HOST=uc130-test-mysql UC130_MYSQL_PASSWORD=<test-only> php intranet/tests/uc130_payment_handoff_mysql_test.php`
 - Regressió HTTP/auth/CSRF i E2E owner del payload comercial; no dependre de GitHub Actions KO.
 
+## Increment posterior — exclusió transaccional d'esborranys oberts
+
+Una comprovació addicional ha trobat que `prepare()` refusava una proposta mentre hi hagués un esborrany comercial `DRAFT`, però `export()` només comprovava la versió comercial. Un handoff preparat quan el grup estava confirmat podia, doncs, exportar-se **després** d'haver començat una nova proposta de composició/preus, abans de publicar-la.
+
+**Correcció al codi:**
+- `CommercialPaymentHandoff::export()` ara treballa dins `CommercialRepository::transaction()` amb `group(...,true)`, `row(...,true)` i consulta `SELECT draft_id ... state='DRAFT' ... FOR UPDATE`. Rebutja amb `UC130_HANDOFF_UNCONFIRMED_DRAFT` (409) qualsevol exportació amb un esborrany obert, fins i tot si el handoff i la versió comercial antiga coincideixen. Si la versió ha canviat, continua donant `UC130_HANDOFF_STALE_VERSION` (409).
+- Aquesta transacció reaprofita la política InnoDB, l'ordenació de locks i la protecció de lectura de la branca; no introdueix un writer de pagaments. La revalidació SIF de perfil/ACK de l'increment anterior continua dins del mateix límit d'export.
+- S'ha ampliat `uc130_payment_handoff_mysql_test.php`: crea esborrany nou després d'un handoff QUEUED, exigeix 409 a `export()`, comprova que el journal i l'outbox continuen intactes, descarta l'esborrany i llavors verifica que el mateix payload congelat és exportable.
+- **SHA del fitxer executable després de la correcció:** `fc1cc636288069c1914802d30c0af1bbe4e660dd`. **SHA del test ampliat:** `2809ca7c6b6d4441ba7cb9ed4c42658872656f3d`.
+
+**Verificació d'aquest increment:** s'ha revisat i publicat el diff a GitHub; la prova MySQL nova **NO EXECUTADA** aquí perquè manca un checkout/fixture MySQL local disponible per aquesta sessió. El requisit de revalidació al moment de consum en el servei econòmic propietari continua: el lock de l'exportació no acompanya el payload després de finalitzar la resposta. No presentar aquesta comprovació com a atomicitat entre INTRANET i PAY/SIF.
+
 ## Dependències de tancament
 
 - La PR econòmica propietària ha d'incorporar el contracte d'instantània comercial confirmada a la creació real de nous intents; UC-130 **no** emet un nou CHARGE, factura, enllaç PAY ni modifica `IDPAG` / `A_PAGAR` històrics.
