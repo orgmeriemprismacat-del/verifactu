@@ -88,3 +88,11 @@ S'han executat **per primer cop en aquest xat** les suites PHP natives de dos fr
 Aquestes dues execucions són proves de **codi real aïllat**, sense PDO/MySQL ni HTTP; tampoc s'ha executat l'endpoint `calcularPreu.php` conjunt amb #963, ni els FakePDO PHP nous de #973. **No convertir 29/29 o 114/114 en evidència que #1162/#1156 hagin estat integrades a main, desplegades o provades amb dades reals.**
 
 Les correccions de #973 i decisions/gates de l'issue #1304 continuen oberts. Cap merge, FTP, DDL, activació de flags o desplegament.
+
+## Tall addicional 24/10 — vinculació monetària a document UC116 íntegre
+
+La PR propietària #973 ha rebut una correcció funcional més precisa al servei `SensitiveDiscountApprovedAmountBinder.php@6add66d77061cd4509bae2c301c86c7b7fd74348`: la REVIEW ha de conservar el SHA-256 canònic, `actor=VALIDATED_BY`, i el document `discount_evidence` original s'ha de mantenir `READY`, `RESTRICTED`, no eliminat i amb hash idèntic al de la REVIEW. L'operació es comprova sota lock SIF abans de fixar `RESULT_DISCOUNT_AMOUNT`, sense crear un dret fiscal ni un cobrament.
+
+**Evidència executada:** tres tests de font de #973 sobre els blobs actuals han superat 17/17 (REVIEW), 20/20 (evidència privada) i 16/16 (PDO) = **53/53 PASS en V8**, amb imports simulats. El FakePDO PHP nou és **NO EXECUTAT** nativament després del canvi. [Dossier 55](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020b-sensitive-invoice-projection-20261016/documentacio/04-casos-us/UC-020b/55-binder-review-payload-hash-2026-10-24.md) i [56](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020b-sensitive-invoice-projection-20261016/documentacio/04-casos-us/UC-020b/56-binder-review-evidence-integrity-2026-10-24.md). El contracte PDF/QR, Redsys, dades reals i entorn no s'han executat.
+
+**Estat:** correcció implementada en #973 sense competidor a #1292, **no integrada a main**. Continuen oberts els bloquejos funcionals/comercials d'[issue #1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304). Sense merge, DDL, FTP, flags ni desplegament.
