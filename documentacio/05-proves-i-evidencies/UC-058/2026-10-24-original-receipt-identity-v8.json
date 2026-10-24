@@ -1,0 +1,38 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "source_commit": "60143aec75e236d0171b292f60763f26266f6b41",
+  "scope": "First manual F1+CHARGE postcommit UC023->UC047->UC058, binding projected WEB invoice and enrollment to the original fiscal CHARGE. No code outside UC058-owned handoff/dispatcher/tests/docs.",
+  "method": "31 JavaScript/V8 source-level predicates over exact GitHub blobs. These checks inspect content only; they are not native PHP lint, unit test execution or runtime authorization.",
+  "result": {
+    "pass": 31,
+    "fail": 0,
+    "total": 31
+  },
+  "blobs": {
+    "runtime": "4f7b40d964964a14847be78c349d1e6733651b7c",
+    "dispatcher": "beae2df997ca6336223a02d969fbc965301d4b62",
+    "synthetic_runner": "ddff5141be3663653f85dd3f4d926d22cc5d9a84",
+    "legacy_course_producer_unchanged": "1203153a67ea95d7d502e8fe83210497f621d4fe",
+    "legacy_course_worker_unchanged": "9c3c032568bccd3961509f6bd61c1d66c9476c72"
+  },
+  "static_confirmations": [
+    "UC058 rejects absent, foreign, or mistyped original invoice/enrollment/payment identity before WEB and enqueue",
+    "Strict identity equality with the original COMMIT, canonical UUID and nonzero decimal projected amount",
+    "UC047 verified summary and original UUID_PAYMENT required",
+    "Pre-existing flags and return PENDING/retry_payment false remain intact",
+    "Internal error code exposed only via whitelist",
+    "Synthetic tests cover no original identity, mismatched invoice/payment/enrollment, noninteger enrollment, zero amount",
+    "Original producer, worker, private PAY manifest and 503 barriers unchanged"
+  ],
+  "not_executed": [
+    "php -l or PHP parser",
+    "php sif/tests/run-uc058-postcommit-summary-guard-no-db.php",
+    "php sif/tests/run-uc058-postcommit-exception-boundary-no-db.php",
+    "24 UC002 suites, Node native, MySQL8, concurrency, HTTP, HMAC, SMTP, AEAT, Redsys, E2E, FTP/hosting"
+  ],
+  "deferred": "Issue #1239; user expressly deferred functional/environment tests. A PASS here is structural only.",
+  "remaining": "UC002/023 recovery CLI in #1218 must reconstruct source-authoritative identities per UUID_PAYMENT after WEB recovery and then UC047 summary before UC058 enqueue. No competing implementation from #1221.",
+  "safety": "Draft PR, no merge/deploy, no flags/DDL, no actual F1/CHARGE, no SMTP and no payment replay"
+}
