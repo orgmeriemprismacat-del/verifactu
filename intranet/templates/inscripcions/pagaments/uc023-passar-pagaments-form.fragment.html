@@ -26,6 +26,22 @@
     </div>
     <p id="uc023-reference-help" class="form-text" data-uc023-help role="note" hidden></p>
   </div>
+  <div class="form-group">
+    <label for="uc023-amount">Import del moviment (€)</label>
+    <input id="uc023-amount" data-uc023-amount class="form-control"
+           type="text" inputmode="decimal" maxlength="13" autocomplete="off"
+           pattern="(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?" required
+           aria-describedby="uc023-amount-help">
+    <p id="uc023-amount-help" class="form-text">
+      Import exacte en euros, amb punt decimal i màxim dos decimals.
+      No s'arrodoneix al navegador; el SIF valida els cèntims.
+    </p>
+  </div>
+  <div class="form-group">
+    <label for="uc023-movement-date">Data del moviment</label>
+    <input id="uc023-movement-date" data-uc023-movement-date
+           class="form-control" type="date" required>
+  </div>
   <div data-uc023-bank-review-group hidden>
     <label for="uc023-bank-review">
       <input type="checkbox" id="uc023-bank-review" data-uc023-bank-review>
