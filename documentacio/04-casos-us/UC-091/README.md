@@ -200,3 +200,13 @@ Per evitar que la classe de stage comercial es pugui cridar només perquè un se
 Els cinc usos sintètics de Bridge a `web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php` s'han adaptat a la signatura obligatòria i s'ha afegit una prova de token invàlid abans d'INSERT. **Aquesta nova revisió del runner PHP no s'ha reexecutat nativament**; els 21/21 PASS de l'eina HMAC pura sí que han estat executats i publicats amb blob Git verificat. #1287 continua sent propietària del POST/UI que mostra el preu i només hauria d'emetre el token en una acció de confirmació explícita, amb CSRF, sessió i verificació d'identitat.
 
 La custòdia actual desa la quota congelada i el seu hash, però **no desa per separat el hash del token d'acceptació ni una evidència d'interacció UI identificable**. Aquest punt requereix completar el contracte d'auditoria de la pantalla UC-118; no declarar provada una acceptació només per l'existència del hash comercial o d'un token verificat temporalment.
+
+### Revisió del lector SIF · Performance Schema i 76 tests PHP (24/10)
+
+**SUPERADA PER aquesta correcció** la fotografia anterior de 17 casos del lector PDO (ara **19/19 PASS**) i el total de 74 proves pures (ara **76/76 PASS**, 0 fallades) sobre blobs Git exactes.
+
+`Uc091FrozenGroupQuoteReader.php@7551c16213c8d2fdfcbed526c77f13741fe635de` no es conforma amb `PDO::inTransaction()`: exigeix una fila real `STATE=ACTIVE`/`ISOLATION_LEVEL=REPEATABLE READ` a `performance_schema.events_transactions_current` sota `PS_CURRENT_THREAD_ID()` **abans** de consultar la custòdia WEB. Sense instrumentació, amb isolation `READ COMMITTED` o sense transacció, rebutja sense alterar les dades. El runner `run-uc091-frozen-group-quote-reader-pdo-pure.php@fb010a5ee7cab7aeeeeb0ab89d68e30109bf39ad` incorpora els dos casos nous, **19/19 PASS** al PHP CLI 8.4.24.
+
+També reexecutades les 28 proves SIF de quota congelada, les 8 WEB–SIF i les 21 HMAC de confirmació: **76/76 PASS**. El bridge WEB amb HMAC obligatori `@2538e4c7a2993265b94caef2a9375d3ce517d9a3` supera addicionalment 5 proves locals de frontera amb reader/journal substituïts per stubs; **no** són E2E ni una prova de persistència MySQL. Evidència del lot actual: `documentacio/05-proves-i-evidencies/UC-091/2026-10-24-sif-web-reader-active-rr-php84.json`.
+
+**Encara NO EXECUTAT:** Performance Schema en el MySQL físic, proves de sessions concurrents/reintents, schema WEB `uc091_group_quote_snapshot`, formulari POST+CSRF real, PAY/SIF consumer, Redsys, AEAT/PDF, SMTP i deploy. Falta l'event d'acceptació UI persistit de forma independent i l'enllaç dels passos exactes als fronts propietaris. Les classes SIF i WEB de la PR són compatibles en proves offline, però no fan cap cobrament real ni certifiquen tancament de la UC.
