@@ -1,0 +1,30 @@
+@startuml
+title UC-130 — UML desplegament candidat i fronteres (NO DESPLEGAT)
+node "Navegador personal autoritzat" as N {
+ artifact "Pantalla Gestio grups" as UI
+}
+node "Intranet PHP (entorn DEV/PRE)" as IN {
+ artifact "Auth + routes UC-130 (futures)" as EP
+ artifact "Services comercials / preview" as S
+}
+node "WEB de mateix entorn" as WEB {
+ database "WEB inscripcions i tarifes" as WDB
+}
+node "PAY / SIF de mateix entorn" as PAY {
+ artifact "API / workers propietaris UC016" as API
+ database "BD fiscal SIF" as SDB
+}
+node "BD d'agrupacions administratives (pendent)" as GR {
+ database "Commercial group + journal" as GDB
+}
+N --> IN : HTTPS, sessio i CSRF
+IN --> WEB : read/port autenticat (determinar)
+IN --> GR : access transaccional sota permisos
+IN --> PAY : API autenticada read/preparar PAY
+API --> SDB
+note bottom
+ NO assertir un esquema distribuit concret sense inventari.
+ NO joins inter-servidor, secrets ni direct fiscal UPDATE.
+ Sense FTP, migracions, flags ni GO operatiu.
+end note
+@enduml

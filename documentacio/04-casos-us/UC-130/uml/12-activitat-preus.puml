@@ -1,0 +1,40 @@
+@startuml
+title UC-130 — Activitat P4 Revisar, recalcular, modificar i confirmar preus
+start
+:Llegir preus vigents i fonts per curs/edicio;
+if (Composicio canviada o clic Recalcular?) then (si)
+ :Reconstruir propostes server-side en centims;
+endif
+if (Modificar imports manualment?) then (si)
+ :Verificar permís especial i motiu;
+ :Crear proposta alternativa sense aplicar;
+endif
+:Mostrar preu vigent, pactat i suggerit;
+:Separar import brut, descompte, A_PAGAR WEB i saldo SIF;
+if (Tarifa, versio o SIF indeterminat?) then (si)
+ :Bloquejar confirmacio;
+ :Mostrar REVIEW/503 o falta de dades;
+ stop
+endif
+if (Usuari descarta?) then (si)
+ :Registrar descart; imports efectius intactes;
+ stop
+endif
+if (Confirmar expressament?) then (si)
+ :Validar rol, CSRF, requestId, motiu i hash;
+ :Bloquejar i rellegir versions i cobertura;
+ if (Conflicte o cobertura incompatible?) then (si)
+  :409/REVIEW sense mutacio monetaria;
+ else (no)
+  :Confirmar atomicament versio COMERCIAL;
+  :Registrar journal i resultat idempotent;
+ endif
+else (no)
+ :No aplicar proposta;
+endif
+stop
+note right
+ No es modifica factura, payment_allocation,
+ CHARGE ni DS_ORDER des d'aquesta UC.
+end note
+@enduml

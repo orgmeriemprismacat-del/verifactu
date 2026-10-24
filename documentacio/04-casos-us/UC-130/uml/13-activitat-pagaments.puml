@@ -1,0 +1,28 @@
+@startuml
+title UC-130 — Activitat P5 Preparar i consultar pagament
+start
+:Obrir Preparar pagament;
+:Comprovar autoritzacio i versio comercial;
+if (Hi ha proposta pendent o incompleta?) then (si)
+ :Mostrar 409; cap nou intent;
+ stop
+endif
+:Consultar estat SIF, factures, cobraments i intents;
+if (SIF indeterminat o intent PENDING incert?) then (si)
+ :REVIEW/503; reconciliar abans de repetir;
+ stop
+endif
+:Identificar receptor fiscal confirmable per pagament;
+if (Hi ha diferents receptors?) then (si)
+ :Separar pagaments segons receptor;
+else (no)
+ :Continuar amb receptor unic;
+endif
+:Delegar a UC-112/016/021/088;
+if (Resultat del servei conegut?) then (si)
+ :Mostrar estat/enllac existent o nou autoritzat;
+else (no)
+ :Reconsultar intent per clau, no duplicar;
+endif
+stop
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+title UC-130 — Activitat P2/P3 Fitxa i canvis de participants
+start
+:Llegir fitxa amb versio de grup i fonts;
+:Consultar composicio, tarifes i cobertura;
+if (Afegir o retirar membre?) then (si)
+ :Autoritzar edicio, validar CSRF i requestId;
+ :Construir canvi en esborrany;
+ :Validar matricula, places, duplicats i empresa;
+ if (canvi valid?) then (si)
+  :Desar draft amb versionat;
+  :Llançar previsualitzacio automatica;
+  if (cobertura facturada o cobrada?) then (si)
+   :Avisar REVISIO ECONOMICA;
+   :No alterar matricula, factures o cobraments;
+  else (no)
+   :Mostrar abans/despres i total provisional;
+  endif
+  if (Descartar?) then (si)
+   :Descartar proposta; conservar preus efectius;
+  else (no)
+   :Passar a revisio i confirmacio;
+  endif
+ else (no)
+  :Mostrar error 409/422 sense mutacio;
+ endif
+else (no)
+ :Conservar lectura, consultar historial;
+endif
+stop
+@enduml

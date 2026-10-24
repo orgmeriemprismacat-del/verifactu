@@ -1,0 +1,22 @@
+@startuml
+title UC-130 — Estats de proposta de preus (FINAL candidat)
+hide empty description
+[*] --> Esborrany
+Esborrany --> Previsualitzada : fonts i dades completes
+Esborrany --> Bloquejada : SIF desconegut / tarifa absent
+Previsualitzada --> Previsualitzada : canvi en draft => recalcular
+Previsualitzada --> Confirmada : permís + motiu + versio + lock
+Previsualitzada --> Descartada : descartar
+Previsualitzada --> Caducada : canvi de versio/font
+Previsualitzada --> EnRevisio : factura/cobrament/intent incompatible
+Bloquejada --> Esborrany : nova lectura / dades reparades
+EnRevisio --> Esborrany : nova proposta valida
+Caducada --> Esborrany : rellegir i generar nova proposta
+Confirmada --> [*]
+Descartada --> [*]
+note bottom
+ Confirmada: versio comercial, NO factura ni cobrament.
+ Un replay retorna resultat del journal, no segon commit.
+ El detall de caducitat resta pendent D130-06.
+end note
+@enduml

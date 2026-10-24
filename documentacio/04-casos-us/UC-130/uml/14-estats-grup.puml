@@ -1,0 +1,18 @@
+@startuml
+title UC-130 — Estats del grup comercial (proposta; no implementats)
+hide empty description
+[*] --> Proposat : crear esborrany
+Proposat --> Actiu : confirmar creacio [autoritzacio PENDENT]
+Proposat --> Descartat : cancel·lar
+Actiu --> Actiu : canvis en draft, mantenir versio efectiva
+Actiu --> EnRevisio : canvi amb cobertura economica incompatible
+EnRevisio --> Actiu : reconciliacio i nova versio autoritzada
+Actiu --> Arxivat : tancament administratiu [PENDENT DECISIO]
+EnRevisio --> Arxivat : tancament justificat [PENDENT]
+Descartat --> [*]
+Arxivat --> [*]
+note right of Actiu
+ No equival a oferta de pagament immutabilitzada.
+ GroupId comercial != IDPAG ni Grup academic.
+end note
+@enduml

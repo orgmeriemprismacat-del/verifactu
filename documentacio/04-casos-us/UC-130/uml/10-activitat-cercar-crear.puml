@@ -1,0 +1,32 @@
+@startuml
+title UC-130 — Activitat P0/P1 Cercar i crear agrupacio
+start
+:Entrar a Gestio de grups;
+if (sessio i rol consulta?) then (si)
+ :Aplicar filtres i paginacio;
+ :Mostrar resultats autoritzats;
+ if (Crear agrupacio?) then (si)
+  :Comprovar rol d'edicio i CSRF;
+  if (autoritzat?) then (si)
+   :Seleccionar empresa, responsable i matricules;
+   :Verificar matricules, duplicats i places UC-107;
+   if (dades valides?) then (si)
+    :Crear esborrany idempotent de grup comercial;
+    :Mostrar proposta de membres;
+    :Generar preview de preus automàtic;
+   else (no)
+    :Mostrar 409/422 sense efectes economics;
+   endif
+  else (no)
+   :Denegar 403;
+  endif
+ endif
+else (no)
+ :Denegar 401/403 sense mostrar dades privades;
+endif
+stop
+note right
+ El minim de participants, el multiempresa
+ i les altes noves via UC-107 son pendents de decisio.
+end note
+@enduml
