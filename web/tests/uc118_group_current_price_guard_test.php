@@ -121,5 +121,19 @@ checkUc118(throwsUc118(
     fn()=>Uc118GroupCurrentPriceGuard::formatGroupTotal('1', 0),
     'UC118_GROUP_MEMBER_COUNT_INVALID'
 ), 'reject invalid group count');
+Uc118GroupCurrentPriceGuard::assertSamePriceId(15, 15);
+checkUc118(true, 'exact edition tariff identifier accepted');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSamePriceId(15, 16),
+    'UC118_GROUP_OFFER_STALE'
+), 'different tariff category blocked even with identical amounts');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSamePriceId(null, 15),
+    'UC118_GROUP_OFFER_STALE'
+), 'legacy group preview without quoted price ID requires fresh acceptance');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSamePriceId('15', 15),
+    'UC118_GROUP_OFFER_STALE'
+), 'quoted price identifier cannot be coerced from untrusted string');
 echo "UC-118 price guard: $pass PASS, $fail FAIL (pure, no MySQL)\n";
 exit($fail ? 1 : 0);
