@@ -1,0 +1,82 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-16",
+  "scope": "Province/recipient snapshot acceptance before UC-004 invoice",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc069-snapshot-fiscal-20261016",
+  "head_sha": "a437964c315fe1755fbce011bbb5017652dc2495",
+  "main_sha_reviewed": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "runtime": "PHP 8.4.24 CLI; local selected exact Git blobs; no PDO drivers installed",
+  "suites": [
+    {
+      "path": "sif/tests/run-uc069-confirmation-no-db.php",
+      "blob": "a60d6e54e16b60c2fb5a4e5d6f44421cc96bdd3b",
+      "pass": 12,
+      "fail": 0,
+      "scope": "required ES province/postcode, explicit provenance, changed fingerprint"
+    },
+    {
+      "path": "sif/tests/run-uc069-persistence-no-db.php",
+      "blob": "c679e13c8e9f8bed89de4f90e110a6f0ba2bf5bf",
+      "pass": 15,
+      "fail": 0,
+      "scope": "PDO double; invoice-version audit, rollback/replay; not MySQL"
+    },
+    {
+      "path": "sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "blob": "e40ba764b2d09d72381eff4a284fba384738591b",
+      "pass": 8,
+      "fail": 0,
+      "scope": "signed API validator values, not actual HTTP/HMAC"
+    },
+    {
+      "path": "sif/tests/run-uc069-issue-gate-no-db.php",
+      "blob": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+      "pass": 12,
+      "fail": 0,
+      "scope": "non-TEST service callback gate"
+    },
+    {
+      "path": "sif/tests/run-uc069-province-no-db.php",
+      "blob": "52fcbfb331f8ed48949f72f251910bf5c8c0b4f0",
+      "pass": 10,
+      "fail": 0,
+      "scope": "signed province input, normalization, declarative provenance with static wiring check"
+    },
+    {
+      "path": "sif/tests/run-uc069-preparation-no-db.php",
+      "blob": "cff48c581af0a1fd4bcd27f0c5791ba37f46a3eb",
+      "pass": 9,
+      "fail": 0,
+      "scope": "real SIF preparation/confirmation/hash using synthetic repository/assembler/builder doubles"
+    }
+  ],
+  "sum_pass": 66,
+  "sum_fail": 0,
+  "source_blobs": {
+    "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": "0eed8ff3bc4533cb73754b65745ce5fb054b81ca",
+    "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": "88dfebcaf06c3173b6d361134b23a830031ad695",
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "d3db3037b3f4cb91da78e7c1e14e8b559ac4802f",
+    "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php": "263f783fff230c1313693ac27e29325c0676a176"
+  },
+  "php_lint": "PASS selected four production files and two new runners",
+  "js_validation": "V8 parse PASS on updated INTRANET JS; new CJS static test versioned but not executed in complete checkout",
+  "ci": {
+    "run_id": 38842512452,
+    "job_id": 116785591092,
+    "conclusion": "failure",
+    "observed_steps": 0,
+    "interpretation": "infrastructure; PHP runner not executed"
+  },
+  "missing_transport": "intranet/SifInternalApiClient.php owned by PR #852; billing_province and confirmed_fiscal_snapshot must be in signed request",
+  "not_executed": [
+    "MySQL 8 real transactions, locks and schema",
+    "complete PHP unit/integration suite",
+    "HTTP/CSRF/HMAC with running client",
+    "browser/CSP",
+    "PDF/QR/AEAT/SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "migration_or_deploy": "No changes, authorization not given",
+  "note": "Earlier 42-PASS evidence file is preserved as a historical snapshot."
+}

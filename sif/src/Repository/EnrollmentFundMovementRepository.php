@@ -188,6 +188,19 @@ final class EnrollmentFundMovementRepository
         return $rows[0];
     }
 
+    /** UC-002 only: retain one stable gross-line anchor, cap funding at net price. */
+    public function findNetInvoiceLineForInscription(\PDO $db, string $uuidFactura, int $idInsc): array
+    {
+        if (!$db->inTransaction()) throw new \RuntimeException('Net enrollment coverage requires an active transaction');
+        $stmt = $db->prepare("SELECT ID, ORDRE, TOTAL, SOURCE_TYPE, SOURCE_ID
+            FROM factura_linia WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+            AND SOURCE_ID = ? ORDER BY ID FOR UPDATE");
+        $stmt->execute([$uuidFactura, $idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) return $this->findInvoiceLineForInscription($db, $uuidFactura, $idInsc);
+        return \Prisma\Sif\Domain\EnrollmentInvoiceNetCapacity::resolve($rows, $idInsc);
+    }
+
     public function insertOrReuseExternalAllocation(
         \PDO $db,
         array $movement

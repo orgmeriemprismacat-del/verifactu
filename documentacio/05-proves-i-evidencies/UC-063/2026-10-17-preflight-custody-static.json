@@ -1,0 +1,39 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "source": "direct GitHub canonical blobs at candidate HEAD",
+  "baseline_main": "50a6bb36ba83bcb502d83543143d02de9527d5bb",
+  "candidate_preflight_blob": "13d3484e304b606c7fa3fc1aef09215f9264bf79",
+  "baseline_preflight_blob": "8560ffd4d609563046467b2e61e69c0cd6515066",
+  "static_test_blob": "afab246f7af92386d77a6732dac2416d79d93460",
+  "runtime_contract": [
+    {
+      "target": "redsys_signed_callback_evidence",
+      "baseline_gate": false,
+      "candidate_declaration": true,
+      "candidate_select": true,
+      "canonical_consumer": true,
+      "additive_migration_exists": true
+    },
+    {
+      "target": "redsys_verified_intent_retirement",
+      "baseline_gate": false,
+      "candidate_declaration": true,
+      "candidate_select": true,
+      "canonical_consumer": true,
+      "additive_migration_exists": true
+    }
+  ],
+  "result": {
+    "baseline_negative_checks": 2,
+    "candidate_static_checks_pass": 9,
+    "candidate_static_checks_fail": 0,
+    "test_execution": "JavaScript equivalent of versioned Node contract assertions executed against exact GitHub source; native Node runner not executed",
+    "php_lint": "NO EXECUTAT (no checkout of private branch locally)",
+    "mysql": "NO EXECUTAT (explicitly deferred)",
+    "http_redsys_bank_worker_aeat": "NO EXECUTAT",
+    "actions": "CI_BLOCKED (repository jobs reported without executed steps; not used as PASS/FAIL functional)"
+  },
+  "scope": "No DB writes, no schema changes, no deploy, no merge, no flag activation",
+  "limits": "Static gates prove presence and fail-closed wiring, not actual database visibility/permissions, runtime configuration, or commercial-fiscal E2E."
+}

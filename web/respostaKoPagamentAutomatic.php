@@ -61,6 +61,10 @@ header('X-Content-Type-Options: nosniff');
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaKoPagamentAutomatic.min.css?ver=1.0"/>
 
+   <?php if (isset($_GET['groupview'])): ?>
+   <script defer src="/js1619773569/pay-group-return.js?ver=1"></script>
+   <?php else: ?>
    <script defer src="/js1619773569/pay-course-return.js?ver=1"></script>
+   <?php endif; ?>
 </body>
 </html>

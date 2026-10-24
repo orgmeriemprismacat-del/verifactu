@@ -1,0 +1,136 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "candidate_pr": 1067,
+  "status": "CODE_IN_DRAFT_BRANCH_PREDEPLOY_NO_GO",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "sources": {
+    "inspector": {
+      "path": "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+      "sha": "26c051dc0e8676f304b2729f819cbe3313489050"
+    },
+    "cli": {
+      "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+      "old_sha": "32939c45f67164004fd011fbf343e7434594e418",
+      "new_sha": "86834c2a68f589b3c90bbadbfb1cd64f6116ebe3"
+    },
+    "runner": {
+      "path": "sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
+      "sha": "ce1e796f9e2115b9fc66dc15b7677fd8d02a8869"
+    },
+    "migration": {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "sha": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc069-v2-atomic-integrated.yml",
+      "sha": "96224444e5a812b3f046e3f8e14b86e8c8f25e97"
+    }
+  },
+  "executed": [
+    {
+      "kind": "fake PDO schema inspector",
+      "command": "php sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
+      "php": "8.4.24",
+      "result": {
+        "pass": 17,
+        "fail": 0,
+        "exit": 0
+      },
+      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering. Rejects unknown SIF_ENV aliases before any DB connection. Adds transactional InnoDB and utf8mb4 collation checks for both evidence tables."
+    },
+    {
+      "kind": "real CLI script with synthetic connection factory and synthetic config",
+      "scenarios": [
+        {
+          "env": "development",
+          "schema": "all synthetic tables/index present",
+          "exit_code": 0,
+          "ok": true,
+          "checks": 16
+        },
+        {
+          "env": "development",
+          "schema": "synthetic sif_audit_event absent",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_audit_event_table",
+            "sif_audit_event_columns",
+            "sif_audit_event_storage"
+          ]
+        },
+        {
+          "env": "production",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "UC004 preflight requires a known non-production environment; no database was contacted"
+        },
+        {
+          "env": "prod",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "Unknown environment alias blocked before any database connection"
+        },
+        {
+          "env": "unknown",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "Unknown environment alias blocked before any database connection"
+        },
+        {
+          "env": "development",
+          "schema": "profile table MyISAM instead of InnoDB",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_billing_profile_storage"
+          ]
+        },
+        {
+          "env": "development",
+          "schema": "audit table utf8 instead of utf8mb4",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_audit_event_storage"
+          ]
+        }
+      ],
+      "warning": "All fake PDO; never used a network or a production connection; this end-to-end CLI fixture is not an official versioned runner."
+    },
+    {
+      "kind": "static exact migration-to-inspector contract",
+      "expected_profile_columns": 10,
+      "expected_audit_columns": 19,
+      "missing_profile": [],
+      "missing_audit": [],
+      "ordered_unique_index": true,
+      "migration_storage": {
+        "billing_profile_history": "InnoDB/utf8mb4",
+        "sif_audit_event": "InnoDB/utf8mb4"
+      }
+    },
+    {
+      "kind": "syntax",
+      "php_lint": [
+        "inspector PASS",
+        "schema runner PASS",
+        "CLI preflight PASS"
+      ]
+    }
+  ],
+  "not_executed": [
+    "live SIF/WEB/INTRANET databases or migrations",
+    "MySQL8 replay/concurrency/locks",
+    "real HTTP+HMAC+CSRF/session",
+    "Redsys/PDF/AEAT/SMTP",
+    "GitHub Actions full checkout on final SHA",
+    "deploy/FTP/DDL/flags"
+  ],
+  "note": "17 PASS exact fake PDO inspector/CLI-source tests; synthetic CLI checks 16 readiness flags, including InnoDB+utf8mb4 on fiscal evidence. No real database or migration executed."
+}

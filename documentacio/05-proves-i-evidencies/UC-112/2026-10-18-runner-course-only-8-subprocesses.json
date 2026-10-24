@@ -1,0 +1,110 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "source_branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "pr_number": 1096,
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_commit_with_runner": "77cca4608aa3145bac4471fc01ff5bc9235d7ff8",
+  "runner_path": "sif/tests/run-uc112-selective-offline.php",
+  "runner_git_blob": "5b7979089210a8df127aa2929f1c031971b1b62d",
+  "runner_verified_against_local_git_hash_object": true,
+  "environment": "PHP 8.4.24 CLI; reconstructed local partial checkout with source files byte-identical to GitHub owner blob; no DB credentials or network calls",
+  "executed": [
+    {
+      "command": "php -l sif/tests/run-uc112-selective-offline.php",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "php sif/tests/run-uc112-selective-offline.php --self-test-status",
+      "exit_code": 0,
+      "cases_pass": 8,
+      "cases_fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "b8751d3eae625f28e6b7f565b4e47cc6196f8a5f11fac349ce5a905957dd464f"
+    },
+    {
+      "command": "php sif/tests/run-uc112-selective-offline.php --course-only",
+      "exit_code": 0,
+      "subprocesses_expected": 8,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "767929546630067037fb00a003376fa96ddb6d01dff44e167df90ebd802e9dcd",
+      "checks": [
+        "lint sif/src/Service/CourseIntentSnapshotValidator.php",
+        "lint sif/src/Service/CoursePaymentCommercialStager.php",
+        "lint sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+        "lint sif/tests/run-uc112-course-staging-balance-no-db.php",
+        "lint sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+        "run sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+        "run sif/tests/run-uc112-course-staging-balance-no-db.php",
+        "run sif/tests/run-uc112-course-staging-replay-fakepdo.php"
+      ]
+    },
+    {
+      "command": "php sif/tests/run-uc112-selective-offline.php",
+      "exit_code": 2,
+      "subprocesses_expected": 34,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 26,
+      "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
+      "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84",
+      "reason": "Incomplete checkout: 26 required GRUP/PACK/generic or other cross-channel files absent in partial local tree. Exit 2 is intentional and not FAIL."
+    },
+    {
+      "command": "php -d date.timezone=<zone> sif/tests/run-uc112-selective-offline.php --course-only",
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "subprocesses_per_zone": 8,
+      "passes_per_zone": 8,
+      "fails_per_zone": 0,
+      "skips_per_zone": 0,
+      "processes_total": 3,
+      "processes_exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "stderr_bytes_per_zone": [
+        0,
+        0,
+        0
+      ],
+      "stdout_sha256_same_each_zone": "767929546630067037fb00a003376fa96ddb6d01dff44e167df90ebd802e9dcd",
+      "scope": "Only timezone-smoke of frozen CURS three PHP runners + lints; DOES NOT exercise real UTC expiry / signed bank callback."
+    }
+  ],
+  "prior_exact_native_php_three_runners": {
+    "assertions_pass": 20379,
+    "assertions_fail": 0,
+    "evidence": "2026-10-18-php84-three-runners-updated-stager-20379-pass.json",
+    "note": "The 8 focused subprocesses include the same three PHP runners; do not add 20,379 a second time."
+  },
+  "result_interpretation": "Focused CURS subset has a fully executable zero-skip gate. Parent 34-subprocess gate remains NOT FULLY EXECUTED, not PASS.",
+  "not_executed": [
+    "real MySQL8 concurrent sessions and rollback",
+    "Redsys / bank or signed HTTP callbacks",
+    "complete 34-process checkout",
+    "worker CHARGE / invoice / AEAT / PDF / QR / SMTP",
+    "DEV/PRE/PROD configuration",
+    "physical release/deployment",
+    "migration / flags"
+  ],
+  "uc_115": "PAUSADA; no seat reservation proved",
+  "overall_status": "UC-112 PARCIAL / NO-GO E2E; PR #1096 DRAFT, no merge",
+  "prohibited_operations": "none executed: no merge, bank action, DB migration, FTP, flag, deploy",
+  "native_source_regression_unchanged": {
+    "gate_source_contract": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "gate_sha": "bc8a35e662939549f81b849f922afa53ec523c81",
+    "source_checks_pass": 50,
+    "source_checks_fail": 0,
+    "self_fixtures_pass": 6,
+    "notes": "JS executed in V8 with fs/path/assert shims against 19 exact GitHub source blobs; NOT Node CLI / E2E."
+  }
+}

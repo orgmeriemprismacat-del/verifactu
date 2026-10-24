@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyGroupInvoicePayloadBuilder
@@ -104,21 +105,21 @@ final class LegacyGroupInvoicePayloadBuilder
 
     private function totals(array $lines): array
     {
-        $importBase = 0.0;
-        $discount = 0.0;
-        $total = 0.0;
+        $importBase = 0;
+        $discount = 0;
+        $total = 0;
 
         foreach ($lines as $line) {
-            $importBase += (float) $line['import_base'];
-            $discount += (float) $line['discount_amount'];
-            $total += (float) $line['total'];
+            $importBase = $this->addCents($importBase, $line['import_base']);
+            $discount = $this->addCents($discount, $line['discount_amount']);
+            $total = $this->addCents($total, $line['total']);
         }
 
-        $total = $this->money($total);
+        $total = $this->money(DecimalAmount::format($total));
 
         return [
-            'import_base' => $this->money($importBase),
-            'discount' => $this->money($discount),
+            'import_base' => $this->money(DecimalAmount::format($importBase)),
+            'discount' => $this->money(DecimalAmount::format($discount)),
             'taxable_base' => $total,
             'iva_regim' => 'EXEMPT',
             'exemption_reason' => 'E1',
@@ -152,7 +153,7 @@ final class LegacyGroupInvoicePayloadBuilder
             'source_id' => $inscriptionId,
         ];
 
-        if ((float) $amounts['discount_amount'] > 0.0) {
+        if ($this->cents($amounts['discount_amount']) > 0) {
             $line['discount_origin'] = $this->optionalString($inscription, ['DESC_ORIGEN', 'discount_origin'], 'GRUP');
             $line['discount_mode'] = $this->optionalString($inscription, ['DESC_MODE', 'discount_mode'], 'AMOUNT');
             $line['discount_pct'] = $this->optionalString($inscription, ['DESC_PCT', 'discount_pct']);
@@ -172,14 +173,14 @@ final class LegacyGroupInvoicePayloadBuilder
         if ($explicitBase !== null && $explicitBase !== '') {
             $base = $this->money($explicitBase);
             $discount = $explicitDiscount === null || $explicitDiscount === ''
-                ? $this->money((float) $base - (float) $total)
+                ? $this->money(DecimalAmount::format($this->cents($base) - $this->cents($total)))
                 : $this->money($explicitDiscount);
         } else {
             $base = $total;
             $discount = '0.00';
         }
 
-        if ((float) $discount < 0.0) {
+        if ($this->cents($discount) < 0) {
             throw SifException::validation('Invalid group discount amount');
         }
 
@@ -285,11 +286,34 @@ final class LegacyGroupInvoicePayloadBuilder
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid money amount');
+        return DecimalAmount::format($this->cents($value));
+    }
+
+    private function cents(mixed $value): int
+    {
+        // DEC-SIF-2026-10-12: do not hide invalid source precision before
+        // InvoicePayloadValidator. DecimalAmount also supports legacy floats;
+        // this fiscal boundary intentionally accepts only strings and integers.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid group money amount: expected decimal string or integer');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        try {
+            return DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid group money amount: ' . $error->getMessage());
+        }
+    }
+
+    private function addCents(int $sum, mixed $amount): int
+    {
+        $cents = $this->cents($amount);
+        if (($cents > 0 && $sum > PHP_INT_MAX - $cents)
+            || ($cents < 0 && $sum < PHP_INT_MIN - $cents)) {
+            throw SifException::validation('Group monetary total exceeds integer capacity');
+        }
+
+        return $sum + $cents;
     }
 
     private function requiredArray(array $data, string $key): array

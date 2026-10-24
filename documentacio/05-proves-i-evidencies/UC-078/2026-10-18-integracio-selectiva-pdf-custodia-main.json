@@ -1,0 +1,128 @@
+{
+  "uc": [
+    "UC-078",
+    "UC-087"
+  ],
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc087-uc078-pdf-custody-main-20261018",
+  "base_main_sha": "1c505ade36545099fe0d16251016ed2ef7b9fa7f",
+  "owner_pr_928_head_sha": "506f6d25b92eb65c5e8e3961ee47e883cdc7b0d7",
+  "source_promotion": {
+    "method": "Exact Git blob content from #928, not legacy or codi-drive",
+    "runtime_modified": 6,
+    "existing_tests_modified": 3,
+    "new_runners": 10,
+    "workflow": 1,
+    "approved_decision": 1,
+    "exact_runtime_git_blobs": {
+      "sif/scripts/run-document-worker.php": "adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89",
+      "sif/src/Service/FiscalDocumentJobProcessor.php": "9092da23fe326c2b617ee11e9736799e6a4df0f8",
+      "sif/src/Service/InvoiceDocumentAccessService.php": "b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+      "sif/src/Service/InvoicePdfJobRecoveryService.php": "46774a52d9d5a74fcbcc30c660a80d59a524050f",
+      "sif/src/Service/PrivateDocumentWriter.php": "7f5711613403ccf59fd8dc5d96f718bec554ec49",
+      "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a"
+    },
+    "exact_test_git_blobs": {
+      "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php": "c739e5796d241cd96ee83e48f351b3b39f266eae",
+      "sif/tests/Integration/PrivateDocumentWriterTest.php": "6e6528db02cb9fab011b0893355ff7b2322cdb7b",
+      "sif/tests/Unit/VerifactuFiscalPdfRendererTest.php": "88158f330ad0c68ebd28c21469b3a49a78caea32",
+      "sif/tests/run-uc078-download-scope-no-db.php": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+      "sif/tests/run-uc078-internal-role-download-no-db.php": "9d40800cfa31185bd376f0f26ed51bc293e76cb9",
+      "sif/tests/run-uc078-pdf-backfill-lock-no-db.php": "8d7f15633ffd94da95e3f243baf14c815c1aee0b",
+      "sif/tests/run-uc078-pdf-recovery-envelope-no-db.php": "dbb24d967dfbd689711bdaee6c6223f09f64a579",
+      "sif/tests/run-uc078-private-custody-pure.php": "941ae0cab01d9eab60bb3d6e427844b253caceeb",
+      "sif/tests/run-uc078-render-custody-no-db.php": "1f4e521dcae76a690aaebb5b6dc1a7f5318b9ab0",
+      "sif/tests/run-uc078-renderer-pure.php": "484266c0d7ec7d73575727f7f8b54a53b0e07d32",
+      "sif/tests/run-uc078-worker-root-boundary-pure.php": "7aa85d7f6de662d56a251f3701b4cd2f2d6d9af3",
+      "sif/tests/run-uc087-pdf-identity-no-db.php": "53d8abfc0808c3133bcfd67008896d2789eadb2a",
+      "sif/tests/run-uc087-pdf-postal-xml-no-db.php": "9c0ae2d9b202f20d4aac4e18316d4135a01b5f64"
+    },
+    "workflow_git_blob": "e19b2decd09eecd16522dac4e5be8d0cd846f8c4",
+    "decision_git_blob": "649e301a66b654441ccfb0fedf39519c268a69d9"
+  },
+  "source_level_verification": {
+    "kind": "GitHub source-level predicates, not executing PHP/MySQL or processing real PDFs",
+    "passes": 25,
+    "failures": 0,
+    "checks": [
+      "Worker constructs public-root-guarded PrivateDocumentWriter before ConnectionFactory::make",
+      "Worker passes publicRoot named arg",
+      "Writer rejects same, parent and child HTTP/private paths",
+      "Writer guards symlinked ancestors before mkdir and again afterward",
+      "Writer uses readVerifiedIfExists for existing byte/hash reuse",
+      "PDF processor validates recovered PDF terminal EOF",
+      "PDF renderer validates newly rendered PDF terminal EOF",
+      "Renderer rejects non-PDF jobs",
+      "Renderer checks immutable AEAT recipient choice and frozen billing identity",
+      "Renderer requires exactly one recipient and rejects conflicting NIF/IDOtro",
+      "Renderer checks optional foreign province, required Spanish province and F2/R5 exception",
+      "Access service rejects CREATED and accepts only READY/ARCHIVED",
+      "Backfill recovery applies FOR UPDATE and excludes HISTORICAL, NO_VERIFACTU and MIGRATION",
+      "Workflow includes focused UC087 identity/postal tests and custody boundary; no deploy"
+    ]
+  },
+  "dependency_exact_states": {
+    "PR_876_PrivateDocumentStore": {
+      "status": "OPEN/DRAFT, NOT MAIN",
+      "main_blob": "f0cd570e0626347bd39dd8085846a864b4ab24f9",
+      "owner_corrected_blob": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+      "risk": "nested symlink path access"
+    },
+    "PR_921_DocumentRepository": {
+      "status": "OPEN/DRAFT, NOT MAIN",
+      "risk": "zero-length bytes/metadata, lastInsertId and job consistency"
+    },
+    "PR_923_DocumentDownloadId": {
+      "status": "OPEN/DRAFT, NOT MAIN",
+      "risk": "download ID parser and endpoint HMAC plus release-manifest entry"
+    },
+    "PR_880_Rectification": {
+      "status": "OPEN/DRAFT, NOT MAIN",
+      "risk": "original fiscal identification on rectification"
+    },
+    "PR_856_MultiRecipient": {
+      "status": "OPEN/DRAFT, no executor",
+      "risk": "continue fail-closed"
+    }
+  },
+  "coverage": {
+    "six_runtime_files_already_in_main_sif_manifest": true,
+    "new_executable_PHP_runtime_paths": 0,
+    "PDF_QR_target": "PDF for recipient, XML AEAT only; no independent PNG/Facturae approved",
+    "IDOtro_new_issuance_gate": "OFF by default; historical rendering may read frozen IDOtro without authorizing new issuance",
+    "UC069_HTTP503": "unchanged",
+    "optical_QR_readback": "NOT EXECUTED / deferred; PNG fixture insufficient"
+  },
+  "native_execution": {
+    "PHP_lint_current_combined_checkout": "NOT EXECUTED",
+    "PHP_offline_unit_and_runner_current_combined_checkout": "NOT EXECUTED",
+    "PDF_engine_and_QR_optical_readback": "NOT EXECUTED",
+    "MySQL_HTTP_FTP_aeat_smtp_host": "NOT EXECUTED",
+    "crash_696": "DEFERRED",
+    "CI_GitHub": "no PASS result asserted, steps absent is not PHP FAIL"
+  },
+  "actions": {
+    "merge": false,
+    "ftp": false,
+    "deploy": false,
+    "migrations": false,
+    "flags": false,
+    "secrets": false
+  },
+  "reconciliation_with_new_main": {
+    "new_main_sha": "185da4b8fea1d680ebc603ff665e6b5c47ddecc5",
+    "reconciliation_merge_commit": "1208c96243790fe4cb9ad37770dcd7a4d5c46040",
+    "main_changed_paths": 121,
+    "overlapping_path": "00-control/01-governanca/registre-decisions.md",
+    "registry_preserved_new_UC001_decisions": true,
+    "candidate_changed_paths": 26,
+    "behind_main_after_reconciliation": 0,
+    "main_PrivateDocumentStore_sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+    "reader_preserved_from_main": true,
+    "owner_876_symlink_guard_sha": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "owner_876_symlink_fix_still_unmerged": true,
+    "native_testing_after_reconciliation": "NOT EXECUTED; static source verifications only",
+    "additional_risk": "Reader symlink fix must be semantically reconciled with main changed by UC001/UC007 before claiming safe PDF download"
+  }
+}

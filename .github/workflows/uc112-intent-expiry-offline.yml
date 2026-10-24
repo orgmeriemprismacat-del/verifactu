@@ -1,0 +1,149 @@
+name: UC-112 offline frozen intent and expiry
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc112-intent-expiry-offline.yml"
+      - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysGroupPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/src/Service/VerifiedIntentRetirementService.php"
+      - "sif/src/Service/VerifiedSharedIntentRetirementService.php"
+      - "sif/src/Service/VerifiedSharedIntentRetirementPolicy.php"
+      - "sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/scripts/retire-verified-shared-intent.php"
+      - "sif/scripts/lib/verified-intent-retirement-cli.php"
+      - "sif/src/Service/VerifiedCourseIntentRetirementService.php"
+      - "sif/src/Service/RedsysOrderCriticalSection.php"
+      - "sif/scripts/retire-verified-course-intent.php"
+      - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
+      - "sif/src/Service/CourseIntentSnapshotValidator.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/src/Repository/RedsysNotificationRepository.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/Support/Assert.php"
+      - "sif/tests/Unit/Uc112*"
+      - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
+      - "sif/tests/run-uc112-*"
+      - "sif/tests/run-uc063-course-owner-idpag-no-db.php"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/uc112-intent-expiry-offline.yml"
+      - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysGroupPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/src/Service/VerifiedIntentRetirementService.php"
+      - "sif/src/Service/VerifiedSharedIntentRetirementService.php"
+      - "sif/src/Service/VerifiedSharedIntentRetirementPolicy.php"
+      - "sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/scripts/retire-verified-shared-intent.php"
+      - "sif/scripts/lib/verified-intent-retirement-cli.php"
+      - "sif/src/Service/VerifiedCourseIntentRetirementService.php"
+      - "sif/src/Service/RedsysOrderCriticalSection.php"
+      - "sif/scripts/retire-verified-course-intent.php"
+      - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
+      - "sif/src/Service/CourseIntentSnapshotValidator.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/src/Repository/RedsysNotificationRepository.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/Support/Assert.php"
+      - "sif/tests/Unit/Uc112*"
+      - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
+      - "sif/tests/run-uc112-*"
+      - "sif/tests/run-uc063-course-owner-idpag-no-db.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc112-offline:
+    name: UC-112 PHP ${{ matrix.php }} (175 tests x 3 timezones; no database)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Check out candidate commit
+        uses: actions/checkout@v4
+      - name: Set up PHP with PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint all UC-112 owner sources and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysGroupPaymentIntentService.php \
+            sif/src/Service/RedsysPackPaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentStatusService.php \
+            sif/src/Service/VerifiedIntentRetirementService.php \
+            sif/src/Service/VerifiedSharedIntentRetirementService.php \
+            sif/src/Service/VerifiedSharedIntentRetirementPolicy.php \
+            sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php \
+            sif/src/Domain/DecimalAmount.php \
+            sif/scripts/retire-verified-shared-intent.php \
+            sif/scripts/lib/verified-intent-retirement-cli.php \
+            sif/src/Service/VerifiedCourseIntentRetirementService.php \
+            sif/src/Service/RedsysOrderCriticalSection.php \
+            sif/scripts/retire-verified-course-intent.php \
+            sif/src/Service/PackSharedProjectedBalanceGuard.php \
+            sif/src/Repository/RedsysPaymentIntentRepository.php \
+            sif/src/Repository/RedsysNotificationRepository.php \
+            sif/tests/Unit/Uc112RedsysIntentExpiryTest.php \
+            sif/tests/Unit/Uc112CourseUsocExpiryTest.php \
+            sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php \
+            sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php \
+            sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php \
+            sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php \
+            sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php \
+            sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php \
+            sif/tests/run-uc112-intent-expiry-offline.php \
+            sif/tests/run-uc112-course-usoc-expiry-offline.php \
+            sif/tests/run-uc063-course-owner-idpag-no-db.php \
+            sif/tests/run-uc063-signed-status-probe.php \
+            sif/tests/run-uc112-course-status-offline.php \
+            sif/tests/run-uc112-verified-shared-retirement-offline.php \
+            sif/tests/run-uc112-verified-retirement-offline.php \
+            sif/tests/run-uc112-group-intent-reuse-probe.php \
+            sif/tests/run-uc112-pack-intent-reuse-probe.php \
+            sif/tests/run-uc112-pack-balance-guard-offline.php; do
+            php -l "$file"
+          done
+      - name: Execute 175 isolated regressions in three host timezones
+        shell: bash
+        run: |
+          set -euo pipefail
+          for timezone in UTC Europe/Madrid Asia/Tokyo; do
+            echo "UC-112 host timezone: $timezone"
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-intent-expiry-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-group-intent-reuse-probe.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-intent-reuse-probe.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-balance-guard-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-course-usoc-expiry-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc063-course-owner-idpag-no-db.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc063-signed-status-probe.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-course-status-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-verified-retirement-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-verified-shared-retirement-offline.php
+          done
+

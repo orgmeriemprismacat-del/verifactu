@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
 use Prisma\Sif\Service\InvoiceDocumentAccessService;
+use Prisma\Sif\Service\DocumentDownloadId;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
 
@@ -21,9 +22,16 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-$rawBody = file_get_contents('php://input');
+// Same 128 KiB limit as the authenticated INTRANET document proxy.
+// The extra byte makes oversized requests fail before configuration, SQL,
+// HMAC replay claims or private document reads. Never hash a truncated body.
+$rawBody = file_get_contents('php://input', false, null, 0, 131073);
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
+    return;
+}
+if (strlen($rawBody) > 131072) {
+    JsonResponse::send(['ok' => false, 'error' => 'Document request body too large'], 413);
     return;
 }
 
@@ -50,10 +58,7 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    $documentId = (int) ($payload['document_id'] ?? 0);
-    if ($documentId <= 0) {
-        throw SifException::validation('Invalid document id');
-    }
+    $documentId = DocumentDownloadId::fromJson($payload['document_id'] ?? null);
 
     $queryConfig = $config['invoice_query'] ?? [];
     $actor = (new InternalInvoiceScopeResolver(

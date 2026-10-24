@@ -1,0 +1,47 @@
+No syntax errors detected in intranet/LegacyInvoiceMutationAuthorization.php
+No syntax errors detected in intranet/SifAuthenticatedActor.php
+No syntax errors detected in intranet/SifInternalApiClient.php
+No syntax errors detected in intranet/SifLegacyInvoiceMutationGuard.php
+No syntax errors detected in intranet/IntranetMutationCsrf.php
+No syntax errors detected in intranet/tests/test-uc001-legacy-invoice-authorization.php
+No syntax errors detected in intranet/tests/test-uc001-sif-boundary.php
+No syntax errors detected in intranet/tests/test-uc001-intranet-mutation-csrf.php
+No syntax errors detected in intranet/tests/Uc001LegacyWriterStaticAudit.php
+No syntax errors detected in intranet/tests/test-uc001-legacy-writer-static-audit.php
+No syntax errors detected in intranet/tests/check-uc001-legacy-writer-gate.php
+No syntax errors detected in intranet/tests/Uc001LegacyConsumerCutoverGate.php
+No syntax errors detected in intranet/tests/check-uc001-consumer-cutover.php
+No syntax errors detected in intranet/tests/test-uc001-consumer-cutover-gate.php
+No syntax errors detected in intranet/tests/Uc001StagedInvoiceJsAudit.php
+No syntax errors detected in intranet/tests/check-uc001-staged-invoice-js.php
+No syntax errors detected in intranet/tests/test-uc001-staged-invoice-js.php
+No syntax errors detected in intranet/Uc001InvoicePageCutoverGate.php
+No syntax errors detected in intranet/alumnes-factura.php
+No syntax errors detected in intranet/tests/check-uc001-invoice-page-cutover.php
+No syntax errors detected in intranet/tests/test-uc001-invoice-page-cutover.php
+No syntax errors detected in intranet/tests/test-uc001-session-approval-pins.php
+No syntax errors detected in intranet/tests/test-uc001-page-browser-assets.php
+No syntax errors detected in intranet/Uc001InvoicePageActorMode.php
+No syntax errors detected in intranet/tests/test-uc001-invoice-page-actor-mode.php
+No syntax errors detected in intranet/tests/test-uc001-invoice-page-mock-runtime.php
+UC-001 authorization tests: 13 passed, 0 failed
+UC-001 SIF boundary: 38 passed, 0 failed
+UC-001 session CSRF tests: 17 passed, 0 failed
+UC-001 static writer audit: 15 passed, 0 failed
+UC-001 consumer cutover gate: 22 passed, 0 failed
+UC-001 staged JS diff: 25 passed, 0 failed
+UC-001 invoice page preflight: 82 passed, 0 failed
+UC-001 session/read SHA approval: 38 passed, 0 failed
+UC-001 browser asset gate: 43 passed, 0 failed
+UC-001 authorized reader mode: 21 passed, 0 failed
+UC-001 invoice page mock integration: 35 passed, 0 failed
+PASS UC-001 invoice page [GET]: fail-closed 503 and no CSRF/HTML
+PASS UC-001 invoice page [POST]: fail-closed 503 and no CSRF/HTML
+PASS UC-001 invoice page [PUT]: fail-closed 503 and no CSRF/HTML
+PASS guardarDadesFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [PUT]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [PUT]: 410 + JSON + no mutation
+UC-001 retired endpoints: 6/6 successful method tests (PHP CLI only)

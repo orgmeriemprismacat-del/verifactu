@@ -1,0 +1,49 @@
+{
+  "case": "UC-069",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 944,
+  "state": "IMPLEMENTED_IN_BRANCH_NO_GO",
+  "main_baseline_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "source": {
+    "helper": "intranet/SifUc004SessionContext.php",
+    "blob": "a11664e2af4f69dcdc96d7d862468b40e1bb25cf",
+    "test": "intranet/tests/test-uc069-session-context-no-db.php",
+    "test_blob": "12237326763ddca11d4cc85b8ed9008040225d19"
+  },
+  "executed": [
+    {
+      "type": "PHP pure session decoder",
+      "command": "php -n intranet/tests/test-uc069-session-context-no-db.php",
+      "environment": "PHP 8.4.24, reconstructed minimal route files and fake legacy model classes; helper/test byte exact",
+      "pass": 19,
+      "fail": 0
+    },
+    {
+      "type": "PHP syntax",
+      "scope": "helper + pure test exact files",
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "type": "GitHub static source verification",
+      "scope": "5 published endpoint sources do not contain unserialize(, use typed decoder, preserve serialized INTRANET text",
+      "pass": 5,
+      "fail": 0
+    }
+  ],
+  "limits": [
+    "19 cases include 5 static checks on synthetic copied route files; not the 5 full Github endpoint files running in PHP",
+    "No complete GitHub checkout suite executed",
+    "No real login/session/CSRF/HMAC/PDO/bank/fiscal document/AEAT"
+  ],
+  "deferred": [
+    "real serialized legacy Intranet object with known account and permission",
+    "full HTTP workflow with release gate ON on an authorized nonproduction host",
+    "MySQL8 concurrent replay and evidence persistence",
+    "E2E invoice/document/AEAT/SMTP"
+  ],
+  "flags_changed": false,
+  "merge": false,
+  "deploy": false
+}

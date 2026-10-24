@@ -1,0 +1,102 @@
+name: UC-112 selective verified bank recovery (no DB)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
+      - 'sif/src/Service/RedsysPaymentIntentService.php'
+      - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
+      - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
+      - 'sif/src/Service/CoursePaymentCommercialStager.php'
+      - 'sif/src/Service/CourseIntentSnapshotValidator.php'
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
+      - 'sif/src/Service/VerifiedIntentRetirementService.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/**'
+      - '.github/workflows/uc112-selective-bank-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bank-recovery-pure:
+    name: PHP ${{ matrix.php }} - source and synthetic bank replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          tools: none
+          coverage: none
+      - name: Validate production syntax and exact owner regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in \
+            sif/src/Service/RedsysGroupPaymentIntentService.php \
+            sif/src/Service/RedsysPackPaymentIntentService.php \
+            sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/CoursePaymentCommercialStager.php \
+            sif/src/Service/CourseIntentSnapshotValidator.php \
+            sif/src/Service/PrismaStudentCourseCheckoutService.php \
+            sif/src/Service/VerifiedIntentRetirementService.php \
+            sif/tests/run-uc112-selective-integration-scope-no-db.php \
+            sif/tests/run-uc112-main-consolidation-contract.php \
+            sif/tests/run-uc112-pack-bank-evidence-no-db.php \
+            sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php \
+            sif/tests/run-uc112-pack-retirement-owner-no-db.php \
+            sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php \
+            sif/tests/run-uc112-grup-retirement-locked-scope-no-db.php \
+            sif/tests/run-uc112-grup-release-owner-no-db.php \
+            sif/tests/run-uc112-generic-bank-custody-replay-no-db.php \
+            sif/tests/run-uc112-generic-null-expiry-owner-no-db.php \
+            sif/tests/run-uc112-generic-bank-identity-owner-no-db.php; do
+            php -l "$f"
+          done
+      - name: Selective integration scope and retirement invariants (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc112-selective-integration-scope-no-db.php
+          php sif/tests/run-uc112-main-consolidation-contract.php
+          php sif/tests/run-uc112-grup-release-owner-no-db.php
+          php sif/tests/run-uc112-grup-retirement-locked-scope-no-db.php
+          php sif/tests/run-uc112-pack-retirement-owner-no-db.php
+          php sif/tests/run-uc112-verified-retirement-offline.php
+          php sif/tests/run-uc112-verified-shared-retirement-offline.php
+      - name: Signed bank custody on normal and duplicate replay (synthetic PDO)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php
+          php sif/tests/run-uc112-pack-bank-evidence-no-db.php
+          php sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
+          php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
+          php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+      - name: CURS/USOC/AP and owner repository (16 subprocesses; no DB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The independent runner returns 2 for unavailable prerequisites.
+          # Never treat that state as a functional PASS or merge authorization.
+          php sif/tests/run-uc112-selective-offline.php --self-test-status
+          php sif/tests/run-uc112-selective-offline.php --course-only
+      - name: Full owner-class UTC reuse regressions (3 server zones; no bank)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for zone in UTC Europe/Madrid Asia/Tokyo; do
+            php -d "date.timezone=$zone" sif/tests/run-uc112-pack-intent-reuse-probe.php
+            php -d "date.timezone=$zone" sif/tests/run-uc112-group-intent-reuse-probe.php
+          done

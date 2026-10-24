@@ -68,25 +68,29 @@ final class DocumentJobRepository
 
         $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
+            $this->assertMatchingIdempotentJob($existing, $uuidFactura, $documentType, $generatorVersion, $idempotencyKey);
             return $this->result($existing, true);
         }
 
         $uuidJob = $this->uuidGenerator->generate();
 
         try {
-            $db->prepare(
+            $statement = $db->prepare(
                 'INSERT INTO document_job (
                     UUID_JOB, UUID_FACTURA, DOCUMENT_TYPE, IDEMPOTENCY_KEY,
                     GENERATOR_VERSION, STATUS, CORRELATION_ID
                  ) VALUES (?, ?, ?, ?, ?, \'PENDING\', ?)'
-            )->execute([
+            );
+            if ($statement === false || !$statement->execute([
                 $uuidJob,
                 $uuidFactura,
                 $documentType,
                 $idempotencyKey,
                 $generatorVersion,
                 $correlationId,
-            ]);
+            ])) {
+                throw SifException::unavailable('Document job could not be enqueued');
+            }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;
@@ -97,13 +101,23 @@ final class DocumentJobRepository
                 throw $exception;
             }
 
+            $this->assertMatchingIdempotentJob($existing, $uuidFactura, $documentType, $generatorVersion, $idempotencyKey);
             return $this->result($existing, true);
+        }
+
+        $documentJobId = filter_var(
+            $db->lastInsertId(),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        if ($documentJobId === false) {
+            throw SifException::unavailable('Document job insert id is invalid');
         }
 
         return [
             'ok' => true,
             'reused' => false,
-            'document_job_id' => (int) $db->lastInsertId(),
+            'document_job_id' => $documentJobId,
             'uuid_job' => $uuidJob,
             'uuid_factura' => $uuidFactura,
             'document_type' => $documentType,
@@ -475,7 +489,9 @@ final class DocumentJobRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute([$idempotencyKey]);
+        if ($stmt === false || !$stmt->execute([$idempotencyKey])) {
+            throw SifException::unavailable('Document job idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
@@ -490,6 +506,33 @@ final class DocumentJobRepository
             . $documentType
             . '|'
             . hash('sha256', $uuidFactura . '|' . $generatorVersion);
+    }
+
+    /**
+     * A persisted idempotency key must not turn into a successful response
+     * for a different invoice, document type or renderer version. Fail closed
+     * both on normal reuse and after a concurrent duplicate-key insertion.
+     */
+    private function assertMatchingIdempotentJob(
+        array $row,
+        string $uuidFactura,
+        string $documentType,
+        string $generatorVersion,
+        string $idempotencyKey
+    ): void {
+        $jobId = filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $jobUuid = strtolower(trim((string) ($row['UUID_JOB'] ?? '')));
+        $status = strtoupper(trim((string) ($row['STATUS'] ?? '')));
+
+        if (strtolower(trim((string) ($row['UUID_FACTURA'] ?? ''))) !== $uuidFactura
+            || strtoupper(trim((string) ($row['DOCUMENT_TYPE'] ?? ''))) !== $documentType
+            || (string) ($row['GENERATOR_VERSION'] ?? '') !== $generatorVersion
+            || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $idempotencyKey
+            || $jobId === false
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $jobUuid) !== 1
+            || !in_array($status, ['PENDING', 'RETRY', 'PROCESSING', 'COMPLETED', 'ERROR'], true)) {
+            throw SifException::conflict('Document job idempotency record mismatch');
+        }
     }
 
     private function result(array $row, bool $reused): array

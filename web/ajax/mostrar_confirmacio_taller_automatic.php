@@ -1,6 +1,8 @@
 <?php
+header('Cache-Control: private, no-store');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 require_once __DIR__ . '/../inc/PayBrowserAccess.php';
-require_once __DIR__ . '/../inc/LegacyPaymentToken.php';
+require_once __DIR__ . '/../inc/Uc107ConfirmationTokenV2.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -27,14 +29,14 @@ try {
 
 	$mostrar = '';
 	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
-	$original_id = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+	$original_id = Uc107ConfirmationTokenV2::decode($encr, (string) $keyEncr, 'TALLER');
 if ($original_id > 0) {
 		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $original_id);
+		$stmt->bind_param("i", $original_id);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() > 0 ) {
+		if ( $stmt->num_rows > 0 ) {
 			$stmt->bind_result($idPag);
 			$stmt->fetch();
 			$pagamentInscripcio= new PagamentTallerAutomatic($idPag);
@@ -51,6 +53,10 @@ if ($original_id > 0) {
 	echo $mostrar;
 }
 catch(Throwable $e) {
+    // V1 CBC tokens cannot authenticate their IV: deny rather than reveal a
+    // different enrollment selected by a modified IV. No token or ID is logged.
+    $status = (int) $e->getCode();
+    http_response_code($status === 404 ? 404 : ($status === 400 ? 400 : 503));
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }

@@ -60,7 +60,7 @@ class Curs {
       $stmtInfo->execute();
       $stmtInfo->bind_result($titol, $shortDesc, $idVideo, $idImgLarge, $idImgPerf, $idImgSmall, $idAmig, $tipusCurs, $sincron);
       $stmtInfo->store_result();
-      if ($stmtInfo->num_rows() > 0) {
+      if ($stmtInfo->num_rows > 0) {
          $stmtInfo->fetch();
          $connexio->closeStmt();
          $this->sincron = $sincron;
@@ -132,7 +132,7 @@ class Curs {
          $stmtHoresPreu->execute();
          $stmtHoresPreu->store_result();
 
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
+         if ( $stmtHoresPreu->num_rows > 0 ) {
             $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu, $cdd);
             $stmtHoresPreu->fetch();
             $connexio->closeStmt();
@@ -180,7 +180,7 @@ class Curs {
              $stmtHoresPreu->bind_param("ds", $diesObets, $codi);
              $stmtHoresPreu->execute();
              $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
+             if ( $stmtHoresPreu->num_rows > 0 ) {
                 $this->estat=1;
                 $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu, $cdd);
                 $stmtHoresPreu->fetch();
@@ -232,7 +232,7 @@ class Curs {
             $stmtNivTema->execute();
             $stmtNivTema->store_result();
             $stmtNivTema->bind_result($idNivell, $idTema, $idPerfilPendent);
-            if ( $stmtNivTema->num_rows() <= 0 )
+            if ( $stmtNivTema->num_rows <= 0 )
                throw new Exception('',610);
             else {
                $stmtNivTema->fetch();
@@ -621,7 +621,7 @@ class Curs {
       $stmtEd->bind_param("dss", $any, $mes, $codiCurs);
       $stmtEd->execute();
       $stmtEd->store_result();
-      if ($stmtEd->num_rows() > 0) {
+      if ($stmtEd->num_rows > 0) {
          $oberta = true;
       }
       else {
@@ -701,7 +701,7 @@ class Curs {
            $anyActual = date("Y")+1;
          $stmtEd->execute();
          $stmtEd->store_result();
-         if ($stmtEd->num_rows() > 0) {
+         if ($stmtEd->num_rows > 0) {
             $oberta = true;
          }
          else {
@@ -807,7 +807,7 @@ class Curs {
          $stmt->execute();
          $stmt->bind_result($idParam);
          $stmt->store_result();
-         if ($stmt->num_rows() > 0) $inscripcioOberta=false;
+         if ($stmt->num_rows > 0) $inscripcioOberta=false;
          else $inscripcioOberta=true;
          $connexio->closeStmt();
          $connexio->desconectarBD();
@@ -975,7 +975,7 @@ class Curs {
       $codi=$this->codi->obtenirText();
       $stmtHono->execute();
       $stmtHono->store_result();
-      $numDoc=$stmtHono->num_rows();
+      $numDoc=$stmtHono->num_rows;
 
       if ($midaPantalla >= 1200) { //versio gran
          $caractersMaximDiversosTutors=420;
@@ -1514,7 +1514,7 @@ class Curs {
 
                      $stmtHono->execute();
                      $stmtHono->store_result();
-                     $numDoc=$stmtHono->num_rows();
+                     $numDoc=$stmtHono->num_rows;
 
                      if ($midaPantalla >= 1200) { //versio gran
                         $caractersMaximDiversosTutors=420;
@@ -2166,7 +2166,7 @@ class Curs {
          $stmtEd2->bind_param("dsd", $diesObets, $mesFirstEd, $anyNow);
          $stmtEd2->execute();
          $stmtEd2->store_result();
-         if ( $stmtEd2->num_rows() == 0 ) { // Si no està oberta
+         if ( $stmtEd2->num_rows == 0 ) { // Si no està oberta
                $connexio->closeStmt();
             // Buscar si existeix una edició en el curs escolar
             $cnsProxEdCursEsc = "SELECT MES, ANY FROM curs WHERE CURS = ?
@@ -2176,7 +2176,7 @@ class Curs {
             $stmtProxEdCursEsc->execute();
             $stmtProxEdCursEsc->store_result();
             // echo $cursEd." ".$cursEscolar."<br />";
-            if ( $stmtProxEdCursEsc->num_rows() > 0 ) { // Si no està oberta
+            if ( $stmtProxEdCursEsc->num_rows > 0 ) { // Si no està oberta
                // Buscar la pròxima edició disponible.
                $stmtProxEdCursEsc->bind_result($mesProxEd, $anyProxEd);
    				$stmtProxEdCursEsc->fetch();
@@ -2198,7 +2198,7 @@ class Curs {
             $stmtProxEdCursEsc->execute();
             $stmtProxEdCursEsc->store_result();
             // echo $cursEd." ".$cursEscolar."<br />";
-            if ( $stmtProxEdCursEsc->num_rows() > 0 ) { // Si no està oberta
+            if ( $stmtProxEdCursEsc->num_rows > 0 ) { // Si no està oberta
                $nomestiu = 0;
             }
          }
@@ -2757,3 +2757,4 @@ class Curs {
    }
 }
 ?>
+

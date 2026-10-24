@@ -1,5 +1,208 @@
 # Registre de decisions
 
+## 2026-10-24 · DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01 — paquet únic de consolidació
+
+**ACORDADA EXPRESSAMENT per la responsable (24/10/2026):** UC-002, UC-023, UC-047 i UC-058 estan vinculades i s'han de consolidar com **un sol recorregut**. No considerar implementada completament la unitat mentre algun productor, consumidor, journal, worker, DDL necessari o enllaç de pantalla obligatori continuï només en una PR draft o staged. El cobrament únic SIF, la primera F1 quan correspon, la projecció WEB postcommit i la notificació de rebut tenen propietaris separats però criteri de completitud conjunt. **No confondre integració de codi amb validació d'entorn, GO o desplegament**; 503/410/flags OFF i proves ajornades #1239 continuen. Preservar el SAVE_SEND de notes separat d'UC-058 i de les seves notificacions de rebut. [Decisió canònica, alternatives, evidència i pendents](DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md).
+
+
+## 2026-10-23 · DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02 — dos correus obligatoris; Secretaria via intranet
+
+**ACORDADA EXPRESSAMENT per la responsable, 23/10/2026:** `SAVE_SEND` de notes/acord de fraccionament exigeix els correus vàlids **tant de l'alumne com de Secretaria**; cap dels dos pot faltar i no es pot declarar enviament complet a un de sol. Les dades de Secretaria es recuperen **de la BD de la intranet mitjançant `getauthSecretaria()`**, com ha indicat la responsable; ni email fix, ni receptor fiscal, ni GET. **La consulta, verificació i gestió d'incidències corresponen a la pantalla d'intranet**, a resoldre quan s'implementi aquella pantalla, sense duplicar el lector o la UI dins el SIF. Aquesta decisió **AMPLIA** [DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01](DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md). [Decisió completa, origen, alternativa i límits](DEC-UC002-SAVE-SEND-CORREUS-INTRANET-2026-10-23-02.md) · [Issue #1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237).
+
+**Límit verificat:** `intranet/Intranet.php` supera el límit de lectura del connector; **signatura i resultat real de `getauthSecretaria()` pendents de comprovació** al front de la pantalla. Aquest acord no aprova encara plantilla, consentiment/confirmació ni semàntica de transport/reintents; `HOLD_POLICY`, `SAVE_SEND` HTTP 403, POST de notes 503, GET legacy 410 i flags OFF continuen intactes. Documentat en #1167 i #1218, **no a main ni desplegat**.
+
+
+## 2026-10-23 · DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01 — alumne i Secretaria
+
+**ACORDADA EXPRESSAMENT per la responsable el 23/10/2026:** quan s'executi `SAVE_SEND` d'observacions o d'acord de fraccionament de Consulta alumne (UC-002), la comunicació ha de tenir **dos destinataris: l'alumne de la inscripció i Secretaria de PrisMa**. No s'ha triat l'enviament només a un dels dos ni la selecció lliure de destinataris en cada acció. Això no fixa adreces concretes, font de dades, plantilla, alternatives si falta correu, consentiment, confirmació, ni política de reintents: **continuen PENDENTS DE DECISIÓ**. [Contracte, motiu, excepcions i traça](DEC-UC002-SAVE-SEND-DESTINATARIS-2026-10-23-01.md) · [Issue #1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237).
+
+**Lliurament actual:** decisió documentada a #1167 i candidata #1218, **en branca, no a main**. `SAVE_SEND` HTTP prohibit (403) i endpoint de notes 503; outbox `HOLD_POLICY` sense SMTP, GET econòmics antics 410. Aquesta aprovació dels destinataris no autoritza un correu real ni una mutació fiscal; el desenvolupament de la notificació pròpia resta pendent, i les proves d'entorn segueixen ajornades a #1239.
+
+
+## 2026-10-23 · DEC-UC002-CONSULTA-ALUMNE-MINIMA-2026-10-23-01 — consulta sense mutacions i sense restauració monolítica
+
+**ACORDADA EXPRESSAMENT per la responsable el 23/10/2026:** consolidar el recorregut mínim de Consulta alumne entre #1167 i #903, preservant la cerca existent, blocant els antics GET econòmics i permetent només una consulta SIF autoritzada o l'accés separat al workspace, mai una modificació de cobraments des del modal.
+
+**Motiu:** el modal antic combinava lectura amb `save`/`save-send` per GET i camps econòmics; el monòlit de cerca de #1130 encara no és una dependència completa i segura a `main`. **Alternativa descartada:** restaurar tota la intranet antiga o fusionar #903 (183 fitxers) i #1130 en bloc només per aquest recorregut. **Abast:** pàgina Consulta alumne, protecció capture, consulta no monetària i enllaç de navegació; no canvia UC-023, fiscalitat, SMTP, notes ni writers.
+
+**Estat de lliurament:** documentat i implementat en candidata `integration/uc002-consulta-alumne-readonly-1167-903-20261023`; les barreres HTTP 410/503 es conserven; **no verificat en navegador, MySQL ni hosting i no desplegat**. El lector SIF i el workspace continuen 503 fins a autorització E2E. La cerca original depèn de #1130 i no s'importa en aquesta candidata. [Dossier](../../documentacio/04-casos-us/UC-002/2026-10-23-consulta-alumne-minima-1167-903.md).
+
+
+## 2026-10-20 · DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 — un únic receptor fiscal per pagament, fraccions per destinataris diferents
+
+**ACORDADA EXPRESSAMENT per la responsable 20/10/2026:** un mateix `IDPAG` pot representar més d'una compra, però **cada pagament** és per al receptor fiscal confirmat a la pantalla de facturació. Si les compres corresponen a **receptors fiscals diferents, els pagaments s'han de fraccionar/separar per receptor**. No s'autoritza un únic CHARGE que cobreixi dues factures amb destinataris fiscals diferents. **SUPERADA PARCIALMENT per aquesta decisió** la regla `DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01` sobre 1 CHARGE/N receptors; preservar la resta de decisions sobre cobertura, imports, fraccions i traçabilitat. [Decisió amb exemples, alternatives, procedència i abast](DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), front documental [#961](https://github.com/orgmeriemprismacat-del/verifactu/pull/961).
+
+**Límits:** decisió funcional registrada ara en PR #961, **NO integrada a main fins a merge**. Continua **PENDENT VALIDACIÓ FISCAL** la legitimitat del destinatari en pagaments de tercers. Les candidates [#1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099) i [#856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856) s'han de reconciliar amb aquesta regla abans de desenvolupar o activar cap executor; no inferir factures ni receptors dels `IDPAG`. Sense merge/deploy/DDL/flags.
+
+
+## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
+
+**ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
+
+**Lliurament d'aquest lot (18/10):** sis fitxers de worker/renderer/custòdia/descàrrega + proves del propietari #928, promocionats byte-identicament en la candidata `integration/uc087-uc078-pdf-custody-main-20261018`. La decisió **no autoritza** esborrar document_job, re-renderitzar documents publicats, ignorar hash SHA-256, relaxar l'òptica QR del PDF final, ampliar formats ni desplegar. Dependències independents #876 lectura privada/symlinks, #921 metadades DB i #923 descàrrega/parsing **segueixen en branques** i s'han de conciliar abans de l'operació. **NO EXECUTAT / AJORNAT:** prova conjunta de checkout, MySQL, HTTP/HMAC/ACL, QR llegible del PDF final, FTP/hosting i crash #696. IDOtro continua OFF; cap activació fiscal.
+
+**ESTAT D'IMPLEMENTACIÓ REVALIDAT POSTMERGE (18/10, sense nova decisió fiscal):** PDF amb QR, worker i custòdia **INTEGRATS A MAIN per #1170** (`de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`), i lectura privada, metadades, cua documental i descàrrega interna signada **INTEGRATS A MAIN per #1177** (`1a584036647f73aec9477973264df85e5ef63125`). La fotografia anterior de #876/#921/#923 com a dependències sense codi integrat queda **SUPERADA PER #1177** quant als blobs promocionats, **no** en proves d'entorn. **ACORD PDF+QR INALTERAT:** registre XML exclusiu AEAT, sense format Facturae/PNG independent destinatari. IDOtro OFF, 7 HTTP 503 UC069; HMAC/ACL/host, MySQL, PDF òptic final i crash #696 **NO EXECUTATS / AJORNATS**. Cap desplegament/FTP/DDL/flags. Dossier [UC078/13](../../documentacio/04-casos-us/UC-078/13-integracio-descarrega-segura-2026-10-18.md).
+
+## 2026-10-18 · DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02 — dues columnes iguals; malformats no vàlids
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE, 18/10/2026.** [Contracte funcional, casos i procedència](DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md). Confirma que `factures.factura_relacionada` té **el mateix significat** que `inscripcions.FACTURA_RELACIONADA`: `NULL`, `0` o `''` són absència legítima de factura relacionada i pagament al registre legacy (**NO 503**). Els valors reals `abc`, `-7`, fora de rang i altres valors no decimals són **invàlids i donen 503 fail-closed** (mai convertir-los en absència).
+
+**AMPLIA** [DEC-UC001-INSC-FACTREL-2026-10-18-01](DEC-UC001-INSC-FACTREL-2026-10-18-01.md) sense invalidar la regla de matrícula. **SUPERADA PER aquesta ampliació** la reserva d'aquella decisió que no s'estenia a factures i la classificació funcional pendent de #444. Els controls per origen `INSCRIPCIO` / `HISTORIC_WEB_FACTURES` continuen requerint una **primera consulta SIF** i el resultat del legacy no prova absència de cobrament SIF posterior. Una relació positiva requereix la segona consulta SIF.
+
+**Estats:** implementació i tests de regressió preparats en PR #1015, promoguts selectivament a #939; diagnòstic de dades real, execució MySQL, concurrència, HTTP i deploy **PENDENTS DE VERIFICACIÓ, no de decisió**. Cap merge/flag/DDL/FTP autoritzat.
+
+## 2026-10-18 · DEC-UC001-INSC-FACTREL-2026-10-18-01 — NULL/0/buit a inscripcions és absència legítima
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE (18/10/2026).** [Decisió canònica i procedència](DEC-UC001-INSC-FACTREL-2026-10-18-01.md).
+
+**Regla:** a `inscripcions.FACTURA_RELACIONADA`, SQL `NULL`, `0` numèric/textual o `''` signifiquen **sense factura relacionada i sense pagament al registre històric**. No són errors ni poden provocar `503` pel sol valor. El guard de UC-001/007 conserva la cerca SIF inicial per `INSCRIPCIO` abans de donar absència de relació; un estat legacy no substitueix la consulta al ledger SIF d'un cobrament confirmat posterior. El codi ja retorna `null` en aquests casos; s'afegeixen regressions per assegurar-ho.
+
+**SUPERADA PARCIALMENT PER aquesta decisió** l'afirmació dels dossiers UC-001 43/44 i de la issue #444 que faltava decidir si aquests tres valors de **la columna d'inscripcions** eren dades corruptes. **CONTINUA PENDENT** el tractament de `factures.factura_relacionada` i de valors realment malformats (p. ex. `abc`, `-7`) fins a evidència i decisió pròpia. No s'estén aquesta regla a altres columnes ni s'aproven noves classificacions fiscals.
+
+**Estats separats:** decisió documentada en candidata #1015/#939 fins a incorporació expressa a `main`; comportament preexistent en codi, regressions afegides però sense proves d'entorn. Cap merge, DDL, flag ni desplegament per aquesta anotació.
+
+## 2026-10-18 · DEC-UC128-MINIM-2026-10-16-01 · Fase mínima fiscal abans de snapshot
+
+**ACORDADA PARCIALMENT el 16/10/2026**, aprovació expressa recollida en [DEC-UC128-MINIM-2026-10-16-01](DEC-UC128-MINIM-2026-10-16-01.md). Capturar i confirmar dades reals del receptor fiscal abans del snapshot, país ES inicial modificable i província no buida quan domicili ES; normalització postal avançada **AJORNADA** sense relaxar guards. **Codi WEB/PAY CURS/GRUP/REGAL i revalidació SIF INTEGRATS A MAIN per #1160** (merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`), a més del nucli UC087 #1146 i UC069 #1125 amb 7 HTTP 503. La fotografia històrica «només en candidata de #945» queda **SUPERADA PER #1160**. Manifest de 4 dependències WEB/PAY de #976 **integrat selectivament a main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), sense publicació a entorn; PACK segueix #1006. **PENDENT VALIDACIÓ FISCAL:** IDOtro OFF, NIF censal, tipus 07, CP no-ES i multireceptor. Proves natives completes/entorns **NO EXECUTATS / AJORNATS**, sense deploy/DDL/FTP/flags.
+
+## 2026-10-18 · DEC-GOV-UC-DEV-2026-10-16-01 — estat de desenvolupament separat de les proves
+
+**ACORDADA segons aprovació explícita del 16/10/2026 registrada a la PR #966.** [Decisió canònica](DEC-GOV-UC-DEV-2026-10-16-01.md) i [fitxa històrica UC-003/16](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Per una UC, determinar l'estat del **DESENVOLUPAMENT** sobre codi i dependències integrats a un SHA; no qualificar un defecte de codi com a simple manca de proves ni exigir E2E per declarar acabat només el desenvolupament dins d'un perímetre explícit. Les categories DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT continuen independents.
+
+**SUPERADA PARCIALMENT** la confusió de «desenvolupament pendent» amb «MySQL/CI/PRE pendents»; això **no** supera els gates de seguretat, fiscalitat, acceptació o desplegament. En el nucli UC-003, les correccions de codi #1112 (merge `8d22428c69ede6741a7ce582ea337619f1e5ade6`) i #1043 (merge `2d96380637cbbe4161d45033ea33ce8bbbc0ec27`) ja estan integrades. [Consolidació postmerge i estats revalidats](../../documentacio/04-casos-us/UC-003/23-consolidacio-postmerge-2026-10-18.md). L'afirmació històrica de «nucli acabat» del 16/10 va requerir les dues correccions posteriors; no es fa passar el SHA antic per l'actual.
+
+## 2026-10-17 · Classificació documental en quatre àmbits (sense moviments massius)
+
+- [DEC-DOC-QUATRE-AMBITS-2026-10-17-01](DEC-DOC-QUATRE-AMBITS-2026-10-17-01.md): **ACORDADA COM A CRITERI ORGANITZATIU**. Separar l'índex de producte, compliment fiscal, desenvolupament i control, preservant les fonts i les rutes; revisió final i paquet de lliurament després de la validació mínima WEB → PAY/SIF → compra, sense equiparar-la a validació global AEAT. **Classificació documentada en branca fins a merge; no renumeració, cap UML verificat automàticament ni signatura.**
+
+
+
+## 2026-10-17 · DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02 · Resolució original Moodle→WEB
+
+**ESTAT: ACORDADA EXPRESSAMENT PER LA RESPONSABLE (17/10/2026).** «Secretaria no ha de fer cap vinculació ni verificació. Es fa automàtic a partir d'inscripcions.USUARI». [Decisió, procedència i controls](DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md).
+
+**Regla vigent:** autenticació Moodle real → `$USER->username` canònic → `WEB.inscripcions.USUARI`; consultar automàticament les inscripcions originals per SELECT preparat i postcomprovació literal, sense `Moodle.user.id` com a propietari WEB, sense `VERIFIED`, signatures de Secretaria ni noves taules de vinculacions. La matrícula, l'IDPAG, el saldo i els controls del cobrament continuen existents. El comprovant UC107 fa la mateixa revalidació de l'owner dins de la transacció amb auditoria V2.
+
+**SUPERADA PER aquesta decisió** `PROP-UC106-IDENTITAT-2026-10-17-01` en la part que exigia una vinculació manual per matrícula, actor validador, prova opaca i revocació d'un `binding` nou. La proposta no era una regla funcional confirmada, i l'original ja feia la consulta automàtica. La migració `uc106_campus_enrollment_binding` és **OBSOLETA/NO APLICAR**; conservar-ne la procedència però no crear ni esborrar dades. El `Moodle.user.id` pot identificar l'actor de l'auditoria, no substituir `USUARI`.
+
+**Estat de lliurament independent:** implementació i regressions en branca UC106/34 fins a la seva integració; no acredita correspondència de comptes real, anàlisi de col·lisions històriques, MySQL/hosting, SMTP/Redsys/PAY/SIF/AEAT o E2E ni autoritza DDL/flags/desplegament.
+
+## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
+
+- [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals consultats a intranet.rols(ID,ROL) amb sessió revalidada.
+
+**Estat separat:** decisió versionada en la branca candidata; no considerada present a `main` fins a la integració expressa. Les decisions no resoltes de retenció final de mes i document mínim per categoria continuen sense canvis.
+
+## 2026-10-17 · Traçabilitat DEC-UC020C-2026-10-17-02 / integració #1097
+
+- [DEC-UC020C-2026-10-17-02](DEC-UC020C-2026-10-17-02.md) — **ACORDADA FUNCIONALMENT** a la propietària #978: `promocions.ACUM=1` aplica el codi sobre el net preexistent; `ACUM=0` el substitueix calculant sobre la base original i pot requerir reconfirmació. Imports en cèntims exactes, no provenen del POST. Aquesta entrada indexa una decisió preexistent: **no amplia l'aprovació fiscal ni autoritza cap desplegament, DDL o flag**.
+- [Consolidació #1097](../../documentacio/04-casos-us/UC-020/2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI IMPLEMENTAT I INTEGRAT A `main`** el 17/10/2026 mitjançant [PR #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097), merge `951ab95ad370c952e0da47983b0f9afeaa68876b` (pares: `74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc` + `4c4d6ec19fba6c120436ce6300860cf4adcfeeb8`). Reutilitza #1052 per claim/PriceGuard, #978 per proves temporals/PAY-SIF i conserva les millores de `main` d'UC019/106/107. `ACUM=1` acumulat, `ACUM=0` substitutiu amb una sola prova i `TIPUS=15` segons la precedència de `original` estan codificats. **VERIFICACIÓ FINAL CONJUNTA PENDENT**, inclosos MySQL, Redsys, factura SIF/PDF/QR/AEAT i E2E; el merge **no implica GO**, DDL, flags ni desplegament. Les PR origen #978/#1052 i la complementària #1089 requereixen revisió de deltes abans de qualsevol merge posterior.
+
+## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
+
+**Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.
+
+- [DEC-UC069-CONFIRM-2026-10-16-01](DEC-UC069-CONFIRM-2026-10-16-01.md): **ACORDADA.** La confirmació de dades fiscals pot coincidir amb la comanda si és visible, editable, expressa, autoritzada i immutable. L'obligació universal de pantalla diferenciada anterior queda **SUPERADA PARCIALMENT**, no els guards ni el consentiment. #944 i el client V2 #1064 són DRAFT; cap activació.
+- [DEC-UC087-DADES-FACTURACIO-2026-10-16-01](DEC-UC087-DADES-FACTURACIO-2026-10-16.md): **ACORDADA PARCIALMENT.** País fiscal Espanya per defecte, modificable, separat del tipus documental. Nucli pur #1063 i guards/mapper SIF central #1146 **integrats a main** (merge `f6bb6fc926494f4ce4bb77bff9c37a749f186116`); #942 **SUPERADA PER #1063 + #1146 / TANCADA SENSE MERGE**, #945 continua propietària dels confirmadors WEB/PAY. #928 PDF i #880 rectificatives, pendents de promoció. **PENDENT VALIDACIÓ FISCAL**: IDOtro OFF, tipus 07, NIF censal, criteri CP no-ES i multireceptor; proves completes/entorn ajornades, cap activació.
+- [DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **ACORDADA FUNCIONALMENT / PENDENT VALIDACIÓ FISCAL.** Una operació pot tenir 1 CHARGE real i N factures legítimes, amb assignacions exactes. #962 és guard fail-closed a main; #856 segueix DRAFT sense productor de consentiment per inscripció ni executor N F1/1 CHARGE.
+- [DEC-UC088-DESCOMPTE-AMICS-APARCAT-2026-10-16-02](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **PAUSA ACORDADA** de la variant d'amics; cap eliminació d'històrics ni generalització a altres productes.
+- [DEC-UC098-LLIBRES-CIRCUIT-HISTORIC-2026-10-16-01](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **FET CONFIRMAT.** Llibres de societat diferent i venda cessada; preservar factura i documentació històrica, nova venda mixta fora de l'abast operatiu actual.
+
+**Estat separat:** DOCUMENTAT a main; implementació de cada circuit segons PR; tests d'entorn, AEAT, Redsys, SMTP, MySQL i fiscalitat internacional NO acreditats aquí. No s'ha activat cap gate, fet cap DDL ni autoritzat cap desplegament per aquesta conciliació.
+
+## 2026-10-16 · Denegació USOC: oferta ordinària o Alumne PrisMa
+
+[DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md): regla del llegat ratificada per Meriem, import net íntegre a càrrec de l’alumne i cap import USOC. Oferta congelada/denegació reclassificada/notificació/accés incorporats al codi de #1004 (integració autoritzada, no activada); guard de cobrament AP pendent al front #996. DDL només preparat, proves d’entorn ajornades; cap activació.
+
+## 2026-10-17 · PROP-UC106-IDENTITAT-2026-10-17-01 · Vinculació explícita matrícula–Moodle
+
+**ESTAT HISTÒRIC: PROPOSADA / SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.** L'exigència nova de verificació manual per matrícula no va estar aprovada i no es manté. La responsable ha ratificat l'algoritme original: Moodle autenticat → username → `inscripcions.USUARI`, automàtic, sense cap alta o verificació per Secretaria. El criteri pendent de validació de l'antiga proposta ha quedat descartat; aquesta entrada s'arxiva com a procedència i no com a gate operatiu.
+
+**Contracte de dades comprovat en codi:** el writer WEB deriva `inscripcions.USUARI` dels dígits del document, en lloc de l'ID estable Moodle. `USUARI` i `$USER->username` **no acrediten** una relació universal. La representació textual del `USUARI` emmagatzemat només pot verificar instantànies; no autoritza automàticament cap nou compte. [Dossier UC-106/17](../../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
+
+**Implementació tècnica selectiva ja a main, condicionada a verificació:** [#1048](https://github.com/orgmeriemprismacat-del/verifactu/pull/1048), merge `1d8538ad50af6da47e3db4f64a36acf041528d50`: lectura de vinculació individual `VERIFIED` entre matrícula/IDPAG original i tupla `MOODLE_ORIGIN + MOODLE_USER_ID`, prova/actor/instantànies i revocació. Sense taula o vinculació revisada es denega l'autoservei; Secretaria conserva la via autenticada. És codi, **no prova d'identitat real, alta de dades, desplegament, ni aprovació tàcita del procediment d'identitat**.
+
+**Per acordar abans del GO:** persones facultades per verificar/revocar, evidència admesa, custòdia i auditoria de reassignacions, grants de WEB i caducitat/revocació de bearer de 30 min. Cap backfill automàtic de documents. DDL NO EXECUTAT. Revisions finals MySQL/Moodle/sessions/TPV/SIF/E2E ajornades.
+
+---
+
+
+## 2026-10-16 · UC-107: recuperació de confirmació V2 per portal o secretaria (ACORDADA)
+
+[DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md): la responsable aprova explícitament que l'alumne obtingui un **nou enllaç de confirmació V2 des del seu portal autenticat o sol·licitant-lo a secretaria**. No és un nou pagament: es reutilitza l'ID de matrícula original fins i tot si està pagada; no es crea IDPAG, matrícula, factura o SMTP. Portal: sessió Moodle i USUARI exacte. Secretaria: sessió, rol, comprovació d'identitat, CSRF i auditoria prèvia (hash de token, no bearer). **IMPLEMENTAT A `main` per PR #1034** (merge `fe615c8e48d8fb01352ee9b7fc538d5fca6fec58`), **NO ACTIU**; el broker HMAC WEB, els canals, la correspondència real d'identitat i la taula additiva requereixen revisió i configuració autoritzades; la clau mestra V2 roman exclusivament a WEB. V1 continua rebutjada. [Dossier del circuit i proves ajornades](../../documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md). **SUPERADA PARCIALMENT PER la DEC-03** la frase antiga «estratègia de recuperació per decidir», sense superar els gates operatius de DEC-02 ni els 17 tests finals.
+
+
+## 2026-10-16 · DEC-UC020-FALLBACK-2026-10-16-01 · Prioritat Alumne PrisMa després de denegació
+
+**ACORDADA expressament per la responsable**: «si no té descompte que ha volgut es mira si té descompte d'alumne i se li aplica automàticament». Quan es denega definitivament el descompte sol·licitat, consultar elegibilitat Alumne PrisMa; si és elegible, aplicar l'oferta AP; només si tampoc ho és, tarifa ordinària. No acumular descomptes incompatibles.
+
+**Excepcions:** verificació tècnica fallida o no disponible, estat documental pendent i conflicte de dades no equivalen a denegació; fallar tancat. Reconfirmar la tarifa resultant i el tipus abans de reservar IDPAG o escriure l'alta quan canvien. No modificar factures emeses ni saltar la validació SIF.
+
+**Estat de lliurament:** documentat i implementació WEB **PARCIAL EN BRANCA** per Carnet Jove i avantatge de jornada; la resta de variants i la denegació documental P05 depenen d'UC-019/UC-116 i altres fronts. Tests específics versionats, proves natives/MySQL/E2E pendents. **Cap merge, activació ni desplegament** implícits.
+
+**Traçabilitat:** [dossier UC-020](../../documentacio/04-casos-us/UC-020/2026-10-16-regla-fallback-ap.md), `web/ajax/calcularPreu.php`, `web/inc/CourseRegistrationPriceGuard.php`, `web/js1619773569/mostrarInscripcions.min.js`, `web/tests/uc020_ap_fallback_policy_test.php` i `web/tests/uc020_ap_fallback_wiring_test.cjs`. Les descripcions que prescrivien passar directament a preu ordinari queden **SUPERADES PER DEC-UC020-FALLBACK-2026-10-16-01** en aquest punt concret.
+
+
+### Estat efectiu després de la fusió #1013 (16/10/2026)
+
+**SUPERADA PER aquesta actualització** la indicació històrica «PARCIAL EN BRANCA» per al recorregut específic UC-020a. La implementació WEB **JA ESTÀ INTEGRADA A `main`**, per autorització expressa de la responsable, mitjançant [#1013](https://github.com/orgmeriemprismacat-del/verifactu/pull/1013), merge commit `b3673d625adf2ded061e26f5eda278ae0b26a674`. Inclou fallback CJ→Alumne PrisMa→ordinària en denegació definitiva; error SOAP no és denegació; reconfirmació de tipus/import, POST CJ obligatori amb pricing OFF i validació estricta del tipus declarat; compatibilitat `mysqli_stmt->num_rows` al preview/AP/jornada. Es preserven el registre de decisions UC107 actualitzat per #1028 i el JS de main per a UC107/117.
+
+**Estats separats:** DECISIÓ ACORDADA; DOCUMENTAT i IMPLEMENTAT **EN MAIN**; PROVAT **PARCIALMENT EN CLI / ESTÀTICA**; VERIFICAT EN ENTORN **NO**; DESPLEGAT **NO**. Reexecutats sense serveis externs: PHP 8.4.24 `31/31` preview, `48/48` parser del POST, `7/7` lints; JS wiring `38/38` i `20/20`, sintaxi JS PASS; manifest WEB/PAY `9/9` rutes runtime (comprovació estàtica, sense paquet físic). GitHub Actions no acredita execució de suite ni CI verd. La validació física SOAP/MySQL/HTTP/SMTP, concurrència UC107, Redsys/PAY/SIF i E2E resta expressament pendent. Proves detallades a [l'evidència postmerge](../../documentacio/05-proves-i-evidencies/UC-020a/2026-10-16-postmerge-1013.md).
+
+**Límits NO-GO d'entorn:** `doc` continua al GET del preview, pendent d'enduriment de privadesa; la branca legacy amb pricing general OFF no revalida igualment totes les altres tarifes (p. ex. TIPUS=0) i segueix en l'àmbit UC-014/preus WEB. La UC-020a no habilita P05 documental, promocions 020c/d ni cap via fiscal retirada. No s'ha aplicat DDL, migració, SMTP real, flag ni desplegament.
+
+## 2026-10-16 · UC-107: confirmació privada i seguretat V2 (pendent validació operativa)
+
+[DEC-UC107-CONFIRMATION-V2-2026-10-16-02](DEC-UC107-CONFIRMATION-V2-2026-10-16-02.md): token AES-256-GCM autenticat amb scope COURSE/TALLER, rebut únic i retorn WEB→PAY per fragment privat; lectors CURS/TALLER V2 amb mysqli/bind ID correctes. **IMPLEMENTACIÓ INTEGRADA A `main`:** #1008 merge `1253b53091fbee6b62f107f80cffe83199d0d39b`, #1011 merge `d86dbe48e24dc3156296b071f99cc0354ad4f418` i #1024 merge `d457be972dbef5c3a3f210e652a7c494d8e2f3ca` (journal UC106 preflight, STARTED PACK/GRUP atòmic, esquema WEB verificat). **PENDENT VALIDACIÓ OPERATIVA** d'enllaços V1 antics: IV CBC no autenticat, no crear fallback sense comprovació de titularitat. [Dossiers 14](../../documentacio/04-casos-us/UC-107/14-comprovant-v2-confirmacio-segura-2026-10-16.md) i [15](../../documentacio/04-casos-us/UC-107/15-preflight-journal-i-batch-atomic-2026-10-16.md). Codi integrat no equival a DDL, flags, hosting, desplegament ni proves d'entorn; 17 proves finals ajornades.
+
+
+## 2026-10-16 · Recuperació UC-112 amb nou intent bancàriament verificat
+
+
+**ESTAT D'IMPLEMENTACIÓ ACTUALITZAT · 17/10/2026 (SUPERADA PER PR #1077):** la [PR #1077](https://github.com/orgmeriemprismacat-del/verifactu/pull/1077) s'ha **FUSIONAT** com a `main@66495067d3dc8b65868de3b5e1a017ceb46eca06`. Codi UC-112 implementat en els serveis de GRUP, PACK, creador genèric, retirada bancàriament verificada i les dependències PAY/SIF (manifest 908 SIF/124 WEB/653 runtime); preserva la decisió «Nou intent verificat» sense ampliar-la. Queden expressament **NO EXECUTADES** les proves d'entorn, MySQL de dues sessions, Redsys/banc real, cobrament/AEAT, paquet físic i desplegament; la migració continua preparada però no aplicada. GitHub Actions és avariat i no és criteri de validació. **SUPERADA PER aquest registre** només l'afirmació històrica «implementació en branca» de l'apartat següent, no les decisions bancàries ni els pendents de prova. [Dossier d'implementació main UC-112/42](../../documentacio/04-casos-us/UC-112/42-integracio-codi-main-2026-10-17.md).
+
+
+[DEC-UC112-RENEWAL-2026-10-16-01](DEC-UC112-RENEWAL-2026-10-16-01.md): Meriem selecciona «Nou intent verificat»: reemissió només després de comprovació bancària expressa d'absència de cobrament. Retirada auditada de l'ordre caducada, preservant snapshot i matrícula; la nova ordre passa pel checkout habitual. Executor privat CURS/USOC sense factura i extensió GRUP/PACK amb saldo fiscal bloquejat i factures/cobraments previs preservats (#1001, connexions #852/#856), amb evidència de tancament bancari definitiu; cap renovació per simple silenci del callback. Implementació en branca, migració preparada/no aplicada i proves d'entorn diferides. [Recorregut inicial](../../documentacio/04-casos-us/UC-112/23-estat-i-renovacio-verificada-2026-10-16.md) · [extensió GRUP/PACK](../../documentacio/04-casos-us/UC-112/24-recuperacio-grup-pack-2026-10-16.md).
+
+## 2026-10-16 · Preu de conveni USOC a descomptes
+
+[DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01](DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01.md): aprovada per Meriem la incorporació del preu contractual final a descomptes, separat de l’afiliació ordinària; repartiment de 10 € alumne i resta USOC, amb descompte real respecte de preu. Es conserva el circuit existent d’acreditació d’afiliació. Writer WEB i còpia immutable d’imports implementats en branca; cap tarifa real, DDL, merge o desplegament executat. [Implementació i proves](../../documentacio/04-casos-us/UC-019/2026-10-16-tarifa-conveni-descomptes.md).
+
+## 2026-10-16 · Consolidació de decisions UC-019 i lector CURS
+
+[DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01](DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01.md): descompte comercial real als cursos finançats USOC, diferent de l'aportació d'entitat; afiliació ordinària i finançament separat. Regla comercial acordada; tractament fiscal pendent de validació; cap preu de conveni inventat.
+
+[DEC-LECTOR-CURS-OWNER-2026-10-16-01](DEC-LECTOR-CURS-OWNER-2026-10-16-01.md): #938 és l'única propietària de la reconciliació de LegacyCourseSnapshotRepository (IDPAG únic, exclusió TALLER, DecimalAmount, lectures USOC); #933 conserva WEB. Les descripcions «només en branca» dels documents són fotografies prèvies; consultar l'estat de [#938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938) i l'[evidència d'integració coordinada](../../documentacio/04-casos-us/UC-019/2026-10-16-integracio-coordinada-938.md). Integració de codi no equival a migració, validació fiscal, entorn ni desplegament.
+
+## 2026-10-16 · DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 · Criteri de matrícula duplicada ja vigent al llegat
+
+**Estat: ACORDADA / RATIFICADA**, per confirmació expressa de la responsable el 16/10/2026 d'una **regla funcional preexistent**, no una proposta nova. **Predicat:** mateixa fila acadèmica en `inscripcions` per `DNI + CURS + ANY + MES` amb `INSC CURS IN ('0','1')` implica DUPLICAT i bloqueig d'una segona alta. No depèn que s'hagi pagat. Una altra edició/document o una fila fora d'aquests dos estats no activa aquesta consulta, sense dispensar altres controls acadèmics. No utilitzar correu, IDPAG o DS_ORDER com a clau funcional de duplicat; PACK/GRUP poden compartir IDPAG legítimament. Una detecció acadèmica no muta cobraments ni factures.
+
+**Fonts i precisió:** [contracte i evidència original](DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01.md), `original/web/ajax/inscripcioDuplicada.php` blob `1fc459fbbf84cafddfe81165a1bd26c3f5256dc2`, `main` i `codi-drive` blob `b023109f45ee7306273371e72f4312716e768fbd`. La consulta compara un DNI registrat; **no verifica per si sola la titularitat**, control de privacitat separat.
+
+**SUPERADA PER aquesta ratificació:** la indicació de «criteri exacte pendent de decisió» que constava a l'auditoria preliminar UC-107 i a la fitxa/UML històrics. Aquests documents es preserven i la vista canònica és el dossier actualitzat a [UC-107](../../documentacio/04-casos-us/UC-107/README.md). **No supera** DEC-IDPAG ni DEC-UC106, i no autoritza tornar a fer altes davant pagaments pendents.
+
+**Estat independent revalidat després de la fusió:** regla funcional ACORDADA; document, precheck corregit, classificador i mutex **JA INTEGRATS A `main` per la [PR #937](https://github.com/orgmeriemprismacat-del/verifactu/pull/937)** (merge `3f0a7c7daca4612bd8aa94e808e7a4540bd28287`); **encara NO connectats** els guards als escriptors d'alta, tot i que els canvis WEB de la PR #900 també s'han fusionat. **NO E2E / NO desplegat.** Proves de concurrència, entorn, correus, TPV/SIF i privacitat **ajornades expressament fins al final de tot el desenvolupament**, enumerades a [proves diferides UC-107](../../documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md). La fusió no autoritza activar ni desplegar.
+
+
+## 2026-10-16 · DEC-UC106-2026-10-16-01 · Inscripció persistent abans de pagar
+
+**Estat: ACORDADA**, expressament per la responsable (16/10/2026): «la UC-106 manté la inscripció sense pagament i sense caducitat automàtica. UC-115 queda pausada».
+
+**Regla vigent:** una alta vàlida crea i conserva una inscripció amb ID i IDPAG encara que el pagament estigui pendent, s'abandoni o caduqui una intenció del TPV. El pagament posterior es vincula a la inscripció original, sense una segona alta ni dobles càrrecs/factures. La matrícula no implica pagament, emissió fiscal ni plaça bloquejada. Les baixes acadèmiques manuals o justificades són processos independents; no es defineix expiració automàtica pel sol impagament en UC-106.
+
+**Motiu i alternatives:** preservar la continuïtat acadèmica i permetre pagar després; descartades per aquesta UC les caducitats automàtiques de matrícula, la baixa per abandó de checkout i la necessitat d'implementar primer la UC-115. **UC-115 queda PAUSADA**, sense executor de reserva d'aforament en aquesta implementació. No modifica el TTL tècnic de Redsys (UC-112), ni el circuit separat de factura emesa abans del cobrament (UC-004).
+
+**Traçabilitat:** [dossier UC-106](../../documentacio/04-casos-us/UC-106/00-auditoria-i-consolidacio-2026-10-15.md), [PR #933](https://github.com/orgmeriemprismacat-del/verifactu/pull/933), `web/ajax/enviarInscripcio.php`, `web/ajax/inscripcioDuplicada.php`, `sif/src/Service/RedsysCoursePaymentIntentService.php`. Estat diferenciat: DOCUMENTAT EN BRANCA; codi de persistència preexistent a main, recuperació de reintents i comprovació transversal encara no acreditades; PROVES específiques i DEV/PRE NO EXECUTADES. Cap desplegament autoritzat.
+
+## 2026-10-15 · DEC-USOC-JASOM-SALDOS-2026-10-15-01 · USOC diferenciat, saldo JASOM i saldo de baixes
+
+**ACORDADA per Meriem.** L'alta USOC ordinària és `AFFILIATE_DISCOUNT`; la ruta diferenciada `enviarInscripcioAfiliat.php` és `ENTITY_FINANCING`, amb aportació de l'alumne (10 € en el cas actual) i la resta assumida per USOC, sense convertir la part d'USOC en descompte fictici. El contracte funcional és factura de la part de l'alumne i factura de la part d'USOC, vinculades al mateix cas; la forma fiscal/documental queda subjecta a validació externa si el conveni ho exigeix.
+
+Docent novell JASOM: secretaria aprova/denega però el saldo promocional nominatiu es concedeix només després del cobrament íntegre i conciliat; és parcialment consumible, manté caducitat i no necessita codi obligatori. Baixes: els diners reals alliberats poden convertir-se en `credit_balance`; una devolució posterior consumeix aquest saldo i no duplica rectificatives. Saldos monetaris i promocionals es mostren sumats a nivell UX però es conserven separats al ledger.
+
+**Traça:** [decisió completa](DEC-USOC-JASOM-SALDOS-2026-10-15-01.md). Implementació parcial en branca; E2E/hosting/PROD pendents.
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
@@ -2007,3 +2210,48 @@ DEC-PR-HYGIENE-2026-10-12-01: candidata #825 OPEN/DRAFT (ff45b5ab59628eb632cc4d7
 
 ### 13/10/2026 — canvi de curs #223/#475 → #827
 DEC-PR-HYGIENE-2026-10-12-01: #827 OPEN/DRAFT (fe0dddc75e8551f3e6e43755273f3da35b996396). Fonts CLOSED ADMINISTRATIVAMENT, sense absorció completa; branques/heads/ascendència preservats.114 occurrences/109 paths:30 paths nous candidats exactes,19 occurrences main exactes,15 documents històrics reubicats i50 deltes shared/legacy exactes en .txt amb mapping i #826 OPEN. #706/#746/#702 OPEN actualitzades. CourseChangeCommandService main afegeix només tres camps persistits de statusResult; test main reparat escapant tres $ literals, sense relaxar assertions.101 paths remots verificats; codi-drive/original i serveis centrals main preservats.26 comprovacions locals/83 lint PHP/JS PASS;153 blobs exactes. FISCAL_EXECUTING i bloqueig de replay interromput preservats; wiring/API/repositoris/adaptadors legacy/checkpoints/reconciliador/locks entre escriptors i fiscalitat pendents. No MySQL/HTTP/AEAT/SMTP/banc/DDL/flags/hosting/deploy ni fusió funcional. NO-GO runtime, PENDENT VALIDACIÓ FISCAL dels callers. #790/#806 treball actiu separat. Auditoria: 00-control/04-auditories/2026-10-13-pr-223-475-consolidacio-827.md. REST:13 PR obertes; acumulat71 tancades (38 cobertura/consolidació, inclou7 intermedis;33 administratives amb seguiment).
+
+### Continuació executable UC107 — 16/10/2026, candidats no integrats
+
+El lot #990 (`fa5d8405af804b47b7f77efa827666231a6a28ce`) afegeix rebut privat vinculat a una capacitat de navegador, POST dels writers, replay sense repetir alta/IDPAG/SMTP i retirada del precheck anònim amb 410. Conserva el journal UC106 i totes les comprovacions SMTP del commit concurrent e71f09b574ba5ba11803bb2d1c9baf7eed9e3707; són responsabilitats diferents: traça operativa i rebut idempotent recuperable.
+
+Els deltes compartits s'han aplicat als fronts propietaris: #954 (`340a7b4b4a167e2fa7e24ac84ed89085c4eff81d`) per PACK/GRUP, #957 (`720256a4b805d1f6c1547b44838570e31968a998`) per al client CURS i #967 (`997f310279eb5b8d46a1d7b17ff583def5ab70c1`) per al manifest. Cap còpia competidora d'aquests fitxers a #990. Dossier vigent de la candidata: [08 · replay privat i escriptors compartits](https://github.com/orgmeriemprismacat-del/verifactu/blob/fa5d8405af804b47b7f77efa827666231a6a28ce/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md).
+
+Regla de negoci **ja acordada**, sense nova decisió pendent de clau/estats. Implementació només EN BRANQUES; main continua sent el seu propi estat. Les dues migracions de traça/rebut són **preparades, no aplicades**. 22 PHP i quatre JavaScript amb sintaxi comprovada; models i proves funcionals UC107 **NO EXECUTATS**, ajornats al final. REGAL/AMICS continuen aparcats. Ni aquesta documentació ni els commits acrediten tancament global, integració, hosting, proves físiques, merge o desplegament.
+
+
+### Tall final de la continuació UC107 — SUPERADA PARCIALMENT PER aquest estat
+
+Main reconsultat `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, sense canvis des del tall anterior.
+Codi #990 `948475e2c53193938b207dc54d0fa2a4dfeb2087`; PACK/GRUP a #954 `eaa257cded13e621769ad017926ae97ce19ad886`; client CURS a #957 `720256a4b805d1f6c1547b44838570e31968a998`; manifest #967 `ae173a27d48cfe1950259f101a020a89033cb85a` (conservat també el seu test de staged dependencies concurrent).
+
+Els cinc writers vigents disposen de locks acadèmics comuns. Els tres individuals tenen replay privat de comprovant; PACK/GRUP conserven el seu replay i afegeixen rebuts durables per component abans d'SMTP, sense tokens alternatius de producte. La consulta anònima queda 410; POST, versions de caché i mòdul WebCrypto/sessionStorage connectats. El journal UC106, els seus errors SMTP, migració i recuperació CLI es conserven; el rebut de capacitat és una responsabilitat separada.
+
+**PASS executat: sintaxi 26 PHP + 4 JS**, parseig/paths JSON i invariants estàtiques. Els models individuals/de lot i el paquet funcional UC107 **NO s'han executat**, ajornats al final. Cinc workflows del head 948475e2c531 fallen amb cinc jobs steps=[]; cap execució de proves acreditada. Dues migracions preparades, NO aplicades. REGAL/AMICS aparcats, criteri fiscal/preu TALLER i validació física no certificats. No merge, deploy, FTP, DDL o flags.
+
+[Implementació, procedència i límits revalidats](https://github.com/orgmeriemprismacat-del/verifactu/blob/948475e2c53193938b207dc54d0fa2a4dfeb2087/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md). No presentar l'UC global com acabada per haver completat aquest lot candidat.
+
+
+## 2026-10-16 · RAT-UC106-TRES-VIES-2026-10-16-01 · Conservar les tres vies existents de pagament
+
+**RATIFICADA expressament per Meriem** el 16/10/2026: còpia de la inscripció amb enllaç; secretaria facilita l'enllaç generat des de la intranet quan es demana; accés des dels cursos del portal de l'alumne. És confirmació del comportament existent, no una elecció pendent entre canals.
+
+**Motiu i alternativa descartada:** preservar les tres entrades i pagar sobre la matrícula/IDPAG originals; es descarta obligar a escollir secretaria o portal i tornar a inscriure's per recuperar un pagament. **SUPERADA PER aquesta ratificació** la qualificació d'aquesta elecció com a decisió funcional absent. No substitueix DEC-UC106-2026-10-16-01 ni la pausa UC-115.
+
+**Traçabilitat i fonts revalidades:** [dossier de les tres vies](../../documentacio/04-casos-us/UC-106/05-tres-vies-acces-pagament-2026-10-16.md), publicat a #998 commit `c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc`; blobs originals i codi-drive identificats al dossier. Portal: comprovació actual de sessió campus i titularitat USUARI abans d'emetre l'accés. Secretaria: permís vigent de `/alumnes/mostrar-alumne/`. L'enllaç no autoritza cobrament ni emissió fiscal.
+
+**Estat independent:** DOCUMENTADA EN BRANCA, **no integrada a main**. Productors en desenvolupament a #998; consumidor PAY al mateix front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`, sense duplicar el selector. Writers/receipt/journal #990 continuen dependència. Proves locals sintètiques no equivalen a autenticació, MySQL, SMTP, navegador ni TPV d'entorn. Proves d'entorn ajornades fins al final del desenvolupament. No hi ha merge, desplegament, migració o flags autoritzats.
+
+## 2026-10-16 — DEC-UC019-SECRETARIA-DEV-2026-10-16-01: cutover segur de secretaria
+
+**Estat:** implementació tècnica integrada a main, amb cutover encara pendent de verificació i autorització, PENDENT de preflight MySQL/HTTP, notificacions i autorització de desplegament. La responsable ha demanat completar UC-019 per secretaria, **no** autoritzat activar PRE/PROD, enviar correus o modificar diners. No s'inventa una aprovació de finançament diferent de la confirmació d'afiliació FEUSOC ja existent.
+
+**Contracte:** [DEC-UC019-SECRETARIA-DEV-2026-10-16-01](DEC-UC019-SECRETARIA-DEV-2026-10-16-01.md). SIF journal REQUESTED → WEB CAS VALID_DESC(0→1/2) en InnoDB → SIF COMMITTED; SIF_ENV development i flag OFF per defecte, rols HMAC, sessió revalidada i CSRF, sense mutació fiscal/SMTP/enllaç. Mateix requestId de reintent després de timeout; les decisions contradictòries requereixen revisió. Dossier: [UC-019 secretaria](../../documentacio/04-casos-us/UC-019/2026-10-16-secretaria-dev-segura.md). #906/#907 són fonts històriques independents; no s'han editat. El tall no declara UC-019/019a/019b operatives ni desplegades.
+
+
+### Continuació UC-019 de secretaria i comunicació — 16/10/2026
+
+Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, revalidació de font després del claim SMTP, accés xifrat a matrícula usoc2 de 24 h i regeneració autoritzada integrats en codi a main des de #1004. SUPERADA PER aquesta continuació la qualificació del productor/receptor com a codi absent. És accés precheckout, sense PaymentLink comercial ni autorització de càrrec. Proposta tècnica subjecta a revisió de cutover; gates OFF, DEV/QA únicament, sense activació. [Codi, proves i límits](../../documentacio/04-casos-us/UC-019/2026-10-16-secretaria-implementacio-comunicacio.md). Denegació comunicada no equival a repricing documental AP/ordinari; #963 deixa 4–8 fora i cal reconciliació UC-020/116. No declarar el recorregut global complet ni donar per aplicades migracions o validació fiscal.
+
+
+**Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.

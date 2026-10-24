@@ -10,6 +10,13 @@ on:
       - 'sif/src/Domain/UuidGenerator.php'
       - 'sif/tests/Unit/RedsysCallbackGuardUnitTest.php'
       - 'sif/tests/run-uc003-guard-unit.php'
+      - 'sif/tests/run-uc003-claim-acquisition-pure.php'
+      - 'sif/tests/run-uc003-worker-recovery-no-db.php'
+      - 'sif/tests/run-uc003-postterminal-release-no-db.php'
+      - 'sif/tests/run-uc003-release-manifest-contract.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/run-redsys-ingress-concurrency-offline-tests.php'
+      - 'sif/src/Service/RedsysWorkerResultClassifier.php'
       - 'sif/tests/bootstrap.php'
       - 'sif/tests/Support/Assert.php'
       - '.github/workflows/uc003-redsys-guard-unit.yml'
@@ -21,6 +28,13 @@ on:
       - 'sif/src/Exception/StaleRedsysJobClaimException.php'
       - 'sif/tests/Unit/RedsysCallbackGuardUnitTest.php'
       - 'sif/tests/run-uc003-guard-unit.php'
+      - 'sif/tests/run-uc003-claim-acquisition-pure.php'
+      - 'sif/tests/run-uc003-worker-recovery-no-db.php'
+      - 'sif/tests/run-uc003-postterminal-release-no-db.php'
+      - 'sif/tests/run-uc003-release-manifest-contract.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/run-redsys-ingress-concurrency-offline-tests.php'
+      - 'sif/src/Service/RedsysWorkerResultClassifier.php'
       - '.github/workflows/uc003-redsys-guard-unit.yml'
   workflow_dispatch:
 
@@ -47,5 +61,18 @@ jobs:
           php -l sif/src/Exception/StaleRedsysJobClaimException.php
           php -l sif/tests/Unit/RedsysCallbackGuardUnitTest.php
           php -l sif/tests/run-uc003-guard-unit.php
+          php -l sif/tests/run-uc003-claim-acquisition-pure.php
+          php -l sif/tests/run-uc003-worker-recovery-no-db.php
+          php -l sif/tests/run-uc003-postterminal-release-no-db.php
+          php -l sif/tests/run-uc003-release-manifest-contract.php
+          php -l sif/tests/run-redsys-ingress-concurrency-offline-tests.php
+          php -l sif/src/Service/RedsysWorkerResultClassifier.php
       - name: Run UC-003 isolated contract guards
-        run: php sif/tests/run-uc003-guard-unit.php
+        run: |
+          php sif/tests/run-uc003-guard-unit.php
+          php sif/tests/run-uc003-claim-acquisition-pure.php
+          php sif/tests/run-uc003-result-classifier.php
+          php sif/tests/run-uc003-worker-recovery-no-db.php
+          php sif/tests/run-uc003-postterminal-release-no-db.php
+          php sif/tests/run-uc003-release-manifest-contract.php
+          php sif/tests/run-redsys-ingress-concurrency-offline-tests.php

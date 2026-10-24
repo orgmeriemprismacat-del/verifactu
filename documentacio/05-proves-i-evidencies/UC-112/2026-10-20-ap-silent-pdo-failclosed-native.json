@@ -1,0 +1,197 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "latest_main_checked": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "pr_owner": 1181,
+  "pr_head_before_evidence": "902dd7a039c75c81989ed36931e8bcda916b4eea",
+  "change": {
+    "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+    "baseline_blob": "7e077fd139c2ba7e28eb51c907b7107105a71223",
+    "current_blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a",
+    "commit": "7970ecb840149002ad392ebd579bd30883c422bf",
+    "issue": "Under PDO::ERRMODE_SILENT, false returned by prepare()/execute()/fetchAll() could be treated as an empty historic bank ledger; a new payment checkout could proceed without knowing if older bank attempts existed.",
+    "fix": "The original AP bank query now rejects prepare=false, execute=false, and fetchAll non-array with SifException::unavailable (HTTP 503); a caught PDOException from the same read is normalized to 503 without leaking raw SQL. The enrollment transaction rollback remains with the caller.",
+    "unchanged": [
+      "Original SQL: signed callback and binary DS_ORDER/payer matching",
+      "Verified unpaid retirement and five-source custody guards",
+      "Existing branch semantics of CURS/USOC/API",
+      "No DDL, triggers, flags or runtime owner changes"
+    ]
+  },
+  "regression": {
+    "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+    "before_blob": "9214ee8f99a804353992af349bd6700f038e8496",
+    "after_blob": "1cf815c1b8ba1e4306ac3cf8ac1acadead837505",
+    "commit": "0d91fd12609fc0b904456f882d098e3a9a0348ac",
+    "additions": [
+      "AP read fail modes: prepare_false, execute_false, fetch_false",
+      "AP read throws: prepare_throw, execute_throw, fetch_throw",
+      "Fake PDOStatement with ReturnTypeWillChange for simulated fetchAll=false",
+      "Expected 503 on an existing thrown-PDO error; no row incorrectly considered empty"
+    ],
+    "full_runner_status": "NOT_EXECUTED on complete source tree"
+  },
+  "verified_native": {
+    "php_version": "8.4.24",
+    "method_source": "The exact original assertNoUnsettledIntent method text was extracted from the authenticated GitHub blob (not reimplemented logic) into a local isolated PHP test class with fake PDO and PDOStatement.",
+    "before": {
+      "blob": "7e077fd139c2ba7e28eb51c907b7107105a71223",
+      "method_chars": 4935,
+      "fnv1a32": "709d461c",
+      "pass": 3,
+      "fail": 3,
+      "defects": [
+        "prepare_false -> uncontrolled PHP Error instead of 503",
+        "execute_false -> checkout permitted instead of 503",
+        "fetch_false -> foreach warning and checkout permitted instead of 503"
+      ]
+    },
+    "after": {
+      "blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a",
+      "method_chars": 5730,
+      "fnv1a32": "f803b04e",
+      "pass": 9,
+      "fail": 0,
+      "exit_code": 0,
+      "php_lint": "PASS",
+      "cases": [
+        "empty ledger returns normally",
+        "prepare_false -> 503",
+        "execute_false -> 503",
+        "fetch_false -> 503",
+        "prepare_throw -> 503",
+        "execute_throw -> 503",
+        "fetch_throw -> 503",
+        "same PENDING order accepted",
+        "REVIEW order remains denied 409"
+      ],
+      "output_sha256": "89c6126db2aa0c40cf423eef74ec63fc42a8ed6d5b2b8437f196c2856b0c11e0",
+      "local_test_script_sha256": "7cba1c54ec765c07a6469b97ecedf3e45b970c235763c5349c023d82ad69c8c8",
+      "stderr_warnings": 0
+    },
+    "mutation": {
+      "kind": "Reverse non-array fetchAll failure guard, temporary local copy only",
+      "pass": 5,
+      "fail": 4,
+      "exit_code": 1,
+      "failures": [
+        "empty ledger",
+        "fetch_false",
+        "same PENDING",
+        "REVIEW"
+      ],
+      "after_restoration": "9 PASS / 0 FAIL",
+      "repository_branch_unchanged_by_mutant": true
+    }
+  },
+  "source_contract": {
+    "script": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "before_blob": "ed65f8abe78a1d90e22b912064d0b6ab73cdd660",
+    "after_blob": "8740442e2ba4bae065f340daaf9d6f4f24f3a284",
+    "commit": "902dd7a039c75c81989ed36931e8bcda916b4eea",
+    "runner": "Exact source gate JS body executed in isolated V8 with fs/path/assert shims fed by 20 authenticated GitHub blobs; not Node CLI",
+    "assertions": {
+      "pass": 57,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "fixtures": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "mutants": [
+      {
+        "name": "Reverse is_array guard",
+        "pass": 56,
+        "fail": 1,
+        "exit_code": 1
+      },
+      {
+        "name": "Remove fake PDO fetch_false regression",
+        "pass": 56,
+        "fail": 1,
+        "exit_code": 1
+      }
+    ],
+    "originals_restored": true
+  },
+  "pending": [
+    "Complete updated PHP specialized runner with original PHP classes + repository files (not run in this local partial reconstruction)",
+    "Parent 13/38 multichannel subprocesses on a complete checkout",
+    "MySQL8 PDO::ERRMODE_SILENT and two-session concurrent bank attempts on test DB",
+    "real signed Redsys callback, bank statement verification, worker CHARGE",
+    "fiscal invoice/AEAT/PDF/QR, outbox/SMTP, physical release, DEV/PRE/PROD"
+  ],
+  "external_dependencies": [
+    "Shared RedsysPaymentIntentRepository LEFT JOIN literal-order issue owned by PR #976/#856; no competing patch",
+    "UC-020 AP integration owner #1162 remains separate"
+  ],
+  "decisions": [
+    "DEC-UC112-RENEWAL-2026-10-16-01 unchanged: only explicit final bank-verified no charge authorizes retirement",
+    "DEC-UC106 enrollment persists unpaid",
+    "UC-115 PAUSADA"
+  ],
+  "final_state": "Implementation of silent-PDO fail-closed fix published in open draft PR #1181, not merged to main, NO-GO E2E",
+  "no_production_changes": [
+    "No merge",
+    "No deployment or FTP",
+    "No migrations or flags",
+    "No real bank, AEAT, SMTP or production data"
+  ],
+  "reconciliation_at_final_review": {
+    "latest_main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "main_after_owner_base": {
+      "commit_count": 7,
+      "paths": 21,
+      "main_billing_policy_change": "CourseBillingConfirmationPolicy.php changes confirmed billing name bound from 150 to 120 characters; candidate branch still has 150. No rebase/merge authorized; must revalidate once composed with main."
+    },
+    "shared_five_source_bank_guard": {
+      "owner_pr": 976,
+      "code_in_main_and_integration": "sif/src/Service/RedsysPaymentIntentService.php@0ebf89678cdcd29866acf2025b1debfc327a13c3",
+      "exact_method": "assertNoBankEvidenceForReuse",
+      "method_chars": 1986,
+      "fnv1a32": "fdc9d722",
+      "php_version": "8.4.24",
+      "syntheticPDO": {
+        "pass": 3,
+        "fail": 4,
+        "exit_code": 1,
+        "expected_regressions": [
+          "execute=false while reading signed callback evidence must not look empty",
+          "execute=false while reading external receipt claim must not look empty",
+          "execute=false while reading queued callback must not look empty",
+          "prepare=false should not become an unhandled Error"
+        ],
+        "stdout_sha256": "2849b103c4a90c4ef861ef3651a81ce607206ccc77189e74893604b8d2db3fea",
+        "local_test_sha256": "04a8ea23ccb386eb0f0a94ce43776ec58f9666330cd6f5c3e078658e9f85eaf4"
+      },
+      "source_repo_owner_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+      "repository_findUnnotified_silentPDO_fix_present_on_owner": true,
+      "repository_findUnnotified_silentPDO_fix_not_on_candidate": true,
+      "binary_notification_JOIN_still_missing_on_owner": true,
+      "owner_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6285066129",
+      "state": "UNRESOLVED / must be implemented and reviewed on owning front, not duplicated in this PR"
+    }
+  },
+  "revalidation_after_parallel_owner_edits": {
+    "latest_verified_pr_commit": "cf58d1c2f45b67c00744214d49ecf539a7c42a6d",
+    "current_specialized_runner_blob": "2c570bada44d76a3ae7452faae5a6f22a14a0580",
+    "changed_by_parallel_work": true,
+    "original_six_regressions_retained": true,
+    "all_phase_tokens_present": true,
+    "current_source_gate": "8740442e2ba4bae065f340daaf9d6f4f24f3a284",
+    "source_gate_reexecuted_on_current_twenty_github_blobs": {
+      "pass": 57,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "self_fixtures": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "native_php_full_runner_on_latest_blob": "NOT_EXECUTED",
+    "note": "The original test commit recorded blob 1cf815c1; subsequent unrelated owner improvements changed the runner to 2c570b but retained all six cases. No historical native PHP suite results are attributed to the latest runner."
+  }
+}

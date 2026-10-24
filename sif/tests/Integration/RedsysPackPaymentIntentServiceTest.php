@@ -230,7 +230,7 @@ final class RedsysPackPaymentIntentServiceTest
             $operation = null;
             $uuids = [];
             foreach (['80.00', '130.00'] as $index => $amount) {
-                $input = $this->input('910PACKFRAC' . ($index + 1));
+                $input = $this->input('9100000001' . str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT));
                 $input['expected_amount'] = $amount;
                 $input['snapshot']['payment']['amount'] = $amount;
                 $intent = $intents->create($db, $input);
@@ -324,7 +324,7 @@ final class RedsysPackPaymentIntentServiceTest
         try {
             putenv('SIF_ENV=test');
             putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
-            $dsOrder = '910PACKOUTBOXFAIL';
+            $dsOrder = '910000000090';
             $input = $this->input($dsOrder);
             $input['expected_amount'] = '80.00';
             $input['snapshot']['payment']['amount'] = '80.00';

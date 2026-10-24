@@ -21,7 +21,7 @@ $stmtPrisMa = $connexio->prepare($consAlumnePrisMa);
 $stmtPrisMa->bind_param("s", $doc);
 $stmtPrisMa->execute();
 $stmtPrisMa->store_result();
-if ($stmtPrisMa->num_rows() > 0)
+if ($stmtPrisMa->num_rows > 0)
    $alumnePrisma = true;
 else
    $alumnePrisma = false;

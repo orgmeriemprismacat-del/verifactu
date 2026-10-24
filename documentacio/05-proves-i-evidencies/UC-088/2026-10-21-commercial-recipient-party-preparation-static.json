@@ -1,0 +1,40 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main": "e831b3544c0802efbe96eec27be4b3f73d692acb",
+  "source_owner_pr": 856,
+  "source_blobs": {
+    "service": "sif/src/Service/PackRecipientCommercialPartyPreparation.php@a27651bad0e097f7e8d7f6887ccf334a17aafb65",
+    "php_runner": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php@a20add679570965024635bfe74f4eba091867118",
+    "static_runner": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-static.cjs@cf6b52e8f2be08435b6160e1a2e13011d20c5be6",
+    "main_xml_guard": "sif/src/Service/FiscalTextXmlGuard.php@e909bb94bb1af4f41c6726bfd42cf699ac527ef8"
+  },
+  "static": {
+    "passed": 36,
+    "total": 36,
+    "failed": 0,
+    "method": "Exact JS static runner evaluated under isolated V8 with read-only fs/path/assert mocks backed by owner GitHub source and main fiscal XML guard. No native PHP checkout."
+  },
+  "php_runner": "NOT EXECUTED / deferred",
+  "safety": [
+    "no SQL/DB writes or bank issuer API",
+    "validated one confirmed NIF per selected payment",
+    "separate PAYER vs BILLING_RECIPIENT party keys",
+    "unselected commercial enrollments remain unbound",
+    "strict locked pending amount caps per line",
+    "signed full-pack enrollment family consistency, SHA is not authorization",
+    "commercial_net_amount is immutable full product NET_AMOUNT; receipt_allocation is this partial CHARGE amount",
+    "both commercial_net_amount and pending_amount must be canonical exact cents; pending may not exceed net"
+  ],
+  "still_missing": [
+    "trusted legal fiscal entitlement for each enrollment",
+    "transactional commercial party insertion and line rebind",
+    "first split reader supporting unconfirmed other enrollment recipients",
+    "historical installment ledger and bank intents independent per recipient",
+    "native PHP/MySQL/HTTP/Redsys/AEAT/E2E"
+  ],
+  "flags_changed": false,
+  "ddl_changed": false,
+  "deployed": false
+}

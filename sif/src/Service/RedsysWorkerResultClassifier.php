@@ -6,7 +6,11 @@ final class RedsysWorkerResultClassifier
 {
     public function classify(array $result): string
     {
-        $status = isset($result['status']) ? trim((string) $result['status']) : '';
+        $statusValue = $result['status'] ?? null;
+        if ($statusValue !== null && !is_string($statusValue)) {
+            throw new \UnexpectedValueException('Redsys worker result status must be textual');
+        }
+        $status = $statusValue === null ? '' : trim($statusValue);
 
         if ($status === 'RETRY' || $status === 'INCIDENT') {
             if (($result['ok'] ?? null) !== false) {

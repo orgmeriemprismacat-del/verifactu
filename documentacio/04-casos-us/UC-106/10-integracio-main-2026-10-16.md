@@ -1,0 +1,7 @@
+# UC-106 · Integració autoritzada a main, 16/10/2026
+
+Meriem autoritza expressament «integra les branques amb el main». Base main de reconciliació `dcb786762d343c4f3617fecf9211b0a38e1789f2`, que ja incorpora #993 i #1001. Head #998 previ `d19e8750c1cf3e1010fda539ce4bf5024048dc91`. Es conserva el lector consolidat exacte i tot el treball d'accés de portal/secretaria. Conflicte additiu de `RedsysCoursePaymentStatusServiceTest` resolt conservant les tres proves #1001 i la prova #998 (13 mètodes totals); lint PASS, MySQL NO EXECUTAT.
+
+Reexecutat PHP 8.3.6: portal 74, AJAX/pàgina 24, secretaria 6, SQL SQLite 26, adaptador JS VM 52, navegació JS 32 i estat SIF 81: PASS. Inicialment faltava l'asset canònic `pay-browser-privacy.js` al muntatge selectiu; recuperat de main i runner JS repetit amb èxit, no modificat el test per evitar la dependència. Classes i endpoints reals amb adaptadors sintètics, sense HTTP/auth/BD reals. Les proves de patch de navegació anteriors continuen sobre còpies temporals, no aplicades als canals.
+
+No s'apliquen patches al hosting, no s'activen flags, no SMTP/Redsys/DDL/deploy. Configuració privada de campus, lector WEB, origen PAY i botons dels canals: verificació d'entorn posterior. Les dependències #1004/#996 i els altres pendents d'UC-106 conserven l'estat indicat als dossiers; aquest merge no els certifica. SUPERADA PER la integració resultant la qualificació de #993/#1001/#998 només en branca; no els límits funcionals ni d'entorn. Consulta el SHA de merge de la PR per al resultat final.

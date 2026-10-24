@@ -1,0 +1,23 @@
+# UC-069 / UC-087 · XML segur en previsualització fiscal i compatibilitat NIF
+
+**17/10/2026 · Canvis de codi en la PR propietària #944 / NO-GO d'integració.** Addenda posterior als dossiers 18; no es considera complet el circuit UC004 ni s'habilita cap internacional. #1063 ja ha integrat el contracte pur UC087 a main i #1065 el registre fiscal de decisions, però la resta del runtime d'aquest front continua candidate.
+
+## Defectes corregits
+
+**1. Previsualització fiscal immutable i XML.** Una cadena amb text visible i `U+FFFE/U+FFFF` podia superar la validació de presència Unicode i arribar a confirmar el fingerprint de l'operador encara que no fos representable en XML 1.0. `sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php` (blob **ad57984fe98c3185def0eb6e92992b8f241d7e3a**, commit **48ad8b99ecdcbd7db15a2ff9fba8981bdaade1b9**) concentra `meaningfulXmlText`: presència significativa, rebuig `Cf` i rang vàlid `Char` d'XML 1.0. El mateix predicat s'aplica a nom/NIF/adreça/població/país, CP i província ES, i a CP i província informada en país no-ES. **No relaxa** el CP no-ES unilateralment: el congelador SIF #942, PDF #928 i checkout #945 encara l'exigeixen.
+
+**2. Província declarada a través de tres límits.** `InvoiceBeforePaymentProvinceInput.php` SIF blob **9980a7dd7e15931ae999e6cad2f5d572d5611483**; `intranet/SifUc004IssueRequestValidator.php` blob **4f93735e920fb31bfebbeb80e0a78bf7a5969ce3**; signador propietari #852 `intranet/SifInternalApiClient.php` blob **4e5b3b474cb4b4fffc9056b0d99ee3d33ed3c164**. Mateix rebuig de caràcters XML prohibibles i comptatge Unicode sense `mbstring`; no s'ha copiat ni creat un segon signador. El client selectiu #1064 continua **CLOSED / no merged**: cal reconciliar-lo amb #944 i #852 abans de qualsevol cutover.
+
+**3. Fallback ES/NIF sense classificador.** `InvoiceBeforePaymentRecipientInput::assertConfirmed` a la #944, blob **e0b099062de927610ecf9712731f6d4d2661aa0c**, preserva compatibilitat ES sense nova declaració però exigeix NIF alfanumèric de nou caràcters també quan el guard UC087 encara no està instal·lat. Una identificació nova de l'operador sense guard → **409**; una identificació mal formada → **422**, sense considerar validada la titularitat ni el cens AEAT.
+
+## Proves i evidència delimitada
+
+- PHP CLI 8.4.24 amb mètode real `meaningfulXmlText` de **392 caràcters, FNV32 `7f0e8c6a`**, reconstruït amb font byte-identificada: **24/24 PASS**, `php -n`; runner publicat `sif/tests/run-uc087-operator-xml-pure.php` blob **f9acfef04c0a90fe253c5e72a7e76550e583acc7** i connectat al workflow.
+- Mètode real `InvoiceBeforePaymentFiscalConfirmation::fromPreview` de **5406 caràcters, FNV32 `323b8bb0`** sobre proposta F1 sintètica: **22/22 PASS** amb dependències auxiliars simulades. No equival a executar el servei complet. `sif/tests/run-uc069-confirmation-no-db.php` blob **a027c68e7e9b8bd89acc37fac7c199c9ac93b1c7** ampliat a **20 grups** amb negatius XML/CP/província i un positiu, **NO EXECUTAT complet** al HEAD.
+- Mètode `InvoiceBeforePaymentRecipientInput::assertConfirmed` amb excepció simulada, absència expressa del classificador, FNV32 **77b601eb**: **12/12 PASS** sintètics. Runner `sif/tests/run-uc087-owner-fallback-no-db.php` ampliat a **28** casos, blob **0ec09a4f1b759ceafd7c8e1273558f91a41db713**, **NO EXECUTAT complet** després de l'ampliació.
+- Regressions de província i de JSON signat preparades: `sif/tests/run-uc069-province-no-db.php` blob **8c3bb666f0649d3c4b5e91f320db42a8406329d0**, `intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php` blob **c2926add0d14bfe252fb57b16b1be67f2ba0f5c0**, `intranet/tests/test-uc087-proxy-utf8-no-db.php` blob **1035c5c5f0097cb726017c6ee4849ed29eac14dd**, `intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php` blob **74ccb5ae11cddd989cc281283e360d83531da10a**. No reutilitzar els PASS dels seus SHA anteriors. Proves del signer #852 també versionades però no executades en el nou HEAD.
+- `.github/workflows/uc069-confirmation-pure.yml` blob **27e2af1bf471f2c998d6da556f2a19cc7bbde2ac**: lint i invocació dels nous runners. Cap CI remota ni E2E de HTTP/TLS/HMAC/MySQL/PDF/AEAT/SMTP/hosting acreditada.
+
+## Dependències pendents abans de GO
+
+Conservar titularitat del receptor fiscal vs pagador, fingerprint, `OPERATOR_DECLARED`, no inventar dades acadèmiques ni tocar el CIF llegat, HTTP gate UC004 OFF fins a autorització. Falta integrar selectivament les candidates #944/#945/#928/#942 amb main i el signador V2 validat; finalitzar l'executor multireceptor #856, validar jurisdiccions IDOtro 02–06 i tipus 07, política censal de NIF i CP no-ES. Proves en DEV/PRE i MySQL s'han ajornat. **Cap merge, migració, desplegament, FTP, dades reals ni activació.**

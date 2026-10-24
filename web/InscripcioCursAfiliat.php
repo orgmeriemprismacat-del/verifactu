@@ -36,7 +36,7 @@ class InscripcioCurs {
          $stm->bind_param("d", $idUrl);
          $stm->execute();
          $stm->store_result();
-         if ( $stm->num_rows() <= 0 ) {
+         if ( $stm->num_rows <= 0 ) {
             $this->estat=0;
          }
          else {
@@ -55,7 +55,7 @@ class InscripcioCurs {
          $stmtHoresPreu->execute();
          $stmtHoresPreu->store_result();
 
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
+         if ( $stmtHoresPreu->num_rows > 0 ) {
             $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu);
             $stmtHoresPreu->fetch();
             $connexio->closeStmt();
@@ -101,7 +101,7 @@ class InscripcioCurs {
              $stmtHoresPreu->bind_param("ds", $diesObets, $codi);
              $stmtHoresPreu->execute();
              $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
+             if ( $stmtHoresPreu->num_rows > 0 ) {
                $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu);
                $stmtHoresPreu->fetch();
              }
@@ -165,7 +165,7 @@ class InscripcioCurs {
    //    $stmtInfo->bind_result($idcurs);
    //    $stmtInfo->store_result();
    //
-   //    if ( $stmtInfo->num_rows() <= 0 )
+   //    if ( $stmtInfo->num_rows <= 0 )
    //       $complet = 1;
    //    $connexio->closeStmt();
    //    $connexio->desconectarBD();
@@ -251,7 +251,7 @@ class InscripcioCurs {
    //   $stmtInfo->bind_result($idcurs);
    //   $stmtInfo->store_result();
    //
-   //   if ( $stmtInfo->num_rows() <= 0 )
+   //   if ( $stmtInfo->num_rows <= 0 )
    //      $edicioTancada = 1;
    //   $connexio->closeStmt();
    //   $connexio->desconectarBD();
@@ -683,7 +683,7 @@ class InscripcioCurs {
       $stmtParam->execute();
       $stmtParam->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam->num_rows() > 0 ) {
+      if ( $stmtParam->num_rows > 0 ) {
          $stmtParam->bind_result($valorRes);
          $stmtParam->fetch();
          $arrValors = explode('|',$valorRes);
@@ -900,3 +900,4 @@ class InscripcioCurs {
 
 }
 ?>
+

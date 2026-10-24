@@ -46,6 +46,28 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
+        // UC-015 PACK browser return: keep only one non-authorizing,
+        // opaque view selector. Strip all Redsys POST fields via 303 and
+        // never treat the provider's URLOK/URLKO as proof of payment.
+        if (($route['file'] ?? null) === 'respostaPagamentPack.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $clean = '/respostaPagamentPack.php';
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = [];
+            foreach (explode('&', $query) as $part) {
+                if (str_starts_with($part, 'view=')) {
+                    $views[] = substr($part, 5);
+                }
+            }
+            $allowed = count($views) === 1
+                && preg_match('/^[a-f0-9]{32}$/D', $views[0]) === 1
+                ? 'view=' . $views[0] : '';
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true;
+            }
+            return false;
+        }
         // Only a non-authorizing public selector survives on canonical CURS returns.
         if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
             && in_array($method, ['GET', 'HEAD', 'POST'], true)) {

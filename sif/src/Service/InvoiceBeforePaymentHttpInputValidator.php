@@ -7,13 +7,28 @@ use Prisma\Sif\Exception\SifException;
 /** Validate the signed UC-004 HTTP contract before loading legacy data. */
 final class InvoiceBeforePaymentHttpInputValidator
 {
+    /**
+     * PHP associative JSON decoding converts {"0":11} into [11].
+     * Refuse an object masquerading as a signed selection array.
+     */
+    public static function assertRawJsonSelectionArray(string $rawBody): void
+    {
+        $wire = json_decode($rawBody, false);
+        if (!$wire instanceof \stdClass
+            || !property_exists($wire, 'inscription_ids')
+            || !is_array($wire->inscription_ids)) {
+            throw SifException::validation('Invoice before payment inscription_ids must be a JSON array');
+        }
+    }
+
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || trim($version) !== 'UC004-V1') {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
+        $version = trim($version);
         $rawIds = $payload['inscription_ids'] ?? null;
         if (!is_array($rawIds) || !array_is_list($rawIds)
             || $rawIds === [] || count($rawIds) > 200) {
@@ -39,11 +54,44 @@ final class InvoiceBeforePaymentHttpInputValidator
                 throw SifException::validation('Invalid invoice before payment observations');
             }
             $observations = trim($payload['observations']);
-            if (mb_strlen($observations, 'UTF-8') > 500) {
+            // Reject malformed Unicode before signing-dependent business
+            // preparation. Count characters, not bytes, without assuming
+            // that mbstring is installed on the PHP runtime.
+            if (preg_match('//u', $observations) !== 1) {
+                throw SifException::validation('Invalid invoice before payment observations UTF-8');
+            }
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($observations, 'UTF-8')
+                : preg_match_all('/./us', $observations);
+            if (!is_int($length) || $length > 500) {
                 throw SifException::validation('Invoice before payment observations are too long');
             }
             if ($observations !== '') {
                 $context['observations'] = $observations;
+            }
+        }
+
+        // The operator may supply a missing province without mutating the
+        // legacy entitats row. The signed preview and confirmation must carry
+        // the same value: its normalized form becomes part of the fingerprint.
+        if (array_key_exists('billing_province', $payload)) {
+            $context['billing_province'] = InvoiceBeforePaymentProvinceInput::normalize(
+                $payload['billing_province']
+            );
+        }
+
+        $context = array_merge($context, InvoiceBeforePaymentRecipientInput::normalize($payload));
+        // UC004-V1 can preview the historical province and observations,
+        // but cannot reliably carry newly declared UC087 fiscal identities.
+        // Reject those at the SIF boundary even if an old PHP client appears
+        // to accept extra arguments without signing their fiscal context.
+        if ($version === 'UC004-V1') {
+            foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
+                if (array_key_exists($field, $context)) {
+                    throw SifException::validation(
+                        'UC004-V2 is required for explicit fiscal recipient identification'
+                    );
+                }
             }
         }
 
@@ -53,8 +101,25 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('Unknown invoice-before-payment action');
         }
 
+        if (($version === 'UC004-V2' || $action === 'confirm') && !isset($context['billing_country'])) {
+            throw SifException::validation('UC069 explicit fiscal country is required');
+        }
+
         $fingerprint = null;
         if ($action === 'confirm') {
+            if ($version !== 'UC004-V2') {
+                throw SifException::validation('UC069 fiscal confirmation requires UC004-V2; V1 is preview-only');
+            }
+            // UC-069: verify consent at the SIF trust boundary, not solely
+            // in the browser or INTRANET proxy. The signed internal client
+            // must relay the explicit operator acceptance as a JSON boolean.
+            if (($payload['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw SifException::validation('Explicit fiscal snapshot acceptance is required');
+            }
+            // Propagate the strictly checked acceptance to the command boundary.
+            // It is execution authorization, NEVER part of the fiscal snapshot hash.
+            $context['confirmed_fiscal_snapshot'] = true;
+
             $rawFingerprint = $payload['expected_fingerprint'] ?? null;
             if (!is_string($rawFingerprint)
                 || preg_match('/^[a-fA-F0-9]{64}$/D', trim($rawFingerprint)) !== 1) {
@@ -64,7 +129,7 @@ final class InvoiceBeforePaymentHttpInputValidator
         }
 
         return [
-            'contract_version' => 'UC004-V1',
+            'contract_version' => $version,
             'inscription_ids' => $ids,
             'entity_id' => $entityId,
             'context' => $context,

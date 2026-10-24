@@ -48,6 +48,13 @@ $lockName = null;
 $results = [];
 $infrastructureError = null;
 try {
+    // Report missing runtime prerequisites as infrastructure errors, before
+    // any case can be misreported as a functional regression or use MySQL.
+    if (!function_exists('mb_strlen')) {
+        throw new RuntimeException(
+            'Missing required PHP function mb_strlen (enable mbstring); no UC-001 tests executed.'
+        );
+    }
     if ($mode === '--mysql') {
         $lockDb = TestDatabase::connect();
         $lockName = 'sif_tests:' . $lockDb->query('SELECT DATABASE()')->fetchColumn();

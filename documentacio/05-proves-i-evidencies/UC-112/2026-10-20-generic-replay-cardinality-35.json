@@ -1,0 +1,54 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "pr": 1181,
+  "base_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_head_before_record": "4c9257bdd4eb9d804e56722ac8946b3c59be2e7e",
+  "files": {
+    "generic_runner": "sif/tests/run-uc112-generic-bank-custody-replay-no-db.php",
+    "generic_runner_blob": "92d8c6821c074b1de0e6b7bdba630f223080fb1d",
+    "read_only_source_contract": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "read_only_contract_blob": "193b96b350c64297d6d273bc13375dd01d4c1e73"
+  },
+  "commits": [
+    "c88d2a96f3e456c31ec939b4e2f7650b5a69734b",
+    "4c9257bdd4eb9d804e56722ac8946b3c59be2e7e"
+  ],
+  "bug": "stale fixed pass denominator 29 after 6 new synthetic PDO failure assertions",
+  "arithmetic": {
+    "check_call_sites": 22,
+    "previous_loop_extra_calls": 8,
+    "new_loop_extra_calls": 5,
+    "total_expected": 35
+  },
+  "verified_source_contract": {
+    "status": "PASS",
+    "checks": 6
+  },
+  "executed_isolated": {
+    "node_fixture": {
+      "passed": 3,
+      "failed": 0
+    },
+    "php_tristate_functions": {
+      "passed": 13,
+      "failed": 0,
+      "denominators": {
+        "course_only": 16,
+        "all_channels": 41
+      }
+    }
+  },
+  "not_executed": [
+    "original generic PHP runner with all 35 assertions",
+    "whole 16/41 native offline gate",
+    "MySQL8 multi-session locking",
+    "Redsys sandbox signature/late callback",
+    "workers/CHARGE/F1",
+    "AEAT/PDF/SMTP",
+    "DEV/PRE deployment"
+  ],
+  "merge_performed": false,
+  "ddl_performed": false,
+  "flags_changed": false
+}

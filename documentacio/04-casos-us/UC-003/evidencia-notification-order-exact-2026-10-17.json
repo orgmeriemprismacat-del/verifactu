@@ -1,0 +1,79 @@
+{
+  "id": "UC003-NOTIFICATION-ORDER-EXACT-2026-10-17",
+  "date": "2026-10-17",
+  "scope": "Signed DS_ORDER identity in RedsysNotificationRepository lookups and duplicate 1062 recovery; no fiscal change",
+  "initial_main_sha": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "branch_base_sha": "3b1f78a1ce1bd832d1c7702a83570335a4ae4eda",
+  "branch": "audit/uc003-exact-notification-order-20261017",
+  "files": {
+    "sif/src/Repository/RedsysNotificationRepository.php": {
+      "before_blob": "e71ab197f16c14bdda6c663bb3e36b1b052cab64",
+      "after_blob": "f3b36682c0ef3013c0392319ba9341e898ac4e92"
+    },
+    "sif/tests/run-uc003-notification-order-exact-no-db.php": {
+      "new_blob": "e93b394bb9c6b69bc83d609122c50805b54c7485"
+    }
+  },
+  "executed_locally": {
+    "php_cli": "8.4.24",
+    "source_bytes": "Git blob verified with git hash-object; local autoloader and dependencies are simulated",
+    "baseline_negative_control": {
+      "command": "php sif/tests/run-uc003-notification-order-exact-no-db.php",
+      "repository_blob": "e71ab197f16c14bdda6c663bb3e36b1b052cab64",
+      "pass": 5,
+      "fail": 6,
+      "exit_code": 1,
+      "meaning": "Expected failure: case-insensitive SQL comparison accepts case-distinct DS_ORDER, and duplicate recovery can claim the wrong signed identity"
+    },
+    "candidate": {
+      "command": "php sif/tests/run-uc003-notification-order-exact-no-db.php",
+      "repository_blob": "f3b36682c0ef3013c0392319ba9341e898ac4e92",
+      "runner_blob": "e93b394bb9c6b69bc83d609122c50805b54c7485",
+      "pass": 11,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "lint": {
+      "command": "php -l <production repository>; php -l <runner>",
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "static_review": {
+    "manifest_at_main_sha": "2f9595d5f77aeb55468900feb6ac305a15f45fd9",
+    "sif_manifest_blob": "ec313701ccb289f3f2db05cade8525830b56fbe8",
+    "sif_entries": 908,
+    "web_entries": 124,
+    "required_paths_present": [
+      "src/Service/RedsysCallbackWorker.php",
+      "src/Service/RedsysWorkerResultClassifier.php",
+      "src/Repository/RedsysNotificationRepository.php",
+      "src/Service/WebInvoiceRelationOutbox.php",
+      "src/Service/WebInvoiceRelationWriter.php"
+    ],
+    "full_manifest_validation": "NOT_EXECUTED",
+    "full_bundle_build": "NOT_EXECUTED",
+    "release_contract_runner_blob": "b3b87c1770638e055b78d447200a68eb8b30d496",
+    "declared_core_paths": 23,
+    "declared_projection_paths": 2,
+    "missing_required_paths": 0,
+    "duplicate_sif_entries": 0,
+    "review_type": "static JavaScript comparison of canonical PHP runner's literal path list and manifest JSON; not PHP runner execution"
+  },
+  "not_executed": [
+    "MySQL 8 real transactions and case-insensitive collation",
+    "two-worker concurrency and crash recovery",
+    "Redsys sandbox callback and real signed HMAC verification",
+    "WEB/PAY postcommit projection and notification delivery",
+    "PDF/QR, AEAT, SMTP, hosting and deployment",
+    "end-to-end PAY release build, migrations and flags"
+  ],
+  "operational_actions": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "real_payments": false
+  }
+}

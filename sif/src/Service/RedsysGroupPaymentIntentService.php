@@ -115,6 +115,10 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // Do not offer new TPV sessions after an atomic school takeover.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
+
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(
@@ -133,6 +137,9 @@ final class RedsysGroupPaymentIntentService
                 (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
                     $snapshot, 'GRUP', $idpag, $requestedAmount
                 );
+                // Reject an invalid responsible/contact BEFORE Redsys can charge.
+                // The notification must not be the first post-charge failure.
+                GroupPaymentNotificationService::assertFrozenSourceReady($snapshot);
                 (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
                 // This is only a pre-Redsys guard. The callback will re-read
                 // the signed intent, fiscal family and money under its own
@@ -214,7 +221,10 @@ final class RedsysGroupPaymentIntentService
             $unnotified = $this->intentRecords->findUnnotifiedBySource(
                 $sifDb,
                 'GRUP',
-                $eventSourceId
+                $eventSourceId,
+                true, // Exclude ONLY durably bank-verified retired intents.
+                $idpag, // Scope the query to the exact payer obligation.
+                true // Lock the pending rows while the operation transaction is open.
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
@@ -222,6 +232,11 @@ final class RedsysGroupPaymentIntentService
                 );
             }
             if (count($unnotified) === 1) {
+                // The signed ingress journal commits independently BEFORE
+                // redsys_notifications is written. A still-unnotified order
+                // can therefore already have an irrevocable bank outcome.
+                // Never hand that DS_ORDER back to the TPV as a safe retry.
+                $this->assertNoBankEvidenceForReuse($sifDb, $unnotified[0]);
                 if ($confirmation !== null) {
                     $oldSnapshot = json_decode((string) ($unnotified[0]['SNAPSHOT_JSON'] ?? ''), true);
                     if (!is_array($oldSnapshot)) {
@@ -389,6 +404,14 @@ final class RedsysGroupPaymentIntentService
             );
         }
 
+        // The same literal DS_ORDER must survive the whole bank-signature flow.
+        // An old malformed row must not be offered back as a usable checkout.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing group Redsys intent has an invalid DS_ORDER');
+        }
+
         $status = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         if ($status !== 'PENDING') {
             throw SifException::conflict(
@@ -396,11 +419,22 @@ final class RedsysGroupPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
+            // Strict UTC bank-intent deadline; PHP must not normalize an invalid calendar date.
+            $utc = new \DateTimeZone('UTC');
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
             if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now')
+                || $expiry->format('Y-m-d H:i:s') !== $expiresAt
+                || $expiry <= new \DateTimeImmutable('now', $utc)
             ) {
                 throw SifException::conflict(
                     'Existing group Redsys intent expired and requires reconciliation'
@@ -412,7 +446,7 @@ final class RedsysGroupPaymentIntentService
         // so PAY can reject tampered or stale Redsys terms before redirect.
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
-            'ds_order' => (string) $intent['DS_ORDER'],
+            'ds_order' => $dsOrder,
             'status' => (string) $intent['STATUS'],
             'idempotency_reused' => true,
             'idpag' => $idpag,
@@ -422,6 +456,66 @@ final class RedsysGroupPaymentIntentService
             'currency' => 'EUR',
             'terminal' => $terminal,
         ];
+    }
+
+    /**
+     * Fail closed when a signed callback was durably archived but the
+     * notification/worker transaction has not yet finished. The pending
+     * intent itself was read FOR UPDATE by the caller in the same transaction.
+     *
+     * Current/locking reads avoid a stale REPEATABLE READ snapshot. The
+     * order-lock-vs-gap-lock behaviour still needs two-session MySQL tests.
+     */
+    private function assertNoBankEvidenceForReuse(\PDO $db, array $intent): void
+    {
+        $order = $intent['DS_ORDER'] ?? null;
+        $uuid = $intent['UUID_INTENT'] ?? null;
+        if (!$db->inTransaction()
+            || !is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || $uuid === '') {
+            throw SifException::conflict('Group bank identity must be locked before reuse');
+        }
+
+        // These rows can exist BEFORE the legacy notification row.
+        // No missing-table fallback: incomplete journal/claim/queue schema
+        // is NOT evidence that it is safe to hand the bank order out again.
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'redsys_notifications',
+            'payment_transaction',
+        ] as $table) {
+            $sql = 'SELECT 1 FROM ' . $table
+                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE';
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$order, $order]);
+            if ($stmt->fetchColumn() !== false) {
+                throw SifException::conflict(
+                    'Group bank order has payment evidence and requires reconciliation'
+                );
+            }
+        }
+
+        $claim = $db->prepare(
+            'SELECT 1 FROM payment_external_receipt_claim'
+            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+        );
+        $claim->execute(['DS_ORDER|' . $order]);
+        if ($claim->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Group order has an external receipt claim and requires reconciliation'
+            );
+        }
+
+        $queued = $db->prepare(
+            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $queued->execute([$uuid]);
+        if ($queued->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Group order has a queued receipt and requires reconciliation'
+            );
+        }
     }
 
     private function paidBeforeCents(array $snapshot): int

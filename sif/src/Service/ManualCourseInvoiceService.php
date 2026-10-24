@@ -25,6 +25,13 @@ final class ManualCourseInvoiceService
         $amount = $this->amount($input);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        // The legacy intake rounds a PHP float before reaching SIF. UC-020c
+        // requires original, exact cents instead of silently accepting 80.001
+        // as a payment of 80.00; other manual course paths stay unchanged.
+        TemporalCourseManualAmountGuard::assertExact($snapshot, $input, $amount);
+        // A legacy explicit discount file must never replace a frozen
+        // UC-020c commercial decision from WEB (both payment channels).
+        TemporalCourseDiscountOverrideGuard::assertAllowed($snapshot, $discountSnapshot);
         if ($discountSnapshot !== null) {
             $snapshot['discount'] = $discountSnapshot;
         }

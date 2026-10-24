@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-18",
+  "ucs": [
+    "UC-087",
+    "UC-128"
+  ],
+  "owner_pr": 945,
+  "sources": {
+    "initial": "d3bfd5e2901d7a975c376725ac19451e324ae1c2",
+    "nonce_fix": "3205d13b32f506d9287e77dee1c4ee0464b5b7e6",
+    "course_test": "701b8bcf9ccdd0f24e159f647b260366bcb7fdbf",
+    "group_test": "31ae350f1e32f00316b1ea547b071649e297f501"
+  },
+  "exact_blobs": {
+    "web/inc/CourseBillingConfirmation.php": "536cd1d63a32a5682fde8887bd900735866190a7",
+    "web/inc/GroupBillingConfirmation.php": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
+    "web/inc/GiftBillingConfirmation.php": "ad8ad82f03660a01cf124851e2009d7688defe6d",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "c4503f78b440ebe227e84e071a49831f29c91c30",
+    "web/tests/uc014_group_billing_confirmation_test.php": "ca0bad98c04bd30e2be53b5916b1df6049c7270b"
+  },
+  "structural_checks": {
+    "pass": 7,
+    "fail": 0,
+    "method": "inspection of exact GitHub branch source; NOT executed PHP tests",
+    "invariants": [
+      "Course: authenticated CSRF precedes revocation of prior confirmed nonce and validation",
+      "Group: authenticated CSRF precedes revocation of prior confirmed nonce and validation",
+      "Course test covers authorized invalid 422 revoking previous nonce",
+      "Course test covers forged CSRF leaving previous valid nonce untouched",
+      "Group tests include CSRF rejection and wrong nonce handling",
+      "Gift confirmation is single-use via consumed CSRF after success",
+      "Gift begin overwrites prior session consent"
+    ]
+  },
+  "checked_flow": "CURS/GRUP correction attempt: if trusted CSRF matches, old confirmed nonce is unset before new recipient validation. A failing 422 does not leave a previous payable nonce. Forged CSRF returns 409 before unset. Gift's single-use CSRF denies replay and new begin replaces stored session.",
+  "tests": {
+    "php_native_status": "NOT EXECUTED in current composite branch; original updated test sources versioned",
+    "external": "MySQL, browser/HTTP/HMAC, Redsys, AEAT, SMTP, PDF, hosting NOT EXECUTED / deferred"
+  },
+  "scope": "No changes to PAY PACK confirmator; #1006 owns it. No merge to main, DDL, FTP, deploy, real data or flag activation."
+}

@@ -1,0 +1,63 @@
+{
+  "uc": "UC-106",
+  "review_date": "2026-10-16",
+  "base_main": "5de30febb4c2ee367a876786988bafc632381a51",
+  "source_pr": 1004,
+  "source_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+  "staged_code_commit": "a0bf33ca6281a54d53fa6eed75098adfa7579b7a",
+  "code_origin": "Selective literal promotion of the v1 CURS selector clause from web/ajax/mostrar_pagina_pagament_automatic.php in owner PR #1004; original main legacy branch preserved; no usoc2 activation.",
+  "verified_git_blobs": {
+    "selector": "e5f181a4ee9bdccdcb45b7213d1609af895dadd1",
+    "test": "608e5cc8f799036b0d197c823faae69a29b51022",
+    "legacy_decoder": "f1732d7394f522e6dfbc6a3deae3ec14471d15da",
+    "course_checkout_token": "29e6da71b943837fe7c6d281931829a1bdcde12b"
+  },
+  "runtime": "PHP CLI 8.4.24, filesystem-reconstructed exact GitHub blobs, subprocesses and fake database/renderers. No real MySQL or network.",
+  "results": [
+    {
+      "check": "git hash-object equals declared GitHub blob for all 4 PHP source files",
+      "status": "PASS",
+      "files": 4
+    },
+    {
+      "check": "PHP -l syntax (selector, runner, decoder, token)",
+      "status": "PASS",
+      "files": 4
+    },
+    {
+      "check": "php web/tests/uc106_portal_payment_selector_test.php",
+      "status": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "coverage": [
+        "legacy continuation",
+        "valid signed CURS token",
+        "ambiguous IDPAG",
+        "changed enrollment ID",
+        "inactive academic state",
+        "tampered signature",
+        "changed IDPAG",
+        "expired signed token",
+        "M academic state",
+        "TALLER/GROUP denied",
+        "USOC unvalidated denied",
+        "usoc2 not enabled"
+      ]
+    }
+  ],
+  "not_executed": [
+    "MySQL 8/DB locking",
+    "HTTP/Apache/cookies",
+    "Moodle session",
+    "SMTP",
+    "Redsys callback",
+    "SIF fiscal",
+    "AEAT",
+    "E2E WEB-PAY-SIF",
+    "deployment",
+    "FTP",
+    "migration",
+    "flags"
+  ],
+  "uc_global_status": "PARTIAL_NO_GO"
+}

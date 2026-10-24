@@ -1,5 +1,5 @@
 <?php
-// Preparatory endpoint: the legacy writer may send mail before SIF journal.
+// Preparatory endpoint: canonical Moodle/Date dependencies and HTTP cutover remain unverified.
 // Keep every method blocked until the audited writer/journal cutover replaces
 // this candidate. No environment flag can enable the unsafe legacy path.
 http_response_code(503);
@@ -14,9 +14,13 @@ echo json_encode([
 ]);
 return;
 
-
+// UC-111: secretary decision cutover.
+// The legacy mutation is mail-free; the SIF projection/journal is awaited
+// before reporting complete success. SMTP is deliberately decoupled.
 include ('../../ConnexioIntranet.php');
 include ('../../ConnexioWeb.php');
+include ('../../LegacyConnexioWeb.php');
+include ('../../LegacyNoviceDecisionWriter.php');
 include ('../../ConnexioMoodle.php');
 include ('../../ConnexioMoodleAntic.php');
 include ('../../Text.php');
@@ -119,9 +123,18 @@ try {
 
 	$currentLegacyStatus = (new LegacyNoviceValidationLookup())->status($idInsc);
 	if ($currentLegacyStatus === 0) {
-		$resultat = (string) $_SESSION['intranet']->sendMsgValidatCurosProfessorNovell($idInsc, $verificat);
+		$web = new LegacyConnexioWeb();
+		$web->connectarBD();
+		try {
+			$write = (new LegacyNoviceDecisionWriter())->apply($web->connexio, $idInsc, $verificat);
+		} finally {
+			$web->desconectarBD();
+		}
+		$resultat = $write['status'] === 'REUSED'
+			? 'La decisió de docent novell ja constava aplicada al sistema WEB.'
+			: 'La decisió de docent novell s’ha registrat correctament.';
 	} elseif ($currentLegacyStatus === $desiredLegacyStatus) {
-		$resultat = 'La decisió de docent novell ja constava aplicada al sistema legacy.';
+		$resultat = 'La decisió de docent novell ja constava aplicada al sistema WEB.';
 	} else {
 		http_response_code(409);
 		throw new Exception('Error: la decisió de docent novell entra en conflicte amb l’estat legacy existent.');

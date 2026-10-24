@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
@@ -38,11 +39,14 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
-        $entityAmount = $snapshot['usoc']['entity_amount'] ?? null;
-        if ($entityAmount === null || !is_numeric($entityAmount) || (float) $entityAmount <= 0) {
-            throw SifException::validation('Invalid Redsys USOC entity amount snapshot');
-        }
+        $entityAmount = $this->positiveMoney(
+            $snapshot['usoc']['entity_amount'] ?? null,
+            'Invalid Redsys USOC entity amount snapshot'
+        );
 
+        // The worker must not accept an old or tampered funded-course intent.
+        // Check before the first commercial/fiscal write, not only at checkout.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $basePayload = $this->stageStudentPayload(
             $sifDb,
@@ -57,21 +61,24 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         );
         $result = $this->invoices->issueInvoice($payload);
         $inscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
-        $studentAmount = number_format((float) ($payload['payment']['amount'] ?? 0), 2, '.', '');
+        $studentAmount = $this->positiveMoney(
+            $payload['payment']['amount'] ?? null,
+            'Invalid Redsys USOC student payment amount'
+        );
         $case = $this->cases->recordStudentInvoice(
             $sifDb,
             $inscriptionId,
             (int) ($payload['payment']['idpag'] ?? 0),
             (string) $result['uuid_factura'],
             $studentAmount,
-            number_format((float) $entityAmount, 2, '.', ''),
+            $entityAmount,
             $dsOrder
         );
         $result['usoc_case'] = $case;
         $result['entity_invoice_pending'] = [
             'source_type' => 'USOC_ENTITAT',
             'requires_explicit_billing' => true,
-            'entity_amount' => number_format((float) $entityAmount, 2, '.', ''),
+            'entity_amount' => $entityAmount,
             'student_invoice_uuid' => $result['uuid_factura'],
             'idpag' => $payload['payment']['idpag'] ?? null,
             'id_insc' => (int) ($snapshot['inscription']['ID'] ?? 0),
@@ -99,6 +106,9 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
             $usocAmount,
             $inscriptionId
         );
+        // The worker must not accept an old or tampered funded-course intent.
+        // Check before the first commercial/fiscal write, not only at checkout.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $basePayload = $this->stageStudentPayload(
             $sifDb,
@@ -184,16 +194,11 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
                 // linking the intent to the operation.
                 $invoiceAmount = $payload['totals']['total'] ?? null;
                 $expectedAmount = $intent['EXPECTED_AMOUNT'] ?? null;
-                if (!is_numeric($invoiceAmount)
-                    || !is_numeric($expectedAmount)
-                    || number_format((float) $invoiceAmount, 2, '.', '')
-                        !== number_format((float) $expectedAmount, 2, '.', '')
-                    || strtoupper(trim((string) ($intent['CURRENCY'] ?? ''))) !== 'EUR'
-                ) {
-                    throw SifException::conflict(
-                        'Redsys USOC intent amount/currency does not match student invoice'
-                    );
-                }
+                $this->assertMatchingIntentMoney(
+                    $invoiceAmount,
+                    $expectedAmount,
+                    (string) ($intent['CURRENCY'] ?? '')
+                );
 
                 $this->commercialStager->attachIntent(
                     $sifDb,
@@ -245,24 +250,53 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys USOC student amount');
-        }
-
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return $this->positiveMoney(
+            $notification['IMPORT'] ?? null,
+            'Invalid Redsys USOC student amount'
+        );
     }
 
     private function usocAmount(mixed $value): string
     {
-        if ($value === null || $value === '' || !is_numeric($value)) {
-            throw SifException::validation('Missing USOC entity amount');
-        }
+        return $this->positiveMoney($value, 'Invalid USOC entity amount');
+    }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid USOC entity amount');
+    /** Exact student fiscal total must match the signed intent amount. */
+    private function assertMatchingIntentMoney(
+        mixed $invoiceAmount,
+        mixed $expectedAmount,
+        string $currency
+    ): void {
+        $conflict = 'Redsys USOC intent amount/currency does not match student invoice';
+        if ((!is_string($invoiceAmount) && !is_int($invoiceAmount))
+            || (!is_string($expectedAmount) && !is_int($expectedAmount))) {
+            throw SifException::conflict($conflict);
         }
+        try {
+            $invoiceCents = DecimalAmount::cents($invoiceAmount);
+            $expectedCents = DecimalAmount::cents($expectedAmount);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict($conflict);
+        }
+        if ($invoiceCents <= 0 || $invoiceCents !== $expectedCents
+            || strtoupper(trim($currency)) !== 'EUR') {
+            throw SifException::conflict($conflict);
+        }
+    }
 
-        return number_format($amount, 2, '.', '');
+    private function positiveMoney(mixed $value, string $message): string
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation($message . ': exact cents required');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation($message . ': exact cents required');
+        }
+        if ($cents <= 0) {
+            throw SifException::validation($message);
+        }
+        return DecimalAmount::format($cents);
     }
 }

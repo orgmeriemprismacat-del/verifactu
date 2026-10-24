@@ -1,83 +1,24 @@
 <?php
 
-include("../ConnexioBBDD_PreparedStatment.php");
-include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
-include("../Numero.php");
-include("../Text.php");
-include("../Date.php");
-include("../Mail.php");
-include("../MailSMTP.php");
-include("../MailSMTPComvive.php");
-include("../MailSMTPFile.php");
+declare(strict_types=1);
 
-try {
-	$codiCurs = $_POST['codiCurs'];
-	$edicio = $_POST['edicio'];
-	$any = $_POST['any'];
-	$documentacio = $_POST['documentacio'];
-	// $id = time();
-	$textDocumentacio = new Text( $_POST['documentacio'] );
-	$textDocumentacio->arreglarParaulaBD('text_maj');
-	$documentacio = $textDocumentacio->obtenirText();
-
-	$nomImg = $any.$codiCurs.$edicio."-".$documentacio;
-
-	$namefile = explode('.', $_FILES['file']['name']);
-	$extNameFile = $namefile[count($namefile)-1];
-	$nomImg = $nomImg.".".$extNameFile;
-
-	if (move_uploaded_file($_FILES["file"]["tmp_name"], "carnets/".$nomImg)) {
-	  echo "carnets/".$nomImg;
-	}
-	else {
-	  echo 0;
-	}
-
-	$subjectMailInsc = "Inscripció ".$codiCurs." ".$edicio." - ".$documentacio." + O";
-	$msgHtml = "<img src='https://www.prisma.cat/ajax/carnets/".$nomImg."'  style='width: 500px'/>";
-
-	$connexio = new ConnexioBBDDSTMT();
-	$connexio->connectarBD();
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$connexio->closeStmt();
-
-	$subject = "Inscripció al curs ".$titolCurs;
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	$correuTo = 'meriem.prisma.cat@gmail.com';
-
-
-	$mailAlumne = new MailSMTPFile($username, $password, $nomFromHead, $correuFromHead,
-		$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-		$subjectMailInsc, $msgHtml);
-
-	$connexio->desconectarBD();
-}
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
+/**
+ * UC-116: legacy discount evidence upload is not an authorized storage channel.
+ * Until the authenticated, enrollment-bound private evidence service is ready,
+ * refuse every request before loading legacy code, accepting bytes or sending mail.
+ * Never re-enable this route by an environment flag or a public filename.
+ */
+http_response_code(503);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+echo json_encode(
+    [
+        'ok' => false,
+        'status' => 'DISCOUNT_EVIDENCE_UPLOAD_UNAVAILABLE',
+        'message' => 'La càrrega segura de justificants no està disponible.',
+    ],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+);
+return;

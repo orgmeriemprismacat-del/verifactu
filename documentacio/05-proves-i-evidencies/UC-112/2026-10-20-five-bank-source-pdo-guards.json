@@ -1,0 +1,55 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_head_before_evidence": "14fbf928bd9a7d3a37b71eff8230eb7258c3f4af",
+  "status": "CODE_IN_CANDIDATE_NOT_VERIFIED",
+  "change": {
+    "service": "sif/src/Service/RedsysPaymentIntentService.php",
+    "git_blob": "eb87465b0e1dd666bc0e830b1acf7372bbcfc555",
+    "commit": "cba1f40075f31814b52b205359640069d025fee8",
+    "methods": [
+      "assertNoBankEvidenceForReuse",
+      "assertBankEvidenceSourceEmpty"
+    ],
+    "sources": [
+      "redsys_signed_callback_evidence",
+      "redsys_notifications",
+      "payment_transaction",
+      "payment_external_receipt_claim",
+      "redsys_callback_queue"
+    ],
+    "failure_contract": "prepare/execute=false, PDOException or fetch=false with non-success SQLSTATE => SifException 503; legitimate no row only with 00000/02000; recorded evidence => 409"
+  },
+  "tests": {
+    "specialized_php": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+    "specialized_blob": "4cf10a4b00cd00abd47403503dcc6929d8625295",
+    "specialized_new_negative_cases": 60,
+    "generic_php": "sif/tests/run-uc112-generic-bank-custody-replay-no-db.php",
+    "generic_blob": "f29f68f94307d5885b6cb24d03b7b164301b48b9",
+    "generic_new_negative_cases": 6,
+    "source_static_checks": {
+      "passed": 8,
+      "failed": 0
+    },
+    "full_native_runner": "NO EXECUTAT",
+    "php_lint_full": "NO EXECUTAT",
+    "mysql8": "NO EXECUTAT",
+    "redsys_http": "NO EXECUTAT",
+    "worker_fiscal": "NO EXECUTAT",
+    "dev_pre": "NO EXECUTAT"
+  },
+  "ownership": {
+    "owner976_repo_blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+    "promoted_byte_exact_in_candidate": true,
+    "owner_pr_not_merged": true
+  },
+  "delivery": {
+    "merge": false,
+    "ddl": false,
+    "deploy": false,
+    "flags": false,
+    "uc115": "PAUSADA"
+  }
+}

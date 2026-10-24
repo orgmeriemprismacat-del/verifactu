@@ -1,0 +1,93 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "scope": "Preflight privat read-only: nom de taula exacte, columnes obligatòries, índex únic per notificació i índex de jobs vençuts",
+  "main_reviewed": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "implementation": {
+    "preflight_path": "sif/scripts/preflight-redsys-callback-queue.php",
+    "preflight_git_blob": "a6d1890bc7af9b2d740da7b3c616448d17ae393f",
+    "runner_path": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+    "runner_git_blob": "182bb9abdb5a256859c9032409b8e12c9ddd87ee",
+    "base_main_preflight_git_blob": "c124cde1ed371d53c4e4e8843ba2b215a46a119a",
+    "preexisting_exact_table_fix_blob": "c7e4d2d08db65a3784e5fee5f7003b3834ca0a3a",
+    "unique_index_rule": "Exactly one indexed NOTIFICATION_ID with NON_UNIQUE=0 (independent of index name)",
+    "due_index_rule": "Leftmost ordered STATUS,AVAILABLE_AT index columns (independent of index name)",
+    "read_only": true,
+    "no_secret_output": true,
+    "cli_only_before_config": true
+  },
+  "tests": {
+    "source_verified_by_git_hash_object": true,
+    "runner_verified_by_git_hash_object": true,
+    "php_cli_version": "8.4.24",
+    "commands": [
+      "php -l sif/scripts/preflight-redsys-callback-queue.php",
+      "php -l sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+      "php sif/tests/run-uc052-preflight-exact-tables-no-db.php"
+    ],
+    "php_lint": {
+      "preflight": "PASS",
+      "runner": "PASS"
+    },
+    "runner": {
+      "pass": 18,
+      "fail": 0,
+      "exit_code": 0,
+      "synthetic": true,
+      "real_mysql": false
+    },
+    "cases": [
+      "schema complet simulat",
+      "absència exacta de redsys_payment_intent",
+      "absència exacta de redsys_notifications",
+      "absència exacta de redsys_callback_queue",
+      "absència exacta de redsys_signed_callback_evidence",
+      "absència exacta de notification_outbox",
+      "falta LOCKED_BY",
+      "falta PAYLOAD_HASH",
+      "falta STATUS",
+      "falta UUID_PAYMENT",
+      "falta SIGNATURE_VERSION",
+      "índex únic NOTIFICATION_ID absent",
+      "índex NOTIFICATION_ID present però no únic",
+      "únic NOTIFICATION_ID només com a primer camp d'un índex compost",
+      "índex STATUS,AVAILABLE_AT absent",
+      "índex en ordre AVAILABLE_AT,STATUS erroni",
+      "excepció de BD amb sortida sanititzada",
+      "producció sense autorització de worker"
+    ],
+    "negative_result": {
+      "initial_test_fixture_without_index_metadata_support": {
+        "pass": 1,
+        "fail": 17,
+        "reason": "Error de fixture: consulta information_schema.STATISTICS rebutjada pel FakeDb, no defecte reproduït del producte",
+        "fixed_in_commit": "a59f5abc847aca25bca75d74e20b6f797dab4147"
+      },
+      "previous_column_only_preflight": {
+        "git_blob": "2a1c55d5733f41df51f21cf57da9b0c8dbea5fe3",
+        "checked_before_index_addition": true
+      },
+      "note": "No sumar PASS històrics d'altres SHA ni presentar el control negatiu de fixture com a product FAIL"
+    }
+  },
+  "not_executed": [
+    "MySQL 8 real",
+    "Dues connexions/workers",
+    "Crash després del commit",
+    "Redsys sandbox",
+    "AEAT",
+    "PDF/QR",
+    "SMTP",
+    "FTP/hosting",
+    "Migracions",
+    "Flags"
+  ],
+  "dependencies_unmerged": [
+    "#1043 worker UC-003 cleanup",
+    "#968 UC-051 receptor i quarantena",
+    "#976 UC-016 GRUP i composició"
+  ],
+  "pending_decision": "Replay manual de REDSYS_CALLBACK INCIDENT (actor, prova de cobrament, CAS/locks, auditoria i idempotència)",
+  "deployed": false,
+  "merge_authorized": false
+}

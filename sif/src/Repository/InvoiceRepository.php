@@ -166,6 +166,13 @@ final class InvoiceRepository
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
         $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
+        // Same SIF transaction as invoice, lines and fiscal_queue. WEB is
+        // deliberately NOT contacted during issuance: a WEB outage must never
+        // cause a second invoice. Explicit deployment switch requires the
+        // additive outbox migration to be present before activation.
+        if (getenv('SIF_WEB_FACT_RELS_OUTBOX_ENABLED') === '1') {
+            (new \Prisma\Sif\Service\WebInvoiceRelationOutbox())->enqueue($db, $uuid);
+        }
 
         return [
             'uuid_factura' => $uuid,
@@ -480,7 +487,17 @@ final class InvoiceRepository
         if ($correlationId === '') {
             $correlationId = (string) $payload['idempotency_key'];
         }
-        $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        // The internal UC069 HMAC correlation is UTF-8 and at most 120
+        // characters. Do not crash a fiscal transaction without mbstring.
+        if (preg_match('//u', $correlationId) !== 1) {
+            throw SifException::validation('Invalid fiscal registration correlation ID UTF-8');
+        }
+        if (function_exists('mb_substr')) {
+            $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        } else {
+            preg_match_all('/./us', $correlationId, $characters);
+            $correlationId = implode('', array_slice($characters[0], 0, 120));
+        }
 
         $db->prepare(
             'INSERT INTO factura_registre_control (

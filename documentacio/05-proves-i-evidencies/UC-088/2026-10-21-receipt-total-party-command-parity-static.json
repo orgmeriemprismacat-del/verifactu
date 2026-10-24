@@ -1,0 +1,37 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "baseline_main": "8d50a5822eb363e53344d78c0cb55428779c98e4",
+  "owner_pr": 856,
+  "blobs": {
+    "producer": "sif/src/Service/PackRecipientCommercialPartyPreparation.php@0600a751982a1c742af64df663497fbf5a37e67b",
+    "guard": "sif/src/Service/PackRecipientCommercialPartyMutationGuard.php@ab1026726915ad89537a479b69a36eec195b9ab8",
+    "producer_php_runner": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php@4e7651e3260ff787cf1a0117cc6814d8b37075e0",
+    "guard_php_runner": "sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php@63a2d4e0a84d07fe43f1fc83b7f27f46f1f452de",
+    "producer_static": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-static.cjs@30b3b3130558415eb346112a71e081a5b50bac9e",
+    "guard_static": "sif/tests/run-uc088-binding-mutation-guard-static.cjs@d2a81fcdf5a20352a8b15c902a9fc255c5f2a526"
+  },
+  "static": {
+    "producer": {
+      "pass": 37,
+      "fail": 0
+    },
+    "mutationGuard": {
+      "pass": 21,
+      "fail": 0
+    },
+    "total": 58,
+    "method": "Exact JS static checks under isolated V8 with fs/path/assert shims populated from GitHub source blobs (owner + main fallback), NOT native PHP/Node."
+  },
+  "scope": [
+    "commercial_net_amount remains immutable product contract price",
+    "receipt_amount is exact amount for this specific receiver-only payment",
+    "aggregate of positive selected receipt allocations matches receipt_amount exactly",
+    "each selected allocation cannot exceed its commercial net (separate pending verification occurs in producer)",
+    "no SQL, bank order, UUID_PAYMENT, invoice, flags or deployments"
+  ],
+  "php_native": "NOT EXECUTED / deferred",
+  "mysql_http_redsys_aeat_e2e": "NOT EXECUTED / deferred",
+  "writer_activation": "PackRecipientCommercialPartyWriter only on #856, unconditional conflict before SQL, NOT included in this promotion.",
+  "status": "PURE PRODUCTION CLASSES UPDATED; global UC-087/088 PARTIAL/NO-GO until authenticated fiscal entitlement + transactional writer + ledger-aware second installments + payment intents"
+}

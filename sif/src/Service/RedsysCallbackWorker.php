@@ -59,6 +59,11 @@ final class RedsysCallbackWorker
             return null;
         }
 
+        // Separate the committed terminal queue transition from cleanup errors.
+        // Once PROCESSED has been persisted, a failed RELEASE_LOCK must not
+        // lead to a new RETRY/INCIDENT for an already settled receipt.
+        $terminalPersisted = false;
+        $lockReleaseFailed = false;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -75,17 +80,29 @@ final class RedsysCallbackWorker
                 // slip between the worker's preflight and invoice settlement.
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
-                $result = $this->processor->process($db, $job);
-                $this->assertCompletedResult($result);
+                $result = $this->completedWorkerResult($this->processor->process($db, $job));
                 $this->queue->markProcessed(
                     $db, (int) $job['ID'], $result, $now,
                     (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
                 );
+                $terminalPersisted = true;
                 return $result;
             } finally {
-                RedsysOrderCriticalSection::release($db, $orderLock);
+                try {
+                    RedsysOrderCriticalSection::release($db, $orderLock);
+                } catch (\Throwable $releaseFailure) {
+                    $lockReleaseFailed = true;
+                    throw $releaseFailure;
+                }
             }
         } catch (\Throwable $exception) {
+            if ($terminalPersisted || $lockReleaseFailed) {
+                // A failed lock release leaves session ownership uncertain:
+                // never reuse this connection for another queue transition.
+                // A committed PROCESSED result stays final; otherwise leave
+                // PROCESSING for the fenced reaper to recover safely.
+                throw $exception;
+            }
             if ($exception instanceof StaleRedsysJobClaimException) {
                 // Another worker now owns this claim; leave its state untouched.
                 throw $exception;
@@ -164,6 +181,33 @@ final class RedsysCallbackWorker
             }
             throw $failure;
         }
+    }
+
+    private function completedWorkerResult(array $result): array
+    {
+        $this->assertCompletedResult($result);
+        // InvoiceService uses status for its fiscal projection. Convert only
+        // at this queue boundary, after postcommit consumers have completed.
+        $status = $result['status'] ?? null;
+        if (is_array($status)) {
+            if (array_key_exists('fiscal_status', $result) && $result['fiscal_status'] !== $status) {
+                throw SifException::conflict('Conflicting Redsys fiscal status projections');
+            }
+            $result['fiscal_status'] = $status;
+            $result['status'] = 'PROCESSED';
+        } elseif ($status !== null && !is_string($status)) {
+            throw SifException::conflict('Redsys callback processor returned an invalid worker status');
+        }
+
+        // Apply the SAME completion contract as the CLI before persisting a
+        // terminal success. A malformed result must not leave PROCESSED in
+        // the database and then be rejected by its consumer outside the worker.
+        try {
+            (new RedsysWorkerResultClassifier())->classify($result);
+        } catch (\UnexpectedValueException) {
+            throw SifException::conflict('Redsys callback processor returned an invalid terminal status');
+        }
+        return $result;
     }
 
     private function assertCompletedResult(array $result): void

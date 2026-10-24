@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyCourseInvoicePayloadBuilder
@@ -17,6 +18,10 @@ final class LegacyCourseInvoicePayloadBuilder
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
         $course = $this->requiredArray($snapshot, 'course');
+        // Signed intents and recovery jobs may reach this builder without
+        // re-reading WEB. Never issue NET-only or forged fiscal lines for a
+        // frozen temporal promotion, even if an upstream guard regresses.
+        TemporalCourseInvoiceSnapshotGuard::assertReady($snapshot);
 
         $inscriptionId = (int) $this->required($inscription, ['ID', 'id'], 'inscription.ID');
         if ($inscriptionId <= 0) {
@@ -186,7 +191,7 @@ final class LegacyCourseInvoicePayloadBuilder
             'source_id' => $inscriptionId,
         ];
 
-        if ((float) $amounts['discount_amount'] > 0.0) {
+        if ($this->cents($amounts['discount_amount']) > 0) {
             $line = array_replace($line, $this->discountFields($amounts['discount'] ?? []));
         }
 
@@ -259,6 +264,9 @@ final class LegacyCourseInvoicePayloadBuilder
             throw SifException::validation('Missing payment.amount');
         }
 
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Course receipt amount must be an exact decimal');
+        }
         $raw = trim((string) $value);
         if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation(
@@ -316,21 +324,22 @@ final class LegacyCourseInvoicePayloadBuilder
             if ($baseInput === null || $baseInput === '') {
                 throw SifException::validation('Missing course discount amount');
             }
-
             $base = $this->positiveMoney($baseInput, 'Invalid course discount base');
-            $discountAmount = $this->money((float) $base - (float) $total);
+            $discountAmount = DecimalAmount::format($this->cents($base) - $this->cents($total));
         } else {
             $discountAmount = $this->money($discountAmountInput);
             $base = $baseInput === null || $baseInput === ''
-                ? $this->money((float) $total + (float) $discountAmount)
+                ? DecimalAmount::format($this->cents($total) + $this->cents($discountAmount))
                 : $this->positiveMoney($baseInput, 'Invalid course discount base');
         }
 
-        if ((float) $discountAmount < 0.0 || (float) $base < (float) $total) {
+        $baseCents = $this->cents($base);
+        $discountCents = $this->cents($discountAmount);
+        $totalCents = $this->cents($total);
+        if ($discountCents < 0 || $baseCents < $totalCents) {
             throw SifException::validation('Invalid course discount snapshot');
         }
-
-        if (abs(((float) $base - (float) $discountAmount) - (float) $total) > 0.01) {
+        if ($baseCents - $discountCents !== $totalCents) {
             throw SifException::validation('Course discount snapshot does not match payment amount');
         }
 
@@ -420,20 +429,27 @@ final class LegacyCourseInvoicePayloadBuilder
     private function positiveMoney(mixed $value, string $message): string
     {
         $amount = $this->money($value);
-        if ((float) $amount <= 0.0) {
+        if ($this->cents($amount) <= 0) {
             throw SifException::validation($message);
         }
-
         return $amount;
     }
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid money amount');
-        }
+        return DecimalAmount::format($this->cents($value));
+    }
 
-        return number_format((float) $value, 2, '.', '');
+    private function cents(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid course monetary input type');
+        }
+        try {
+            return DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid course monetary amount: exact cents required');
+        }
     }
 
     private function isFractionalPayment(array $inscription, string $amount): bool
@@ -444,11 +460,11 @@ final class LegacyCourseInvoicePayloadBuilder
         }
 
         $total = $this->optional($inscription, ['A_PAGAR', 'a_pagar']);
-        if ($total === null || $total === '' || !is_numeric($total)) {
+        if ($total === null || $total === '') {
             return false;
         }
 
-        return (float) $total > (float) $amount;
+        return $this->cents($total) > $this->cents($amount);
     }
 
     private function month(mixed $value): string

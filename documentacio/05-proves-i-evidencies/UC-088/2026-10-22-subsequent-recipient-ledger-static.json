@@ -1,0 +1,36 @@
+{
+  "uc": "UC-088 / UC-087 dependency",
+  "date": "2026-10-22",
+  "base": "38b9f05253c668960c848f3a91224ff63683ff0a",
+  "owner_pr": 856,
+  "blobs": {
+    "policy": "sif/src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php@1eeb0101b4dae0ca4d834c91d54902116066f94a",
+    "test": "sif/tests/run-uc088-pack-subsequent-recipient-ledger-no-db.php@acdde84fe433de7a95ba6fd0769a5c04e8e2cc40",
+    "runner": "sif/tests/run-uc088-pack-subsequent-ledger-static.cjs@6f5f17508f8290bf34330d0f31661a267e8d75a6",
+    "canonicalRouting": "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php@71525c2c8c6508de45353a4d9f9cbf7589af0017"
+  },
+  "static": {
+    "pass": 32,
+    "fail": 0,
+    "kind": "exact source JS executed under isolated V8 with read-only fs/path/assert shims and 4 exact Github branch blobs; NOT native Node or PHP"
+  },
+  "php_native": "NOT EXECUTED",
+  "mysql_concurrency": "NOT EXECUTED",
+  "redsys_http_pdf_aeat": "NOT EXECUTED",
+  "functions": [
+    "reconcile old confirmed physical CHARGE per DS_ORDER and UUID_PAYMENT",
+    "require invoice allocations sum exactly to each physical charge amount",
+    "old invoices same immutable recipient and invoice-line coverage cannot overallocate",
+    "preissued F1 may be unpaid without generating new invoice",
+    "selected next receipt cannot consume another recipient or unselected course balance",
+    "any pending/unreconciled bank intent blocks subsequent charge"
+  ],
+  "scope": "Pure, SIF-locked input contract; no DB adapter, no fiscal issuer/bank intent or money writes, no entitlement decision.",
+  "not_yet": [
+    "Build locked ledger adapter using payment_transaction, payment_allocation, enrollment_fund_movement and invoice-line links",
+    "close refund/rectification history before selection",
+    "independent DS_ORDER/UUID_PAYMENT writer, HMAC, callback, idempotency and E2E"
+  ],
+  "flags_changed": false,
+  "deployment": false
+}

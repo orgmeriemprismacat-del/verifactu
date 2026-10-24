@@ -32,6 +32,31 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             }
         }
 
+        // A denied USOC inscription has a new offer at the decision date, not
+        // its original USOC DATA_INSC. Never reconstruct this from today's AP
+        // catalogue or relabel the denial as approval.
+        if ((int) ($inscription['TIPUS_DESC'] ?? -1) === 1
+            && (int) ($inscription['VALID_DESC'] ?? -1) === 2) {
+            $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
+            $stmt->execute([$inscription['ID']]);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows) !== 1) throw SifException::conflict('Denied USOC AP source missing or ambiguous');
+            foreach (['ID', 'IDPAG', 'ANY', 'MES', 'CURS', 'A_PAGAR', 'TIPUS_DESC', 'VALID_DESC'] as $field) {
+                if ((string) ($rows[0][$field] ?? '') !== (string) ($inscription[$field] ?? '')) {
+                    throw SifException::conflict('Denied USOC AP context changed');
+                }
+            }
+            $offer = (new UsocSecretaryDenialOffer())->validate($legacyDb, $rows[0]);
+            if ((int) $course['ID_PREU'] !== $offer['id_preu']) throw SifException::conflict('Denied USOC AP course tariff changed');
+            return [
+                'gross_amount' => $offer['base_amount'], 'discount_amount' => $offer['discount_amount'],
+                'net_amount' => $offer['net_amount'], 'course_title' => trim((string) $course['NOM_CURS']),
+                'price_rule_version' => 'UC019_DENIED_AP_FROZEN_V1',
+                'price_source' => ['id_preu' => $offer['id_preu'], 'request_id' => $offer['request_id']],
+                'tax_snapshot' => ['regime' => 'EXEMPT', 'iva_pct' => '0.00', 'iva_import' => '0.00'],
+            ];
+        }
+
         $idPreu = $this->positiveInt($course['ID_PREU'], 'course.ID_PREU');
         $evaluationAt = (string) $inscription['DATA_INSC'];
 
