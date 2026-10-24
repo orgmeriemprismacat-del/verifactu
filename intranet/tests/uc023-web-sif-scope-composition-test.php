@@ -32,7 +32,7 @@ $tests=[
     'Intranet HTTP boundary is hard 503'=>
         strpos($intra,'http_response_code(503);')!==false
         && strpos($intra,'http_response_code(503);') <
-           strpos($intra,"require_once $root . '/Uc002PaymentAccess.php';"),
+           strpos($intra, 'require_once $root . ' . "'/Uc002PaymentAccess.php';"),
     'Intranet recomputes current edit ACL/CSRF before WEB/HMAC'=>
         str_contains($intra,'Uc002PaymentAccess::open(true)')
         && str_contains($intra,'IntranetMutationCsrf::assertValid')
