@@ -1,0 +1,45 @@
+'use strict';
+// UC118: executable read-only source contract, no DB or SMTP.
+// From repository root: node web/tests/uc118_group_locked_price_wiring_test.cjs
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.join(__dirname, '..', '..');
+const read = x => fs.readFileSync(path.join(root, x), 'utf8');
+const group = read('web/DescompteGrup.php');
+const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
+const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
+const upload = group.slice(group.indexOf('public function enviarDades('));
+const location = token => {
+  const i = upload.indexOf(token);
+  assert.ok(i >= 0, 'missing source token: ' + token);
+  return i;
+};
+const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
+const preflight = location("$priceGuard->loadCurrent(");
+const reserve = location('$connexio->reserveIdPag()');
+const smtp = location('new MailSMTPComvive(');
+const begin = location('$connexio->beginTransaction()');
+const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
+const insert = location('INSERT INTO group_enrollment_attempts');
+const committed = location('$connexio->commitTransaction()');
+assert.ok(replay < preflight && preflight < reserve && reserve < smtp);
+assert.ok(smtp < begin && begin < second && second < insert && insert < committed);
+assert.match(upload.slice(begin, insert), /'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL'/);
+assert.match(upload.slice(begin, insert), /Uc118GroupCurrentPriceGuard::assertSameOffer/);
+assert.match(upload.slice(second, insert), /, true\s*\)/);
+assert.match(guard, /bool \$lockRows = false/);
+assert.match(guard, /\$lockSuffix = \$lockRows \? ' FOR UPDATE' : ''/);
+const selects = [...guard.matchAll(/'SELECT /g)];
+assert.equal(selects.length, 3, 'guard must query only three sources');
+const lockUses = [...guard.matchAll(/\.\s*\$lockSuffix/g)];
+assert.equal(lockUses.length, 3, 'each source must lock in final recheck');
+assert.match(endpoint, /UC118_GROUP_OFFER_STALE/);
+assert.match(endpoint, /http_response_code\(409\)/);
+assert.match(endpoint, /http_response_code\(503\)/);
+assert.doesNotMatch(endpoint, /UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL[\s\S]{0,180}http_response_code\(409\)/);
+assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
+assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
+assert.match(group, /groupEnrollmentCommittedToken/);
+assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
+console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
