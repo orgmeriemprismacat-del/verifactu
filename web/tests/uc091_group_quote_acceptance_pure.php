@@ -5,6 +5,7 @@ require_once __DIR__.'/../inc/Uc091GroupQuoteAcceptance.php';
 $tiers=[['ID_PREU'=>33,'NUM_ALUMN_MIN'=>3,'NUM_ALUMN_MAX'=>4,'PREU'=>'100.00','DATAI'=>'2026-01-01','DATAF'=>null]];
 $q=Uc091GroupTierQuotePolicy::resolve(33,3,'120.00','2026-01-01',null,$tiers,'2026-10-24 15:00:00');
 $q['edition']=['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33];
+$q['group_payload_sha256']=str_repeat('a',64);
 $key=str_repeat('a',32);$session='authenticated-session-ref';$secret=str_repeat('S',48);$now=1792854000;
 $token=Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now);
 $pass=0;$errors=[];
