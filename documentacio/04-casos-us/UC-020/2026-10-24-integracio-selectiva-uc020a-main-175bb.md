@@ -83,3 +83,26 @@ El `CommercialPdoBoundary` queda en el mateix fitxer `CommercialOperationReposit
 **Integració documental #973:** UC-020b continua a la branca propietària amb política de TIPUS 5–8, rols/consentiment, custòdia i payment fence sense configuració aprovada. No portar els 191 fitxers de #973 en bloc. L'issue [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304) conserva la llista de gates i proves d'entorn autoritzades abans de GO. El front de 020c/d ja existent a main de #1097 continua preservat.
 
 Sense merge, FTP, DDL, flags, migracions ni desplegament.
+
+## 6. Execució offline completa sense GitHub Actions — runner nou
+
+`sif/tests/run-uc020-integration-offline-suite.php@c48c59d7e7d703c42e2a4e2a0c37d49e513b3f0c` és un **runner CLI únic, additiu** que executa processos PHP separats amb els 14 fitxers SIF de prova offline de #1162 i els dos runners WEB (historial AP/Jornada i preview tècnic). Només admet la seva llista allowlist de rutes internes i noms `--only`; no accepta paths arbitraris. Falta un test → FAIL, error del child → FAIL. El servei no toca bases de dades ni fa desplegaments: els tests de destí són sintètics i el runner no els converteix en proves E2E.
+
+**Proves del runner efectivament executades en aquest tall amb PHP CLI 8.4.24:**
+
+```sh
+php -l sif/tests/run-uc020-integration-offline-suite.php
+# No syntax errors detected
+php sif/tests/run-uc020-integration-offline-suite.php --list
+# 16 registered offline runners
+php sif/tests/run-uc020-integration-offline-suite.php --only=web-history
+# 1 runner PASS, 114 comprovacions
+php sif/tests/run-uc020-integration-offline-suite.php --only=ap-policy
+# 1 runner PASS, 29 comprovacions
+```
+
+**Procedència verificada:** `git hash-object` del fitxer PHP de runner al contenidor local = **`c48c59d7e7d703c42e2a4e2a0c37d49e513b3f0c`**, exactament el SHA blob que ha retornat GitHub després del commit. Les dues execucions `--only` també s'han fet sobre els fitxers ja comprovats byte-idèntics a la candidata.
+
+**No sobredeclarar:** els altres **14 dels 16 runners del mode complet encara NO s'han executat** en aquest tall. No consta cap execució completa de `php sif/tests/run-uc020-integration-offline-suite.php`; no atribuir-li un PASS. En un checkout íntegre de #1306 el primer pas següent, abans de provar MySQL real, és executar aquest comando, conservar sortida/exit i corregir qualsevol regressió detectada. La limitació de GitHub Actions no equival a aprovar el codi per defecte.
+
+Sense merge, FTP, DDL, flags ni deploy.
