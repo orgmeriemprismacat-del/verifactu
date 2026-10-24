@@ -44,7 +44,7 @@
   },
   "total_pass": 65,
   "total_fail": 0,
-  "native_php_regressions": "WRITTEN_NOT_EXECUTED; five new missing-file pre-read cases include invoice/document identity mismatches; do not imply native PASS.",
+  "native_php_regressions": "WRITTEN_NOT_EXECUTED; six missing-file pre-read cases: three identity inconsistencies (new), plus non-issued invoice, overridden recipient and invalid document SHA from earlier change. No native PHP PASS.",
   "blocking_cross_pr": "GRUP #1017 and PACK #976 fiscal PDF recipient guards remain outside this PR; main version has known G1/G7 structural gaps.",
   "not_executed": [
     "Native PHP runner/lint",
