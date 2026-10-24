@@ -119,5 +119,16 @@ assertUc118(raisesUc118(function () use ($guard, $lockedStale) {
         ['min'=>3,'max'=>null,'price'=>'79.99','base'=>'100'], $lockedPrice, 4
     );
 }, 'UC118_GROUP_OFFER_STALE'), 'changed tier under final recheck rejected');
+$otherEdition = new Uc118FakePriceDb([[['16']], [['100.00']], [['3','0','79.99']]]);
+$nextEditionOffer = $guard->loadCurrent($otherEdition, 'CURS-A', 2026, '11', 4);
+assertUc118($nextEditionOffer['priceId'] === 16, 'next edition preserves a different ID_PREU');
+assertUc118($nextEditionOffer['price'] === $offer['price'], 'two editions may share identical money');
+assertUc118(raisesUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSamePriceId(
+        $offer['priceId'], $nextEditionOffer['priceId']
+    ),
+    'UC118_GROUP_OFFER_STALE'
+), 'different price category requires renewed acceptance despite equal money');
+assertUc118($otherEdition->calls[0]['params'] === ['CURS-A',2026,'11'], 'new edition lookup stays exact');
 echo "UC-118 group price reader fake DB: $passes PASS, $fails FAIL (no MySQL)\n";
 exit($fails ? 1 : 0);
