@@ -63,6 +63,7 @@ final class Uc049FiscalContactEvidenceReader
         if (!is_string($hash)
             || preg_match('/^[0-9a-f]{64}$/D', strtolower($hash)) !== 1
             || !is_string($rawJson)
+            || (!is_int($version) && !is_string($version))
             || (string) $version !== '1'
             || ($row['CHANGE_REASON'] ?? null) !== 'UC069_CONFIRMED_BEFORE_ISSUE'
         ) {
