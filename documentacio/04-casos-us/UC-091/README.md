@@ -312,3 +312,35 @@ S'ha de preservar la validació fiscal del pagador/receptor **per pagament** de 
 - Aquest runner construeix un **payload fiscal sintètic**. **NO S'HA EXECUTAT** el runner independent `sif/tests/run-uc091-enricher-to-payload-pure.php` contra l'autèntic `LegacyGroupInvoicePayloadBuilder` de #1099, perquè aquest entorn local no conté les dependències de producció completes. No marcar F1 real, MySQL, Redsys, AEAT, consentiment HTTP ni cobertura fiscal com a provats.
 
 **Estat:** codi independent UC-091 i proves pures actualitzats en PR DRAFT; els callsites UC-118 i UC-016 i les proves amb bases/entorn segueixen pendents. No merge, DDL aplicada, FTP, flags ni desplegament.
+
+## Continuació 24/10 · API única de preflight i comprovació final SIF
+
+La classe `Uc091GroupCommercialPreflight.php@e872bfdca4c9d3ddc7c7ae6f0816939990b9f589` conté ara **`prepareAndBuild`**, un únic punt de crida futur per al propietari UC-016. Pren `PDO` autoritzat WEB amb transacció, snapshot legacy autoritatiu, `IDPAG`, import sol·licitat, `sifLockedPaidBefore` (cobertura SIF llegida sota lock pel caller) i un *callback del builder fiscal existent*, que ha de ser sense efectes. Fa, per ordre:
+
+1. `prepare(...)`: consultar quota WEB rev1, `group_enrollment_attempts`, `PAYLOAD_SHA256`, audit de primer HMAC, membres/edició/tarifa i `A_PAGAR` amb l'aïllament exigit; enriquir snapshot amb `IMPORT_BASE`, `DESC_IMPORT`, `TOTAL`, `ID_PREU` acceptats.
+2. `$buildInvoicePayload($verifiedSnapshot)`: delegar al **constructor fiscal UC-016 existent**; no reimplementar ni alliberar saldo, ni escriure documents fiscals.
+3. `Uc091GroupInvoicePayloadVerifier::assertMatches`: revalidar **DESPRÉS** del builder tots els IDs, tipus/estat GRUP, imports/unitats/descomptes, línies `INSCRIPCIO`, totals i import fraccionat `IDPAG:n|PAID_BEFORE:cents`. Si qualsevol dada es contradiu, **no retorna el payload**.
+
+### Contracte exacte perquè #1099/#976 faci la crida
+
+```php
+// Esquema d'integració UC-016; aquest callsite NO existeix encara.
+$verified = Uc091GroupCommercialPreflight::prepareAndBuild(
+    $authenticatedWebPdoAlreadyInReadTransaction,
+    $legacySnapshot,
+    $idpag,
+    $requestedAmount,
+    $sifPaidBeforeFromLockedCoverage,
+    fn (array $snapshot): array => $this->legacyPayloads->build($snapshot)
+);
+$snapshot = $verified['snapshot'];
+$invoicePayload = $verified['invoice_payload'];
+// Només ara, amb validacions fiscals/receptor/cobertura propietàries satisfetes,
+// escenificar el comercial i crear l'intent sota els locks SIF.
+```
+
+No és segur cridar aquesta API si el builder té efectes, si la connexió WEB no és de confiança, si el pagament ja ha estat comunicat al banc, o si `paidBefore` prové només del POST o d'un estat legacy sense reconciliació. L'orquestració de transaccions WEB/SIF i els reintents **no són atòmics entre dues bases**, i continuen sent propietat de #1099/#976.
+
+**Proves executades:** `sif/tests/run-uc091-commercial-preflight-fake-pdo.php@44d265b9af7f68ad0208831894f09c8a8ae5bfae` amb classes reals UC-091, PDO sintètic i callable builder sintètic: **24/24 PASS**. `sif/tests/run-uc091-built-payload-guard-pure.php@df662b9e7075fd051689de56804fe61e154001c6`: **41/41 PASS**, incloses matrícules no-G, `A_PAGAR` divergents, import de fracció excessiu i línies/trams inconsistents. Ambdós PHP 8.4.24, `php -l` PASS i quatre blobs Git byte-idèntics. [Evidència](../../05-proves-i-evidencies/UC-091/2026-10-24-final-builder-seam-65-native.json).
+
+**No executat:** runner existent contra `LegacyGroupInvoicePayloadBuilder` real per dependències incompletes al checkout local; dues BD MySQL reals, fiscal staging, Redsys, cobrament, PDF/QR i AEAT. Això és un artefacte en PR DRAFT, no un circuit de pagament real; sense merge, DDL aplicada, FTP ni flags.
