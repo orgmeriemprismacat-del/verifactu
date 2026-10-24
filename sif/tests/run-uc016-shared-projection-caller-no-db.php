@@ -168,6 +168,35 @@ $tests = [
             throw new RuntimeException('Expected strict 422 rejection');
         }
     },
+    'canonical numeric fiscal and legacy IDs still project confirmed group funds' => static function () use ($service): void {
+        [$s,$w,$i]=uc016Fixture();
+        $s->data['lines'][0]['SNAPSHOT_JSON']=json_encode([
+            'source_type'=>'INSCRIPCIO','source_id'=>'701'
+        ], JSON_THROW_ON_ERROR);
+        $w->data['enrollments'][701]['IDPAG']='1500';
+        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true],$service->sync($s,$w,$i));
+        uc016Equal(1,$w->commits);
+    },
+    'malformed immutable fiscal enrollment ID must not alias an existing student' => static function () use ($service): void {
+        foreach (['701bad', '0701', '7.01e2', '99999999999999999999999', true, []] as $source) {
+            [$s,$w,$i]=uc016Fixture();
+            $s->data['lines'][0]['SNAPSHOT_JSON']=json_encode([
+                'source_type'=>'INSCRIPCIO','source_id'=>$source
+            ], JSON_THROW_ON_ERROR);
+            uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+            uc016Equal([],$w->writes);
+        }
+    },
+    'malformed legacy enrollment IDPAG must roll back earlier member updates' => static function () use ($service): void {
+        foreach (['1500bad', '01500', '1.5e3', true, []] as $alias) {
+            [$s,$w,$i]=uc016Fixture();
+            $w->data['enrollments'][702]['IDPAG']=$alias;
+            uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+            uc016Equal('0.00',$w->data['enrollments'][701]['PAGAMENT']);
+            uc016Equal(1,$w->rollbacks);
+            uc016Equal(0,$w->commits);
+        }
+    },
     'wrong commercial IDPAG cannot select a different bank charge' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $i['idpag']=1501;
         uc016Blocked(static fn()=> $service->sync($s,$w,$i)); uc016Equal([],$w->writes);
