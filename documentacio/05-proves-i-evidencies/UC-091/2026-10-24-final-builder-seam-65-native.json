@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-24",
+  "case": "UC-091",
+  "pr": 1291,
+  "context": "Owner integration PR #1099/#976; front UC118 #1287 concurrent",
+  "exact_github_blobs": {
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "aef62a02ca01a5274624077101c750d6f13c3200",
+    "sif/tests/run-uc091-built-payload-guard-pure.php": "df662b9e7075fd051689de56804fe61e154001c6",
+    "sif/src/Service/Uc091GroupCommercialPreflight.php": "e872bfdca4c9d3ddc7c7ae6f0816939990b9f589",
+    "sif/tests/run-uc091-commercial-preflight-fake-pdo.php": "44d265b9af7f68ad0208831894f09c8a8ae5bfae"
+  },
+  "php_runtime": "PHP 8.4.24 CLI",
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc091-built-payload-guard-pure.php",
+      "passed": 41,
+      "failed": 0,
+      "scope": "Actual new verifier, synthetic built fiscal payload"
+    },
+    {
+      "command": "php sif/tests/run-uc091-commercial-preflight-fake-pdo.php",
+      "passed": 24,
+      "failed": 0,
+      "scope": "Actual UC091 WEB PDO reader + quote contract + enricher + preflight and final verifier, synthetic PDO and fiscal builder callable"
+    },
+    {
+      "command": "php -l on both new or modified implementation classes and both test runners",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": "git hash-object on four exact PHP sources",
+      "result": "PASS: matched GitHub blobs"
+    }
+  ],
+  "total_current_pure_assertions": {
+    "passed": 65,
+    "failed": 0
+  },
+  "change": "prepareAndBuild($authenticatedWebPDO,$legacySnapshot,$idpag,$requested,$sifLockedPaidBefore,$builderCallable) returns verified snapshot and invoice_payload only after quote evidence and post-builder fiscal amounts agree. It never opens or settles a bank intent.",
+  "limits": [
+    "The callable uses a synthetic builder shape in executed tests. The actual LegacyGroupInvoicePayloadBuilder of PR #1099 is NOT executed in the local checkout, and remains the owner responsibility.",
+    "UC016 must retrieve SIF paid-before and invoice coverage under its authoritative locks and authenticate the WEB DB reader.",
+    "Requires real WEB quote rev1 produced at UC118 confirmation and applied schema with audit digest; neither is activated here.",
+    "No real MySQL 8 concurrency, Redsys, F1, PDF, AEAT, SMTP, FTP, flags, migrations or merge performed."
+  ],
+  "implementation_status": "DRAFT_PURE_ADAPTERS_READY_NO_E2E_GO"
+}
