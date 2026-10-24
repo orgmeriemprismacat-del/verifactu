@@ -36,7 +36,7 @@ final class LateDiscountWebSifEvidenceBridge
     public static function bindEvidence(array $web, array $sif): array
     {
         $idWeb = $web['id_insc'] ?? null;
-        if (!is_int($idWeb) || $idWeb < 1 || $sif['id_insc'] ?? null !== $idWeb) {
+        if (!is_int($idWeb) || $idWeb < 1 || ($sif['id_insc'] ?? null) !== $idWeb) {
             throw new \DomainException('UC090 WEB/SIF enrollment identity mismatch.');
         }
         $idpag = $web['idpag'] ?? null;
@@ -52,10 +52,10 @@ final class LateDiscountWebSifEvidenceBridge
             || ($sif['reconciliation_complete'] ?? null) !== false
             || ($web['financial_effect_authorized'] ?? null) !== false
             || ($sif['financial_effect_authorized'] ?? null) !== false
-            || ($web['payer_party_key'] ?? false) !== null
-            || ($sif['payer_party_key'] ?? false) !== null
-            || ($web['available_surplus_cents'] ?? false) !== null
-            || ($sif['available_surplus_cents'] ?? false) !== null) {
+            || !array_key_exists('payer_party_key', $web) || $web['payer_party_key'] !== null
+            || !array_key_exists('payer_party_key', $sif) || $sif['payer_party_key'] !== null
+            || !array_key_exists('available_surplus_cents', $web) || $web['available_surplus_cents'] !== null
+            || !array_key_exists('available_surplus_cents', $sif) || $sif['available_surplus_cents'] !== null) {
             throw new \DomainException('UC090 input evidence must be non-settled, payer-neutral.');
         }
         $members = $web['group_enrollment_ids'] ?? null;
