@@ -37,6 +37,7 @@ const phpSources = [
   'sif/src/Service/Uc049InvoiceMailInspectionService.php',
   'sif/src/Service/Uc049PreviewRequest.php',
   'sif/src/Service/Uc049PreviewAuditService.php',
+  'sif/src/Service/Uc049FiscalContactEvidenceReader.php',
   'sif/public/api/notifications/uc049-preview.php',
   'sif/scripts/inspect-uc049-invoice-email.php',
 ];
