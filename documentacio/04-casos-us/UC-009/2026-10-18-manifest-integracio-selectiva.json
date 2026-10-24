@@ -369,7 +369,7 @@
       "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
       "source_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "25c23df1415a701ab26c7032047f59f3734f73c6",
+      "candidate_blob_sha": "af8b149677e0408a5fbcb067c7c377145f84675c",
       "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API. Follow-up 24/10: reject non-decimal/unsafe attempt numbers in the prepared UI, keeping backend reconciliation authoritative."
     },
     {
@@ -1220,13 +1220,14 @@
   },
   "uc009_ui_attempt_format_2026_10_24": {
     "ui": "intranet/js/sif-registres-aeat.js",
-    "ui_blob_sha": "25c23df1415a701ab26c7032047f59f3734f73c6",
+    "ui_blob_sha": "af8b149677e0408a5fbcb067c7c377145f84675c",
     "contract": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
     "contract_blob_sha": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "document": "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md",
     "document_blob_sha": "dad320cf3ec99e255e57f0cf7b634e233f093986",
     "regression_scenarios": 10,
     "full_checkout_execution": "NOT_EXECUTED",
-    "safety": "Intranet 503 and production OFF; JS cannot bypass server lock/guard"
+    "safety": "Intranet 503 and production OFF; JS cannot bypass server lock/guard",
+    "regex_correction": "Use explicit ASCII [0-9]+ to avoid escaping ambiguity in JS source; source inspected after Git publication"
   }
 }
