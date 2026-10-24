@@ -1,0 +1,33 @@
+# UC-074 / NO_FISCAL_EFFECT — proves locals delimitades · 24/10/2026
+
+**Base consultada:** main `175bb506144a2b13223f310a83e5a79e8eb4536f`.
+**Entorn:** PHP 8.4.24 CLI. Sense `pdo_mysql` ni `mbstring`; no MySQL, HMAC, SMTP, AEAT o hosting.
+**Fitxers PHP comprovats byte-exactes contra GitHub:**
+- `FiscalNoEffectApprovalPolicy.php`: Git blob `05f26bef3c54f19061de5d9a4209726292927eae`.
+- `InternalFiscalNoEffectScopeResolver.php`: Git blob `a1fefa1961d47a3382f6ee623554faec45d2c521`.
+- `FiscalNoEffectApprovalService.php`: Git blob `1090300c788a83068d52c3a2316d0e433c977360`.
+
+**`php -l` 3 classes: 3 PASS / 0 FAIL.**
+**Harness local independent (mateixes classes exactes, excepció mínima local; runner versionat encara no executat): 13 PASS / 0 FAIL.**
+```text
+[PASS] valid no-effect evidence
+[PASS] no configured policy -> 503
+[PASS] unlisted reason -> 403
+[PASS] unlisted op -> 403
+[PASS] string true forbidden
+[PASS] invalid legal basis
+[PASS] unknown invoice R type forbidden
+[PASS] unknown evidence field forbidden
+[PASS] path traversal ref forbidden
+[PASS] no roles default blocked
+[PASS] 3 roles explicitly allowed
+[PASS] role spoof denied
+[PASS] UC005 grant not sufficient
+TOTAL 13 PASS / 0 FAIL
+```
+
+**Revisió estàtica del contracte:** 17/17 comprovacions de fonts a la branca PASS (OFF per defecte, rols propis, endpoint R preservat, original sota lock, fingerprint server-owned, transacció i sense crides monetàries/AEAT). No són tests PHP de runtime.
+
+**NO EXECUTAT:** runner oficial del checkout `php sif/tests/run-uc074-no-effect-no-db.php`, lint complet de l'endpoint, MySQL runner `run-uc074-no-effect-mysql.php`, integració fiscal i HTTP, doble connexió, concurrència, rollback post-append, validació d'operació de baixa, HMAC/ACL en servidor, documents PDF/QR, AEAT TEST, navegació, DEV/PRE/PROD. Suite MySQL exigeix `SIF_ENV=test`, `SIF_UC074_ALLOW_DESTRUCTIVE_TESTS=1` i DSN `mysql` localhost `sif_test*`.
+
+**Estat:** preparat en branca, NO-GO operatiu, flags intactes, cap merge/DDL/FTP/deploy.
