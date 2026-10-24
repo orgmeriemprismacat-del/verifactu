@@ -259,11 +259,17 @@ final class SensitiveDiscountPendingCommercialStager
     private function one(\PDO $db,string $sql,array $args):?array {
         $q=$db->prepare($sql);
         if($q===false||$q->execute($args)!==true)throw SifException::unavailable('UC020b staging read unavailable.');
-        $row=$q->fetch(\PDO::FETCH_ASSOC);return is_array($row)?$row:null;
+        try { $row=$q->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $e) { throw SifException::unavailable('UC020b staging row fetch unavailable.'); }
+        if ($row !== false && !is_array($row)) throw SifException::unavailable('UC020b staging row fetch unavailable.');
+        return $row === false ? null : $row;
     }
     private function all(\PDO $db,string $sql,array $args):array {
         $q=$db->prepare($sql);
         if($q===false||$q->execute($args)!==true)throw SifException::unavailable('UC020b staging read unavailable.');
-        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);return is_array($rows)?$rows:[];
+        try { $rows=$q->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $e) { throw SifException::unavailable('UC020b staging set fetch unavailable.'); }
+        if (!is_array($rows)) throw SifException::unavailable('UC020b staging set fetch unavailable.');
+        return $rows;
     }
 }
