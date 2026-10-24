@@ -16,8 +16,11 @@ final class LateDiscountWebSifEvidenceBridge
 {
     public function __construct(
         private LateDiscountWebEnrollmentEvidenceReader $web,
-        private LateDiscountSifLedgerEvidenceReader $sif
-    ) {}
+        private LateDiscountSifLedgerEvidenceReader $sif,
+        private ?LateDiscountFundLineageReader $fundLineage = null
+    ) {
+        $this->fundLineage ??= new LateDiscountFundLineageReader();
+    }
 
     public function inspect(\PDO $webDb, \PDO $sifDb, int $idInsc): array
     {
@@ -26,7 +29,29 @@ final class LateDiscountWebSifEvidenceBridge
         }
         $web = $this->web->inspect($webDb, $idInsc);
         $sif = $this->sif->inspect($sifDb, $idInsc);
-        return self::bindEvidence($web, $sif);
+        // Read the enrollment-fund lineage under the same SIF transaction,
+        // rather than treating invoice-wide allocations as person-level cash.
+        $fund = $this->fundLineage->inspect($sifDb, $idInsc);
+        $result = self::bindEvidence($web, $sif);
+        if (($fund['id_insc'] ?? null) !== $idInsc
+            || !self::isHash($fund['snapshot_fingerprint'] ?? null)
+            || ($fund['reconciliation_complete'] ?? null) !== false
+            || ($fund['financial_effect_authorized'] ?? null) !== false
+            || ($fund['payer_party_key'] ?? false) !== null
+            || ($fund['available_surplus_cents'] ?? false) !== null) {
+            throw new \DomainException('UC090 SIF fund evidence cannot authorize settlement.');
+        }
+        $result['fund_snapshot_fingerprint'] = $fund['snapshot_fingerprint'];
+        $result['funds_review'] = [
+            'external_allocated_cents' => $fund['external_allocated_cents'],
+            'refund_exit_recorded_cents' => $fund['refund_exit_recorded_cents'],
+            'credit_created_cents' => $fund['credit_created_cents'],
+            'net_internal_transfer_cents' => $fund['net_internal_transfer_cents'],
+            'contains_unclassified_movement' => $fund['contains_unclassified_movement'],
+        ];
+        $result['composite_fingerprint'] = hash('sha256',
+            $result['composite_fingerprint'] . ':' . $fund['snapshot_fingerprint']);
+        return $result;
     }
 
     /**
