@@ -98,5 +98,24 @@ assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingBase, 'CURS-A', 2026, 
 $missingTier = new Uc118FakePriceDb([[['15']], [['100']], []]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingTier, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'missing tier rejected');
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($valid, 'CURS-A', 2026, '10', 2), 'UC118_GROUP_COURSE_SCOPE_INVALID'), 'less than three rejected before DB');
+// Final transaction mode must lock each source (course, base and tier),
+// whereas the pre-SMTP read must remain nonlocking.
+$locked = new Uc118FakePriceDb([[['15']], [['100.00']], [['3','0','79.99']]]);
+$lockedOffer = $guard->loadCurrent($locked, 'CURS-A', 2026, '10', 4, true);
+assertUc118($lockedOffer === $offer, 'locked recheck yields same offer');
+assertUc118(count($locked->calls) === 3, 'locked recheck visits three sources');
+assertUc118(str_contains($locked->calls[0]['query'], 'FOR UPDATE'), 'course locked');
+assertUc118(str_contains($locked->calls[1]['query'], 'FOR UPDATE'), 'base price locked');
+assertUc118(str_contains($locked->calls[2]['query'], 'FOR UPDATE'), 'group tier locked');
+assertUc118(!str_contains($valid->calls[0]['query'], 'FOR UPDATE'), 'preflight course not locked');
+assertUc118(!str_contains($valid->calls[1]['query'], 'FOR UPDATE'), 'preflight base not locked');
+assertUc118(!str_contains($valid->calls[2]['query'], 'FOR UPDATE'), 'preflight tier not locked');
+$lockedStale = new Uc118FakePriceDb([[['15']], [['100.00']], [['3','0','79.98']]]);
+assertUc118(raisesUc118(function () use ($guard, $lockedStale) {
+    $lockedPrice = $guard->loadCurrent($lockedStale, 'CURS-A', 2026, '10', 4, true);
+    Uc118GroupCurrentPriceGuard::assertSameOffer(
+        ['min'=>3,'max'=>null,'price'=>'79.99','base'=>'100'], $lockedPrice, 4
+    );
+}, 'UC118_GROUP_OFFER_STALE'), 'changed tier under final recheck rejected');
 echo "UC-118 group price reader fake DB: $passes PASS, $fails FAIL (no MySQL)\n";
 exit($fails ? 1 : 0);
