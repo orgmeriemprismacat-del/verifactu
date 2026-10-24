@@ -103,6 +103,7 @@ $quote = Uc091GroupTierQuotePolicy::resolve(
 );
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
 $quote['group_payload_sha256'] = str_repeat('f', 64);
+$quote['group_quoted_snapshot_sha256'] = str_repeat('c', 64);
 $sealed = Uc091GroupTierQuoteSeal::seal($quote, [101,102,103]);
 $key = str_repeat('a', 32);
 function uc091Stage(mysqli $db, int $idpag, string $key, array $sealed): string {
@@ -190,6 +191,7 @@ $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):v
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
@@ -203,6 +205,7 @@ $case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check)
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $db->clock='2026-10-24 13:00:00';
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -214,6 +217,7 @@ $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $db->tierRows[0][3]='95.00';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -225,6 +229,7 @@ $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $db->isolation='READ-COMMITTED';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
@@ -235,6 +240,7 @@ $case('bridge-rejects-member-change',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $db->members[2][0]=104;
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
