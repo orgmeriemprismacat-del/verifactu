@@ -3,10 +3,16 @@ title UC-130 — Activitat P2/P3 Fitxa i canvis de participants
 start
 :Llegir fitxa amb versio de grup i fonts;
 :Consultar composicio, tarifes i cobertura;
+if (Grup PAGAT o parcial/incert?) then (si)
+ :Deshabilitar edicio i refusar POST al servidor;
+ :Continuar en mode consulta/historial;
+ stop
+endif
 if (Afegir o retirar membre?) then (si)
  :Autoritzar edicio, validar CSRF i requestId;
  :Construir canvi en esborrany;
- :Validar matricula, places, duplicats i empresa;
+ :Validar matricula existent o nova via UC107;
+:Validar places, empresa i unicitat en grup comercial actiu;
  if (canvi valid?) then (si)
   :Desar draft amb versionat;
   :Llançar previsualitzacio automatica;
