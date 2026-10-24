@@ -1,5 +1,7 @@
 # UC-074 · Classificar una correcció fiscal
 
+**Decisió expressa del 24/10/2026:** Secretaria, Gestió i Facturació poden aprovar les **classificacions fiscals ordinàries** amb ACL específica; davant una factura emesa, mostrar proposta fiscal segons els fets i requerir confirmació humana abans d'executar. L'antiga pantalla `anul·lar factura` **s'ha de redissenyar pel front propietari**, no reutilitzar-la sense canvis. [Decisió amb antecedents i límits](../../../00-control/01-governanca/DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). L'índex general compartit queda pendent de reconciliació en la integració; cap merge ni flags.
+
 **Auditoria independent 24/10/2026:** [recorregut i consolidació sobre `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`](2026-10-24-auditoria-consolidacio.md). El lot d'aquesta carpeta afegeix un guard d'igualtat de versió de política i proves pures a una **branca de PR**, no a `main` fins a merge autoritzat.
 
 **Estat:** PARCIAL / NO-GO PRE-PROD. El productor canònic d'aprovació humana **RECTIFICATION** (R1/R3/R4) i dues entrades SIF estan presents a `main` després de la consolidació #824. Això no acredita tota l'UC-074, cap activació, dades d'entorn o execució MySQL/HTTP/AEAT. El classificador general entre cinc vies fiscals continua incomplet i **PENDENT VALIDACIÓ FISCAL**.
