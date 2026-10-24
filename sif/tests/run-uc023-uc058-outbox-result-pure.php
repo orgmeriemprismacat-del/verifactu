@@ -29,11 +29,11 @@ $bad=[
     ['uuid_notification'=>'not-uuid','status'=>'PENDING','idempotency_reused'=>false],
     ['uuid_notification'=>null,'status'=>'PENDING','idempotency_reused'=>false]
 ];
-foreach($bad as $row) {
-    $row=['uuid_notification'=>$uuid,'status'=>'PENDING','idempotency_reused'=>false]+$row;
-    // override defaults deliberately
-    $row=array_replace(['uuid_notification'=>$uuid,'status'=>'PENDING','idempotency_reused'=>false],
-        array_intersect_key($row,['status'=>true,'idempotency_reused'=>true,'uuid_notification'=>true]));
+foreach($bad as $override) {
+    $row=array_replace(
+        ['uuid_notification'=>$uuid,'status'=>'PENDING','idempotency_reused'=>false],
+        $override
+    );
     if (Uc023PostcommitManualNoticeRuntime::confirmedQueueResult($row)) {
         throw new RuntimeException('Untrusted or contradictory queue result accepted');
     }
