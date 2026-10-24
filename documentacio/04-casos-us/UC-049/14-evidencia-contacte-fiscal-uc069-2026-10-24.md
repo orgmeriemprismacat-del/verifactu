@@ -1,5 +1,7 @@
 # UC-049 · Evidència de contacte fiscal de UC-069 sense permís d'enviament (24/10/2026)
 
+> **ADDENDA 25/10 (més recent):** el nou test aïllat `run-uc049-contact-evidence-pdo-no-db.php` sí que s'ha executat en PHP natiu sobre classes SHA-idèntiques: **19 PASS / 0 FAIL**. Vegeu [dossier 15](15-evidencia-prova-php-nativa-contacte-2026-10-25.md). La frase «PHP natiu no executat» de la resta d'aquest annex es manté certa per al runner ALTA+PDF i la suite conjunta, però queda **SUPERADA PARCIALMENT** pel lector UC-069 aïllat. La suite actual preveu **29**, no 27, invocacions.
+
 > **ESTAT:** implementat únicament a la PR #1188, DRAFT, NO-GO d'enviament i previsualització pública. Complementa els dossiers 01–13 i no els substitueix. Cap nova decisió de dret a rebre PDF queda aprovada en aquest document.
 
 ## 1. Problema resolt parcialment
