@@ -91,6 +91,13 @@ $cases = [
 foreach ($cases as $name => $operation) {
     $test('reject-' . $name, static fn () => $reject($operation));
 }
+$test('quote-time-may-advance-without-tariff-drift', static function () use ($resolve, $check): void {
+    $earlier = $resolve(3, null, '120.00', '2026-10-24 12:00:00');
+    $later = $resolve(3, null, '120.00', '2026-10-24 13:00:00');
+    $check($earlier['quoted_at'] !== $later['quoted_at'], 'Quote timestamps not recorded');
+    $check($earlier['pricing']['rule_hash'] === $later['pricing']['rule_hash'],
+        'Unchanged tariff must keep stable rule fingerprint across time');
+});
 $test('quote-deterministic', static function () use ($resolve, $check): void {
     $check($resolve(3) === $resolve(3), 'Exact same quote must replay identically');
 });
