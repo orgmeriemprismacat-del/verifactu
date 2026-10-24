@@ -37,6 +37,14 @@ $test('does-not-store-bearer-token',static function()use($presented,$token,$secr
  $v=json_encode($presented,JSON_THROW_ON_ERROR);
  if(str_contains($v,$token)||str_contains($v,$secret)||str_contains($v,$sessionId))throw new RuntimeException('Session exposed private acceptance token or secret');
 });
+$test('fresh-db-clock-does-not-invalidate-unchanged-commercial-quote',static function()use($presented,$token,$quote,$key,$sessionId,$secret,$now,$verify){
+ $fresh=$quote;$fresh['quoted_at']='2026-10-24 15:05:00';
+ $verify($presented,$token,$fresh,$key,$sessionId,$secret,$now+300);
+});
+$test('tampered-original-quoted-at-in-session-rejected',static function()use($presented,$token,$quote,$key,$sessionId,$secret,$now,$verify,$deny){
+ $s=$presented;$s['uc091_presented_group_quote_v1']['quoted_at']='2026-10-24 16:00:00';
+ $deny(static fn()=>$verify($s,$token,$quote,$key,$sessionId,$secret,$now+1));
+});
 $test('reject-missing-presentation',static fn()=>$deny(static fn()=>$verify([],$token,$quote,$key,$sessionId,$secret,$now+1)));
 $test('reject-after-expiry',static fn()=>$deny(static fn()=>$verify($presented,$token,$quote,$key,$sessionId,$secret,$now+901)));
 $test('reject-before-presentation-time',static fn()=>$deny(static fn()=>$verify($presented,$token,$quote,$key,$sessionId,$secret,$now-1)));
