@@ -132,4 +132,49 @@ final class PrismaStudentDiscountPolicyTest
         Assert::same(false, $result['eligible']);
         Assert::same('NO_ELIGIBLE_HISTORY', $result['reason']);
     }
+
+    public function testGeneratedFlagMatchesLegacyWebSqlEqualsOne(): void
+    {
+        $base = [
+            'ID' => 61,
+            'A_PAGAR' => '120.00',
+            'PAGAMENT' => '0.00',
+            'GENERAT' => 0,
+            'INSC_CURS' => '1',
+        ];
+        $policy = new PrismaStudentDiscountPolicy();
+        foreach ([2, -1, 'no', 'false', '1abc'] as $value) {
+            $result = $policy->evaluate([array_replace($base, ['GENERAT' => $value])]);
+            Assert::same(false, $result['eligible']);
+            Assert::same('NO_ELIGIBLE_HISTORY', $result['reason']);
+        }
+        foreach ([1, '1', '1.0', true] as $value) {
+            $result = $policy->evaluate([array_replace($base, ['GENERAT' => $value])]);
+            Assert::same(true, $result['eligible']);
+            Assert::same('GENERATED', $result['reason']);
+        }
+    }
+
+    public function testNullSqlStatusDoesNotAccreditPrismaStudentHistory(): void
+    {
+        $row = [
+            'ID' => 62,
+            'A_PAGAR' => '120.00',
+            'PAGAMENT' => '50.00',
+            'GENERAT' => 0,
+            'INSC_CURS' => null,
+        ];
+        $policy = new PrismaStudentDiscountPolicy();
+        $result = $policy->evaluate([$row]);
+        Assert::same(false, $result['eligible']);
+        unset($row['INSC_CURS']);
+        $result = $policy->evaluate([$row]);
+        Assert::same(false, $result['eligible']);
+
+        // A non-NULL empty status is not excluded by the original SQL.
+        $row['INSC_CURS'] = '';
+        $result = $policy->evaluate([$row]);
+        Assert::same(true, $result['eligible']);
+        Assert::same('POSITIVE_PAYMENT', $result['reason']);
+    }
 }

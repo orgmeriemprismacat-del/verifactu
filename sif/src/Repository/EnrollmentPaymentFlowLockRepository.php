@@ -17,22 +17,35 @@ final class EnrollmentPaymentFlowLockRepository
 
         // INSERT IGNORE is intentional: the first transaction creates the
         // coordination row; concurrent transactions wait on the same PK.
-        $insert = $db->prepare(
-            'INSERT IGNORE INTO enrollment_payment_flow_lock (SOURCE_TYPE, SOURCE_ID)
-             VALUES (?, ?)'
-        );
-        $insert->execute(['INSCRIPCIO', $sourceId]);
+        try {
+            $insert = $db->prepare(
+                'INSERT IGNORE INTO enrollment_payment_flow_lock (SOURCE_TYPE, SOURCE_ID)
+                 VALUES (?, ?)'
+            );
+            if ($insert === false || $insert->execute(['INSCRIPCIO', $sourceId]) !== true) {
+                throw SifException::unavailable('Enrollment payment flow lock insert unavailable');
+            }
 
-        $stmt = $db->prepare(
-            'SELECT SOURCE_ID
-             FROM enrollment_payment_flow_lock
-             WHERE SOURCE_TYPE = ? AND SOURCE_ID = ?
-             FOR UPDATE'
-        );
-        $stmt->execute(['INSCRIPCIO', $sourceId]);
+            $stmt = $db->prepare(
+                'SELECT SOURCE_ID
+                 FROM enrollment_payment_flow_lock
+                 WHERE SOURCE_TYPE = ? AND SOURCE_ID = ?
+                 FOR UPDATE'
+            );
+            if ($stmt === false || $stmt->execute(['INSCRIPCIO', $sourceId]) !== true) {
+                throw SifException::unavailable('Enrollment payment flow lock select unavailable');
+            }
 
-        if ($stmt->fetchColumn() === false) {
-            throw new \RuntimeException('Could not acquire enrollment payment flow lock.');
+            $lockedId = $stmt->fetchColumn();
+            // INSERT IGNORE may legitimately affect zero rows when the lock
+            // already exists. The subsequent SELECT must nevertheless return
+            // the exact locked enrollment; an absent/mismatched row is NO-GO.
+            if ((!is_int($lockedId) && !is_string($lockedId))
+                || (string) $lockedId !== (string) $sourceId) {
+                throw SifException::unavailable('Enrollment payment flow lock unavailable');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Enrollment payment flow lock unavailable');
         }
     }
 
@@ -53,7 +66,15 @@ final class EnrollmentPaymentFlowLockRepository
 
             $raw = $relation['source_id'] ?? null;
             if (is_string($raw) && ctype_digit($raw)) {
-                $raw = (int) $raw;
+                // PHP casts an overflowing decimal to PHP_INT_MAX. Never
+                // alias a different enrollment to that existing lock row.
+                $digits = ltrim($raw, '0');
+                $max = (string) PHP_INT_MAX;
+                if ($digits === '' || strlen($digits) > strlen($max)
+                    || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+                    throw SifException::validation('Enrollment payment flow lock origin ID is out of range.');
+                }
+                $raw = (int) $digits;
             }
             if (!is_int($raw) || $raw < 1) {
                 throw SifException::validation(

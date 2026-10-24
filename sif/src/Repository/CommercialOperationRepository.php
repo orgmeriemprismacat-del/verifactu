@@ -47,11 +47,9 @@ final class CommercialOperationRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$sourceType, $sourceId]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        return is_array($rows) ? $rows : [];
+        return CommercialPdoBoundary::all(
+            CommercialPdoBoundary::run($db, $sql, [$sourceType, $sourceId])
+        );
     }
 
 
@@ -62,10 +60,10 @@ final class CommercialOperationRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidIntent]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows) || $rows === []) {
+        $rows = CommercialPdoBoundary::all(
+            CommercialPdoBoundary::run($db, $sql, [$uuidIntent])
+        );
+        if ($rows === []) {
             return null;
         }
         if (count($rows) > 1) {
@@ -77,7 +75,8 @@ final class CommercialOperationRepository
 
     public function insert(\PDO $db, array $operation): array
     {
-        $db->prepare(
+        CommercialPdoBoundary::run(
+            $db,
             'INSERT INTO commercial_operation (
                 UUID_OPERATION, IDEMPOTENCY_KEY, OPERATION_TYPE, SOURCE_CHANNEL,
                 SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION,
@@ -85,8 +84,8 @@ final class CommercialOperationRepository
                 GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
                 PRICE_SNAPSHOT_JSON, CAPACITY_SNAPSHOT_JSON, TAX_SNAPSHOT_JSON,
                 EXPIRES_AT, CREATED_BY
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
             $operation['uuid_operation'],
             $operation['idempotency_key'],
             $operation['operation_type'],
@@ -137,19 +136,17 @@ final class CommercialOperationRepository
             throw SifException::conflict('Commercial operation intent link changed concurrently');
         }
 
-        $stmt = $db->prepare(
-            'UPDATE commercial_operation
+        $sql = 'UPDATE commercial_operation
              SET UUID_INTENT = ?
              WHERE UUID_OPERATION = ?
-               AND ' . ($expectedCurrentIntent === null ? 'UUID_INTENT IS NULL' : 'UUID_INTENT = ?')
-        );
+               AND ' . ($expectedCurrentIntent === null ? 'UUID_INTENT IS NULL' : 'UUID_INTENT = ?');
         $params = [$uuidIntent, $uuidOperation];
         if ($expectedCurrentIntent !== null) {
             $params[] = $expectedCurrentIntent;
         }
-        $stmt->execute($params);
+        $stmt = CommercialPdoBoundary::run($db, $sql, $params);
 
-        if ($stmt->rowCount() !== 1) {
+        if (CommercialPdoBoundary::affected($stmt) !== 1) {
             throw SifException::conflict('Commercial operation intent link could not be updated');
         }
     }
@@ -173,15 +170,16 @@ final class CommercialOperationRepository
             throw SifException::conflict('Commercial operation is already linked to another invoice');
         }
 
-        $stmt = $db->prepare(
+        $stmt = CommercialPdoBoundary::run(
+            $db,
             'UPDATE commercial_operation
              SET UUID_FACTURA = ?
              WHERE UUID_OPERATION = ?
-               AND UUID_FACTURA IS NULL'
+               AND UUID_FACTURA IS NULL',
+            [$uuidFactura, $uuidOperation]
         );
-        $stmt->execute([$uuidFactura, $uuidOperation]);
 
-        if ($stmt->rowCount() !== 1) {
+        if (CommercialPdoBoundary::affected($stmt) !== 1) {
             $latest = $this->findByUuid($db, $uuidOperation, true);
             if ($latest !== null
                 && $this->nullableString($latest['UUID_FACTURA'] ?? null) === $uuidFactura
@@ -231,17 +229,18 @@ final class CommercialOperationRepository
             throw SifException::notFound('Commercial operation not found');
         }
 
-        $stmt = $db->prepare(
+        $stmt = CommercialPdoBoundary::run(
+            $db,
             'SELECT COUNT(*)
              FROM operation_line_invoice_link l
              JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
              JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
              WHERE col.UUID_OPERATION = ?
                AND fl.UUID_FACTURA = ?
-               AND l.LINK_TYPE = ?'
+               AND l.LINK_TYPE = ?',
+            [$uuidOperation, $uuidFactura, 'MATERIALISED_AS']
         );
-        $stmt->execute([$uuidOperation, $uuidFactura, 'MATERIALISED_AS']);
-        if ((int) $stmt->fetchColumn() < 1) {
+        if (CommercialPdoBoundary::count($stmt) < 1) {
             throw SifException::conflict(
                 'Fiscal invoice does not materialize this commercial operation'
             );
@@ -257,18 +256,20 @@ final class CommercialOperationRepository
 
     public function updateStatus(\PDO $db, string $uuidOperation, string $status): void
     {
-        $stmt = $db->prepare(
+        $stmt = CommercialPdoBoundary::run(
+            $db,
             'UPDATE commercial_operation
              SET STATUS = ?, UPDATED_AT = CURRENT_TIMESTAMP
-             WHERE UUID_OPERATION = ?'
+             WHERE UUID_OPERATION = ?',
+            [$status, $uuidOperation]
         );
-        $stmt->execute([$status, $uuidOperation]);
 
-        if ($stmt->rowCount() > 1) {
+        $affected = CommercialPdoBoundary::affected($stmt);
+        if ($affected > 1) {
             throw new \RuntimeException('Commercial operation status update affected multiple rows');
         }
 
-        if ($stmt->rowCount() !== 1) {
+        if ($affected !== 1) {
             $current = $this->findByUuid($db, $uuidOperation, true);
             if ($current !== null && (string) $current['STATUS'] === $status) {
                 return;
@@ -284,11 +285,9 @@ final class CommercialOperationRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return CommercialPdoBoundary::one(
+            CommercialPdoBoundary::run($db, $sql, $params)
+        );
     }
 
     private function nullableString(mixed $value): ?string
@@ -297,3 +296,97 @@ final class CommercialOperationRepository
     }
 }
 
+/**
+ * Deployment note: this internal companion is co-located with its main
+ * commercial repository. The PAY release manifest already includes this file;
+ * no separate helper path or modification of the manifest owned by another PR
+ * is necessary. Related repositories require_once this canonical source.
+ */
+/**
+ * Fail-closed PDO boundary for UC-020 commercial state and its shared ledgers.
+ * Never interpret a failed SQL statement as an absent row or successful write.
+ * This class does not change SQL, transactions, locks, or business decisions.
+ */
+final class CommercialPdoBoundary
+{
+    public static function run(\PDO $db, string $sql, array $parameters): \PDOStatement
+    {
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Commercial persistence unavailable');
+            }
+            return $statement;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Commercial persistence unavailable');
+        }
+    }
+
+    public static function one(\PDOStatement $statement): ?array
+    {
+        try {
+            $row = $statement->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                self::assertNoSqlError($statement);
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('Commercial result unavailable');
+            }
+            return $row;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Commercial result unavailable');
+        }
+    }
+
+    public static function all(\PDOStatement $statement): array
+    {
+        try {
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Commercial result unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Commercial result unavailable');
+        }
+    }
+
+    public static function count(\PDOStatement $statement): int
+    {
+        try {
+            $value = $statement->fetchColumn();
+            if ((!is_string($value) && !is_int($value))
+                || preg_match('/^(?:0|[1-9][0-9]*)$/D', (string) $value) !== 1
+                || strlen((string) $value) > strlen((string) PHP_INT_MAX)
+                || (strlen((string) $value) === strlen((string) PHP_INT_MAX)
+                    && strcmp((string) $value, (string) PHP_INT_MAX) > 0)) {
+                throw SifException::unavailable('Commercial count unavailable');
+            }
+            return (int) $value;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Commercial count unavailable');
+        }
+    }
+
+    public static function affected(\PDOStatement $statement): int
+    {
+        try {
+            $count = $statement->rowCount();
+            if (!is_int($count) || $count < 0) {
+                throw SifException::unavailable('Commercial mutation result unavailable');
+            }
+            return $count;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Commercial mutation result unavailable');
+        }
+    }
+
+    private static function assertNoSqlError(\PDOStatement $statement): void
+    {
+        $state = $statement->errorCode();
+        if (!in_array($state, ['00000', '02000'], true)) {
+            throw SifException::unavailable('Commercial result unavailable');
+        }
+    }
+}
