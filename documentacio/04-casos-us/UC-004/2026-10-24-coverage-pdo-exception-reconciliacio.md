@@ -10,6 +10,10 @@
 
 La regressió `sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php` amplia de 7 a **11** els mètodes: tres excepcions de lectura, preservació d'excepció d'INSERT per a l'emissor, i els set casos previs (retorns falsos, consulta buida correcta, `FOR UPDATE`, inserts fallits i dos origens). El runner `sif/tests/run-uc004-coverage-pdo-no-db.php` s'ha conservat, sense DB.
 
+## Segona passada local — 15/15 comprovacions exactes
+
+S'ha reexecutat també `php sif/tests/run-uc004-coverage-id-no-db.php` sobre els blobs exactes del repositori: **4/4 PASS**, exit 0. El primer runner de PDO manté **11/11 PASS**. Total d'aquesta passada: **15/15 mètodes PASS i 8/8 fitxers PHP amb lint PASS**, amb els vuit Git blob SHA verificats. No és MySQL real ni concurrència. [Evidència conjunta amb els vuit SHA](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-combined-15pass.json). La primera evidència de 11/11 es conserva com a sublot històric.
+
 ## Evidència executada, no inferida
 
 `php sif/tests/run-uc004-coverage-pdo-no-db.php` — **11/11 PASS**, codi de sortida zero amb PHP CLI 8.4.24. Els **6 fitxers PHP exactes** (repositori, test, runner, excepció, Assert i autoload) coincideixen amb els Git blob SHA de la PR; `php -l` **6/6 PASS**. [Manifest amb els SHA i proves](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-pdo-exceptions-11pass.json). Reconstrucció local parcial, **no checkout complet**; sense MySQL/HTTP/AEAT/SMTP. Els 13/13 de la passada del 21/10 són evidència d'un HEAD anterior amb blobs del selector que cal tornar a comprovar en qualsevol rebase; no s'atribueixen com a nova execució d'aquesta prova.
