@@ -2,9 +2,9 @@
 -- Target only the authoritative WEB database after explicit migration approval.
 -- The table is kept separate from existing group_enrollment_attempts to avoid
 -- rewriting an already-committed enrollment journal or fiscal ledgers.
--- A revision >1 has NO automatic checkout approval: the only writer below
--- supports initial revision 1. Later revisions need their own accepted policy,
--- authorized actor/consent and DS_ORDER bank-evidence reconciliation.
+-- The initial schema and its only writer enforce REVISION = 1. Future
+-- revisions require a separately approved additive migration, accepted
+-- quote/actor/consent and DS_ORDER bank-evidence reconciliation.
 
 CREATE TABLE IF NOT EXISTS uc091_group_quote_snapshot (
   IDPAG BIGINT UNSIGNED NOT NULL,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS uc091_group_quote_snapshot (
   CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (IDPAG, REVISION),
   UNIQUE KEY uq_uc091_quote_request_key (REQUEST_KEY),
-  CONSTRAINT chk_uc091_quote_revision CHECK (REVISION > 0),
+  CONSTRAINT chk_uc091_quote_revision CHECK (REVISION = 1),
   CONSTRAINT chk_uc091_quote_json CHECK (JSON_VALID(SNAPSHOT_JSON))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
