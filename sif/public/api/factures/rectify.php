@@ -29,6 +29,7 @@ use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\RectificationCommandService;
 use Prisma\Sif\Service\FiscalCorrectionApprovalService;
+use Prisma\Sif\Service\FiscalCorrectionPolicyVersionGuard;
 use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
 use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
@@ -96,6 +97,12 @@ try {
                 throw SifException::validation('UC-074 requires ' . $field);
             }
         }
+        // The alternate approval path accepts a client-submitted policy version.
+        // It must agree with the version owned by this SIF environment.
+        (new FiscalCorrectionPolicyVersionGuard())->assertCurrent(
+            $payload['classification'],
+            (string) ($fiscalConfig['policy_version'] ?? '')
+        );
         JsonResponse::send((new FiscalCorrectionApprovalService(
             new ManualPaymentInvoiceRepository(),
             new SifAuditEventRepository(new UuidGenerator()),
