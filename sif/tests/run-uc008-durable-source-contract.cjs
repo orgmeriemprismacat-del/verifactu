@@ -61,6 +61,11 @@ const checks = [
         && endpoint.includes('IncidentDurableRequestGuard::sanitize($exception)')
         && errorGuard.includes("getenv('SIF_UC008_DURABLE_PREPARE_ENABLED') === '1'")
         && errorGuard.includes("SifException::unavailable('Durable incident command service unavailable')")],
+    ['read-only panel actions always sanitize failed SQL even with durable flag OFF',
+        errorGuard.includes("private const READS = ['recover', 'view', 'summary', 'list']")
+        && errorGuard.includes('return in_array($action, self::READS, true)')
+        && errorTests.includes('read-only UC-008 panel failures are redacted regardless of durable flag')
+        && endpoint.includes('IncidentDurableRequestGuard::isGuarded((string) ($action ?? \'\'))')],
     ['error boundary preserves known functional denials, not raw 5xx',
         errorGuard.includes('[400, 401, 403, 404, 409, 422]')
         && errorTests.includes('sanitize confidential ')
