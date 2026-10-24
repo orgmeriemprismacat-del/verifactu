@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 final class Uc118GroupCurrentPriceGuard
 {
-    /** @return array{min:int,max:?int,price:string,base:string} */
+    /** @return array{priceId:int,min:int,max:?int,price:string,base:string} */
     public function loadCurrent($db, string $course, int $year, string $edition, int $members, bool $lockRows = false): array
     {
         if ($course === '' || $year < 2000 || $edition === '' || $members < 3) {
@@ -53,6 +53,7 @@ final class Uc118GroupCurrentPriceGuard
         }
         [$min, $max, $unitPrice] = $tierRows[0];
         return [
+            'priceId' => $priceId,
             'min' => self::bound($min),
             'max' => self::maxBound($max),
             'price' => (string) $unitPrice,
@@ -114,6 +115,19 @@ final class Uc118GroupCurrentPriceGuard
             || strlen($edition) > 2
             || !preg_match('/^[a-zA-Z0-9]{1,2}$/D', $edition)) {
             throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+        }
+    }
+
+    /**
+     * Price category is part of the accepted commercial quote, even when
+     * two tariff categories happen to share identical euro amounts.
+     */
+    public static function assertSamePriceId($quotedPriceId, $currentPriceId): void
+    {
+        if (!is_int($quotedPriceId) || !is_int($currentPriceId)
+            || $quotedPriceId <= 0 || $currentPriceId <= 0
+            || $quotedPriceId !== $currentPriceId) {
+            throw new DomainException('UC118_GROUP_OFFER_STALE');
         }
     }
 
