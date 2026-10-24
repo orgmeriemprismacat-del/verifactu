@@ -20,12 +20,14 @@
             var scopePreview = root.PrismaUc023ScopePreview;
             var reviewModule = root.PrismaUc023HumanBankReview;
             var fiscalModule = root.PrismaUc023FiscalApproval;
+            var settlementModule = root.PrismaUc023FirstManualSettlement;
             var meta = document.querySelector('meta[name="csrf-token-alumnes-pagaments"]');
             var csrf = meta && meta.getAttribute('content');
             if (!lookup || typeof lookup.mount !== 'function'
                 || !scopePreview || typeof scopePreview.mount !== 'function'
                 || !reviewModule || typeof reviewModule.mount !== 'function'
                 || !fiscalModule || typeof fiscalModule.mount !== 'function'
+                || !settlementModule || typeof settlementModule.mount !== 'function'
                 || typeof root.fetch !== 'function') {
                 host.hidden = true;
                 return;
@@ -35,6 +37,7 @@
             var formApp = form.mount(host, function (id) { reader.selectedEntity(id); });
             var review = reviewModule.mount(host, csrf, fetcher, formApp);
             fiscalModule.mount(host, csrf, fetcher, formApp, document);
+            settlementModule.mount(host, csrf, fetcher, formApp, root);
             scopePreview.mount(host, csrf, fetcher, root, document, function (state) {
                 review.setObservedScope(state);
             });
