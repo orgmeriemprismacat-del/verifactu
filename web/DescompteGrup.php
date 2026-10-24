@@ -1227,7 +1227,7 @@ class DescompteGrup {
 				$i++;
 		}
 
-		if (!$trobat || $numAlumnes < 1) {
+		if (!$trobat || $numAlumnes < 3) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
 		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
@@ -1490,8 +1490,9 @@ class DescompteGrup {
 	public function enviarDades($comentaris, $mailing, $tipusInsc) {
 
 		$numAlumnes = count($this->dadesGrup);
-		if ($numAlumnes < 1) {
-			throw new InvalidArgumentException('GRUP requereix almenys un participant');
+		if ($numAlumnes < 3) {
+			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
