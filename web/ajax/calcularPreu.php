@@ -1,22 +1,38 @@
 <?php
 
+// Discount preview contains a personal document: do not cache it or allow
+// referrer propagation. The read-only legacy GET contract is retained only
+// for older callers; the maintained enrollment UI uses POST.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+$previewMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($previewMethod, ['GET', 'POST'], true)) {
+   header('Allow: GET, POST');
+   http_response_code(405);
+   echo 'Mètode no permès.';
+   return;
+}
+$previewInput = $previewMethod === 'POST' ? $_POST : $_GET;
+
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 include("../Numero.php");
 
 try {
-   $codi = $_GET['codi'];
-   $hores = $_GET['hores'];
-   $idPreu = $_GET['idPreu'];
-   $edicio = $_GET['edicio'];
-   $checkCarnet = $_GET['checkCarnet']; //si ha marcat carnet jove, buscquem si té carnet jove
-   $checkUSOC = $_GET['checkUSOC']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
-   $checkDiscapacitat = $_GET['checkDiscapacitat']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
-   $checkFamNum = $_GET['checkFamNum']; //si ha marcat carnet família numerosa, buscquem si té carnet família numerosa
-   $checkFamMono = $_GET['checkFamMono']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
-   $checkVictViolencia = $_GET['checkVictViolencia']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
-   $doc = $_GET['doc']; //buscquem si és alumne prisma
+   $codi = $previewInput['codi'];
+   $hores = $previewInput['hores'];
+   $idPreu = $previewInput['idPreu'];
+   $edicio = $previewInput['edicio'];
+   $checkCarnet = $previewInput['checkCarnet']; //si ha marcat carnet jove, buscquem si té carnet jove
+   $checkUSOC = $previewInput['checkUSOC']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
+   $checkDiscapacitat = $previewInput['checkDiscapacitat']; //si ha marcat carnet de discapacitat del 33%, buscquem si té carnet de discapacitat del 33%
+   $checkFamNum = $previewInput['checkFamNum']; //si ha marcat carnet família numerosa, buscquem si té carnet família numerosa
+   $checkFamMono = $previewInput['checkFamMono']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
+   $checkVictViolencia = $previewInput['checkVictViolencia']; //si ha marcat carnet família monoparental, preparem el preu del carnet de família monoparental
+   $doc = $previewInput['doc']; //buscquem si és alumne prisma
 
    $connexio = new ConnexioBBDDSTMT();
    $connexio->connectarBD();
