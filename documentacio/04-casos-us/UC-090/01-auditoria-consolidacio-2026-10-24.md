@@ -85,3 +85,17 @@ LateDiscountLineDeltaPreview accepta exclusivament línies amb line_ref únic i 
 ### Configuració i dades d'entorn posteriors
 
 Revisar esquemes sif_dev/sif_test/sif_pre i WEB corresponent, estat real de discount_validation/discount_evidence/work, invoices/payment_allocation, connectors de Secretaria WEB/PAY, permisos de DECIDE vs READ, arrels privades, HMAC, ordre de migracions ja aplicades, i reconciliació amb històric. Només inspeccionar i provar en una campanya autoritzada; aquest canvi no executa migracions ni processa cobraments. PROVES, VERIFICAT i DESPLEGAT són estats independents.
+
+## Addenda 24/10/2026 — decisió expressa sobre cobrament i elecció del client
+
+**DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01 — ACORDADA, només documentada en aquesta PR.** Vegeu [decisió versionada](../../../00-control/01-governanca/DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md) i entrada del registre de decisions (en la mateixa branca). **SUPERADA PARCIALMENT** la qüestió pendent d'aquest dossier sobre qui decideix entre devolució i saldo: **ho decideix el client pagador**, no Secretaria de manera unilateral ni una regla per defecte.
+
+El pagament ordinari ha de seguir l'aplicació del descompte sol·licitat prèviament. Si el client sol·licita el descompte posteriorment i PrisMa l'aprova, conciliar l'estat real abans de calcular si queda deute o si hi ha superàvit. Si no s'ha cobrat prou per generar un import a favor, no presentar opcions de retorn/saldo: reduir el deute i tramitar la correcció fiscal si pertoqui.
+
+En cas de superàvit confirmat, **sol·licitar al pagador** una elecció entre devolució i saldo; si no respon, conservar l'import pendent de decisió sense executar cap efecte econòmic. En GRUP/PACK, el participant bonificat pot no ser pagador: cal confirmar-ne la identitat i facultats. La tria no és una transferència, un crèdit generat o un REFUND. Cal un journal durador d'elecció, consentiment, idempotència i revalidació fiscal i econòmica fins al terminal.
+
+**Codi addicional en aquesta PR:** LateDiscountCustomerChoicePolicy::plan() és una barrera de domini **pura**. Només consumeix un superàvit ja verificat per un proveïdor autoritatiu i una elecció ja autenticada per un futur servei; retorna NO_CONFIRMED_SURPLUS, AWAITING_CUSTOMER_CHOICE o CHOICE_RECORDED_PENDING_SETTLEMENT, sempre amb financial_effect_authorized=false. **No** comprova per si mateix la identitat ni el pagament ni desa la tria. Per tant, la UC segueix PENDENT d'orquestrador, read model real, binding de consentiment, classificació fiscal, servei de saldo/devolució, recuperació i notificacions. **No hi ha nou endpoint ni flags activats.**
+
+**Proves locals noves:** PHP 8.4.24; lints del nou helper i de la prova PASS; 18 afirmacions PASS/0 FAIL, amb blobs Git comprovats. [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-24-choice-policy-pure.md). NO EXECUTAT: MySQL, HTTP, rol/pagador real, Redsys, rectificatives, saldo bancari, E2E o desplegament.
+
+**Tall posterior:** el main s'ha mogut de 62755589d449ea8ba2ce49a43f37bf2987e4bd74 a 0393b9b277791c08b3c16e25749151492b6e775a; el diff consultat correspon a altres fronts i no s'ha fet rebase automàtic. Abans de merge, revalidar el HEAD de main i els fitxers afectats per PR simultànies.
