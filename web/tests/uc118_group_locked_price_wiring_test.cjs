@@ -79,12 +79,19 @@ const previewStart = group.indexOf('public function mostraResumDades(');
 const previewEnd = group.indexOf('public function ', previewStart + 32);
 assert.ok(previewStart >= 0 && previewEnd > previewStart);
 const preview = group.slice(previewStart, previewEnd);
-const noPrice = preview.indexOf('No hi ha un preu GRUP valid per als participants');
 const selected = preview.indexOf('Uc118GroupCurrentPriceGuard::assertSelectedEdition(');
 const current = preview.indexOf('$previewGuard->loadCurrent(');
-const matched = preview.indexOf('Uc118GroupCurrentPriceGuard::assertSameOffer(');
+const total = preview.indexOf('Uc118GroupCurrentPriceGuard::formatGroupTotal(');
+const quoteId = preview.indexOf("$this->groupQuotedPriceId = $currentPreview['priceId']");
+const quotedTier = preview.indexOf('$this->preus = [[');
 const markup = preview.indexOf('$dadesCurs =');
-assert.ok(noPrice >= 0 && noPrice < selected && selected < current && current < matched && matched < markup);
+assert.ok(selected >= 0 && selected < current && current < total
+  && total < quoteId && quoteId < quotedTier && quotedTier < markup,
+  'WEB summary must show a fresh edition price before making it confirmable');
+assert.match(group, /private \$groupQuotedPriceId = null/);
+assert.match(upload.slice(replay, reserve), /assertSamePriceId/);
+assert.match(upload.slice(begin, insert), /assertSamePriceId/);
+assert.match(guard, /public static function assertSamePriceId/);
 assert.match(previewEndpoint, /if \(!\(\$descompteGrup instanceof DescompteGrup\)\)/);
 assert.match(previewEndpoint, /http_response_code\(409\)/);
 assert.match(previewEndpoint, /http_response_code\(422\)/);
