@@ -313,9 +313,21 @@ final class RedsysPackEvidenceVerifier
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Evidence must preserve the DECIMAL precision read from PDO. An invalid
+     * value is missing/contradictory evidence, never a rounded success.
+     */
     private function money(mixed $value): ?string
     {
-        return is_numeric($value) ? number_format((float) $value, 2, '.', '') : null;
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+
+        try {
+            return \Prisma\Sif\Domain\DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException $exception) {
+            return null;
+        }
     }
 
     private function sumMoney(array $values): ?string
@@ -324,14 +336,26 @@ final class RedsysPackEvidenceVerifier
             return null;
         }
 
-        $sum = 0.0;
+        $sum = 0;
         foreach ($values as $value) {
-            if (!is_numeric($value)) {
+            if (!is_string($value) && !is_int($value)) {
                 return null;
             }
-            $sum += (float) $value;
+
+            try {
+                $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+            } catch (\InvalidArgumentException $exception) {
+                return null;
+            }
+
+            // Fail closed on integer overflow: never accept wrapped totals.
+            if (($cents > 0 && $sum > PHP_INT_MAX - $cents)
+                || ($cents < 0 && $sum < PHP_INT_MIN - $cents)) {
+                return null;
+            }
+            $sum += $cents;
         }
 
-        return number_format($sum, 2, '.', '');
+        return \Prisma\Sif\Domain\DecimalAmount::format($sum);
     }
 }

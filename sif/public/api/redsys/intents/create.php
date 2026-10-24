@@ -81,6 +81,15 @@ if ($rawBody === false) {
     $sourceType = strtoupper(trim($sourceInput));
     (new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType);
 
+    // UC-015 / DEC-PAY-BILLING-CONFIRM: an authenticated internal caller
+    // is not allowed to skip fiscal confirmation by using the generic
+    // Redsys intent endpoint directly. Historical callbacks/replays never
+    // pass this new-intent entry point.
+    if ($sourceType === 'PACK'
+        && !filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        throw SifException::conflict('PACK fiscal confirmation is required before bank intent');
+    }
+
     $service = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
