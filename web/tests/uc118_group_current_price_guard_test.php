@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../inc/Uc118GroupCurrentPriceGuard.php';
+
+$pass = 0;
+$fail = 0;
+function checkUc118(bool $ok, string $label): void
+{
+    global $pass, $fail;
+    if ($ok) { ++$pass; } else { ++$fail; fwrite(STDERR, "FAIL: $label\n"); }
+}
+function throwsUc118(callable $test, string $expected): bool
+{
+    try { $test(); return false; }
+    catch (Throwable $error) { return $error->getMessage() === $expected; }
+}
+$old = ['min'=>3, 'max'=>5, 'price'=>'80.00', 'base'=>'100'];
+$new = ['min'=>3, 'max'=>5, 'price'=>'80', 'base'=>'100.00'];
+Uc118GroupCurrentPriceGuard::assertSameOffer($old, $new, 4);
+checkUc118(true, 'equal offers');
+checkUc118(Uc118GroupCurrentPriceGuard::cents('100.02') === 10002, 'exact cents');
+checkUc118(Uc118GroupCurrentPriceGuard::cents('0.1') === 10, 'one decimal');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'price'=>'79.99'], 4), 'UC118_GROUP_OFFER_STALE'), 'price changed');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'base'=>'110'], 4), 'UC118_GROUP_OFFER_STALE'), 'base changed');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'max'=>6], 4), 'UC118_GROUP_OFFER_STALE'), 'tier range changed');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, $new, 6), 'UC118_GROUP_TIER_INVALID'), 'tier out of range');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, $new, 2), 'UC118_GROUP_TIER_INVALID'), 'less than three');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::cents('12.345'), 'UC118_GROUP_MONEY_INVALID'), 'more than 2 decimals');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::cents('1e3'), 'UC118_GROUP_MONEY_INVALID'), 'scientific notation');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::cents('-1'), 'UC118_GROUP_MONEY_INVALID'), 'negative');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::cents('10,50'), 'UC118_GROUP_MONEY_INVALID'), 'locale comma');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer([...$old, 'min'=>'abc'], $new, 4), 'UC118_GROUP_TIER_BOUND_INVALID'), 'invalid bound');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'price'=>[]], 4), 'UC118_GROUP_MONEY_INVALID'), 'invalid money type');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'max'=>null], 4), 'UC118_GROUP_OFFER_STALE'), 'open ended range differs');
+checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, [...$new, 'price'=>'80.01'], 4), 'UC118_GROUP_OFFER_STALE'), 'cent change');
+checkUc118((function () use ($old) { Uc118GroupCurrentPriceGuard::assertSameOffer([...$old, 'max'=>0], [...$old, 'max'=>null], 4); return true; })(), 'legacy open upper bound zero');
+$amount = Uc118GroupCurrentPriceGuard::cents('79.99');
+checkUc118($amount*4 === 31996, 'multiply exact integer cents');
+echo "UC-118 price guard: $pass PASS, $fail FAIL (pure, no MySQL)\n";
+exit($fail ? 1 : 0);
