@@ -77,6 +77,21 @@ $assert(!str_contains(json_encode($review), 'factura.exemple@example.org'), 'pre
 $assert(!array_key_exists('bytes', $review), 'preview never returns private PDF bytes');
 $assert($review['recipient_hash'] === hash('sha256', 'factura.exemple@example.org'), 'frozen email hash normalized');
 
+$utf8Actor = array_replace($actor, ['actor_id' => 'secretaria-mèriem']);
+$assert($policy->inspect($utf8Actor, $invoice, $relations, $document, $pdf)['status'] === 'REVIEW_REQUIRED',
+    'signed UTF-8 internal actor passes the canonical preview gate');
+foreach ([
+    'embedded null' => "actor\0suffix",
+    'zero width format' => "actor\u{200B}suffix",
+    'html delimiter' => 'actor<script>',
+    'overlong UTF-8 actor' => str_repeat('à', 121),
+    'invalid UTF-8' => "actor\xFF",
+] as $name => $badActorId) {
+    $expect(403, static fn() => $policy->inspect(
+        array_replace($actor, ['actor_id' => $badActorId]),
+        $invoice, $relations, $document, $pdf
+    ), 'reject unsafe actor identity: ' . $name);
+}
 foreach (['actor_id', 'roles', 'invoice_scope_source', 'invoice_scope_role', 'invoice_scope'] as $name) {
     $bad = $actor;
     $bad[$name] = $name === 'roles' ? [] : '';
