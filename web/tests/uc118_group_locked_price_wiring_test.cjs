@@ -115,4 +115,18 @@ assert.match(preview, /htmlspecialchars\(\(string\) \$dates, ENT_QUOTES, 'UTF-8'
 assert.match(preview, /htmlspecialchars\(\(string\) \$conegut, ENT_QUOTES, 'UTF-8'\)/);
 assert.match(preview, /\$datesVisuals/);
 assert.match(preview, /\$conegutVisual/);
+const hashBlock = upload.slice(
+  upload.indexOf('$groupPayloadFields = array('),
+  upload.indexOf('$connexio = new ConnexioBBDDSTMT();')
+);
+assert.match(hashBlock, /is_int\(\$this->groupQuotedPriceId\)/);
+assert.match(hashBlock, /uc118_quoted_price_id/);
+assert.match(hashBlock, /hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(preview, /\$this->groupQuotedPriceId = \$currentPreview\['priceId'\]/);
+assert.match(preview, /\$this->preus = \[\[/);
+assert.match(preview, /\$this->preuSenseDescompte = new Numero\(\$basePreview\)/);
+assert.match(preview, /Els imports s'han revisat per a l'edició seleccionada/);
+assert.match(guard, /'priceId' => \$priceId/);
+assert.match(guard, /public static function assertSamePriceId/);
+assert.match(groupForm, /\$this->groupQuotedPriceId = null/);
 console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
