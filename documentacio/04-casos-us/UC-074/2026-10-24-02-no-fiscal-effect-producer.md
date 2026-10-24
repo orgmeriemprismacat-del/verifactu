@@ -74,3 +74,20 @@ Fonts: registre de decisions 18/06/2026 i 24/10/2026 (aquesta última en #1296),
 ### Evidència local posterior
 
 [Log dels 13 casos locals i 3 lints amb SHA exactes](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-no-effect-pure.log). Les tres classes noves de domini/scope han passat `php -l` (3/3). El harness aïllat ha verificat 13/13, amb les mateixes classes exactes de la branca. L'endpoint, el runner versionat i MySQL continuen NO EXECUTATS; no extrapolar aquest PASS a E2E.
+
+## Addenda de seguretat — verificació real de l'operació (24/10/2026)
+
+**Aquest apartat actualitza i limita qualsevol expressió anterior del dossier que pogués donar a entendre que el productor estava disponible per a ús operatiu.**
+
+La primera versió del productor validava la factura SIF, però no podia demostrar que el fet de negoci real identificat per `source_operation_id` fos fiscalment neutre. **Una autorització humana i una allowlist no constitueixen una prova de negoci verificable.** Per tant, s'ha incorporat una nova frontera obligatòria:
+
+- `FiscalNoEffectSourceVerifier`: contracte per al *verificador autoritatiu de l'operació*, que només pot implementar el front propietari amb consulta real del seu origen.
+- `FiscalNoEffectSourceUnavailableVerifier`: adaptador de producció actual, **rebuig 409 incondicional**; no confondre flag habilitat amb un productor segur. Cap esdeveniment UC074 queda aprovat per aquesta acció mentre continuï instal·lat.
+- `FiscalNoEffectSourceEvidenceGuard`: comprova dins del commit el mateix UUID original, `source_operation_type`, `source_operation_id`, `source_fingerprint` fiscal i `business_source_fingerprint` SHA-256 de l'operació, decisió `NO_FISCAL_EFFECT` i `source_uc=UC-74`; exigeix `no_fiscal_change=true` retornat pel **verificador de servidor**, no pel navegador.
+- `FiscalNoEffectApprovalService`: exigeix/verifica aquest contracte amb la factura i registre original bloquejats, desa el nou hash de negoci a l'esdeveniment immutable i el compara en el reintent idempotent.
+
+**Criteri d'integració a UC027/072 i altres callers:** el verificador específic ha de recuperar l'operació de la seva font real, comparar-ne l'estat i efectes sobre preu/prestació/receptor, lligar-la al mateix UUID fiscal i retornar una prova reproduïble. Per a sistemes d'origen en un altre host/BD, definir protocol de lectura/versionat autoritatiu, idempotència i control TOCTOU; no inventar un lock SQL interhost. El consumidor ha de revisar la prova quan executi la baixa. Fins llavors, totes les operacions de baixa continuen en revisió/fail-closed.
+
+**Prova executada realment en PHP local:** blobs Git exactes de `FiscalNoEffectSourceEvidenceGuard.php` `a9d9aa9a1539e815911c8b1cd5565b15c1f9f78f` i `run-uc074-no-effect-source-evidence-no-db.php` `fa5d3c993ffa11b73f760a8e24a0a8db0aadd499`; `php -l` dels dos PASS; runner pur **11 PASS / 0 FAIL**. Aïllada amb autoload mínim; no és la suite de checkout. La lògica de verificació de la font, MySQL, concurrència, API HTTP real, intents AEAT i entorns **NO EXECUTATS**. [Evidència detallada](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-source-evidence-guard.log).
+
+Aquest lot continua **PARCIAL / NO-GO**; cap merge, desplegament, FTP, SQL, dades ni flags.
