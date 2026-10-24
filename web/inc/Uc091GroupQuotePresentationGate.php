@@ -38,7 +38,7 @@ final class Uc091GroupQuotePresentationGate
         array $session, string $token, array $currentServerQuote,
         string $requestKey, string $authenticatedSessionId,
         string $secret, int $now
-    ): void {
+    ): array {
         self::requireMethod('POST');
         self::requirePayload($currentServerQuote);
         $stored = $session[self::SLOT] ?? null;
@@ -67,8 +67,12 @@ final class Uc091GroupQuotePresentationGate
             $token, $displayedAtQuote, $requestKey,
             $authenticatedSessionId, $secret, $now
         );
+        // Only the server-validated version carries the displayed timestamp.
+        // The final group_payload_sha256, when present on POST, is NOT signed
+        // by the GET token: the enrollment journal authenticates it separately.
         // Deliberately no session mutation. The existing enrollment journal
         // supplies idempotency and handles ambiguous COMMIT and retry.
+        return $displayedAtQuote;
     }
 
     public static function invalidate(array &$session): void
