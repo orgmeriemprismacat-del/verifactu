@@ -281,31 +281,31 @@ try {
     // produce the relevant 409/403 BEFORE any attempt to read the private PDF.
     unlink($root . '/invoice.pdf');
     try {
-    // A malicious/malformed repository row must not cross the invoice
-    // boundary, even when an earlier lookup was parameterized by UUID.
-    $inconsistentInvoice = $fixtureService(
-        new Uc049ReadOnlyFixturePdo(
-            $document,
-            array_replace($invoice, ['UUID_FACTURA' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']),
-            $relations
-        ), $store, $policy, $frozenReader
-    );
-    $expect(409, static fn() => $inconsistentInvoice->inspect($actor, 7),
-        'invoice-document identity mismatch rejected before custody read');
-    $inconsistentDocument = $fixtureService(
-        new Uc049ReadOnlyFixturePdo(
-            array_replace($document, ['ID' => 8]), $invoice, $relations
-        ), $store, $policy, $frozenReader
-    );
-    $expect(409, static fn() => $inconsistentDocument->inspect($actor, 7),
-        'document lookup identity mismatch rejected before custody read');
-    $invalidDocumentUuid = $fixtureService(
-        new Uc049ReadOnlyFixturePdo(
-            array_replace($document, ['UUID_FACTURA' => 'malformed']), $invoice, $relations
-        ), $store, $policy, $frozenReader
-    );
-    $expect(409, static fn() => $invalidDocumentUuid->inspect($actor, 7),
-        'malformed document UUID rejected before custody read');
+        // A malicious/malformed repository row must not cross the invoice
+        // boundary, even when an earlier lookup was parameterized by UUID.
+        $inconsistentInvoice = $fixtureService(
+            new Uc049ReadOnlyFixturePdo(
+                $document,
+                array_replace($invoice, ['UUID_FACTURA' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']),
+                $relations
+            ), $store, $policy, $frozenReader
+        );
+        $expect(409, static fn() => $inconsistentInvoice->inspect($actor, 7),
+            'invoice-document identity mismatch rejected before custody read');
+        $inconsistentDocument = $fixtureService(
+            new Uc049ReadOnlyFixturePdo(
+                array_replace($document, ['ID' => 8]), $invoice, $relations
+            ), $store, $policy, $frozenReader
+        );
+        $expect(409, static fn() => $inconsistentDocument->inspect($actor, 7),
+            'document lookup identity mismatch rejected before custody read');
+        $invalidDocumentUuid = $fixtureService(
+            new Uc049ReadOnlyFixturePdo(
+                array_replace($document, ['UUID_FACTURA' => 'malformed']), $invoice, $relations
+            ), $store, $policy, $frozenReader
+        );
+        $expect(409, static fn() => $invalidDocumentUuid->inspect($actor, 7),
+            'malformed document UUID rejected before custody read');
         $notIssued = $fixtureService(
             new Uc049ReadOnlyFixturePdo(
                 $document, array_replace($invoice, ['ESTAT_FACTURA' => 'DRAFT']), $relations
