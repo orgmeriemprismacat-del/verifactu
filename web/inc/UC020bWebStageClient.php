@@ -76,7 +76,7 @@ final class UC020bWebStageClient
         if($curl===false)throw new RuntimeException('UC020b signed transport unavailable.',503);
         $result='';
         try{
-            curl_setopt_array($curl,[
+            if (curl_setopt_array($curl,[
                 CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$signed['body'],
                 CURLOPT_HTTPHEADER=>$signed['headers'],
                 CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>20,
@@ -86,7 +86,11 @@ final class UC020bWebStageClient
                     if(strlen($result)+strlen($chunk)>4096)return 0;
                     $result.=$chunk;return strlen($chunk);
                 }
-            ]);
+            ]) !== true) {
+                // A partial cURL option failure is not permission to send
+                // using the extension's defaults (TLS/redirect/body limits).
+                throw new RuntimeException('UC020b signed transport configuration unavailable.',503);
+            }
             if(curl_exec($curl)===false){
                 throw new RuntimeException('UC020b stage transport uncertain; retry the same WEB capability.',503);
             }
