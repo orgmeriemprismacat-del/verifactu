@@ -262,7 +262,9 @@ $case('bridge-rejects-changed-member-payload-before-SQL', static function() use 
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $newQuote = $quote; $newQuote['group_payload_sha256'] = str_repeat('e',64);
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$newQuote,[101,102,103],$token,$testSession,$testSecret,$testNow));
-    if ($db->queries !== []) throw new RuntimeException('Mutating DB reached before acceptance');
+    // A changed POST-only digest cannot invalidate the signed GET price, but
+    // must be rejected against the authoritative enrollment journal before INSERT.
+    if ($db->frozen !== null) throw new RuntimeException('Changed final payload reached custody');
 });
 $case('bridge-rejects-tariff-change-before-journal', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
@@ -286,8 +288,54 @@ $case('bridge-denies-overlapping-active-tier', static function() use ($quote,$ke
 $case('bridge-rejects-unbound-group-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
     $noPayload = $quote; unset($noPayload['group_payload_sha256']);
-    $reject(static fn()=>Uc091GroupQuoteAcceptance::issue($noPayload,$key,$testSession,$testSecret,$testNow));
-    if ($db->queries !== []) throw new RuntimeException('Unbound quote reached SQL');
+    $token=Uc091GroupQuoteAcceptance::issue($noPayload,$key,$testSession,$testSecret,$testNow);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$noPayload,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    if ($db->queries !== []) throw new RuntimeException('Missing final enrollment hash reached SQL');
+});
+$case('GET-UC118-summary-hash-then-POST-final-enrollment-stage',static function()use($quote,$key,$testSession,$testSecret,$testNow,$check){
+    $db=new mysqli();$screen=$quote;unset($screen['group_payload_sha256']);
+    $session=[];$_SERVER['REQUEST_METHOD']='GET';
+    $token=Uc091GroupQuotePresentationGate::present($session,$screen,$key,$testSession,$testSecret,$testNow);
+    $_SERVER['REQUEST_METHOD']='POST';
+    $post=$quote;
+    $post['quoted_at']='2026-10-24 12:05:00';
+    $status=Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
+        $db,$session,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+300);
+    $check($status==='STAGED_UNCOMMITTED','GET presentation could not reach journal');
+    $check($db->frozen!==null,'No frozen quote');
+    $stored=json_decode($db->frozen['json'],true,512,JSON_THROW_ON_ERROR);
+    $check($stored['group_quoted_snapshot_sha256']===str_repeat('c',64),'Commercial summary identity lost');
+    $check($stored['group_payload_sha256']===str_repeat('f',64),'Final enrollment identity lost');
+    $check($stored['quoted_at']==='2026-10-24 12:00:00','Presented time not retained');
+    $check($stored['snapshot_sha256']!==null,'Quote custody absent');
+});
+$case('POST-without-prior-summary-cannot-stage',static function()use($quote,$key,$testSession,$testSecret,$testNow,$reject){
+    $db=new mysqli();$_SERVER['REQUEST_METHOD']='POST';
+    $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
+        $db,[],77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+    if($db->queries!==[])throw new RuntimeException('Unpresented quote reached SQL');
+});
+$case('changed-commercial-membership-before-POST-cannot-stage',static function()use($quote,$key,$testSession,$testSecret,$testNow,$reject){
+    $db=new mysqli();$screen=$quote;unset($screen['group_payload_sha256']);
+    $_SERVER['REQUEST_METHOD']='GET';$sess=[];
+    $token=Uc091GroupQuotePresentationGate::present($sess,$screen,$key,$testSession,$testSecret,$testNow);
+    $post=$quote;$post['group_quoted_snapshot_sha256']=str_repeat('e',64);
+    $_SERVER['REQUEST_METHOD']='POST';
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
+        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+    if($db->queries!==[])throw new RuntimeException('Changed displayed group reached SQL');
+});
+$case('changed-final-enrollment-payload-after-GET-not-stored',static function()use($quote,$key,$testSession,$testSecret,$testNow,$reject){
+    $db=new mysqli();$screen=$quote;unset($screen['group_payload_sha256']);
+    $_SERVER['REQUEST_METHOD']='GET';$sess=[];
+    $token=Uc091GroupQuotePresentationGate::present($sess,$screen,$key,$testSession,$testSecret,$testNow);
+    $post=$quote;$post['group_payload_sha256']=str_repeat('e',64);
+    $_SERVER['REQUEST_METHOD']='POST';
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
+        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+    if($db->frozen!==null)throw new RuntimeException('Changed final enrollment written despite journal mismatch');
 });
 echo json_encode(['scope'=>'UC091_JOURNAL_ACTUAL_CLASS_FAKE_MYSQLI', 'passed'=>$passed,
     'failed'=>count($failed), 'failures'=>$failed, 'mysql'=>'NOT_EXECUTED',
