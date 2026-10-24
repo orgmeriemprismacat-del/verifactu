@@ -41,9 +41,14 @@ $checks=[
     str_contains($service,'(new ManualFirstFractionApprovedSettlement())->executeHumanReviewed(')
     && !str_contains($service,'createPayment(')
     && !str_contains($service,'createInvoiceGraph('),
- 'postcommit is separate and not SMTP'=>
-    str_contains($service,"'web_projection_status'=>'REQUIRES_POSTCOMMIT_PROCESSING'")
-    && str_contains($service,"'notification_status'=>'NOT_QUEUED'"),
+ 'postcommit uses existing WEB projector and never retries CHARGE'=>
+    str_contains($service,'(new Uc023WebPaymentProjectionRuntime())->afterCommit(')
+    && str_contains($service,"'status'=>'PENDING'")
+    && str_contains($service,"'retry_payment'=>false")
+    && str_contains($service,"'safe_to_repeat_settlement'=>false"),
+ 'postcommit notice is separate SMTP-free queue'=>
+    str_contains($service,'(new Uc023PostcommitManualNoticeRuntime())->afterCommit(')
+    && str_contains($service,"'smtp_attempted'=>false"),
  'PAY manifest has both new sources without duplication'=>
     is_array($manifest['sifFiles']??null)
     && count($manifest['sifFiles'])===count(array_unique($manifest['sifFiles']))
