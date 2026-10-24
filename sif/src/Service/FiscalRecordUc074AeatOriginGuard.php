@@ -38,6 +38,7 @@ final class FiscalRecordUc074AeatOriginGuard
             || !is_string($invoice['NUM_VISIBLE'] ?? null)
             || !hash_equals(trim((string) $invoice['NUM_VISIBLE']), trim((string) $id['NumSerieFactura']))
             || !is_string($id['FechaExpedicionFactura'] ?? null)
+            || preg_match('/^\\d{2}-\\d{2}-\\d{4}$/D', (string) ($id['FechaExpedicionFactura'] ?? '')) !== 1
             || ($system['TipoUsoPosibleSoloVerifactu'] ?? null) !== 'S'
             || ($system['TipoUsoPosibleMultiOT'] ?? null) !== 'N'
             || ($system['IndicadorMultiplesOT'] ?? null) !== 'N'
