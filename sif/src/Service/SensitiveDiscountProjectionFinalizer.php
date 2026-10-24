@@ -245,7 +245,9 @@ final class SensitiveDiscountProjectionFinalizer
     {
         $s=$db->prepare($sql);if($s===false)throw SifException::unavailable('UC020b SIF reconciliation query unavailable.');
         if ($s->execute($args) !== true) throw SifException::unavailable('UC020b SIF reconciliation SELECT failed.');
-        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);return is_array($rows)?$rows:[];
+        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)) throw SifException::unavailable('UC020b SIF reconciliation fetchAll failed.');
+        return $rows;
     }
     private static function uuid(string $value):bool
     {return preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$value)===1;}
