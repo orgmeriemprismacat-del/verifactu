@@ -81,3 +81,31 @@ SELECT STATE, ISOLATION_LEVEL
 -- the actual authorized enrollment transaction and show STATE='ACTIVE' and
 -- ISOLATION_LEVEL='REPEATABLE READ'. Absent rows, missing privileges or
 -- instrumentation must block the UC-091 quote writer, never bypass it.
+
+-- UC-091 preflight: identify indexes whose LEADING column is ID_PREU.
+-- This is only a candidate for efficient range locking, NOT proof that
+-- MySQL chooses it under the production query or avoids every phantom.
+SELECT INDEX_NAME,
+       MAX(CASE WHEN SEQ_IN_INDEX = 1 THEN COLUMN_NAME END) AS leading_column,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS columns_in_order,
+       MAX(INDEX_TYPE) AS index_type
+  FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE()
+   AND TABLE_NAME = 'descomptes_grup'
+ GROUP BY INDEX_NAME
+HAVING leading_column = 'ID_PREU'
+ ORDER BY INDEX_NAME;
+
+-- After the new schema is deliberately applied, verify that both audit
+-- fields exist and are required. The digest is not a fiscal consent record.
+SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE()
+   AND TABLE_NAME = 'uc091_group_quote_snapshot'
+   AND COLUMN_NAME IN ('ACCEPTANCE_TOKEN_SHA256', 'ACCEPTANCE_VERIFIED_AT')
+ ORDER BY COLUMN_NAME;
+
+-- Before authorizing the first live payment: EXPLAIN the EXACT bound
+-- tariff query with representative ID_PREU, inspect key/range, then test
+-- concurrent tariff INSERT/UPDATE in a second connection. No synthetic
+-- EXPLAIN or the presence of an index can replace a concurrent MySQL test.
