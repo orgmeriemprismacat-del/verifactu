@@ -1,0 +1,77 @@
+{
+  "uc": "UC-054",
+  "observed_at": "2026-10-20",
+  "pr": 1147,
+  "base_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "integrator_previous_head": "1218199123ccf0aac3e760c3c063fa0516dbaffc",
+  "code_commit": "f2127ec5700896b6ac86bcd6aae39c10020e5a36",
+  "exact_git_blob_sha": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "fe364d1fa35c5b6f6c2899bcc094406cc34d23b2",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "618946902878f2f17f9799998a4b2d1b15c40df5",
+    "sif/tests/run-uc054-queue-head-no-db.php": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b"
+  },
+  "runtime_versions": {
+    "php": "8.4.24",
+    "git": "2.47.3"
+  },
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+      "status": "PASS",
+      "cases": 18,
+      "passed": 18,
+      "failed": 0,
+      "exit_code": 0,
+      "PDO": "synthetic read-only subclass"
+    },
+    {
+      "command": "php sif/tests/run-uc054-queue-head-no-db.php",
+      "status": "PASS",
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "PDO": "synthetic read-only subclass"
+    },
+    {
+      "command": "php -l sif/src/Repository/FiscalQueueMetricsRepository.php; php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php; php -l sif/tests/run-uc054-queue-head-no-db.php",
+      "status": "PASS",
+      "files": 3,
+      "passed": 3
+    }
+  ],
+  "verified_method": "All four relevant local source hashes compared to GitHub blob IDs with git hash-object; all exact",
+  "review_static": {
+    "read_only": true,
+    "mysql_clock_sql": "LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)",
+    "queue_order": "STATUS <> SENT ORDER BY ID LIMIT 1",
+    "sensitive_fields_not_exposed": true
+  },
+  "not_executed": [
+    "MySQL integration, concurrent workers, corrupted live DB",
+    "Full repository checkout source-contract suite",
+    "HTTP HMAC/roles/CSRF",
+    "AEAT TEST/PROD",
+    "SMTP",
+    "Browser/hosting PRE/PROD",
+    "DDL/FTP/flags/merge/deploy"
+  ],
+  "other_fronts": [
+    "UC-077/#922 owns FiscalQueueProcessor stale recovery",
+    "UC-009/#1147 owns intranet HTTP 503 and UI release"
+  ],
+  "decision_pending": "PROP-UC054-QUEUE-HEAD-2026-10-18-01",
+  "status": "DRAFT_NOT_MERGED_NO_GO",
+  "source_contract_reconciled": {
+    "file": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+    "old_requirement": "(int) $headRow['ID']",
+    "new_requirements": [
+      "nonNegativeInteger(ID)",
+      "nonNegativeInteger(ATTEMPTS)",
+      "queue_id => validated id",
+      "attempts => validated count"
+    ],
+    "status": "CODIFIED_STATICALLY_NOT_EXECUTED_AS_FULL_CONTRACT"
+  }
+}

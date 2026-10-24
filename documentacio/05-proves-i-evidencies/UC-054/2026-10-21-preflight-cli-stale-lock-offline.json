@@ -1,0 +1,54 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1147,
+  "head_before_evidence": "64fbca92b8ff4d69976af4d7edb890f4054e4082",
+  "test_commit": "64fbca92b8ff4d69976af4d7edb890f4054e4082",
+  "language": "PHP 8.4.24",
+  "cmd": "php sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+  "test_runner_source_sha": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+  "actual_git_blobs": {
+    "sif/scripts/preflight-aeat-worker.php": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+    "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+    "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015"
+  },
+  "exec": {
+    "status": "PASS",
+    "passed": 13,
+    "total": 13,
+    "exit_code": 0,
+    "php_lint": "PASS CLI and runner",
+    "hash_object": "CLI, runner, policy and malformed fixture byte-exact to GitHub",
+    "cases": [
+      "attempts_zero",
+      "attempts_whitespace",
+      "attempts_text",
+      "attempts_overflow",
+      "backoff_zero",
+      "inverted_backoff",
+      "stale_seconds_1",
+      "stale_seconds_59",
+      "stale_seconds_0",
+      "stale_seconds_spaced",
+      "stale_seconds_non_numeric",
+      "stale_seconds_overflow",
+      "malformed_private_ini"
+    ]
+  },
+  "environment": "Isolated local fixture tree, no MySQL, no SOAP; actual source for CLI, policy, runner and synthetic malformed INI, BUT CONFIG LOADER, config/sif.php and AeatPreflight autoload class are test stubs.",
+  "assertions": "Child exit 1, redacted JSON CONFIGURATION_INVALID, ready_to_send false, config_ready/schema_ready false, stderr empty, no credential canary or missing private path in stdout.",
+  "regression_note": "Replaced empty environment subprocess case with whitespace because proc_open host normalized explicit empty string to unset. The in-process config parser runner covers empty string separately. Scrubbed inherited SIF_AEAT_STALE_LOCK_SECONDS in all subprocess cases.",
+  "not_executed": [
+    "Same 13-case runner with entire canonical repository including config/sif.php and actual private runtime loader",
+    "All contract runners and full workflow on composite HEAD",
+    "MySQL concurrency/locks",
+    "AEAT TEST",
+    "HTTP/HMAC/RBAC/CSRF",
+    "mail and browser",
+    "PRE/PROD deployment"
+  ],
+  "limits": "No claim of full checkout, database, HTTP, SOAP, release validation or approved fiscal operation. No merge, DDL, FTP, flags, credential access or deployment.",
+  "state": "PRE_PROD_NO_GO"
+}

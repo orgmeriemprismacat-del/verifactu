@@ -1,0 +1,111 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-20",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "implementation_commit": "dcc6db8e618a689cfc440f7384a31d9a0a7982df",
+  "tests_workflow_commit": "88cc15df689a88051247c943dc50cf08f14a758d",
+  "toolchain": {
+    "PHP": "8.4.24",
+    "Node": "22.16.0",
+    "git": "2.47.3"
+  },
+  "exact_git_blob_sha": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "8e2e91957c0331562014dbe771dcd1f8f1352c86",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "9d3d60d0e9179869ce35fc39bdb7327fb8a5bfe9",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "sif/tests/run-uc054-queue-head-no-db.php": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "sif/tests/run-uc054-release-manifest-no-db.cjs": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+    "sif/scripts/preflight-aeat-worker.php": "3a07f5bfc507735fef2a24f4af0b336ac2d45fe8",
+    "sif/public/api/aeat/operations.php": "9b7213207fc157e552a821bb0568434fffe3884b",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "10857e9079b82e22350dae4483590d892a23ec66",
+    "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": "33becae95af7d8412190ea86c1e00aadd29ea892",
+    "sif/tests/run-uc054-preflight-contract-no-db.php": "c6eaee80ccdbbf61f8e61327203dc6074ff40d85",
+    "sif/scripts/run-aeat-worker.php": "eae36bc415181f69ac015cfa9942ceea0058589c",
+    "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "reviewed_but_not_executed_sha": {
+    ".github/workflows/uc054-queue-preflight.yml": "7529396db789e29107ef5b8fd913869f803a7d4a"
+  },
+  "tests_executed": [
+    {
+      "cmd": "php sif/tests/run-uc054-queue-alerts-pure.php",
+      "pass": 54,
+      "total": 54,
+      "exit_code": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "pass": 9,
+      "total": 9,
+      "exit_code": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc054-queue-head-no-db.php",
+      "pass": 6,
+      "total": 6,
+      "exit_code": 0,
+      "db": "PDO double"
+    },
+    {
+      "cmd": "node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test",
+      "pass": 5,
+      "total": 5,
+      "exit_code": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc054-preflight-contract-no-db.php",
+      "pass": 9,
+      "total": 9,
+      "exit_code": 0,
+      "db": false,
+      "source": "reconstructed exact Git blobs"
+    }
+  ],
+  "total_pass": 83,
+  "total_fail": 0,
+  "verified_with_git_hash_object": true,
+  "lint": {
+    "php_files": 14,
+    "php_status": "PASS",
+    "node_runner": "PASS",
+    "source": "Exact Git blob SHA matched for each linted file"
+  },
+  "github_actions": {
+    "run_id": 39365292879,
+    "job_id": 118440640281,
+    "workflow": "UC-054 AEAT queue read-only contracts",
+    "run_conclusion": "failure",
+    "job_steps": null,
+    "job_logs_url": null,
+    "interpretation": "No evidence PHP/Node assertions executed in CI"
+  },
+  "not_executed": [
+    "Full repository checkout (only exact-blob subset materialized)",
+    "PAY --check-current full manifest",
+    "MySQL real",
+    "Concurrent workers",
+    "HTTP/HMAC/roles/CSRF",
+    "AEAT TEST/PROD",
+    "Browser, hosting PRE/PROD",
+    "SMTP/notifications",
+    "DDL, FTP, flags, secrets, deployment"
+  ],
+  "no_mutation_statement": "No SOAP, DB writes, DDL, FTP, flags, cert, secret, migration, merge, or deployment executed.",
+  "retest_note": "Executed the 9 source-contract methods in a reconstructed exact Git-blob dependency subtree; this is not a full checkout or HTTP/E2E test. CI still failed before steps.",
+  "rechecked_main": {
+    "sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "ahead_by": 7,
+    "files_changed": 21,
+    "uc054_changed_files_overlap": 0,
+    "related_dependency_changed": [
+      "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sif/src/Service/InvoicePayloadValidator.php"
+    ],
+    "interpretation": "Static diff only; not a merge/rebase or combined-source integration test"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "uc": "UC-054",
+  "audit_date": "2026-10-20",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "integrator_pr": 1147,
+  "integrator_prior_head": "13bf9b02fce19aa467d36ea47db3c90f9c550ae0",
+  "code_commit": "6cadac2891b3bfa9fbe13d769e7244e5f342c707",
+  "source_contract_commit": "3367b9bcb743764472c9d955405fd43d261c4579",
+  "environment": "Isolated local / no network / PHP 8.4.24 / git hash-object",
+  "actual_exact_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "45a42b57d812ceea047e3677468ee64bba80afd2",
+    "sif/tests/run-uc054-worker-config-no-db.php": "9cb48496103c8ec87f5bee51f8c8a080b08317bf",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297"
+  },
+  "inspected_or_written_not_executed": {
+    "sif/src/Service/AeatPreflight.php": "8f7168f8c42367c64d7d776340508472ac0f3d7a",
+    "sif/tests/Unit/AeatPreflightTest.php": "f8ed9f832c3a4daefd4afd5705d57864fc3faa8b",
+    "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": "1c28e3022c0fb934b697d6a54e753df034552ada",
+    ".github/workflows/uc054-queue-preflight.yml": "8fdaa1d3ad067283e7206f4662c5b26a6904ab53"
+  },
+  "executed_tests": [
+    {
+      "command": "php sif/tests/run-uc054-worker-config-no-db.php",
+      "cases": 19,
+      "passed": 19,
+      "failed": 0,
+      "exit_code": 0,
+      "db": false
+    },
+    {
+      "command": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "cases": 9,
+      "passed": 9,
+      "failed": 0,
+      "exit_code": 0,
+      "db": false
+    },
+    {
+      "command": "php -l on four local PHP files (autoload, alert policy, both runners)",
+      "files": 4,
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "static_checks": [
+    {
+      "source": "run-aeat-worker.php + AeatPreflight.php",
+      "result": "PASS",
+      "check": "AeatPreflight called before ready gate, gate before SoapTransport",
+      "source_offsets": [
+        2337,
+        2374,
+        2534
+      ]
+    },
+    {
+      "source": "AeatPreflight.php",
+      "result": "PASS",
+      "check": "aeat_worker_limits_valid is a required check and delegates to configuredWorkerLimitsValid"
+    }
+  ],
+  "historical_not_reexecuted": "83/83 pure+contract tests from prior PR HEAD; do not count as passing on new alert-policy blob",
+  "not_executed": [
+    "Full checkout PHP unit/source contracts",
+    "Actual HTTP authentication/CSRF",
+    "MySQL, locks, concurrency",
+    "AEAT TEST / PROD SOAP",
+    "SMTP",
+    "PRE/PROD environment",
+    "CI steps (GitHub Actions unresolved)",
+    "Any DDL/FTP/flags/merge/deploy"
+  ],
+  "limitations": [
+    "Only entrypoints using AeatPreflight reject malformed raw worker limits; direct construction of SerialWorker is not changed",
+    "No decision on DEAD_LETTER behind fiscal chain head",
+    "No fresh E2E or deployment evidence"
+  ],
+  "state": "DRAFT_BRANCH_NO_GO",
+  "integrator_new_head_preserved": "409e07fe0da80ddd32d59bf188e0ad404a0497a1",
+  "parallel_front_changes": {
+    "commits": 7,
+    "files": [
+      "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+      "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md",
+      "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
+    ],
+    "overlap": 0
+  },
+  "superseded": true,
+  "superseded_by": "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+  "canonical_runtime": "sif/config/sif.php",
+  "note": "Historical exact-blob executions for a now-reverted helper. Not a PASS for the current candidate parser. Parser's own 16-case runner remains not executed in this pass."
+}

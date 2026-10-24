@@ -48,6 +48,29 @@ $resolveRuntimePath = static function (string $path): string {
     return $prefix . implode(DIRECTORY_SEPARATOR, $segments);
 };
 
+
+/**
+ * Queue retry policy must not turn an explicitly configured zero or malformed
+ * value into a default. Both the AEAT worker and UC-054 preflights share these
+ * values; reject inconsistent values before any transport or DB access.
+ */
+$positiveAeatRetrySetting = static function (string $name, int $default): int {
+    $raw = getenv($name);
+    if ($raw === false) {
+        return $default;
+    }
+    if ($raw === '' || !ctype_digit($raw)) {
+        throw new InvalidArgumentException('Invalid AEAT queue retry setting.');
+    }
+    $digits = ltrim($raw, '0');
+    $limit = (string) PHP_INT_MAX;
+    if ($digits === '' || strlen($digits) > strlen($limit)
+        || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) > 0)) {
+        throw new InvalidArgumentException('Invalid AEAT queue retry setting.');
+    }
+    return (int) $digits;
+};
+
 $configuration = [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
@@ -467,9 +490,9 @@ $configuration = [
         'gift_tax_code' => getenv('SIF_AEAT_GIFT_TAX_CODE') ?: '',
         'gift_regime_key' => getenv('SIF_AEAT_GIFT_REGIME_KEY') ?: '',
         'gift_exemption_code' => getenv('SIF_AEAT_GIFT_EXEMPTION_CODE') ?: '',
-        'max_attempts' => (int) (getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3),
-        'base_retry_seconds' => (int) (getenv('SIF_AEAT_BASE_RETRY_SECONDS') ?: 60),
-        'max_retry_seconds' => (int) (getenv('SIF_AEAT_MAX_RETRY_SECONDS') ?: 3600),
+        'max_attempts' => $positiveAeatRetrySetting('SIF_AEAT_MAX_ATTEMPTS', 3),
+        'base_retry_seconds' => $positiveAeatRetrySetting('SIF_AEAT_BASE_RETRY_SECONDS', 60),
+        'max_retry_seconds' => $positiveAeatRetrySetting('SIF_AEAT_MAX_RETRY_SECONDS', 3600),
         'read_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_AEAT_READ_ROLES') ?: '')
@@ -480,6 +503,11 @@ $configuration = [
         ))),
     ],
 ];
+
+// Keep preflight and worker aligned with FiscalQueueProcessor's backoff policy.
+if ($configuration['aeat']['max_retry_seconds'] < $configuration['aeat']['base_retry_seconds']) {
+    throw new InvalidArgumentException('Invalid AEAT queue retry backoff configuration.');
+}
 
 // Check exact database name and independent credentials before any PDO
 // connection is opened; error codes never contain secret values.

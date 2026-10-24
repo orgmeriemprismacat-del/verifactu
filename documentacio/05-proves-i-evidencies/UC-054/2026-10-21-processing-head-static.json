@@ -1,0 +1,49 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-21",
+  "branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "branch_head_before_evidence": "01b55125c8df5cd7766a9e7868e3853257670bd6",
+  "main_sha": "844e803ffcab6441009ae0c2c42e2b9fa94f2a93",
+  "implementation_commits": [
+    "09524e0df409c716b160124827bf1aff07731929",
+    "01b55125c8df5cd7766a9e7868e3853257670bd6"
+  ],
+  "git_blobs_observed": {
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "647242c259c58a8b3f908e5ea3d5570e310b112b"
+  },
+  "bug": "The read-only queue metrics head projection previously accepted STATUS=PROCESSING with LOCKED_AT=NULL, or ATTEMPTS=0 despite canonical claimNext setting LOCKED_AT=NOW() and incrementing ATTEMPTS in the same UPDATE.",
+  "fix": "FiscalQueueMetricsRepository::snapshot rejects either inconsistent PROCESSING head via UnexpectedValueException. Worker/claim/status transitions untouched.",
+  "regressions_codified": [
+    {
+      "case": "invalid_processing_head_missing_lock",
+      "expected": "UnexpectedValueException"
+    },
+    {
+      "case": "invalid_processing_head_zero_attempts",
+      "expected": "UnexpectedValueException"
+    },
+    {
+      "case": "valid_processing_head_with_lock",
+      "expected": "normal read, positive attempts"
+    }
+  ],
+  "static_review": {
+    "status": "PASS",
+    "workflow_existing_runner": ".github/workflows/uc054-queue-preflight.yml",
+    "sql_read_only_preserved": true,
+    "head_order_preserved": "STATUS <> SENT ORDER BY ID LIMIT 1",
+    "mysql_clock_preserved": true,
+    "blobs_verified_via_connector": true
+  },
+  "tests_executed_during_this_audit": [],
+  "test_status": "NOT_EXECUTED: PHP lint and PHP runners require complete checkout/CI; previous test results are scoped to earlier SHAs.",
+  "other_fronts": [
+    "UC-077/#922 owns FiscalQueueProcessor::recoverStaleLocks()",
+    "UC-009/#1147 owns panel and release composition"
+  ],
+  "decision_pending": "PROP-UC054-QUEUE-HEAD-2026-10-18-01",
+  "no_operation": "No merge, rebase, DDL, FTP, flags, AEAT SOAP, deployment or private data.",
+  "environment_status": "NO_GO_PRE_PROD"
+}

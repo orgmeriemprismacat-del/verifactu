@@ -9,12 +9,14 @@ use Prisma\Sif\Repository\{
     AeatOperationsReadRepository,
     AeatSubmissionAttemptRepository,
     FiscalQueueRepository,
+    FiscalQueueMetricsRepository,
     IncidentRepository,
     InternalApiRequestRepository
 };
 use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatPreflight,
+    AeatQueueOperationalAlerts,
     AeatReviewReconciliationService,
     InternalApiAuthenticator,
     InvoiceTypeCoverageAuditService
@@ -114,12 +116,33 @@ try {
             $scopeReady = ($invoiceTypeScope['f3_absent'] ?? false) === true;
         }
 
+        // UC-054: the API and CLI must report the same operational queue holds.
+        // This is read-only; REVIEW never authorizes a resend or fiscal mutation.
+        $queueReady = false;
+        $queueAlerts = [];
+        $queueHead = null;
+        if ($schemaReady && $scopeReady) {
+            $queueMetrics = (new FiscalQueueMetricsRepository())->snapshot(
+                $db,
+                AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'))
+            );
+            $queueHead = $queueMetrics['head'] ?? null;
+            $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(
+                $queueMetrics,
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1),
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100),
+                $config['aeat']['max_attempts'] ?? 3
+            );
+            $queueReady = $queueAlerts === [];
+        }
+
         $checks = (array) ($aeatPreflight['checks'] ?? []);
         $checks['schema_ready'] = $schemaReady;
         $checks['declared_invoice_scope_valid'] = $scopeReady;
+        $checks['queue_operationally_ready'] = $queueReady;
         $requiredChecks = array_values(array_unique(array_merge(
             (array) ($aeatPreflight['required_checks'] ?? []),
-            ['schema_ready', 'declared_invoice_scope_valid']
+            ['schema_ready', 'declared_invoice_scope_valid', 'queue_operationally_ready']
         )));
 
         JsonResponse::send([
@@ -127,8 +150,11 @@ try {
             'data' => [
                 'ready' => ($aeatPreflight['ready'] ?? false) === true
                     && $schemaReady
-                    && $scopeReady,
+                    && $scopeReady
+                    && $queueReady,
                 'checks' => $checks,
+                'queue_alerts' => $queueAlerts,
+                'queue_head' => $queueHead,
                 'required_checks' => $requiredChecks,
             ],
         ]);

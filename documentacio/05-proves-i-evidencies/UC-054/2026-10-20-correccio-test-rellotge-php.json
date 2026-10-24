@@ -1,0 +1,46 @@
+{
+  "uc": "UC-054",
+  "observed_date": "2026-10-20",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "pr": 1147,
+  "branch_base": "290cd8bebfe3b12a9984e1fac79456856e0cc089",
+  "branch_proposed_pre_evidence": "a7f61d1174703469c7ed4c57000c1ce26e70aa07",
+  "mysql_clock_test": {
+    "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+    "blob_before": "f87ffe80d8958e0796dd054d4050e93241f46b11",
+    "blob_after": "f76966ea34e450ad75021974b81fc7883bcbf895",
+    "defect": "literal backslash-n sequences were inside a PHP // comment and hid the prior-timezone assignment",
+    "fix": "real newline between the comment and executable $previousTimezone assignment; restore in finally"
+  },
+  "tests_executed": [
+    {
+      "command": "php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+      "status": "PASS",
+      "exit_code": 0,
+      "verified_git_blob": "f76966ea34e450ad75021974b81fc7883bcbf895"
+    },
+    {
+      "command": "isolated PHP tokenized-source checker on corrected exact Git blob",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": "timezone initializer, set, restore in executable tokens"
+    },
+    {
+      "command": "negative control: inject prior literal escaped-newline defect and invoke same checker",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": "broken source rejected as expected"
+    }
+  ],
+  "not_executed": [
+    "MySQL timezone integration test (requires isolated SIF test DB and fixture setup)",
+    "Full source-contract runner on full checkout",
+    "HTTP/HMAC/roles/CSRF",
+    "AEAT TEST/PROD SOAP",
+    "Concurrency/two DB workers",
+    "SMTP and PRE/PROD UI/deployment"
+  ],
+  "legacy_regression": "MySQL-clock diagnostic repository already uses SQL NOW() from #924; this change only restores its test coverage. Real stale-lock mutation in FiscalQueueProcessor is owned by UC-077/#922.",
+  "auth_policy": "No merge, no deployment, no DDL, no FTP, no flags, no SOAP/AEAT calls, no production data",
+  "development_state": "DRAFT PR #1147; tests source corrected, MySQL execution pending"
+}

@@ -16,9 +16,15 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("config/load-runtime-secrets.php", $source);
         Assert::stringContainsString('new AeatPreflight()', $source);
         Assert::stringContainsString('new FiscalQueueMetricsRepository()', $source);
-        Assert::stringContainsString('DEAD_LETTER_THRESHOLD', $source);
-        Assert::stringContainsString('DUE_QUEUE_THRESHOLD', $source);
-        Assert::stringContainsString('STALE_WORKER_LOCK', $source);
+        Assert::stringContainsString('new AeatQueueOperationalAlerts()', $source);
+        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)', $source);
+        $alertsPolicy = file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatQueueOperationalAlerts.php');
+        if (!is_string($alertsPolicy)) {
+            Assert::fail('Could not inspect AEAT operational queue alert policy.');
+        }
+        foreach (['DEAD_LETTER_THRESHOLD', 'AEAT_REVIEW_REQUIRED', 'DUE_QUEUE_THRESHOLD', 'STALE_WORKER_LOCK'] as $alert) {
+            Assert::stringContainsString($alert, $alertsPolicy);
+        }
         Assert::stringContainsString('production_release_gate_ready', $source);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
@@ -29,6 +35,15 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("'ready_to_send' => false", $source);
         Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
         Assert::stringContainsString('DATABASE_OR_SCHEMA_CHECK_FAILED', $source);
+        Assert::stringContainsString("'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED'", $source);
+        Assert::stringContainsString("'alerts' => ['CONFIGURATION_INVALID']", $source);
+        Assert::stringContainsString("'checks' => ['config_ready' => false, 'schema_ready' => false]", $source);
+        $bootstrapTry = strpos($source, "try {");
+        $bootstrapConfig = strpos($source, "require dirname(__DIR__) . '/config/sif.php'");
+        $firstDb = strpos($source, 'ConnectionFactory::make($config)');
+        Assert::same(true, $bootstrapTry !== false && $bootstrapConfig !== false && $firstDb !== false);
+        Assert::same(true, $bootstrapTry < $bootstrapConfig && $bootstrapConfig < $firstDb);
+
         Assert::stringContainsString('new MigrationRunner(', $source);
         Assert::stringContainsString('->inspect($db)', $source);
         Assert::stringContainsString("'schema_ready' => false", $source);
@@ -64,6 +79,39 @@ final class AeatWorkerPreflightScriptTest
 
         if (str_contains($source, "getenv('SIF_ENV') !== 'preproduction'")) {
             Assert::fail('AEAT test sending must not require the application environment to be preproduction');
+        }
+
+        // Configuration, private INI and release gate exceptions are redacted
+        // without changing the authorized SOAP/claim execution path.
+        Assert::stringContainsString('AEAT worker configuration invalid; no record was sent.', $source);
+        Assert::stringContainsString('AEAT worker release gate denied; no record was sent.', $source);
+        Assert::stringContainsString('AEAT worker preflight failed; no record was sent.', $source);
+        $configTry = strpos($source, 'set_error_handler(');
+        $configRequire = strpos($source, "require dirname(__DIR__) . '/config/sif.php'");
+        $configRestore = strpos($source, 'restore_error_handler();');
+        Assert::same(true, $configTry !== false && $configRequire !== false && $configRestore !== false);
+        Assert::same(true, $configTry < $configRequire && $configRequire < $configRestore);
+        if (str_contains($source, '$exception->getMessage()')) {
+            Assert::fail('AEAT worker must not leak bootstrap/release exception details.');
+        }
+
+        // This is the only authorized CLI transport route: the mandatory
+        // AeatPreflight gate (including raw retry settings) must run before SOAP.
+        $preflight = strpos($source, '(new AeatPreflight())->check($aeat)');
+        $gate = strpos($source, "if ((\$preflight['ready'] ?? false) !== true)");
+        $transport = strpos($source, 'new SoapTransport(');
+        Assert::same(true, $preflight !== false && $gate !== false && $transport !== false);
+        Assert::same(true, $preflight < $gate && $gate < $transport);
+
+        // The authoritative validation now happens when config/sif.php parses
+        // raw AEAT retry settings, before either preflight or transport starts.
+        $configSource = (string) file_get_contents(dirname(__DIR__, 2) . '/config/sif.php');
+        Assert::stringContainsString('$positiveAeatRetrySetting', $configSource);
+        foreach (['SIF_AEAT_MAX_ATTEMPTS', 'SIF_AEAT_BASE_RETRY_SECONDS', 'SIF_AEAT_MAX_RETRY_SECONDS'] as $name) {
+            Assert::stringContainsString("'{$name}'", $configSource);
+        }
+        if (str_contains($configSource, "getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3")) {
+            Assert::fail('Explicit zero must not bypass the canonical retry parser.');
         }
     }
 }

@@ -1,11 +1,8 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
-use Prisma\Sif\Service\AeatPreflight;
+use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts};
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
 
 if (PHP_SAPI !== 'cli') {
@@ -13,9 +10,37 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-$config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
-$preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
+// Configuration is checked before any database connection. Malformed local
+// secrets/AEAT retry limits must produce a redacted machine-readable NO-GO,
+// not an uncaught PHP stack trace that may expose private runtime paths.
+// Convert PHP warnings from malformed runtime INI or required files into
+// redacted bootstrap errors; PHP's default warning handler may reveal paths.
+// Keep the handler scoped to the bootstrap, never the subsequent DB checks.
+set_error_handler(static function (int $severity): never {
+    throw new \ErrorException('AEAT preflight bootstrap failed.', 0, $severity);
+});
+
+try {
+    require dirname(__DIR__) . '/src/autoload.php';
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
+    $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
+    $staleLockSeconds = AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'));
+} catch (\Throwable $exception) {
+    echo json_encode([
+        'ok' => false,
+        'ready_to_send' => false,
+        'checks' => ['config_ready' => false, 'schema_ready' => false],
+        'queue' => null,
+        'invoice_type_scope' => null,
+        'alerts' => ['CONFIGURATION_INVALID'],
+        'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED',
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+} finally {
+    restore_error_handler();
+}
 $result = [
     'ok' => false,
     // Remain fail-closed until all database, fiscal-scope and queue checks complete.
@@ -41,7 +66,7 @@ try {
 
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
-        (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
+        $staleLockSeconds
     );
     $result['queue'] = $metrics;
 
@@ -59,18 +84,14 @@ try {
         $result['alerts'][] = 'F3_OUT_OF_DECLARED_SCOPE';
     }
 
-    $deadLetterThreshold = (int) (getenv('SIF_AEAT_DEAD_LETTER_ALERT') ?: 1);
-    $dueThreshold = (int) (getenv('SIF_AEAT_DUE_ALERT') ?: 100);
+    $deadLetterThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1);
+    $dueThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100);
+    $maxAttempts = $config['aeat']['max_attempts'] ?? 3;
 
-    if (($metrics['counts']['DEAD_LETTER'] ?? 0) >= $deadLetterThreshold) {
-        $result['alerts'][] = 'DEAD_LETTER_THRESHOLD';
-    }
-    if (($metrics['due'] ?? 0) >= $dueThreshold) {
-        $result['alerts'][] = 'DUE_QUEUE_THRESHOLD';
-    }
-    if (($metrics['stale_locks'] ?? 0) > 0) {
-        $result['alerts'][] = 'STALE_WORKER_LOCK';
-    }
+    $result['alerts'] = array_merge(
+        $result['alerts'],
+        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)
+    );
 
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
     $result['ready_to_send'] = $result['ok'];
