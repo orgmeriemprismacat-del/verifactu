@@ -28,3 +28,18 @@ Aquesta modificació **redueix** l'exposició de `doc` pel checkout mantingut, p
 4. Reconciliar `web/js1619773569/mostrarInscripcions.min.js` amb el `main` més recent i amb #973 (UC-020b): la font actual de #963 no és una substitució segura en bloc del JS de main.
 
 **Dependències externes mantingudes:** #1156 controla SQL d'historial fail-closed; #1162 paritat AP SIF; #973 controls documentals, amb autoritzacions de categoria pendents. No s'han modificat aquests fronts. **Flags, DDL, FTP, merge i desplegament no executats.**
+
+## Addenda: reconciliació real amb main de UC020c/d i UC107 (24/10)
+
+El primer canvi a la branca havia fet POST només per l'única ruta `calcularPreu.php` que existia a l'antic JS d'#963. Però **main@62755589d449ea8ba2ce49a43f37bf2987e4bd74** ja té **dues** rutes de preview amb `doc`: (a) càlcul de tarifa ordinària/AP, i (b) `calcularCodiAcumulableUC020` per a ACUM1. A més, la versió antiga del JS de #963 encara contenia l'antiga pujada de fitxers i la comprovació separada d'inscripció duplicada, retirades del camí canònic.
+
+**Integració executada dins de #963, sense fusionar:** `web/js1619773569/mostrarInscripcions.min.js` s'ha reconstruït exactament des de main, modificant només els dos `method: GET` de `ajax/calcularPreu.php` a `POST`. Blob resultant `6b6a60aefa9e1c0db1365992210ebfc18b36653c`; conserva `calcularCodiAcumulableUC020`, `enviarInscripcio` actual, UC107 i les regressions #1097. No es recupera el `inscripcioDuplicada.php` obsolet ni el flux directe d'enviament de carnet del JS antic. Aquest canvi **substitueix** el blob de primera passada `b97002a9f29517ee120c0de14da9273975af2beb`, que no tenia el segon preview.
+
+`web/inc/CourseRegistrationPriceGuard.php` de la branca també es reposa **byte-idènticament** des del blob canònic `a93838b21c45f6adc4bb965477bf85d80811e935` de main, perquè els únics fragments en la versió antiga d'#963 eren variants més febles de consulta/preu i coerció de claims; main ja conserva la política AP i les validacions de promocions i imports desenvolupades posteriorment. **No modifica cap càlcul fiscal ni tarifa.**
+
+Proves del nou tall:
+- `web/tests/uc020_preview_post_privacy_contract_test.cjs@39fd022174990b5d835f27429d176240547c83fd`: **17/17 PASS** sobre fonts exactes de #963 amb V8 i `fs/path/assert` simulats, **NO Node natiu**. Verifica **ambdues** crides POST, documents a body, headers, ACUM1 intacte, absence del legacy obsolet i cobertura prevista del PHP.
+- `web/tests/uc020_ap_fallback_wiring_test.cjs`: **20/20 PASS de contracte amb el JS/main candidat**, en V8 amb imports simulats i fonts exactes de main (comparació prèvia a l'escriptura). No és un E2E.
+- **No executat**: PHP natiu del preview complet de 60 escenaris, prova HTTP/navegador real, MySQL, SOAP, Pay, Redsys, checkout/SMPT o entorns.
+
+**Límit:** el fitxer PHP de preview continua acceptant GET llegat. La revalidació del JS no prova absència de cap altre consumidor GET; no retirar el GET sense inventari. La branca encara té ancestry antiga i altres fitxers/dossiers candidats; promocionar per contingut selectiu, mai fusionar cegament tota #963.
