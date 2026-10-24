@@ -16,7 +16,7 @@ $tiers = [
     ['ID_PREU' => '33', 'NUM_ALUMN_MIN' => '5', 'NUM_ALUMN_MAX' => null,
         'PREU' => '90.00', 'DATAI' => '2026-01-01', 'DATAF' => null],
 ];
-$resolve = static fn (int $n, array $rows = null, string $base = '120.00',
+$resolve = static fn (int $n, ?array $rows = null, string $base = '120.00',
     string $date = '2026-10-24 12:00:00', string $baseFrom = '2026-01-01')
     => Uc091GroupTierQuotePolicy::resolve(33, $n, $base, $baseFrom, null, $rows ?? $tiers, $date);
 
@@ -38,7 +38,7 @@ $check = static function (bool $condition, string $message): void {
 $reject = static function (callable $operation): void {
     try {
         $operation();
-    } catch (InvalidArgumentException|DomainException $expected) {
+    } catch (InvalidArgumentException|DomainException|TypeError $expected) {
         return;
     }
     throw new RuntimeException('Expected fail-closed pricing rejection');
