@@ -12,12 +12,15 @@ final class Uc004PdoFailureStatement extends PDOStatement
 {
     public int $calls = 0;
 
-    public function __construct(public array|false $rows = [], public int $failAt = 0)
+    public function __construct(public array|false $rows = [], public int $failAt = 0, public ?string $throwAt = null)
     {
     }
 
     public function execute(?array $params = null): bool
     {
+        if ($this->throwAt === 'execute') {
+            throw new \PDOException('synthetic coverage execute failure', 0);
+        }
         ++$this->calls;
         return $this->calls !== $this->failAt;
     }
@@ -25,6 +28,9 @@ final class Uc004PdoFailureStatement extends PDOStatement
     #[\ReturnTypeWillChange]
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args)
     {
+        if ($this->throwAt === 'fetch') {
+            throw new \PDOException('synthetic coverage fetch failure', 0);
+        }
         return $this->rows;
     }
 }
@@ -33,12 +39,15 @@ final class Uc004PdoFailureDb extends PDO
 {
     public string $lastSql = '';
 
-    public function __construct(public PDOStatement|false $result)
+    public function __construct(public PDOStatement|false $result, public bool $throwPrepare = false)
     {
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if ($this->throwPrepare) {
+            throw new \PDOException('synthetic coverage prepare failure', 0);
+        }
         $this->lastSql = $query;
         return $this->result;
     }
@@ -79,6 +88,48 @@ final class InvoiceBeforePaymentCoveragePdoFailureTest
         Assert::throws(SifException::class, fn () =>
             (new InvoiceBeforePaymentCoverageRepository())
                 ->findClaims(new Uc004PdoFailureDb(new Uc004PdoFailureStatement(false)), $this->relations()), 503);
+    }
+
+    public function testThrownPrepareLookupFailureIs503(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            (new InvoiceBeforePaymentCoverageRepository())->findClaims(
+                new Uc004PdoFailureDb(false, true), $this->relations()
+            ), 503);
+    }
+
+    public function testThrownExecuteLookupFailureIs503(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            (new InvoiceBeforePaymentCoverageRepository())->findClaims(
+                new Uc004PdoFailureDb(new Uc004PdoFailureStatement([], 0, 'execute')),
+                $this->relations()
+            ), 503);
+    }
+
+    public function testThrownFetchLookupFailureIs503(): void
+    {
+        Assert::throws(SifException::class, fn () =>
+            (new InvoiceBeforePaymentCoverageRepository())->findClaims(
+                new Uc004PdoFailureDb(new Uc004PdoFailureStatement([], 0, 'fetch')),
+                $this->relations()
+            ), 503);
+    }
+
+    public function testClaimPdoExceptionsPropagateForIssuerDuplicateKeyPolicy(): void
+    {
+        // Duplicate-key exceptions must reach InvoiceService::issueInvoice
+        // instead of being converted to a generic 503 by this repository.
+        Assert::throws(\PDOException::class, fn () =>
+            (new InvoiceBeforePaymentCoverageRepository())->claim(
+                new Uc004PdoFailureDb(false, true), $this->relations(),
+                'uuid-test', 'key-test'
+            ));
+        Assert::throws(\PDOException::class, fn () =>
+            (new InvoiceBeforePaymentCoverageRepository())->claim(
+                new Uc004PdoFailureDb(new Uc004PdoFailureStatement([], 0, 'execute')),
+                $this->relations(), 'uuid-test', 'key-test'
+            ));
     }
 
     public function testLegitimateEmptyLookupAndLockingRemainUnchanged(): void
