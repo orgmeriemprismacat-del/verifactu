@@ -112,3 +112,27 @@ es llegeixen de MySQL. Hosting i banc continuen NO EXECUTATS.
 Consultar [dossier16](16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md)
 i l'evidència JSON de continuació per comandes, hashes i abast. Cap migració
 operativa, grants/flags del hosting o desplegament s'han executat.
+
+## Tall final de preparació · 25/10/2026
+
+**SUPERADA PARCIALMENT** la dependència anterior de consumidor sense implementar: el pont és a **#1315, codi e272abba00e736d4cd5b3f91b250a493cedbb702**, i el consumidor canònic és a **[#1318](https://github.com/orgmeriemprismacat-del/verifactu/pull/1318), 703b18a7224c2e8b692e95abf2cfb9021eb31171**, sobre l'owner #976. Tots dos són DRAFT, no main. Es conserven els recomptes històrics anteriors; no són els recomptes del tall actual.
+
+| Bloc | Estat del recorregut preparat i procedència | Evidència local actual / límit |
+|---|---|---|
+| P0 cerca | Pantalla/API/repositori de #1315; rol actual rellegit d'usuaris.ROLS/rols | HTTP integrat 43 PASS i HTTP/auth 64 PASS, inclosa revocació d'assignació amb sessió antiga; hosting no verificat |
+| P1 crear | Empresa i matrícula mínima, esborrany persistent i unicitat activa del mateix repositori | Regressions comercials/HTTP anteriors conservades; no alta operativa |
+| P2 fitxa | Versió efectiva, imports comercials i WEB separats, cobertura SIF i editor bloquejat | HTTP integrat 43 PASS, primer cèntim i POST rebutjat; cap banc real |
+| P3 membres | Adscripció/reprendre UC107 del lot anterior, sense repetir matrícula acadèmica | UC107 association 32 PASS històrics; les 17 proves ajornades continuen ajornades |
+| P4 preus | Tarifes per edició, pactes i COMMIT conjunt del mateix servei comercial | Roundtrip MySQL JSON i confirmació integrats; sense canvis fiscals per mera proposta |
+| P5 pagament | Consentiment inicial, bridge, verificació de receipts i pantalla a #1315; creador/launch/guard legacy a #1318 | Bridge MySQL 58 PASS per variant completa/fraccionada; owner15, fraccions5, consentiment41, guard24, formulari20 PASS; UI owner61 PASS. Nova sessió HTTP PAY completa i hosting no executats |
+| P6 historial | Journal i auditoria comercial/continuacions del mateix repositori | Receipts actuals comparats amb hash/import/ordre originals; snapshot51 i handoff41 PASS; cap ACK es declara cobrament |
+
+| GI afectats | Evidència nova que amplia el tall anterior | Límit conservat |
+|---|---|---|
+| 08–09,22–24,38–39,51 | Consum real del contracte, fraccions 40,01+35,00=75,01 amb WEB80 intacte, replay de la mateixa petició ja cobrada, IDPAG compartit/subconjunt; creadors legacy protegits abans de staging | Descomptes/promocions especialitzats i deute/manual mantenen owners específics; no certificació global de tots els circuits |
+| 40–46 | Permisos actuals, rebut immutable, recuperació i proof de requestId; dos PDO SIF han de compartir esquema i server_uuid | UC107/places d'entorn i fallades físiques entre servidors no executats |
+| 47–54 | Fence/admissió72 PASS; dues connexions/processos, exclusió abans de locks de fonts i release; propietari valida cada fracció i atribució exacta dels fons | Protocol global pendent revisió tècnica/càrrega i permisos; rectificacions postcobrament pendents validació fiscal |
+
+Paquet de revisió de **49 entrades** generat i hashes comprovats; preflight63 i paquet23 PASS locals. **El release PAY complet continua bloquejat** per 100 dependències prèvies declarades absents i la FK/col·lació de l'outbox WEB. Les fixtures owner exclouen expressament aquella migració. Aquesta matriu no declara UC130 tancada globalment ni autoritza activar-la.
+
+[Dossier 19](19-consum-economic-consentiment-i-enllacos-2026-10-25.md) · [evidència actual amb abast i hashes](../../05-proves-i-evidencies/UC-130/2026-10-25-owner-consent-checkout-package.json). Sense merge, DDL/grants operatius, flags, FTP, desplegament, SMTP o AEAT.
