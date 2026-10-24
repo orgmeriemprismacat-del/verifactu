@@ -47,6 +47,13 @@ final class SensitiveDiscountPendingCommercialStager
             if(!is_string($label)||strlen($label)>40||preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D',$label)!==1){
                 throw SifException::unavailable('UC020b pending classification not approved.');
             }
+            // Only the canonical non-payable lifecycle state has been
+            // approved for this bridge. Configurable arbitrary labels can
+            // otherwise include REJECTED/CANCELLED and be misreported as
+            // staged to the browser even though payment remains blocked.
+            if($key==='pending_status' && $label!=='PENDING_VALIDATION'){
+                throw SifException::unavailable('UC020b pending operation status not approved.');
+            }
             // A misconfigured deployment must never turn a pending request
             // into a billable, collected or fiscally issued operation.
             if(in_array($label,[
