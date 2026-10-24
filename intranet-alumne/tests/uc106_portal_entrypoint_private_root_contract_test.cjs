@@ -25,8 +25,9 @@ for (const name of names) {
     ? source.indexOf('str_starts_with($codeRoot, $portalRoot')
     : source.indexOf('str_starts_with($root, $portalRoot');
   const firstRealPrivateInclude = name.endsWith('contextPagament.php')
-    ? source.indexOf("require_once $root . '/inc/PrismaPayUrls.php'")
-    : source.indexOf("require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php'");
+    ? source.indexOf("require_once $payUrlsTarget;")
+    : source.indexOf("require_once $privateFiles['inc/Uc106VerifiedCampusAccess.php'];");
+  const hostRootAt = source.indexOf("$_SERVER['DOCUMENT_ROOT']");
   check(tryAt > 0 && methodAt > tryAt && helperAt > methodAt,
     name + ': non-GET refused before loading Moodle PHP');
   check(source.includes('!is_file($sessionHelper) || !is_readable($sessionHelper)'),
@@ -34,7 +35,15 @@ for (const name of names) {
   check(source.includes("throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503)"),
     name + ': missing dependency is an opaque 503');
   check(rootAt > helperAt && privateAt > rootAt && firstRealPrivateInclude > privateAt,
-    name + ': the public-root boundary is checked before private PHP load');
+    name + ': the portal public-root boundary is checked before private PHP load');
+  check(hostRootAt > helperAt && hostRootAt < firstRealPrivateInclude
+    && source.includes("rtrim($publicRoot, '/') . '/'"),
+    name + ': host DocumentRoot includes sibling public directories');
+  check(firstRealPrivateInclude > 0
+    && (name.endsWith('contextPagament.php')
+      ? source.includes("$payUrlsTarget = realpath(")
+      : source.includes("$privateFiles[$dependency] = $target;")),
+    name + ': PHP include reuses the already validated realpath');
   check(source.includes('$root === $portalRoot') ||
     source.includes('$codeRoot === $portalRoot'),
     name + ': direct DocumentRoot as private root is denied');

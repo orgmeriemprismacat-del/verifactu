@@ -21,22 +21,33 @@ try {
     $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
     $portalRoot = realpath(dirname(__DIR__, 2));
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+    $configuredPublicRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+    $publicRoot = is_string($configuredPublicRoot) && $configuredPublicRoot !== ''
+        ? realpath($configuredPublicRoot) : false;
+    if (($configuredPublicRoot !== null && $configuredPublicRoot !== ''
+            && $publicRoot === false)
+        || $codeRoot === false || !str_starts_with($codeRoot, '/')
         || $portalRoot === false || $codeRoot === $portalRoot
-        || str_starts_with($codeRoot, $portalRoot . '/')) {
+        || str_starts_with($codeRoot, $portalRoot . '/')
+        || ($publicRoot !== false && ($codeRoot === $publicRoot
+            || str_starts_with($codeRoot, rtrim($publicRoot, '/') . '/')))) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    $privateFiles = [];
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
         'inc/WebDatabaseConfig.php'] as $dependency) {
         $target = realpath($codeRoot . '/' . $dependency);
         if ($target === false || !is_file($target) || !is_readable($target)
             || $target === $portalRoot
-            || str_starts_with($target, $portalRoot . '/')) {
+            || str_starts_with($target, $portalRoot . '/')
+            || ($publicRoot !== false && ($target === $publicRoot
+                || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
+        $privateFiles[$dependency] = $target;
     }
-    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
+    require_once $privateFiles['inc/Uc106VerifiedCampusAccess.php'];
     $principal = CampusPaymentSession::principal();
     $idpag = ExistingCoursePaymentAccess::idpag($_GET['idPag'] ?? null);
     // Browser-supplied tipusInsc/username/amount never select a payment product.

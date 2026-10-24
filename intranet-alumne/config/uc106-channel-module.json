@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 13,
+  "version": 14,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -76,30 +76,33 @@
     "Layout sources need a fresh hash check before applying an overlay.",
     "No automatic DB/flag/configuration changes or deployment.",
     "All integrated entries refer to GitHub code, not deployed hosting or approved activation.",
-    "The physical Moodle-to-WEB identity mapping, installed legacy layout assets, WEB journals/receipts schema, and E2E are still unresolved; the HTML page hooks are integrated in code.",
+    "HISTÒRIC / SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: l'antiga 'physical identity mapping' no és un requisit; Moodle.username=WEB.inscripcions.USUARI és automàtic. Assets/sessió legacy PROD, esquema WEB real i E2E continuen pendents.",
     "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
     "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
     "The verified production campus keeps legacy JS; development/preproduction deliberately skip hard-coded PROD campus scripts. The UC106 module remains usable via authenticated HTML navigation; old campus assets/endpoints are not verified in other environments.",
-    "Student payment listing and token issuance use explicit verified per-enrollment Moodle account binding; missing or unverified WEB table/record fails closed. Secretary route remains independent and authorized.",
-    "UC107 #1053 (merged) uses signed stable Moodle identity and WEB verified-binding authorization under lock. #1054 updates the portal V2 button. Hosting/DDL/real enrollment binding still not verified.",
+    "HISTÒRIC / SUPERADA PER #1133: ja NO existeix cap VERIFIED per matrícula ni manca de taula com a gate. El llistat i l'enllaç comproven automàticament el username Moodle autenticat contra WEB.inscripcions.USUARI literal i IDPAG original; Secretaria conserva el seu permís independent.",
+    "HISTÒRIC / SUPERADA PER #1133: UC107 conserva actor Moodle signat, però la propietat acadèmica s'obté de username=WEB.USUARI sota lock InnoDB i sense cap vinculació VERIFIED; flag UC107 OFF i verificacions d'entorn pendents.",
     "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
     "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
     "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
     "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
-    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
+    "HISTÒRIC: les 168 comprovacions de l'antic tall UC106/22 només cobreixen els blobs d'aquell moment; no acrediten el nou HEAD ni l'entorn real.",
     "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
-    "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
+    "HISTÒRIC UC106/24: la via DEV/PRE/TEST usa sessió Moodle real sense serialitzats i PROD manté la seva sessió i JS legacy. SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA la menció de binding; endpoint actual comprova automàticament el username.",
     "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only.",
     "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054.",
     "SUPERADA PER UC106/31: PR #1054 and #1082 are merged into main; runtime origin, GET/401/405/503 and CSS are code in main, not deployed. Earlier PR-only notes are historical snapshots.",
-    "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified.",
+    "HISTÒRIC / INTEGRAT A MAIN PER #1101: els tres entrypoints protegeixen mètode, origen i PHP privat abans de Moodle. Les proves de host/WEB/PAY/SIF romanen NO EXECUTADES.",
     "UC106/31: optional aggregate read-only diagnostic counts collisions of document-derived legacy USUARI and duplicate IDPAG groups without exposing any identity or constructing a VERIFIED account binding. SQL has not been run on a physical WEB schema.",
     "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
     "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
-    "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization.",
+    "UC106/33: preflight CLI de Secretaria només enumera flags i dependències sense llegir alumnes; no certifica sessions reals, matrícula WEB, Redsys, SMTP, hosting o fiscalitat.",
     "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance.",
     "SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: former VERIFIED binding/read metadata is historical only. The original Moodle.username matches numeric WEB.inscripcions.USUARI automatically; Secretary never manually approves or links student accounts. No new UC106 table/grants/backfill are required.",
-    "UC106/34: identity auto-lookup code and UC107 original-owner lock changes are branch-only until merged; neither code revision nor PHP fixtures confirms host credentials, existing data anomalies, SMTP, Redsys/SIF, or deployed flags."
+    "UC106/34: #1133 MERGED a main (977504c188ea3f3a19ee8bb8a6fb0249da85d195). La identitat Moodle.username = WEB.inscripcions.USUARI i el lock original UC107 són canònics; dades d'entorn, SMTP, SIF, hosting i activacions NO verificades.",
+    "UC106/35 (18/10/2026): guards addicionals en branca NO FUSIONADA: Uc106StudentShellAuth.php i obtenirUrlConfirmacio.php rebutgen symlinks individuals a PHP públic i fan preflight abans de PHP Moodle; proves natives sintètiques 29 PASS shell + 43 PASS UC107 i regressió negativa del blob previ. Consulteu UC-106/35 i evidència 2026-10-18; no implica deploy/flag/DDL/E2E.",
+    "UC106/36 (18/10/2026): #1141 DRAFT sense merge afegeix DocumentRoot complet del host a shell Moodle, pàgina de pagaments, dos AJAX de PAY, Secretaria i V2 UC107; es preserva comprovació del subarbre públic si DocumentRoot falta en CLI. 7 + 19 comprovacions natives executades en fixtures locals de dos PHP amb hashes Git exactes; suites repo noves publicades però no reexecutades. Vegeu UC-106/36 i evidència JSON; no GO/DDL/FTP/flags/E2E.",
+    "UC106/36 enduriment posterior: tres includes PHP directes de portal i Secretaria ara utilitzen el target absolut validat amb realpath; context PAY i UC107 ja l'utilitzaven. Contracte Node actualitzat al nou patró, NO executat en aquest tall."
   ],
   "integrated_course_access": [
     {
@@ -306,7 +309,37 @@
     "fallback_to_legacy_checkout": false,
     "real_php_sentinel_test": "intranet/tests/uc106_private_symlink_runtime_test.py",
     "real_php_sentinel_local_status": "36_PASS_OFFLINE_NO_DB",
-    "runtime_host_verified": false
+    "runtime_host_verified": false,
+    "host_document_root_extension": {
+      "state": "PR_1141_ONLY_NOT_IN_MAIN",
+      "paths": [
+        "intranet-alumne/inc/Uc106StudentShellAuth.php",
+        "intranet-alumne/pagaments-cursos.php",
+        "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+        "intranet-alumne/ajax/cursos/contextPagament.php",
+        "intranet/enllac-pagament-curs.php",
+        "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php"
+      ],
+      "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02_UNCHANGED",
+      "policy": "IF_HTTP_DOCUMENT_ROOT_CONFIGURED_REALPATH_MUST_RESOLVE_AND_NEITHER_CODE_ROOT_NOR_REQUIRED_PRIVATE_PHP_MAY_RESOLVE_UNDER_IT",
+      "requires_host_validation": true,
+      "regressions_prepared": [
+        "intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+        "intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py",
+        "intranet-alumne/tests/uc107_private_php_boundary_test.py",
+        "intranet-alumne/tests/course_payment_secretary_runtime_test.php",
+        "intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs"
+      ],
+      "local_native_targeted_php_exact_blobs": "7_SHELL_AND_19_V2_PASS",
+      "repo_runners_new_revision": "NOT_EXECUTED",
+      "runtime_host_verified": false,
+      "reuses_checked_absolute_realpath_for_required_php": true,
+      "applies_to_raw_include_replacement": [
+        "intranet-alumne/pagaments-cursos.php",
+        "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+        "intranet/enllac-pagament-curs.php"
+      ]
+    }
   },
   "secretary_cli_release_preflight": {
     "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",

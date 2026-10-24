@@ -24,13 +24,21 @@ try {
     $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
     $intranetRoot = realpath(__DIR__);
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+    $configuredPublicRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+    $publicRoot = is_string($configuredPublicRoot) && $configuredPublicRoot !== ''
+        ? realpath($configuredPublicRoot) : false;
+    if (($configuredPublicRoot !== null && $configuredPublicRoot !== ''
+            && $publicRoot === false)
+        || $codeRoot === false || !str_starts_with($codeRoot, '/')
         || $intranetRoot === false || $codeRoot === $intranetRoot
-        || str_starts_with($codeRoot, $intranetRoot . '/')) {
+        || str_starts_with($codeRoot, $intranetRoot . '/')
+        || ($publicRoot !== false && ($codeRoot === $publicRoot
+            || str_starts_with($codeRoot, rtrim($publicRoot, '/') . '/')))) {
         // Resolve the true target; a symlink into the public intranet does
         // not become private merely because its configured path is outside.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    $privateFiles = [];
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
         // Even if codeRoot is private, an individual required PHP file may
@@ -39,11 +47,14 @@ try {
         $target = realpath($codeRoot . '/' . $dependency);
         if ($target === false || !is_file($target) || !is_readable($target)
             || $target === $intranetRoot
-            || str_starts_with($target, $intranetRoot . '/')) {
+            || str_starts_with($target, $intranetRoot . '/')
+            || ($publicRoot !== false && ($target === $publicRoot
+                || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
+        $privateFiles[$dependency] = $target;
     }
-    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    require_once $privateFiles['inc/ExistingCoursePaymentAccess.php'];
     $url = null;
     if (isset($_GET['idInsc'])) {
         $id = ExistingCoursePaymentAccess::idpag($_GET['idInsc']);

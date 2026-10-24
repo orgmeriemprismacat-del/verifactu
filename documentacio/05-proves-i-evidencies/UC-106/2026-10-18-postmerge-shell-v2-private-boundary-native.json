@@ -1,0 +1,103 @@
+{
+  "uc": "UC-106",
+  "dependent_uc": "UC-107",
+  "date": "2026-10-18",
+  "base_main_sha": "569ab4a566a066a446ffef265636c451f74da4ee",
+  "mode": "local isolated real PHP runner with Git-blob-identical source/test files, no network or services",
+  "php": "8.4.24 CLI -n",
+  "executed_now": true,
+  "exact_git_blobs": {
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "9e8cf00d8b4a608aed8431c81911007eb1669a9e",
+    "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "d3ebc95d00d0e235b4d02ef2d1fe925ff72992d8",
+    "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php": "f15613a468e8a559c52851c486497ea0ee9f4a72",
+    "intranet-alumne/tests/uc107_private_php_boundary_test.py": "6c32dfaaf76ca9b41653191e719c05e27e0791af"
+  },
+  "results": [
+    {
+      "command": "php -n -l intranet-alumne/inc/Uc106StudentShellAuth.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "python -m py_compile intranet-alumne/tests/uc107_private_php_boundary_test.py",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "status": "PASS",
+      "checks": 29,
+      "failures": 0,
+      "coverage": "valid synthetic principal, 401/503 isolation, missing/invalid root, symlink root, missing PHP and public PHP symlink with non-executed marker"
+    },
+    {
+      "command": "python intranet-alumne/tests/uc107_private_php_boundary_test.py",
+      "status": "PASS",
+      "checks": 43,
+      "failures": 0,
+      "coverage": "actual HTTP recovery entrypoint in PHP subprocesses, POST/session/sesskey, GET/PUT/DELETE and cross-site prebootstrap, missing helper/root/dependency, public helper symlink with non-executed marker; includes exact previously realpath-validated targets instead of unchecked paths"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php with baseline Uc106StudentShellAuth.php blob 2011221a34cd53643c4a2478e5c535342dcf2477",
+      "status": "EXPECTED_FAIL",
+      "failure": "UC106 status FAIL: A public PHP symlink cannot authorize the Moodle shell",
+      "checks": 1,
+      "demonstrates": "real regression; copied unchanged baseline blob proved via git hash-object before run"
+    },
+    {
+      "command": "python intranet-alumne/tests/uc107_private_php_boundary_test.py with original endpoint blob ced11ad119bd9d49a7855343ee680118554c7938",
+      "status": "EXPECTED_FAIL",
+      "failure": "UC106/107 recovery boundary: GET denied before Moodle bootstrap",
+      "checks": 1,
+      "demonstrates": "baseline always required CampusPaymentSession.php before validating non-POST; source file git hash-object proved exact origin"
+    }
+  ],
+  "pending": [
+    "Complete UC106 suite on a checked-out repository at current PR HEAD",
+    "Actual Moodle/WEB/MySQL/Redsys/SMTP and user sessions",
+    "Actions workflow executions with test steps (the five observed PR workflows failed with zero steps)",
+    "Hosting symlink/config/DocumentRoot audit and E2E with consent",
+    "No flag activation, database migration, deployment or merge executed"
+  ],
+  "conclusion": "Only local preflight and synthetic routes were executed. No real environment has been certified.",
+  "ci_status_at_2026_10_18": {
+    "commit_sha": "382dd83f45772cf56df59004795b6830d7559496",
+    "checked": "2026-10-18",
+    "classification": "FAIL_WORKFLOW_WITH_ZERO_STEPS; TESTS_NOT_EXECUTED_IN_ACTIONS",
+    "observed_runs": [
+      {
+        "name": "PAY domain boundary",
+        "run_id": 39077959696
+      },
+      {
+        "name": "UC-019 secretaria offline contracts",
+        "run_id": 39077959579
+      },
+      {
+        "name": "Staged web and intranet route checks",
+        "run_id": 39077959642
+      },
+      {
+        "name": "Developed channels checks",
+        "run_id": 39077959625
+      },
+      {
+        "name": "UC-111 integration verification",
+        "run_id": 39077959700
+      }
+    ],
+    "observed_jobs": "All five jobs completed failure in ~2s, steps array empty",
+    "interpretation": "Workflow/job status failed, but available metadata does not show any test step executed. Do not attribute this to a code regression without logs or an available runner.",
+    "next_step": "Inspect GitHub Actions environment/runner/logs before rerunning if authorized."
+  }
+}
