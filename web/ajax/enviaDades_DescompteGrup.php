@@ -84,7 +84,10 @@ try {
         http_response_code(422);
         echo 'Error: el grup requereix almenys tres participants';
     } elseif ($error instanceof DomainException
-        && $error->getMessage() === 'UC118_GROUP_OFFER_STALE') {
+        && in_array($error->getMessage(), array(
+            'UC118_GROUP_OFFER_STALE',
+            'UC118_GROUP_QUOTE_CHANGED'
+        ), true)) {
         // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
         http_response_code(409);
         echo 'Error: els preus del grup han canviat; revisa el resum abans de confirmar';
