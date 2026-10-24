@@ -66,5 +66,28 @@
     "MySQL 8, HTTP/HMAC/replay, PDF QR, SMTP QA, FTP/hosting",
     "recipient mailbox authority rule and approved manual invoice send command",
     "merge into main, activation, release"
-  ]
+  ],
+  "release_manifest_contract": {
+    "method": "Exact UC049 manifest-check CJS evaluated with read-only in-memory fs/path shims, actual main manifest bytes and seven grounded runtime paths; not native Node",
+    "main_manifest_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+    "owner_976_manifest_blob": "f7f67912220288f99adb3f79c7625156c2d8d073",
+    "required_paths": 7,
+    "declared_in_main": 0,
+    "declared_in_owner_976_branch": 0,
+    "normal": {
+      "message": "NO-GO UC049 PAY manifest: 7/7 runtime paths absent (owner-managed)",
+      "exit": 0
+    },
+    "strict": {
+      "message": "NO-GO UC049 PAY manifest: 7/7 runtime paths absent (owner-managed)",
+      "exit": 1
+    },
+    "change_to_manifests": "NONE; #976 owner notified"
+  },
+  "native_suite": {
+    "path": "sif/tests/run-uc049-offline-suite.cjs",
+    "status": "WRITTEN_NOT_EXECUTED_NATIVE",
+    "commands_planned": 27,
+    "includes_new_evidence_reader_lint": true
+  }
 }
