@@ -1,0 +1,85 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc004-legacy-zero-relation-20261018",
+  "main_base_reviewed": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+  "scope": "UC-004 legacy WEB selection only; PDO ERRMODE_SILENT and ERRMODE_EXCEPTION; no DB, HTTP, fiscal emission or changes to other fronts",
+  "environment": {
+    "php_cli": "8.4.24",
+    "working_copy": "isolated partial reconstruction from GitHub blobs",
+    "php_extensions": [
+      "PDO",
+      "openssl"
+    ],
+    "database_used": false,
+    "http_used": false,
+    "ci_used": false
+  },
+  "execution": {
+    "commands": [
+      "php -l sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php",
+      "php -l sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryPdoFailureTest.php",
+      "php -l sif/tests/run-uc004-selection-pdo-no-db.php",
+      "php sif/tests/run-uc004-selection-pdo-no-db.php",
+      "php sif/tests/run-uc004-selection-id-no-db.php"
+    ],
+    "php_lint": {
+      "pass": 3,
+      "fail": 0
+    },
+    "methods": {
+      "selection_pdo": {
+        "pass": 9,
+        "fail": 0
+      },
+      "selection_ids": {
+        "pass": 4,
+        "fail": 0
+      },
+      "total": {
+        "pass": 13,
+        "fail": 0
+      }
+    },
+    "runner_exit_codes": {
+      "run-uc004-selection-pdo-no-db.php": 0,
+      "run-uc004-selection-id-no-db.php": 0
+    }
+  },
+  "validated_git_blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php": "d1e018f58c0b75c6a1b653550502c139c31c4d5c",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryPdoFailureTest.php": "94ae6c8e74da3ee7bf04b841d4b63933bdb61019",
+    "sif/tests/run-uc004-selection-pdo-no-db.php": "21ef739beeae9e007c897d2d8f4a670682eef14a",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php": "e8f4f29469361398251c998e18fac77813458026",
+    "sif/tests/run-uc004-selection-id-no-db.php": "42e75cbcc32995cd1bcbab34dbbc7787ac5c3ce5",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "tested_behaviors": [
+    "prepare false => 503",
+    "execute false => 503",
+    "fetchAll false => 503",
+    "prepare PDOException => 503",
+    "execute PDOException => 503",
+    "fetchAll PDOException => 503",
+    "empty or incomplete successful selection => 409",
+    "valid selected rows preserve canonical IDs/order",
+    "duplicate/malformed returned rows => 409",
+    "legacy ID normalization and 200 limit preserved"
+  ],
+  "history": "Earlier 33/33 tests reported on 2026-10-18 are not reexecuted or counted here. Earlier 2026-10-21 evidence 10/10 is preserved as the predecessor snapshot.",
+  "not_executed": [
+    "full SIF MySQL suite",
+    "PHP unit coverage/assembler full runners on current HEAD",
+    "real HTTP, HMAC, session and ACL",
+    "concurrency, cross-channel coverage",
+    "PDF/QR private custody and recovery",
+    "AEAT and Redsys",
+    "SMTP",
+    "DEV/TEST/PRE/PROD"
+  ],
+  "deferred": "PDF crash test explicitly deferred",
+  "ci": "The newly added uc004-core-pure.yml is versioned but was not shown as a completed executable workflow in this local test"
+}

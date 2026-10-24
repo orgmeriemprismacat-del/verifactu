@@ -1,0 +1,50 @@
+name: UC-004 exact source regression (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php"
+      - "sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php"
+      - "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/tests/Unit/InvoiceBeforePayment*Test.php"
+      - "sif/tests/run-uc004-*-no-db.php"
+      - ".github/workflows/uc004-core-pure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc004-pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP 8.4 (pure tests only)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint UC-004 source and pure regressions
+        run: |
+          php -l sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php
+          php -l sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php
+          php -l sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentCoverageRepositoryIdTest.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryPdoFailureTest.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentServerPayloadAssemblerMoneyTest.php
+          php -l sif/tests/run-uc004-money-precision-no-db.php
+          php -l sif/tests/run-uc004-selection-id-no-db.php
+          php -l sif/tests/run-uc004-selection-pdo-no-db.php
+          php -l sif/tests/run-uc004-coverage-id-no-db.php
+          php -l sif/tests/run-uc004-coverage-pdo-no-db.php
+      - name: Five UC-004 exact-source runners (no database)
+        run: |
+          php sif/tests/run-uc004-money-precision-no-db.php
+          php sif/tests/run-uc004-selection-id-no-db.php
+          php sif/tests/run-uc004-selection-pdo-no-db.php
+          php sif/tests/run-uc004-coverage-id-no-db.php
+          php sif/tests/run-uc004-coverage-pdo-no-db.php

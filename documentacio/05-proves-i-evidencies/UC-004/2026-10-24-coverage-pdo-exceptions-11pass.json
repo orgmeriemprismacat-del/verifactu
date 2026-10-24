@@ -1,0 +1,51 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc004-legacy-zero-relation-20261018",
+  "mainReviewed": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "purpose": "Fail closed on thrown PDO exceptions during UC-004 fiscal coverage SELECT while preserving duplicate-key PDOException propagation from claim INSERT",
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "command": "php sif/tests/run-uc004-coverage-pdo-no-db.php",
+    "methods_pass": 11,
+    "methods_fail": 0,
+    "exit_code": 0,
+    "php_lint_pass": 6,
+    "php_lint_fail": 0,
+    "environment": "reconstructed partial PHP tree from exactly matching GitHub blobs; no database, network, HMAC, AEAT, RedSys or PDF execution",
+    "git_hash_check": "6/6 exact"
+  },
+  "files": {
+    "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php": "016d54bc2b0d2679cfa5560b6debe75f0c3e7dcc",
+    "sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php": "6ad627e9fd3dfb5d950433888df3c1aa9516522b",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc004-coverage-pdo-no-db.php": "24d8ec9161f1de34b83357f1d9a54f3bf47f725c"
+  },
+  "cases": [
+    "testLookupPrepareFailureIsNotAnEmptyClaimList",
+    "testLookupExecuteFailureIsNotAnEmptyClaimList",
+    "testLookupFetchFailureIsNotAnEmptyClaimList",
+    "testThrownPrepareLookupFailureIs503",
+    "testThrownExecuteLookupFailureIs503",
+    "testThrownFetchLookupFailureIs503",
+    "testClaimPdoExceptionsPropagateForIssuerDuplicateKeyPolicy",
+    "testLegitimateEmptyLookupAndLockingRemainUnchanged",
+    "testClaimPrepareAndExecuteFailuresFailClosed",
+    "testClaimFailsIfSecondOriginIsNotPersisted",
+    "testSuccessfulClaimStillUsesAllOrigins"
+  ],
+  "deferred": [
+    "MySQL 8 real transactions and unique races",
+    "complete SIF and integration suites",
+    "UC-069 fiscal acceptance and 503 HTTP gates",
+    "PDF/QR and private custody",
+    "PDF crash expressly postponed",
+    "AEAT",
+    "Redsys",
+    "SMTP",
+    "production"
+  ]
+}
