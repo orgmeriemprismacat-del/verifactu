@@ -26,8 +26,10 @@ Aquesta candidata **no aprova nous motius**. `FiscalRecordUc074ApprovalService` 
 - `sif/src/Service/FiscalRecordUc074EvidenceGuard.php` — resol aprovació `sif_audit_event` dins la transacció del writer i prova contra dades SIF de servidor.
 - `sif/src/Service/FiscalRecordService.php` — dues entrades aprovades, guard amb originals bloquejades i referència d'auditoria en el registre; reutilitza la implementació fiscal existent.
 - `sif/tests/run-uc074-fiscal-record-approval-no-db.php` — 11 escenaris purs: fingerprints, canvis de motiu/mode, tres rols, rols falsificats i scope separat.
-- `sif/tests/Integration/FiscalRecordUc074BoundaryTest.php` — sis escenaris MySQL: aprovació i reús d'anul·lació, fingerprint canviat, tipus incorrecte, original mutat, subsanació d'alta rebutjada i servei no configurat.
+- `sif/tests/Integration/FiscalRecordUc074BoundaryTest.php` — set escenaris MySQL: aprovació i reús d'anul·lació, fingerprint canviat, tipus incorrecte, original mutat, subsanació d'alta rebutjada, intent de reutilitzar un registre legacy sense UUID d'aprovació i servei no configurat.
 - `sif/tests/run-uc074-record-approval-mysql.php` — runner exclusivament opt-in amb `SIF_ENV=test`, `SIF_UC074_ALLOW_DESTRUCTIVE_TESTS=1`, DSN MySQL localhost `sif_test*` i lock de suite.
+
+El repositori fiscal compartit `FiscalRecordRepository::findQueuedResult()` té ara un cinquè argument opcional `approvedEventUuid`: quan la petició prové del circuit UC-074, només reutilitza un registre si el `PAYLOAD_JSON` immutable conté el **mateix** `uc074_classification_event_uuid`. No es confon un resultat legacy que contingui textualment l'UUID dins del hash amb un registre aprovat.
 
 No s'ha escrit a `original/`, `codi-drive/`, configuració d'entorn real, flags ni dades. Les PR #1296 i #1313 continuen independents; aquest lot no modifica `classify-correction.php`, `rectify.php` ni `sif/config/sif.php` perquè ja són propietat de les candidates anteriors.
 
@@ -46,3 +48,7 @@ No s'ha escrit a `original/`, `codi-drive/`, configuració d'entorn real, flags 
 4. Executar proves MySQL8, concurrència, AEAT TEST i validar legalment les causes i modalitats abans de qualsevol activació. L'«anul·lació de factura» de la intranet és un front de pantalla separat; NO tornar als AJAX GET mutadors.
 
 **No merge, FTP, DDL/migració, activació de flags o desplegament. Estat global UC074: PARCIAL / NO-GO.**
+
+## Revisió estàtica final del lot
+
+Les comprovacions sobre els blobs exactes GitHub de la branca han resultat **23 PASS / 0 FAIL ESTÀTICS**: presència de les dues entrades aprovades, guard dins la transacció i abans del writer, `FOR UPDATE`, identitat/rol/política, fingerprints d'origen i petició, estat AEAT/cua, referència explícita UC074 al registre immutable, protecció del replay, preflight AEAT existent i runner MySQL opt-in. Aquests són controls de codi **no** tests PHP executats; la sintaxi PHP, MySQL i HTTP encara resten **NO EXECUTATS**. [Evidència estàtica](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md).
