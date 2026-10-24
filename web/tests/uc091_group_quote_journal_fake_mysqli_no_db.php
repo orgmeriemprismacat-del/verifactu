@@ -10,6 +10,9 @@ final class mysqli {
     public bool $inTransaction = true;
     public bool $insertFails = false;
     public bool $schemaMissing = false;
+    public bool $enrollmentExists = true;
+    public int $enrollmentIdpag = 77;
+    public string $enrollmentRequest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     public array $members = [
         [101, 'G01', 2026, '10'], [102, 'G01', 2026, '10'], [103, 'G01', 2026, '10'],
     ];
@@ -35,6 +38,10 @@ final class Uc091JournalFakeStmt {
     public function execute(): bool {
         if (str_contains($this->sql, '@@session.in_transaction')) {
             $this->rows = [[$this->db->inTransaction ? 1 : 0]];
+        } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
+            $this->rows = $this->db->enrollmentExists
+                && $this->bindings[0] === $this->db->enrollmentRequest
+                ? [[$this->db->enrollmentIdpag]] : [];
         } elseif (str_contains($this->sql, 'FROM inscripcions')) {
             $this->rows = $this->db->members;
         } elseif (str_contains($this->sql, 'SELECT REQUEST_KEY')) {
@@ -97,9 +104,10 @@ $case('stage-first-under-lock', static function () use ($sealed,$key,$check):voi
     $status = Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed);
     $check($status === 'STAGED_UNCOMMITTED','Must not claim COMMITTED');
     $check($db->journal !== null, 'Row not staged');
-    $check(count($db->sql) === 4, 'Must use transaction, locked members, lookup, insert');
-    $check(str_contains($db->sql[1], 'FOR UPDATE'),'Members not locked');
-    $check(str_contains($db->sql[2], 'FOR UPDATE'),'Quote not locked');
+    $check(count($db->sql) === 5, 'Must use transaction, request lock, members, lookup, insert');
+    $check(str_contains($db->sql[1], 'group_enrollment_attempts'),'REQUEST_KEY not linked');
+    $check(str_contains($db->sql[2], 'FOR UPDATE'),'Members not locked');
+    $check(str_contains($db->sql[3], 'FOR UPDATE'),'Quote not locked');
 });
 $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check):void {
     $db = new mysqli();
@@ -110,6 +118,8 @@ $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check
 });
 $variations = [
     'no-tx' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->inTransaction=false;},
+    'no-enrollment-journal' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentExists=false;},
+    'enrollment-journal-wrong-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentIdpag=78;},
     'invalid-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$id=0;},
     'invalid-key' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$k='INVALID';},
     'member-missing' => static function(mysqli $db,array &$s,string &$k,int &$id):void {array_pop($db->members);},
