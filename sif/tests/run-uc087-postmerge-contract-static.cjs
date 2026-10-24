@@ -125,6 +125,13 @@ check('F2 supplied name validates XML before 120-character length guard',
   before(simplifiedF2,
     "if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {",
     "self::assertAeatRecipientNameLength($billing['name']);"));
+check('F2 supplied name remains gated by executable XML and length checks',
+  before(simplifiedF2,
+    "if (array_key_exists('name', $billing)) {",
+    "if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {")
+  && before(simplifiedF2,
+    "if (array_key_exists('name', $billing)) {",
+    "self::assertAeatRecipientNameLength($billing['name']);"));
 check('AEAT map uses 120 Unicode code points for fiscal name',
   mapper.includes("textLength($name, 120, 'billing name')"));
 check('WEB and signed SIF agree on fiscal-recipient 120',
@@ -145,4 +152,4 @@ check('PDF refuses a different mutable recipient versus fiscal snapshot',
   && pdf.includes('PDF recipient differs from immutable fiscal snapshot')
   && pdf.includes('PDF requires one immutable AEAT recipient'));
 
-console.log('UC-087 postmerge static contract: ' + passed + '/18 PASS; PHP/DB/HTTP/AEAT not executed.');
+console.log('UC-087 postmerge static contract: ' + passed + '/19 PASS; PHP/DB/HTTP/AEAT not executed.');

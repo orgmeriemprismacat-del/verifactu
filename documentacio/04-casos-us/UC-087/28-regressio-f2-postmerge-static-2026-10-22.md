@@ -21,3 +21,14 @@ La fallada estàtica original es va reproduir contra el SHA fixat. Després de l
 ## Estat i dependències
 
 **Aquesta branca només repara un runner de regressió d'UC-087.** F2 executable ja està a main per #1197; l'executor de fraccions PACK per receptor continua en els fronts #856 i #1006, amb peces defensives promocionades selectivament però sense GO d'activació. Un sol `CHARGE` mai no pot barrejar receptors fiscals diferents. La resta de fiscalitat internacional segueix pendent d'aprovació. **NO-GO global UC-087/088**; cap merge, FTP, DDL, secret, canvi de flags, dades reals ni desplegament.
+
+
+## Addenda de reconciliació i autoproves (24/10/2026)
+
+**SUPERADA PARCIALMENT quant al comptador de regressions:** els **18 invariants / 21 mutants** del tall 22/10 continuen sent evidència històrica de #1225, però la revisió del guard F2 sobre `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74` ha incorporat **un invariant i un mutant nous** sense cap canvi al PHP executable.
+
+El test ja verificava la presència i l'ordre de `FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])` i `assertAeatRecipientNameLength($billing['name'])`. Faltava detectar un bypass que desactivés la condició `if (array_key_exists('name', $billing)) {` deixant els dos guards textualment intactes. Ara `run-uc087-postmerge-contract-static.cjs@63a8d45b31216cf5e4abd66c8bbc760c707b2ff1` exigeix aquesta condició dins de la branca F2 delimitada; `run-uc087-postmerge-contract-selftest.cjs@091a6741f17e03e56c97667d392726af454c00d8` comprova amb el mutant `if (false && array_key_exists('name', $billing)) {` que la regressió és detectada.
+
+**PASS nou V8 aïllat:** **19/19 invariants** i **23/23 comprovacions de l'autoprova** (1 baseline + **22 mutants negatius**); dos JS exactes sobre 18 fitxers PHP reals del commit fixat de GitHub amb `fs/path/assert/vm` simulats en memòria. Cap runner PHP ni Node CLI natiu executat. [Evidència i SHAs](../../05-proves-i-evidencies/UC-087/2026-10-24-f2-name-conditional-postmerge-v8.json).
+
+**NO EXECUTAT / AJORNAT EXPRESSAMENT:** proves natives en checkout complet, MySQL 8, concurrència, HTTP/CSRF/HMAC, Redsys, XML/XSD/AEAT, PDF/QR físic, SMTP i DEV/PRE (#1150). El canvi és només dels tests i de la seva documentació; el runtime F2 `FiscalSnapshotFactory.php@28fd61aab304e9d01e9e3276759ccc0abaf6da0d` és immutable en aquest front. `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` segueix OFF, no es toquen secrets, flags, DDL, FTP o desplegaments i no s'autoritza el merge a `main`.
