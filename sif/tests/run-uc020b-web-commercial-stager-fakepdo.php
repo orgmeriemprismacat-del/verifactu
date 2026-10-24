@@ -21,6 +21,7 @@ const QUOTE_HASH='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
 final class Uc020bStageFakeDb extends PDO {
     public bool $active=false,$locked=false,$failBegin=false,$failCommit=false;
+    public bool $throwOnFetch=false,$throwOnFetchAll=false;
     public string $schema;
     public array $student,$receipt,$operations=[],$parties=[];
     public array $engine=[
@@ -115,9 +116,13 @@ final class Uc020bStageFakeStmt extends PDOStatement {
         return true;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if ($this->db->throwOnFetch) throw new PDOException('STAGE_FETCH_FAILED');
         return $this->rows[0]??false;
     }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if ($this->db->throwOnFetchAll) throw new PDOException('STAGE_FETCH_ALL_FAILED');
+        return $this->rows;
+    }
 }
 function policy():array {
     return [
@@ -172,6 +177,12 @@ $db=fixtures();rejected(422,fn()=>run($db,'bad'),'invalid receipt digest denied'
 $db=fixtures();$db[0]->schema='factures';rejected(503,fn()=>run($db),'wrong SIF schema cannot stage');
 $db=fixtures();$db[1]->schema='gestio';rejected(503,fn()=>run($db),'production WEB schema cannot stage');
 $db=fixtures();$db[1]->engine[0]['ENGINE']='MyISAM';rejected(503,fn()=>run($db),'nontransactional WEB enrollment denied');
+$db=fixtures();$db[0]->throwOnFetch=true;
+rejected(503,fn()=>run($db),'SIF schema fetch PDOException fails closed');
+ok($db[0]->operations===[]&&$db[0]->parties===[],'failed SIF fetch has no writes');
+$db=fixtures();$db[1]->throwOnFetchAll=true;
+rejected(503,fn()=>run($db),'WEB schema fetchAll PDOException fails closed');
+ok($db[0]->operations===[]&&$db[0]->parties===[],'failed WEB fetchAll has no SIF writes');
 $db=fixtures();$db[1]->student['IDPAG']=123;rejected(409,fn()=>run($db),'reserved IDPAG not staged');
 $db=fixtures();$db[1]->student['PAGAMENT']='5.00';rejected(409,fn()=>run($db),'existing WEB payment not staged');
 $db=fixtures();$db[1]->student['VALID_DESC']=1;rejected(409,fn()=>run($db),'already approved WEB enrollment not staged');
