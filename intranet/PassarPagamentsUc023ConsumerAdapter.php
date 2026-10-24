@@ -60,18 +60,7 @@ final class PassarPagamentsUc023ConsumerAdapter
             $normalised,
             $frozenSifScope
         );
-        $http = (int) ($result['_http_status'] ?? 200);
-        // An HTTP 200 or "ok" flag alone does NOT prove that the immutable
-        // review audit was committed. All money/fiscal non-effects and review
-        // identity must be typed and coherent before surfacing success.
-        $reviewUuid = $result['uuid_review'] ?? null;
-        if ($http !== 200 || ($result['ok'] ?? null) !== true
-            || !is_string($reviewUuid)
-            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $reviewUuid) !== 1
-            || ($result['creates_payment'] ?? null) !== false
-            || ($result['creates_invoice'] ?? null) !== false
-            || ($result['bank_receipt_verified_by_provider'] ?? null) !== false
-            || !is_bool($result['idempotency_reused'] ?? null)) {
+        if (!self::confirmedReviewAck($result)) {
             return [
                 'ok' => false,
                 'mutation_performed' => false,
@@ -94,5 +83,22 @@ final class PassarPagamentsUc023ConsumerAdapter
             'next_route' => ($frozenSifScope['invoice_already_issued'] ?? null) === true
                 ? 'UC-002-EXISTING-INVOICE' : 'UC-023-FIRST-MANUAL-F1',
         ];
+    }
+
+    /**
+     * Pure typed ACK policy. An ambiguous or contradictory response cannot
+     * be reported as a persisted human-review audit, even with HTTP 200.
+     */
+    public static function confirmedReviewAck(array $result): bool
+    {
+        $uuid = $result['uuid_review'] ?? null;
+        return ($result['_http_status'] ?? null) === 200
+            && ($result['ok'] ?? null) === true
+            && is_string($uuid)
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuid) === 1
+            && ($result['creates_payment'] ?? null) === false
+            && ($result['creates_invoice'] ?? null) === false
+            && ($result['bank_receipt_verified_by_provider'] ?? null) === false
+            && is_bool($result['idempotency_reused'] ?? null);
     }
 }
