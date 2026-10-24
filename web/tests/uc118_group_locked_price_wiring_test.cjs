@@ -32,7 +32,7 @@ assert.match(guard, /bool \$lockRows = false/);
 assert.match(guard, /\$lockSuffix = \$lockRows \? ' FOR UPDATE' : ''/);
 const selects = [...guard.matchAll(/'SELECT /g)];
 assert.equal(selects.length, 3, 'guard must query only three sources');
-const lockUses = [...guard.matchAll(/\.\s*\$lockSuffix/g)];
+const lockUses = [...guard.matchAll(/LIMIT 2'\s*\.\s*\$lockSuffix/g)];
 assert.equal(lockUses.length, 3, 'each source must lock in final recheck');
 assert.match(endpoint, /UC118_GROUP_OFFER_STALE/);
 assert.match(endpoint, /http_response_code\(409\)/);
