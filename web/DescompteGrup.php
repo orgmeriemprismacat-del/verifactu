@@ -925,7 +925,7 @@ class DescompteGrup {
 	 */
 	private function groupQuoteFingerprint() {
 		return hash('sha256', serialize(array(
-			$this->dadesContacte, $this->dadesGrup, $this->curs,
+			($this->dadesContacte ?? null), $this->dadesGrup, $this->curs,
 			$this->edicio, $this->dates, $this->conegut,
 			$this->groupQuotedPriceId, $this->preuSenseDescompte,
 			$this->preus
