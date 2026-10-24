@@ -48,6 +48,8 @@
         };
         var source = q('[data-uc023-origin]');
         var reference = q('[data-uc023-reference]');
+        var amount = q('[data-uc023-amount]');
+        var movementDate = q('[data-uc023-movement-date]');
         var referenceLabel = q('[data-uc023-reference-label]');
         var help = q('[data-uc023-help]');
         var helpButton = q('[data-uc023-help-button]');
@@ -65,7 +67,12 @@
         var acknowledgedBilling = null;
         var fiscalFields = ['name', 'nif', 'address', 'city', 'province', 'country', 'cp'];
         function receiptIdentity() {
-            return JSON.stringify([source.value, reference.value.trim()]);
+            return JSON.stringify([
+                source.value,
+                reference.value.trim(),
+                amount.value.trim(),
+                movementDate.value
+            ]);
         }
         function billingIdentity() {
             var identity = [receiptIdentity(), billingMode.value];
@@ -121,9 +128,11 @@
 
         source.addEventListener('change', syncSource);
         ['input', 'change'].forEach(function (event) {
-            reference.addEventListener(event, function () {
-                invalidateReceipt();
-                invalidateFiscal();
+            [reference, amount, movementDate].forEach(function (field) {
+                field.addEventListener(event, function () {
+                    invalidateReceipt();
+                    invalidateFiscal();
+                });
             });
         });
         bankReview.addEventListener('change', function () {
@@ -159,8 +168,11 @@
                 var data = {
                     payment_origin: source.value,
                     payment_reference: reference.value.trim(),
+                    amount: amount.value.trim(),
+                    movement_date: movementDate.value,
                     bank_review_confirmed: cfg.requiresHumanBankCheck
                         && bankReview.checked && reference.value.trim() !== ''
+                        && amount.value.trim() !== '' && movementDate.value !== ''
                         && acknowledgedReceipt !== null
                         && acknowledgedReceipt === receiptIdentity(),
                     billing_mode: billingMode.value
