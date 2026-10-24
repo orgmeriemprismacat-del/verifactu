@@ -228,3 +228,30 @@ L'esquema candidat WEB del 11/10 mostra `descomptes_grup` amb **únicament PK(ID
 - **NO EXECUTAT en aquest HEAD:** `php -l` de guard/monòlit/runner, execució nativa dels tests PHP actualitzats, prova Node en checkout local real, MySQL 8 concurrent, HTTP/SMTP, sessió serialitzada amb diferents edicions, Redsys/PAY/SIF i desplegament.
 
 **PENDENT:** validació WEB-DEV amb curs que tingui dues edicions i `ID_PREU` diferents; resultat d'acceptar nova tarifa al resum i de repetir una alta ja COMMITTED anterior al canvi de desplegament. `descomptes_grup.CURS/MES` continua pendent d'inspecció de dades, sense inventar cap política de prioritat transversal. A més, cal acreditar serialització dels **escriptors** de tarifes i la política de reintents post-SMTP, no només els `SELECT ... FOR UPDATE` del lector. **NO MERGE, NO FTP, NO DDL, NO FLAGS NI DEPLOY.**
+
+
+## 13. Invalidació obligatòria de l'oferta quan canvia el grup — continuació UC-118
+
+**Defecte real anterior:** `afegirDadesAlumne()` incorporava qualsevol participant directament al `dadesGrup` serialitzat de la sessió sense invalidar `groupQuotedPriceId`, preus o dades que s'havien mostrat al resum. Afegir una persona dins del mateix tram de descompte podia deixar **mateix preu unitari i mateixa tarifa**, però canviar membres i total sense una nova acceptació expressa. Igualment el retorn a la pantalla de dades de contacte podia modificar les dades del responsable després d'haver generat el resum. El client també actualitzava `dadesGrup[numAlumnesGrup]` **abans de confirmar l'OK del POST de membre**, deixant possible discrepància local/servidor en errors o timeouts.
+
+### Implementació efectiva a la PR #1287
+
+1. `web/DescompteGrup.php::afegirDadesAlumne` rebutja un nou membre quan el grup ja és `groupEnrollmentCommitted`, un document en blanc i una **identitat de document duplicada dins de la sessió** (comparació case-insensitive i trim), abans de modificar l'array. Després d'incorporar un membre nou, buida `groupQuotedPriceId` i `groupQuotedSnapshotHash`, obligant a obtenir un resum nou. El mateix ocorre quan es torna a entrar a `mostraFormulariDadesCursIGrup` per modificar responsable/curs, i en seleccionar un nou curs a `mostraFormulariInscripcionsGrup`.
+2. `groupQuoteFingerprint` calcula una empremta SHA-256 de la composició `dadesGrup`, el contacte, el curs, edició, dates, origen, categoria de tarifa, preu base i trams. En construir el resum vigent, l'objecte desa `groupQuotedSnapshotHash` **després de validar l'edició i preus**. No transmet l'empremta ni els documents al navegador.
+3. Al `enviarDades` el fingerprint es calcula a l'entrada **abans de normalitzar els objectes Text**; després de consultar si un `REQUEST_KEY` ja té una alta **COMMITTED** (replay retornat sense efectes), qualsevol alta **nova** necessita que el fingerprint actual coincideixi exactament amb el del resum. Si no, `DomainException('UC118_GROUP_QUOTE_CHANGED')` → **HTTP 409** pre-IDPAG/SMTP/INSERT. El control del `ID_PREU` i les revalidacions de tarifes posteriors, inclosa la lectura transaccional `FOR UPDATE`, continuen vigents.
+4. `web/ajax/afegirAlumne_desompteGrup.php` retorna **409** per grup ja confirmat/document duplicat, **422** per document buit i 503 per error inesperat, sense exposar PII o SQL. El contracte d'escriptura segueix POST + CSRF i guarda l'objecte a sessió només després d'afegir correctament el participant.
+5. `mostrarDescompteGrup.min.js` mou l'actualització local de `dadesGrup[numAlumnesGrup]` i l'increment del recompte **al callback de resposta `OK`**. En error 409/422 avisa i no introdueix un alumne fictici en memòria; en error/timeout de resultat incert avisa de revisar el grup **sense repetir automàticament el POST**.
+6. **Proves/regressió:** el runner PHP sense BD `web/tests/uc118_group_minimum_no_db.php` incorpora cinc proves més d'alta: invalidació de proposta, DNI repetit, DNI absent, addició bloquejada després de COMMIT i canvi de fingerprint en variar participants. No modifica el mínim de tres participants.
+
+### Evidència d'execució real, delimitada
+
+- S'ha executat el **contracte CJS de font exacte** `web/tests/uc118_group_locked_price_wiring_test.cjs` en un entorn V8 amb adapters de fitxers/asserccions estrictes, alimentat pels **blobs actuals de GitHub**: **113/113 assercions PASS**. S'han comprovat ordre de replay vs validació de l'oferta i IDPAG, guard de document duplicat abans d'append, invalidació de la proposta després de l'append, 409/422, i actualització JS només després de l'ACK de servidor.
+- **NO EXECUTAT en aquest HEAD:** PHP natiu dels nous tests, `php -l web/DescompteGrup.php`, tests Node CJS en Node CLI, HTTP/CSRF amb sessió, concurrència de dues connexions MySQL8, SMTP/REDSYS i E2E WEB→PAY/SIF. Les 51 assercions PHP d'un SHA anterior són històriques, no certificació del nou HEAD.
+
+### Riscos conservats
+
+- La deduplicació de documents dins de la sessió no substitueix la UC-107, la comprovació contra inscripcions ja persistides ni validació documental real. Dues persones diferents amb el mateix correu continuen admeses; no se'n dedueix identitat.
+- En un timeout després que el servidor hagi actualitzat la sessió, la còpia local del navegador pot quedar incompleta; la UI indica revisar el grup, però **falta un lector de reconciliació explícit del recompte server-side** per recuperar-se sense tornar a enviar. Això queda pendent de disseny/validació i no es declara resolt amb la millora del callback.
+- `groupQuoteFingerprint` acredita la composició revisada dins de l'objecte de sessió, no és un snapshot fiscal immutable ni bloqueja phantoms dels editors de tarifes. La versió real de la transacció/TPV i les proteccions SIF pertanyen a les UC-016/112/088.
+
+**Estat:** correccions al codi WEB publicades en la PR #1287, **NO integrades ni desplegades**, amb contracte estructural 113/113 PASS i validació PHP/BD/entorn pendent. UC-130 queda exclusivament a la seva PR i xat.
