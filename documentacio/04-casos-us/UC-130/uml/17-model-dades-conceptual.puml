@@ -71,6 +71,7 @@ CommercialGroup "1" o-- "0..*" AuditEvent
 Membership "0..*" ..> "0..*" FiscalReference : SIF lectura
 note bottom
  Entitats i atributs NO SON taules ni camps aprovats.
- Confirmar esquema i migracions additives per separat.
+ Confirmacio conjunta de membres i preus en el domini comercial;
+ confirmar esquema i migracions additives per separat.
 end note
 @enduml

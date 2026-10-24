@@ -1,48 +1,42 @@
 @startuml
-title UC-130 — Activitat P4 Revisar, recalcular, modificar i confirmar preus
+title UC-130 — P4 imports i confirmació conjunta de composició/preus
 start
-:Llegir preus vigents i fonts per curs/edicio;
-if (Grup PAGAT o parcial/incert?) then (si)
- :Consulta sense poder aplicar/imports;
- :Mutacions rebutjades tambe al servidor;
+:Llegir esborrany de membres, preus vigents i fonts;
+if (Grup PAGAT o cobrament parcial/incert?) then (si)
+ :Bloquejar edició en UI i backend;
  stop
 endif
-:Aplicar trams i descomptes independents per curs;
-:Excepcions pactades per alumne amb motiu/actor/vigencia;
-if (Composicio canviada o clic Recalcular?) then (si)
- :Reconstruir propostes server-side en centims;
+:Resoldre trams i descomptes per curs per separat;
+:Conservar preus pactats per matrícula com a vigents;
+if (Modificar import?) then (si)
+ :Separar proposta comercial d'ajust de pendent SIF;
+ :Registrar candidat comercial motivat sense aplicar;
 endif
-if (Modificar imports manualment?) then (si)
- :Verificar actor Secretaria o Gestio i motiu;
- :Distingir preu comercial d'ajust de pendent via UC economica;
-:Crear proposta alternativa sense aplicar;
-endif
-:Mostrar preu vigent, pactat i suggerit;
-:Separar import brut, descompte, A_PAGAR WEB i saldo SIF;
-if (Tarifa, versio o SIF indeterminat?) then (si)
- :Bloquejar confirmacio;
- :Mostrar REVIEW/503 o falta de dades;
+:Preview automàtic dels membres i preus abans/després;
+if (Dades incompletes o SIF incert?) then (si)
+ :No confirmar; 503/REVIEW;
  stop
 endif
-if (Usuari descarta?) then (si)
- :Registrar descart; imports efectius intactes;
+if (Descartar?) then (si)
+ :Sense canvi efectiu de membres o imports;
  stop
 endif
-if (Confirmar expressament?) then (si)
- :Validar rol, CSRF, requestId, motiu i hash;
- :Bloquejar i rellegir versions i cobertura;
- if (Conflicte o cobertura incompatible?) then (si)
-  :409/REVIEW sense mutacio monetaria;
+if (Confirmar proposta completa?) then (si)
+ :Validar Secretaria/Gestió, CSRF, versió/hash i requestId;
+ :Revalidar tarifa, places, pactes, unicitat i cobertura;
+ if (Conflicte o error?) then (si)
+  :Rollback COMERCIAL, sense efectes parcials;
  else (no)
-  :Confirmar atomicament versio COMERCIAL;
-  :Registrar journal i resultat idempotent;
+  :Commit COMERCIAL únic de membres + imports + journal;
+  :Habilitar handoff a pagament per UC propietària;
  endif
 else (no)
- :No aplicar proposta;
+ :Cap canvi efectiu;
 endif
 stop
 note right
- No es modifica factura, payment_allocation,
- CHARGE ni DS_ORDER des d'aquesta UC.
+ Sense escriptures fiscals en aquest cas d'ús.
+ Les altes UC-107 externes requereixen conciliació
+ si l'adscripció comercial no arriba a confirmar-se.
 end note
 @enduml

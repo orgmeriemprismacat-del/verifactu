@@ -1,37 +1,32 @@
 @startuml
-title UC-130 — Activitat P2/P3 Fitxa i canvis de participants
+title UC-130 — P2/P3 membres i previsualització conjunta D130-11
 start
-:Llegir fitxa amb versio de grup i fonts;
-:Consultar composicio, tarifes i cobertura;
+:Llegir grup, versió, estat SIF i participants efectius;
 if (Grup PAGAT o parcial/incert?) then (si)
- :Deshabilitar edicio i refusar POST al servidor;
- :Continuar en mode consulta/historial;
+ :Mostrar mode només consulta;
+ :Desactivar i refusar accions d'edició al backend;
  stop
 endif
-if (Afegir o retirar membre?) then (si)
- :Autoritzar edicio, validar CSRF i requestId;
- :Construir canvi en esborrany;
- :Validar matricula existent o nova via UC107;
-:Validar places, empresa i unicitat en grup comercial actiu;
- if (canvi valid?) then (si)
-  :Desar draft amb versionat;
-  :Llançar previsualitzacio automatica;
-  if (cobertura facturada o cobrada?) then (si)
-   :Avisar REVISIO ECONOMICA;
-   :No alterar matricula, factures o cobraments;
-  else (no)
-   :Mostrar abans/despres i total provisional;
-  endif
-  if (Descartar?) then (si)
-   :Descartar proposta; conservar preus efectius;
-  else (no)
-   :Passar a revisio i confirmacio;
-  endif
+:Secretaria o Gestió afegeix o retira participant en esborrany;
+:Si és matrícula nova, alta validada via UC-107;
+:Validar places, curs/edició i adscripció activa única;
+if (Dades vàlides?) then (si)
+ :Guardar esborrany versionat sense membres efectius nous;
+ :Previsualitzar automàticament COMPOSICIÓ i PREUS per curs;
+ :Mostrar abans/després i pactes sense aplicar;
+ if (Descartar?) then (si)
+  :Descartar esborrany; grup efectiu intacte;
  else (no)
-  :Mostrar error 409/422 sense mutacio;
+  :Exigir UNA confirmació de membres i imports;
+  :Delegar al coordinador comercial amb locks i idempotència;
  endif
 else (no)
- :Conservar lectura, consultar historial;
+ :409/422 sense canvis comercials;
 endif
 stop
+note right
+ Matrícula UC-107 creada en altre servei:
+ no simular rollback distribuït; només
+ l'adscripció comercial és efectiva en confirmar.
+end note
 @enduml

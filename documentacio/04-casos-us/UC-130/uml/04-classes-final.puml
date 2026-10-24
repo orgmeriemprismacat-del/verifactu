@@ -72,6 +72,8 @@ CommercialGroup "1" o-- "0..*" GroupPriceProposal
 GroupPriceProposal "1" o-- "1..*" ProposalLine
 GroupMembership "0..*" --> "0..1" CommercialAgreement
 note bottom of GroupConfirmationCoordinator
+ Membres i preus efectius es confirmen conjuntament;
+ transaction comercial + journal, sense rollback entre serveis.
  Sense decisio de DDL/rols ni endpoint implementat.
  Escriure nomes la versio comercial autoritzada.
 end note

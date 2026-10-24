@@ -1,22 +1,23 @@
 @startuml
-title UC-130 — Estats de proposta de preus (FINAL candidat)
+title UC-130 — Estats proposta CONJUNTA (D130-11 APROVADA)
 hide empty description
 [*] --> Esborrany
-Esborrany --> Previsualitzada : fonts i dades completes
-Esborrany --> Bloquejada : SIF desconegut / tarifa absent
-Previsualitzada --> Previsualitzada : canvi en draft => recalcular
-Previsualitzada --> Confirmada : permís + motiu + versio + lock
-Previsualitzada --> Descartada : descartar
-Previsualitzada --> Caducada : canvi de versio/font
-Previsualitzada --> EnRevisio : factura/cobrament/intent incompatible
-Bloquejada --> Esborrany : nova lectura / dades reparades
-EnRevisio --> Esborrany : nova proposta valida
-Caducada --> Esborrany : rellegir i generar nova proposta
+Esborrany --> Previsualitzada : canvis membres + proposta de preus completa
+Esborrany --> Bloquejada : fonts incompletes / cobertura incerta
+Previsualitzada --> Previsualitzada : modificar draft / regenerar preview complet
+Previsualitzada --> Confirmada : confirmació única membres+preus, commit comercial
+Previsualitzada --> Descartada : descartar sense efecte
+Previsualitzada --> Caducada : canvi versió / tarifa / places
+Previsualitzada --> Revisio : factura o intent incompatible
+Previsualitzada --> Bloquejada : grup PAGAT o parcial/incert
+Bloquejada --> Esborrany : revalidació si no hi ha cobrament impedit
+Revisio --> Esborrany : resolució externa i nou esborrany elegible
+Caducada --> Esborrany : rellegir i previsualitzar
 Confirmada --> [*]
 Descartada --> [*]
 note bottom
- Confirmada: versio comercial, NO factura ni cobrament.
- Un replay retorna resultat del journal, no segon commit.
- El detall de caducitat resta pendent D130-06.
+ Confirmada = una nova versió comercial coherent
+ de membres + imports. Cap factura ni pagament nou.
+ Un intent UC-107 extern pot requerir conciliació.
 end note
 @enduml
