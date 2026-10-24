@@ -26,7 +26,8 @@ final class FiscalRecordUc074ApprovalService
         private string $environment,
         private string $policyVersion,
         private array $allowedRecordTypes,
-        private array $allowedReasonsByType
+        private array $allowedReasonsByType,
+        private ?FiscalRecordUc074SubsanationSourceVerifier $subsanationSourceVerifier = null
     ) {
         $this->environment = strtoupper(trim($this->environment));
         $this->policyVersion = trim($this->policyVersion);
@@ -173,6 +174,11 @@ final class FiscalRecordUc074ApprovalService
                 // UC-074 may not approve a synthetic fiscal record with no
                 // verifiable native AEAT RegistroAlta original.
                 (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
+                if ($recordType === 'SUBSANACIO') {
+                    ($this->subsanationSourceVerifier
+                        ?? new FiscalRecordUc074SubsanationSourceUnavailable())
+                        ->assertAuthoritative($db, $invoice, $previous, $input);
+                }
                 (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
 
                 // The fiscal record engine can validate modes technically,
