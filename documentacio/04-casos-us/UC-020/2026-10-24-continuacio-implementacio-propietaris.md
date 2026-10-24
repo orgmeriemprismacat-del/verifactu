@@ -36,3 +36,18 @@
 La consolidació de desenvolupament de les cinc variants exigeix revisió selectiva sobre `main` vigent, resoldre els conflictes de consumidor #963/#973, aclarir les decisions pendents 020b i aplicar només les peces propietàries necessàries. **No confondre-ho amb proves d'entorn ajornades**, que són MySQL/InnoDB dues sessions, grants/DDL, HTTP/CSRF, SOAP extern, SMTP sink, Redsys sandbox, PAY/SIF, fiscal/PDF/QR/AEAT i DEV/PRE.
 
 **No s'ha fet merge, DDL, FTP, activació de flags, desplegament ni prova amb dades personals reals.**
+
+## Segona continuació 24/10 — reconciliació de codi i robustesa SIF
+
+Aquest tall substitueix parcialment la primera fotografia del mateix 24/10 en relació amb el JS de #963 i els serveis de journal/finalizer d'#973.
+
+**#963 (UC020a/c/d):** sobre `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`, el JS canònic ara conté dues crides de preview personal (normal i ACUM1); totes dues passades a POST en la mateixa PR propietària, sense pèrdua de la lògica de promocions de #1097, ni reintroducció del formulari legacy. Nou blob JS `6b6a60aefa9e1c0db1365992210ebfc18b36653c`. El `PriceGuard` de branca passa a ser igual a main `a93838b21c45f6adc4bb965477bf85d80811e935`. Test de privadesa ampliat: **17/17 PASS V8**. Contrast de fallback AP amb fonts main i dues crides POST: **20/20 PASS V8**. JS/HTTP real i inventari complet de consumidors GET segueixen pendents.
+
+**#973 (UC020b):** després de l'enduriment de `SensitiveDiscountProjectionReconfirmation` (dossier 49), s'han corregit també:
+- `SensitiveDiscountProjectionJournal.php@9278453b1967be9eef8d4f329759eada92224931`: `execute(false)` SELECT/INSERT i `fetchAll(false)` són indisponibilitat 503 + rollback, no absència d'una REVIEW. Test estructural nou 10/10 PASS V8; FakePDO ampliat, **PHP NO EXECUTAT**.
+- `SensitiveDiscountProjectionFinalizer.php@0dca46f7ca777ad3195a51425f775ffe69c1cf6a`: `fetchAll(false)` i `PDOException` de `fetch/fetchAll` es qualifiquen tècnicament com 503, sense marcar REVIEW/PRICE_PROJECTION com a DONE. Test estructural 11/11 PASS V8; FakePDO amb fallades de lectura versionat, **PHP NO EXECUTAT**.
+- Dossiers propietaris `documentacio/04-casos-us/UC-020b/50-journal-silent-pdo-failclosed-2026-10-24.md` i `51-finalitzacio-fetch-failclosed-2026-10-24.md`.
+
+**No-confusió d'estats:** el desenvolupament del circuit 020b encara no es pot declarar complet perquè la configuració privada del proveïdor de política/consentiment, els rols/grants, la retenció i la prova del payment fence depenen de decisions o verificacions que no es poden substituir per defaults permissius. Els flags i els endpoints continuen OFF.
+
+**Proves reals separades:** V8 sobre fonts GitHub exactes amb imports simulats != Node natiu checkout; els PHP FakePDO nous no han executat encara la suite sobre el checkout, i no hi ha cap evidència MySQL/HTTP/Redsys/PAY/SIF/AEAT. Cap merge, DDL, FTP, flags, deploy ni dada personal real.
