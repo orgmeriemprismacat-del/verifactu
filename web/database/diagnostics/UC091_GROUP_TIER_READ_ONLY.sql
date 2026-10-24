@@ -60,3 +60,24 @@ SELECT TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NON_UNIQUE
 
 -- No SELECT on the quote table itself until the prepared DDL has been
 -- reviewed, explicitly authorized and applied in the chosen WEB environment.
+
+-- UC-091 transaction preflight compatibility (MySQL 8.0.16+).
+-- Read only. The following queries do not start a business transaction
+-- and do NOT demonstrate that the application-owned WEB transaction is active.
+
+SELECT NAME, ENABLED
+  FROM performance_schema.setup_instruments
+ WHERE NAME = 'transaction';
+
+SELECT NAME, ENABLED
+  FROM performance_schema.setup_consumers
+ WHERE NAME = 'events_transactions_current';
+
+SELECT STATE, ISOLATION_LEVEL
+  FROM performance_schema.events_transactions_current
+ WHERE THREAD_ID = PS_CURRENT_THREAD_ID();
+
+-- IMPORTANT: A correct transactional assertion must be executed inside
+-- the actual authorized enrollment transaction and show STATE='ACTIVE' and
+-- ISOLATION_LEVEL='REPEATABLE READ'. Absent rows, missing privileges or
+-- instrumentation must block the UC-091 quote writer, never bypass it.
