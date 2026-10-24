@@ -5,7 +5,7 @@
   "branch": "audit/uc049-mail-boundary-20261020",
   "immutable_bridge": {
     "path": "sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php",
-    "sha": "89ac424e153145de043ac137a2ab6fb83bb73ea1",
+    "sha": "a901611a79431008cee0881c4182b09cab3a39ff",
     "status": "WRITTEN_NOT_EXECUTED_NATIVE",
     "dependencies": [
       "InvoiceDocumentSnapshotRepository::loadFrozen",
@@ -21,7 +21,8 @@
       "Current billing email differs from immutable fiscal email",
       "Duplicated frozen billing data differs despite recomputed ALTA hash"
     ],
-    "sql_policy": "Synthetic PDO statement fixtures accept known SELECTs only; no DB operations"
+    "sql_policy": "Synthetic PDO statement fixtures accept known SELECTs only; no DB operations",
+    "sql_matcher": "Fixture regex normalizes whitespace in canonical multiline SELECT ... FROM factura WHERE UUID_FACTURA = ?; not native executed."
   },
   "native_offline_suite": {
     "path": "sif/tests/run-uc049-offline-suite.cjs",
