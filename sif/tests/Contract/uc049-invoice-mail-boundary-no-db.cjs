@@ -32,6 +32,12 @@ check(s.includes('PrivateDocumentStore') && s.includes('readVerified(') && s.inc
 check(s.includes('InvoiceDocumentSnapshotRepository') && s.includes('loadFrozen(') && s.includes("'ALTA'") && s.includes("['payload']['billing']['email']"), 'immutable ALTA and frozen email required');
 check(s.indexOf('loadFrozen(') < s.indexOf('readVerified(') && s.indexOf('frozen fiscal invoice or recipient snapshot') < s.indexOf('readVerified('), 'frozen snapshot checked before private storage read');
 check(s.indexOf('assertInternalFullReader(') < s.indexOf('findById('), 'actor rejected before SQL');
+check(s.indexOf('UC049 document identity is inconsistent') < s.indexOf('readVerified(')
+  && s.indexOf('UC049 invoice and document identity differ') < s.indexOf('readVerified(')
+  && test.includes('invoice-document identity mismatch rejected before custody read')
+  && test.includes('document lookup identity mismatch rejected before custody read')
+  && test.includes('malformed document UUID rejected before custody read'),
+  'document row and invoice identities must match before private PDF');
 check(s.indexOf('readVerified(') < s.indexOf('->preflight->inspect('), 'readiness follows immutable custody verification');
 check(s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") >= 0
   && s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") < s.indexOf('readVerified(')
