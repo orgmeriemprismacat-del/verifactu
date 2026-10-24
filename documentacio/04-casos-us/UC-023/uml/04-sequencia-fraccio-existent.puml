@@ -1,0 +1,33 @@
+@startuml
+title UC-002/023 - Fraccio real sobre F1 existent
+autonumber
+actor "Operador autoritzat" as O
+participant "Intranet (503)" as UI
+participant "Gateway UC-023" as G
+database "SIF Ledger" as D
+participant "Projeccio UC-047" as W
+participant "Rebut UC-058" as N
+O -> UI : Comanda autenticada, referencia verificada
+note over UI,G : 503 vigent: seqüencia futura, no prova HTTP.
+UI -> G : Referencia, centims exactes, clau immutable
+G -> D : Lock factura/familia/idempotencia
+alt F1 rectificada, propietat invalida o excedent
+ D --> G : CONFLICT/REVIEW
+ G --> UI : Sense mutacio
+else replay identic
+ D --> G : UUID_PAYMENT original
+ G --> UI : REUSED, cap nou CHARGE
+else fraccio nova legitimada
+ G -> D : CHARGE + allocation + lots atomics
+ D --> G : COMMIT i UUID_PAYMENT
+ G -> W : Projeccio postcommit
+ alt WEB fallida
+  W --> G : PENDING_OR_REVIEW
+ else WEB PROJECTED
+  W --> G : PROJECTED
+  G -> N : Enqueue, mai SMTP directe
+  N --> G : PENDING/REUSED/REVIEW
+ end
+ G --> UI : ACK confirmat; retry_payment=false
+end
+@enduml

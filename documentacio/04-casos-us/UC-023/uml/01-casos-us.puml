@@ -1,0 +1,29 @@
+@startuml
+title UC-023 - Casos d'us / fronteres funcionals
+left to right direction
+actor "Alumne WEB" as A
+actor "Secretaria" as S
+actor "Analitzador TPV" as T
+rectangle "UC-002 + UC-023 + UC-047 + UC-058" {
+ usecase "Pagament ordinari WEB/PAY" as W
+ usecase "Revisar transferencia BBVA/Caixa" as R
+ usecase "Aprovar receptor fiscal i contracte" as F
+ usecase "CHARGE a F1 existent" as E
+ usecase "Primera F1 + CHARGE atomics" as N
+ usecase "Conciliar TPV sense duplicar CHARGE" as P
+ usecase "Projeccio WEB postcommit" as Q
+ usecase "Avís via outbox, no SMTP directe" as M
+}
+A --> W
+S --> R
+S --> F
+S --> E
+S --> N
+T --> P
+R ..> N : <<include>> si primera F1
+F ..> N : <<include>>
+E ..> Q : <<include>>
+N ..> Q : <<include>>
+Q ..> M : <<include>> si elegible
+note bottom of N : 503 i flags OFF; encara no executable.
+@enduml

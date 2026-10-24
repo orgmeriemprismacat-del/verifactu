@@ -1,0 +1,22 @@
+@startuml
+title UC-023 - Dependències de classes, escriptor unic
+class PassarPagamentsUc023ConsumerAdapter
+class ManualBankHumanReviewActionGateway
+class ManualFirstFractionApprovedSettlement
+class ManualFirstFractionAtomicHandoff
+class ManualFirstFractionCanonicalIssuer
+class ManualInstallmentPaymentService
+class InstallmentEnrollmentFundAllocationService
+class Uc023WebPaymentProjectionRuntime
+class Uc023PostcommitManualNoticeRuntime
+class NotificationOutboxRepository
+PassarPagamentsUc023ConsumerAdapter --> ManualBankHumanReviewActionGateway : revisio, mai cobrament
+ManualFirstFractionApprovedSettlement --> ManualFirstFractionAtomicHandoff
+ManualFirstFractionAtomicHandoff --> ManualFirstFractionCanonicalIssuer : mateix PDO
+ManualFirstFractionCanonicalIssuer --> InstallmentEnrollmentFundAllocationService
+ManualInstallmentPaymentService --> InstallmentEnrollmentFundAllocationService
+ManualFirstFractionApprovedSettlement ..> Uc023WebPaymentProjectionRuntime : postcommit
+ManualInstallmentPaymentService ..> Uc023WebPaymentProjectionRuntime : postcommit
+Uc023WebPaymentProjectionRuntime --> Uc023PostcommitManualNoticeRuntime : si PROJECTED
+Uc023PostcommitManualNoticeRuntime --> NotificationOutboxRepository : enqueue
+@enduml

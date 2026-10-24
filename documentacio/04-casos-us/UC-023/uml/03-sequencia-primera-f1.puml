@@ -1,0 +1,46 @@
+@startuml
+title UC-023 - Primera F1 manual (disseny staged, 503 actual)
+autonumber
+actor "Secretaria" as S
+participant "Intranet (503)" as I
+participant "Revisio banc humana" as R
+participant "Aprovacio fiscal SIF" as F
+participant "AtomicHandoff / CanonicalIssuer" as A
+database "SIF InnoDB" as D
+participant "UC-047 WEB" as W
+participant "UC-058 outbox" as N
+note over I,N : HTTP 503 i flags OFF actualment; no recorregut monetari executable.
+S -> I : Comprovar transferencia BBVA/Caixa
+I -> R : Solicitar revisio autenticada
+R -> D : Guardar evidencia humana append-only
+D --> R : UUID_REVIEW
+R --> I : ACK; zero CHARGE
+S -> I : Confirmar receptor fiscal
+I -> F : Revalidar snapshot i aprovacio
+F -> D : Persistir fingerprint i UUID_OPERATION
+F --> I : ACK fiscal
+S -> I : Emetre F1 + registrar rebut
+I -> A : UUID_REVIEW + HMAC servidor
+A -> D : BEGIN + locks + revalidacions
+alt Invalid/ambigüitat
+ D --> A : 409 / REVIEW
+ A -> D : ROLLBACK
+ A --> I : No F1/CHARGE
+else verificat i elegible
+ A -> D : F1 + ALTA + CHARGE + lots + auditoria
+ A -> D : COMMIT
+ D --> A : UUID_FACTURA i UUID_PAYMENT
+ A -> W : Projectar nomes postcommit
+ alt WEB PROJECTED
+  W --> A : PROJECTED
+  A -> N : Encolar rebut idempotent
+  N --> A : PENDING o REUSED
+ else WEB pendent
+  W --> A : PENDING_OR_REVIEW
+ end
+ A --> I : F1_CHARGE_COMMITTED + estats
+end
+opt ACK perdut
+ I --> S : COMMIT_OUTCOME_UNCERTAIN; conciliar, no retry CHARGE
+end
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title UC-023 - Pantalla Passar pagaments (fail-closed)
+start
+:Obrir Intranet Passar pagaments;
+if (503 predispatch o flag OFF?) then (si)
+ :Retornar 503 sense efectes;
+ stop
+else (fase futura autoritzada)
+ :Validar sessio, permisos i CSRF;
+endif
+:Seleccionar TPV, BBVA o Caixa;
+if (TPV?) then (si)
+ :Conciliar DS_ORDER via UC-025;
+ :Sense segon CHARGE;
+ stop
+else (transferencia)
+ :Referencia bancaria, data, import exacte;
+ :Comprovar ingrés real;
+endif
+if (Evidencia humana suficient?) then (no)
+ :REVIEW sense alta monetaria;
+ stop
+else (si)
+ :Guardar revisio auditada;
+endif
+:Revalidar receptor fiscal i operacio;
+if (Factura preexistent valida?) then (si)
+ :Assignar CHARGE a F1 existent;
+else (no)
+ :Emetre F1 i CHARGE atomics si aprovat;
+endif
+:Confirmar COMMIT SIF;
+:Projeccio WEB UC-047 (recuperable);
+if (PROJECTED i outbox habilitat?) then (si)
+ :Encolar rebut UC-058;
+endif
+:ACK tipat o conciliacio si ambigu;
+stop
+@enduml

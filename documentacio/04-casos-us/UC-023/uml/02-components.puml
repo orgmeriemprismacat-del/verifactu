@@ -1,0 +1,33 @@
+@startuml
+title UC-023 - Components i fonts autoritatives
+skinparam componentStyle rectangle
+package "Canals" {
+ [WEB compra ordinaria] as WEB
+ [Intranet / Passar pagaments (503)] as UI
+ [Analitzador TPV UC-025] as TPV
+}
+package "SIF / PAY" {
+ [Lector de matricula i operacio] as READ
+ [Revisio humana auditada] as REV
+ [Aprovacio fiscal] as FISC
+ [Emissor F1 + CHARGE atomic] as FIRST
+ [CHARGE sobre F1 existent] as EXIST
+ [Projeccio UC-047] as PROJ
+ [Outbox UC-058] as NOTICE
+}
+database "SIF InnoDB" as DB
+database "WEB - writer segregat" as WEBDB
+WEB --> EXIST : via canonica
+UI ..> REV : HMAC quan autoritzat
+TPV --> READ : diagnostic, no alta nova
+REV --> FISC : evidencia, no signatura bancaria
+FISC --> FIRST : receptor i snapshot congelat
+READ --> EXIST
+FIRST --> DB : mateixa transaccio
+EXIST --> DB : allocation + lots
+FIRST --> PROJ : postcommit
+EXIST --> PROJ : postcommit
+PROJ --> WEBDB : projeccio versionada
+PROJ --> NOTICE : nomes PROJECTED
+NOTICE --> DB : enqueue idempotent
+@enduml
