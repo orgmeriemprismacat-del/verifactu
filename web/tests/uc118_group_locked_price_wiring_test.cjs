@@ -9,6 +9,7 @@ const read = x => fs.readFileSync(path.join(root, x), 'utf8');
 const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
+const browser = read('web/js1619773569/mostrarDescompteGrup.min.js');
 const upload = group.slice(group.indexOf('public function enviarDades('));
 const location = token => {
   const i = upload.indexOf(token);
@@ -42,4 +43,17 @@ assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
 assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
 assert.match(group, /groupEnrollmentCommittedToken/);
 assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
+const engineQuery = group.slice(
+  group.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
+  group.indexOf('groupEnrollmentCommittedToken(')
+);
+assert.match(engineQuery, /'curs', 'preu', 'descomptes_grup'/);
+for (const table of ['curs', 'preu', 'descomptes_grup']) {
+  assert.ok(engineQuery.includes(table), 'InnoDB guard must include ' + table);
+}
+assert.match(browser, /if \(jqXHR\.status === 409\)/);
+assert.match(browser, /else if \(jqXHR\.status === 422\)/);
+assert.match(browser, /Torna a seleccionar el curs/);
+assert.ok(browser.includes("$('#modalLoading').modal('hide')"), 'loading modal closes on error');
+assert.match(browser, /errorFunction\(jqXHR, textStatus, errorThrown/);
 console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
