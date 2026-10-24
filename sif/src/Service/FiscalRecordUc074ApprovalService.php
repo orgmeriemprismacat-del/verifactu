@@ -172,7 +172,7 @@ final class FiscalRecordUc074ApprovalService
                     : $this->payloads->subsanation($invoice, $previous, $input);
                 // UC-074 may not approve a synthetic fiscal record with no
                 // verifiable native AEAT RegistroAlta original.
-                (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload);
+                (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
                 (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
 
                 // The fiscal record engine can validate modes technically,
