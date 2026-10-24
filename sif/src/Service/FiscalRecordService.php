@@ -118,7 +118,7 @@ final class FiscalRecordService
                 // Existing exact replays have already returned above; a NEW
                 // approved correction requires the canonical original AEAT
                 // snapshot, otherwise the fiscal writer must never run.
-                (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload);
+                (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
                 $this->uc074Guard->assertApproved(
                     $db, $approvalEventUuid, $invoice, $previous, $recordType, $input, $payload
                 );
