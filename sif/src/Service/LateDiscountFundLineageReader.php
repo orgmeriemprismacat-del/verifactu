@@ -125,6 +125,7 @@ final class LateDiscountFundLineageReader
         $refundExits = 0;
         $transfers = 0;
         $unclassified = false;
+        $consumedByPayment = [];
         foreach ($movements as $uuid => $row) {
             if (isset($cancelled[$uuid])) continue;
             $type = (string)$row['MOVEMENT_TYPE'];
@@ -134,10 +135,18 @@ final class LateDiscountFundLineageReader
                 if (($payments[$payId]['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE') {
                     throw new \DomainException('UC090 enrollment external allocation is not a confirmed CHARGE.');
                 }
+                $consumedByPayment[$payId] = ($consumedByPayment[$payId] ?? 0) + $value;
+                if ($consumedByPayment[$payId] > $payments[$payId]['UC090_CENTS']) {
+                    throw new \DomainException('UC090 enrollment attribution exceeds confirmed external charge.');
+                }
                 $external += $value;
             } elseif ($type === 'REFUND_EXIT') {
                 if (($payments[$payId]['TIPUS_MOVIMENT'] ?? null) !== 'REFUND') {
                     throw new \DomainException('UC090 refund exit has no confirmed REFUND transaction.');
+                }
+                $consumedByPayment[$payId] = ($consumedByPayment[$payId] ?? 0) + $value;
+                if ($consumedByPayment[$payId] > $payments[$payId]['UC090_CENTS']) {
+                    throw new \DomainException('UC090 refund attribution exceeds confirmed refund transaction.');
                 }
                 $refundExits += $value;
             } elseif ($type === 'CREDIT_CREATE') {
