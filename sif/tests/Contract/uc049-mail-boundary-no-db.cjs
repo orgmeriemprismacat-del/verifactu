@@ -110,5 +110,34 @@ if (sources.composer !== undefined) {
     passed++;
   }
 }
+// PACK invoice PDFs may have a different confirmed fiscal recipient than the
+// student who receives the commercial receipt. Legacy inscription email and a
+// matching outbox hash prove routing consistency, NOT a right to fiscal bytes.
+// Do not create a second composer: the PACK/GRUP compositor owner #976 should
+// verify each invoice's frozen fiscal contact before adding attachments.
+if (sources.composer !== undefined) {
+  const composer = sources.composer;
+  const start = composer.indexOf("if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true))");
+  const end = composer.indexOf("} elseif ($code === 'GROUP_RECEIPT_CONFIRMED')", start);
+  const pack = start >= 0 && end > start ? composer.slice(start, end) : '';
+  const appendsPackInvoices = pack.includes('$invoiceIds[] = (string) $allocation[\'uuid_factura\'];')
+      || pack.includes('$invoiceIds[] = (string) $row[\'UUID_FACTURA\'];');
+  const opensPrivatePdf = composer.includes('$this->readyInvoicePdf($sif, $uuid, $documentRoot)');
+  const hasExplicitFiscalContactGate = composer.includes('assertInvoiceRecipientAuthorized(')
+      || composer.includes('assertFiscalRecipientForAttachment(');
+  if (appendsPackInvoices && opensPrivatePdf && !hasExplicitFiscalContactGate) {
+    console.warn('KNOWN-GAP UC049-G7 / owner #976: PACK receipt mailbox is not verified against each frozen fiscal invoice before attachments');
+    if (strict) failed++;
+  } else if (!pack) {
+    console.warn('REVIEW UC049-G7: PACK composer changed, re-audit the invoice recipient/attachment policy');
+    if (strict) failed++;
+  } else if (hasExplicitFiscalContactGate) {
+    console.log('REVIEW UC049-G7: fiscal-contact gate marker present; verify its behavior, not proof of E2E');
+    if (strict) failed++;
+  } else {
+    console.log('PASS UC049-G7: PACK adds no private invoice attachments');
+    passed++;
+  }
+}
 console.log('UC-049 STRUCTURAL RESULT: ' + passed + ' PASS / ' + failed + ' FAIL' + (strict ? ' (strict)' : '') + '; native E2E/SMTP/MySQL NOT RUN');
 process.exit(failed ? 1 : 0);
