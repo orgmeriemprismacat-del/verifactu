@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Continuació del 24/10 — identitat abans dels bytes:** [10 — Identitat document/factura i sis regressions sense PDF](10-identitat-document-factura-abans-custodia-2026-10-24.md). Guards nous en branca, proves estructurals V8 de tres suites **65 PASS / 0 FAIL** sobre blobs exactes i [evidència JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-identity-early-gate-v8.json); PHP/Node natius i entorn continuen sense executar. **PR #1188 DRAFT; cap SMTP, merge o deploy.**
+
 > **Continuació tècnica del 24/10:** [09 — Metadades i destinatari comprovats abans de la lectura privada](09-enduriment-metadades-abans-pdf-2026-10-24.md). A la PR #1188 s'han reforçat les denegacions anticipades per estat de factura, assumpte, email, destinatari i hash. Contracte estructural V8 sobre blobs actuals **23 PASS / 0 FAIL**; regressions PHP escrites però encara no executades de manera nativa. **Sense merge ni autorització d'enviament.**
 
 > **Reconciliació final del 24/10 (més recent)** · [08 — Rebase sobre main i comprovacions de privacitat PACK/GRUP](08-reconciliacio-main-receptors-correus-2026-10-24.md). PR #1188 rebasada finalment sobre `main@175bb506144a2b13223f310a83e5a79e8eb4536f` (34 paths sense conflictes; primera base `0393b9b` històrica); regressió G7 documentada a #976. La suite estructural estricta manté **2 FAIL de bloqueig esperats** (G1 i G7), sense execució PHP/Node nativa o entorn. Les fotografies anteriors de la divergència 314/316 commits queden **SUPERADES PER aquesta reconciliació**.
