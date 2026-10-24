@@ -26,7 +26,7 @@ $repo=new CommercialRepository($intra);$groupId='00000000-0000-4000-a000-0000000
 $lines=[];foreach([1,2]as$id)$lines[]=['id_insc'=>$id,'display_name'=>'Participant '.$id,'candidate_cents'=>8000,'course_edition'=>'2026/10/C'.$id.' · edition-'.$id,'source_reference'=>'WEB:inscripcions:'.$id.'|curs:edition-'.$id,'tariff_version'=>'tariff1','price_basis'=>'tariff','origin_idpag_reference'=>(string)(10+$id)];
 $repo->transaction(function()use($repo,$groupId,$lines):void{$repo->create($groupId,'1','Synthetic handoff','','secretaria');$repo->publish($repo->group($groupId,true),$lines);});
 $billing=['name'=>'Empresa Exemple','nif'=>'B00000001','address'=>'Carrer Exemple 1','cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona','country'=>'ES','email'=>'fixture@example.test'];
-$owner=['confirmed_billing'=>$billing,'billing_confirmed_at'=>'2026-10-24T12:00:00Z','declared_payer'=>['source'=>'PAY_CHECKOUT_DECLARED','name'=>'Pagador','document'=>'B00000001'],'items'=>[['inscription'=>['ID'=>1,'A_PAGAR'=>'80.00']],['inscription'=>['ID'=>2,'A_PAGAR'=>'80.00']]],'payment'=>['amount'=>'50.00','total'=>'160.00','idpag'=>11],'confirmed_group_scope'=>['idpag'=>11,'amount'=>'50.00','inscription_ids'=>[1,2]]];
+$owner=['confirmed_billing'=>$billing,'billing_confirmed_at'=>'2026-10-24T12:00:00Z','declared_payer'=>['source'=>'PAY_CHECKOUT_DECLARED','name'=>'Pagador','document'=>'B00000001'],'items'=>[['inscription'=>['ID'=>1,'IDPAG'=>11,'A_PAGAR'=>'80.00']],['inscription'=>['ID'=>2,'IDPAG'=>12,'A_PAGAR'=>'80.00']]],'payment'=>['amount'=>'50.00','total'=>'160.00','idpag'=>11],'confirmed_group_scope'=>['idpag'=>11,'amount'=>'50.00','inscription_ids'=>[1,2]]];
 foreach($owner['items']as$index=>&$item)$item['course']=['ID_CURS'=>'edition-'.($index+1)];unset($item);
 $intent='00000000-0000-4000-a000-000000000010';
 $insert=$sif->prepare("INSERT INTO redsys_payment_intent (UUID_INTENT,DS_ORDER,IDPAG,SOURCE_TYPE,SOURCE_ID,EXPECTED_AMOUNT,SNAPSHOT_JSON) VALUES (?,? ,11,'GRUP','group-owner',50.00,?)");
@@ -96,6 +96,7 @@ $check($handoff->requestStatus('secretaria',$groupId,'prepare-1')['state']==='CO
     'discarding a draft does not erase previous preparation journal');
 $export=$handoff->export('secretaria',$groupId,$queued['handoff_id']);
 $check(CommercialValue::hash($export['snapshot'])===$queued['payload_hash'],'export immutable hash matches actual stored content');
+$owner['uc130_commercial_snapshot']=$export['snapshot'];
 
 $changedBilling=$owner;
 $changedBilling['confirmed_billing']['address']='Carrer Nou 2';
@@ -114,7 +115,7 @@ $check(CommercialValue::hash($handoff->export('secretaria',$groupId,$queued['han
 
 $reject(fn()=>$handoff->status('intruder',$groupId,$queued['handoff_id']),403,'company authorization repeated');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],'00000000-0000-4000-a000-000000000099','verify-missing'),409,'nonexistent owner intent never acknowledged');
-$legacy=$owner;foreach($legacy['items']as&$item)unset($item['course']);unset($item);$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($legacy),$intent]);
+$legacy=$owner;unset($legacy['uc130_commercial_snapshot']);foreach($legacy['items']as&$item)unset($item['course']);unset($item);$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($legacy),$intent]);
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-legacy-edition'),409,'legacy snapshot without exact edition proof never acknowledged');
 $wrong=$owner;$wrong['items'][0]['inscription']['A_PAGAR']='70.00';$sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($wrong),$intent]);
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-old-price'),409,'old WEB amount rejected before acknowledgment');

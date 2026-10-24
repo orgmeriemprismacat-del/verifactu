@@ -2311,3 +2311,10 @@ PARCIALMENT PER aquesta continuació. El consumidor automàtic per crear nous
 enllaços amb aquesta versió segueix sent dependent dels owners econòmics;
 cap ACK no s'equipara a cobrament. Postcobrament PENDENT VALIDACIÓ FISCAL.
 NO MERGE / DDL operativa / FLAGS / FTP / DEPLOY.
+
+
+## 25/10/2026 — UC130: consum econòmic, consentiment inicial i preparació d’entorn
+
+[DEC-UC130-CONSUM-OWNER-2026-10-25-06](DEC-UC130-CONSUM-OWNER-2026-10-25-06.md): proposta tècnica implementada per revisió de l’encàrrec autoritzat, sense política fiscal nova ni autorització operativa. #1315 incorpora el pont Intranet i el paquet/preflight; una PR acompanyant sobre l’owner #976 incorpora la prova UC130 al servei canònic CURS, consentiment immutable i launch DEV. Preserva IDPAG, imports WEB històrics, saldo/fons/callback canònics i les fronteres dels descomptes especialitzats. RequestId econòmic estable per recuperar fraccions després d’un resultat incert; cap atomicitat distribuïda promesa.
+
+SUPERADA PARCIALMENT PER aquesta continuació la nota anterior que deixava el consumidor íntegrament sense implementació: hi ha codi i proves locals acotades en la PR acompanyant, encara no integrats a main. No equival a GO global, hosting verificat ni desplegament. El protocol global -05 continua pendent revisió tècnica/càrrega; postcobrament pendent validació fiscal. Sense merge, DDL/grants operatius, flags, FTP o deploy.

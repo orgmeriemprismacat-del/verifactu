@@ -136,6 +136,7 @@ const check = (condition, name) => { assert.ok(condition, name); ++checks; };
     const afterPayment=JSON.parse(fixture('report',groupId));check(afterPayment.invoices===1&&afterPayment.payments===1,'viewing payment context creates no new fiscal operation');
     await page.getByRole('button',{name:'Historial',exact:true}).click();await idle();check((await page.locator('#uc130-view').innerText()).includes('fullstack-staff'),'real append-only actor history shown in browser');
     fixture('revoke');check((await get('detail',{group_id:groupId})).status===403,'live DB role revocation denies next actual HTTP request');fixture('restore');
+    fixture('revoke_assignment');check((await get('detail',{group_id:groupId})).status===403,'live user assignment revocation overrides stale session role IDs');fixture('restore_assignment');
     await page.setViewportSize({width:390,height:844});check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'production layout fits mobile width');
     check(errors.length===0,'zero production browser JavaScript errors');
     check(responses.some(response=>response.request().method()==='POST'),'real PHP API HTTP responses observed without mocking');

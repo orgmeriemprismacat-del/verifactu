@@ -27,7 +27,7 @@ try {
     }
     $runtime = Uc130HttpBootstrap::runtime($identity);
     $controller = new Uc130HttpController($runtime['service'], $runtime['sources'],
-        $runtime['associations']??null,$runtime['handoffs']??null);
+        $runtime['associations']??null,$runtime['handoffs']??null,$runtime['checkout']??null);
     $data = $controller->dispatch($method, $_GET, $body, $identity);
     echo json_encode(['data'=>$data], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {

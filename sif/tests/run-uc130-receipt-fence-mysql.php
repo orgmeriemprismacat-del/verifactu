@@ -102,6 +102,23 @@ if (($argv[1]??'')==='--worker') {
             return ['receipts'=>(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()];
         });
         echo json_encode($result);
+    } elseif ($mode==='admission-source') {
+        $source=fenceTestConnection();
+        file_put_contents($prefix.'.identity',(string)$db->query('SELECT CONNECTION_ID()')->fetchColumn());
+        $result=(new Uc130ReceiptFence($db,5))('synthetic-staff','company-1',[1],static function()use($source,$prefix):array {
+            $source->beginTransaction();
+            try {
+                $source->query('SELECT ID FROM uc130_test_source_lock WHERE ID=1 FOR UPDATE')->fetchColumn();
+                file_put_contents($prefix.'.entered','source locked');
+                waitMarker($prefix.'.release');
+                $source->commit();
+                return ['source_commit'=>true];
+            } catch (Throwable $error) {
+                if($source->inTransaction())$source->rollBack();
+                throw $error;
+            }
+        });
+        echo json_encode($result);
     } elseif ($mode==='drop-trigger') {
         $db->exec('DROP TRIGGER `' . $extra . '`');
         file_put_contents($prefix.'.done','done'); echo json_encode(['dropped'=>true]);
@@ -137,6 +154,68 @@ try {
     $check(!$db->inTransaction(),'callback failure releases SIF transaction');
     $db->exec("INSERT INTO payment_transaction (ID,NOTE) VALUES (1,'unblocked after failure')");
     $check((int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()===1,'writer proceeds after failed callback');
+
+    // Consumer and confirmation share one schema-scoped admission lock before
+    // their opposite SIF/source transaction orders. A held admission must stop
+    // the fence BEFORE either its SIF transaction or the callback's source lock.
+    $admission='uc130:admission:'.substr(hash('sha256',FENCE_TEST_DB),0,32);
+    $gate=fenceTestConnection();$probe=fenceTestConnection();
+    $gateId=(int)$gate->query('SELECT CONNECTION_ID()')->fetchColumn();
+    $acquire=$gate->prepare('SELECT GET_LOCK(?,0)');$acquire->execute([$admission]);
+    $check((int)$acquire->fetchColumn()===1,'independent consumer-style admission acquired');
+    $db->exec('CREATE TABLE uc130_test_source_lock (ID INT PRIMARY KEY) ENGINE=InnoDB');
+    $db->exec('INSERT INTO uc130_test_source_lock VALUES (1)');
+    $prefix=$directory.'/admission';$admitted=startFenceWorker('admission-source',$prefix);
+    waitMarker($prefix.'.identity');$workerId=(int)file_get_contents($prefix.'.identity');usleep(150000);
+    $check(proc_get_status($admitted[0])['running']&&!is_file($prefix.'.entered'),'admission blocks before commercial/source callback');
+    $pending=$probe->prepare('SELECT COUNT(*) FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id=?');
+    $pending->execute([$workerId]);
+    $check((int)$pending->fetchColumn()===0,'admission blocks before opening SIF row-lock transaction');
+    $probe->beginTransaction();
+    $probe->query('SELECT ID FROM uc130_test_source_lock WHERE ID=1 FOR UPDATE')->fetchColumn();
+    $check($probe->inTransaction(),'source row remains independently lockable while admission is held');
+    $owner=$probe->prepare('SELECT IS_USED_LOCK(?)');$owner->execute([$admission]);
+    $check((int)$owner->fetchColumn()===$gateId,'fence cannot replace another connection admission owner');
+    $release=$gate->prepare('SELECT RELEASE_LOCK(?)');$release->execute([$admission]);
+    $check((int)$release->fetchColumn()===1,'consumer-style admission explicitly released');
+    usleep(150000);$owner->execute([$admission]);
+    $check((int)$owner->fetchColumn()===$workerId,'fence acquires shared admission before waiting on source row');
+    $check(proc_get_status($admitted[0])['running']&&!is_file($prefix.'.entered'),'source row lock stays a separate barrier after admission');
+    $probe->commit();waitMarker($prefix.'.entered');
+    $blocked=$probe->prepare('SELECT GET_LOCK(?,0)');$blocked->execute([$admission]);
+    $check((int)$blocked->fetchColumn()===0,'admission held throughout source callback until known commit');
+    file_put_contents($prefix.'.release','commit');
+    $check(finishFenceWorker($admitted)===['source_commit'=>true],'admitted callback preserves its known source commit');
+    $blocked->execute([$admission]);
+    $check((int)$blocked->fetchColumn()===1,'another consumer can enter after fence callback and cleanup');
+    $releaseProbe=$probe->prepare('SELECT RELEASE_LOCK(?)');$releaseProbe->execute([$admission]);
+    $check((int)$releaseProbe->fetchColumn()===1,'post-callback admission owner releases its own lock');
+
+    // MySQL named locks are reentrant. A fence inside an existing admission
+    // must release exactly its own reference, preserving the caller's until
+    // that caller releases once. Repeated normal fences must leak no reference.
+    $acquire->execute([$admission]);
+    $check((int)$acquire->fetchColumn()===1,'caller holds outer reentrant admission');
+    $reentrant=(new Uc130ReceiptFence($gate,5))('staff','company',[1],static function()use($gate,$admission,$gateId):array {
+        $owner=$gate->prepare('SELECT IS_USED_LOCK(?)');$owner->execute([$admission]);
+        if((int)$owner->fetchColumn()!==$gateId)throw new RuntimeException('Reentrant fence lost admission');
+        return ['reentrant'=>true];
+    });
+    $check($reentrant===['reentrant'=>true],'reentrant admission keeps the original callback result');
+    $blocked->execute([$admission]);
+    $check((int)$blocked->fetchColumn()===0,'fence cleanup preserves the caller outer admission reference');
+    $release->execute([$admission]);
+    $check((int)$release->fetchColumn()===1,'caller releases its outer admission exactly once');
+    $blocked->execute([$admission]);
+    $check((int)$blocked->fetchColumn()===1,'reentrant fence leaves no extra GET_LOCK reference');
+    $releaseProbe->execute([$admission]);$releaseProbe->fetchColumn();
+    for($repeat=0;$repeat<3;++$repeat) {
+        (new Uc130ReceiptFence($gate,5))('staff','company',[1],static fn():bool=>true);
+        $blocked->execute([$admission]);
+        $check((int)$blocked->fetchColumn()===1,'normal fence admission fully released on repetition '.$repeat);
+        $releaseProbe->execute([$admission]);$releaseProbe->fetchColumn();
+    }
+    $gate=null;$probe=null;
     $db=null; $db=installFenceFixture(); $fence=new Uc130ReceiptFence($db,5);
 
     // A receipt statement on a separate connection must wait until the full

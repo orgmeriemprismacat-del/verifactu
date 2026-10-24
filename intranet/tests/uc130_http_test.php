@@ -23,18 +23,20 @@ if (!class_exists('Text')) {
         public function connectarBD(): void { ++$GLOBALS['uc130_db_reads']; }
         public function desconectarBD(): void {}
         public function prepare(string $sql): object {
-            if (!str_starts_with($sql, 'SELECT ID, ROL FROM rols WHERE ID IN (')) throw new RuntimeException('Unexpected authorization SQL');
-            return new class {
+            $assignment=$sql==='SELECT ROLS FROM usuaris WHERE USUARI = ? LIMIT 2';
+            if (!$assignment&&!str_starts_with($sql, 'SELECT ID, ROL FROM rols WHERE ID IN (')) throw new RuntimeException('Unexpected authorization SQL');
+            return new class($assignment) {
                 private array $rows;
-                private mixed $id;
-                private mixed $name;
-                public function __construct() { $this->rows = $GLOBALS['uc130_live_role_rows']; }
+                private array $bound=[];
+                public function __construct(bool $assignment) { $this->rows = $assignment
+                    ? [['ROLS'=>$GLOBALS['uc130_live_assignment']??implode('|',$GLOBALS['uc130_session_role_ids'])]]
+                    : $GLOBALS['uc130_live_role_rows']; }
                 public function bind_param(string $types, &...$ids): bool { return true; }
                 public function execute(): bool { return true; }
-                public function bind_result(&$id, &$name): bool { $this->id = &$id; $this->name = &$name; return true; }
+                public function bind_result(&...$values): bool { foreach($values as &$value)$this->bound[]=&$value; return true; }
                 public function fetch(): ?bool {
                     if (!$this->rows) return null;
-                    $row = array_shift($this->rows); $this->id = $row['ID']; $this->name = $row['ROL']; return true;
+                    $row = array_values(array_shift($this->rows)); foreach($row as $i=>$value)$this->bound[$i]=$value; return true;
                 }
             };
         }
@@ -67,6 +69,9 @@ try {
     $id = Uc130HttpBootstrap::authenticate();
     $assert($id['actor'] === 'authenticated-staff' && $id['authorized'] === true, 'identity comes from revalidated session');
     $assert($GLOBALS['uc130_db_reads'] === 1, 'role names resolved through real bootstrap query');
+    $resetIdentity();$GLOBALS['uc130_live_assignment']='918';
+    $deny(static fn()=>Uc130HttpBootstrap::authenticate(),403,'revoked current assignment overrides stale Secretaria session roles');
+    unset($GLOBALS['uc130_live_assignment']);
     $resetIdentity(); $GLOBALS['uc130_session_valid'] = false;
     $deny(static fn() => Uc130HttpBootstrap::authenticate(),401,'invalid session denied');
     $resetIdentity(); $GLOBALS['uc130_session_valid'] = true;
@@ -140,6 +145,27 @@ try {
     $assert($recover['method']==='journal'&&$recover['arguments'][3]==='association_resume','UC107 recovery preserves original operation');
     $deny(static fn()=>$continued->dispatch('GET',['action'=>'continuation_journal','group_id'=>'group-1','request_id'=>'x','original_action'=>'confirm'],null,$identity),422,'auxiliary journal cannot masquerade as commercial confirmation');
     $deny(static fn()=>$controller->dispatch('GET',['action'=>'associations','group_id'=>'group-1'],null,$identity),503,'missing auxiliary service fails closed');
+    $economic=new Uc130HttpController($service,$sources,$aux,$aux,$aux);
+    $consentBody=['action'=>'payment_consent','group_id'=>'group-1','group_version'=>1,'request_id'=>'consent-1',
+        'enrollment_ids'=>[18],'billing'=>['name'=>'Fiscal declaration'],'payer'=>['name'=>'Declared payer'],'consent_confirmed'=>true];
+    $consent=$economic->dispatch('POST',[],$consentBody,$identity);
+    $assert($consent['method']==='confirmConsent'&&$consent['arguments']===['authenticated-staff',$consentBody],
+        'explicit fiscal declaration reaches owner bridge with authenticated principal');
+    $consumeBody=['action'=>'payment_consume','group_id'=>'group-1','group_version'=>1,'request_id'=>'checkout-1','handoff_id'=>'handoff-1','requested_cents'=>[18=>101]];
+    $consumed=$economic->dispatch('POST',[],$consumeBody,$identity);
+    $assert($consumed['method']==='consume'&&$consumed['arguments']===['authenticated-staff',$consumeBody],
+        'fraction proposal uses the economic owner bridge, never commercial confirmation');
+    $state=$economic->dispatch('GET',['action'=>'payment_checkout','group_id'=>'group-1'],null,$identity);
+    $assert($state['method']==='status'&&$state['arguments']===['authenticated-staff','group-1'],'economic status remains group scoped');
+    $assert($controller->dispatch('GET',['action'=>'payment_checkout','group_id'=>'group-1'],null,$identity)===['enabled'=>false,'handoffs'=>[]],
+        'unconfigured owner presents no payment launch capability');
+    foreach(['payment_consent','payment_consume'] as $action) {
+        $recover=$economic->dispatch('GET',['action'=>'continuation_journal','group_id'=>'group-1','request_id'=>'checkout-1','original_action'=>$action],null,$identity);
+        $assert($recover['method']==='requestStatus'&&$recover['arguments']===['authenticated-staff','group-1','checkout-1',$action],
+            'economic journal is bound to authenticated actor and operation '.$action);
+        $deny(static fn()=>$controller->dispatch('POST',[],['action'=>$action,'group_id'=>'group-1'],$identity),503,'missing owner cannot accept '.$action);
+        $deny(static fn()=>$economic->dispatch('GET',['action'=>$action,'group_id'=>'group-1'],null,$identity),422,'GET cannot dispatch '.$action);
+    }
     $before = count($service->calls);
     foreach (['actor','authorized','roles','editor','source_hash','lines','current_cents','can_edit'] as $key) {
         $deny(static fn() => $controller->dispatch('POST',[],['action'=>'stage',$key=>'forged'],$identity),422,'browser server-owned field rejected: '.$key);

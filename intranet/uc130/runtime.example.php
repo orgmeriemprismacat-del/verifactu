@@ -21,7 +21,7 @@ $connect = static function (string $prefix): PDO {
         PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES=>false,
     ]);
 };
-return [
+$settings=[
     'intranet'=>$connect('SIF_LEGACY_INTRANET_DB'),
     'web'=>$connect('SIF_LEGACY_DB'),
     // Owner-reviewed SIF identity: SELECT over the coverage tables, mutex-only
@@ -32,5 +32,47 @@ return [
     // Optional reviewed private SIF code path. The actual class attests the
     // candidate trigger protocol before any confirmation; missing installation
     // fails closed. Never configure a permissive/no-op callback instead.
-    // 'receipt_fence_code'=>'/reviewed/private/sif/src/Service/Uc130ReceiptFence.php',
 ];
+$fence=getenv('PRISMA_UC130_RECEIPT_FENCE_CODE');
+if(is_string($fence)&&$fence!=='')$settings['receipt_fence_code']=$fence;
+
+// This is configuration preparation, not the PRISMA_UC130_ENABLED activation
+// gate. Leave absent until the separate owner companion, ACL and grants have
+// been reviewed. Every missing selector fails closed; no default key/terminal.
+if(getenv('PRISMA_UC130_OWNER_CONFIGURED')==='1'){
+    $environment=getenv('SIF_ENV');
+    $payBase=getenv('SIF_UC130_PAY_BASE_URL');
+    $expectedPay=['development'=>'https://pay-dev.prisma.cat','test'=>'https://pay-test.prisma.cat'];
+    $public=realpath((string)(getenv('PRISMA_UC130_DOCUMENT_ROOT')?:($_SERVER['DOCUMENT_ROOT']??'')));
+    $autoload=realpath((string)getenv('PRISMA_UC130_OWNER_AUTOLOAD'));
+    $secret=getenv('SIF_UC130_GRANT_SECRET');$terminal=getenv('SIF_UC130_TERMINAL');
+    if(!isset($expectedPay[$environment])||$payBase!==$expectedPay[$environment]
+        ||!$public||!is_dir($public)||!$autoload||!is_file($autoload)||!is_readable($autoload)
+        ||str_starts_with($autoload,rtrim($public,'/').'/')||str_starts_with((string)realpath(__FILE__),rtrim($public,'/').'/')
+        ||!is_string($secret)||strlen($secret)<32||!is_string($terminal)||!preg_match('/^[0-9]{1,3}$/D',$terminal)
+        ||!($settings['sif'] instanceof PDO)
+        ||getenv('SIF_UC130_OWNER_DB_USER')===getenv('SIF_DB_USER')){
+        throw new RuntimeException('UC130_OWNER_CONFIGURATION_UNAVAILABLE',503);
+    }
+    require_once $autoload;
+    // Match the native course owner constructor, including its existing
+    // Prisma-student/USOC collaborators. UC130 does not replace these owners.
+    $intents=new \Prisma\Sif\Service\RedsysPaymentIntentService(
+        new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new \Prisma\Sif\Domain\UuidGenerator());
+    $owner=new \Prisma\Sif\Service\RedsysCoursePaymentIntentService(
+        new \Prisma\Sif\Repository\LegacyCourseSnapshotRepository(),$intents,
+        new \Prisma\Sif\Service\RedsysDsOrderGenerator(),
+        new \Prisma\Sif\Service\PrismaStudentCourseCheckoutService(
+            new \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository(),
+            new \Prisma\Sif\Domain\PrismaStudentDiscountPolicy(),$intents,new \Prisma\Sif\Domain\UuidGenerator()),
+        new \Prisma\Sif\Service\LegacyPrismaStudentPriceSnapshotResolver(),
+        usocPrices:new \Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver(),
+        usocPayloads:new \Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder(),
+        usocCommercialStager:new \Prisma\Sif\Service\UsocCommercialStager(new \Prisma\Sif\Domain\UuidGenerator()));
+    $settings['owner_checkout']=[
+        'sif'=>$connect('SIF_UC130_OWNER_DB'), // Distinct owner writer identity.
+        'autoload'=>$autoload,'service'=>$owner,'grant_secret'=>$secret,
+        'terminal'=>$terminal,'pay_base_url'=>$payBase,
+    ];
+}
+return $settings;

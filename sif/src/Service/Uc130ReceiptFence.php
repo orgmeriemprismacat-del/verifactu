@@ -75,10 +75,21 @@ final class Uc130ReceiptFence
             throw new RuntimeException('UC130_PAYMENT_FENCE_NESTED_TRANSACTION', 503);
         }
         $savedTimeouts = null;
+        $admission = null;
         $operationEntered = false;
         $operationCompleted = false;
         try {
             $this->assertWritablePrimary();
+            // Admission is shared with the canonical UC130 intent consumer.
+            // It precedes BOTH the SIF sentinel and WEB/commercial locks, and
+            // survives the owner's separate per-line SIF commits. Without it,
+            // the opposite cross-server lock order could time out cyclically.
+            $database=(string)$this->sif->query('SELECT DATABASE()')->fetchColumn();
+            if($database==='')throw new RuntimeException('selected schema required');
+            $name='uc130:admission:'.substr(hash('sha256',$database),0,32);
+            $q=$this->sif->prepare('SELECT GET_LOCK(?, ?)');$q->execute([$name,$this->lockTimeoutSeconds]);
+            if((int)$q->fetchColumn()!==1)throw new RuntimeException('UC130 admission unavailable');
+            $admission=$name;
             $savedTimeouts = $this->sif->query('SELECT @@SESSION.innodb_lock_wait_timeout AS row_timeout, '
                 . '@@SESSION.lock_wait_timeout AS metadata_timeout')->fetch(PDO::FETCH_ASSOC);
             if (!is_array($savedTimeouts)) throw new RuntimeException('timeout unavailable');
@@ -121,6 +132,12 @@ final class Uc130ReceiptFence
                     $this->sif->exec('SET SESSION innodb_lock_wait_timeout = ' . (int)$savedTimeouts['row_timeout']);
                     $this->sif->exec('SET SESSION lock_wait_timeout = ' . (int)$savedTimeouts['metadata_timeout']);
                 } catch (Throwable) { $this->reportReleaseFailure($operationCompleted); }
+            }
+            if($admission!==null) {
+                try {
+                    $q=$this->sif->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$admission]);
+                    if((int)$q->fetchColumn()!==1)$this->reportReleaseFailure($operationCompleted);
+                }catch(Throwable){$this->reportReleaseFailure($operationCompleted);}
             }
         }
         return $result;

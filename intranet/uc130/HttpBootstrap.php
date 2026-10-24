@@ -27,11 +27,16 @@ final class Uc130HttpBootstrap
         if ($actor === '' || strlen($actor) > 120 || preg_match('/[\x00-\x1f\x7f]/', $actor)) {
             throw new RuntimeException('UC130_SESSION_REQUIRED', 401);
         }
-        $ids = $user->getRols();
-        if (!is_array($ids) || $ids === [] || count($ids) > 100) throw new RuntimeException('UC130_ROLE_REQUIRED', 403);
         $db = new ConnexioIntranet();
         $db->connectarBD();
         try {
+            $assignment=$db->prepare('SELECT ROLS FROM usuaris WHERE USUARI = ? LIMIT 2');
+            if(!$assignment->bind_param('s',$actor)||!$assignment->execute()||!$assignment->bind_result($currentRoles)
+                ||$assignment->fetch()!==true||!is_string($currentRoles)||$assignment->fetch()!==null)
+                throw new RuntimeException('UC130_ROLE_REQUIRED',403);
+            $ids=array_values(array_unique(array_filter(array_map('trim',explode('|',$currentRoles)),static fn(string $id):bool=>$id!=='')));
+            if($ids===[]||count($ids)>100)throw new RuntimeException('UC130_ROLE_REQUIRED',403);
+            foreach($ids as $roleId)if(!preg_match('/^[0-9]{1,10}$/D',$roleId))throw new RuntimeException('UC130_ROLE_REQUIRED',403);
             // Resolve names from the current DB, never hard-code numeric IDs.
             $stmt = $db->prepare('SELECT ID, ROL FROM rols WHERE ID IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
             $values = array_map('strval', $ids);
@@ -153,8 +158,45 @@ final class Uc130HttpBootstrap
             $settings['sif'] ?? null, $scope, $fence);
         $repository = new \Prisma\Intranet\Uc130\CommercialRepository($settings['intranet'], 'WEB');
         $service=new \Prisma\Intranet\Uc130\CommercialService($repository,$sources);
-        return ['service'=>$service,'sources'=>$sources,
+        $recipientResolver=null;$checkout=null;
+        if(isset($settings['owner_checkout'])) {
+            $owner=$settings['owner_checkout'];
+            if(!is_array($owner)||!($settings['sif']??null) instanceof PDO||!($owner['sif']??null) instanceof PDO
+                ||$owner['sif']===$settings['sif']||$owner['sif']===$settings['intranet']||$owner['sif']===$settings['web'])
+                throw new RuntimeException('UC130_OWNER_UNAVAILABLE',503);
+            $ownerDb=$owner['sif'];
+            if($ownerDb->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql')throw new RuntimeException('UC130_OWNER_UNAVAILABLE',503);
+            $ownerDb->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+            $ownerDb->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
+            if($ownerDb->query('SELECT DATABASE()')->fetchColumn()!==$allowed['sif'])throw new RuntimeException('UC130_DATABASE_BOUNDARY',503);
+            $readerServer=$settings['sif']->query('SELECT @@server_uuid')->fetchColumn();
+            $ownerServer=$ownerDb->query('SELECT @@server_uuid')->fetchColumn();
+            if(!is_string($readerServer)||!preg_match('/^[a-f0-9-]{36}$/Di',$readerServer)
+                ||!is_string($ownerServer)||!hash_equals($readerServer,$ownerServer))throw new RuntimeException('UC130_SIF_AUTHORITY_MISMATCH',503);
+            $autoload=realpath((string)($owner['autoload']??''));
+            if(!$autoload||!is_file($autoload)||!is_readable($autoload)||str_starts_with($autoload,$public.'/'))throw new RuntimeException('UC130_OWNER_UNAVAILABLE',503);
+            require_once $autoload;
+            if(!($owner['service']??null) instanceof \Prisma\Sif\Service\RedsysCoursePaymentIntentService
+                ||!is_string($owner['grant_secret']??null)||strlen($owner['grant_secret'])<32
+                ||!is_string($owner['terminal']??null)||!preg_match('/^[0-9]{1,3}$/D',$owner['terminal'])
+                ||!is_string($owner['pay_base_url']??null)
+                ||$owner['pay_base_url']!==(getenv('SIF_ENV')==='development'?'https://pay-dev.prisma.cat':'https://pay-test.prisma.cat')
+                ||!class_exists(\Prisma\Sif\Service\Uc130BillingConsentService::class)
+                ||!class_exists(\Prisma\Sif\Service\Uc130CheckoutLaunch::class)
+                ||!class_exists(\Prisma\Sif\Service\Uc130CourseCheckoutConsumer::class))throw new RuntimeException('UC130_OWNER_UNAVAILABLE',503);
+            $consents=new \Prisma\Sif\Service\Uc130BillingConsentService($owner['grant_secret']);
+            $recipientResolver=static fn(array $scope):array=>$consents->resolveBindings($settings['sif'],$settings['intranet'],$scope);
+        }
+        $handoffs=new \Prisma\Intranet\Uc130\CommercialPaymentHandoff($settings['intranet'],$sources,$settings['sif']??null,$recipientResolver);
+        if(isset($owner,$consents)) {
+            require_once __DIR__.'/CommercialOwnerCheckout.php';
+            $checkout=new \Prisma\Intranet\Uc130\CommercialOwnerCheckout($settings['intranet'],$settings['web'],$ownerDb,
+                $sources,$handoffs,new \Prisma\Sif\Service\Uc130CourseCheckoutConsumer($owner['service'],$owner['grant_secret']),
+                $consents,$owner['grant_secret'],$owner['terminal'],$identity,
+                new \Prisma\Sif\Service\Uc130CheckoutLaunch($owner['grant_secret'],$owner['pay_base_url']));
+        }
+        return ['service'=>$service,'sources'=>$sources,'checkout'=>$checkout,
             'associations'=>new \Prisma\Intranet\Uc130\Uc107CommercialAssociation($settings['intranet'],$settings['web'],$service,$sources),
-            'handoffs'=>new \Prisma\Intranet\Uc130\CommercialPaymentHandoff($settings['intranet'],$sources,$settings['sif']??null)];
+            'handoffs'=>$handoffs];
     }
 }

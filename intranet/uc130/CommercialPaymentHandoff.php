@@ -9,8 +9,10 @@ require_once __DIR__.'/CommercialRepository.php';
 final class CommercialPaymentHandoff
 {
     private CommercialRepository $commercial;
-    public function __construct(private \PDO $intranet, private CommercialSources $sources, private ?\PDO $sif = null)
+    public function __construct(private \PDO $intranet, private CommercialSources $sources, private ?\PDO $sif = null,
+        private mixed $confirmedRecipientResolver = null)
     {
+        if ($confirmedRecipientResolver!==null&&!is_callable($confirmedRecipientResolver)) throw new \InvalidArgumentException('Recipient resolver required');
         $this->commercial=new CommercialRepository($intranet,'WEB',['uc130_payment_handoff','uc130_payment_handoff_request']);
     }
 
@@ -28,7 +30,7 @@ final class CommercialPaymentHandoff
             if ($this->sif===null) throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
             // Never substitute company CIF or client claims for actual frozen
             // owner fiscal consent. Resolve again while commercial version is locked.
-            $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$ids);
+            $freshBindings=$this->recipientBindings($group,$ids);
             if ($serverRecipientBindings!==[]&&CommercialValue::hash($freshBindings)!==CommercialValue::hash($serverRecipientBindings))
                 throw new Uc130Error('UC130_HANDOFF_RECEIVER_CHANGED',409);
             $group['members']=$this->commercial->members($group);
@@ -85,7 +87,7 @@ final class CommercialPaymentHandoff
             // selected enrollments before handing off any commercial payload.
             if ($this->sif===null)
                 throw new Uc130Error('UC130_HANDOFF_OWNER_UNAVAILABLE',503);
-            $freshBindings=CommercialPaymentSnapshot::resolveBindings($this->sif,$frozen['enrollment_ids']);
+            $freshBindings=$this->recipientBindings($group,$frozen['enrollment_ids']);
             CommercialPaymentSnapshot::assertFreshRecipient($frozen,$freshBindings);
             if ($row['state']==='ACKNOWLEDGED') {
                 // A saved ACK cannot substitute for a current owner intent.
@@ -150,6 +152,13 @@ final class CommercialPaymentHandoff
         CommercialValue::text($actor,120);CommercialValue::text($groupId,36);
         $group=$this->commercial->group($groupId,$lock);
         $this->sources->assertCompanyAccess($actor,$group['company_reference']);return $group;
+    }
+    private function recipientBindings(array $group,array $ids): array
+    {
+        if ($this->confirmedRecipientResolver!==null) return ($this->confirmedRecipientResolver)([
+            'group_id'=>$group['group_id'],'commercial_version'=>$group['commercial_version'],
+            'company_reference'=>$group['company_reference'],'enrollment_ids'=>$ids]);
+        return CommercialPaymentSnapshot::resolveBindings($this->sif,$ids);
     }
     private function query(string $sql,array $params=[]): \PDOStatement
     {$q=$this->intranet->prepare($sql);$q->execute($params);return $q;}

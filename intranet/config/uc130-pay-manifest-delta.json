@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "purpose": "Additive review dependency; never a replacement PAY deployment manifest",
+  "status": "OWNER_REVIEW_REQUIRED_NOT_APPLIED",
+  "activation_authorized": false,
+  "shared_manifest": "sif/config/pay-domain-deployment.json",
+  "owner_snapshots": [
+    {
+      "pull_request": 976,
+      "fetched_ref": "refs/remotes/origin/uc130-owner976",
+      "head_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "manifest_sha256": "cfdea035123fc6b004bb8d064ec0a23ebd86bc2688c2d8b407cc9262be38adf8"
+    },
+    {
+      "pull_request": 1099,
+      "fetched_ref": "refs/remotes/origin/uc130-owner1099",
+      "head_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "manifest_sha256": "e7d952e739757f44d3883d9b2f7bc54e22fb1771a6139ab69f95cc95a1bed671"
+    }
+  ],
+  "snapshot_note": "Fetched snapshots are evidence of the named commits only. Re-fetch and reconcile current owner heads before any merge or hosting preparation; do not overwrite either manifest.",
+  "private_sif_additions_in_main_review_package": [
+    "src/Service/Uc130ReceiptFence.php"
+  ],
+  "separate_owner_companion_dependency": {
+    "branch": "feat/uc130-owner-course-consumer-20261025",
+    "base_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+    "status": "SEPARATE_OWNER_REVIEW_NOT_IN_MAIN_ARCHIVE",
+    "modified_production_sources": [
+      "src/Service/CourseBillingConfirmationPolicy.php",
+      "src/Service/CourseLegacyPaymentSyncService.php",
+      "src/Service/RedsysCoursePaymentIntentService.php",
+      "src/Service/RedsysCoursePaymentStatusService.php",
+      "src/Service/RedsysCourseSifBalanceGuard.php",
+      "src/Service/RedsysGroupPaymentIntentService.php",
+      "src/Service/RedsysLegacySyncingProcessor.php",
+      "src/Service/RedsysPackPaymentIntentService.php"
+    ],
+    "new_private_production_sources": [
+      "src/Service/Uc130BillingConsentService.php",
+      "src/Service/Uc130CheckoutLaunch.php",
+      "src/Service/Uc130CourseCheckoutConsumer.php",
+      "src/Service/Uc130CourseCheckoutContext.php",
+      "src/Service/Uc130CourseReceiptScope.php",
+      "src/Service/Uc130LegacyCheckoutOwnershipGuard.php"
+    ],
+    "new_launch_private_production_sources": [
+      "src/Service/Uc130CheckoutLaunch.php"
+    ],
+    "new_public_pay_route": "public/uc130-checkout.php",
+    "review_only_sql_candidate": "database/schema-candidates/uc130_billing_consent_mysql8.sql",
+    "new_public_production_source": "public/uc130-checkout.php",
+    "owner_manifest_status": "SEVEN_RUNTIME_PATHS_ADDED_IN_COMPANION_NOT_MERGED",
+    "full_owner_release_status": "BLOCKED_BY_BASELINE_MISSING_DEPENDENCIES_AND_MIGRATION_COLLATION"
+  },
+  "required_owner_actions_before_activation": [
+    "Reconcile the owner companion against current PR976 and PR1099 heads and test the canonical owner economic/fiscal flows.",
+    "Review the seven additive runtime paths in the existing companion owner manifest and reconcile current owner heads; the full owner release still has baseline dependencies missing.",
+    "Review consent candidate installation separately from the ten-table INTRA bookkeeping and UC130-RF-1 global receipt protocol candidates.",
+    "Validate exact private autoload/class paths, runtime owner object, terminal and HMAC secret through private operator inspection; no effective credentials or secrets enter this package.",
+    "Run the hosting read-only preflight, owner tests and authorized hosting acceptance procedure before a separate activation decision."
+  ],
+  "not_performed_by_main_package": [
+    "shared_manifest_write",
+    "hosting_installation",
+    "ddl",
+    "grant_changes",
+    "flag_activation",
+    "payment_request",
+    "bank_operation",
+    "email"
+  ]
+}

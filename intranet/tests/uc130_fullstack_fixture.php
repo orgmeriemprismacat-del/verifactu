@@ -40,6 +40,10 @@ if ($operation === 'receipt') {
 if ($operation === 'revoke' || $operation === 'restore') {
     $connect('uc130_test')->prepare('UPDATE rols SET ROL=? WHERE ID=73')->execute([$operation==='revoke'?'Facturació':'Secretaria']); exit;
 }
+if($operation==='revoke_assignment'||$operation==='restore_assignment') {
+    $connect('uc130_test')->prepare('UPDATE usuaris SET ROLS=? WHERE USUARI=?')->execute([
+        $operation==='revoke_assignment'?'':'73','fullstack-staff']);exit;
+}
 if ($operation === 'report') {
     $i=$connect('uc130_test'); $s=$connect('uc130_sif_test'); $id=$argv[3]??'';
     $group=$i->prepare('SELECT * FROM uc130_commercial_group WHERE group_id=?');$group->execute([$id]);

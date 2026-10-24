@@ -14,7 +14,8 @@
     const state = {page: 0, detail: null, groups: [], query: '', cursor: null, next: null,
         cursors: [], companies: [], company: null, enrollments: [], selected: [],
         history: [], historyNext: null, payment: null, associations: null, associationError: '',
-        handoffs: null, handoffError: '', paymentSelection: [], busy: false, pending: null, retryCommand: null};
+        handoffs: null, handoffError: '', checkout: null, checkoutError: '', consent: null,
+        paymentSelection: [], busy: false, pending: null, retryCommand: null};
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const cents = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
     const money = value => {
@@ -23,6 +24,13 @@
         const absolute = Math.abs(value);
         return `${sign}${Math.floor(absolute / 100).toLocaleString('ca-ES')},${String(absolute % 100).padStart(2, '0')} €`;
     };
+    function positiveEuroCents(value) {
+        if (!/^\d{1,9}(?:[,.]\d{1,2})?$/.test(value)) throw new Error('Introdueix un import positiu en euros amb un màxim de dos decimals.');
+        const [whole, fraction = ''] = value.replace(',', '.').split('.');
+        const amount = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+        if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('L’import sol·licitat ha de ser positiu i dins del rang permès.');
+        return amount;
+    }
     const id = line => Number(line.id_insc ?? line.enrollment_id);
     const name = line => line.display_name ?? line.name ?? `Matrícula ${id(line)}`;
     const group = () => state.detail?.group ?? {};
@@ -31,7 +39,13 @@
     const draftLines = () => draft()?.lines ?? members();
     const enrollmentIds = () => draft()?.enrollment_ids ?? draftLines().map(id);
     const canEdit = () => state.detail?.editor?.can_edit === true && !state.pending && !state.retryCommand;
-    const uuid = () => crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(24))].map(v => v.toString(16).padStart(2, '0')).join('');
+    const uuid = () => {
+        if (crypto.randomUUID) return crypto.randomUUID();
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+        const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+    };
     const safeUrl = raw => {
         if (typeof raw !== 'string' || !raw) return null;
         try { const parsed = new URL(raw, location.href); return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : null; }
@@ -189,7 +203,29 @@
         const handoffs = state.handoffs ?? [];
         const verified = row => row.state === 'ACKNOWLEDGED' && row.owner_snapshot_verified === true && row.stale_commercial_version !== true && row.verification_state !== 'REVIEW';
         const status = row => row.state === 'ACKNOWLEDGED' && !verified(row) ? 'Verificació pendent de revisió' : ({QUEUED: 'Preparació pendent del circuit econòmic', ACKNOWLEDGED: 'Instantània verificada pel circuit econòmic', REVIEW: 'Pendent de revisió'})[row.state] ?? row.state;
-        return `<section class="continuation-panel" aria-label="Preparacions comercials de pagament"><h3>Preparar la versió comercial confirmada</h3><p class="help">La preparació conserva els membres i preus confirmats per a un únic receptor fiscal. No crea una factura, un intent bancari ni un cobrament. El circuit econòmic ha de verificar aquesta mateixa instantània.</p>${!ready ? '<p class="notice warning">Cal una versió comercial confirmada i cap esborrany pendent per preparar-la.</p>' : ''}<form id="uc130-payment-prepare-form"><fieldset ${!mayPrepare ? 'disabled' : ''}><legend>Matrícules del pagament</legend>${members().map(row => `<label class="check-row"><input type="checkbox" name="enrollment_ids" value="${id(row)}" ${state.paymentSelection.includes(id(row)) ? 'checked' : ''}><span>${esc(name(row))} · #${id(row)} · ${money(cents(row.commercial_cents ?? row.current_cents))}</span></label>`).join('')}<button class="primary" ${!mayPrepare || !state.paymentSelection.length ? 'disabled' : ''}>Desar preparació comercial</button></fieldset></form>${state.handoffError ? `<p class="notice warning">${esc(state.handoffError)}</p>` : ''}${state.handoffs !== null ? `<ul class="result-list">${handoffs.map(row => `<li><div class="result-main"><p><strong>Versió ${esc(row.commercial_version)} · ${money(cents(row.total_cents))}</strong></p><p>${esc(status(row))}</p><small class="muted">${esc(row.handoff_id)}</small>${row.owner_intent_uuid ? `<small class="muted">Intent del circuit propietari: ${esc(row.owner_intent_uuid)}</small>` : ''}</div><span class="badge">${verified(row) ? 'Verificada' : row.state === 'ACKNOWLEDGED' ? 'REVIEW' : esc(row.state)}</span></li>`).join('') || '<li>No hi ha preparacions comercials registrades.</li>'}</ul>` : '<p class="help">Les preparacions comercials encara no s’han consultat.</p>'}${handoffs.length ? `<h3>Verificar una instantània del circuit econòmic</h3><form id="uc130-payment-verify-form" class="form-grid"><label class="grow">Preparació comercial<select name="handoff_id" ${!noUncertainCommand ? 'disabled' : ''}>${handoffs.map(row => `<option value="${esc(row.handoff_id)}">Versió ${esc(row.commercial_version)} · ${esc(row.handoff_id)}</option>`).join('')}</select></label><label class="grow">UUID de l’intent econòmic existent<input name="owner_intent_uuid" required maxlength="64" autocomplete="off" ${!noUncertainCommand ? 'disabled' : ''}></label><button ${!noUncertainCommand ? 'disabled' : ''}>Verificar instantània econòmica</button></form>` : ''}<p class="help">Una instantània verificada no acredita pagament ni autoritza un càrrec. Les fraccions pendents continuen subjectes als permisos del circuit econòmic.</p>${button('Actualitzar preparacions comercials', 'load-handoffs')}</section>`;
+        const consume = row => {
+            if (row.state !== 'QUEUED') return '';
+            const owner = state.checkout?.handoffs?.find(item => item.handoff_id === row.handoff_id);
+            if (owner?.state === 'REVIEW') return '<p class="notice warning">Cal conciliar els intents existents abans de preparar una altra petició.</p>';
+            const confirmed = owner?.state === 'OWNER_PREPARED' && owner.owner_intents?.length > 0 && owner.owner_intents.every(intent => intent.status === 'CONFIRMED');
+            if (confirmed && row.enrollment_ids?.length > 1) return '<p class="help">Per continuar amb fraccions, selecciona una matrícula amb pendent i prepara’n un pagament específic amb una confirmació fiscal vigent.</p>';
+            const disabled = (!!owner && !confirmed) || state.checkout?.enabled !== true || !noUncertainCommand || row.commercial_version !== group().commercial_version;
+            return `<form id="uc130-payment-consume-form-${esc(row.handoff_id)}" data-owner-handoff="${esc(row.handoff_id)}"><fieldset ${disabled ? 'disabled' : ''}><legend>${confirmed ? 'Preparar una fracció nova' : 'Crear intents en el circuit econòmic'}</legend><p class="help">Pots indicar una fracció en euros només si el fraccionament ja està habilitat en el circuit econòmic. Deixa l’import en blanc per sol·licitar el pendent complet. Aquesta acció conserva els preus comercials i no habilita el fraccionament.</p><div class="form-grid">${(row.enrollment_ids ?? []).map(value => `<label>Import per a #${esc(value)} (EUR, opcional)<input name="requested_${esc(value)}" inputmode="decimal" maxlength="12" pattern="[0-9]+([,.][0-9]{1,2})?" placeholder="Pendent complet"></label>`).join('')}</div><button ${disabled ? 'disabled' : ''}>${owner && !confirmed ? 'Intents econòmics disponibles' : confirmed ? 'Preparar fracció següent' : 'Crear o recuperar intents econòmics'}</button></fieldset></form>`;
+        };
+        return `<section class="continuation-panel" aria-label="Preparacions comercials de pagament"><h3>Preparar la versió comercial confirmada</h3><p class="help">La preparació conserva els membres i preus confirmats per a un únic receptor fiscal. No crea una factura, un intent bancari ni un cobrament. El circuit econòmic ha de verificar aquesta mateixa instantània.</p>${!ready ? '<p class="notice warning">Cal una versió comercial confirmada i cap esborrany pendent per preparar-la.</p>' : ''}${consentPanel(ready && noUncertainCommand)}<form id="uc130-payment-prepare-form"><fieldset ${!mayPrepare ? 'disabled' : ''}><legend>Matrícules del pagament</legend>${paymentEnrollmentChecks()}<button class="primary" ${!mayPrepare || !state.paymentSelection.length ? 'disabled' : ''}>Desar preparació comercial</button></fieldset></form>${state.handoffError ? `<p class="notice warning">${esc(state.handoffError)}</p>` : ''}${state.handoffs !== null ? `<ul class="result-list">${handoffs.map(row => `<li><div class="result-main"><p><strong>Versió ${esc(row.commercial_version)} · ${money(cents(row.total_cents))}</strong></p><p>${esc(status(row))}</p><small class="muted">${esc(row.handoff_id)}</small>${row.owner_intent_uuid ? `<small class="muted">Intent del circuit propietari: ${esc(row.owner_intent_uuid)}</small>` : ''}<div class="actions">${consume(row)}</div></div><span class="badge">${verified(row) ? 'Verificada' : row.state === 'ACKNOWLEDGED' ? 'REVIEW' : esc(row.state)}</span></li>`).join('') || '<li>No hi ha preparacions comercials registrades.</li>'}</ul>` : '<p class="help">Les preparacions comercials encara no s’han consultat.</p>'}${checkoutPanel()}${handoffs.length ? `<h3>Verificar una instantània del circuit econòmic</h3><form id="uc130-payment-verify-form" class="form-grid"><label class="grow">Preparació comercial<select name="handoff_id" ${!noUncertainCommand ? 'disabled' : ''}>${handoffs.map(row => `<option value="${esc(row.handoff_id)}">Versió ${esc(row.commercial_version)} · ${esc(row.handoff_id)}</option>`).join('')}</select></label><label class="grow">UUID de l’intent econòmic existent<input name="owner_intent_uuid" required maxlength="64" autocomplete="off" ${!noUncertainCommand ? 'disabled' : ''}></label><button ${!noUncertainCommand ? 'disabled' : ''}>Verificar instantània econòmica</button></form>` : ''}<p class="help">Una instantània verificada no acredita pagament ni autoritza un càrrec. Les fraccions pendents continuen subjectes als permisos del circuit econòmic.</p>${button('Actualitzar preparacions comercials', 'load-handoffs')}</section>`;
+    }
+    function paymentEnrollmentChecks() {
+        return members().map(row => `<label class="check-row"><input type="checkbox" name="enrollment_ids" value="${id(row)}" ${state.paymentSelection.includes(id(row)) ? 'checked' : ''}><span>${esc(name(row))} · #${id(row)} · ${money(cents(row.commercial_cents ?? row.current_cents))}</span></label>`).join('');
+    }
+    function consentPanel(ready) {
+        if (state.checkout?.enabled !== true) return `<p class="help">${state.checkoutError ? esc(state.checkoutError) : 'La confirmació fiscal i la creació d’intents econòmics no estan disponibles en aquest entorn.'}</p>`;
+        const fields = [['name','Nom o raó social',120],['nif','NIF o document fiscal',80],['address','Adreça fiscal',180],['cp','Codi postal',20],['city','Població',100],['province','Província',100],['country','País (codi de dues lletres)',2],['email','Correu electrònic',190]];
+        return `<section aria-label="Confirmació fiscal del pagament"><h3>Confirmar les dades fiscals del receptor</h3><p class="help">Selecciona les matrícules efectives que comparteixen receptor i comprova les dades amb la persona interessada abans de preparar el pagament.</p>${state.consent ? `<p class="notice">Confirmació fiscal registrada per a les matrícules ${state.consent.enrollment_ids.map(value => '#' + esc(value)).join(', ')}. El servidor tornarà a validar-ne la vigència en preparar el pagament.</p>` : ''}<form id="uc130-payment-consent-form" autocomplete="off"><fieldset ${!ready ? 'disabled' : ''}><legend>Matrícules i receptor fiscal</legend>${paymentEnrollmentChecks()}<div class="form-grid">${fields.map(([field,label,max]) => `<label class="grow">${label}<input name="billing_${field}" ${field === 'email' ? 'type="email"' : 'type="text"'} ${field === 'province' ? '' : 'required'} maxlength="${max}" ${field === 'country' ? 'minlength="2" pattern="[A-Za-z]{2}" value="ES"' : ''}></label>`).join('')}<label>Tipus d’identificació (opcional)<input name="billing_id_type" maxlength="2"></label><label>País del document (opcional)<input name="billing_id_country" maxlength="2" pattern="[A-Za-z]{2}"></label><label class="grow">Nom de la persona pagadora<input name="payer_name" required maxlength="150"></label><label class="grow">Document de la persona pagadora<input name="payer_document" required maxlength="30"></label></div><label class="check-row consent-confirmation"><input type="checkbox" name="consent_confirmed" required><span>He comprovat i confirmo expressament aquestes dades fiscals i la persona pagadora per a les matrícules seleccionades.</span></label><button class="primary" ${!ready || !state.paymentSelection.length ? 'disabled' : ''}>Confirmar dades fiscals</button></fieldset></form></section>`;
+    }
+    function checkoutPanel() {
+        const rows = state.checkout?.handoffs ?? [];
+        if (!rows.length) return '';
+        return `<section aria-label="Intents del circuit econòmic"><h3>Resultat del circuit econòmic</h3>${rows.map(row => `<div class="owner-checkout-result"><p><strong>${row.state === 'OWNER_PREPARED' ? 'Intents econòmics creats o recuperats' : 'Creació econòmica pendent de revisió'}</strong><small class="muted"> · ${esc(row.handoff_id)}</small></p>${row.state === 'OWNER_PREPARED' ? `<div class="table-wrap"><table><thead><tr><th>Matrícula / intent</th><th>Import comercial</th><th>Import sol·licitat</th><th>Estat de l’intent</th></tr></thead><tbody>${(row.owner_intents ?? []).map(intent => `<tr><td>#${esc(intent.id_insc)}<small class="owner-intent">${esc(intent.uuid_intent)}</small></td><td class="money">${money(cents(intent.commercial_cents))}</td><td class="money">${money(cents(intent.requested_cents))}</td><td>${esc(intent.status)}${link('Obrir pagament', intent.launch_url)}</td></tr>`).join('')}</tbody></table></div>${link('Obrir pagament', row.launch_url)}${row.launch_review_required === true ? '<p class="notice warning">L’enllaç de pagament requereix revisió o una nova confirmació fiscal vigent. Actualitza l’estat abans de continuar.</p>' : ''}` : '<p class="notice warning">Cal revisar o conciliar la creació abans de continuar.</p>'}</div>`).join('')}<p class="help">La creació d’un intent econòmic no acredita cap cobrament. L’estat del pagament s’ha de consultar a SIF.</p></section>`;
     }
     function renderPrices() {
         return `<section class="card"><h2>Preus i proposta conjunta</h2>${previewHtml()}<div class="actions">${button('Recalcular preus', 'recalculate', !canEdit())}${button('Descartar esborrany', 'discard', !canEdit() || !draft())}${button('Confirmar membres i preus', 'confirm-dialog', !canEdit() || !draft() || state.detail?.preview?.complete === false, true)}</div><h3>Proposar un preu pactat per matrícula</h3><p class="help">El pacte vigent es conserva fins a la confirmació expressa de la nova proposta. L’autor es registra amb la sessió autenticada.</p><form id="uc130-agreement-form"><div class="form-grid"><label>Matrícula<select name="id_insc" ${!canEdit() ? 'disabled' : ''}>${draftLines().map(line => `<option value="${id(line)}">${esc(name(line))} · #${id(line)}</option>`).join('')}</select></label><label>Import comercial EUR<input name="amount" required inputmode="decimal" placeholder="80,00" pattern="[0-9]+([,.][0-9]{1,2})?" ${!canEdit() ? 'disabled' : ''}></label><label>Vigent des de<input name="valid_from" type="date" required ${!canEdit() ? 'disabled' : ''}></label><label>Vigent fins a<input name="valid_until" type="date" required ${!canEdit() ? 'disabled' : ''}></label><label class="full">Motiu del pacte<textarea name="reason" required maxlength="500" ${!canEdit() ? 'disabled' : ''}></textarea></label></div><div class="actions"><button ${!canEdit() || !draftLines().length ? 'disabled' : ''}>Proposar import pactat</button></div></form></section>`;
@@ -227,7 +263,7 @@
     }
     async function openGroup(groupId) {
         busy(true);
-        try { applyDetail(await request('detail', {group_id: groupId})); state.page = 2; state.enrollments = []; state.payment = null; state.history = []; state.associations = null; state.associationError = ''; state.handoffs = null; state.handoffError = ''; state.paymentSelection = members().map(id); message(''); render(); }
+        try { applyDetail(await request('detail', {group_id: groupId})); state.page = 2; state.enrollments = []; state.payment = null; state.history = []; state.associations = null; state.associationError = ''; state.handoffs = null; state.handoffError = ''; state.checkout = null; state.checkoutError = ''; state.consent = null; state.paymentSelection = members().map(id); message(''); render(); }
         catch (error) { showError(error); } finally { busy(false); }
     }
     async function refreshAssociations() {
@@ -238,19 +274,26 @@
         try { const data = await request('payment_handoffs', {group_id: group().group_id}); state.handoffs = data.handoffs ?? []; state.handoffError = ''; }
         catch (error) { state.handoffs = null; state.handoffError = error.message; }
     }
+    async function refreshCheckout() {
+        try {
+            const data = await request('payment_checkout', {group_id: group().group_id});
+            state.checkout = data && typeof data.enabled === 'boolean' && Array.isArray(data.handoffs) ? data : null;
+            state.checkoutError = state.checkout ? '' : 'No s’ha pogut verificar la disponibilitat del circuit econòmic.';
+        } catch (error) { state.checkout = null; state.checkoutError = error.message; }
+    }
     async function associationPage() {
         state.page = 3; busy(true);
         try { await refreshAssociations(); render(); } finally { busy(false); }
     }
     async function handoffRefresh() {
         busy(true);
-        try { await refreshHandoffs(); render(); } finally { busy(false); }
+        try { await refreshHandoffs(); await refreshCheckout(); render(); } finally { busy(false); }
     }
     async function payment() {
         state.page = 5; busy(true);
         const effectiveIds = members().map(id);
         state.paymentSelection = state.paymentSelection.filter(value => effectiveIds.includes(value));
-        try { state.payment = await request('payment', {group_id: group().group_id}); await refreshHandoffs(); render(); }
+        try { state.payment = await request('payment', {group_id: group().group_id}); await refreshHandoffs(); await refreshCheckout(); render(); }
         catch (error) { render(); showError(error); } finally { busy(false); }
     }
     async function history(more = false) {
@@ -290,15 +333,17 @@
             throw new Error('L’operació consta registrada, però no es pot rellegir el grup. L’editor queda bloquejat fins a una nova consulta.');
         }
         if (action.startsWith('association_')) { state.page = 3; await refreshAssociations(); }
-        else { state.page = 5; await refreshHandoffs(); }
+        else { state.page = 5; await refreshHandoffs(); await refreshCheckout(); }
     }
     async function continuation(action, fields, successText, requestId = uuid()) {
+        const economic = action === 'payment_consent' || action === 'payment_consume';
         const command = {group_id: group().group_id, group_version: group().commercial_version,
-            draft_id: draft()?.draft_id, draft_version: draft()?.draft_version ?? 0,
+            ...(economic ? {} : {draft_id: draft()?.draft_id, draft_version: draft()?.draft_version ?? 0}),
             ...fields, request_id: requestId};
         busy(true);
         try {
             const result = await request(action, command, 'POST');
+            if (action === 'payment_consent') state.consent = {enrollment_ids: command.enrollment_ids};
             rememberPending(null); state.retryCommand = null;
             try { await refreshAfterContinuation(action, command.group_id); message(successText); }
             catch (error) { message(error.message, true); }
@@ -328,6 +373,12 @@
             } else if (result.state === 'NOT_FOUND') {
                 rememberPending(null);
                 message(state.retryCommand ? 'El registre no mostra la petició aplicada. Reprèn la mateixa petició amb el seu identificador original.' : 'El registre no mostra la petició aplicada. Consulta el grup i les adscripcions o preparacions abans de continuar.');
+            } else if (result.state === 'REVIEW' && result.retry_same_request_id === true) {
+                const retry = state.retryCommand;
+                if (retry?.kind === 'continuation' && retry.action === pending.action && retry.command.request_id === pending.request_id) {
+                    rememberPending(null);
+                    message('El circuit permet reprendre exactament la mateixa petició amb el seu identificador original. No s’ha enviat cap petició nova.');
+                } else message('El circuit permet una represa amb el mateix identificador, però aquesta pestanya ja no conserva les dades originals. Mantén la petició pendent i revisa-la amb el circuit econòmic.', true);
             } else message('L’operació continua pendent de conciliació. No la repeteixis.', true);
             render();
         } catch (error) { showError(error); } finally { busy(false); }
@@ -382,12 +433,15 @@
         catch (_) { /* mutate shows the typed error and journal recovery action. */ }
     });
     document.addEventListener('change', event => {
-        const form = event.target.closest('#uc130-payment-prepare-form');
+        const form = event.target.closest('#uc130-payment-prepare-form, #uc130-payment-consent-form');
         if (!form || event.target.name !== 'enrollment_ids') return;
         const effectiveIds = members().map(id);
         state.paymentSelection = new FormData(form).getAll('enrollment_ids').map(Number).filter(value => effectiveIds.includes(value));
-        const submit = form.querySelector('button');
-        if (submit) submit.disabled = !state.paymentSelection.length || !!state.pending || !!state.retryCommand;
+        view.querySelectorAll('#uc130-payment-prepare-form, #uc130-payment-consent-form').forEach(paymentForm => {
+            paymentForm.querySelectorAll('input[name="enrollment_ids"]').forEach(input => { input.checked = state.paymentSelection.includes(Number(input.value)); });
+            const submit = paymentForm.querySelector('button');
+            if (submit) submit.disabled = !state.paymentSelection.length || !!state.pending || !!state.retryCommand || !!draft();
+        });
     });
     document.addEventListener('submit', async event => {
         const form = event.target;
@@ -407,6 +461,33 @@
                 const selected = data.getAll('enrollment_ids').map(Number).filter(value => effectiveIds.includes(value));
                 if (!selected.length) throw new Error('Selecciona almenys una matrícula de la versió comercial confirmada.');
                 return await continuation('payment_prepare', {enrollment_ids: selected}, 'Preparació comercial registrada. El circuit econòmic encara l’ha de verificar; no s’ha creat cap cobrament.');
+            }
+            if (form.id === 'uc130-payment-consent-form') {
+                if (state.pending || state.retryCommand || draft() || !(group().commercial_version > 0) || state.checkout?.enabled !== true) return;
+                const effectiveIds = members().map(id);
+                const selected = data.getAll('enrollment_ids').map(Number).filter(value => effectiveIds.includes(value));
+                if (!selected.length || data.get('consent_confirmed') !== 'on') throw new Error('Selecciona les matrícules i confirma expressament les dades fiscals.');
+                const billing = {};
+                ['name','nif','address','cp','city','province','country','email','id_type','id_country'].forEach(field => {
+                    const value = String(data.get('billing_' + field) ?? '').trim();
+                    if (value) billing[field] = ['country','id_country'].includes(field) ? value.toUpperCase() : value;
+                });
+                return await continuation('payment_consent', {enrollment_ids: selected, billing,
+                    payer: {name: String(data.get('payer_name') ?? '').trim(), document: String(data.get('payer_document') ?? '').trim()},
+                    consent_confirmed: true}, 'Confirmació fiscal registrada. Pots preparar el pagament per a aquestes matrícules; encara no s’ha creat cap cobrament.');
+            }
+            if (form.dataset.ownerHandoff) {
+                if (state.pending || state.retryCommand || state.checkout?.enabled !== true) return;
+                const row = state.handoffs?.find(item => item.handoff_id === form.dataset.ownerHandoff && item.state === 'QUEUED' && item.commercial_version === group().commercial_version);
+                if (!row || form.querySelector('fieldset')?.disabled) return;
+                const requested = {};
+                (row.enrollment_ids ?? []).forEach(value => {
+                    const amount = String(data.get('requested_' + value) ?? '').trim();
+                    if (amount) requested[String(value)] = positiveEuroCents(amount);
+                });
+                return await continuation('payment_consume', {handoff_id: row.handoff_id,
+                    ...(Object.keys(requested).length ? {requested_cents: requested} : {})},
+                    'El circuit econòmic ha creat o recuperat els intents i se n’ha actualitzat l’estat. Això no acredita cap cobrament.');
             }
             if (form.id === 'uc130-payment-verify-form') {
                 if (state.pending || state.retryCommand) return;

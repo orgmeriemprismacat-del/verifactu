@@ -6,7 +6,7 @@ require_once __DIR__ . '/Domain.php';
 final class Uc130HttpController
 {
     public function __construct(private object $service, private object $sources,
-        private ?object $associations=null, private ?object $handoffs=null) {}
+        private ?object $associations=null, private ?object $handoffs=null,private ?object $checkout=null) {}
 
     public function dispatch(string $method, array $query, ?array $body, array $identity): array
     {
@@ -34,6 +34,7 @@ final class Uc130HttpController
                 'payment' => $this->payment($actor, $text($query,'group_id')),
                 'associations' => $this->aux('associations')->pending($actor,$text($query,'group_id')),
                 'payment_handoffs' => $this->aux('handoffs')->list($actor,$text($query,'group_id')),
+                'payment_checkout' => $this->checkout===null?['enabled'=>false,'handoffs'=>[]]:$this->checkout->status($actor,$text($query,'group_id')),
                 'continuation_journal' => $this->continuationJournal($actor,$query,$text),
                 default => throw new RuntimeException('UC130_ACTION_INVALID', 422),
             };
@@ -59,6 +60,8 @@ final class Uc130HttpController
                 $text($body,'request_id'),\Prisma\Intranet\Uc130\CommercialValue::integer($body['group_version']??null,1)),
             'payment_verify' => $this->aux('handoffs')->verifyOwnerIntent($actor,$text($body,'group_id'),
                 $text($body,'handoff_id'),$text($body,'owner_intent_uuid'),$text($body,'request_id')),
+            'payment_consent' => $this->aux('checkout')->confirmConsent($actor,$body),
+            'payment_consume' => $this->aux('checkout')->consume($actor,$body),
             default => throw new RuntimeException('UC130_ACTION_INVALID', 422),
         };
     }
@@ -96,7 +99,7 @@ final class Uc130HttpController
 
     private function aux(string $name): object
     {
-        $service=$name==='associations'?$this->associations:$this->handoffs;
+        $service=match($name){'associations'=>$this->associations,'checkout'=>$this->checkout,default=>$this->handoffs};
         if ($service===null) throw new RuntimeException('UC130_CONTINUATION_UNAVAILABLE',503);
         return $service;
     }
@@ -109,6 +112,8 @@ final class Uc130HttpController
             return $this->aux('associations')->journal($actor,$group,$request,$action);
         if (in_array($action,['payment_prepare','payment_verify'],true))
             return $this->aux('handoffs')->requestStatus($actor,$group,$request,$action);
+        if(in_array($action,['payment_consent','payment_consume'],true))
+            return $this->aux('checkout')->requestStatus($actor,$group,$request,$action);
         throw new RuntimeException('UC130_ACTION_INVALID',422);
     }
 }

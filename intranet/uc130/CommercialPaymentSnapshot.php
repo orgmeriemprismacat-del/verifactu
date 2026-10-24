@@ -125,6 +125,9 @@ final class CommercialPaymentSnapshot
             || !in_array($intent['STATUS']??null,['PENDING','CONFIRMED'],true)
             || ($intent['CURRENCY']??null)!=='EUR') throw new Uc130Error('UC130_HANDOFF_OWNER_INTENT_INVALID',409);
         $owner=self::decodeOwner($intent['SNAPSHOT_JSON']??null);
+        if (in_array($intent['SOURCE_TYPE'],['CURS','CURS_PAYMENT','USOC_ALUMNE'],true)
+            && (!is_array($owner['inscription']??null)||array_key_exists('items',$owner)))
+            throw new Uc130Error('UC130_HANDOFF_OWNER_SCOPE_MISMATCH',409);
         if (self::ownerBinding($owner)!==self::binding($snapshot['recipient']??null))
             throw new Uc130Error('UC130_HANDOFF_RECIPIENT_CHANGED',409);
         $ownerLines=self::ownerLines($owner);$actual=array_keys($ownerLines);sort($actual,SORT_NUMERIC);
@@ -150,6 +153,7 @@ final class CommercialPaymentSnapshot
                 throw new Uc130Error('UC130_HANDOFF_OWNER_PRICE_MISMATCH',409);
         }
         if (count($snapshot['lines']??[])!==count($ids)) throw new Uc130Error('UC130_HANDOFF_OWNER_SCOPE_MISMATCH',409);
+        self::verifyOwnerLineage($snapshot,$owner,$intent);
         $editionProof=self::verifyOwnerEdition($snapshot,$owner);
         $total=array_sum($ownerLines);
         if ($total!==($snapshot['total_cents']??null)) throw new Uc130Error('UC130_HANDOFF_OWNER_PRICE_MISMATCH',409);
@@ -157,6 +161,14 @@ final class CommercialPaymentSnapshot
         $payment=$owner['payment']??null;
         if (!is_array($payment)||self::decimal($payment['amount']??null)!==$amount||$amount<=0||$amount>$total)
             throw new Uc130Error('UC130_HANDOFF_OWNER_AMOUNT_INVALID',409);
+        foreach (['IMPORT','import','import_pagament','current_amount'] as $key) {
+            if (array_key_exists($key,$payment)&&self::decimal($payment[$key])!==$amount)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_AMOUNT_INVALID',409);
+        }
+        foreach (['total','TOTAL','contract_total'] as $key) {
+            if (array_key_exists($key,$payment)&&self::decimal($payment[$key])!==$total)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_AMOUNT_INVALID',409);
+        }
         $order=CommercialValue::text($intent['DS_ORDER']??null,40);
         return ['owner_intent_uuid'=>$uuid,'owner_snapshot_hash'=>CommercialValue::hash($owner),
             'owner_contract_cents'=>$total,'owner_requested_cents'=>$amount,'owner_status'=>$intent['STATUS'],
@@ -210,6 +222,8 @@ final class CommercialPaymentSnapshot
             $raw=$row['ID']??null;
             if ((!is_int($raw)&&!is_string($raw))||!preg_match('/^[1-9][0-9]*$/D',(string)$raw)
                 || (string)(int)$raw!==(string)$raw||isset($lines[(int)$raw])) throw new Uc130Error('UC130_HANDOFF_OWNER_SCOPE_MISMATCH',409);
+            if (array_key_exists('id',$row)&&self::positiveIdentity($row['id'])!==(string)$raw)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_SCOPE_MISMATCH',409);
             $amount=null;
             foreach (['TOTAL','total','A_PAGAR','a_pagar'] as $key) if (array_key_exists($key,$row)) {
                 $cents=self::decimal($row[$key]);
@@ -221,15 +235,67 @@ final class CommercialPaymentSnapshot
         }
         return $lines;
     }
+    /** Commercial membership never changes the payment identity of a WEB row.
+     * Group/pack owners with mixed historical IDs need the exact frozen UC130
+     * contract and must preserve each inscription's own original lineage. */
+    private static function verifyOwnerLineage(array $snapshot,array $owner,array $intent): void
+    {
+        $paymentId=self::positiveIdentity($intent['IDPAG']??null);
+        $payment=$owner['payment']??null;
+        if (!is_array($payment)||self::identityAliases($payment,['idpag','IDPAG'])!==$paymentId)
+            throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+        $items=$owner['items']??[['inscription'=>$owner['inscription']??null]];
+        $byId=[];
+        foreach ($items as $item) {
+            $row=$item['inscription'];
+            $byId[(int)$row['ID']]=$row;
+        }
+        $groupOwner=in_array($intent['SOURCE_TYPE'],['GRUP','PACK'],true);
+        $mixed=false;
+        foreach ($snapshot['lines'] as $line) {
+            $original=self::positiveIdentity($line['origin_idpag_reference']??null);
+            if (self::identityAliases($byId[$line['id_insc']],['IDPAG','idpag'])!==$original)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+            if ($original!==$paymentId) $mixed=true;
+            if (!$groupOwner&&$original!==$paymentId)
+                throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+        }
+        if ($groupOwner&&$mixed) {
+            $frozen=$owner['uc130_commercial_snapshot']??null;
+            if (!is_array($frozen)||!hash_equals(CommercialValue::hash($snapshot),CommercialValue::hash($frozen)))
+                throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+        }
+        if ($intent['SOURCE_TYPE']==='CURS_PAYMENT'
+            && !preg_match('/^ID_INSC:[1-9][0-9]*\|IDPAG:'.preg_quote($paymentId,'/').'(?:\|PAID_BEFORE:[0-9]+)?$/D',(string)$intent['SOURCE_ID']))
+            throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+    }
+    private static function identityAliases(array $row,array $keys): string
+    {
+        $identity=null;
+        foreach ($keys as $key) if (array_key_exists($key,$row)) {
+            $value=self::positiveIdentity($row[$key]);
+            if ($identity!==null&&$identity!==$value) throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+            $identity=$value;
+        }
+        if ($identity===null) throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+        return $identity;
+    }
+    private static function positiveIdentity(mixed $value): string
+    {
+        if ((!is_int($value)&&!is_string($value))||!preg_match('/^[1-9][0-9]*$/D',(string)$value)
+            || (string)(int)$value!==(string)$value) throw new Uc130Error('UC130_HANDOFF_OWNER_LINEAGE_MISMATCH',409);
+        return (string)$value;
+    }
     /** Existing legacy snapshots often omit ID_CURS. Price/ID equality alone
      * cannot prove the commercial edition, so those snapshots stay unacknowledged. */
     private static function verifyOwnerEdition(array $snapshot,array $owner): string
     {
+        $metadata=false;
         if (array_key_exists('uc130_commercial_snapshot',$owner)) {
             $frozen=$owner['uc130_commercial_snapshot'];
             if (!is_array($frozen)||!hash_equals(CommercialValue::hash($snapshot),CommercialValue::hash($frozen)))
                 throw new Uc130Error('UC130_HANDOFF_OWNER_EDITION_UNVERIFIED',409);
-            return 'UC130_FROZEN_METADATA';
+            $metadata=true;
         }
         $items=$owner['items']??(isset($owner['inscription'])?[['inscription'=>$owner['inscription'],'course'=>$owner['course']??null]]:[]);
         $byId=[];foreach($items as$item)if(is_array($item)&&is_array($item['inscription']??null))$byId[(int)($item['inscription']['ID']??0)]=$item;
@@ -238,11 +304,16 @@ final class CommercialPaymentSnapshot
             if (!is_string($reference)||!preg_match('/^WEB:inscripcions:'.preg_quote((string)$id,'/').'\|curs:(.+)$/D',$reference,$match))
                 throw new Uc130Error('UC130_HANDOFF_OWNER_EDITION_UNVERIFIED',409);
             $item=$byId[$id]??[];
-            $actual=$item['course']['ID_CURS']??$item['inscription']['ID_CURS']??null;
-            if ((!is_string($actual)&&!is_int($actual))||!hash_equals($match[1],(string)$actual))
-                throw new Uc130Error('UC130_HANDOFF_OWNER_EDITION_UNVERIFIED',409);
+            $found=false;
+            foreach (['course','inscription'] as $section) foreach (['ID_CURS','id_curs'] as $key) {
+                if (!is_array($item[$section]??null)||!array_key_exists($key,$item[$section])) continue;
+                $actual=$item[$section][$key];$found=true;
+                if ((!is_string($actual)&&!is_int($actual))||!hash_equals($match[1],(string)$actual))
+                    throw new Uc130Error('UC130_HANDOFF_OWNER_EDITION_UNVERIFIED',409);
+            }
+            if (!$found&&!$metadata) throw new Uc130Error('UC130_HANDOFF_OWNER_EDITION_UNVERIFIED',409);
         }
-        return 'EXPLICIT_OWNER_COURSE_IDS';
+        return $metadata?'UC130_FROZEN_METADATA':'EXPLICIT_OWNER_COURSE_IDS';
     }
     private static function decimal(mixed $amount): int
     {
