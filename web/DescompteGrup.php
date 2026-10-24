@@ -1582,6 +1582,32 @@ class DescompteGrup {
 			$connexio->desconectarBD();
 			return $completedGroupToken;
 		}
+		// UC-118: l'oferta a la sessio es compara amb curs/edicio i tarifes
+		// VIGENTS abans de reservar IDPAG o enviar SMTP. No recalcular ni
+		// substituir preus pactats silenciosament. Una alta confirmada arriba
+		// al replay anterior sense revalidar una tarifa que pot haver caducat.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		try {
+			$priceGuard = new Uc118GroupCurrentPriceGuard();
+			$currentOffer = $priceGuard->loadCurrent(
+				$connexio->connexio, (string) $codiCurs, (int) $any,
+				(string) $edicio, $numAlumnes
+			);
+			Uc118GroupCurrentPriceGuard::assertSameOffer(
+				[
+					'min' => $this->preus[$i][0],
+					'max' => $this->preus[$i][1],
+					'price' => $this->preus[$i][2],
+					'base' => $numPreuSenseDescompte->obtenirNumero(),
+				],
+				$currentOffer,
+				$numAlumnes
+			);
+		} catch (Throwable $priceError) {
+			$connexio->desconectarBD();
+			throw $priceError;
+		}
+
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
