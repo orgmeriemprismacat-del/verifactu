@@ -35,10 +35,23 @@ final class Uc049InvoiceMailInspectionService
         if (!is_array($document)) {
             throw SifException::notFound('UC049 document not found');
         }
-        $uuid = (string) ($document['UUID_FACTURA'] ?? '');
+        $documentUuid = $document['UUID_FACTURA'] ?? null;
+        $rowDocumentId = $document['ID'] ?? null;
+        if (!is_string($documentUuid)
+            || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $documentUuid) !== 1
+            || (!is_string($rowDocumentId) && !is_int($rowDocumentId))
+            || (string) $rowDocumentId !== (string) $documentId
+        ) {
+            throw SifException::conflict('UC049 document identity is inconsistent');
+        }
+        $uuid = strtolower($documentUuid);
         $invoice = $this->invoices->findByUuid($this->db, $uuid);
         if (!is_array($invoice)) {
             throw SifException::notFound('UC049 invoice not found');
+        }
+        $invoiceUuid = $invoice['UUID_FACTURA'] ?? null;
+        if (!is_string($invoiceUuid) || strtolower($invoiceUuid) !== $uuid) {
+            throw SifException::conflict('UC049 invoice and document identity differ');
         }
         // Existing canonical snapshot verifier enforces ALTA hash, frozen
         // fiscal snapshot equivalence and rectification identity before this
