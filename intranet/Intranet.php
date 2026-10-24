@@ -168,6 +168,7 @@ class Intranet
 			"buscarParamValorOrder" 	=> "SELECT VALOR FROM params WHERE TIPUS = ?
 											AND VALOR LIKE ? AND DATAI <= CURRENT_TIMESTAMP AND
 											(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) ORDER BY ?",
+			"buscarParamHoresPack" => "SELECT VALOR FROM params WHERE TIPUS = ? AND VALOR LIKE ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) ORDER BY VALOR ASC LIMIT 1",
 			"buscarPersonal"		=> "SELECT NOM, COGNOMS, MAIL_PRISMA, MAIL_PERSONAL
 			 								FROM personal WHERE DNI = ?",
 			"buscarInfoInscDni" 	=> "SELECT ID, NOM, COGNOMS, CORREU, DNI, ADRECA,
@@ -12607,11 +12608,10 @@ class Intranet
 		$dataFiLlarga = $objDataF->getDataLlarga();
 
 		if ( !$cursHaAcabat ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
-				$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram);
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamHoresPack"] ) ) {
+				$stmt->bind_param("ss", $tipusParam, $valorParam);
 				$tipusParam='dies-inscriu-cursos';
 				$valorParam=$horesPrimerCurs.'%';
-				$orderByPram='VALOR';
 				$stmt->execute();
 				$stmt->bind_result($valor);
 				$stmt->fetch();

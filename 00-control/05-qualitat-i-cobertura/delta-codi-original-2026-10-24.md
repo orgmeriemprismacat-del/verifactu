@@ -21,10 +21,10 @@
 - Canvis exclusivament als dos fitxers WEB i dos fitxers del monòlit INTRANET esmentats. Cap codi legacy substituït sencer.
 - Comprovació de coincidència exacta de cada punt de transformació; si la font ha canviat, el procediment ha d'aturar-se en lloc de sobreescriure.
 - `getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar` no afegit a `Intranet.php` fins a completar dependències. `mailingNou.php` no es modifica.
-- La consulta `buscarParamValorOrder` és preexistent; el paràmetre vinculat a `ORDER BY ?` no es pot considerar una ordenació de columna efectiva. Cal corregir aquesta consulta de manera independent i validar-la amb la BD antes de declarar complet el recorregut PACK.
+- El selector del PACK utilitza una consulta específica `buscarParamHoresPack` amb filtres `TIPUS` i `VALOR LIKE`, `ORDER BY VALOR ASC LIMIT 1` fix i dos paràmetres vinculats: evita confiar en `ORDER BY ?` (no ordena per una columna vinculada). **Pendent** verificar amb la BD els valors reals de `params`, el patró per hores i el cas de cap coincidència abans de donar el recorregut per complet.
 
 ## Estat i comprovacions pendents
 
 **DOCUMENTAT / CODI CANDIDAT**, però **no provat amb PHP natiu, MySQL ni navegador; no verificat al hosting; no desplegat**. GitHub Actions no es considera disponible per certificar.
 
-Pendent: `php -l` dels quatre fitxers; comprovació de comprovació de `mailto`; prova de PACK amb cursos de diferents hores, `params` amb múltiples files i consulta SQL verificable, amb la via de pagament fiscal desactivada; prova de REGAL/confirmació campus en DEV sense Redsys real; dependències/templates INTRANET, porteria del col·laborador i verificació del control anti-spam a WEB. En cap cas s'ha fet un cobrament, enviat un correu ni canviat la base de dades.
+Pendent: `php -l` dels quatre fitxers; comprovació de comprovació de `mailto`; prova de PACK amb cursos de diferents hores, `params` amb múltiples files i consulta SQL verificable, sense activar cap via de pagament real; prova de REGAL/confirmació campus en DEV sense Redsys real; dependències/templates INTRANET, porteria del col·laborador i verificació del control anti-spam a WEB. En cap cas s'ha fet un cobrament, enviat un correu ni canviat la base de dades.
