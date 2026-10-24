@@ -103,6 +103,21 @@ final class FiscalRecordCliTest
         }
     }
 
+    public function testLegacyProcessorRejectsWithoutTestOnlyOptInBeforeOpeningDatabase(): void
+    {
+        $result = ScriptRunner::run('scripts/process-fiscal-record.php', [
+            'SIF_ENV' => 'test',
+            'SIF_UC074_LEGACY_CLI_TEST_OPT_IN' => '0',
+            'SIF_DB_DSN' => 'invalid',
+        ]);
+        Assert::same(1, $result['exit_code']);
+        Assert::same('', $result['stderr']);
+        $data = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $data['ok']);
+        Assert::same(403, $data['code']);
+        Assert::stringContainsString('Legacy fiscal record CLI writes are disabled', $data['error']);
+    }
+
     public function testProductionGuardRejectsBeforeReadingInputOrConnecting(): void
     {
         foreach (['preview', 'process'] as $script) {
