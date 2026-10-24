@@ -66,6 +66,10 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same('ANULACIO', $first['record_type']);
         Assert::same($beforeMoney, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        $fiscalPayload = json_decode((string) $db->query(
+            'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
+        )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        Assert::same($approved['decision_event_uuid'], $fiscalPayload['uc074_classification_event_uuid']);
     }
 
     public function testChangesAfterApprovalAreDeniedBeforeFiscalRecordWrite(): void
