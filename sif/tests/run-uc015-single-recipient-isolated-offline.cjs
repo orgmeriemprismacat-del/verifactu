@@ -85,6 +85,7 @@ const scripts = [
   ['php', 'web/tests/uc015_pack_request_fingerprint_no_db.php'],
   ['php', 'web/tests/uc015_gp2_cookie_denial_no_db_test.php'],
   ['php', 'web/tests/uc015_pack_fraction_checkout_test.php'],
+  ['php', 'web/tests/uc015_pack_full_single_recipient_no_db.php'],
   ['php', 'web/tests/uc015_pack_billing_confirmation_test.php'],
   ['php', 'web/tests/uc015_pack_view_single_recipient_no_db.php'],
   ['php', 'sif/tests/run-uc015-pack-evidence-decimals-no-db.php'],
