@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\HashCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalRecordRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
+use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
+use Prisma\Sif\Service\FiscalRecordService;
+use Prisma\Sif\Service\FiscalRecordUc074ApprovalService;
+use Prisma\Sif\Service\FiscalRecordUc074EvidenceGuard;
+use Prisma\Sif\Service\FiscalRecordUc074Fingerprint;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+/**
+ * Destructive tests only in TestDatabase::fresh(), dedicated localhost sif_test*.
+ */
+final class FiscalRecordUc074BoundaryTest
+{
+    public function testHumanApprovalAllowsOnlyBoundCancellationAndReusesSameFiscalRecord(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|ANUL|001'])
+        );
+        $input = [
+            'reason' => 'FACTURA_EMESA_PER_ERROR',
+            'cancellation_mode' => 'NORMAL',
+            'reference' => 'UC074-REG-001',
+        ];
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'],
+            'ANULACIO', $input, $this->evidence(), 'uc074-record-approval-001'
+        );
+        Assert::same('REGISTER_CANCELLATION', $approved['classification']['decision']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+
+        $beforeMoney = (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn();
+        $writer = $this->writer($db);
+        $first = $writer->createApprovedCancellationByUuid(
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+        );
+        $second = $writer->createApprovedCancellationByUuid(
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+        );
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['hash'], $second['hash']);
+        Assert::same('ANULACIO', $first['record_type']);
+        Assert::same($beforeMoney, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testChangesAfterApprovalAreDeniedBeforeFiscalRecordWrite(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|ANUL|002'])
+        );
+        $input = ['reason' => 'FACTURA_EMESA_PER_ERROR', 'reference' => 'UC074-REG-002'];
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            $input, $this->evidence(), 'uc074-record-approval-002'
+        );
+        $altered = $input;
+        $altered['reason'] = 'DIFFERENT_REASON';
+        Assert::throws(SifException::class, fn () =>
+            $this->writer($db)->createApprovedCancellationByUuid(
+                $issued['uuid_factura'], $altered, $approved['decision_event_uuid']
+            ), 409
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testApprovalCannotAuthorizeDifferentFiscalRecordType(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|ANUL|003'])
+        );
+        $input = ['reason' => 'FACTURA_EMESA_PER_ERROR', 'reference' => 'UC074-REG-003'];
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            $input, $this->evidence(), 'uc074-record-approval-003'
+        );
+        $subsanation = [
+            'reason' => 'FACTURA_EMESA_PER_ERROR',
+            'subsanation_kind' => 'SUBSANACION',
+            'reference' => 'UC074-REG-003-SUB',
+            'corrected_fields' => ['test' => 'only'],
+        ];
+        Assert::throws(SifException::class, fn () =>
+            $this->writer($db)->createApprovedSubsanationByUuid(
+                $issued['uuid_factura'], $subsanation, $approved['decision_event_uuid']
+            ), 409
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testApprovalIsInvalidatedByChangedOriginalFiscalSource(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|REG|ANUL|004'])
+        );
+        $input = ['reason' => 'FACTURA_EMESA_PER_ERROR', 'reference' => 'UC074-REG-004'];
+        $approved = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            $input, $this->evidence(), 'uc074-record-approval-004'
+        );
+        $db->prepare('UPDATE factura SET TOTAL = TOTAL + 1 WHERE UUID_FACTURA = ?')
+            ->execute([$issued['uuid_factura']]);
+        Assert::throws(SifException::class, fn () =>
+            $this->writer($db)->createApprovedCancellationByUuid(
+                $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+            ), 409
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testApprovalGateMustBeInstalled(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new FiscalRecordService(
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder()
+        );
+        Assert::throws(SifException::class, fn () =>
+            $legacy->createApprovedCancellationByUuid(
+                'b7f4db7f-1a1e-4977-b162-969de21a06d5',
+                ['reason' => 'FACTURA_EMESA_PER_ERROR'],
+                '7bbdfe22-4e6d-4aa2-97fb-115451c7a001'
+            ), 503
+        );
+    }
+
+    private function producer(): FiscalRecordUc074ApprovalService
+    {
+        return new FiscalRecordUc074ApprovalService(
+            new ManualPaymentInvoiceRepository(),
+            new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionSourceFingerprint(),
+            new FiscalRecordUc074Fingerprint(),
+            'TEST',
+            'UC074-RECORD-POLICY-1',
+            ['ANULACIO', 'SUBSANACIO']
+        );
+    }
+
+    private function writer(\PDO $db): FiscalRecordService
+    {
+        return new FiscalRecordService(
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder(),
+            new FiscalRecordUc074EvidenceGuard('TEST', 'UC074-RECORD-POLICY-1')
+        );
+    }
+
+    private function actor(): array
+    {
+        return [
+            'actor_id' => 'uc074-test-human',
+            'request_id' => 'uc074-signed-hmac-request',
+            'fiscal_correction_role' => 'FACTURACIO',
+            'fiscal_correction_scope' => ['approve_record_correction' => true],
+        ];
+    }
+
+    private function evidence(): array
+    {
+        return [
+            'legal_basis' => 'The original registration was created in error',
+            'business_facts' => 'Operator verified the issued invoice was improper',
+        ];
+    }
+}
