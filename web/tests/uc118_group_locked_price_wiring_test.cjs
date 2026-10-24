@@ -43,9 +43,9 @@ assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
 assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
 assert.match(group, /groupEnrollmentCommittedToken/);
 assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
-const engineQuery = group.slice(
-  group.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
-  group.indexOf('groupEnrollmentCommittedToken(')
+const engineQuery = upload.slice(
+  upload.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
+  upload.indexOf('groupEnrollmentCommittedToken(')
 );
 assert.match(engineQuery, /'curs', 'preu', 'descomptes_grup'/);
 for (const table of ['curs', 'preu', 'descomptes_grup']) {
