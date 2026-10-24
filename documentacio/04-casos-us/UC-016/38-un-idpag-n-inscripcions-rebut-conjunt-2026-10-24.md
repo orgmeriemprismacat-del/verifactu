@@ -121,3 +121,16 @@ Aquesta evidència **supera** les notes anteriors que deien que el runner de pro
 
 ### Límits i sortida
 S'han provat classes reals i PDO fictici; encara **NO** s'ha executat MySQL real, dues sessions, SQL de producció, Redsys, callback, worker/outbox, SMTP, AEAT, builder de release o E2E WEB-DEV→PAY-DEV. La PR #1312 continua DRAFT i requereix reconciliació autoritzada amb #1099, verificació d'entorn i el seguiment dels owners abans de classificar la UC-016 com a completament implementada. No merge, FTP, DDL ni flags.
+
+
+## Addenda · validació de totes les identitats comercials del projector
+
+Durant la continuació del 24/10 s'ha detectat que la validació de l'IDPAG d'entrada (ja resolta en aquesta candidata) no s'aplicava encara a tots els límits de dades: el projector convertia amb `(int)` tant `SNAPSHOT_JSON.source_id` de les línies fiscals com `inscripcions.IDPAG` de WEB. Per tant, un literal textual no canònic com `701bad` o `01500` podia prendre el valor enter d'una matrícula o un grup existent abans de la conciliació. Encara que les dades normals de MySQL sovint siguin enteres, la projecció ha de **fallar tancada** si les fonts no coincideixen en identitat canònica.
+
+La candidata `SharedReceiptLegacyProjectionService.php@d8d9734a15117d107139dd854fbb5ed9f953c648` centralitza `canonicalPositiveId()` i l'usa **abans** de llegir el CHARGE pel DS_ORDER, en cada `commercial_operation_line.SNAPSHOT_JSON.source_id`, i en cada matrícula WEB rellegida sota `FOR UPDATE`. Permet enters positius i cadenes decimals canòniques positives representables com a enters; denega sufixos, zeros inicials, booleans, exponent, arrays, zero i overflow. No modifica el ledger, la política fiscal, els rebuts o els PDF.
+
+Runner ampliat a **15 casos codificats** `sif/tests/run-uc016-shared-projection-caller-no-db.php@0afccaee6f4ff5d1edfc014030a290eabac33210`. Els tres casos nous comproven format canònic legítim dels camps fiscals/WEB, línia fiscal amb àlies i matrícula WEB amb àlies més rollback de transacció simulada.
+
+**Resultats reals acotats d'aquesta addenda:** sis comprovacions estructurals de font Git PASS; reproducció literal del mètode validador en PHP CLI 8.4.24: 16/16 valors acceptats/rebutjats com s'esperava, sintaxi PHP PASS. **No s'ha executat el runner nou de 15 casos amb els blobs productius exactes** (ni fet `php -l` al fitxer complet actual). Els 12 PASS de l'apartat precedent corresponen a **la versió anterior** del runner i projector: conservar-los com a evidència històrica, no reutilitzar-los per declarar PASS de la candidata actual. Dades de prova i límits en `documentacio/05-proves-i-evidencies/UC-016/2026-10-24-shared-projection-caller-fake-pdo.json`.
+
+Continuen **NO EXECUTATS**: PDO/MySQL de hosting i bloquejos reals, callback/worker postcommit sota errors, persistència de Redsys i idempotència bancària, sender de correu, builder estricte, AEAT, HTTP i E2E. La PR #1312 segueix DRAFT sobre #1099. **Cap merge, DDL, FTP, flag ni deploy; UC-016 global PARCIAL.**
