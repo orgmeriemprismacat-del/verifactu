@@ -39,5 +39,10 @@ check('errors sanitized rather than raw exception', endpoint.includes("'status' 
 check('no direct SMTP or outbox writes', !/(?:PHPMailer|NotificationOutboxRepository|\->enqueue\s*\(|\->send\s*\(|\bINSERT\b|\bUPDATE\b|\bDELETE\b)/.test(endpoint));
 check('subprocess regression is isolated', cliTest.includes('proc_open(') && cliTest.includes("stream_wrapper_unregister('php')") && cliTest.includes('no DB'));
 check('HTTP client cannot opt in to production', cliTest.includes('PROD feature always blocked') && cliTest.includes('PRE feature always blocked'));
+check('UC069 contact evidence is read-only and never SMTP authorization',
+    endpoint.includes('new Uc049FiscalContactEvidenceReader()')
+    && endpoint.includes("'fiscal_contact_evidence' => $review['fiscal_contact_evidence']")
+    && endpoint.includes("'recipient_authorization' => 'NOT_PROVEN'")
+    && endpoint.includes("'send_allowed' => false"));
 console.log('UC049 preview API structure: ' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail === 0 ? 0 : 1);
