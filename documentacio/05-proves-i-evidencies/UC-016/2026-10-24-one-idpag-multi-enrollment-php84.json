@@ -1,0 +1,61 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-24",
+  "scope": "ordinary GRUP single fiscal recipient; one IDPAG with three enrollment rows; pure invoice allocation only",
+  "base_pr": 1099,
+  "base_head_sha": "f05287b257afea0bb4854f8f66803c8380446d44",
+  "observed_git_blobs": {
+    "sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php": "d5da94555e41c71f480c05d222ecdf2cfc125ea0",
+    "sif/src/Service/GroupPaymentAllocationPlanner.php": "f68b507afe64b0cf991944999ed808514d5600b1",
+    "sif/src/Service/GroupPaymentAllocationPayloadAdapter.php": "85d117d15a24e45e1cc87167eb637b0eab568d84",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "execution": {
+    "environment": "PHP CLI 8.4.24, local isolated exact Git blob copies; minimal equivalent autoloader, no database or networking",
+    "git_blob_sha_verification": "PASS for all 4 PHP file bytes",
+    "php_lint_normal": "PASS",
+    "php_lint_no_ini": "PASS",
+    "php_cli": {
+      "cases": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "php_n": {
+      "cases": 8,
+      "pass": 8,
+      "fail": 0
+    }
+  },
+  "assertions": [
+    "one commercial IDPAG 1500 fixture, three group enrollment lines of 100.00, single pre-issued fiscal invoice UUID reused in all planned allocations",
+    "full 300.00 allocation to three enrollments",
+    "80.00 + 120.00 + 100.00 exact successive receipt attribution",
+    "two installments 150.00 + 150.00 reconcile to 300.00",
+    "stable allocation for reverse member presentation",
+    "pure deterministic retry produces same plan; not a bank-side idempotency test",
+    "zero delta is not a new CHARGE",
+    "one-cent overpay, duplicate member, invalid monetary representations and missing member ID are rejected"
+  ],
+  "not_executed": [
+    "full repository runtime autoloader",
+    "WEB/PAY checkout",
+    "Redsys signed callback",
+    "PDO/MySQL8 including two sessions",
+    "actual payment_transaction/payment_allocation and invoices",
+    "notification_outbox and SMTP",
+    "PDF/QR",
+    "AEAT",
+    "WEB postcommit sync",
+    "release --require-complete"
+  ],
+  "no_mutations": [
+    "main",
+    "original",
+    "codi-drive",
+    "database",
+    "flags",
+    "FTP",
+    "production"
+  ],
+  "result": "PASS_PURE_ONLY_UC016_NOT_COMPLETE"
+}
