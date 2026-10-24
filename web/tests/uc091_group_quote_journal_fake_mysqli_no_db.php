@@ -242,6 +242,21 @@ $case('bridge-denies-invalid-acceptance',static function()use($key,$quote,$rejec
         'not-a-valid-signed-acceptance','fixture-session',str_repeat('S',48),1792854000));
     if($db->journal!==null)throw new RuntimeException('Acceptance guard failed before INSERT');
 });
+$case('deny-unbound-commercial-token-issuance',static function()use($quote,$key,$reject):void{
+    $unbound=$quote;unset($unbound['group_payload_sha256']);
+    $reject(static fn()=>Uc091GroupQuoteAcceptance::issue(
+        $unbound,$key,'fixture-session',str_repeat('S',48),1792854000));
+});
+$case('deny-substituted-group-on-same-count-and-price',static function()use($quote,$key,$reject):void{
+    $db=new mysqli();
+    $token=Uc091GroupQuoteAcceptance::issue(
+        $quote,$key,'fixture-session',str_repeat('S',48),1792854000);
+    $replacement=$quote;$replacement['group_payload_sha256']=str_repeat('e',64);
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$replacement,[101,102,103],
+        $token,'fixture-session',str_repeat('S',48),1792854000));
+    if($db->journal!==null)throw new RuntimeException('Replaced members reached quote storage');
+});
 echo json_encode(['scope'=>'UC091_INITIAL_QUOTE_JOURNAL_FAKE_MYSQLI',
  'passed'=>$ok,'failed'=>count($errors),'errors'=>$errors,
  'database'=>'NOT_EXECUTED','migration'=>'NOT_APPLIED','outer_commit'=>'NOT_EXECUTED'],
