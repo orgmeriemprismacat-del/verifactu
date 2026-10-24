@@ -55,6 +55,16 @@
 - **#210 / #234 tancades sense merge**: antecedents UC-016 i canvis de participants; no presumeixen implementació.
 - **Aquesta branca UC-091:** únicament `scripts/uc091-group-tier-contract-gate.cjs` i aquest dossier. **Cap fitxer compartit propietat de PR aliena modificat**.
 
+## Implementació pura publicada en la branca UC-091 (24/10/2026)
+
+**Sense modificar cap font reservada a #1287/#976/#1099:** `web/inc/Uc091GroupTierQuotePolicy.php@9bd270a4a582a4f217b62762ff215a4f00d191fc` implementa exclusivament la resolució exacta de l'oferta a partir de dades **ja llegides per un productor autoritatiu**. Contracte `resolve(ID_PREU, count, basePrice, baseValidFrom, baseValidTo, tierRows, quotedAt)`: exigeix interval únic vigent, revisa dates/rangs, no accepta floats, notació científica ni subcèntims, impedeix descomptes superiors a la base, retorna `pricing` (incloent `rule_hash` SHA-256), `participant.IMPORT_BASE/DESC_IMPORT/TOTAL` i `group_total`.
+
+**Propietat del resultat:** és un pressupost pur/no executiu. `group_total` és import comercial, no `requested_amount` d'una fracció ni una ordre Redsys; no és autorització de grup, plaça, receptor fiscal o elegibilitat de descomptes acumulats. La WEB ha de verificar el recompte real (min 3 condicionat a #1287), `ID_PREU` de l'edició, base i vigències de `preu`, totes les files de `descomptes_grup`, estat de membres i versió/snapshot sota una lectura coherent. Aquesta utilitat no selecciona versions històriques retroactives ni revifa emissions. Una tarifa solapada/mancant es rebutja; la política comercial de què cal fer davant dades contradictòries continua pendent de validació, no s'improvisa un tram.
+
+**Test natiu real sobre blobs Git exactes:** `web/tests/uc091_group_tier_quote_pure.php@cea112069979577627150dc52ab6cc6034f22bd8`; PHP 8.4.24, `php -l` del servei i del runner PASS, **27/27 casos PASS, 0 FAIL** executats localment, inclosos overflow del nombre de persones, data impossible, vigència, rangs solapats, negatives, preu base i hash. La primera execució va donar **26 PASS / 1 FAIL** per esperar una excepció de domini quan PHP estricte llançava `TypeError` a l'entrada float; corregida la prova per acceptar el rebuig estricte i resolta també una advertència PHP 8.4 de nullable. Les fonts s'han comprovat byte-idèntiques amb `git hash-object` abans d'atribuir el PASS al commit.
+
+**No implementat:** lector de tarifa dins el flux real, escriptura del snapshot acceptat amb cada `ID_INSC`, reconstrucció sota lock, persistència de l'oferta, revalidació postcommit, cablejat del validador `GroupIntentSnapshotValidator` al GRUP actual, proves amb SQL/MySQL i E2E. Fins a això, aquesta PR aporta una política/fixtures, **no una UC completada**. El `source_id` actual de fraccions (`IDPAG|PAID_BEFORE`) no coincideix amb el `source_id` numèric que exigeix el validador històric: cal reconciliar el contracte SIF dins el seu front propietari.
+
 ## Proves i criteri per avançar
 
 `node scripts/uc091-group-tier-contract-gate.cjs --self-test`: prova pura de les regles estàtiques amb dades sintètiques; **no** valida el checkout ni el PHP. `node scripts/uc091-group-tier-contract-gate.cjs`: llegeix fitxers canònics, emet JSON i torna **exit 2** si hi ha bloquejos, **exit 3** fins i tot si passen els marcadors perquè cal verificació humana i funcional. Mai retorna GO operatiu.
