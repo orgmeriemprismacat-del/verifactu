@@ -89,7 +89,11 @@ final class Uc091GroupTierQuoteJournal
 
     private static function requireTransaction(mysqli $db): void
     {
-        $stmt = $db->prepare('SELECT @@session.in_transaction');
+        $stmt = $db->prepare(
+            "SELECT STATE, ISOLATION_LEVEL " .
+            "FROM performance_schema.events_transactions_current " .
+            "WHERE THREAD_ID = PS_CURRENT_THREAD_ID()"
+        );
         if (!$stmt) {
             throw new RuntimeException('UC-091 transaction preflight unavailable');
         }
@@ -97,9 +101,10 @@ final class Uc091GroupTierQuoteJournal
             if (!$stmt->execute()) {
                 throw new RuntimeException('UC-091 transaction preflight failed');
             }
-            $stmt->bind_result($active);
-            if (!$stmt->fetch() || (int) $active !== 1) {
-                throw new DomainException('UC-091 requires an open WEB enrollment transaction');
+            $stmt->bind_result($state, $isolation);
+            if (!$stmt->fetch() || strtoupper((string) $state) !== 'ACTIVE'
+                || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
+                throw new DomainException('UC-091 requires an active REPEATABLE READ WEB enrollment transaction');
             }
         } finally {
             $stmt->close();
