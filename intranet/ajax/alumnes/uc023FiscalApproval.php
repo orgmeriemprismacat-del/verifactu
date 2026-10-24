@@ -80,6 +80,13 @@ try {
 
     $client=new SifInternalApiClient();
     if ($action==='PREVIEW') {
+        $amountRaw = $proposal['amount'];
+        if (!is_string($amountRaw)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $amountRaw) !== 1) {
+            throw new InvalidArgumentException('Import fiscal exacte no vàlid',422);
+        }
+        [$whole,$fraction] = array_pad(explode('.', $amountRaw,2),2,'');
+        $expectedAmount = $whole . '.' . str_pad($fraction,2,'0',STR_PAD_RIGHT);
         $result=$client->uc023FiscalApproval((string)$actorId,(array)$roles,$proposal);
         if (($result['_http_status']??null)!==200 || ($result['ok']??null)!==true
             || ($result['status']??null)!=='SIF_FISCAL_PREVIEW_ONLY'
@@ -88,6 +95,10 @@ try {
             || ($result['creates_payment']??null)!==false
             || ($result['inscription_id']??null)!==$identity['id_insc']
             || ($result['idpag']??null)!==$identity['idpag']
+            || ($result['receipt_amount']??null)!==$expectedAmount
+            || !is_string($result['uuid_operation']??null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+                $result['uuid_operation'])!==1
             || !is_string($result['fingerprint']??null)
             || preg_match('/^[a-f0-9]{64}$/D',$result['fingerprint'])!==1
             || !is_array($result['billing']??null)
@@ -96,7 +107,8 @@ try {
             throw new RuntimeException('Proposta fiscal SIF incompleta o contradictòria',409);
         }
         Uc023FiscalApprovalSessionJournal::recordPreview(
-            $_SESSION,(string)$actorId,$proposal,$result['fingerprint']
+            $_SESSION,(string)$actorId,$proposal,$result['fingerprint'],
+            $result['uuid_operation']
         );
         http_response_code(200);
         echo json_encode([
@@ -130,11 +142,20 @@ try {
         || !in_array($result['status']??null,
             ['FISCAL_APPROVAL_RECORDED','FISCAL_APPROVAL_REUSED'],true)
         || ($result['fingerprint']??null)!==$fingerprint
+        || !is_string($result['uuid_operation']??null)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $result['uuid_operation'])!==1
         || ($result['creates_invoice']??null)!==false
         || ($result['creates_payment']??null)!==false
         || !is_bool($result['idempotency_reused']??null)) {
         throw new RuntimeException('Aprovació fiscal pendent de conciliació SIF',409);
     }
+    // This check happens AFTER the remote SIF may have COMMITTED.
+    // A divergent ACK is UNCERTAIN, never safe to reissue a new request.
+    Uc023FiscalApprovalSessionJournal::assertConfirmationAck(
+        $_SESSION,(string)$actorId,$proposal,$fingerprint,$requestId,
+        $result['uuid_operation']
+    );
     http_response_code(200);
     echo json_encode([
         'ok'=>true,'status'=>'SIF_FISCAL_APPROVAL_RECORDED',
