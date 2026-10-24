@@ -84,6 +84,22 @@
                 }
                 status.textContent='Revisió humana registrada al SIF. '
                     +'El cobrament i la factura encara requereixen el circuit fiscal autoritzat.';
+                // Browser event is a UI readiness hint, NOT settlement evidence.
+                // The terminal SIF route independently reloads UUID_REVIEW
+                // and its immutable audit before any fiscal/money mutation.
+                if (typeof window!=='undefined'
+                    && typeof window.dispatchEvent==='function'
+                    && typeof window.CustomEvent==='function') {
+                    window.dispatchEvent(new window.CustomEvent(
+                        'prisma:uc023-human-review-ack', {detail:{
+                            uuid_review:body.uuid_review,
+                            id_insc:draft.id_insc,amount:draft.amount,
+                            payment_origin:draft.payment_origin,
+                            payment_reference:draft.payment_reference,
+                            movement_date:draft.movement_date
+                        }}
+                    ));
+                }
             } catch (error) {
                 status.textContent='El resultat de la revisió no és segur. '
                     +'Conserva la referència i concilia amb el SIF abans de continuar; '
