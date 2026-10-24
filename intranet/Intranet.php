@@ -8708,26 +8708,14 @@ class Intranet
 		$urlIdPag .= $hashIdPag;
 
 		/* ############## Creem el text de l'opcions de pagament ############## */
-		$textManeresPagar ="
-		<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-				de compra segura facilitat per la teva entitat bancària):
-				<a href='".$urlIdPag."' title='Pagament del curs ".$nomCurs."' target='_blank'>".$urlIdPag."</a>.
-			</li>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-				<strong>«".$cursC."-".$mesC."+ el número
-				del teu NIF/NIE/Passaport»</strong>, en qualsevol dels comptes següents:
-				<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-					<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-					<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-				</ul>
-			</li>
-		</ul>
-		<p>Un cop hagis realitzat el pagament és important que conservis el
-		justificant bancari fins que t'arribi un correu electrònic que confirmi
-		que hem rebut correctament el teu pagament.</p>";
+		require_once __DIR__ . '/Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$textManeresPagar = str_replace(
+			['[URL_PAGAMENT]', '[TITOL]', '[CODI_CURS]', '[MES]'],
+			[$urlIdPag, $nomCurs, $cursC, $mesC],
+			$msg
+		);
 
 		$textFaltaPagar = '';
 		/* ########## Creem part del missatge a enviar a l'alumne ########## */
@@ -16347,26 +16335,14 @@ class Intranet
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		$textManeresPagar ="
-			<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-					de compra segura facilitat per la teva entitat bancària):
-					<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-				</li>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-					<strong>«".$curs."-".$mes."+ el número
-					del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-					<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-						<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-						<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-					</ul>
-				</li>
-			</ul>
-			<p>Un cop hagis realitzat el pagament és important que conservis el
-			justificant bancari fins que t'arribi un correu electrònic que confirmi
-			que l'hem rebut correctament.</p>";
+		require_once __DIR__ . '/Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$textManeresPagar = str_replace(
+			['[URL_PAGAMENT]', '[TITOL]', '[CODI_CURS]', '[MES]'],
+			[$urlIdPag, $titol, $curs, $mes],
+			$msg
+		);
 		if ( $apagar == $preuCar ) {
 			$textManeresPagar.="
 				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
@@ -17041,26 +17017,14 @@ class Intranet
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		$textManeresPagar ="
-			<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-					de compra segura facilitat per la teva entitat bancària):
-					<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-				</li>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-					<strong>«".$curs."-".$mes."+ el número
-					del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-					<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-						<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-						<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-					</ul>
-				</li>
-			</ul>
-			<p>Un cop hagis realitzat el pagament és important que conservis el
-			justificant bancari fins que t'arribi un correu electrònic que confirmi
-			que l'hem rebut correctament.</p>";
+		require_once __DIR__ . '/Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$textManeresPagar = str_replace(
+			['[URL_PAGAMENT]', '[TITOL]', '[CODI_CURS]', '[MES]'],
+			[$urlIdPag, $titol, $curs, $mes],
+			$msg
+		);
 		if ( $apagar == $preuCar ) {
 			$textManeresPagar.="
 				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
@@ -20213,7 +20177,7 @@ class Intranet
 
 					$dataIPronom = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/Template.php';
 				   $templates = new Template();
 				   $msg = $templates->getTemplate_Secretaria_AnularCurs_Alumne($dates, $pagament);
 
@@ -26311,7 +26275,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_OberturaAules() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_OberturaAules(0,0);
 
@@ -26743,7 +26707,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_OberturaAules($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       $cas2 = 0;
@@ -27012,7 +26976,7 @@ class Intranet
    */
    public function viewTemplateComunicate__PuntComencar() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_aPuntComencar(0);
 
@@ -27448,7 +27412,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_PuntComencar($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
@@ -27732,7 +27696,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_ServeiAtencio() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28166,7 +28130,7 @@ class Intranet
 	*/
 	public function viewComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28184,7 +28148,7 @@ class Intranet
 	*/
 	public function insertComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $message = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28327,7 +28291,7 @@ class Intranet
    */
    public function viewTemplateComunicate_AulesObertes() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_AulesObertes(0);
 
@@ -28759,7 +28723,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_AulesObertes($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
@@ -28989,7 +28953,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Certificat() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Certificat();
 
@@ -29424,7 +29388,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_Certificat($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
@@ -29664,7 +29628,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Tancament() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Tancament(0);
 
@@ -30097,7 +30061,7 @@ class Intranet
    */
    public function getTemplate_Comunicat_Tancament($any, $mes, $curs, $aula) {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$cas1 = 0;
@@ -30338,7 +30302,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_IA() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -30771,7 +30735,7 @@ class Intranet
 	*/
 	public function viewComunicate_IA($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -34960,26 +34924,14 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 		$pendent = $apagar - $pagament;
 
-		$textManeresPagar ="
-		<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-				de compra segura facilitat per la teva entitat bancària):
-				<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-			</li>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-				<strong>«".$curs."-".$mes."+ el número
-				del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-				<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-					<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-					<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-				</ul>
-			</li>
-		</ul>
-		<p>Un cop hagis realitzat el pagament és important que conservis el
-		justificant bancari fins que t'arribi un correu electrònic que confirmi
-		que l'hem rebut correctament.</p>";
+		require_once __DIR__ . '/Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$textManeresPagar = str_replace(
+			['[URL_PAGAMENT]', '[TITOL]', '[CODI_CURS]', '[MES]'],
+			[$urlIdPag, $titol, $curs, $mes],
+			$msg
+		);
 
 		if ( ( $entitat != null && $entitat != '' ) || $tipusInsc == 'G' ) {
 			if ( $entitat != null && $entitat != '' ) {
@@ -35904,7 +35856,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayNoApproveTut();
 
@@ -35969,7 +35921,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$keyEncr = $this->getAuthKey();
 		$despesesGestio = $this->__getParamsBD('despeses-gestio', $hores);
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -36173,7 +36125,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayApproveTut();
 
@@ -36249,7 +36201,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		if ( $tipusCurs != 'G' ) $urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 		else $urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -36337,7 +36289,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -37788,7 +37740,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -37908,7 +37860,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
@@ -37988,7 +37940,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
 		require_once 'Date.php';
