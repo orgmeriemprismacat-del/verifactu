@@ -1,0 +1,44 @@
+# UC-130 — Encarrec d'implementacio per a Codex (NO executar sense decisions)
+
+**Repo:** orgmeriemprismacat-del/verifactu. **Canal propietari:** intranet/; SIF/PAY i WEB en PRs propietaries. **Prioritat:** construir funcionalitat real de Gestio administrativa de grups multi-curs, a partir del dossier 01/03/04/05/07/08 i el material grafic descrit a README, sense reinterpretar regles fiscals. **No declarar implementacio completa si manca connexio de la pantalla al recorregut autenticat.**
+
+## Fase 0 — Lectura i reconciliacio obligatoria
+
+1. Consultar HEAD real de main, AGENTS.md, README, protocol i registre de decisions, dossier UC130, decisions UC118/UC088 i fitxes UC091/UC107/UC112/UC016/UC021/UC006. Fixar SHA de main i de totes les PR.
+2. Consultar **PR #1301**, font documental DRAFT de decisions B i A; **PR #1310**, primera politica de preview PHP amb 28 assercions en branca; **PR #1287** WEB UC118; **PR #1099 i #976** propietaries de GRUP PAY/SIF. No presumir que cap PR es main, ni sobreescriure branques d'altres fronts. Usar diff/compare i manifest de procedencia. No fer merge sense autoritzacio.
+3. Comparar codi canonic intranet/ amb codi-drive/intranet-actual/ i original/intranet/: Intranet.php, rutes de grup, consulta de matricules, facturacio, JS, templates, rutes, rol/sessio, ConnexioWeb i helpers; catalogar consolidat/adaptar/pendent/substituit/indeterminat. **No copiar Intranet.php sencer**, ni secrets ni escriptures fiscals antigues.
+4. Revisar cataleg: UC-130 encara es numero proposat, validar sense substituir una UC existent.
+
+## Fase 1 — Implementacio que es pot abordar sense decisions pendents
+
+- Presentar disseny de pantalla dins navegacio Intranet autenticada: P0 cercador paginat, P2 fitxa del grup amb membres/cursos/edicions/empresa/versions, P6 historial, UI de proposta abans/despres. No inventar rols: reutilitzar els reals i, si l'autoritzacio per crear/confirmar no existeix, **deixar accions de mutacio bloquejades**.
+- Desenvolupar lectura server-side minima de grups/matricules i render segur, sense exposicio de DNI/NIF o de dades d'altres empreses. Si encara no hi ha agregat grup comercial autoritzat, no reconstruir-lo silenciosament per IDPAG o camp academic Grup: presentar l'absencia de mapping o limitar-se a prototip de dades sintetiques **clarament no operatiu**.
+- Implementar/adaptar **politica pura** de previsualitzacio de #1310 despres de comparar el diff; mai crear classe competidora. Fer calculs en **centims enters**, exigir fonts reals per curs/edicio i pacte; mostrar import comercial vigent, pactat vigent, alternativa, diferencies i total; A_PAGAR WEB separat de saldo real SIF.
+- Proves unitaries i de contracte de consulta/ACL; cap afirmacio d'E2E per simples proves PHP.
+
+## Fase 2 — Només després de resoldre D130-01..10 i autoritzar la persistencia
+
+- Proposar esquema **additiu** de grup comercial, membres, pactes, versions, draft/journal/idempotencia, sense fer cap migracio real. Mantenir ID_INSC, IDPAG, factures i pagaments originals. No crear join entre BD de servidors diferents.
+- Implementar alta/afegir/retirar via UC107 (places, elegibilitat i duplicats), esborrany de canvis, preview automatic en canviar composicio (decisio B), recalc manual, modificacio d'import proposat, confirmacio explicita autoritzada (decisio A per pactes) i traça.
+- Construir coordinador transaccional nomes **comercial**: rol/CSRF, motiu, version/hash, relectura de tarifes, verificacio cobertura SIF, locks, idempotencia amb payload, commit, replays, 409/422/503/REVIEW. Sense UPDATE de factura, CHARGE, payment_allocation, DS_ORDER o A_PAGAR com a via de fallback.
+- Preparar pagament nomes via integracio a UC112/016/021/088, a traves de PRs propietaries i un receptor fiscal per pagament. Mantenir els intents anteriors. Si existeix factura/cobrament previ, bloquejar canvis directes, obrir revisio UC006/016b i marcar **PENDENT VALIDACIO FISCAL**.
+
+## Pantalles/funcions obligatories de la captura
+
+La maqueta mostra Escola Exemple (Alumne A Curs 1 80 EUR, Alumne B Curs 1 80 EUR, Alumne C Curs 2 120 EUR; total de valors visibles 280 EUR), botons: **Afegir participant**, **Recalcular preus**, **Modificar imports** i **Preparar pagament**. També calen cerca/llistat, **Crear agrupacio**, retirada/edicio de membres, confirmacio/descart de proposta, historial i avisos. El 280 no es un saldo SIF i «A_PAGAR» no es una etiqueta suficient per al preu contractual.
+
+## UML, contractes i verificacions
+
+- **Llegir els 18 .puml** a documentacio/04-casos-us/UC-130/uml i l'index 08. Son models de disseny **no prova del codi existent**. Si canvia arquitectura aprovada, revisar els diagrames dins de la mateixa PR; conservar diagrama ACTUAL i font historica.
+- Executar lints PHP i JS i tests purament disponibles; quan autoritzat, GI-01..GI-30, regressions UC091/107/118/112/016, 2 connexions MySQL 8, HTTP real, permisos i CSRF, DEV WEB↔PAY/SIF, operacions/factures/returns. Informar PASS/FAIL/NO EXECUTAT per suite i SHA; Actions fallides no son PASS.
+- Publicar PR acotades o commits en branca **sense merge ni desplegament**. Cada PR ha d'incloure codi, documentacio, provinenca, proves/pendents i relacio amb D130-xx. Si un fitxer esta en PR propietaria, obrir defecte i dependència, no sobreescriure'l.
+
+## Limitacions que no es poden ignorar
+
+- Les decisions expressament aprovades son només preview automatic amb confirmacio (B) i conservar els preus pactats fins a confirmacio expressa (A); WEB un curs i un receptor fiscal per pagament.
+- **No inventar** qui pot modificar import, regla tarifaria entre cursos, rol de confirmacio, scope del pacte, grup minim/multiempresa, quan es congela oferta, maneig d'intents PENDING o tractament de factura/cobrament previ. D130-01..D130-10 pendent de resposta de responsable.
+- Sense merge, FTP, instal·lacio, dades reals, secrets, activacio flags, execucio DDL/migracions, banc o AEAT. Si falta decisio, completar l'inventari/lectures/proves segures i reportar bloqueig concret.
+
+## Format del lliurament de Codex
+
+Per funcionalitat/P0-P6: SHA main/branch/PR, fitxers, recorregut real, origen i desti, decisio, implementacio main/en PR/absent, proves PASS/FAIL/NO EXECUTAT, riscos, dades i validacions d'entorn, compatibilitat amb PR propietaries i seguent pas. **No donar UC-130 per acabada fins a prova real de tot el recorregut.**

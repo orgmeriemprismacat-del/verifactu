@@ -10,7 +10,7 @@
 - [05-matriu-proves-acceptacio-2026-10-24.md](05-matriu-proves-acceptacio-2026-10-24.md): cobertura i proves necessàries, encara no executades per aquesta documentació.
 - [06-encarrec-implementacio-codex-2026-10-24.md](06-encarrec-implementacio-codex-2026-10-24.md): instrucció reutilitzable per a una nova sessió Codex.
 - [07-decisions-pendents-2026-10-24.md](07-decisions-pendents-2026-10-24.md): preguntes amb ID i impacte; **no aprovades**.
-- [08-index-uml-2026-10-24.md](08-index-uml-2026-10-24.md): 15 diagrames PlantUML, fonts renderitzables sota [uml/](uml/).
+- [08-index-uml-2026-10-24.md](08-index-uml-2026-10-24.md): 18 diagrames PlantUML, fonts renderitzables sota [uml/](uml/).
 
 ## Traçabilitat
 
