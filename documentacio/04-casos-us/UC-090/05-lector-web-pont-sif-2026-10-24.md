@@ -49,3 +49,7 @@ En lectura preparada i bloquejada:
 5. Integració verificable amb els punts reals de generació d'enllaços abans del pagament, preservant guards d'altres PR.
 
 **Veredicte:** lector WEB i pont de dades en branca. **Desenvolupament complet UC-090: PENDENT, NO-GO**. La integració al hosting no s'ha intentat ni autoritzat.
+
+## Addenda d'execució — 24/10/2026
+
+**Pont WEB/SIF executable:** PHP `LateDiscountWebSifEvidenceBridgePureTest.php` **23/23 PASS**, els dos `php -l` del pont i la seva prova PASS, verificats amb `git hash-object` idèntic a GitHub. Vegeu [l'evidència ampliada](../../05-proves-i-evidencies/UC-090/2026-10-24-web-sif-binding-static.md). Aquest test comprova la unió pura d'evidències per `ID_INSC`, no la consulta real a dues BDs. **El test PHP del lector WEB encara NO EXECUTAT.**
