@@ -43,8 +43,8 @@ final class UC020bPendingStageRecovery
             || $stmt->execute() !== true) {
             throw new RuntimeException('UC020B_RECOVERY_LIST_UNAVAILABLE', 503);
         }
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (!is_array($rows) || count($rows) > $limit) {
+        $rows = self::readRows($stmt, 'UC020B_RECOVERY_LIST_INVALID');
+        if (count($rows) > $limit) {
             throw new RuntimeException('UC020B_RECOVERY_LIST_INVALID', 503);
         }
         $candidates = [];
@@ -129,7 +129,7 @@ final class UC020bPendingStageRecovery
             throw new RuntimeException('UC020B_RECOVERY_METADATA_UNAVAILABLE', 503);
         }
         $tables = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach (self::readRows($stmt, 'UC020B_RECOVERY_METADATA_INVALID') as $row) {
             if (!is_array($row) || !is_string($row['TABLE_NAME'] ?? null)) {
                 throw new RuntimeException('UC020B_RECOVERY_METADATA_INVALID', 503);
             }
@@ -148,7 +148,7 @@ final class UC020bPendingStageRecovery
             throw new RuntimeException('UC020B_RECOVERY_KEYS_UNAVAILABLE', 503);
         }
         $indexes = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach (self::readRows($stmt, 'UC020B_RECOVERY_KEYS_INVALID') as $row) {
             if (!is_array($row) || ($row['TABLE_NAME'] ?? null) !== 'uc020b_pending_enrollment_request'
                 || !is_string($row['INDEX_NAME'] ?? null)
                 || !is_string($row['COLUMN_NAME'] ?? null)) {
@@ -176,8 +176,26 @@ final class UC020bPendingStageRecovery
         if ($stmt === false || $stmt->execute() !== true) {
             throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
         }
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        try { $row = $stmt->fetch(PDO::FETCH_ASSOC); }
+        catch (PDOException $error) { throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503); }
+        if ($row === false) {
+            // Fetch exhaustion is legitimate only after a successful SQL state.
+            if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
+            }
+            return null;
+        }
+        if (!is_array($row)) throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
+        return $row;
+    }
+
+    /** A failed PDO read is never an empty recovery page or absent index. */
+    private static function readRows(PDOStatement $stmt, string $failure): array
+    {
+        try { $rows = $stmt->fetchAll(PDO::FETCH_ASSOC); }
+        catch (PDOException $error) { throw new RuntimeException($failure, 503); }
+        if (!is_array($rows)) throw new RuntimeException($failure, 503);
+        return $rows;
     }
 
     private static function positiveId(mixed $id): bool
