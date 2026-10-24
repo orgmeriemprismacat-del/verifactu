@@ -11,7 +11,7 @@ require_once __DIR__ . '/Uc091GroupQuoteAcceptance.php';
  */
 final class Uc091GroupQuotePresentationGate
 {
-    private const SLOT = 'uc091_presented_group_quote_v1';
+    private const SLOT = 'uc091_presented_group_quote_v2';
 
     public static function present(
         array &$session, array $serverQuote, string $requestKey,
