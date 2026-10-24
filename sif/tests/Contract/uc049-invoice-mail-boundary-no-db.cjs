@@ -112,5 +112,13 @@ check(frozenBridge.includes('UC069 profile without matching approval event refus
   && frozenBridge.includes('UC069 contact evidence mismatch refused before private read')
   && frozenBridge.includes('UC069 fiscal confirmation exists but never grants email delivery'),
   'missing or conflicting UC069 evidence is covered by native fail-closed fixtures');
+check(contactEvidence.includes('snapshotName')
+  && contactEvidence.includes('snapshotNif')
+  && contactEvidence.includes('frozenName')
+  && contactEvidence.includes('frozenNif')
+  && s.includes("is_array($frozen['payload']['billing'] ?? null)")
+  && frozenBridge.includes('confirmed ')
+  && frozenBridge.includes(' differs from frozen fiscal receiver before PDF read'),
+  'operator-confirmed email is also bound to frozen fiscal receiver name and NIF');
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
