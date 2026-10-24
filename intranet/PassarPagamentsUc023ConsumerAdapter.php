@@ -61,7 +61,17 @@ final class PassarPagamentsUc023ConsumerAdapter
             $frozenSifScope
         );
         $http = (int) ($result['_http_status'] ?? 200);
-        if ($http >= 400 || ($result['ok'] ?? null) !== true) {
+        // An HTTP 200 or "ok" flag alone does NOT prove that the immutable
+        // review audit was committed. All money/fiscal non-effects and review
+        // identity must be typed and coherent before surfacing success.
+        $reviewUuid = $result['uuid_review'] ?? null;
+        if ($http !== 200 || ($result['ok'] ?? null) !== true
+            || !is_string($reviewUuid)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $reviewUuid) !== 1
+            || ($result['creates_payment'] ?? null) !== false
+            || ($result['creates_invoice'] ?? null) !== false
+            || ($result['bank_receipt_verified_by_provider'] ?? null) !== false
+            || !is_bool($result['idempotency_reused'] ?? null)) {
             return [
                 'ok' => false,
                 'mutation_performed' => false,
@@ -78,6 +88,9 @@ final class PassarPagamentsUc023ConsumerAdapter
             'creates_invoice' => false,
             'creates_payment' => false,
             'bank_provider_signed' => false,
+            'fiscal_receiver_confirmed' => false,
+            'payment_authorized' => false,
+            'requires_locked_revalidation' => true,
             'next_route' => ($frozenSifScope['invoice_already_issued'] ?? null) === true
                 ? 'UC-002-EXISTING-INVOICE' : 'UC-023-FIRST-MANUAL-F1',
         ];
