@@ -72,3 +72,9 @@ En aquest entorn, `source /workspace/cloud-setup/test-env.sh` activa el wrapper 
 **NO EXECUTAT / AJORNAT:** sessió real de PrisMa/rols reals i revocació, HMAC contra PAY-DEV, BD/SIF reals, integració UC-074/005, MySQL/concurrència, Moodle/SMTP/Redsys/AEAT/hosting. Cap d'aquests pendents es declara PASS per les proves de fixtures. Criteris fiscals materials continuen **PENDENT VALIDACIÓ FISCAL** quan correspongui.
 
 **DOCUMENTAT i IMPLEMENTAT EN BRANCA:** sí, lot delimitat anterior. **PROVAT:** local amb els límits descrits. **DESPLEGAT/ACTIVAT:** no. **Circuit fiscal complet:** NO-GO fins a contracte de proposta, permisos reals i proves d'entorn. Cap merge, migració, FTP o flag operatiu.
+
+## Publicació del lot
+
+**Branca publicada per HTTPS**, commit de codi `31f03525b`, amb seguiment `origin/feat/intranet-invoice-treatment-review-20261024`. L'intent real de `gh pr create --draft` contra aquesta branca ha retornat exit 1: `Post "https://api.github.com/graphql": Forbidden`. **No s'ha creat cap PR.** La [descripció draft preparada](implementacio-lot1-PR-DRAFT.md) queda versionada; la ref remota no és evidència d'una PR existent.
+
+El servidor Git ha proporcionat [l'entrada per crear una PR des d'aquesta branca](https://github.com/orgmeriemprismacat-del/verifactu/pull/new/feat/intranet-invoice-treatment-review-20261024). Per completar-ho des de l'agent cal accés HTTPS permès a `api.github.com` i autorització API efectiva per al repositori; la lectura/push Git no la prova. No s'ha canviat la política de xarxa ni demanat/copiat cap token.
