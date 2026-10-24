@@ -18,18 +18,23 @@
             // authorized Intranet session. This does not supply a SIF scope.
             var lookup = root.PrismaUc023BillingEntityPreview;
             var scopePreview = root.PrismaUc023ScopePreview;
+            var reviewModule = root.PrismaUc023HumanBankReview;
             var meta = document.querySelector('meta[name="csrf-token-alumnes-pagaments"]');
             var csrf = meta && meta.getAttribute('content');
             if (!lookup || typeof lookup.mount !== 'function'
                 || !scopePreview || typeof scopePreview.mount !== 'function'
+                || !reviewModule || typeof reviewModule.mount !== 'function'
                 || typeof root.fetch !== 'function') {
                 host.hidden = true;
                 return;
             }
             var fetcher = root.fetch.bind(root);
             var reader = lookup.mount(host, csrf, fetcher, document);
-            form.mount(host, function (id) { reader.selectedEntity(id); });
-            scopePreview.mount(host, csrf, fetcher, root, document);
+            var formApp = form.mount(host, function (id) { reader.selectedEntity(id); });
+            var review = reviewModule.mount(host, csrf, fetcher, formApp);
+            scopePreview.mount(host, csrf, fetcher, root, document, function (state) {
+                review.setObservedScope(state);
+            });
         } catch (error) {
             host.hidden = true;
         }
