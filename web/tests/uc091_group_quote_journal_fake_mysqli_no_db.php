@@ -175,7 +175,10 @@ $case('corrupt-existing-hash-rejected', static function()use($sealed,$key,$rejec
 $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
-    $status=Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]);
+    $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
+        'fixture-session',str_repeat('S',48),1792854000);
     $check($status==='STAGED_UNCOMMITTED','Bridge failed to stage');
     $check($db->journal!==null,'Bridge lost durable quote');
     $record=json_decode($db->journal['json'],true,512,JSON_THROW_ON_ERROR);
@@ -185,28 +188,47 @@ $case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check)
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $db->clock='2026-10-24 13:00:00';
-    $status=Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]);
+    $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
+        'fixture-session',str_repeat('S',48),1792854000);
     $check($status==='STAGED_UNCOMMITTED','False conflict from server clock');
 });
 $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $db->tierRows[0][3]='95.00';
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
+        'fixture-session',str_repeat('S',48),1792854000));
     if($db->journal!==null)throw new RuntimeException('Changed tariff was staged');
 });
 $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $db->isolation='READ-COMMITTED';
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
+        'fixture-session',str_repeat('S',48),1792854000));
 });
 $case('bridge-rejects-member-change',static function()use($key,$reject):void{
     $db=new mysqli();
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $db->members[2][0]=104;
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103]));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
+        'fixture-session',str_repeat('S',48),1792854000));
     if($db->journal!==null)throw new RuntimeException('Wrong members were staged');
+});
+$case('bridge-denies-invalid-acceptance',static function()use($key,$quote,$reject):void{
+    $db=new mysqli();
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
+        $db,77,$key,$quote,[101,102,103],
+        'not-a-valid-signed-acceptance','fixture-session',str_repeat('S',48),1792854000));
+    if($db->journal!==null)throw new RuntimeException('Acceptance guard failed before INSERT');
 });
 echo json_encode(['scope'=>'UC091_INITIAL_QUOTE_JOURNAL_FAKE_MYSQLI',
  'passed'=>$ok,'failed'=>count($errors),'errors'=>$errors,
