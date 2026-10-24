@@ -1,0 +1,18 @@
+# UC-074 · Evidència local acotada · 24/10/2026
+
+Referència de revisió: main `62755589d449ea8ba2ce49a43f37bf2987e4bd74`. Prova amb **PHP 8.4.24** i un autoload local mínim; excepció `SifException.php` exacta al blob de main `666b776e462322f5112b52908a178e9a026cc979`. Fitxers nous provats: `FiscalCorrectionPolicyVersionGuard.php` (SHA blob local `5adb8a5bd0b0fd8df9570744910261e6c40bee54`) i `run-uc074-policy-version-no-db.php` (`8541158c416ccfc17980765744f05d2b3141dc19`). La ruta `rectify.php` completa **NO** s'ha executat ací.
+
+```text
+PHP lint new guard: PASS
+PHP lint new runner: PASS
+[PASS] valid policy
+[PASS] whitespace normalized
+[PASS] older policy denied
+[PASS] unconfigured server denied
+[PASS] missing client version denied
+[PASS] empty client version denied
+[PASS] non-string version denied
+UC-074 policy boundary: 7 PASS / 0 FAIL
+```
+
+**NO EXECUTAT:** runner del checkout sencer, PHP lint del `rectify.php` complet, base de dades MySQL, HMAC/HTTP, concurrència, fiscalitat real, AEAT/QR/SMTP, DEV/PRE/PROD. Cap GO.
