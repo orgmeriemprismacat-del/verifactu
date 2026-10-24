@@ -32,6 +32,9 @@ final class Uc091GroupTierEnrollmentBridge
             || !is_int($edition['year'] ?? null)
             || !is_string($edition['month'] ?? null)
             || count($actualPersistedMemberIds) < 3
+            || !is_string($originalServerQuote['group_quoted_snapshot_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D',
+                $originalServerQuote['group_quoted_snapshot_sha256']) !== 1
             || !is_string($originalServerQuote['group_payload_sha256'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D',
                 $originalServerQuote['group_payload_sha256']) !== 1) {
