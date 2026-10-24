@@ -74,6 +74,8 @@
                 if (!body || body.ok!==true
                     || body.status!=='BANK_REVIEW_RECORDED'
                     || body.review_recorded!==true
+                    || typeof body.uuid_review!=='string'
+                    || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.uuid_review)
                     || body.bank_provider_signed!==false
                     || body.economic_mutation_performed!==false
                     || body.fiscal_receiver_confirmed!==false
