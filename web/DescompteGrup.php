@@ -204,7 +204,7 @@ class DescompteGrup {
 
 		//Es busca el nº de descomptes diferents per nombre de participants
 		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
+		WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
 		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
 		$stmtGrupsPart->execute();
@@ -219,7 +219,7 @@ class DescompteGrup {
 
 		// Es calculen les hores disponibles
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("ss", $tipus, $orderBy);
       $tipus='dies-inscriu-cursos';
@@ -272,7 +272,7 @@ class DescompteGrup {
       }
 
       $cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-        DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+        DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
       $stmtPreu=$connexio2->prepare($cnsPreu);
       $stmtPreu->bind_param("d", $idPreu);
 
@@ -347,13 +347,13 @@ class DescompteGrup {
 			for ($j=0; $j<count($idsPreus); $j++) {
 				if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
 				}
 				else {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
 
@@ -500,7 +500,7 @@ class DescompteGrup {
             $connexio->closeStmt();
 
             $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+            DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
             $stmtParam = $connexio->prepare($cnsParams);
             $stmtParam->bind_param("ss", $tipus, $orderBy);
             $tipus='dies-inscriu-cursos';
@@ -540,7 +540,7 @@ class DescompteGrup {
          $hores = $codi;
 
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND VALOR LIKE ?";
          $stmtParam = $connexio->prepare($cnsParams);
          $stmtParam->bind_param("ss", $tipus, $valorInd);
          $tipus='dies-inscriu-cursos';
@@ -575,7 +575,7 @@ class DescompteGrup {
 		$thSenseDescompte = "<td scope='col'>Sense descompte</td>";
 
 		$cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-		  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+		  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 		$stmtPreu=$connexio->prepare($cnsPreu);
 		$stmtPreu->bind_param("d", $idPreu);
 		$stmtPreu->execute();
@@ -592,7 +592,7 @@ class DescompteGrup {
 
 		//Es busca el nº de descomptes diferents per nombre de participants
 		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
+		WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
 		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
 		$stmtGrupsPart->execute();
@@ -620,13 +620,13 @@ class DescompteGrup {
 
 			if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
 				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+				  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 				$stmtPreu=$connexio->prepare($cnsPreu);
 				$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
 			}
 			else {
 				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+				  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 				$stmtPreu=$connexio->prepare($cnsPreu);
 				$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
 
