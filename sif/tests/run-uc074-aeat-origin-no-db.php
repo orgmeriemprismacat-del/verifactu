@@ -42,9 +42,8 @@ $cases = [
     ]), $invoice, false],
     'invoice number mismatch' => [$valid, ['NUM_VISIBLE' => 'B/000001'], false],
     'missing invoice visible number' => [$valid, [], false],
-    'missing AEAT invoice identity' => [array_replace_recursive($valid, [
-        'aeat_original' => ['record' => ['IDFactura' => []]],
-    ]), $invoice, true], // replaced below with a real absence (recursive replace preserves keys)
+    // A missing nested identity is built below with unset(), not a
+    // recursive array merge (which would keep its original fields).
     'bad issue date' => [array_replace_recursive($valid, [
         'aeat_original' => ['record' => ['IDFactura' => ['FechaExpedicionFactura' => '31-02-2026']]],
     ]), $invoice, false],
