@@ -13,7 +13,7 @@
 
 La diferència candidata/ancestre contenia **139 paths**; comparada amb el main fixat: **20** ja coincidien, **118** només necessitaven promoció del mateix blob i **1** era concurrent i diferent (`sif/config/pay-domain-deployment.json`). Això **no** significa que els 570 commits pendents de l'antiga branca siguin errors: s'ha iniciat una successora neta sobre main i es conserven totes les novetats de les altres UC.
 
-**Resolució del conflicte PAY:** mantenir l'inventari de main com a base, annexar només els set camins de la font #1147 que encara no hi eren; no treure'n cap. Inventari previst: **1049** SIF (1042 de main + 7 addicions), **128** WEB, **676** WEB-runtime, cap duplicat ni intersecció dels dos inventaris WEB. Es comprova la presència física declarada amb el Git tree complet sense truncament; el gate PHP read-only passa de recomptes històrics fixos a una instantània explícita de main. `web/inc/SifLegacySummaryReader.php` i totes les dependències posteriors de pagaments es preserven.
+**Resolució del conflicte PAY:** mantenir l'inventari de main com a base, annexar només els set camins de la font #1147 que encara no hi eren; no treure'n cap. Inventari previst: **1064** SIF (1042 ja declarats a main + 7 de la candidata + 15 PHP/SQL de main inicialment no declarats), **128** WEB, **676** WEB-runtime, cap duplicat ni intersecció dels dos inventaris WEB. Es comprova la presència física declarada amb el Git tree complet sense truncament; el gate PHP read-only passa de recomptes històrics fixos a una instantània explícita de main. `web/inc/SifLegacySummaryReader.php` i totes les dependències posteriors de pagaments es preserven.
 
 Els 118 blobs tenen la procedència SHA que consta al manifest anterior, excepte els complements que canvien expressament al lot actual (manifest PAY, verificador i registre de procedència). Els canvis específics de la UC són els serveis de resposta terminal, unicitat de darrera attempt, vinculació a registre fiscal, accés compartit i preflight, menú, JS i proves. No es crea un worker paral·lel.
 
@@ -28,7 +28,7 @@ Els 118 blobs tenen la procedència SHA que consta al manifest anterior, excepte
 
 ## Proves i qualificació
 
-**PASS estàtic prepublicació:** SHA de 73 fonts i 65 complements de la font, 503 de les dues rutes i PROD OFF; comparació de tres arbres: 139 paths classificats sense conflictes de codi no resolts; inventari nou 1049/128/676, zero entrades duplicades, zero rutes inexistents als arbres main/candidata i cap solapament WEB.
+**PASS estàtic prepublicació:** SHA de 73 fonts i 65 complements de la font, 503 de les dues rutes i PROD OFF; comparació de tres arbres: 139 paths classificats sense conflictes de codi no resolts; inventari nou 1064/128/676, zero entrades duplicades, zero rutes inexistents als arbres main/candidata i cap solapament WEB.
 
 **NO EXECUTAT en aquesta nova candidata:** comprovació PHP `check-integrated-manifest.php` dins checkout complet, suites `run-uc009-*.php`, Node/JS i lint natius del nou HEAD; MySQL 8, dos workers, HTTP/RBAC/CSRF/HMAC, certificat mTLS, AEAT TEST, custòdia PDF/QR, reconciliació física, SMTP i PRE/PROD. Els PASS antics són vàlids **només per al seu SHA**. GitHub Actions falla pre-runner: no es tracta com a test executat.
 
@@ -46,3 +46,11 @@ Els 118 blobs tenen la procedència SHA que consta al manifest anterior, excepte
 - `php -l`: **6/6 PASS** (els sis fitxers exactes).
 
 **Límit important:** autoload mínim local i `SifException::conflict` 409 simulat; aquests 57 casos purs no equivalen al bootstrap complet, MySQL real, transaccions concurrents, HTTP, mTLS ni proves d'entorn. GitHub Actions continua pre-runner; no atribuir-hi cap PASS.
+
+## Correcció de clausura física 24/10/2026 — fonts de main omeses a l'inventari
+
+La primera comprovació només demostrava que tots els fitxers **declarats** al manifest existien. Una segona verificació read-only ha inspeccionat **tots** els `sif/src/**/*.php`, `sif/public/api/**/*.php` i `sif/database/migrations/**/*.sql` de l'arbre Git recursiu actual: **847 fonts runtime PHP/SQL, 15 no declarades**. Els 15 fitxers són *ja presents a main* (UC-023/GRUP/PACK) i no s'han implementat de nou.
+
+S'han afegit **només les 15 rutes a la llista `sifFiles`**, sense modificar codi UC-023/GRUP/PACK ni executar cap SQL. El paquet candidat conté ara **1064 SIF / 128 WEB / 676 WEB-runtime**, sense duplicats; el fitxer de manifest PAY i aquest recompte queden pinats al JSON de procedència. **847/847 fonts PHP/SQL declarades; 0 font física declarada absent.** El `main` base tenia 1042 entrades SIF i ometia aquests 15 runtime; el candidat recupera les 7 pròpies + 15 de clausura. Aquest pas **no** converteix cap funcionalitat d'altres UC en verificada ni desplegada.
+
+**Estat de prova:** contrast estàtic amb Git tree SHA. El comparator PHP/Node complet contra un checkout executable de la branca encara és **NO EXECUTAT**, com també MySQL, migracions físiques i AEAT. La política del paquet no autoritza desplegar els 15 fitxers fins al GO separat.
