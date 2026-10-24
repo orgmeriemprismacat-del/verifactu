@@ -134,3 +134,28 @@ Les plantilles restants del grup presents al destí amb hash coincident amb codi
 - No s'han fet migracions, merge, flags ni desplegament. L'alta fiscal i cobrament estan fora d'aquest lot i continuen sota les PR propietàries de SIF.
 
 **Conclusió del lot:** el segon control amb `FOR UPDATE` queda **implementat i publicat en PR #1287**, amb prova unitària/fake estesa i prova estructural preparada; **no** es declara acabada la UC-118 fins a validar concurrència real, contacte amb PAY i proves d'entorn.
+
+
+## 9. InnoDB de tarifes, recuperació UX i diagnòstic de només lectura — continuació UC-118
+
+**Nova troballa real:** el guard de motors de `DescompteGrup::enviarDades` exigia InnoDB només a les quatre taules d'alta `respGrups`, `inscripcions`, `poblacions_validar` i `group_enrollment_attempts`. Tanmateix, `Uc118GroupCurrentPriceGuard::loadCurrent(..., true)` depèn també de `SELECT ... FOR UPDATE` sobre `curs`, `preu` i `descomptes_grup`. Sense verificar que aquestes tres taules són transaccionals, la protecció a la tarifa no es pot donar per vàlida.
+
+### Codi corregit en la mateixa PR #1287
+
+- **Preflight InnoDB ampliat de 4 a 7 taules:** consultar `information_schema.TABLES` una vegada i denegar abans de reservar `IDPAG` o enviar SMTP quan falti una de les set taules o el seu ENGINE no sigui InnoDB. Error intern estable `UC118_GROUP_TABLE_ENGINE_INVALID`, exposat pel wrapper com a error genèric del servidor; no deduir que l'esquema candidat s'hagi aplicat realment.
+- **UX client en el JS WEB existent:** `web/js1619773569/mostrarDescompteGrup.min.js` tanca el modal de càrrega després d'error i informa de forma diferenciada: **409** tarifa canviada → tornar a seleccionar curs i revisar imports, **422** menys de tres participants → completar el grup; **503** resultat potencialment incert → contactar amb Secretaria **abans de repetir**. No hi ha reintent automàtic, remissió de POST ni visualització de dades externes no escapades.
+- **Traça operativa acotada:** quan la tarifa canvia entre el primer SMTP intern i la segona lectura bloquejada, el PHP fa `error_log` de `hash('sha256', REQUEST_KEY)`, sense nom, DNI, email ni token original. És una **pista de diagnòstic en el log**, no és un journal durable ni prova que el correu hagi arribat. La transacció continua fent rollback i retorna 503; la revisió manual és obligatòria abans d'una nova alta.
+- **Diagnòstic de només lectura** `web/database/diagnostics/uc118_group_price_lock_preflight_readonly.sql`: consulta versió/aïllament MySQL, motors reals de les set taules, índexs efectius de tarifa, trams actius i possible solapament; no fa cap DDL ni DML. Preparat per a **WEB-DEV/TEST via phpMyAdmin, no executat**, i no substitueix prova de dues connexions.
+
+### Limitació crítica que continua oberta
+
+L'esquema candidat WEB del 11/10 mostra `descomptes_grup` amb **únicament PK(ID)**, no índex secundari per `ID_PREU`. Els bloquejos `FOR UPDATE` en InnoDB poden acabar escanejant/bloquejant més files de les desitjades; el comportament davant un **INSERT concurrent de tram nou solapat** depèn d'índexs, pla, aïllament de transacció i escriptors reals. **No certificar absència de phantom ni serialització de totes les escriptures amb aquesta PR.** En test, contrastar `@@SESSION.transaction_isolation`, `EXPLAIN`, noves insercions i la política dels administradors que canvien `descomptes_grup`. Si manca la garantia, acordar i implementar la serialització compartida/versió a l'escriptor de tarifes abans de GO. **No modificar l'esquema ni activar cap motor de pagaments en aquesta continuació.**
+
+### Verificacions i dependències
+
+- **Executades de nou en PHP 8.4.24** contra els mateixos tres blobs natius de guard + dos runners: **18 + 25 = 43 PASS, 0 FAIL**, lint del guard PASS; aquests fitxers no canvien en el present lot.
+- **Només inspecció estàtica** de la barrera InnoDB, la nova branca de 409/422/503, l'ordre pre-SMTP/pre-INSERT i l'error `error_log` sense PII. `web/tests/uc118_group_locked_price_wiring_test.cjs` ampliat perquè ho comprovi, però **encara NO EXECUTAT amb Node en un checkout complet de WEB**.
+- **NO EXECUTATS:** `php -l web/DescompteGrup.php` complet, HTTP de navegador autoritzat, MySQL8 real i phantom, schema del hosting, SMTP real, Redsys/SIF E2E i desplegament. Cal conservar aquestes tasques a #887.
+- **Branques que no hem de duplicar:** UC-130 Intranet/preus pactats a #1301; UC-016/088 fiscal i pagaments a #976/#1099.
+
+**Estat del lot:** implementat **en PR draft #1287** amb comprovació estructural i unitats de codi pur; **NO integrat a main, NO desplegat, NO GO** d'UC-118 completa.
