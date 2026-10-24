@@ -734,7 +734,7 @@ try {
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdssddssss", $anyEd, $mesEd, $codiCursEd,
+		$stmt->bind_param("dsssssssssssdsdssdissss", $anyEd, $mesEd, $codiCursEd,
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);

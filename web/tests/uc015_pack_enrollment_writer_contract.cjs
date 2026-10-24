@@ -56,7 +56,7 @@ check(source.includes("$descompteCurs = $priceLine['discount'];"), 'Exact line d
 check(source.includes("$descomptePct = $priceLine['discount_percent'];"), 'Deterministic percentage');
 check(source.includes('$totalPackLinesCents !== $preuPackCents'), 'Cents conserved before commit');
 check(source.includes('PACK_BASE|%s PACK_DISCOUNT|%s PACK_DISCOUNT_PCT|%s PACK_TOTAL|%s'), 'Frozen DECIMAL text');
-check(source.includes('bind_param("dsssssssssssdsdssddssss",'), 'Payable bound as a decimal string');
+check(source.includes('bind_param("dsssssssssssdsdssdissss",'), 'Payable bound as a decimal string');
 check(!source.includes('$aux = round((float) $preuPack'), 'No float-based greedy allocation');
 check(!source.includes('$preuCursos += $preuCursServidor'), 'No floating-point component sum');
 check((source.slice(0, commit).match(/new MailSMTPComvive\(/g) || []).length === 3, 'Three approved pre-INSERT recovery SMTP calls retained');
@@ -82,7 +82,10 @@ const expectedMoneyColumn = params.indexOf('$preuCurs');
 check(expectedMoneyColumn === 16 && bindings[1][expectedMoneyColumn] === 's',
   '17th bound parameter A_PAGAR remains precise DECIMAL text');
 const idpagColumn = params.indexOf('$idPag');
-check(idpagColumn === 18 && bindings[1][idpagColumn] === 'd', 'IDPAG binding unchanged');
+check(idpagColumn === 18 && bindings[1][idpagColumn] === 'i',
+  '19th IDPAG bound as signed integer, never floating-point double');
+check(!source.includes('bind_param("dsssssssssssdsdssddssss",'),
+  'Former double binding for IDPAG cannot silently return');
 
 
 console.log(`UC015 PACK writer static contract: ${passed} PASS / 0 FAIL (source-only, no PHP runtime)`);
