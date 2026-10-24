@@ -31,8 +31,12 @@ final class Uc020bAmountPdo extends PDO
             'RULE_SNAPSHOT_JSON'=>json_encode(['kind'=>'SENSITIVE_DOCUMENTARY_PENDING',
                 'discount_type'=>'8','rule_version'=>'v1','public_text'=>'Descompte aplicat',
                 'request_actor_sha256'=>str_repeat('a',64),'price_applied'=>'NO'],JSON_THROW_ON_ERROR)];
+        $review=['actor'=>'secretary','validation'=>$validation,'operation'=>$uuid,
+            'subject'=>'BENEF:712','decision'=>'APPROVED',
+            'content_hash'=>str_repeat('c',64)];
+        $json=json_encode($review,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
         $this->works=[['WORK_KIND'=>'REVIEW','STATUS'=>'PENDING_PROJECTION',
-            'PAYLOAD_JSON'=>json_encode(['decision'=>'APPROVED','validation'=>$validation,'operation'=>$uuid,'subject'=>'BENEF:712'],JSON_THROW_ON_ERROR)]];
+            'PAYLOAD_JSON'=>$json,'PAYLOAD_HASH'=>hash('sha256',$json)]];
     }
     public function inTransaction():bool{return $this->active;}
     public function beginTransaction():bool{if($this->returnFalseBegin)return false;$this->backup=[$this->case,$this->works];$this->active=true;return true;}
@@ -120,6 +124,29 @@ $db=new Uc020bAmountPdo();$db->works[0]['STATUS']='SENDING';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'ambiguous work status blocked');
 $db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_JSON']='{}';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'wrong review binding blocked');
+$db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_HASH']=str_repeat('0',64);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'tampered REVIEW hash never binds commercial amount');
+ok($db->case['RESULT_DISCOUNT_AMOUNT']===null,'tampered REVIEW does not mutate amount');
+$db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_HASH']='invalid';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'noncanonical REVIEW hash rejected');
+$db=new Uc020bAmountPdo();$review=json_decode($db->works[0]['PAYLOAD_JSON'],true);
+$review['actor']='another-reviewer';
+$db->works[0]['PAYLOAD_JSON']=json_encode($review,JSON_THROW_ON_ERROR);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'different REVIEW actor cannot inherit approval');
+$db=new Uc020bAmountPdo();$review=json_decode($db->works[0]['PAYLOAD_JSON'],true);
+$review['content_hash']=str_repeat('d',64);
+$db->works[0]['PAYLOAD_JSON']=json_encode($review,JSON_THROW_ON_ERROR);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'replaced documentary evidence hash cannot inherit approval');
+$db=new Uc020bAmountPdo();$review=json_decode($db->works[0]['PAYLOAD_JSON'],true);
+$review['content_hash']='not-a-digest';
+$db->works[0]['PAYLOAD_JSON']=json_encode($review,JSON_THROW_ON_ERROR);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'invalid evidence digest rejected even with review row');
+$db=new Uc020bAmountPdo();$review=json_decode($db->works[0]['PAYLOAD_JSON'],true);
+$review['content_hash']=str_repeat('d',64);
+$json=json_encode($review,JSON_THROW_ON_ERROR);
+$db->works[0]['PAYLOAD_JSON']=$json;$db->works[0]['PAYLOAD_HASH']=hash('sha256',$json);
+$db->case['VALIDATED_BY']='other-secretary';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'re-signed REVIEW from different actor cannot bind prior approval');
 code(503,fn()=>binder(true,['confirmed'=>false,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'unconfirmed quote blocked');
 code(503,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'other'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'version drift blocked');
 code(409,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'19.00','net'=>'81.00','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'changed price blocked');
