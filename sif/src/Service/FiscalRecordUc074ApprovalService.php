@@ -99,6 +99,50 @@ final class FiscalRecordUc074ApprovalService
         try {
             $db->beginTransaction();
             try {
+                // Reuse an immutable approval by its functional key BEFORE
+                // checking the latest fiscal record: the prior approval may
+                // already have been consumed by a queued ANULACIO/SUBSANACIO.
+                $existingStmt = $db->prepare(
+                    "SELECT UUID_EVENT, ACTOR_ID, RESOURCE_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
+                     FROM sif_audit_event
+                     WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+                     ORDER BY ID LIMIT 1 FOR UPDATE"
+                );
+                $existingStmt->execute([$requestId]);
+                $existing = $existingStmt->fetch(\PDO::FETCH_ASSOC);
+                if (is_array($existing)) {
+                    $stored = json_decode((string) ($existing['CHANGESET_JSON'] ?? ''), true);
+                    $storedClassification = is_array($stored)
+                        ? ($stored['classification'] ?? null) : null;
+                    $approvedCauses = $this->allowedReasonsByType[$recordType] ?? [];
+                    if (strtolower((string) ($existing['RESOURCE_ID'] ?? '')) !== $invoiceUuid
+                        || (string) ($existing['ACTOR_ID'] ?? '') !== $actorId
+                        || strtoupper((string) ($existing['SOURCE_ENVIRONMENT'] ?? '')) !== $this->environment
+                        || !is_array($storedClassification)
+                        || ($storedClassification['record_type'] ?? null) !== $recordType
+                        || ($storedClassification['source_uc'] ?? null) !== 'UC-74'
+                        || ($storedClassification['policy_version'] ?? null) !== $this->policyVersion
+                        || !is_array($approvedCauses)
+                        || !in_array((string) ($storedClassification['reason_code'] ?? ''),
+                            array_map(static fn (string $cause): string => strtoupper(trim($cause)), $approvedCauses),
+                            true)
+                        || ($stored['request_fingerprint'] ?? null) !== $this->requests->calculate($recordType, $input)
+                        || ($stored['approval_evidence'] ?? null) !== [
+                            'legal_basis' => trim($evidence['legal_basis']),
+                            'business_facts' => trim($evidence['business_facts']),
+                        ]
+                    ) {
+                        throw SifException::conflict('UC-074 approval key reused with different record evidence');
+                    }
+                    $db->commit();
+                    return [
+                        'ok' => true,
+                        'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
+                        'idempotency_reused' => true,
+                        'classification' => $storedClassification,
+                    ];
+                }
+
                 $invoice = $this->invoices->findByUuid($db, $invoiceUuid, true);
                 if ($invoice === null
                     || strtoupper((string) ($invoice['ESTAT_FACTURA'] ?? '')) === 'HISTORICAL'
@@ -159,31 +203,6 @@ final class FiscalRecordUc074ApprovalService
                         'business_facts' => trim($evidence['business_facts']),
                     ],
                 ];
-
-                $stmt = $db->prepare(
-                    "SELECT UUID_EVENT, ACTOR_ID, RESOURCE_ID, SOURCE_ENVIRONMENT, CHANGESET_JSON
-                     FROM sif_audit_event
-                     WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
-                     ORDER BY ID LIMIT 1 FOR UPDATE"
-                );
-                $stmt->execute([$requestId]);
-                $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
-                if (is_array($existing)) {
-                    $stored = json_decode((string) ($existing['CHANGESET_JSON'] ?? ''), true);
-                    if (strtolower((string) ($existing['RESOURCE_ID'] ?? '')) !== $invoiceUuid
-                        || (string) ($existing['ACTOR_ID'] ?? '') !== $actorId
-                        || strtoupper((string) ($existing['SOURCE_ENVIRONMENT'] ?? '')) !== $this->environment
-                        || !is_array($stored)
-                        || $stored !== $changeset
-                    ) {
-                        throw SifException::conflict('UC-074 request reused with different fiscal record evidence');
-                    }
-                    $db->commit();
-                    return [
-                        'ok' => true, 'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
-                        'idempotency_reused' => true, 'classification' => $classification,
-                    ];
-                }
 
                 $uuidEvent = $this->audit->append($db, [
                     'request_id' => $requestId,
