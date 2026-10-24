@@ -53,7 +53,9 @@ final class LateDiscountChoiceJournal
         $stmt = $db->prepare('INSERT INTO uc090_late_discount_choice '
             . '(CASE_ID,SOURCE_REF,PAYER_PARTY_KEY,SOURCE_FINGERPRINT,AVAILABLE_SURPLUS_CENTS,STATUS) '
             . "VALUES (?,?,?,?,?,'AWAITING_CHOICE')");
-        $stmt->execute([$caseId,$sourceRef,$payerKey,$verified['fingerprint'],$verified['amount']]);
+        if ($stmt === false || !$stmt->execute([$caseId,$sourceRef,$payerKey,$verified['fingerprint'],$verified['amount']])) {
+            throw new \RuntimeException('UC090 journal insert failed.');
+        }
         return ['case_id'=>$caseId,'status'=>'AWAITING_CHOICE',
             'available_surplus_cents'=>$verified['amount'],'reused'=>false];
     }
@@ -107,7 +109,9 @@ final class LateDiscountChoiceJournal
             . "STATUS='CHOICE_RECORDED_PENDING_SETTLEMENT',CHOICE_OPTION=?,CHOICE_REQUEST_ID=?,"
             . 'CHOICE_ACTOR_ID=?,CHOICE_PAYLOAD_HASH=?,CHOICE_AT=UTC_TIMESTAMP() '
             . "WHERE CASE_ID=? AND STATUS='AWAITING_CHOICE' AND CHOICE_OPTION IS NULL AND SOURCE_FINGERPRINT=?");
-        $stmt->execute([$choice,$requestId,$actorId,$fingerprint,$caseId,$verified['fingerprint']]);
+        if ($stmt === false || !$stmt->execute([$choice,$requestId,$actorId,$fingerprint,$caseId,$verified['fingerprint']])) {
+            throw new \RuntimeException('UC090 journal update failed.');
+        }
         if ($stmt->rowCount() !== 1) {
             throw new \DomainException('UC090 concurrent choice update requires reconciliation.');
         }
@@ -145,7 +149,9 @@ final class LateDiscountChoiceJournal
     private function fetch(\PDO $db, string $caseId): ?array
     {
         $stmt=$db->prepare('SELECT * FROM uc090_late_discount_choice WHERE CASE_ID=? FOR UPDATE');
-        $stmt->execute([$caseId]);
+        if ($stmt === false || !$stmt->execute([$caseId])) {
+            throw new \RuntimeException('UC090 journal read failed.');
+        }
         $result=$stmt->fetch(\PDO::FETCH_ASSOC);
         return is_array($result) ? $result : null;
     }
