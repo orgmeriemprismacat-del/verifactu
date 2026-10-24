@@ -743,7 +743,7 @@
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "83c674a80884fe8844dc7eeb16afa95691ddb74a",
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "d244de5148feb87705fe724e3219a978b72da8d7",
-    "sif/config/pay-domain-deployment.json": "ccc3d8b25a01b6e5f858eb470083cdb72b19aa3f",
+    "sif/config/pay-domain-deployment.json": "31553f63d2f25ba6ba0f514586e06430c34eae70",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
@@ -1068,7 +1068,7 @@
     "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
     "main_manifest_blob_sha": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
     "source_1147_sha": "bd4e4aa7b4813abb16577efe1ce318e6eca958a7",
-    "sifFiles": 1049,
+    "sifFiles": 1064,
     "webFiles": 128,
     "webRuntimeFiles": 676,
     "main_sifFiles": 1042,
@@ -1076,7 +1076,26 @@
     "main_webRuntimeFiles": 676,
     "missing_source_files": 0,
     "duplicate_entries": 0,
-    "web_destination_overlap": 0
+    "web_destination_overlap": 0,
+    "additional_undeclared_main_php_sql_recovered": [
+      "database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+      "database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+      "database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql",
+      "public/api/groups/school-payer.php",
+      "src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php",
+      "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+      "src/Repository/Uc023FrozenFiscalApprovalRepository.php",
+      "src/Service/GroupSchoolPayerTakeoverCommitService.php",
+      "src/Service/PackRecipientCommercialPartyMutationGuard.php",
+      "src/Service/PackRecipientCommercialPartyPreparation.php",
+      "src/Service/PackRecipientCommercialPartyReferenceGuard.php",
+      "src/Service/PackRecipientHistoricalAllocationProjection.php",
+      "src/Service/PackRecipientPaymentSlicePlanner.php",
+      "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+      "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php"
+    ],
+    "main_php_sql_runtime_source_count": 847,
+    "source_closure_missing_after_repair": 0
   },
   "latest_main_reconciliation_2026_10_24": {
     "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
@@ -1086,6 +1105,7 @@
     "ported_byte_exact": 118,
     "adapted_pay_manifest": 1,
     "status": "CLEAN_SUCCESSOR_PREPARED; NO_MERGE; INTRANET_HTTP503; PROD_OFF; OFFLINE_NATIVE_TESTS_NOT_EXECUTED",
-    "new_document": "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md"
+    "new_document": "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md",
+    "release_source_closure_fix": "15 files present in main's SIF PHP/API/SQL tree but absent from main pay manifest are declared without altering those source files. No SQL executed."
   }
 }
