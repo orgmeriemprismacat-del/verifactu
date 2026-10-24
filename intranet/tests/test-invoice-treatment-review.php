@@ -172,6 +172,147 @@ $case('disabled or ambiguous read flags fail before session bootstrap', static f
     }
 });
 
+// Number search resolves one visible identity, then re-reads its authorized view.
+$number = 'A2026/000123';
+$numberCase = static function (string $name, callable $test) use (&$passed, &$failed, $initial, $uuid, $number): void {
+    $state = $initial;
+    $matches = ['_http_status' => 200, 'ok' => true,
+        'results' => [['uuid_factura' => $uuid, 'num_visible' => $number]],
+        'count' => 1, 'has_more' => false];
+    $calls = [];
+    $lookup = static function (array $payload) use (&$state, &$matches, &$calls): array {
+        return InvoiceTreatmentReview::lookup($payload,
+            static function (string $id) use (&$state, &$calls): mixed {
+                $calls[] = ['view', $id];
+                return $state;
+            },
+            static function (string $number) use (&$matches, &$calls): mixed {
+                $calls[] = ['search', $number];
+                return $matches;
+            });
+    };
+    try {
+        $test($lookup, $matches, $state, $calls);
+        ++$passed;
+        echo "PASS $name\n";
+    } catch (Throwable $error) {
+        $failed[] = $name . ': ' . $error->getMessage();
+    }
+};
+$numberCase('number search forwards normalized literal and rereads one UUID', static function ($lookup, &$matches, &$state, &$calls) use ($same, $uuid, $number): void {
+    $result = $lookup(['num_visible' => ' a2026/000123 ']);
+    $same([['search', $number], ['view', $uuid]], $calls);
+    $same($number, $result['invoice']['number']);
+    $same('123.40', $result['invoice']['total']);
+    $same(['request_proposal' => false, 'confirm_classification' => false], $result['capabilities']);
+});
+$numberCase('number normalization counts Unicode characters and preserves literal separators', static function () use ($same, $throws): void {
+    $same(str_repeat('é', 40), InvoiceTreatmentReview::number(str_repeat('é', 40)));
+    $same('R-2026/000001_%', InvoiceTreatmentReview::number('r-2026/000001_%'));
+    $throws(422, static fn () => InvoiceTreatmentReview::number(str_repeat('é', 41)));
+});
+foreach ([null, [], new stdClass(), 123, true, '', '   ', "A\n1", "A\t1", "A\0", "A\u{0085}", "A\xFF", str_repeat('x', 41)] as $index => $invalid) {
+    $numberCase('invalid invoice number #' . $index . ' rejected before search or view', static function ($lookup, &$matches, &$state, &$calls) use ($invalid, $same, $throws): void {
+        $throws(422, static fn () => $lookup(['num_visible' => $invalid]));
+        $same([], $calls);
+    });
+}
+foreach ([['num_visible' => $number, 'uuid_factura' => $uuid],
+    ['uuid_factura' => $uuid, 'num_visible' => $number],
+    ['num_visible' => $number, 'action' => 'approve_rectification'],
+    ['num_visible' => $number, 'roles' => ['ADMIN']],
+    ['num_visible' => $number, 'facts' => 'not for transport'],
+    ['num_visible' => $number, 'limit' => 1]] as $index => $payload) {
+    $numberCase('mixed or injected number criterion #' . $index . ' rejected before callbacks', static function ($lookup, &$matches, &$state, &$calls) use ($payload, $same, $throws): void {
+        $throws(422, static fn () => $lookup($payload));
+        $same([], $calls);
+    });
+}
+$case('number lookup without search callback fails closed', static function ($lookup, &$state, &$calls) use ($same, $throws, $number): void {
+    $throws(503, static fn () => $lookup(['num_visible' => $number]));
+    $same([], $calls);
+});
+$numberCase('zero authorized results is not found and does not view', static function ($lookup, &$matches, &$state, &$calls) use ($same, $throws, $number): void {
+    $matches['results'] = [];
+    $matches['count'] = 0;
+    $throws(404, static fn () => $lookup(['num_visible' => $number]));
+    $same([['search', $number]], $calls);
+});
+$numberCase('duplicate accessible numbers never choose the first invoice', static function ($lookup, &$matches, &$state, &$calls) use ($same, $throws, $number): void {
+    $matches['results'][] = ['uuid_factura' => '22222222-2222-4222-8222-222222222222', 'num_visible' => $number];
+    $matches['count'] = 2;
+    $throws(409, static fn () => $lookup(['num_visible' => $number]));
+    $same([['search', $number]], $calls);
+});
+foreach ([0, 1] as $count) {
+    $numberCase('truncated number search with count=' . $count . ' is ambiguous', static function ($lookup, &$matches, &$state, &$calls) use ($count, $same, $throws, $number): void {
+        if ($count === 0) $matches['results'] = [];
+        $matches['count'] = $count;
+        $matches['has_more'] = true;
+        $throws(409, static fn () => $lookup(['num_visible' => $number]));
+        $same([['search', $number]], $calls);
+    });
+}
+foreach ([null, [], ['_http_status' => 200, 'ok' => true],
+    ['_http_status' => 200, 'ok' => true, 'results' => [], 'count' => '0', 'has_more' => false],
+    ['_http_status' => 200, 'ok' => true, 'results' => [], 'count' => 1, 'has_more' => false],
+    ['_http_status' => 200, 'ok' => true, 'results' => [], 'count' => 0, 'has_more' => 'false'],
+    ['_http_status' => 200, 'ok' => true, 'results' => ['key' => []], 'count' => 1, 'has_more' => false],
+    ['_http_status' => 200, 'ok' => 'true', 'results' => [], 'count' => 0, 'has_more' => false],
+    ['_http_status' => '200', 'ok' => true, 'results' => [], 'count' => 0, 'has_more' => false],
+] as $index => $invalid) {
+    $numberCase('malformed number search response #' . $index . ' rejected before view', static function ($lookup, &$matches, &$state, &$calls) use ($invalid, $same, $throws, $number): void {
+        $matches = $invalid;
+        $throws(502, static fn () => $lookup(['num_visible' => $number]));
+        $same([['search', $number]], $calls);
+    });
+}
+foreach ([401, 403, 404, 409, 500] as $status) {
+    $numberCase('search upstream failure ' . $status . ' is never followed by view', static function ($lookup, &$matches, &$state, &$calls) use ($status, $same, $throws, $number): void {
+        $matches['_http_status'] = $status;
+        $matches['error'] = 'SELECT private-data';
+        $throws($status === 500 ? 502 : $status, static fn () => $lookup(['num_visible' => $number]));
+        $same([['search', $number]], $calls);
+    });
+}
+foreach ([null, 'not-an-invoice', ['uuid_factura' => []], ['uuid_factura' => 'not-a-uuid']] as $index => $candidate) {
+    $numberCase('invalid number-search candidate #' . $index . ' rejected before view', static function ($lookup, &$matches, &$state, &$calls) use ($candidate, $same, $throws, $number): void {
+        $matches['results'] = [$candidate];
+        $throws(502, static fn () => $lookup(['num_visible' => $number]));
+        $same([['search', $number]], $calls);
+    });
+}
+$numberCase('number mismatch in search summary is a conflict without viewing', static function ($lookup, &$matches, &$state, &$calls) use ($same, $throws, $number): void {
+    $matches['results'][0]['num_visible'] = 'A2026/123';
+    $throws(409, static fn () => $lookup(['num_visible' => $number]));
+    $same([['search', $number]], $calls);
+});
+$numberCase('search metadata is not exposed or treated as the authorized view', static function ($lookup, &$matches, &$state, &$calls) use ($same, $number): void {
+    $matches['results'][0]['billing'] = ['name' => 'SEARCH_PRIVATE_SENTINEL'];
+    $matches['results'][0]['totals'] = ['total' => 'SEARCH_PRIVATE_SENTINEL'];
+    $result = $lookup(['num_visible' => $number]);
+    $same('Synthetic recipient', $result['invoice']['billing']['name']);
+    $same(false, str_contains(json_encode($result, JSON_THROW_ON_ERROR), 'SEARCH_PRIVATE_SENTINEL'));
+});
+$numberCase('number changed between search and authorized view is a conflict', static function ($lookup, &$matches, &$state, &$calls) use ($same, $throws, $number, $uuid): void {
+    $state['invoice']['num_visible'] = 'A2026/CHANGED';
+    $throws(409, static fn () => $lookup(['num_visible' => $number]));
+    $same([['search', $number], ['view', $uuid]], $calls);
+});
+$numberCase('missing number in reread cannot silently satisfy the search', static function ($lookup, &$matches, &$state, &$calls) use ($throws, $number): void {
+    unset($state['invoice']['num_visible']);
+    $throws(409, static fn () => $lookup(['num_visible' => $number]));
+});
+$numberCase('changed UUID in authoritative reread is rejected', static function ($lookup, &$matches, &$state, &$calls) use ($throws, $number): void {
+    $state['invoice']['uuid_factura'] = '22222222-2222-4222-8222-222222222222';
+    $throws(502, static fn () => $lookup(['num_visible' => $number]));
+});
+$numberCase('permission revoked after visible search is respected by reread', static function ($lookup, &$matches, &$state, &$calls) use ($same, $throws, $number, $uuid): void {
+    $state = ['ok' => false, '_http_status' => 403, 'error' => 'private-policy-details'];
+    $throws(403, static fn () => $lookup(['num_visible' => $number]));
+    $same([['search', $number], ['view', $uuid]], $calls);
+});
+
 foreach ($failed as $failure) fwrite(STDERR, "FAIL $failure\n");
 echo "Invoice treatment review backend: $passed PASS / " . count($failed) . " FAIL; pure adapter and deny-mode, no DB or HTTP\n";
 exit($failed === [] ? 0 : 1);

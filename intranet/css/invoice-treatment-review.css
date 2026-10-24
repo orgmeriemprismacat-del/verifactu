@@ -10,6 +10,7 @@
 .invoice-treatment-review h3 { font-size: 1.15rem; }
 .invoice-treatment-review label { display: block; font-weight: 600; margin-top: .75rem; }
 .invoice-treatment-review input,
+.invoice-treatment-review select,
 .invoice-treatment-review textarea {
     box-sizing: border-box;
     display: block;

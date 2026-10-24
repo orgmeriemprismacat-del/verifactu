@@ -1,6 +1,6 @@
 ## Finalitat i abast
 
-Primer lot de la reconstrucció de l'antiga pantalla «Anul·lar factura»: nova pantalla consumidora factura-tractament.php amb consulta immutable SIF, historial de classificació registrat i esborrany temporal dels fets. El nou POST de lectura només accepta UUID i delega viewInvoice al client UC-007 existent; no genera, classifica, aprova, rectifica o retorna diners.
+Lots 1 i 2 de la reconstrucció de l'antiga pantalla «Anul·lar factura»: nova pantalla consumidora factura-tractament.php amb consulta immutable SIF, historial de classificació registrat i esborrany temporal dels fets. El POST de lectura accepta exactament UUID o número visible. La cerca per número fixa criteri exacte i límit 2, exigeix unicitat i rerelectura autoritativa UUID/número amb permisos revalidats; no genera, classifica, aprova, rectifica o retorna diners.
 
 La resposta actual de consulta exposa una decisió ja registrada, no una proposta nova. La UI ho distingeix explícitament. Proposta/confirmació continuen bloquejades fins al contracte propietari UC-074 i permisos reals; el backend rebutja accions, rols, correccions o fets del navegador. No es modifica UC-074 ni cap fitxer propietat de #1296/#1313/#880. Inclou l'auditoria prèvia i els seus SHA, SQL, dependències i contracte de pantalles.
 
@@ -13,9 +13,9 @@ La resposta actual de consulta exposa una decisió ja registrada, no una propost
 
 ## Verificació i estat real
 
-DOCUMENTAT: documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/implementacio-lot1.md i evidència.
+DOCUMENTAT: documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/implementacio-lot1.md, implementacio-lot2.md i evidències separades per lot.
 IMPLEMENTAT: pantalla, recursos locals, adaptador/proxy read-only i proves en aquesta branca.
-PROVAT: PHP pur 40 PASS; Chromium real 16 grups PASS; HTTP real 22 PASS; composició Chromium + PHP + gate/origen PASS (sessió i SIF de fixture); lint 5 PASS. Retirada preexistent 80+6 PASS.
+PROVAT: PHP pur 90 PASS; Chromium real 25 grups PASS; HTTP real 34 PASS; composició Chromium + PHP + gate/origen PASS (sessió i SIF de fixture); lint 6 PASS. Retirada preexistent 80+6 PASS.
 VERIFICAT: UUID i resposta coincident, allowlist sense dades de pagaments/XML/correcció, mateix origen amb capçalera AJAX, gates/pins existents, redacció MINIMAL preservada, XSS, esborrany sense storage/xarxa i protecció de respostes antigues.
 DESPLEGAT/ACTIVAT: NO. Cap migració, merge, FTP, dades de PrisMa, flags o pins operatius.
 
@@ -23,7 +23,7 @@ DESPLEGAT/ACTIVAT: NO. Cap migració, merge, FTP, dades de PrisMa, flags o pins 
 
 - #1296 versió de política i rols; #1313 productor NO_FISCAL_EFFECT; #880 adaptador UC-005: intactes.
 - Cap canvi a monòlits, original/, codi-drive/, SIF, JS existent fixat per SHA, pins o tombstones.
-- Nova pàgina independent, sense canvi de menú ni .htaccess. Utilitza autorització de consulta UC-001/007; aquesta no concedeix aprovació.
+- Nova pàgina amb enllaç des de Consulta de factures; cap canvi de menú global ni .htaccess. Recurs JS/CSS v2. Utilitza autorització de consulta UC-001/007; aquesta no concedeix aprovació.
 - Connexió de proposta/aprovació i operacions de baixa/canvi: lots posteriors dels fronts propietaris. Sessió/rols reals, HMAC contra PAY-DEV i entorns de PrisMa: NO EXECUTAT/AJORNAT.
 - API GitHub denegada per proxy impedeix inventari global d'OPEN; refs i diffs específics inspeccionats i sense col·lisió dels camins nous. No confondre una ref de PR amb estat obert.
 

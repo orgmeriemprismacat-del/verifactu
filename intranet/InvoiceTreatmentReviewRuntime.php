@@ -29,6 +29,12 @@ final class InvoiceTreatmentReviewRuntime
         return (new SifInternalApiClient())->viewInvoice($actor, $roles, $uuid);
     }
 
+    public static function search(string $actor, array $roles, string $number): array
+    {
+        // Fixed exact criterion and bounded limit. No browser-provided scope.
+        return (new SifInternalApiClient())->searchInvoices($actor, $roles, ['num_visible' => $number], 2);
+    }
+
     public static function error(Throwable $error): array
     {
         $status = (int) $error->getCode();
@@ -38,7 +44,7 @@ final class InvoiceTreatmentReviewRuntime
             403 => 'No tens permís per consultar aquesta factura.',
             404 => 'No s’ha trobat la factura.',
             405 => 'Mètode de consulta no admès.',
-            409 => 'La factura requereix revisió. Torna a consultar-ne l’estat.',
+            409 => 'La cerca no identifica una única factura coherent. Revisa el número o consulta per UUID.',
             413, 415, 422 => 'Revisa l’identificador de factura i torna-ho a provar.',
             default => 'La revisió de la factura no està disponible. Torna-ho a provar més tard.',
         };

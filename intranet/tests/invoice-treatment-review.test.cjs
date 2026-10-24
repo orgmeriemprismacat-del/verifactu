@@ -12,6 +12,10 @@ const B = '22222222-2222-4222-8222-222222222222';
 const markup = '<main class="invoice-treatment-review"><form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php">' +
     '<label for="treatment-uuid">UUID</label><input id="treatment-uuid" name="uuid_factura"><button type="submit">Consulta</button></form>' +
     '<p id="treatment-status" role="status"></p><section id="treatment-result"></section></main>';
+const numberMarkup = markup.replace('<label for="treatment-uuid">UUID</label>',
+    '<label for="treatment-criterion">Cerca per</label><select id="treatment-criterion">' +
+    '<option value="num_visible" selected>Número de factura</option><option value="uuid_factura">UUID</option></select>' +
+    '<label for="treatment-uuid" id="treatment-identifier-label">Número de factura</label>');
 function view(uuid, extra = {}) {
     return {
         ok: true,
@@ -36,16 +40,28 @@ function view(uuid, extra = {}) {
         assert.equal(ui.normalizeUuid('11111111-1111-6111-8111-111111111111'), null);
         assert.equal(ui.normalizeUuid('11111111-1111-4111-7111-111111111111'), null);
         pass('identifier validation rejects malformed, nil, unsupported version/variant and non-scalar values');
+        assert.equal(ui.normalizeNumber('  a2026/0007  '), 'A2026/0007');
+        assert.equal(ui.normalizeNumber('é/0007'), 'é/0007');
+        assert.equal(ui.normalizeNumber('ß/ab0007'), 'ß/AB0007');
+        assert.equal(ui.normalizeNumber('\u00a0a/0007\u00a0'), '\u00a0A/0007\u00a0');
+        assert.equal(ui.normalizeNumber('000007'), '000007');
+        assert.equal(ui.normalizeNumber('🙂'.repeat(40)), '🙂'.repeat(40));
+        assert.equal(ui.normalizeNumber('🙂'.repeat(41)), null);
+        for (const invalid of ['', '   ', 'A'.repeat(41), 'A\n/1', '\tA/1', 'A\x7f/1', 'A\x85/1', '\ud800', null, 7, {num_visible: 'A/1'}]) {
+            assert.equal(ui.normalizeNumber(invalid), null);
+        }
+        pass('visible-number normalization preserves zero padding, separators and Unicode with strict character/control validation');
 
         browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox']});
         const context = await browser.newContext({serviceWorkers: 'block'});
         const page = await context.newPage();
         const requests = [];
+        let pageMarkup = markup;
         let handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(route.request().postDataJSON().uuid_factura))});
         await page.route('**/*', async route => {
             const request = route.request();
             if (request.url() === 'http://treatment.test/') {
-                await route.fulfill({status: 200, contentType: 'text/html', body: markup});
+                await route.fulfill({status: 200, contentType: 'text/html', body: pageMarkup});
             } else if (request.url() === 'http://treatment.test/ajax/alumnes/sifTractamentFactura.php') {
                 requests.push({method: request.method(), body: request.postDataJSON(), url: request.url(), headers: request.headers()});
                 await handler(route);
@@ -198,6 +214,106 @@ function view(uuid, extra = {}) {
         assert.equal(await page.locator('#treatment-result').textContent(), '');
         assert.equal(await page.locator('#treatment-status').getAttribute('data-state'), 'idle');
         pass('clear immediately removes previous data and late completion cannot restore it');
+
+        pageMarkup = numberMarkup;
+        handler = async route => {
+            const query = route.request().postDataJSON();
+            const data = view(query.uuid_factura || A);
+            if (query.num_visible) data.invoice.number = query.num_visible;
+            return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(data)});
+        };
+        await page.goto('http://treatment.test/');
+        await page.addScriptTag({content: source});
+        assert.equal(await page.locator('#treatment-criterion').inputValue(), 'num_visible');
+        assert.equal(await page.locator('#treatment-uuid').getAttribute('name'), 'num_visible');
+        assert.equal(await page.locator('#treatment-identifier-label').textContent(), 'Número de factura');
+        await lookup('  a2026/0007  ');
+        await ready(A);
+        assert.deepEqual(requests.at(-1).body, {num_visible: 'A2026/0007'});
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), 'A2026/0007');
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + A);
+        pass('real number selector defaults to visible number and sends only normalized exact text, preserving padding');
+
+        handler = async route => route.fulfill({status: 409, contentType: 'application/json', body: JSON.stringify({error: 'PRIVATE DUPLICATE ROWS'})});
+        await lookup('A2026/0007');
+        await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+        assert.equal(await page.locator('#treatment-status').textContent(), ui.errorMessage(409));
+        assert.equal(await page.locator('#treatment-result').textContent(), '');
+        assert.ok(!(await page.locator('body').textContent()).includes('PRIVATE DUPLICATE'));
+        pass('ambiguous duplicate number fails closed with generic review message and no stale detail');
+
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(A))});
+        await lookup('A2026/0007');
+        await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+        assert.equal(await page.locator('#treatment-result').textContent(), '');
+        pass('valid invoice UUID with mismatched visible number is rejected');
+        for (const badUuid of [null, '00000000-0000-0000-0000-000000000000', 'not-a-uuid']) {
+            const bad = view(A);
+            bad.invoice.number = 'A2026/0007';
+            bad.invoice.uuid = badUuid;
+            handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(bad)});
+            await lookup('A2026/0007');
+            await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+            assert.equal(await page.locator('#treatment-result').textContent(), '');
+        }
+        pass('number lookup cannot disclose a response without a valid returned invoice UUID');
+
+        handler = async route => {
+            const data = view(A);
+            data.invoice.number = 'A2026/0007';
+            return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(data)});
+        };
+        await lookup('A2026/0007');
+        await ready(A);
+        await page.locator('#treatment-facts').fill('KEEP MODE DRAFT');
+        const beforeSwitch = requests.length;
+        page.once('dialog', dialog => dialog.dismiss());
+        await page.locator('#treatment-criterion').selectOption('uuid_factura');
+        assert.equal(await page.locator('#treatment-criterion').inputValue(), 'num_visible');
+        assert.equal(await page.locator('#treatment-uuid').getAttribute('name'), 'num_visible');
+        assert.equal(await page.locator('#treatment-identifier-label').textContent(), 'Número de factura');
+        assert.equal(await page.locator('#treatment-facts').inputValue(), 'KEEP MODE DRAFT');
+        assert.equal(requests.length, beforeSwitch);
+        assert.ok((await page.locator('#treatment-result').textContent()).includes(A));
+        pass('declining mode change restores previous selector, label and name while preserving invoice and draft');
+        page.once('dialog', dialog => dialog.accept());
+        await page.locator('#treatment-criterion').selectOption('uuid_factura');
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), '');
+        assert.equal(await page.locator('#treatment-uuid').getAttribute('name'), 'uuid_factura');
+        assert.equal(await page.locator('#treatment-identifier-label').textContent(), 'UUID de factura');
+        assert.equal(await page.locator('#treatment-result').textContent(), '');
+        assert.equal(requests.length, beforeSwitch);
+        pass('accepted mode change discards draft and old criteria without submitting facts');
+
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(route.request().postDataJSON().uuid_factura))});
+        await lookup(B);
+        await ready(B);
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: B});
+        pass('explicit UUID selector retains the strict UUID-only request contract');
+
+        // As above, a deliberately uncooperative transport must not restore a response
+        // after the criterion has changed, even before a replacement lookup exists.
+        await page.goto('http://treatment.test/');
+        await page.evaluate(() => {
+            window.pendingResponses = [];
+            window.fetch = (url, options) => new Promise(resolve => window.pendingResponses.push({url, options, resolve}));
+        });
+        await page.addScriptTag({content: source});
+        await lookup('A2026/0007');
+        await page.locator('#treatment-criterion').selectOption('uuid_factura');
+        assert.equal(await page.locator('#treatment-uuid').inputValue(), '');
+        assert.equal(await page.evaluate(() => window.pendingResponses[0].options.signal.aborted), true);
+        const previousNumberResponse = view(A);
+        previousNumberResponse.invoice.number = 'A2026/0007';
+        await page.evaluate(data => window.pendingResponses[0].resolve({ok: true, json: () => Promise.resolve(data)}), previousNumberResponse);
+        await page.waitForTimeout(25);
+        assert.equal(await page.locator('#treatment-result').textContent(), '');
+        assert.equal(await page.locator('#treatment-status').getAttribute('data-state'), 'idle');
+        await lookup(B);
+        await page.evaluate(data => window.pendingResponses[1].resolve({ok: true, json: () => Promise.resolve(data)}), view(B));
+        await ready(B);
+        assert.ok(!(await page.locator('#treatment-result').textContent()).includes(A));
+        pass('changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated');
         await context.close();
         process.stdout.write(passed + ' PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only\n');
     } finally {

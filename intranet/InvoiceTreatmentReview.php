@@ -12,13 +12,34 @@ final class InvoiceTreatmentReview
         return strtolower($value);
     }
 
-    public static function lookup(array $payload, callable $view): array
+    public static function number(mixed $value): string
+    {
+        if (!is_string($value) || preg_match('//u', $value) !== 1
+            || preg_match('/\p{Cc}/u', $value) === 1) {
+            throw new InvalidArgumentException('Invalid invoice number', 422);
+        }
+        $number = strtoupper(trim($value));
+        if ($number === '' || mb_strlen($number, 'UTF-8') > 40) {
+            throw new InvalidArgumentException('Invalid invoice number', 422);
+        }
+        return $number;
+    }
+
+    public static function lookup(array $payload, callable $view, ?callable $search = null): array
     {
         // No action, role, monetary value, facts or approval from the browser.
-        if (array_keys($payload) !== ['uuid_factura']) {
-            throw new InvalidArgumentException('Only invoice UUID is accepted', 422);
+        $keys = array_keys($payload);
+        if ($keys !== ['uuid_factura'] && $keys !== ['num_visible']) {
+            throw new InvalidArgumentException('Exactly one invoice criterion is required', 422);
         }
-        $uuid = self::uuid($payload['uuid_factura']);
+        $number = null;
+        if ($keys === ['num_visible']) {
+            $number = self::number($payload['num_visible']);
+            if ($search === null) throw new RuntimeException('Invoice number lookup unavailable', 503);
+            $uuid = self::findByNumber($number, $search);
+        } else {
+            $uuid = self::uuid($payload['uuid_factura']);
+        }
         $response = $view($uuid);
         if (!is_array($response)) throw new RuntimeException('Invalid SIF response', 502);
         $status = $response['_http_status'] ?? 200;
@@ -29,6 +50,11 @@ final class InvoiceTreatmentReview
         if (!is_array($invoice) || !is_string($invoice['uuid_factura'] ?? null)
             || strtolower($invoice['uuid_factura']) !== $uuid) {
             throw new RuntimeException('Invoice response does not match request', 502);
+        }
+        // A search summary is not authority to show a different or renamed view.
+        // The second read also repeats the SIF per-invoice permission check.
+        if ($number !== null && ($invoice['num_visible'] ?? null) !== $number) {
+            throw new RuntimeException('Invoice number changed during lookup', 409);
         }
         $billing = is_array($invoice['billing'] ?? null) ? $invoice['billing'] : [];
         $totals = is_array($invoice['totals'] ?? null) ? $invoice['totals'] : [];
@@ -75,6 +101,37 @@ final class InvoiceTreatmentReview
             'review_state' => 'CLASSIFICATION_NOT_AVAILABLE',
             'capabilities' => ['request_proposal' => false, 'confirm_classification' => false],
         ];
+    }
+
+    private static function findByNumber(string $number, callable $search): string
+    {
+        $matches = $search($number);
+        if (!is_array($matches)) throw new RuntimeException('Invalid invoice search response', 502);
+        $status = $matches['_http_status'] ?? null;
+        if ($status !== 200 || ($matches['ok'] ?? null) !== true) {
+            throw new RuntimeException('Invoice search failed', in_array($status, [401, 403, 404, 409], true) ? $status : 502);
+        }
+        $results = $matches['results'] ?? null;
+        if (!is_array($results) || !array_is_list($results)
+            || !is_int($matches['count'] ?? null) || $matches['count'] !== count($results)
+            || !is_bool($matches['has_more'] ?? null)) {
+            throw new RuntimeException('Incomplete invoice search response', 502);
+        }
+        if ($matches['has_more'] || $matches['count'] > 1) {
+            throw new RuntimeException('Invoice number requires disambiguation', 409);
+        }
+        if ($matches['count'] === 0) throw new RuntimeException('Invoice not found', 404);
+        $candidate = $results[0];
+        if (!is_array($candidate)) throw new RuntimeException('Invalid invoice search candidate', 502);
+        try {
+            $uuid = self::uuid($candidate['uuid_factura'] ?? null);
+        } catch (InvalidArgumentException $error) {
+            throw new RuntimeException('Invalid invoice search identity', 502, $error);
+        }
+        if (($candidate['num_visible'] ?? null) !== $number) {
+            throw new RuntimeException('Invoice search number does not match request', 409);
+        }
+        return $uuid;
     }
 
     private static function text(mixed $value): ?string

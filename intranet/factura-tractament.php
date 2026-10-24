@@ -34,16 +34,22 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
-    <link rel="stylesheet" href="/css/invoice-treatment-review.css">
-    <script src="/js/invoice-treatment-review.js" defer></script>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=2">
+    <script src="/js/invoice-treatment-review.js?v=2" defer></script>
 </head>
 <body><main class="invoice-treatment-review">
     <a href="/alumnes/factura/">← Consulta de factures</a>
     <h1>Revisar tractament de la factura</h1>
     <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>
     <form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
-        <label for="treatment-uuid">Identificador UUID de la factura SIF</label>
-        <input id="treatment-uuid" name="uuid_factura" type="text" maxlength="36" required spellcheck="false">
+        <label for="treatment-criterion">Cerca per</label>
+        <select id="treatment-criterion">
+            <option value="num_visible">Número complet de factura</option>
+            <option value="uuid_factura">UUID de factura SIF</option>
+        </select>
+        <label id="treatment-identifier-label" for="treatment-uuid">Número de factura</label>
+        <input id="treatment-uuid" name="num_visible" type="text" maxlength="40" required spellcheck="false" aria-describedby="treatment-search-help">
+        <p id="treatment-search-help">Introdueix el número complet, amb la sèrie, l’any i els zeros que hi consten. També pots consultar per UUID.</p>
         <button type="submit">Consultar factura</button>
     </form>
     <p id="treatment-status" role="status" aria-live="polite"></p>

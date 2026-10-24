@@ -20,7 +20,8 @@ try {
     catch (JsonException) { throw new InvalidArgumentException('Invalid JSON', 422); }
     if (!is_array($payload) || array_is_list($payload)) throw new InvalidArgumentException('Object required', 422);
     $result = InvoiceTreatmentReview::lookup($payload,
-        static fn (string $uuid): array => InvoiceTreatmentReviewRuntime::view($actor, $roles, $uuid));
+        static fn (string $uuid): array => InvoiceTreatmentReviewRuntime::view($actor, $roles, $uuid),
+        static fn (string $number): array => InvoiceTreatmentReviewRuntime::search($actor, $roles, $number));
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {
     [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);

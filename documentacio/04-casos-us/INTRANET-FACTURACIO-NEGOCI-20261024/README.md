@@ -4,6 +4,8 @@
 
 **Continuació autoritzada:** [lot 1 de pantalla consumidora implementat en branca](implementacio-lot1.md). Consulta immutable, esborrany transitori i historial fiscal; proposta/aprovació UC-074 encara pendents del contracte propietari, sense activació ni deploy. La resta d'aquest README descriu l'abast i les evidències de l'auditoria inicial.
 
+**Lot 2:** [accés des de Consulta de factures i cerca exacta per número visible](implementacio-lot2.md), amb unicitat i rerelectura autoritzada abans de mostrar el detall. Sense classificació ni permisos fiscals nous.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.

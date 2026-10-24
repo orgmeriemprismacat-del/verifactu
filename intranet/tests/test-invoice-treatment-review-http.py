@@ -27,10 +27,12 @@ def main():
         fixture = Path(tmp)
         for name in ['InvoiceTreatmentReview.php', 'InvoiceTreatmentReviewRuntime.php',
                      'Uc001ReadChannelGate.php', 'LegacyInvoiceMutationAuthorization.php',
-                     'factura-tractament.php', 'ajax/alumnes/sifTractamentFactura.php',
+                     'factura-tractament.php', 'Uc001InvoicePageView.php', 'ajax/alumnes/sifTractamentFactura.php',
                      'js/invoice-treatment-review.js', 'css/invoice-treatment-review.css']:
             (fixture / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, fixture / name)
+        (fixture / 'invoice-query-fixture.php').write_text(
+            '<?php require __DIR__."/Uc001InvoicePageView.php"; echo Uc001InvoicePageView::render();')
         (fixture / 'inc').mkdir()
         (fixture / 'inc/comprovarSessio.php').write_text('<?php /* synthetic session boundary; no DB */')
         (fixture / 'SifInvoiceReadContext.php').write_text('''<?php
@@ -43,14 +45,27 @@ final class SifInvoiceReadContext {
 ''')
         (fixture / 'SifInternalApiClient.php').write_text('''<?php
 final class SifInternalApiClient {
+  function searchInvoices(string $actor, array $roles, array $criteria, int $limit): array {
+    if ($actor !== 'fixture-reader' || $roles !== ['READ_ONLY'] || $limit !== 2
+      || $criteria !== ['num_visible'=>'A2026/42']) throw new RuntimeException('Unbounded search', 502);
+    file_put_contents(__DIR__.'/read-calls.log', "SEARCH\\n", FILE_APPEND);
+    $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
+    if ($mode === 'denied') return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
+    $row = ['uuid_factura'=>'11111111-1111-4111-8111-111111111111',
+      'num_visible'=>$mode === 'wrong-number' ? 'A2026/43' : 'A2026/42'];
+    $results = $mode === 'empty' ? [] : ($mode === 'ambiguous' ? [$row,$row] : [$row]);
+    return ['ok'=>true, '_http_status'=>200, 'results'=>$results,
+      'count'=>$mode === 'bad-count' ? '1' : count($results), 'has_more'=>$mode === 'truncated'];
+  }
   function viewInvoice(string $actor, array $roles, string $uuid): array {
     if ($actor !== 'fixture-reader' || $roles !== ['READ_ONLY']) throw new RuntimeException('Bad actor', 403);
     file_put_contents(__DIR__.'/read-calls.log', "VIEW\\n", FILE_APPEND);
     $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
-    if ($mode === 'denied') return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
+    if (in_array($mode, ['denied','revoked'], true)) return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
     return ['ok'=>true, '_http_status'=>200,
       'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
-        'num_visible'=>'A2026/42','totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
+        'num_visible'=>$mode === 'number-changed' ? 'A2026/43' : 'A2026/42',
+        'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
       'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
       'payments'=>[['AMOUNT'=>'99999.99']], 'fiscal_record'=>['XML'=>'SECRET XML'],
       'fiscal_correction_decision'=>['event_uuid'=>'event-from-read','executed'=>true,
@@ -134,6 +149,9 @@ return false;
             request(endpoint, 422, data={'uuid_factura': UUID, 'action': 'approve_rectification'})
             request(endpoint, 422, data={'uuid_factura': UUID, 'roles': ['ADMIN']})
             request(endpoint, 422, data={'uuid_factura': UUID, 'facts': 'must stay in browser'})
+            request(endpoint, 422, data={'uuid_factura': UUID, 'num_visible': 'A2026/42'})
+            request(endpoint, 422, data={'num_visible': ['A2026/42']})
+            request(endpoint, 422, data={'num_visible': 'A2026/42', 'roles': ['ADMIN']})
             assert not (fixture / 'read-calls.log').exists(), 'Rejected request reached SIF'
             body, headers = request(page, 200, 'GET')
             assert 'id="treatment-search"' in body and 'frame-ancestors' in headers['Content-Security-Policy']
@@ -147,6 +165,17 @@ return false;
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'mismatch'})
             request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'denied'})
             assert len((fixture / 'read-calls.log').read_text().splitlines()) == 3
+            data, _ = request(endpoint, 200, data={'num_visible': ' a2026/42 '})
+            assert json.loads(data)['invoice']['uuid'] == UUID
+            # Search may not choose the first candidate or use a partial result.
+            for mode, expected in [('empty',404), ('ambiguous',409), ('truncated',409),
+                                   ('bad-count',502), ('wrong-number',409), ('denied',403)]:
+                before = (fixture / 'read-calls.log').read_text().count('VIEW')
+                request(endpoint, expected, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': mode})
+                assert (fixture / 'read-calls.log').read_text().count('VIEW') == before
+            request(endpoint, 409, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': 'number-changed'})
+            request(endpoint, 403, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': 'revoked'})
+            before_browser = len((fixture / 'read-calls.log').read_text().splitlines())
             # Composition test: load the actual PHP page, CSS and JS against the
             # real proxy/gate. This catches missing AJAX headers and CSP mistakes
             # that separate JS fixtures and hand-written HTTP headers would miss.
@@ -159,7 +188,14 @@ const assert = require('node:assert/strict');
   try {
     const page = await browser.newPage({extraHTTPHeaders:{'X-Test-Actor':'reader'}});
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(process.argv[1]+'/factura-tractament.php');
+    await page.goto(process.argv[1]+'/invoice-query-fixture.php');
+    await page.getByRole('link', {name:'Revisar tractament d’una factura'}).click();
+    assert.equal(await page.locator('#treatment-criterion').inputValue(), 'num_visible');
+    await page.locator('#treatment-uuid').fill(' a2026/42 ');
+    await page.locator('button[type=submit]').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
+    assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
+    await page.locator('#treatment-criterion').selectOption('uuid_factura');
     await page.locator('#treatment-uuid').fill('11111111-1111-4111-8111-111111111111');
     await page.locator('button[type=submit]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
@@ -172,7 +208,7 @@ const assert = require('node:assert/strict');
 })().catch(e => { console.error(e); process.exitCode=1; });
 '''
             subprocess.run(['node', '-e', browser_script, origin], cwd=ROOT.parent, check=True, timeout=30)
-            assert len((fixture / 'read-calls.log').read_text().splitlines()) == 4
+            assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 3
             print(f'{passed} PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation')
         finally:
             server.terminate()

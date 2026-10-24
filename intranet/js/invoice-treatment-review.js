@@ -21,11 +21,21 @@
         return UUID.test(normalized) ? normalized : null;
     }
 
+    function normalizeNumber(value) {
+        if (typeof value !== 'string' || /[\u0000-\u001f\u007f-\u009f]/.test(value)) return null;
+        // Match PHP/SIF trim + strtoupper: controls are rejected above, so only
+        // ordinary edge spaces may be trimmed and only ASCII series letters folded.
+        var normalized = value.replace(/^ +| +$/g, '').replace(/[a-z]/g, function (character) { return character.toUpperCase(); });
+        // URI encoding rejects malformed lone surrogates instead of silently replacing them.
+        try { encodeURIComponent(normalized); } catch (error) { return null; }
+        return normalized !== '' && Array.from(normalized).length <= 40 ? normalized : null;
+    }
+
     function errorMessage(status) {
         if (status === 401) return 'La sessió ha caducat. Torna a iniciar sessió.';
         if (status === 403) return 'No tens autorització per consultar aquesta factura.';
-        if (status === 404) return 'No s’ha trobat la factura sol·licitada.';
-        if (status === 409) return 'La consulta no és coherent amb la factura sol·licitada. Cal revisar-la.';
+        if (status === 404) return 'No s’ha trobat cap factura autoritzada que coincideixi amb la cerca.';
+        if (status === 409) return 'La cerca és ambigua o les dades de la factura han canviat. Cal revisar-les.';
         if (status === 422) return 'L’identificador de factura no és vàlid.';
         return 'La consulta no està disponible. Torna-ho a provar més endavant.';
     }
@@ -34,6 +44,8 @@
         options = options || {};
         var form = doc.getElementById('treatment-search');
         var input = doc.getElementById('treatment-uuid');
+        var criterion = doc.getElementById('treatment-criterion');
+        var identifierLabel = doc.getElementById('treatment-identifier-label');
         var result = doc.getElementById('treatment-result');
         var status = doc.getElementById('treatment-status');
         if (!form || !input || !result || !status) return null;
@@ -47,6 +59,7 @@
         var currentUuid = null;
         var facts = null;
         var operation = null;
+        var mode = criterion ? validMode(criterion.value) : 'uuid_factura';
         var lookupButton = form.querySelector('button[type="submit"]') || form.querySelector('button');
         var clearButton = doc.getElementById('treatment-clear');
         if (!clearButton) {
@@ -86,6 +99,37 @@
         function mayDiscard() {
             return !dirty || confirmDiscard('Descartes els fets que has escrit? Encara no s’han desat ni enviat.');
         }
+
+        function validMode(value) {
+            return value === 'num_visible' || value === 'uuid_factura' ? value : null;
+        }
+
+        function presentMode() {
+            if (mode) input.name = mode;
+            else input.removeAttribute('name');
+            // HTML counts UTF-16 units; validation below counts Unicode characters.
+            input.maxLength = mode === 'uuid_factura' ? 36 : 80;
+            if (identifierLabel) identifierLabel.textContent = mode === 'num_visible'
+                ? 'Número de factura' : (mode === 'uuid_factura' ? 'UUID de factura' : 'Identificador de factura');
+        }
+
+        presentMode();
+        if (criterion) criterion.addEventListener('change', function () {
+            var nextMode = validMode(criterion.value);
+            if (nextMode === mode) return;
+            if (!mayDiscard()) {
+                criterion.value = mode || '';
+                presentMode();
+                return;
+            }
+            stopPending();
+            resetResult();
+            mode = nextMode;
+            presentMode();
+            input.value = '';
+            setStatus(mode ? 'Criteri de cerca canviat. Introdueix la factura que vols consultar.' : errorMessage(422), mode ? 'idle' : 'error');
+            input.focus();
+        });
 
         function detail(list, label, value) {
             list.appendChild(element('dt', label));
@@ -198,9 +242,13 @@
             if (!mayDiscard()) return;
             stopPending();
             resetResult();
-            var uuid = normalizeUuid(input.value);
-            if (!uuid) { setStatus(errorMessage(422), 'error'); return; }
-            input.value = uuid;
+            var requestMode = mode;
+            var identifier = requestMode === 'uuid_factura' ? normalizeUuid(input.value)
+                : (requestMode === 'num_visible' ? normalizeNumber(input.value) : null);
+            if (!identifier) { setStatus(errorMessage(422), 'error'); return; }
+            input.value = identifier;
+            var query = {};
+            query[requestMode] = identifier;
             var requestGeneration = generation;
             pending = new win.AbortController();
             form.setAttribute('aria-busy', 'true');
@@ -210,7 +258,7 @@
                 var response = await fetcher(ENDPOINT, {
                     method: 'POST', credentials: 'same-origin', cache: 'no-store',
                     headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                    body: JSON.stringify({uuid_factura: uuid}), signal: pending.signal
+                    body: JSON.stringify(query), signal: pending.signal
                 });
                 if (requestGeneration !== generation) return;
                 if (!response.ok) {
@@ -219,7 +267,10 @@
                 }
                 var view = await response.json();
                 if (requestGeneration !== generation) return;
-                if (!view || view.ok !== true || !view.invoice || view.invoice.uuid !== uuid) {
+                if (!view || view.ok !== true || !view.invoice
+                    || typeof view.invoice.uuid !== 'string' || normalizeUuid(view.invoice.uuid) !== view.invoice.uuid
+                    || (requestMode === 'uuid_factura' && view.invoice.uuid !== identifier)
+                    || (requestMode === 'num_visible' && view.invoice.number !== identifier)) {
                     setStatus(errorMessage(409), 'error');
                     return;
                 }
@@ -252,5 +303,5 @@
         return controller;
     }
 
-    return {mount: mount, normalizeUuid: normalizeUuid, errorMessage: errorMessage};
+    return {mount: mount, normalizeUuid: normalizeUuid, normalizeNumber: normalizeNumber, errorMessage: errorMessage};
 }));
