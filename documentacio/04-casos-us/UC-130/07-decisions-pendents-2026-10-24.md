@@ -1,5 +1,12 @@
 # UC-130 — Preguntes per a aprovació funcional (sense decisions implícites)
 
+**ACTUALITZACIÓ APROVADA 24/10/2026 · DEC-UC130-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02 (només PR #1301, NO main):** Secretaria i Gestió poden fer totes les operacions de la UC-130. Es poden seleccionar inscripcions existents i fer altes noves via UC-107. El grup ordinari pertany a una empresa/entitat, pot començar amb 1 participant i una matrícula no pot estar en dos grups comercials actius. Tarifa per trams/descomptes de **cada curs per separat**, sense comptador multiservici; excepció de preu negociat **per matrícula**, amb motiu, autor, import i vigència. «Modificar imports» inclou **preu comercial** (proposta/confirmació) i **pendent de cobrament** (via UC econòmica, sense escriptura fiscal directa). Des d'Intranet s'han de consultar/generar enllaços i gestionar transferències/cobraments manuals via UC existents. **Grup PAGAT: només lectura, botons d'edició deshabilitats i POST de mutació rebutjat al servidor**. Amb pagament parcial/incert, bloqueig preventiu fins a criteri aprovat. **D130-11 (confirmar membres i preus junts) continua PENDENT; proposta recomanada, NO aprovada.** Qualsevol nota inferior que indiqui el contrari està **SUPERADA PARCIALMENT PER** la decisió nova. Canvis postcobrament: **PENDENT VALIDACIÓ FISCAL**.
+
+**Matriu de resposta:** D130-01 aprovat (inscripcions existents+noves UC107); D130-02 aprovat (Secretaria i Gestió tot); D130-03 aprovat (tarifa per trams, pacte individual amb traça); D130-04 aprovat (trams/descomptes per curs); D130-05 aprovat (empresa, mínim 1, un únic grup actiu); D130-06 aprovat només grup PAGAT bloquejat, fraccions pendents; D130-07 aprovat (dues vies diferenciades d'import); D130-08 aprovat (enllaços/transferències/manuals via UC); D130-09 aprovat grup pagat de lectura, tractament fiscal pendent; D130-10 aprovat exclusivitat activa. **D130-11 / antiga pregunta 8 PENDENT:** recomanació confirmar conjuntament membres i preus en una versió comercial coherent.
+
+**La taula de preguntes que segueix és HISTÒRICA, no la llista actual de decisions pendents.**
+
+
 **Estat:** 24/10/2026. Les dues decisions aprovades són (B) previsualització automàtica quan canvia el grup, mai aplicació automàtica, i (A) conservar el preu pactat com a vigent fins a confirmació expressa d'actor autoritzat. També vigent: un receptor fiscal per pagament. No tornar a preguntar aquests punts.
 
 | ID | Pregunta a la responsable | Alternatives de disseny que NO estan aprovades | Impacte |
