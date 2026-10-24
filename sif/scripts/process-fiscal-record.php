@@ -27,7 +27,8 @@ try {
     // outside a disposable, explicitly opted-in local test database.
     (new FiscalRecordLegacyCliWriteGate())->assertAllowed(
         (string) ($config['env'] ?? ''),
-        getenv('SIF_UC074_LEGACY_CLI_TEST_OPT_IN')
+        getenv('SIF_UC074_LEGACY_CLI_TEST_OPT_IN'),
+        (string) ($config['db']['dsn'] ?? '')
     );
     [$recordType, $selector, $input] = (new \Prisma\Sif\Cli\FiscalRecordArguments())->parse(array_slice($argv, 1));
     $sifDb = ConnectionFactory::make($config);
