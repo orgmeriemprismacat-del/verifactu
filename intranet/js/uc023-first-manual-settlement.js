@@ -109,7 +109,7 @@
                     || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.uuid_factura)
                     || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.uuid_payment)
                     || !['PROJECTED','PENDING_OR_REVIEW'].includes(result.web_projection_status)
-                    || !['QUEUED','PENDING','PENDING_OR_REVIEW','NOT_REQUESTED'].includes(result.notification_status)) {
+                    || !['QUEUED_OR_REUSED','PENDING'].includes(result.notification_status)) {
                     throw new Error('Commit receipt is ambiguous');
                 }
                 status.textContent='F1 i cobrament confirmats al SIF. '
