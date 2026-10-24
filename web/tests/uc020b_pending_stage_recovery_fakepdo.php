@@ -8,6 +8,8 @@ require __DIR__ . '/../inc/UC020bPendingStageRecovery.php';
 final class Uc020bRecoveryFakeDb extends PDO
 {
     public bool $active = false, $unsafeSession = false, $failQuery = false;
+    public ?string $failReadStage = null;
+    public bool $throwOnRead = false;
     public string $schema = 'web_dev';
     public array $sql = [];
     public array $tables = [
@@ -71,9 +73,29 @@ final class Uc020bRecoveryFakeStmt extends PDOStatement
         } else { throw new LogicException('Unknown SELECT'); }
         return true;
     }
-    public function fetch(int $mode=PDO::FETCH_DEFAULT, int $orientation=PDO::FETCH_ORI_NEXT, int $offset=0): mixed
-    { return $this->rows[0] ?? false; }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
+    private function stage(): string {
+        if (str_contains($this->sql, 'SELECT DATABASE()')) return 'session';
+        if (str_contains($this->sql, 'information_schema.TABLES')) return 'tables';
+        if (str_contains($this->sql, 'information_schema.STATISTICS')) return 'indexes';
+        return 'candidates';
+    }
+    public function errorCode(): ?string {
+        return $this->db->failReadStage === $this->stage() ? 'HY000' : '00000';
+    }
+    public function fetch(int $mode=PDO::FETCH_DEFAULT, int $orientation=PDO::FETCH_ORI_NEXT, int $offset=0): mixed {
+        if ($this->db->failReadStage === $this->stage()) {
+            if ($this->db->throwOnRead) throw new PDOException('SYNTHETIC_PRIVATE_FETCH_ERROR');
+            return false;
+        }
+        return $this->rows[0] ?? false;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array|false {
+        if ($this->db->failReadStage === $this->stage()) {
+            if ($this->db->throwOnRead) throw new PDOException('SYNTHETIC_PRIVATE_FETCHALL_ERROR');
+            return false;
+        }
+        return $this->rows;
+    }
 }
 
 $pass = 0; $fail = 0;
@@ -148,6 +170,12 @@ probe(static fn($d)=>$d->rows[0]['A_PAGAR']=null,409,'missing exact price blocke
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=null,409,'orphaned enrollment blocked');
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=3,409,'unknown documentary decision state blocked');
 probe(static fn($d)=>$d->failQuery=true,503,'SQL failure fails closed');
+foreach (['session','tables','indexes','candidates'] as $part) {
+    probe(static function($d) use($part) { $d->failReadStage=$part; },503,
+        "silent PDO fetch false ($part) is unavailable");
+    probe(static function($d) use($part) { $d->failReadStage=$part; $d->throwOnRead=true; },503,
+        "PDO fetch exception ($part) is unavailable");
+}
 denied(422,static fn()=>(new UC020bPendingStageRecovery(new Uc020bRecoveryFakeDb()))->scan(-1,50),'negative cursor refused');
 denied(422,static fn()=>(new UC020bPendingStageRecovery(new Uc020bRecoveryFakeDb()))->scan(0,51),'unbounded scan refused');
 
