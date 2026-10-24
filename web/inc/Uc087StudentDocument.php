@@ -59,7 +59,10 @@ final class Uc087StudentDocument
         } else {
             // Passports and foreign IDs have no globally verifiable checksum.
             // Do not make a Secretariat review or an authenticity claim.
-            $number = trim($rawDocument);
+            // The existing academic WEB writer uses Text::text_maj before
+            // storing DNI. Normalize foreign ASCII the same way here, so
+            // the validated value, UC107 lock and durable INSERT agree.
+            $number = strtoupper(trim($rawDocument));
             $count = preg_match_all('/./us', $number);
             if (!is_int($count) || $count < 3 || $count > 30
                 // UC107 academic lock still requires ASCII to avoid non-binary

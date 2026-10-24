@@ -16,11 +16,21 @@ $valid = [
     ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'FR','dni'=>'AA1234567'],
     ['tipus_document'=>'DOC_ID_ESTRANGER','pais_emissor_document'=>'DE','dni'=>'AB-1234/56'],
     ['tipus_document'=>'ALTRE_ACREDITATIU','pais_emissor_document'=>'MA','dni'=>'MAR-1234'],
+    ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'fr','dni'=>'ab-1234'],
 ];
 foreach ($valid as $i => $row) {
     $normalized = Uc087StudentDocument::fromRequest($row);
     uc087Assert($normalized['number'] !== '' && $normalized['country'] === strtoupper($row['pais_emissor_document']), 'valid student document ' . $i);
 }
+$foreign = Uc087StudentDocument::fromRequest([
+    'tipus_document'=>'PASSAPORT',
+    'pais_emissor_document'=>'fr',
+    'dni'=>'ab-1234',
+]);
+uc087Assert(
+    $foreign['number'] === 'AB-1234' && $foreign['country'] === 'FR',
+    'canonical document number matches WEB text_maj and UC107'
+);
 foreach ([
     ['tipus_document'=>'DNI','pais_emissor_document'=>'ES','dni'=>'12345678A'],
     ['tipus_document'=>'NIE','pais_emissor_document'=>'FR','dni'=>'X1234567L'],
