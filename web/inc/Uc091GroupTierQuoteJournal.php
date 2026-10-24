@@ -28,7 +28,9 @@ final class Uc091GroupTierQuoteJournal
         }
         self::requireTransaction($db);
         self::validateSeal($sealed);
-        self::lockEnrollmentRequest($db, $idpag, $requestKey);
+        self::lockEnrollmentRequest(
+            $db, $idpag, $requestKey, $sealed['group_payload_sha256'] ?? null
+        );
         self::lockAndCheckMembers($db, $idpag, $sealed);
 
         $json = json_encode($sealed,
@@ -77,12 +79,17 @@ final class Uc091GroupTierQuoteJournal
                 throw new DomainException('UC-091 incomplete frozen quote');
             }
         }
+        if (!is_string($sealed['group_payload_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $sealed['group_payload_sha256']) !== 1) {
+            throw new DomainException('UC-091 missing accepted group composition hash');
+        }
         Uc091GroupTierQuoteSeal::assertCurrentMatches(
             $sealed,
             ['edition' => $sealed['edition'], 'pricing' => $sealed['pricing'],
                 'participant' => $sealed['participant'],
                 'group_total' => $sealed['group_total'] ?? null,
-                'quoted_at' => $sealed['quoted_at'] ?? null],
+                'quoted_at' => $sealed['quoted_at'] ?? null,
+                'group_payload_sha256' => $sealed['group_payload_sha256']],
             $sealed['inscription_ids']
         );
     }
@@ -111,12 +118,14 @@ final class Uc091GroupTierQuoteJournal
         }
     }
 
-    private static function lockEnrollmentRequest(mysqli $db, int $idpag, string $requestKey): void
+    private static function lockEnrollmentRequest(
+        mysqli $db, int $idpag, string $requestKey, mixed $payloadHash
+    ): void
     {
         // Same transactional enrollment journal inserted earlier by
         // DescompteGrup::enviarDades(). No standalone quote without enrollment.
         $stmt = $db->prepare(
-            'SELECT IDPAG FROM group_enrollment_attempts '
+            'SELECT IDPAG, PAYLOAD_SHA256 FROM group_enrollment_attempts '
             . 'WHERE REQUEST_KEY = ? FOR UPDATE'
         );
         if (!$stmt) {
@@ -127,8 +136,10 @@ final class Uc091GroupTierQuoteJournal
             if (!$stmt->execute()) {
                 throw new RuntimeException('UC-091 enrollment journal lookup failed');
             }
-            $stmt->bind_result($actualIdpag);
-            if (!$stmt->fetch() || (string) $actualIdpag !== (string) $idpag) {
+            $stmt->bind_result($actualIdpag, $actualPayloadHash);
+            if (!$stmt->fetch() || (string) $actualIdpag !== (string) $idpag
+                || !is_string($payloadHash) || !is_string($actualPayloadHash)
+                || !hash_equals($actualPayloadHash, $payloadHash)) {
                 throw new DomainException('UC-091 quote has no matching group enrollment journal');
             }
         } finally {
