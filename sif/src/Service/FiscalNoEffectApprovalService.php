@@ -47,8 +47,8 @@ final class FiscalNoEffectApprovalService
         if ($this->environment === '' || $this->environment === 'UNKNOWN') {
             throw SifException::unavailable('UC-074 environment is not configured');
         }
-        if ($actorId === '' || mb_strlen($actorId, 'UTF-8') > 120
-            || $transportId === '' || mb_strlen($transportId, 'UTF-8') > 120
+        if ($actorId === '' || strlen($actorId) > 120
+            || $transportId === '' || strlen($transportId) > 120
             || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $approvalRequestId) !== 1
             || preg_match(
                 '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
