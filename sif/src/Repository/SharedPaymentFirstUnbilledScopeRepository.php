@@ -91,7 +91,7 @@ final class SharedPaymentFirstUnbilledScopeRepository
             $key = $line['PARTY_KEY'] ?? null;
             $nif = $line['NIF_CIF'] ?? null;
             $net = $this->cents($line['NET_AMOUNT'] ?? null);
-            if ($id <= 0 || (isset($seenIds[$id]) && $seenIds[$id] !== $nif)
+            if ($id <= 0 || isset($seenIds[$id])
                 || !is_string($uuid) || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $uuid) !== 1
                 || isset($seenUuids[strtolower($uuid)])
                 || (int) ($line['ORDRE'] ?? 0) !== $i + 1
