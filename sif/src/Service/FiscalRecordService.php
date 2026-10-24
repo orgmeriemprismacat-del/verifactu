@@ -104,7 +104,7 @@ final class FiscalRecordService
                 ? $this->payloads->cancellation($invoice, $previous, $input)
                 : $this->payloads->subsanation($invoice, $previous, $input);
             $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
-            $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash']);
+            $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash'], $approvalEventUuid);
             if ($existing !== null) {
                 // A replay has the exact same invoice and command hash, including
                 // the approval UUID. Never issue an additional fiscal record.
@@ -162,7 +162,7 @@ final class FiscalRecordService
                 ? $this->payloads->cancellation($invoice, $previous, $input)
                 : $this->payloads->subsanation($invoice, $previous, $input);
             $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
-            $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash']);
+            $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash'], $approvalEventUuid);
             if ($existing === null) {
                 throw new \RuntimeException('Duplicate key detected, but queued fiscal record could not be loaded.');
             }
