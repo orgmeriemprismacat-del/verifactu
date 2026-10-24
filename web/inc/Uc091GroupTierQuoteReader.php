@@ -73,7 +73,7 @@ final class Uc091GroupTierQuoteReader
             'SELECT c.ID_PREU, p.IMPORT, p.DATAI, p.DATAF
                FROM curs AS c
                INNER JOIN preu AS p ON p.ID = c.ID_PREU
-              WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? LIMIT 2'
+              WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? AND c.PUBLIC = 1 LIMIT 2'
             . ($lockTariffs ? ' FOR SHARE' : '')
         );
         if (!$edition) {
