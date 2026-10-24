@@ -77,5 +77,68 @@ try {
     fwrite(STDERR, "FAIL: three participants: unexpected exception\n");
     ++$fail;
 }
+// La composició del grup no es pot ampliar un cop confirmada i no pot
+// reutilitzar una proposta anterior en afegir o modificar un membre.
+$group = $reflection->newInstanceWithoutConstructor();
+$members->setValue($group, []);
+$quoteId = $reflection->getProperty('groupQuotedPriceId');
+$quoteHash = $reflection->getProperty('groupQuotedSnapshotHash');
+$committed = $reflection->getProperty('groupEnrollmentCommitted');
+$committed->setValue($group, false);
+$quoteId->setValue($group, 15);
+$quoteHash->setValue($group, str_repeat('a', 64));
+$person = ['Anna', 'Exemple', '12345678Z', '600000000', 'a@example.test',
+    'Carrer Exemple', '08000', 'Barcelona', 'docent', 'grau', ''];
+$group->afegirDadesAlumne(...$person);
+if (count($members->getValue($group)) === 1
+    && $quoteId->getValue($group) === null
+    && $quoteHash->getValue($group) === null) {
+    ++$pass;
+} else {
+    ++$fail;
+    fwrite(STDERR, "FAIL: adding participant must invalidate quoted offer\n");
+}
+try {
+    $duplicate = $person;
+    $duplicate[2] = ' 12345678z ';
+    $group->afegirDadesAlumne(...$duplicate);
+    ++$fail;
+    fwrite(STDERR, "FAIL: duplicate DNI within group accepted\n");
+} catch (DomainException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_DUPLICATE_MEMBER'
+        && count($members->getValue($group)) === 1) ++$pass;
+    else ++$fail;
+}
+try {
+    $missing = $person;
+    $missing[2] = ' ';
+    $group->afegirDadesAlumne(...$missing);
+    ++$fail;
+    fwrite(STDERR, "FAIL: empty member document accepted\n");
+} catch (InvalidArgumentException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_MEMBER_DOCUMENT_REQUIRED') ++$pass;
+    else ++$fail;
+}
+$committed->setValue($group, true);
+try {
+    $second = $person;
+    $second[2] = '87654321X';
+    $group->afegirDadesAlumne(...$second);
+    ++$fail;
+    fwrite(STDERR, "FAIL: already committed group accepted another member\n");
+} catch (DomainException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED'
+        && count($members->getValue($group)) === 1) ++$pass;
+    else ++$fail;
+}
+$committed->setValue($group, false);
+$fp = $reflection->getMethod('groupQuoteFingerprint');
+$previous = $fp->invoke($group);
+$members->setValue($group, array_merge($members->getValue($group), [['Nova', 'Persona', '87654321X']]));
+if ($previous !== $fp->invoke($group)) ++$pass;
+else {
+    ++$fail;
+    fwrite(STDERR, "FAIL: changed group composition did not change quote fingerprint\n");
+}
 echo "UC-118 group minimum: $pass PASS, $fail FAIL (no DB/SMTP/TPV)\n";
 exit($fail === 0 ? 0 : 1);
