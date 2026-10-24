@@ -32,14 +32,39 @@ final class LateDiscountWebSifEvidenceBridge
         // Read the enrollment-fund lineage under the same SIF transaction,
         // rather than treating invoice-wide allocations as person-level cash.
         $fund = $this->fundLineage->inspect($sifDb, $idInsc);
-        $result = self::bindEvidence($web, $sif);
-        if (($fund['id_insc'] ?? null) !== $idInsc
+        return self::bindFundEvidence(self::bindEvidence($web, $sif), $fund, $idInsc);
+    }
+
+    /**
+     * Strict advisory attachment. A ledger movement is never a proof of
+     * a legitimate payee or a successful external bank refund.
+     */
+    public static function bindFundEvidence(array $result, array $fund, int $idInsc): array
+    {
+        if ($idInsc < 1 || ($result['id_insc'] ?? null) !== $idInsc
+            || ($fund['id_insc'] ?? null) !== $idInsc
             || !self::isHash($fund['snapshot_fingerprint'] ?? null)
+            || ($fund['status'] ?? null) !== 'REVIEW_REQUIRED'
             || ($fund['reconciliation_complete'] ?? null) !== false
             || ($fund['financial_effect_authorized'] ?? null) !== false
-            || ($fund['payer_party_key'] ?? false) !== null
-            || ($fund['available_surplus_cents'] ?? false) !== null) {
+            || ($fund['bank_refund_verified'] ?? null) !== false
+            || !array_key_exists('payer_party_key', $fund)
+            || $fund['payer_party_key'] !== null
+            || !array_key_exists('available_surplus_cents', $fund)
+            || $fund['available_surplus_cents'] !== null
+            || ($result['financial_effect_authorized'] ?? null) !== false
+            || ($result['reconciliation_complete'] ?? null) !== false
+            || !self::isHash($result['composite_fingerprint'] ?? null)) {
             throw new \DomainException('UC090 SIF fund evidence cannot authorize settlement.');
+        }
+        foreach (['external_allocated_cents','refund_exit_recorded_cents','credit_created_cents'] as $amount) {
+            if (!is_int($fund[$amount] ?? null) || $fund[$amount] < 0) {
+                throw new \DomainException('UC090 fund movement amount is not verified.');
+            }
+        }
+        if (!is_int($fund['net_internal_transfer_cents'] ?? null)
+            || !is_bool($fund['contains_unclassified_movement'] ?? null)) {
+            throw new \DomainException('UC090 transfer evidence is malformed.');
         }
         $result['fund_snapshot_fingerprint'] = $fund['snapshot_fingerprint'];
         $result['funds_review'] = [
