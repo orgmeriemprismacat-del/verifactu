@@ -1,0 +1,50 @@
+{
+  "id": "UC055-IMPLEMENTED-MAIN-20261024",
+  "date": "2026-10-24",
+  "status": {
+    "documented": true,
+    "implemented_in_main": true,
+    "locally_tested_isolated": true,
+    "full_checkout_tested": false,
+    "verified_pay_dev_test": false,
+    "deployed": false
+  },
+  "source": {
+    "repo": "orgmeriemprismacat-del/verifactu",
+    "pr": 1289,
+    "merge_sha": "3d3af05f6bf6c7c279482d04512f7a5d4e3e6875",
+    "previous_merges": [
+      1170,
+      1177
+    ]
+  },
+  "code_checked": {
+    "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php": "a911b34cc7cab6554ebdd46532ea96232f361daa",
+    "sif/tests/run-uc055-document-availability-no-db.php": "05fce18b5f9e45ba4b3b494107cc79b3a9e7f4fc",
+    "sif/tests/run-uc055-private-read-no-db.php": "6550524bbb338884f96b067e969e79962c67f2cc",
+    ".github/workflows/uc055-document-boundaries.yml": "f680a31445f62accb077f93fb427cba22a06a6dc"
+  },
+  "test_evidence": {
+    "type": "PHP 8.4.24 isolated subset",
+    "passed": 78,
+    "failed": 0,
+    "notes": "Main PHP files exact blob except DocumentJobRepository: six original methods exercised in reconstructed minimal class; runner blobs verified. No complete checkout test.",
+    "workflow": {
+      "run_id": 40111848884,
+      "status": "failure",
+      "steps_executed": 0,
+      "assessment": "NO PHP CI EXECUTED"
+    }
+  },
+  "remaining_in_issue": 1087,
+  "deferred_crash_issue": 696,
+  "release_authorizations": {
+    "ftp": false,
+    "deploy": false,
+    "database_migration": false,
+    "flags": false,
+    "smtp": false,
+    "aeat": false
+  },
+  "note": "Main implementation does not imply PAY-DEV/TEST verification, approval to go live, or deployed environment status."
+}
