@@ -175,4 +175,25 @@ const addFail = browser.slice(browser.indexOf('afegirAlumne.fail(function'),brow
 assert.match(addFail, /jqXHR.status === 409/);
 assert.match(addFail, /jqXHR.status === 422/);
 assert.doesNotMatch(addFail, /\$\.ajax\(/);
+const courseAndGroup = group.slice(
+  group.indexOf('public function mostraFormulariDadesCursIGrup('),
+  group.indexOf('private function __buscarEdicions(')
+);
+const realMembers = courseAndGroup.indexOf('$numAlumnes = count($this->dadesGrup)');
+const shownMembers = courseAndGroup.indexOf("id='num-alumnes'");
+assert.ok(realMembers >= 0 && shownMembers > realMembers, 'page 4 count must derive from actual session members');
+const page4Ack = browser.slice(
+  browser.indexOf('requestPagina4.done(function(page)'),
+  browser.indexOf('requestPagina4.fail(function')
+);
+assert.match(page4Ack, /Number\(\$\("#num-alumnes"\)\.text\(\)\.trim\(\)\)/);
+assert.match(page4Ack, /Number\.isSafeInteger\(membresServidor\)/);
+assert.match(page4Ack, /numAlumnesGrup = membresServidor/);
+assert.match(page4Ack, /dadesGrup = new Array\(membresServidor\)/);
+const uncertainAdd = browser.slice(
+  browser.indexOf('afegirAlumne.fail(function'),
+  browser.indexOf('afegirAlumne.fail(function') + 1400
+);
+assert.match(uncertainAdd, /mostrarPagina\(\)/);
+assert.doesNotMatch(uncertainAdd, /\$\.ajax\(/);
 console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
