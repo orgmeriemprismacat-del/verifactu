@@ -17,7 +17,7 @@ final class Uc023PostcommitManualNoticeRuntime
     public function __construct(private ?\Closure $enqueue = null) {}
 
     public function afterCommit(
-        PDO $sif, array $config, string $uuidPayment, array $projection
+        PDO $sif, array $config, string $uuidPayment, array $projection, array $summary = []
     ): array {
         $pending = [
             'status'=>'PENDING',
@@ -30,6 +30,13 @@ final class Uc023PostcommitManualNoticeRuntime
             || getenv('SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED') !== '1'
             || getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED') !== '1') {
             return $pending;
+        }
+        // The UC-047 producer has already checked original SIF receipt/journal
+        // identity. Requiring its typed ACK here prevents a future caller from
+        // queueing based on WEB PROJECTED alone. This is only an eligibility
+        // check: the actual notification still re-reads committed SIF/WEB.
+        if (!self::verifiedUc047Summary($summary, $uuidPayment)) {
+            return $pending + ['code'=>'UC058_UC047_SUMMARY_NOT_VERIFIED'];
         }
         try {
             if ($sif->inTransaction()
@@ -63,6 +70,26 @@ final class Uc023PostcommitManualNoticeRuntime
             // Preserve original payment identity for inspector/recovery only.
             return $pending + ['code'=>'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW'];
         }
+    }
+
+    /**
+     * A successful WEB family projection is not a verified UC-047 summary.
+     * Accept only the exact receipt and typed, non-monetary VERIFIED result
+     * produced by Uc047PostcommitInvoiceSummaryRuntime.
+     */
+    public static function verifiedUc047Summary(array $summary, string $uuidPayment): bool
+    {
+        return preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $uuidPayment
+        ) === 1
+            && ($summary['status'] ?? null) === 'VERIFIED'
+            && ($summary['uuid_payment'] ?? null) === $uuidPayment
+            && is_int($summary['invoice_count'] ?? null)
+            && $summary['invoice_count'] > 0
+            && ($summary['retry_payment'] ?? null) === false
+            && ($summary['invoice_issued'] ?? null) === false
+            && ($summary['payment_created'] ?? null) === false;
     }
 
     /**

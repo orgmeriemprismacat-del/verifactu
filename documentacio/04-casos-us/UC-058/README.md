@@ -65,3 +65,10 @@ Test nou de contracte estàtic sense BD ni xarxa: sif/tests/Contract/uc058-cours
 **NO EXECUTAT contra checkout complet:** test de contracte en el repositori complet, php -l del worker remot, proves MySQL amb pdo_mysql, concurrència, captura SMTP, E2E Redsys→outbox→document→correu, paritat REGAL, HOSTING/FTP i prova efectiva de configuració. No s'ha enviat cap missatge real.
 
 **Gates futurs:** test de fallada preclaim conservant PENDING; dos workers simultanis sense doble enviament; timeout i crash post-acceptació sense retry; SENT ja persistent amb credencial absent; hash i destinatari/sink DEV; proves de PDF READY/SHA i de paritat per template; confirmar propietat única del transport, dades SIF/WEB TEST aïllades i autorització expressa per qualsevol cutover. Separar codi integrat, test executat, evidència de preproducció i desplegament.
+
+
+## 24/10/2026 — gate local UC-047 VERIFIED abans de l'outbox UC-058
+
+La primera F1 manual ja segueix `Uc023FirstManualSettlementDispatcher` → SIF COMMIT → projecció WEB UC-023 → resum `Uc047PostcommitInvoiceSummaryRuntime` → avís `Uc023PostcommitManualNoticeRuntime`. La comprovació de resum verificat al dispatcher **no era una precondició del servei d'avís mateix**: una futura crida amb `PROJECTED` i flags autoritzats podia arribar a encolar sense aportar l'ACK UC-047. La candidata #1221 exigeix també en el servei l'ACK tipificat `VERIFIED`, `UUID_PAYMENT` original, `invoice_count > 0` i absència d'efectes monetaris. En cas contrari retorna `PENDING`/`UC058_UC047_SUMMARY_NOT_VERIFIED` sense obrir WEB, fer claim, SMTP o repetir pagament.
+
+La connexió existent del dispatcher transmet ara el resum real; manté el gate previ i la separació de propietaris. `sif/tests/run-uc058-postcommit-summary-guard-no-db.php` és una regressió **escrita, NO EXECUTADA** (ajornament #1239). Codi només en candidata, sense merge, DDL, flags, enviament ni desplegament. Aquesta addenda amplia i **no substitueix** les notes històriques. Recuperació `recover-uc023-web-family.php` continua en #1218 i encara no encadena explícitament el resum/avís després de tornar a projectar WEB.

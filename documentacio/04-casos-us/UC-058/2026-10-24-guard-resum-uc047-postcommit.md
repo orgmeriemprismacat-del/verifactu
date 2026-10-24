@@ -1,0 +1,19 @@
+# UC-058 — prova de resum UC-047 tipificat abans d'encolar el rebut
+
+**Data:** 24/10/2026. **Base de codi** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`, PR propietària [#1221](https://github.com/orgmeriemprismacat-del/verifactu/pull/1221). Es manté la decisió conjunta `DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01`.
+
+## Defecte reproduïble per lectura
+
+`Uc023FirstManualSettlementDispatcher::execute()` ja impedia invocar la notificació quan el resum UC-047 no era `VERIFIED`, però `Uc023PostcommitManualNoticeRuntime::afterCommit()` només rebia el resultat `PROJECTED` d'UC-023. La precondició UC-047 existia **només al consumidor actual**, no a l'API del runtime. Un consumidor nou o un error de cablejat podria ometre-la sense que el servei UC-058 fallés tancat (quan s'habilitin els flags). Aquest forat és una regressió de contracte, **no** una prova d'un enviament real incorrecte.
+
+## Canvi restringit
+
+- `Uc023PostcommitManualNoticeRuntime::afterCommit(..., array $summary = [])` exigeix internament resum `VERIFIED`, `uuid_payment` idèntic al CHARGE original, `invoice_count` enter positiu i els tres indicadors de no-repetició de diners/emissió en `false`. Absència, error o contradicció → `PENDING / UC058_UC047_SUMMARY_NOT_VERIFIED`, `notification_queued=false`, `smtp_attempted=false`, `retry_payment=false`. Es conserva el doble opt-in i no es crea cap servei de diners.
+- L'únic consumidor directe `Uc023FirstManualSettlementDispatcher` passa el resum que ja acaba de comprovar, mantenint el guard de VERIFIED anterior. No es toca el llançador d'F1, CHARGE, writer WEB ni cap ruta pública.
+- Nou `run-uc058-postcommit-summary-guard-no-db.php`: els casos negatius i positius són sintètics, amb PDO fake i callback d'outbox injectat, sense socket, SMTP, BD, HTTP, dades ni flags persistits.
+
+## Límits de recuperació i propietaris
+
+El CLI `sif/scripts/recover-uc023-web-family.php` (propietari [#1218](https://github.com/orgmeriemprismacat-del/verifactu/pull/1218)) pot reaplicar la projecció WEB des del mateix CHARGE SIF, però no consta que reprengui el resum UC-047 i l'avís UC-058 després d'`--apply`. Cal recuperar únicament aquests efectes postcommit, amb relectura autoritativa i claus idempotents; **mai** tornar a cobrar, emetre una F1 o fer replay SMTP. Aquesta PR UC-058 **no modifica** el CLI d'una altra PR. `SAVE_SEND` de notes i acord de fraccionament no forma part del rebut.
+
+**Qualificació:** revisió estàtica de la candidata (resultats en fitxer d'evidència apart). Tests PHP natius, MySQL8, SMTP, HTTP/E2E, concurrència i acceptació conjunta **NO EXECUTATS per ajornament explícit #1239**. No hi ha merge, deploy, FTP, DDL, flags, banc, AEAT ni activació de transports.
