@@ -2255,3 +2255,19 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
+
+
+## 2026-10-24 · UC-130: increment independent, sense activació
+
+Implementació parcial segons l’encàrrec exprés UC-130: consumir les decisions
+DEC-UC118-UC130-PREVISUALITZACIO-GRUP-2026-10-24-01 i DEC-UC130
+-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02 / -CONFIRMACIO-CONJUNTA-2026-10-24-03
+/ -BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04, llegides a
+[PR #1301](https://github.com/orgmeriemprismacat-del/verifactu/pull/1301), encara OPEN/DRAFT, NO MAIN.
+Cap regla nova aprovada implícitament. Model SQL candidat PENDENT REVISIÓ,
+no aplicat; numeració encara proposada. Helper #1310 reutilitzat literalment,
+política pura de bloqueig, preview de composició, port de lectura i maqueta
+P0–P6 sintètica. [Abast, SHA, proves i bloquejos](../../documentacio/04-casos-us/UC-130/11-implementacio-independent-i-bloquejos-2026-10-24.md).
+17 comprovacions de navegador sintètic PASS; PHP/MySQL/auth/CSRF/SIF NO EXECUTATS.
+Coordinador i adaptadors reals ABSENTS; UC-130 global INCOMPLETA, NO DESPLEGADA.
+No merge, DDL aplicada, flags, FTP ni operacions econòmiques.
