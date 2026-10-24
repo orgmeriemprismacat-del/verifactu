@@ -276,6 +276,23 @@ try {
         [$badContact] = $create($store, $document, $invoice, $alta, $relations, $changedProfile, 1);
         $expect(409, static fn() => $badContact->inspect($actor, 7),
             'UC069 contact evidence mismatch refused before private read');
+        foreach ([
+            'nif' => ['nif' => 'B87654321'],
+            'fiscal name' => ['name' => 'Different Fiscal Company'],
+        ] as $kind => $change) {
+            $changedIdentity = array_replace($payload, [
+                'billing' => array_replace($billing, $change),
+            ]);
+            $wrongIdentityProfile = array_replace($profile, [
+                'BILLING_SNAPSHOT_JSON' => json_encode($changedIdentity, JSON_THROW_ON_ERROR),
+                'SNAPSHOT_HASH' => (new PayloadIdempotencyValidator())->calculateHash($changedIdentity),
+            ]);
+            [$wrongIdentity] = $create(
+                $store, $document, $invoice, $alta, $relations, $wrongIdentityProfile, 1
+            );
+            $expect(409, static fn() => $wrongIdentity->inspect($actor, 7),
+                'UC069 confirmed ' . $kind . ' differs from frozen fiscal receiver before PDF read');
+        }
         [$noConsentAudit] = $create($store, $document, $invoice, $alta, $relations, $profile, 0);
         $expect(409, static fn() => $noConsentAudit->inspect($actor, 7),
             'UC069 profile without matching approval event refused before private read');
