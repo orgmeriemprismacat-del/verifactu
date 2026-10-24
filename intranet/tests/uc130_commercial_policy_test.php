@@ -12,7 +12,11 @@ $decide = static fn(array $rows, bool $complete = true, bool $locked = false): a
 $none = [['id_insc'=>1,'state'=>'NONE'],['id_insc'=>2,'state'=>'NONE']];
 $check($decide($none)['can_edit'], 'complete unpaid scope');
 $pending = $none; $pending[0]['state'] = 'PENDING';
-$check($decide($pending)['state'] === 'EDITABLE', 'pending is not paid');
+$pendingDecision = $decide($pending);
+$check($pendingDecision['state'] === 'REVIEW' && $pendingDecision['can_edit'] === false, 'pending blocks commercial editor preventively');
+$check($pendingDecision['reason'] === 'PAYMENT_ATTEMPT_PENDING', 'pending is not reported as a paid receipt');
+try { Uc130CommercialEditPolicy::assertEditable($pendingDecision); $check(false, 'pending POST must not mutate'); }
+catch (RuntimeException $e) { $check($e->getCode() === 503, 'pending mutation returns review'); }
 foreach ([0, 1] as $index) {
     $paid = $none; $paid[$index]['state'] = 'CONFIRMED';
     $result = $decide($paid);
@@ -20,6 +24,10 @@ foreach ([0, 1] as $index) {
     try { Uc130CommercialEditPolicy::assertEditable($result); $check(false, 'forced mutation'); }
     catch (RuntimeException $e) { $check($e->getCode() === 409, 'backend conflict'); }
 }
+$paidAndPending = [['id_insc'=>1,'state'=>'CONFIRMED'],['id_insc'=>2,'state'=>'PENDING']];
+$check($decide($paidAndPending)['state'] === 'LOCKED', 'confirmed takes precedence over pending');
+$pendingAndUncertain = [['id_insc'=>1,'state'=>'PENDING'],['id_insc'=>2,'state'=>'UNCERTAIN']];
+$check($decide($pendingAndUncertain)['state'] === 'REVIEW', 'pending plus uncertain blocks');
 $check($decide($none, true, true)['state'] === 'LOCKED', 'refund never unlocks');
 $check($decide($none, false)['state'] === 'REVIEW', 'unavailable reader');
 $check($decide([$none[0]])['state'] === 'REVIEW', 'missing member coverage');
