@@ -6,6 +6,7 @@
 
 - [Auditoria inicial i addenda 24/10](01-auditoria-consolidacio-2026-10-24.md): SHA, procedència, recorregut actual i recuperació, sense donar per executables els dissenys antics.
 - [Continuació de codi i límits](02-continuacio-conciliacio-eleccio-2026-10-24.md): funcionalitat nova, camps/estats del journal, locks i dependències, proves i pendents reals.
+- [Consentiment, prepagament, prova i bloquejos](03-consent-prepagament-i-estat-2026-10-24.md): SHA dels components nous, proves realment executades, dependències #1296 i manques de contracte.
 - [Prova inicial del càlcul de diferències](../../05-proves-i-evidencies/UC-090/2026-10-24-preview-pure.md): 21 PASS del primer lot.
 - [Barrera de confirmació del pagador](../../05-proves-i-evidencies/UC-090/2026-10-24-choice-policy-pure.md): 18 PASS del segon lot.
 - [Conciliació + journal](../../05-proves-i-evidencies/UC-090/2026-10-24-settlement-journal-offline.md): 26 PASS aritmètics + 25 PASS sobre PDO simulat, amb SHA exactes.
