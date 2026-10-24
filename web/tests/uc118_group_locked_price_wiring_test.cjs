@@ -196,4 +196,21 @@ const uncertainAdd = browser.slice(
 );
 assert.match(uncertainAdd, /mostrarPagina\(\)/);
 assert.doesNotMatch(uncertainAdd, /\$\.ajax\(/);
-console.log('UC-118 locked price source contract PASS (static, no MySQL, no SMTP)');
+// GET -> explicit user confirmation -> POST must happen before any enrollment effects.
+const presented = read('web/inc/Uc118GroupPresentedQuoteGate.php');
+assert.match(presented, /private const TTL_SECONDS = 900;/);
+assert.match(presented, /self::assertMethod\('GET'\)/);
+assert.match(presented, /self::assertMethod\('POST'\)/);
+assert.match(presented, /'token_sha256' => hash\('sha256', \$token\)/);
+assert.match(group, /public function obtenirEmpremtaOfertaGrup\(\): string/);
+assert.match(group, /id='uc118_confirmar_oferta'/);
+assert.ok(previewEndpoint.indexOf('Uc118GroupPresentedQuoteGate::present(') >
+          previewEndpoint.indexOf('mostraResumDades('));
+assert.ok(endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(') <
+          endpoint.indexOf('->enviarDades('));
+assert.ok(endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(') >
+          endpoint.indexOf('hash_equals($expectedCsrf, $providedCsrf)'));
+assert.match(browser, /quote_token: uc118QuoteToken/);
+assert.match(browser, /confirmacio_oferta: "1"/);
+assert.match(endpoint, /UC118_GROUP_PRESENTATION_REQUIRED/);
+console.log('UC-118 locked price and two-request quote presentation source contract PASS (static, no MySQL, no SMTP)');
