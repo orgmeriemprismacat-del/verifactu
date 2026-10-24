@@ -1049,7 +1049,22 @@
     "src/Service/AeatTerminalResponseConsistency.php",
     "src/Service/PackReturnFiscalProjectionPolicy.php",
     "src/Service/PackReturnReceiptStatusPolicy.php",
-    "src/Service/RedsysPackPaymentStatusService.php"
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+    "database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+    "database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql",
+    "public/api/groups/school-payer.php",
+    "src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php",
+    "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+    "src/Repository/Uc023FrozenFiscalApprovalRepository.php",
+    "src/Service/GroupSchoolPayerTakeoverCommitService.php",
+    "src/Service/PackRecipientCommercialPartyMutationGuard.php",
+    "src/Service/PackRecipientCommercialPartyPreparation.php",
+    "src/Service/PackRecipientCommercialPartyReferenceGuard.php",
+    "src/Service/PackRecipientHistoricalAllocationProjection.php",
+    "src/Service/PackRecipientPaymentSlicePlanner.php",
+    "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+    "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php"
   ],
   "webFiles": [
     ".htaccess",
