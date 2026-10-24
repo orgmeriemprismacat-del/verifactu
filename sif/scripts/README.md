@@ -73,3 +73,12 @@ Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortid
 
 La porta productiva és deliberadament doble: el script worker valida l'autorització i `SoapTransport` la revalida. Un preflight verd, per si sol, no obre producció.
 
+
+
+## UC-058 — worker CURS i inspecció privada (codi integrat; transport OFF)
+
+**Tall de codi:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. `process-course-notification-outbox.php [UUID] [--dry-run]` té consulta read-only dels estats terminals, retorn `NOT_DUE_YET` per PENDING futur, i lots limitats a 20 registres. `--dry-run` valida només destinatari i plantilla; **no** valida de manera funcional el CHARGE ni autoritza SMTP. El consum real només és possible amb els opt-ins d'entorn específics, SMTP i CHARGE/CONFIRMED + vincle fiscal coherents abans i després del claim. Un enviament dubtós queda `SENDING` per revisió, sense reenviament automàtic.
+
+`inspect-notification-outbox.php` és un CLI **privat de només lectura** (fila de cua i fins a cinc intents, sense revelar el missatge ni destinatari). Les dues rutes d'inspector ja estan declarades exactament una vegada a `sif/config/pay-domain-deployment.json` de main. La presència al manifest no acredita desplegament o permisos de hosting. El rebut manual UC-002/023 usa una via separada en HOLD; `SAVE_SEND` de notes/acord no és notificació UC-058.
+
+**Decisions de lot i replay:** `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02`, registrades a la candidata #1221; la descripció històrica dels primers desplegaments està **SUPERADA PER** aquesta revalidació. Validacions PHP/Node, MySQL8, SMTP i E2E **NO EXECUTADES** per ajornament #1239. Sense activar flags, SMTP, cron, FTP ni canviar 503/410.
