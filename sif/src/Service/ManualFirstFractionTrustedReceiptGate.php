@@ -112,6 +112,12 @@ final class ManualFirstFractionTrustedReceiptGate
         array $receipt,
         array $fiscal
     ): array {
+        // The origin string on its own is not a fiscal confirmation.
+        // Lock the immutable SIF approval and its operator audit in the SAME
+        // transaction, before any fiscal payload can enter the atomic issuer.
+        // If the migration has not been applied, this necessarily fails closed.
+        (new \Prisma\Sif\Repository\Uc023FrozenFiscalApprovalRepository())
+            ->assertApprovedLocked($sif, $scope, $receipt, $fiscal);
         $prepared = $this->prepareFromFrozenScope($sif, $scope, $receipt);
         return (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared, $fiscal);
     }
