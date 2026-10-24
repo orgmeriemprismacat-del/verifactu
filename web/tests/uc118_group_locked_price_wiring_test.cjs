@@ -213,4 +213,6 @@ assert.ok(endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(') >
 assert.match(browser, /quote_token: uc118QuoteToken/);
 assert.match(browser, /confirmacio_oferta: "1"/);
 assert.match(endpoint, /UC118_GROUP_PRESENTATION_REQUIRED/);
+assert.match(upload, /if \(\$uc118PresentedQuoteVerified !== true\)/);
+assert.match(endpoint, /->enviarDades\(\$comentaris, \$mailing, \$tipusInsc, true\)/);
 console.log('UC-118 locked price and two-request quote presentation source contract PASS (static, no MySQL, no SMTP)');
