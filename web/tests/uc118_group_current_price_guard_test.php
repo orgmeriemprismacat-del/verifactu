@@ -71,5 +71,31 @@ checkUc118(throwsUc118(
     fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['three', '5', '80.00']]),
     'UC118_GROUP_TIER_BOUND_INVALID'
 ), 'reject invalid numeric tier bounds');
+Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026', '10');
+checkUc118(true, 'matching course and edition accepted');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-B', '2026', '10'),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'different course rejected');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026bad', '10'),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'malformed year rejected');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026', ''),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'missing edition rejected');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026', '999'),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'edition longer than database field rejected');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', [], '2026', '10'),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'array injection for course rejected');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::assertSelectedEdition('CURS-A', 'CURS-A', '2026', '10 OR 1'),
+    'UC118_GROUP_EDITION_SELECTION_INVALID'
+), 'malformed edition rejected');
 echo "UC-118 price guard: $pass PASS, $fail FAIL (pure, no MySQL)\n";
 exit($fail ? 1 : 0);
