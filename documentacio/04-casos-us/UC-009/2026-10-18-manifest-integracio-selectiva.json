@@ -811,7 +811,7 @@
     "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "f104709810fb131195facd2b17ce5504fa73f578",
     "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": "75b099ac596a48480247abc9ce735636f919efea",
-    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "b544b0c6f7cd405d467b05dce5777622f430f4c0"
+    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "a2e82628447c5dc3f711c2644a56527b06f7929b"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1129,6 +1129,16 @@
       "mode": "synthetic PDO and exception shim, exact candidate guard blob"
     },
     "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md",
-    "provenance_checker_blob": "08c7f4d1a2ab61904a553191cce93e12d79eb884"
+    "provenance_checker_blob": "08c7f4d1a2ab61904a553191cce93e12d79eb884",
+    "official_runner_executed_in_checkout": false,
+    "official_runner_exact_blob_isolated": {
+      "pass": 24,
+      "fail": 0,
+      "php": "8.4.24",
+      "runner_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "guard_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "bootstrap": "minimal autoload and SifException::conflict shim"
+    },
+    "documentation_blob": "a2e82628447c5dc3f711c2644a56527b06f7929b"
   }
 }
