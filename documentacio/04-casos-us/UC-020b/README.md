@@ -322,3 +322,11 @@ S'han corregit selectivament els serveis `SensitiveDiscountProjectionPreflight` 
 **Versió executiva de #973:** binder `6add66d77061cd4509bae2c301c86c7b7fd74348`, FakePDO `85b34003e379ff09ec6ce77c4cb9957390bbad17`, i tests de contracte de font `c4f5d911...`, `fd33ae0...` i `5dee9c7...`. **Reexecució de V8 estàtic amb el HEAD actual:** 17/17, 20/20 i 16/16 PASS (total 53 assercions de font). **NO EXECUTAT:** PHP natiu del FakePDO modificat ni MySQL real. Els programes continuen en aquesta PR DRAFT; no hi ha merge ni flags.
 
 **La UC-020b global segueix NO-GO** fins a les decisions documentals, la política de retenció/autorització, la confirmació privada i la comprovació intercanal de cobrament de [l'issue #1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304). No atribuir autorització de negoci al SHA ni als tests estructurals.
+
+## 36. Compatibilitat UC-020b amb els dos previews POST d'UC-020a (24/10/2026)
+
+[57. Preview POST coherent amb la matrícula documental pendent](57-reconciliacio-preview-post-ui-pendent-2026-10-24.md): #973 incorpora l'endpoint `calcularPreu.php` idèntic al de #1306 i modifica **només** les dues peticions GET de preu dins del seu JavaScript propietari perquè enviïn `doc` per POST. La resposta `PENDING_SIF/SIF_OPERATION_STAGED`, el retorn sense token ni plaça, la pujada privada UC-116 i les promocions ACUM0/1 es conserven.
+
+**Proves executades:** 22/22 PASS del test estructural V8 compartit de privadesa/preview i 18/18 PASS de contrast d'invariants de la UI de matrícula pendent. **No executades nativament:** 66 proves PHP del preview, runner PHP de pantalla UC020b, navegador, MySQL i E2E. Els blobs JS complets de #1306 i #973 continuen diferint per la funcionalitat UC-020b; en consolidar, portar selectivament el bloc pendent i no sobreescriure el JS de main.
+
+Sense merge/FTP/DDL/flags/desplegament. Els gates funcionals restants segueixen a [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304).
