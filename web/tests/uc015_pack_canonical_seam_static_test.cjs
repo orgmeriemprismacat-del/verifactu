@@ -20,6 +20,7 @@ const checkout = source('web/pagina_efectuar_pagament_grup_automatic.php');
 const packGate = source('web/inc/PackPaymentGate.php');
 const packEcho = source('web/inc/PackIntentResponseGuard.php');
 const packReturn = source('web/inc/PayPackReturnContext.php');
+const intentEndpoint = source('sif/public/api/redsys/intents/create.php');
 const invoice = source('sif/src/Service/RedsysPackInvoiceService.php');
 const notification = source('sif/src/Service/PackPaymentNotificationService.php');
 
@@ -123,6 +124,12 @@ const checks = [
       && checkout.includes('http_response_code(503);')
       && checkout.indexOf('if (!$packBillingConfirmationEnabled) {')
           < checkout.indexOf('new SifPaymentIntentClient()')],
+  ['Signed SIF intent endpoint cannot skip PACK fiscal confirmation with flag OFF',
+    () => intentEndpoint.includes("if ($sourceType === 'PACK'")
+      && intentEndpoint.includes("SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED")
+      && intentEndpoint.includes("throw SifException::conflict('PACK fiscal confirmation is required before bank intent')")
+      && intentEndpoint.indexOf("if ($sourceType === 'PACK'") <
+         intentEndpoint.indexOf("new RedsysPackPaymentIntentService($service)")],
   ['PACK checkout creates an intent through the SIF client',
     () => checkout.includes('new SifPaymentIntentClient()')
       && checkout.includes("'source_type' => 'PACK'")],
