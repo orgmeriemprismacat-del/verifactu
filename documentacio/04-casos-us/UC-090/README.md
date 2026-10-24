@@ -4,6 +4,7 @@
 
 **Estat de desenvolupament:** PENDENT de la integració funcional. Aquesta PR implementa **quatre components SIF en branca**: càlcul per línia, política d'elecció, conciliació candidata entre deute/pagaments/retorns per pagador i journal transaccional de l'elecció. **No s'han connectat a cap HTTP, WEB/Intranet, serveis fiscals o operacions de diners.**
 
+- [Linatge econòmic de fons per inscripció](06-linatge-fons-i-pont-sif-2026-10-24.md): validació de càrrecs confirmats, reversions, crèdits i sortides registrades al SIF sense inferir un dret a devolució. [17 comprovacions estàtiques PASS; nous runners PHP NO EXECUTATS](../../05-proves-i-evidencies/UC-090/2026-10-24-linatge-fons-static.md).
 - [Lector comercial WEB i pont WEB/SIF](05-lector-web-pont-sif-2026-10-24.md): contrast d'inscripcions i projecció documental UC-116 amb evidència de factura SIF, **sense** establir saldo o pagador. [Revisió estàtica 16/16 PASS; tests PHP nous NO EXECUTATS](../../05-proves-i-evidencies/UC-090/2026-10-24-web-sif-binding-static.md).
 - [Lector SIF per inscripció](04-lector-ledger-sif-2026-10-24.md): consultes SQL preparades amb `FOR UPDATE` a `factura_linia`, `fact_rels`, moviments per inscripció i assignacions de pagament; **25 PASS** de contracte amb PDO simulat, cap pagador/saldo inferit. [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-24-ledger-sif-reader-offline.md).
 - [Auditoria inicial i addenda 24/10](01-auditoria-consolidacio-2026-10-24.md): SHA, procedència, recorregut actual i recuperació, sense donar per executables els dissenys antics.
