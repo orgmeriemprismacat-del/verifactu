@@ -1,3 +1,15 @@
+# Estat revisat UC-055 · 24/10/2026 (candidat de documentació en branca)
+
+**Baseline del codi auditat:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. El nucli documental UC-055 (job/metadades, PDF/QR i custòdia, descàrrega privada signada) és **CODI INTEGRAT A MAIN** a través de #1170 i #1177. **SUPERADA PER #1170/#1177** tota afirmació històrica d'aquest mateix README que indiqui que els blobs seleccionats continuen només a #921, #928 o #1084; les seves proves i dades operatives no passen a ser verificades per això.
+
+- [**Auditoria postmerge UC-055/16**](16-auditoria-postmerge-main-2026-10-24.md): inventari de SHA, circuit, errors i recuperació, comparació selectiva amb `codi-drive/`/`original/`, dependències i estats reals.
+- [**Evidència 19/19 comprovacions estàtiques**](../../05-proves-i-evidencies/UC-055/2026-10-24-main-postmerge-static.json): només inspecció estàtica sobre `main`, no execució PHP/MySQL/E2E. La prova de lectura privada `sif/tests/run-uc055-private-read-no-db.php` es promociona **en la mateixa branca**, encara no a `main`.
+- [**QA d'entorn UC-055 #1087**](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087): proves MySQL, worker, QR òptic final, HMAC/ACL HTTP, permisos/cron i operació; crash #696 ajornat expressament.
+
+**Desenvolupament base integrat ≠ UC certificada.** Sense prova nativa nova acreditada del checkout compost, ni verificació PAY DEV/TEST/hosting, merge, desplegament, migració, SMTP/AEAT o activació de flags. Format aprovat: PDF amb QR intern per destinatari, XML de registre AEAT separat, no Facturae/PNG independent.
+
+---
+
 > **POSTMERGE VIGENT (18/10/2026):** `DocumentRepository` i `DocumentJobRepository` amb comprovació SQL i idempotència completa **integrats a main per [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177)**, merge `1a584036647f73aec9477973264df85e5ef63125`. El text inferior «codi només en candidata #921» queda **SUPERAT PER #1177** en integració, no en verificació; 49/49 PASS locals històrics del propietari no són una reexecució nativa del checkout nou. MySQL/concurrència/worker real, PDF/QR òptic, SMTP, hosting i crash #696 **NO EXECUTATS / AJORNATS**. Cap revisió de fiscalitat internacional, ni FTP, DDL, flags o desplegament.
 
 # UC-055 · Metadades documentals i cua immutable
