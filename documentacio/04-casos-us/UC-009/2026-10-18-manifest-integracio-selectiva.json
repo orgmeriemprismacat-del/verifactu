@@ -79,8 +79,9 @@
       "source_pr": 1026,
       "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
       "source_blob_sha": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "adaptation_reason": "Reject malformed or inconsistent second AEAT attempt number under the existing locked latest-attempt query; offline PDO regression observed fail-open on the source and fail-closed 409 in the candidate. Source #1026 is retained as immutable provenance."
     },
     {
       "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
@@ -129,8 +130,9 @@
       "source_pr": 1026,
       "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
       "source_blob_sha": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "adaptation_reason": "Extend source #1026 runner from 20 to 24 expected scenarios: null, exponential, zero and inverted runner-up numbers. Official full checkout runner not executed in this audit."
     },
     {
       "path": "sif/tests/run-uc009-record-binding-pure.php",
@@ -661,15 +663,16 @@
     "PAY manifest de release composat additivament des del main més recent: preserva set fitxers post-base i inclou quatre serveis AEAT runtime nous, sense executar deploy.",
     "Prepared-panel read-only preflight now renders redacted queue_head and queue_alerts with HTML escaping; duplicate latest attempt numbers disable both reconcile buttons.",
     "AeatIntranetUiContractTest references the separate latest-attempt guard from #1026 rather than an outdated inline error string in the service.",
-    "CORRECCIÓ de l'addició temporal de PrismaPayUrls a webRuntimeFiles: #1166 l'elimina deliberadament perquè ja pertany a webFiles; build sense duplicitats."
+    "CORRECCIÓ de l'addició temporal de PrismaPayUrls a webRuntimeFiles: #1166 l'elimina deliberadament perquè ja pertany a webFiles; build sense duplicitats.",
+    "UC-009 AeatLatestSubmissionAttemptGuard and pure runner adapt #1026 to fail closed on invalid/inverted runner-up attempt numbers; 9/9 synthetic PDO smoke locally, official 24-case runner and MySQL not executed; documentary provenance 2026-10-24."
   ],
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 73,
-    "exact_git_blobs": 50,
-    "adapted": 23,
+    "exact_git_blobs": 48,
+    "adapted": 25,
     "manifest_files": 1,
-    "additional_integration_files": 67
+    "additional_integration_files": 68
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -736,7 +739,8 @@
     "web/inc/PayPackStatusClient.php",
     "web/js1619773569/pay-pack-return.js",
     "web/respostaPagamentPack.php",
-    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md"
+    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md",
+    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
@@ -806,7 +810,8 @@
     "web/respostaPagamentPack.php": "b7f6faee044986cb4a82b3048739589220572638",
     "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "f104709810fb131195facd2b17ce5504fa73f578",
     "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
-    "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": "75b099ac596a48480247abc9ce735636f919efea"
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": "75b099ac596a48480247abc9ce735636f919efea",
+    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "b544b0c6f7cd405d467b05dce5777622f430f4c0"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1110,5 +1115,19 @@
     "new_document": "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md",
     "release_source_closure_fix": "15 files present in main's SIF PHP/API/SQL tree but absent from main pay manifest are declared without altering those source files. No SQL executed.",
     "provenance_closure": "73 original source rows plus 67 additional integration/evidence rows, all pinned; manifest JSON does not self-pin."
+  },
+  "guard_fail_closed_2026_10_24": {
+    "source_guard_blob": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c",
+    "candidate_guard_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+    "source_runner_blob": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a",
+    "candidate_runner_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+    "expected_official_runner_cases": 24,
+    "official_runner_executed": false,
+    "local_pdo_smoke": {
+      "pass": 9,
+      "fail": 0,
+      "mode": "synthetic PDO and exception shim, exact candidate guard blob"
+    },
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md"
   }
 }
