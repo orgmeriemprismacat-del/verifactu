@@ -5,6 +5,7 @@ require_once dirname(__DIR__).'/src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once dirname(__DIR__).'/src/Service/Uc091FrozenGroupSnapshotEnricher.php';
 require_once dirname(__DIR__).'/src/Repository/Uc091FrozenGroupQuoteReader.php';
 require_once dirname(__DIR__).'/src/Service/Uc091GroupCommercialPreflight.php';
+require_once dirname(__DIR__).'/src/Service/Uc091GroupInvoicePayloadVerifier.php';
 use Prisma\Sif\Service\Uc091GroupCommercialPreflight;
 final class SyntheticStmt extends PDOStatement {
     private int $i=0;
@@ -108,6 +109,49 @@ $test('deny-charge-exceeds-locked-sif-pending',static function()use($prepare,$de
     $deny(static fn()=>$prepare($db,$legacy,'75.00','275.00'));});
 $test('deny-noncanonical-amount',static function()use($prepare,$deny){[$db,$legacy]=fixture();
     $deny(static fn()=>$prepare($db,$legacy,'75.005'));});
+$builder = static function(array $verified):array {
+    $lines=[];
+    foreach($verified['items'] as $item) {
+        $line=$item['inscription'];
+        $lines[]=[
+            'source_type'=>'INSCRIPCIO','source_id'=>$line['ID'],
+            'unit_price'=>$line['IMPORT_BASE'],
+            'import_base'=>$line['IMPORT_BASE'],
+            'discount_amount'=>$line['DESC_IMPORT'],
+            'taxable_base'=>$line['TOTAL'],'total'=>$line['TOTAL']
+        ];
+    }
+    return ['source_type'=>'GRUP','lines'=>$lines,
+        'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']];
+};
+$test('prepare-and-build-verified-shape',static function()use($builder){
+    [$db,$legacy]=fixture();$calls=0;
+    $result=Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static function(array $s)use($builder,&$calls):array{$calls++;return $builder($s);});
+    if($calls!==1 || $result['invoice_payload']['totals']['total']!=='300.00'
+        ||$result['snapshot']['payment']['amount']!=='75.00') throw new RuntimeException('Builder not verified exactly once');
+});
+$test('prepare-and-build-subsequent-fraction',static function()use($builder){
+    [$db,$legacy]=fixture();$legacy['payment']['amount']='225.00';
+    $result=Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'225.00','75.00',$builder);
+    if($result['snapshot']['uc091_payment_source_id']!=='IDPAG:77|PAID_BEFORE:7500')
+        throw new RuntimeException('Wrong pending event');
+});
+$test('prepare-and-build-deny-false-invoice-total',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();
+    $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static function(array $s)use($builder){$p=$builder($s);$p['totals']['total']='75.00';return $p;}));
+});
+$test('prepare-and-build-deny-missing-invoice-line',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();
+    $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static function(array $s)use($builder){$p=$builder($s);array_pop($p['lines']);return $p;}));
+});
+$test('prepare-and-build-deny-nonarray-payload',static function()use($deny){
+    [$db,$legacy]=fixture();
+    $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static fn(array $s)=>null));
+});
 echo json_encode(['scope'=>'UC091_FULL_SERVER_ONLY_WEB_QUOTE_PREFLIGHT_FAKE_PDO',
     'passed'=>$passed,'failed'=>count($failures),'failures'=>$failures,
     'mysql'=>'NOT_EXECUTED','redsys'=>'NOT_EXECUTED'],JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),PHP_EOL;
