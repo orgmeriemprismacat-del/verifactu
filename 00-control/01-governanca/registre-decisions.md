@@ -1,5 +1,7 @@
 # Registre de decisions
 
+> **IMPLEMENTACIÓ EN PR #1307 (24/10/2026, NO MAIN):** selectors DNI/NIE/passaport/document estranger/altre acreditatiu, país emissor i persistència transaccional CURS/PACK/USOC preparats; migració de WEB `DNI` a 30 i dues columnes noves **NO EXECUTADA**. UC107 allargat a 30 amb validació ASCII, PAY/CURS rellegeix dades guardades. Resta pendent revisar identitats homònimes transfrontereres i integracions PACK/GRUP, executar proves i desplegar; **cap revisió d'autenticitat de Secretaria**. [Dossier d'integració](../../documentacio/04-casos-us/UC-087/29-captura-academica-tipus-document-2026-10-24.md).
+
 ## 2026-10-24 · DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01 — sense verificació manual d'autenticitat documental
 
 **ACORDADA EXPRESSAMENT (24/10/2026):** les matrícules poden completar-se amb documents estrangers/«Altre document acreditatiu», amb validació automàtica de dades però **sense revisió d'autenticitat per Secretaria**, sense estat documental pendent i sense recollida obligatòria de còpia. La identificació fiscal del receptor es confirma separadament abans del pagament; `IDOtro` segueix OFF fins a autorització fiscal. **SUPERADA PER** aquest acord la proposta no aprovada de revisió documental manual. Tipus/país emissor a la inscripció encara pendents d'implementació. [Decisió completa](DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md).

@@ -24,3 +24,15 @@ La normativa general de facturació exigeix consignar les dades correctes del de
 **DOCUMENTAT/ACORDAT:** en aquesta candidata. **IMPLEMENTAT:** no s'ha desenvolupat la nova persistència del tipus ni el país emissor. **PROVAT/VERIFICAT/DESPLEGAT:** no per al nou contracte d'inscripció. Es manté l'ajornament de proves d'entorn UC-087 #1150. Sense merge, DDL, FTP, canvi de flags o desplegament.
 
 [Registre canònic](registre-decisions.md) · [UC-087](../../documentacio/04-casos-us/UC-087/README.md).
+
+## Addenda d'implementació en branca (24/10/2026)
+
+**Implementat a la PR #1307, encara no a main ni desplegat:** els formularis CURS, USOC i PACK recullen DNI/NIF, NIE, passaport, document d'identitat estranger o altre acreditatiu, amb país emissor; els handlers `enviarInscripcio.php`, `enviarInscripcioAfiliat.php`, `enviarInscripcioPack.php` validen servidor-side amb `web/inc/Uc087StudentDocument.php` i insereixen `TIPUS_DOCUMENT` / `PAIS_EMISSOR_DOCUMENT` atòmicament junt amb `DNI`. El hash de petició PACK incorpora també els dos camps nous.
+
+La migració **preparada però NO EXECUTADA** `web/database/migrations/2026_10_24_uc087_student_document_type.sql` amplia `inscripcions.DNI` de 10 a 30 caràcters i afegeix les dues columnes **NULL per a històrics**. `Uc107EnrollmentMutex` es coordina amb el límit de 30; el normalitzador acadèmic d'identificadors no espanyols és ASCII per preservar la compatibilitat amb la collation i el lock UC-107. La pantalla `pagina_confirmar_facturacio_automatic.php` revalida el document acadèmic guardat quan ambdós camps nous són presents; els històrics amb tots dos NULL continuen llegibles i la facturació de receptor segueix independent.
+
+**No s'ha reintroduït** cap cua, revisió d'autenticitat o verificació física de Secretaria. Els justificants específics de descompte i acreditació acadèmica UC-116 són un circuit diferent i no queden suprimits per aquesta decisió.
+
+**Pendent de completar:** comprovació de col·lisions entre documents numèricament iguals de diferents països/tipus en la identitat històrica `UC107` basada en `DNI/CURS/ANY/MES`; relectura als checkouts PACK/GRUP segons els seus propietaris; circuits TALLER/REGAL/TASTET quan es reactivin. El límit fiscal IDOtro continua OFF; cap flag nou. Proves PHP/DB/navegador/postpujada no executades.
+
+**Seqüència de publicació futura (amb autorització separada):** revisar còpies/DDL i aplicar migració WEB al mateix entorn, validar esquema i històrics, desplegar WEB/PAY compatible, executar proves natives (incloent UC-107 mutex i resguards de cobrament), revisar anomalies abans de permetre cobrament. No desplegar els nous handlers abans de les columnes: fallarien tancats en el prepare SQL. Cap execució d'aquesta seqüència en aquesta PR.
