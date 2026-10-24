@@ -23,3 +23,9 @@ Cap modificació de serveis PHP, worker, base de dades, migracions, SOAP, flags,
 Node.js v22.16.0: **12/12 casos** del helper de conversió decimal i **10/10 combinacions** de selecció d'intent executades en un script local aïllat, amb `[0-9]+` i el criteri del codi publicat. Inclou valors canònics, zeros inicials, null, notació exponencial, text decimal, zeros, enters negatius, enters fora del rang segur i empats. **No és execució del fitxer complet de la UI ni del runner `.cjs` sobre checkout real**. Aquest últim continua no executat i no s'atribueix un PASS a les 10 regressions oficials fins a executar-lo sobre el HEAD concret.
 
 Revisió final de la candidata: expressió regular ASCII explícita `/^[0-9]+$/`, sense doble escapament, per evitar acceptar o rebutjar silenciosament la notació de les files de MySQL. Regla fiscal i comprovació d'últim intent del backend sense canvis.
+
+## Execució amb les fonts Git exactes, V8 simulat (25/10/2026)
+
+[Evidència JSON](../../05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json): executats **el contingut complet del JS publicat i el test .cjs oficial**, amb els SHA `af8b149677e0408a5fbcb067c7c377145f84675c` i `8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c`, en V8 i amb substituts restringits de `node:fs`, `node:vm`, `node:assert/strict`, `path`, `setImmediate` i `URLSearchParams`. **10/10 escenaris PASS, sortida 0**. Control de mutació no publicat: permetre `'2e0'` força **FAIL immediat** en el quart escenari (3 PASS previs, exit 1); la prova detecta la regressió concreta.
+
+Això **no és `node` CLI** ni el `node:vm` natiu: no atribuir-li una suite oficial executada en checkout complet, CI o entorn. Continuar exigint `node intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs` amb PHP/Node reals, després MySQL8/HTTP/AEAT TEST segons #1309. No s'ha activat cap panell, worker ni servei remot.
