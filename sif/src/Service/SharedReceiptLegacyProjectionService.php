@@ -20,13 +20,10 @@ final class SharedReceiptLegacyProjectionService
         $uuidOperation = strtolower(trim((string) ($sync['uuid_operation'] ?? '')));
         $dsOrder = trim((string) ($sync['ds_order'] ?? ''));
         $type = (string) ($sync['source_type'] ?? '');
-        $rawIdpag = $sync['idpag'] ?? null;
-        if ((!is_int($rawIdpag) && !is_string($rawIdpag))
-            || preg_match('/^[1-9][0-9]*$/D', (string) $rawIdpag) !== 1
-            || filter_var($rawIdpag, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+        $idpag = $this->canonicalPositiveId($sync['idpag'] ?? null);
+        if ($idpag === null) {
             throw SifException::validation('Invalid shared legacy IDPAG');
         }
-        $idpag = (int) $rawIdpag;
         $movementDate = trim((string) ($sync['movement_date'] ?? ''));
         if (!in_array($type, ['PACK','GRUP'], true) || $idpag <= 0 || $dsOrder === ''
             || $movementDate === '' || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuidOperation)) {
@@ -68,9 +65,10 @@ final class SharedReceiptLegacyProjectionService
         $contract = 0;
         foreach ($lineStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $snapshot = json_decode((string) $row['SNAPSHOT_JSON'], true);
-            $id = is_array($snapshot) ? (int) ($snapshot['source_id'] ?? 0) : 0;
+            $id = is_array($snapshot)
+                ? $this->canonicalPositiveId($snapshot['source_id'] ?? null) : null;
             $cap = $this->cents($row['NET_AMOUNT']);
-            if ($id <= 0 || isset($targets[$id]) || $cap <= 0
+            if ($id === null || isset($targets[$id]) || $cap <= 0
                 || ($snapshot['source_type'] ?? null) !== 'INSCRIPCIO') {
                 throw SifException::conflict('Shared projection has ambiguous enrollment lines');
             }
@@ -189,7 +187,8 @@ final class SharedReceiptLegacyProjectionService
                 );
                 $stmt->execute([$id]);
                 $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-                if (!is_array($row) || (int) $row['IDPAG'] !== $idpag
+                if (!is_array($row)
+                    || $this->canonicalPositiveId($row['IDPAG'] ?? null) !== $idpag
                     || (string) $row['TIPUS_INSC'] !== ($type === 'GRUP' ? 'G' : 'P')
                     || $this->cents((string) $row['A_PAGAR']) !== $target['cap']
                     || $this->cents((string) $row['PAGAMENT']) > $target['paid']) {
@@ -222,6 +221,21 @@ final class SharedReceiptLegacyProjectionService
             throw $e;
         }
         return ['ok' => true, 'inscription_count' => count($targets), 'fully_paid' => $fullyPaid];
+    }
+
+    /**
+     * Fiscal and legacy commercial identifiers must not accept numeric aliases
+     * (e.g. "1500junk", "01500", exponent notation or overflow) before
+     * they can select a bank charge or receive confirmed SIF funds.
+     */
+    private function canonicalPositiveId(mixed $raw): ?int
+    {
+        if ((!is_int($raw) && !is_string($raw))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $raw) !== 1
+            || filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return null;
+        }
+        return (int) $raw;
     }
 
     private function cents(mixed $value): int
