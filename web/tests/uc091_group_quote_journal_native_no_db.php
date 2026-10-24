@@ -111,8 +111,13 @@ $reject = static function(callable $fn): void {
     try {$fn();} catch (RuntimeException|DomainException|InvalidArgumentException $e) {return;}
     throw new LogicException('Expected guarded failure');
 };
-$invoke = static fn(mysqli $db, array $data, string $request = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
-    => Uc091GroupTierQuoteJournal::stageInitial($db, 77, $request, $data);
+$invoke = static function(mysqli $db, array $data, string $request = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'): string {
+    $session = 'UC091-AUTHENTICATED-SESSION';
+    $secret = str_repeat('S',48);
+    $now = 1792854000;
+    $token = Uc091GroupQuoteAcceptance::issue($data,$request,$session,$secret,$now);
+    return Uc091GroupTierQuoteJournal::stageInitial($db,77,$request,$data,$token,$session,$secret,$now);
+};
 
 $case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$check) {
     $db = new mysqli(); $status = $invoke($db, $sealed, $key);
@@ -179,6 +184,19 @@ $case('deny-different-request-key', static function() use ($sealed,$invoke,$reje
 $case('deny-invalid-payload-sha', static function() use ($sealed,$invoke,$reject) {
     $db=new mysqli();$new=$sealed;$new['group_payload_sha256']='1234';
     $reject(static fn()=>$invoke($db,$new));
+});
+$case('journal-denies-invalid-HMAC-before-SQL', static function() use ($sealed,$key,$reject) {
+    $db = new mysqli();
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial(
+        $db,77,$key,$sealed,'invalid-token','UC091-AUTHENTICATED-SESSION',str_repeat('S',48),1792854000));
+    if ($db->queries !== []) throw new RuntimeException('Invalid HMAC reached the DB');
+});
+$case('journal-denies-other-session-before-SQL', static function() use ($sealed,$key,$reject) {
+    $db = new mysqli();$session='UC091-AUTHENTICATED-SESSION';$secret=str_repeat('S',48);$now=1792854000;
+    $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
+    $reject(static fn()=>Uc091GroupTierQuoteJournal::stageInitial(
+        $db,77,$key,$sealed,$token,'DIFFERENT-SESSION',$secret,$now));
+    if ($db->queries !== []) throw new RuntimeException('Wrong session reached the DB');
 });
 $case('deny-fraudulent-discount', static function() use ($sealed,$invoke,$reject) {
     $db=new mysqli();$new=$sealed;$new['participant']['DESC_IMPORT']='19.99';
