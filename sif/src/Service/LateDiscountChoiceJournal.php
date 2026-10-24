@@ -18,12 +18,13 @@ final class LateDiscountChoiceJournal
      *   Expected trusted fields: case_id, source_ref, payer_party_key,
      *   reconciliation_complete=true, source_fingerprint (SHA-256 hex),
      *   available_surplus_cents (positive int).
-     * @param \Closure(\PDO,string,string,string):bool $authorizePayer
+     * @param \Closure(\PDO,string,string,string):array $authorizePayer Trusted server-owned evidence verifier
      */
     public function __construct(
         private \Closure $readLockedReconciledCase,
         private \Closure $authorizePayer,
-        private LateDiscountCustomerChoicePolicy $policy
+        private LateDiscountCustomerChoicePolicy $policy,
+        private LateDiscountPayerConsentProofPolicy $consent
     ) {}
 
     /**
@@ -77,12 +78,22 @@ final class LateDiscountChoiceJournal
         if ($existing === null || !hash_equals((string)$existing['PAYER_PARTY_KEY'], $payerKey)) {
             throw new \DomainException('UC090 case missing or payer mismatch.');
         }
-        if (($this->authorizePayer)($db,$caseId,$actorId,$payerKey) !== true) {
-            throw new \DomainException('UC090 choice requires verified payer authority.');
-        }
         $sourceRef = (string)$existing['SOURCE_REF'];
         $verified = $this->attest($db, $caseId, $sourceRef, $payerKey);
         $this->assertSameSource($existing,$sourceRef,$payerKey,$verified);
+        $proof = ($this->authorizePayer)($db,$caseId,$actorId,$payerKey);
+        if (!is_array($proof)) {
+            throw new \DomainException('UC090 payer decision requires verified private consent evidence.');
+        }
+        $consent = $this->consent->assertBound($proof, [
+            'case_id'=>$caseId,
+            'request_id'=>$requestId,
+            'actor_id'=>$actorId,
+            'payer_party_key'=>$payerKey,
+            'choice'=>$choice,
+            'source_fingerprint'=>$verified['fingerprint'],
+            'available_surplus_cents'=>$verified['amount'],
+        ]);
         $plan = $this->policy->plan($verified['amount'],$choice,true);
         if ($plan['status'] !== 'CHOICE_RECORDED_PENDING_SETTLEMENT') {
             throw new \DomainException('UC090 choice cannot be committed in this state.');
@@ -91,12 +102,16 @@ final class LateDiscountChoiceJournal
             'case'=>$caseId,'source'=>$sourceRef,'payer'=>$payerKey,
             'source_hash'=>$verified['fingerprint'],'amount_cents'=>$verified['amount'],
             'request'=>$requestId,'actor'=>$actorId,'choice'=>$choice,
+            'consent_ref'=>$consent['evidence_ref'],
+            'consent_hash'=>$consent['evidence_hash'],
         ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $fingerprint = hash('sha256',$payload);
         if ((string)$existing['STATUS'] === 'CHOICE_RECORDED_PENDING_SETTLEMENT') {
             if (!hash_equals((string)($existing['CHOICE_PAYLOAD_HASH'] ?? ''),$fingerprint)
                 || (string)($existing['CHOICE_REQUEST_ID'] ?? '') !== $requestId
-                || (string)($existing['CHOICE_OPTION'] ?? '') !== $choice) {
+                || (string)($existing['CHOICE_OPTION'] ?? '') !== $choice
+                || (string)($existing['CHOICE_EVIDENCE_REF'] ?? '') !== $consent['evidence_ref']
+                || !hash_equals((string)($existing['CHOICE_EVIDENCE_HASH'] ?? ''),$consent['evidence_hash'])) {
                 throw new \DomainException('UC090 choice replay is materially different.');
             }
             return ['case_id'=>$caseId,'status'=>'CHOICE_RECORDED_PENDING_SETTLEMENT',
@@ -107,9 +122,9 @@ final class LateDiscountChoiceJournal
         }
         $stmt=$db->prepare('UPDATE uc090_late_discount_choice SET '
             . "STATUS='CHOICE_RECORDED_PENDING_SETTLEMENT',CHOICE_OPTION=?,CHOICE_REQUEST_ID=?,"
-            . 'CHOICE_ACTOR_ID=?,CHOICE_PAYLOAD_HASH=?,CHOICE_AT=UTC_TIMESTAMP() '
+            . 'CHOICE_ACTOR_ID=?,CHOICE_PAYLOAD_HASH=?,CHOICE_EVIDENCE_REF=?,CHOICE_EVIDENCE_HASH=?,CHOICE_AT=UTC_TIMESTAMP() '
             . "WHERE CASE_ID=? AND STATUS='AWAITING_CHOICE' AND CHOICE_OPTION IS NULL AND SOURCE_FINGERPRINT=?");
-        if ($stmt === false || !$stmt->execute([$choice,$requestId,$actorId,$fingerprint,$caseId,$verified['fingerprint']])) {
+        if ($stmt === false || !$stmt->execute([$choice,$requestId,$actorId,$fingerprint,$consent['evidence_ref'],$consent['evidence_hash'],$caseId,$verified['fingerprint']])) {
             throw new \RuntimeException('UC090 journal update failed.');
         }
         if ($stmt->rowCount() !== 1) {
