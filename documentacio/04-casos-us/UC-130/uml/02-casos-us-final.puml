@@ -3,7 +3,6 @@ title UC-130 — Casos d'ús FINAL (proposta subjecta a decisions)
 left to right direction
 actor "Secretaria" as S
 actor "Gestio" as G
-actor "Facturacio" as F
 actor "Sistema de tarifes UC-091" as T
 actor "Inscripcions UC-107" as I
 actor "PAY / SIF UC-112/016/021/088" as P
@@ -18,6 +17,7 @@ rectangle "INTRANET — Gestio de grups comercials" {
  usecase "Consultar historial i versions" as U08
  usecase "Preparar pagament / consultar estat" as U09
  usecase "Consultar cobertura fiscal" as U10
+ usecase "Gestionar enllacos / transferencies / manuals" as U11
 }
 S --> U01
 S --> U02
@@ -27,8 +27,18 @@ G --> U01
 G --> U06
 G --> U07
 G --> U09
-F --> U08
-F --> U10
+S --> U05
+S --> U06
+S --> U07
+S --> U09
+S --> U10
+S --> U11
+G --> U02
+G --> U03
+G --> U05
+G --> U08
+G --> U10
+G --> U11
 U03 .> U04 : <<include>>
 U03 .> U05 : <<include>>
 U06 .> U05 : <<include>>
@@ -40,7 +50,8 @@ T --> U05
 P --> U10
 P --> U09
 note bottom of U07
- Autoritats exactes i doble aprovacio PENDENTS.
+ Secretaria i Gestio: totes les accions UC130 APROVAT.
+ Grup PAGAT: nomes consulta, canvis denegats.
  Previsualitzacio automatica APROVADA;
  substituir pactes nomes amb confirmacio.
 end note
