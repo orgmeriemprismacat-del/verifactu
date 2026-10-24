@@ -49,3 +49,25 @@ El guard CURS/USOC s'aplica després de verificar un eventual replay autoritzat 
 **Evidència focalitzada:** test estàtic `web/tests/uc087_student_collision_contract_static.cjs` executat en V8 aïllat amb fonts exactes GitHub: **23/23 PASS** (contractes textuals/ordre de guards i preselecció fiscal), incloent no-duplicació de lògica de bloqueig; `web/tests/uc087_student_collision_no_db.php` preparat amb positius i negatius però **NO EXECUTAT nativament**. [Evidència 24/10](../../05-proves-i-evidencies/UC-087/2026-10-24-student-document-collision-static.json). La revisió de matrícula anterior 31/31 també era estàtica sobre un SHA anterior i es conserva com a fotografia històrica.
 
 **Pendents de GO:** validació PHP/MySQL amb locks i replay reals, consulta de l'esquema WEB d'aquest entorn, concurrència CURS/USOC/PACK, comprovació del paquet PAY-DEV i eventual decisió de suport a idèntic número acadèmic per a dues identitats de tipus/país diferents. No activar IDOtro ni desplegar codi sense migració prèvia i autorització.
+
+
+## Preflight de migració i resposta de col·lisió (24/10/2026)
+
+**Correcció publicada en aquesta branca, posterior al tall de 23/23:** el missatge de col·lisió acadèmica `UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION` ja és específic en els tres productors CURS, USOC i PACK (HTTP 409, sense exposar el número ni exigir còpia documental). Una coincidència de tipus/país incorrectes demana revisar les dades; Secretaria només pot tractar una incidència administrativa excepcional, no verificar rutinàriament autenticitat física.
+
+**Bloqueig de desplegament parcial:** `web/inc/Uc087EnrollmentSchemaGuard.php` consulta **només lectura** `information_schema.COLUMNS` amb `TABLE_SCHEMA=DATABASE()` sobre el mateix `mysqli` que utilitzarà el writer. Exigeix `inscripcions.DNI VARCHAR(30)` (o més), `TIPUS_DOCUMENT VARCHAR(24)` (o més) nullable, `PAIS_EMISSOR_DOCUMENT CHAR(2)` o `VARCHAR(2)` (o més) nullable. **Els tres productors invoquen el guard immediatament després d'obrir la BD, abans de les operacions UC-107, els locks, qualsevol reserva `IDPAG`, SMTP o `INSERT`.** Si la migració encara no existeix, la matrícula falla amb `UC087_WEB_SCHEMA_MIGRATION_REQUIRED` i no pot continuar cap alta parcial. El helper no executa DDL i les noves columnes continuen necessitant aplicació manual prèvia autoritzada.
+
+**Cobertura:** [nou test estátic](../../web/tests/uc087_student_collision_contract_static.cjs) executat amb V8 aïllat i còpies textuals exactes de GitHub: **34/34 PASS** (col·lisió, error al comprador, PAY, esquema i ordre de guard en tres canals). El runner PHP `web/tests/uc087_student_schema_guard_no_db.php` conté el contracte de metadades correcte i negatius de columna absent/truncada, però continua **NO EXECUTAT** nativament. És una comprovació dels guardes i de l'ordre del codi, **no un test MySQL ni una garantia de desplegament**. [Evidència del tall](../../documentacio/05-proves-i-evidencies/UC-087/2026-10-24-student-document-schema-preflight-static.json).
+
+**Limitació funcional clarament oberta:** el suport simultani de dos alumnes amb el mateix text de número, però tipus o països emissors diferents, continua **NO IMPLEMENTAT** en la identitat UC-107. És una decisió de producte i evolució de claus/rebuts, no un defecte que calgui corregir canviant un `WHERE` aïlladament. [Issue #1314](https://github.com/orgmeriemprismacat-del/verifactu/issues/1314) centralitza la decisió i la traçabilitat, sense crear un nou writer duplicat.
+
+### Ordre de publicació quan s'autoritzi
+
+1. Contrastar esquema `web_dev`/`web_pre` i històrics amb `information_schema`, còpia de seguretat i DDL compatible; revisar dependències externes per `DNI VARCHAR(30)`.
+2. Aplicar la migració WEB concreta (no al SIF), per entorn, **abans** del nou backend i paquets de front-end. No etiquetar aquest pas com a fet fins a verificar columnes i migració aplicada.
+3. Desplegar en conjunt les tres pantalles+JS, els tres handlers, les dues classes de validació/guards UC087, UC107 store/mutex i la lectura PAY/CURS. Evitar combinacions PHP nou/esquema vell o scripts JS vells/backend nou.
+4. Executar les suites PHP natives de `Uc087StudentDocument`, col·lisió i metadades, les d'UC107, llistat de navegadors i comprovacions de duplicats/replay en la mateixa connexió/lock; no iniciar cobrament bancari real.
+5. Contrastar CURS, USOC i PACK amb el SIF/checkout i els casos de receptor diferent, a DEV/PRE amb flags fiscals de producció OFF. El `IDOtro` del receptor fiscal roman bloquejat fins a aprovació explícita.
+6. Només després, avaluar disponibilitat operativa segons les proves i les UCs pròpies de PACK/GRUP. Cap pas de publicació/deploy no ha estat executat en aquesta auditoria.
+
+**Estat:** implementació **EN BRANCA**, preflight i proves de fonts **revisats estàticament**, verificació PHP/MySQL/navegador/hosting **PENDENT**, migració **NO EXECUTADA**, `main` **INALTERAT** per aquesta PR.
