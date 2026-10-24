@@ -17,14 +17,24 @@ $consAlumnePrisMa = "SELECT ID FROM inscripcions WHERE DNI=? AND
                       (GENERAT=1))
                      AND UPPER(`INSC CURS`)!='D'
                      AND UPPER(`INSC CURS`)!='M'";
-$stmtPrisMa = $connexio->prepare($consAlumnePrisMa);
-$stmtPrisMa->bind_param("s", $doc);
-$stmtPrisMa->execute();
-$stmtPrisMa->store_result();
-if ($stmtPrisMa->num_rows > 0)
-   $alumnePrisma = true;
-else
-   $alumnePrisma = false;
-$connexio->closeStmt();
+// La configuració mysqli pot retornar false o llançar mysqli_sql_exception.
+// Ambdós errors han de fallar tancats i mai semblar una denegació real.
+$stmtPrisMa = null;
+try {
+   $stmtPrisMa = $connexio->prepare($consAlumnePrisMa);
+   if ($stmtPrisMa === false
+       || !$stmtPrisMa->bind_param("s", $doc)
+       || !$stmtPrisMa->execute()
+       || !$stmtPrisMa->store_result()) {
+      throw new RuntimeException('COURSE_AP_HISTORY_QUERY_FAILED', 503);
+   }
+   $alumnePrisma = $stmtPrisMa->num_rows > 0;
+} catch (mysqli_sql_exception $sqlError) {
+   throw new RuntimeException('COURSE_AP_HISTORY_QUERY_FAILED', 503, $sqlError);
+} finally {
+   if ($stmtPrisMa !== null && $stmtPrisMa !== false) {
+      $connexio->closeStmt();
+   }
+}
 
 ?>
