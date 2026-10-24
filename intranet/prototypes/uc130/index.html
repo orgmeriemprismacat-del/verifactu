@@ -16,8 +16,8 @@ const pages=['Cerca','Crear agrupació','Fitxa','Membres','Preus i proposta','Pa
 const catalog=[{id:1,name:'Alumne A',course:'Curs 1',cents:8000},{id:2,name:'Alumne B',course:'Curs 1',cents:8000},{id:3,name:'Alumne C',course:'Curs 2',cents:12000},{id:4,name:'Alumne D',course:'Curs 1',cents:8000}];
 let groups=[{id:'DEMO-001',company:'Escola Exemple',label:'Formació de tardor',version:1,members:structuredClone(catalog.slice(0,3)),history:[]}];
 let group=groups[0],draft=null,page=0,scenario='none',query='',offset=0;
-const editable=()=>scenario==='none'||scenario==='pending';
-const status=()=>scenario==='paid'?'Bloquejat: primer cobrament confirmat (simulació)':scenario==='review'?'REVIEW: lectura SIF incerta (simulació)':scenario==='pending'?'Intent PENDING simulat: no acredita cobrament':'Sense cobrament confirmat (escenari sintètic)';
+const editable=()=>scenario==='none';
+const status=()=>scenario==='paid'?'Bloquejat: primer cobrament confirmat (simulació)':scenario==='review'?'REVIEW: lectura SIF incerta (simulació)':scenario==='pending'?'REVIEW preventiu: intent PENDING en tràmit, sense cobrament confirmat':'Sense cobrament confirmat (escenari sintètic)';
 const message=s=>document.getElementById('message').textContent=s;
 const total=rows=>rows.reduce((n,r)=>n+r.cents,0);
 const rows=()=>draft??group.members;
