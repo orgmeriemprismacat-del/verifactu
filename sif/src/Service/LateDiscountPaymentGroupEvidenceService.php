@@ -29,6 +29,9 @@ final class LateDiscountPaymentGroupEvidenceService
         $result = $this->binding->check($web, $payment);
         $result['discount_source_state'] = $web['status'];
         $result['has_approved_documentary_projection'] = ($web['status'] === 'DOCUMENTARY_APPROVAL_RECORDED');
+        if (!$result['has_approved_documentary_projection']) {
+            $result['status'] = 'COMMERCIAL_APPROVAL_REVIEW';
+        }
         return $result;
     }
 }
