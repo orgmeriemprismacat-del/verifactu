@@ -58,6 +58,25 @@ $test('deny-issue-malformed-payload-digest',static function()use($q,$key,$sessio
     $malformed=$q;$malformed['group_payload_sha256']='INVALID';
     $deny(static fn()=>Uc091GroupQuoteAcceptance::issue($malformed,$key,$session,$secret,$now));
 });
+$test('commercial-summary-HMAC-has-v2-protocol',static function()use($q,$key,$session,$secret,$now){
+    $summary=$q;$summary['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    unset($summary['group_payload_sha256']);
+    $token=Uc091GroupQuoteAcceptance::issue($summary,$key,$session,$secret,$now);
+    $encoded=explode('.',$token,2)[0];
+    $data=json_decode(base64_decode(strtr($encoded,'-_','+/'),true),true,512,JSON_THROW_ON_ERROR);
+    if(($data['version']??null)!==2)throw new RuntimeException('Commercial summary HMAC was not V2');
+});
+$test('legacy-enrollment-only-HMAC-remains-v1-for-offline-compatibility',static function()use($q,$key,$session,$secret,$now){
+    $token=Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now);
+    $encoded=explode('.',$token,2)[0];
+    $data=json_decode(base64_decode(strtr($encoded,'-_','+/'),true),true,512,JSON_THROW_ON_ERROR);
+    if(($data['version']??null)!==1)throw new RuntimeException('Legacy HMAC unexpectedly upgraded');
+});
+$test('v1-token-cannot-be-reused-as-v2-summary',static function()use($q,$key,$session,$secret,$now,$deny,$check){
+    $legacy=Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now);
+    $presented=$q;$presented['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    $deny(static fn()=>$check($legacy,$presented,$key,$session,$secret,$now));
+});
 $test('signed-summary-commercial-digest-not-final-post-payload',static function()use($q,$key,$session,$secret,$now,$check){
     $display=$q;
     unset($display['group_payload_sha256']);
