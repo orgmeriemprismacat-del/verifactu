@@ -11,6 +11,17 @@
 
 **PASS estàtic 16/16**: transacció WEB, InnoDB, cap saldo/pagador imaginat, cap consulta a preus de catàleg actuals per reconstruir import original, prova explícita `APPROVED`, IDPAG agrupat, privacitat (sense DNI/correu), cap INSERT/UPDATE/DELETE, parella `ID_INSC` WEB/SIF, verificació de null, prohibició d'accions monetàries, casos negatius MyISAM, IDPAG duplicat, grup compartit i superàvit fictici.
 
-**NO EXECUTAT:** `php -l` del nou lector i pont, els dos tests PHP versionats, PDO/MySQL real, locks, dades reals, host i E2E. No inferir resultats unit de l'existència dels fitxers. Els tests fake-PDO són preparats per a execució independent de l'entorn, no acrediten els constraints reals.
+**Execució PHP addicional (mateixos bytes GitHub):** mitjançant còpies locals verificades amb `git hash-object` idèntic als blobs `b0ab5aff357cb11f4e5384d5f81b66e13534544f` i `c5ca4d2d4ff35d38167734675f8f82fa248318bb`:
+
+```text
+php -l sif/src/Service/LateDiscountWebSifEvidenceBridge.php
+No syntax errors detected
+php -l sif/tests/Unit/LateDiscountWebSifEvidenceBridgePureTest.php
+No syntax errors detected
+php sif/tests/Unit/LateDiscountWebSifEvidenceBridgePureTest.php
+UC090 WEB/SIF evidence bridge: 23 PASS / 0 FAIL
+```
+
+**NO EXECUTAT encara:** `php -l` del **lector WEB** `LateDiscountWebEnrollmentEvidenceReader.php` i de la seva prova, el test PHP amb fake-PDO del lector WEB, PDO/MySQL real, locks/consistència entre BD, dades reals, host i E2E. No inferir resultats del nou lector WEB a partir dels 23 PASS del pont. Els tests fake-PDO no acrediten els constraints reals.
 
 **Nota de seguretat:** el pont sempre retorna `reconciliation_complete=false`, `payer_party_key=null`, `available_surplus_cents=null` i `financial_effect_authorized=false`; cap resultat legitima crear saldo o REFUND.
