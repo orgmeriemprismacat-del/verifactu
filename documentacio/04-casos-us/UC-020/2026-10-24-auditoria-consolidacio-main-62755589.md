@@ -71,7 +71,7 @@ node web/tests/uc020_cross_variant_readiness_audit_20261024.cjs --require-code-r
 
 El report normal emet JSON amb `source_gate=NO_GO` quan falta algun dels contractes; `--require-code-ready` retorna exit 1. `environment_gate` resta **NO_EXECUTAT** fins i tot si tots els contractes de codi passen. Aquest verificador complementa però **no substitueix** les suites d'UC020c/d, els tests PDO de #1162, les proves de dues sessions de #967, ni l'acceptació HTTP/funcional.
 
-**Evidència d'aquest lot:** reproducció nativa PHP de paritat AP indicada; lectura de fonts i contrasts per SHA; test nou validat sintàcticament al runtime de revisió, execució de la suite completa al checkout i totes les proves amb BD/host **NO EXECUTADES**. No comptar com a PASS tests de PRs antigues ni GitHub Actions amb `steps=[]`.
+**Evidència d'aquest lot:** [matriu i registre verificable de paritat PHP, V8 i blocs](../../05-proves-i-evidencies/UC-020/2026-10-24-cross-variant-parity-main.md). PHP 8.4.24: main 2/7 PASS, candidat #1162 7/7 PASS, blobs exactes. Script nou: 6/6 comprovacions V8 d'autotest (imports Node simulats); sobre 10 fonts reals de main: 5 PASS / 3 BLOCK, source_gate NO_GO. **NO EXECUTAT:** Node natiu en checkout, suites completes, MySQL/HTTP/entorn. No comptar com a PASS tests de PRs antigues ni GitHub Actions amb `steps=[]`.
 
 ## Configuració, dades i proves pendents d'entorn
 
