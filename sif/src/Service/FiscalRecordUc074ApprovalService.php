@@ -145,6 +145,10 @@ final class FiscalRecordUc074ApprovalService
                     'record_mode' => $recordType === 'ANULACIO'
                         ? $payload['cancellation_mode'] : $payload['subsanation_kind'],
                     'source_fiscal_order' => (int) $previous['FISCAL_ORDER'],
+                    'previous_aeat_state' => strtoupper(trim((string) ($previous['ESTAT_AEAT'] ?? ''))),
+                    'previous_queue_status' => strtoupper(trim((string) ($previous['QUEUE_STATUS'] ?? ''))),
+                    'previous_queue_attempts' => $previous['QUEUE_ATTEMPTS'] === null
+                        ? null : (int) $previous['QUEUE_ATTEMPTS'],
                 ];
                 $changeset = [
                     'classification' => $classification,
