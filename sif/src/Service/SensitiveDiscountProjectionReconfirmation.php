@@ -122,7 +122,9 @@ final class SensitiveDiscountProjectionReconfirmation
                 WHERE REQUEST_ID=? AND WORK_KIND=\'PRICE_PROJECTION\'
                   AND STATUS=\'WAITING_RECONFIRMATION\' AND PAYLOAD_HASH=?');
             if ($update === false) throw SifException::unavailable('UC020b confirmation update unavailable.');
-            $update->execute([$json,$nextHash,$requestId,$work['PAYLOAD_HASH']]);
+            if ($update->execute([$json,$nextHash,$requestId,$work['PAYLOAD_HASH']]) !== true) {
+                throw SifException::unavailable('UC020b confirmation update did not execute.');
+            }
             if ($update->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection confirmation concurrently changed.');
             }
@@ -138,15 +140,24 @@ final class SensitiveDiscountProjectionReconfirmation
     {
         $s=$db->prepare($sql);
         if ($s===false) throw SifException::unavailable('UC020b confirmation reader unavailable.');
-        $s->execute($args);$row=$s->fetch(\PDO::FETCH_ASSOC);
+        if ($s->execute($args) !== true) {
+            throw SifException::unavailable('UC020b confirmation reader execution failed.');
+        }
+        $row=$s->fetch(\PDO::FETCH_ASSOC);
         return is_array($row)?$row:null;
     }
     private function all(\PDO $db, string $sql, array $args): array
     {
         $s=$db->prepare($sql);
         if ($s===false) throw SifException::unavailable('UC020b confirmation reader unavailable.');
-        $s->execute($args);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows)?$rows:[];
+        if ($s->execute($args) !== true) {
+            throw SifException::unavailable('UC020b confirmation reader execution failed.');
+        }
+        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            throw SifException::unavailable('UC020b confirmation reader fetch failed.');
+        }
+        return $rows;
     }
     private static function result(string $requestId,bool $reused):array
     {
