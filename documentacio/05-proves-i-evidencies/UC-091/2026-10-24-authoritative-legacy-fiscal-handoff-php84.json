@@ -1,0 +1,60 @@
+{
+  "scope": "UC-091 signed WEB quote to existing UC-016 legacy commercial builder preparation",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "branch": "audit/uc091-trams-20261024",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "native_php": "PHP 8.4.24",
+  "exact_github_git_blob": {
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "5a29662f4796f0c1ce4ebeb585c7cea0bbb076ca",
+    "sif/tests/run-uc091-snapshot-enricher-pure.php": "295b3e745634fb0057ba1b15550bf7b8e7d1405e",
+    "sif/src/Service/Uc091GroupCommercialPreflight.php": "ac76ea57f68e1ec55278d1b4722a78bf7091b0eb",
+    "sif/tests/run-uc091-commercial-preflight-fake-pdo.php": "b912d74c2b209372e79a282cfac37833f18c1f57",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "5dd3235ef46d16a478ddef177f50c54c2855117e",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "83aa9b005e7b47d638a4cd88f86620d10d3d8c42",
+    "sif/tests/run-uc091-enricher-to-payload-pure.php": "bee0fc90c02818f223f74cbe2bc4b19ce6aa91c1"
+  },
+  "executed": [
+    {
+      "cmd": "php sif/tests/run-uc091-snapshot-enricher-pure.php",
+      "passed": 37,
+      "failed": 0,
+      "source_contract": "ACTUAL repository Uc091FrozenGroupQuoteContract, git hash 83aa9b... exact",
+      "validation": "full legacy alias checks, quoted members, original amount vs requested installment, immutable input"
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-commercial-preflight-fake-pdo.php",
+      "passed": 19,
+      "failed": 0,
+      "source_reader": "ACTUAL repository Uc091FrozenGroupQuoteReader, git hash 5dd323... exact",
+      "validation": "synthetic PDO + actual contract + actual snapshot mapper; SIF paid-before supplied as already verified caller input"
+    },
+    {
+      "cmd": "php -l on both new implementation classes and both executed runners",
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "executed_total": {
+    "passed": 56,
+    "failed": 0
+  },
+  "prepared_not_executed": [
+    "php sif/tests/run-uc091-enricher-to-payload-pure.php: requires 4 genuine LegacyGroupInvoicePayloadBuilder dependencies from PR #1099; syntax checked locally but not executed",
+    "actual MySQL8 WEB transaction with Performance Schema, phantom/range lock and two-session concurrency",
+    "UC-118 explicit confirmation UI and commit callsite",
+    "UC-016 #1099/#976 SIF coverage lock + WEB quote reader under transaction + this preflight before DS_ORDER",
+    "real Redsys or fiscal document issuance"
+  ],
+  "environment_mutations": {
+    "main_merge": false,
+    "ddl": false,
+    "ftp": false,
+    "flags": false,
+    "redsys": false,
+    "production_deploy": false
+  },
+  "assertion_limit": "Provided sifLockedPaidBefore is not independently read or locked by UC091: owner UC016 must supply it from SIF authoritative transaction. All new code remains inert until wired.",
+  "status": "PURE_COMPONENTS_IMPLEMENTED_NO_GO_END_TO_END"
+}
