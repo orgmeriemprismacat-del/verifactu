@@ -159,3 +159,20 @@ L'esquema candidat WEB del 11/10 mostra `descomptes_grup` amb **únicament PK(ID
 - **Branques que no hem de duplicar:** UC-130 Intranet/preus pactats a #1301; UC-016/088 fiscal i pagaments a #976/#1099.
 
 **Estat del lot:** implementat **en PR draft #1287** amb comprovació estructural i unitats de codi pur; **NO integrat a main, NO desplegat, NO GO** d'UC-118 completa.
+
+
+## 10. Càrrega de trams exclusiva del curs seleccionat — correcció WEB
+
+**Defecte concret acreditat a la font del formulari:** `mostraFormulariInscripcionsGrup()` feia el primer `SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup` de **totes les files vigents**, sense `ID_PREU`. Posteriorment consultava el preu per cadascun d'aquells rangs i per l'`ID_PREU` seleccionat, sense comprovar si el rang pertanyia realment al curs. A més, el formulari escrivia `$this->preus[$i]` sense esborrar les posicions sobrants d'una selecció anterior guardada a la mateixa sessió. Això podia barrejar rangs comercials o deixar preus antics visibles en triar un altre curs. La validació final del nou guard detectava alguns errors, però **no corregia la llista equivocada presentada a l'usuari**.
+
+**Codi implementat a la PR #1287, sense tocar la UC-130:**
+
+1. `web/DescompteGrup.php::mostraFormulariInscripcionsGrup` reinicialitza `$this->preus = []` en començar a carregar els trams del curs. Executa **una consulta preparada** que recupera `NUM_ALUMN_MIN`, `NUM_ALUMN_MAX` i `PREU` de `descomptes_grup` **amb `ID_PREU = ?`**, vigents per `CURRENT_TIMESTAMP` i ordenats. Elimina la lectura prèvia global de rangs i les consultes individuals redundants. No crea ni dedueix trams d'altres cursos, ni adopta cap regla multi-curs.
+2. `Uc118GroupCurrentPriceGuard::normalizeActiveTiers` valida que hi hagi almenys una fila, que els límits siguin enters i el màxim no sigui inferior al mínim, que el preu sigui monetari de màxim dos decimals i que els intervals de membres **no se solapin** dins d'aquell `ID_PREU`. Els valors llegats `NUM_ALUMN_MAX = 0` o `NULL` representen interval obert. Amb dades ambigües o incompatibles fa **fail closed**, no un import inventat. Torna la mateixa estructura normalitzada per sessió i resum que el guard final valida abans del cobrament.
+3. `web/tests/uc118_group_current_price_guard_test.php` amplia la suite pura amb 8 casos de llistes de trams (dos trams vàlids, rang obert 0/NULL, solapament inclusiu, tram obert que se solapa, mínim/màxim invàlids, import amb massa decimals i límit no numèric). `web/tests/uc118_group_locked_price_wiring_test.cjs` incorpora contractes de la consulta per `ID_PREU`, el buidatge de sessió i la normalització.
+
+**Proves EXECUTADES contra els blobs exactes de GitHub:** PHP 8.4.24, SHA comprovats amb `git hash-object`: `Uc118GroupCurrentPriceGuard.php@e90451929e88a15315c420a0967cceb90caf2d43` i `uc118_group_current_price_guard_test.php@a56430447e4027dba87614dbc4e6c7ff0b63119e`. **26/26 PASS** de política pura i **25/25 PASS** del lector SQL simulat existent; `php -l` guard i runner pur PASS, **51/51** proves PHP totals. **16/16 comprovacions estructurals** sobre els quatre fitxers de la branca, no prova Node nativa. Aquest resultat no implica `php -l web/DescompteGrup.php` complet ni validació d'un MySQL amb tarifes reals.
+
+**PENDENT VERIFICACIÓ D'ENTORN:** contrastar amb WEB-DEV/TEST els rangs reals i el significat efectiu de `descomptes_grup.CURS` i `MES` (el lector llegat i la nova consulta segueixen la clau `ID_PREU`, sense assumir una regla comercial addicional aprovada), validar edició/curs seleccionats i simular canvis entre la previsualització i el `COMMIT`; provar renovació de formulari després de 409 i comparació exacta d'imports, PHP lint de l'arxiu gran, Node complet, HTTP/SMTP i PAY/SIF.
+
+**Estat:** codi de consulta i validador publicats a **PR DRAFT #1287, NO MAIN**; no DDL, migració, FTP, integració fiscal ni desplegament.
