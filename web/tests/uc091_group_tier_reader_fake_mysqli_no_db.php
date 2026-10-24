@@ -13,6 +13,8 @@ final class mysqli {
     public string $clock = '2026-10-24 12:00:00';
     public array $sql = [];
     public bool $failQuery = false;
+    public bool $inTransaction = true;
+    public string $isolation = 'REPEATABLE-READ';
     public function prepare(string $sql): Uc091FakeStmt|false {
         $this->sql[] = $sql;
         if ($this->failQuery) return false;
@@ -30,7 +32,9 @@ final class Uc091FakeStmt {
         return true;
     }
     public function execute(): bool {
-        if (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
+        if (str_contains($this->sql, '@@session.in_transaction')) {
+            $this->rows = [[$this->db->inTransaction ? 1 : 0, $this->db->isolation]];
+        } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
             if ($this->bindings[0] !== 'G01' || $this->bindings[1] !== 2026 || $this->bindings[2] !== '10') {
@@ -100,6 +104,22 @@ foreach ([0,1,2,2001] as $count)$run('bad-size-'.$count,static function()use($co
 foreach (['G01;DROP TABLE x','',str_repeat('A',41)] as $bad)$run('bad-code-'.$bad,static function()use($bad,$reject){
     $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,$bad,2026,'10',3));
     if($db->sql!==[])throw new RuntimeException('Bad code reached SQL');
+});
+$run('locked-quote-in-same-transaction',static function()use($assert){
+    $db = new mysqli();
+    $result = Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true);
+    $assert($result['group_total']==='300.00','Unexpected locked quote');
+    $assert(count($db->sql)===4,'Missing locking preflight');
+    $assert(str_contains($db->sql[2],'FOR SHARE'),'Edition tariff not locked');
+    $assert(str_contains($db->sql[3],'FOR SHARE'),'Tier rows not locked');
+});
+$run('locked-quote-requires-transaction',static function()use($reject){
+    $db = new mysqli();$db->inTransaction=false;
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+});
+$run('locked-quote-rejects-read-committed',static function()use($reject){
+    $db = new mysqli();$db->isolation='READ-COMMITTED';
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
 });
 $run('reader-seal-roundtrip',static function()use($quote){
     $sealed=Uc091GroupTierQuoteSeal::seal($quote(new mysqli()),[101,102,103]);
