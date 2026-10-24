@@ -144,17 +144,23 @@ foreach (['price', 'discount'] as $queryKind) {
 try {
     chdir($ajax);
     putenv('WEB_CARNET_JOVE_ENABLED=0');
+    // Execute the same real endpoint with both public POST and legacy GET.
+    // Only the POST version will be used by the maintained WEB UI.
+    foreach (['POST', 'GET'] as $method) {
     foreach ($cases as [$name, $type, $failure, $expectedStatus, $expectedPrefix]) {
         $GLOBALS['UC020_PREVIEW_TYPE'] = $type;
         $GLOBALS['UC020_PREVIEW_FAIL'] = $failure;
         $GLOBALS['UC020_PREVIEW_DB_FAIL'] = str_starts_with($name, 'price-') || str_starts_with($name, 'discount-') ? $name : '';
-        $_GET = [
+        $request = [
             'codi' => 'CURS-TEST', 'hores' => '30', 'idPreu' => '5', 'edicio' => '10',
             'checkCarnet' => $type === 2 ? 1 : 0, 'checkUSOC' => 0,
             'checkDiscapacitat' => 0, 'checkFamNum' => 0,
             'checkFamMono' => 0, 'checkVictViolencia' => 0,
             'doc' => 'DOC_SYNTHETIC',
         ];
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_POST = $method === 'POST' ? $request : [];
+        $_GET = $method === 'GET' ? $request : [];
         http_response_code(200);
         ob_start();
         try {
@@ -170,8 +176,9 @@ try {
             && !str_contains($body, 'COURSE_AP_HISTORY_QUERY_FAILED')
             && !str_contains($body, 'COURSE_JORNADA_HISTORY_QUERY_FAILED')
             && !str_contains($body, 'SECRET_SQL_');
-        echo ($ok ? 'PASS ' : 'FAIL ') . $name . ($ok ? '' : " actualStatus=" . http_response_code() . ' body=' . $body) . PHP_EOL;
+        echo ($ok ? 'PASS ' : 'FAIL ') . $method . '-' . $name . ($ok ? '' : " actualStatus=" . http_response_code() . ' body=' . $body) . PHP_EOL;
         $ok ? ++$passed : ++$failed;
+    }
     }
 } finally {
     chdir($oldCwd);
@@ -185,4 +192,4 @@ try {
 $log = ob_get_clean();
 echo $log;
 printf('UC020 WEB preview technical fail-closed: %d PASS / %d FAIL' . PHP_EOL, $passed, $failed);
-exit($failed === 0 && $passed === count($cases) ? 0 : 1);
+exit($failed === 0 && $passed === count($cases) * 2 ? 0 : 1);
