@@ -28,9 +28,20 @@ check('invalid SHA-256 rejected before any custody read',
   service.indexOf("throw SifException::conflict('UC049 persisted PDF checksum is invalid');") > started &&
   service.indexOf("throw SifException::conflict('UC049 persisted PDF checksum is invalid');") < read &&
   runner.includes("'malformed SHA blocked before private read'"));
+check('malformed hash recorded after REQUESTED as FAILED without opening custody',
+  runner.includes('malformed hash type gives audited 409 without warnings')
+  && runner.includes('array metadata SHA causes durable FAILED before private read')
+  && service.includes("$expectedHash = is_string($rawHash) ? strtolower(trim($rawHash)) : '';")
+  && started < service.indexOf('UC049 persisted PDF checksum is invalid'));
+check('malformed preview UUID and SHA fail before ALLOWED without PHP warning',
+  service.includes("!is_string($review['invoice_uuid'] ?? null)")
+  && service.includes("!is_string($review['document_sha256'] ?? null)")
+  && runner.includes('array invoice_uuid')
+  && runner.includes('array document_sha256')
+  && runner.includes('malformed preview'));
 check('terminal audit after private read', read >= 0 && read < finished);
 check('failure audit remains in exception path', service.includes("$this->append($event, $result, $reason);") && service.includes('throw $error;'));
-check('audit pins same SHA across metadata and private read', service.includes("$document['HASH_FITXER'] ?? ''") && service.includes("($review['document_sha256'] ?? null)") && service.includes('hash_equals($expectedHash,'));
+check('audit pins same SHA across metadata and private read', service.includes("$rawHash = $document['HASH_FITXER'] ?? null;") && service.includes('is_string($rawHash)') && service.includes("($review['document_sha256'] ?? null)") && service.includes('hash_equals($expectedHash,'));
 check('audit result is distinct from SMTP delivery', service.includes("'action' => 'PREVIEW'") && !service.includes("'action' => 'SEND'"));
 check('unambiguous outcomes', service.includes("'REQUESTED'") && service.includes("'ALLOWED'") && service.includes("'DENIED'") && service.includes("'FAILED'"));
 check('uses canonical audit repository', service.includes('FiscalDocumentAccessRepository') && service.includes('$this->access->append('));
