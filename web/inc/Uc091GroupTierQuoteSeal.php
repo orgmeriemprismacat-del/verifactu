@@ -15,7 +15,8 @@ final class Uc091GroupTierQuoteSeal
             'pricing' => $quote['pricing'],
             'participant' => $quote['participant'],
             'group_total' => $quote['group_total'],
-            'inscription_ids' => $ids];
+            'inscription_ids' => $ids,
+            'quoted_at' => $quote['quoted_at']];
         $envelope['snapshot_sha256'] = self::hash($envelope);
         return $envelope;
     }
@@ -30,8 +31,13 @@ final class Uc091GroupTierQuoteSeal
         $expectedEnvelope = $sealed;
         unset($expectedEnvelope['snapshot_sha256']);
         $storedHash = self::hash($expectedEnvelope);
+        // The accepted evidence includes its original DB timestamp, but an
+        // unchanged tariff can be rechecked later without a false conflict.
+        $freshMaterial = $fresh;
+        unset($freshMaterial['snapshot_sha256'], $freshMaterial['quoted_at']);
+        unset($expectedEnvelope['quoted_at']);
         if (!hash_equals($storedHash, $sealed['snapshot_sha256'])
-            || !hash_equals($fresh['snapshot_sha256'], $sealed['snapshot_sha256'])) {
+            || !hash_equals(self::hash($freshMaterial), self::hash($expectedEnvelope))) {
             throw new DomainException('UC-091 group membership or price changed since acceptance');
         }
     }
@@ -42,6 +48,11 @@ final class Uc091GroupTierQuoteSeal
             if (!is_array($quote[$field] ?? null)) {
                 throw new InvalidArgumentException('UC-091 incomplete server quote');
             }
+        }
+        if (!is_string($quote['quoted_at'] ?? null)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',
+                $quote['quoted_at']) !== 1) {
+            throw new DomainException('UC-091 original DB quote timestamp is required');
         }
         $price = $quote['pricing'];
         $edition = $quote['edition'];
@@ -86,7 +97,8 @@ final class Uc091GroupTierQuoteSeal
             'edition' => $edition,
             'pricing' => $price,
             'participant' => $line,
-            'group_total' => $quote['group_total']
+            'group_total' => $quote['group_total'],
+            'quoted_at' => $quote['quoted_at']
         ];
     }
 
