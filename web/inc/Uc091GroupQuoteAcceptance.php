@@ -80,16 +80,13 @@ final class Uc091GroupQuoteAcceptance
             'participant' => $quote['participant'], 'group_total' => $quote['group_total'],
             'quoted_at' => $quote['quoted_at'],
         ];
-        if (array_key_exists('group_payload_sha256', $quote)) {
-            if (!is_string($quote['group_payload_sha256'])
-                || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
-                throw new DomainException('UC091 invalid enrollment composition fingerprint');
-            }
-            // The enrollment REQUEST_KEY alone stays stable across session
-            // edits; binding PAYLOAD_SHA256 prevents substitution of members
-            // while preserving the same participant count and price tier.
-            $canonical['group_payload_sha256'] = $quote['group_payload_sha256'];
+        if (!is_string($quote['group_payload_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
+            throw new DomainException('UC091 acceptance requires bound enrollment composition');
         }
+        // No unsigned/unbound fallback: the REQUEST_KEY alone remains stable
+        // after edits and cannot prove which participants accepted the offer.
+        $canonical['group_payload_sha256'] = $quote['group_payload_sha256'];
         ksort($canonical, SORT_STRING);
         return hash('sha256', json_encode($canonical,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
