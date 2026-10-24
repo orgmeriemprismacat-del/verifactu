@@ -70,9 +70,9 @@ final class Uc016ProjectionDb extends PDO {
                 return $p === ['00000000-0000-4000-8000-000000001501'] ? [$this->data['operation']] : [];
             }
             if (str_contains($sql, 'FROM commercial_operation_line' . "\n")) return $this->data['lines'];
+            if (str_contains($sql, 'SELECT COUNT(*) FROM payment_allocation pa')) return [['count' => $this->data['adjustments'] ?? 0]];
             if (str_contains($sql, 'FROM payment_allocation pa' . "\n")) return $this->data['assignments'];
             if (str_contains($sql, 'FROM enrollment_fund_movement fm')) return $this->data['lots'];
-            if (str_contains($sql, 'SELECT COUNT(*) FROM payment_allocation pa')) return [['count' => $this->data['adjustments'] ?? 0]];
             throw new LogicException('Unknown SIF query');
         }
         if (str_contains($sql, 'FROM inscripcions WHERE ID = ? FOR UPDATE')) {
