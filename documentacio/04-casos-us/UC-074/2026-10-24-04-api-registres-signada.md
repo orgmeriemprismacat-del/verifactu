@@ -16,7 +16,7 @@ L'endpoint mai pren `actor_id`/rol, `source_fingerprint`, `policy_version` ni `a
 
 ## Configuració nova — totes les portes desactivades
 
-Al `sif/config/sif.php` s'ha afegit `fiscal_record_correction`:
+A `sif/config/uc074-fiscal-record.php` hi ha la configuració pròpia d'aquest lot, **sense modificar el `sif/config/sif.php` compartit**:
 
 - `SIF_UC074_RECORD_APPROVAL_ENABLED` = 0 per defecte
 - `SIF_UC074_RECORD_EXECUTION_ENABLED` = 0 per defecte
@@ -39,6 +39,9 @@ Un `execute_record` equivalent retorna el mateix registre si el payload i l'UUID
 
 **PASS local:** 15/15 casos del runner `sif/tests/run-uc074-fiscal-record-http-contract-no-db.php`, amb classes exactes GitHub; [evidència](../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md).
 
-**NO EXECUTAT:** HTTP signat, PHP lint de l'endpoint complet sobre checkout, MySQL, concurrència, integració AEAT, rols/CSRF del navegador, workers i deploy. El control de versió de la segona aprovació de rectificatives està en #1296 i el productor NO_FISCAL_EFFECT en #1313; cadascuna és independent. El `sif/config/sif.php` d'aquest lot es pot solapar amb #1313 i s'ha de reconciliar abans de qualsevol merge. Reorientar els antics `process-fiscal-record.php` i callers PHP directes requereix un cutover específic i proves, no s'ha fet en aquest lot.
+**NO EXECUTAT:** HTTP signat, PHP lint de l'endpoint complet sobre checkout, MySQL, concurrència, integració AEAT, rols/CSRF del navegador, workers i deploy. El control de versió de la segona aprovació de rectificatives està en #1296 i el productor NO_FISCAL_EFFECT en #1313; cadascuna és independent. El `sif/config/sif.php` compartit es preserva byte-idèntic a `main` (blob `0d258c927044dcd265a0d4a4af2aa2524963d4bc`), de manera que aquest lot no competeix amb els canvis de #1313. La política UC074 comuna continua subjecta a reconciliació funcional abans d'activar. Reorientar els antics `process-fiscal-record.php` i callers PHP directes requereix un cutover específic i proves, no s'ha fet en aquest lot.
 
 **No merge, FTP, dades, DDL, flags ni desplegament.**
+
+
+**Validació addicional del mateix 24/10:** `php -l` PASS del fitxer d'endpoint complet (blob exacte `9c8cadda55bde14c531f32d1781fa8649df2ff89`) i de `uc074-fiscal-record.php` (blob exacte `adb8b54b1783397ec11a77f8b1e4c381fff0b16e`). Els flags per defecte, rols i causes buits s'han comprovat executant el fitxer real amb PHP 8.4.24, tot OFF. Això no és una prova HTTP.
