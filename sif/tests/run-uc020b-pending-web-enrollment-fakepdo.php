@@ -24,6 +24,8 @@ final class Uc020bPendingWebPdo extends PDO
     public bool $missing = false;
     public bool $duplicate = false;
     public bool $failPrepare = false;
+    public bool $throwFetch = false;
+    public bool $throwFetchAll = false;
     public array $enrollment = [
         'ID'=>712,'TIPUS_DESC'=>5,'VALID_DESC'=>0,
         'A_PAGAR'=>'80.00','CURS'=>'COURSE_A','MES'=>'OCT2026',
@@ -66,9 +68,11 @@ final class Uc020bPendingWebStmt extends PDOStatement
         return true;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed {
+        if ($this->db->throwFetch) throw new PDOException('UC020B_PENDING_FETCH_FAILED');
         return $this->rows[0]??false;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+        if ($this->db->throwFetchAll) throw new PDOException('UC020B_PENDING_FETCH_ALL_FAILED');
         return $this->rows;
     }
 }
@@ -103,6 +107,10 @@ $db=new Uc020bPendingWebPdo();$db->engine='MyISAM';rejects(503,fn()=>probe($db),
 $db=new Uc020bPendingWebPdo();$db->missing=true;rejects(409,fn()=>probe($db),'missing enrollment denied');
 $db=new Uc020bPendingWebPdo();$db->duplicate=true;rejects(409,fn()=>probe($db),'ambiguous enrollment denied');
 $db=new Uc020bPendingWebPdo();$db->failPrepare=true;rejects(503,fn()=>probe($db),'WEB read unavailable fails closed');
+$db=new Uc020bPendingWebPdo();$db->throwFetch=true;
+rejects(503,fn()=>probe($db),'pending WEB single fetch PDO exception cannot be absence');
+$db=new Uc020bPendingWebPdo();$db->throwFetchAll=true;
+rejects(503,fn()=>probe($db),'pending WEB set fetch PDO exception cannot be absence');
 $db=new Uc020bPendingWebPdo();$db->active=true;rejects(409,fn()=>probe($db),'cannot borrow WEB transaction');
 $db=new Uc020bPendingWebPdo();$db->enrollment['TIPUS_DESC']=6;rejects(409,fn()=>probe($db),'document type mismatch denied');
 $db=new Uc020bPendingWebPdo();$db->enrollment['VALID_DESC']=1;rejects(409,fn()=>probe($db),'previously approved enrollment not re-registered');
