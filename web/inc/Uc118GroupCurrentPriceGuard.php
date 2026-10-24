@@ -10,14 +10,19 @@ declare(strict_types=1);
 final class Uc118GroupCurrentPriceGuard
 {
     /** @return array{min:int,max:?int,price:string,base:string} */
-    public function loadCurrent($db, string $course, int $year, string $edition, int $members): array
+    public function loadCurrent($db, string $course, int $year, string $edition, int $members, bool $lockRows = false): array
     {
         if ($course === '' || $year < 2000 || $edition === '' || $members < 3) {
             throw new RuntimeException('UC118_GROUP_COURSE_SCOPE_INVALID');
         }
 
+        // Used twice: a non-locking preflight before the first SMTP and a
+        // locking recheck inside the existing WEB enrollment transaction.
+        // FOR UPDATE must never be relied on outside an active transaction.
+        $lockSuffix = $lockRows ? ' FOR UPDATE' : '';
+
         $courseRows = $this->rows($db,
-            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 LIMIT 2',
+            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 LIMIT 2' . $lockSuffix,
             'sis', [$course, $year, $edition], 1);
         if (count($courseRows) !== 1 || !ctype_digit((string) $courseRows[0][0])) {
             throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
@@ -29,7 +34,7 @@ final class Uc118GroupCurrentPriceGuard
 
         $baseRows = $this->rows($db,
             'SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
-            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2' . $lockSuffix,
             'i', [$priceId], 1);
         if (count($baseRows) !== 1) {
             throw new RuntimeException('UC118_GROUP_BASE_PRICE_AMBIGUOUS');
@@ -40,7 +45,7 @@ final class Uc118GroupCurrentPriceGuard
             . 'WHERE ID_PREU = ? AND NUM_ALUMN_MIN <= ? '
             . 'AND (NUM_ALUMN_MAX IS NULL OR NUM_ALUMN_MAX = 0 OR NUM_ALUMN_MAX >= ?) '
             . 'AND DATAI <= CURRENT_TIMESTAMP '
-            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+            . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2' . $lockSuffix,
             'iii', [$priceId, $members, $members], 3);
         if (count($tierRows) !== 1) {
             throw new RuntimeException('UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS');
