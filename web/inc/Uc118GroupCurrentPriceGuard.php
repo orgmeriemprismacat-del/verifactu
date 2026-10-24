@@ -136,6 +136,23 @@ final class Uc118GroupCurrentPriceGuard
         }
     }
 
+    /**
+     * Total informatiu i de correu, sense producte monetari amb float.
+     * Preserva el format llegat (1.234,56) i omet ,00 com Numero.
+     */
+    public static function formatGroupTotal($unitPrice, int $members): string
+    {
+        if ($members < 1 || $members > 1000000) {
+            throw new RuntimeException('UC118_GROUP_MEMBER_COUNT_INVALID');
+        }
+        $unitCents = self::cents($unitPrice);
+        $total = $unitCents * $members;
+        $euros = intdiv($total, 100);
+        $remainder = $total % 100;
+        $whole = preg_replace('/\\B(?=(\\d{3})+(?!\\d))/', '.', (string) $euros);
+        return $remainder === 0 ? $whole : $whole . ',' . str_pad((string) $remainder, 2, '0', STR_PAD_LEFT);
+    }
+
     private static function bound($value): int
     {
         if (!(is_int($value) || is_string($value))
