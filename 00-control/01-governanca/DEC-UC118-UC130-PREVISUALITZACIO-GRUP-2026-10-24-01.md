@@ -55,3 +55,7 @@ El formulari públic de descompte grupal és d'un curs/edició, però a la gesti
 - Administració pagador escola: conservar `DEC-UC006-GRUP-ESCOLA-2026-10-12-PENDENT.md`, sense convertir la gestió de grup en acceptació fiscal de l'assumpció del deute.
 
 **Resultat d'aquest canvi:** documentació de les decisions **opció B de previsualització + opció A de preservació dels imports pactats**, definició d'UC-118 i proposta d'UC-130 en branca. Sense cap canvi executable, merge, FTP, DDL, migració, activació de flags, Redsys ni desplegament.
+
+## Ampliació posterior — DEC-UC130-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02
+
+Aquesta decisió original **continua vigent** per a previsualització automàtica i preservació de pactes fins a confirmació; **SUPERADA PARCIALMENT** la llista de qüestions que declarava pendents els rols, mínim de grup, tarificació de cursos mixtos, abast de preus excepcionals i bloqueig de pagats. La responsable ha confirmat que Secretaria i Gestió poden fer totes les accions UC-130, mínim un participant, grup ordinari d'empresa/entitat, una matrícula en un únic grup actiu, trams independents per curs, pactes per alumne i distinció de canvis comercials/saldo pendent via UCs econòmiques. Un grup pagat és de consulta sense accions d'edició. La confirmació conjunta dels membres i els preus **encara és recomanada però NO APROVADA**, igual que el tractament exacte de fraccions i el tractament fiscal postcobrament. [Nova decisió](DEC-UC130-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02.md).
