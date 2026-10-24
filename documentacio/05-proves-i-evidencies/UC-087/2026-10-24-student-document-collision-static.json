@@ -1,0 +1,40 @@
+{
+  "uc": "UC-087",
+  "dependency": "UC-107",
+  "date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "verified_candidate_head": "d1f1e0c9a5c9349d8a7909b21b24191b44de64ef",
+  "verified_base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "test": "web/tests/uc087_student_collision_contract_static.cjs",
+  "test_blob": "d17800702ecfc5e00bb8cc5ad7e09178f53ffa12",
+  "environment": "isolated JavaScript V8 with memory-only shims fs/path/assert, 9 exact PHP source texts from GitHub, no PHP interpreter",
+  "passes": 23,
+  "expected": 23,
+  "failures": 0,
+  "guards": [
+    "UC107 raw legacy key and old lookup unchanged",
+    "optional typed academic collision guard only for CURS USOC PACK",
+    "same mysqli connection with FOR UPDATE inside same UC107 named lock",
+    "type and issuer both matched without logging PII",
+    "historical NULL classification retains legacy duplicate status",
+    "CURS USOC prove original replay before collision check",
+    "PACK guards before receipt and IDPAG",
+    "PAY/CURS draft maps explicit foreign document to 03/04/06 rather than implicit NIF",
+    "IDOtro issuance gate not changed"
+  ],
+  "limitations": [
+    "No PHP native execution",
+    "No MySQL, read isolation, replay or concurrency exercise",
+    "No Redsys, fiscal XML/XSD, AEAT or PDF/DEV/PRE",
+    "Same-number different-type/country academic keys still cannot both enroll under legacy UC107 domain",
+    "Migration WEB not executed",
+    "No manual authenticity checks required, no secret or PII disclosed"
+  ],
+  "sha_provenance": {
+    "store": "264456be96af61901a6d02e3935c54a6d9ffd515",
+    "course": "987b9989fb507fd222368b4af2851674dbcbf77f",
+    "usoc": "0f7cdea0cad18d65291edacdcf5ee39bf4fe7bd7",
+    "pack": "48d8226ebe35709eaaf4a1e865146985a28ba6a2",
+    "fiscal_course_page": "6159297a97db213b1957ec15b26a95b57bd58d27"
+  }
+}
