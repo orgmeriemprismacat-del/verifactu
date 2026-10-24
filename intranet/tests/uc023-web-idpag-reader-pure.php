@@ -52,7 +52,7 @@ foreach ([
     try {
         $reader->lookup(new Uc023IdpagDb($rows),17);
         throw new RuntimeException('Ambiguous/invalid WEB enrollment accepted');
-    } catch (RuntimeException $e) {
+    } catch (Throwable $e) {
         if ($e->getCode() !== $status) throw $e;
     }
 }
