@@ -180,7 +180,9 @@ final class UC020bPendingStageRecovery
         catch (PDOException $error) { throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503); }
         if ($row === false) {
             // Fetch exhaustion is legitimate only after a successful SQL state.
-            if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+            try { $sqlstate = $stmt->errorCode(); }
+            catch (PDOException $error) { throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503); }
+            if (!in_array($sqlstate, ['00000', '02000'], true)) {
                 throw new RuntimeException('UC020B_RECOVERY_SESSION_UNAVAILABLE', 503);
             }
             return null;
