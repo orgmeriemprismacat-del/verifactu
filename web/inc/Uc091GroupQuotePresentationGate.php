@@ -25,7 +25,7 @@ final class Uc091GroupQuotePresentationGate
         // Only references, not the bearer token, session ID or the HMAC key.
         $session[self::SLOT] = [
             'request_key' => $requestKey,
-            'payload_sha256' => $serverQuote['group_payload_sha256'],
+            'commercial_sha256' => $serverQuote['group_quoted_snapshot_sha256'],
             'token_sha256' => hash('sha256', $token),
             'session_sha256' => hash('sha256', $authenticatedSessionId),
             'presented_at' => $now,
@@ -47,8 +47,8 @@ final class Uc091GroupQuotePresentationGate
             || !hash_equals($stored['request_key'], $requestKey)
             || !is_string($stored['session_sha256'] ?? null)
             || !hash_equals($stored['session_sha256'], hash('sha256', $authenticatedSessionId))
-            || !is_string($stored['payload_sha256'] ?? null)
-            || !hash_equals($stored['payload_sha256'], $currentServerQuote['group_payload_sha256'])
+            || !is_string($stored['commercial_sha256'] ?? null)
+            || !hash_equals($stored['commercial_sha256'], $currentServerQuote['group_quoted_snapshot_sha256'])
             || !is_string($stored['token_sha256'] ?? null)
             || !hash_equals($stored['token_sha256'], hash('sha256', $token))
             || !is_string($stored['quoted_at'] ?? null)
@@ -85,9 +85,9 @@ final class Uc091GroupQuotePresentationGate
 
     private static function requirePayload(array $quote): void
     {
-        if (!is_string($quote['group_payload_sha256'] ?? null)
-            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
-            throw new DomainException('UC091 cannot show an unbound group composition');
+        if (!is_string($quote['group_quoted_snapshot_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_quoted_snapshot_sha256']) !== 1) {
+            throw new DomainException('UC091 summary requires UC118 stable commercial composition');
         }
     }
 }
