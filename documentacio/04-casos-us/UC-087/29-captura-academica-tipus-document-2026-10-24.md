@@ -27,3 +27,8 @@
 **NO EXECUTAT / AJORNAT:** PHP CLI, Node CLI, SQL, navegador DEV, MySQL8, duplicats concurrents, facturació, Redsys, AEAT, PDF i desplegament. No hi ha GO funcional o fiscal. No s'ha fet FTP, importació de dades, DDL, merge ni canvi de flags.
 
 **Decisió canònica:** [DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01](../../../00-control/01-governanca/DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md). **Índex:** [UC-087](README.md).
+## Evidència estàtica addicional sobre SHA 24/10/2026
+
+**31/31 controls PASS (V8 inspecció de fonts; no PHP, SQL ni HTTP).** Revisió transversal dels blobs exactes de GitHub a la branca `6f9c89052fdfe7c0a61617c6c8d468db610975df`, incloent sintaxi dels tres JS, paritat placeholders/bind de tres INSERT, identificació explícita, límits de matrícula/PAY i compatibilitat amb històrics. [Evidència versionada](../../05-proves-i-evidencies/UC-087/2026-10-24-student-document-enrollment-static.json). Aquest recompte substitueix com a tall més recent el **36/36 PASS** parcial documentat més amunt, que era d'un SHA anterior. Cap prova nativa s'ha reactivat.
+
+**Bloquejos de release diferenciats:** (a) aplicar i validar migració WEB; (b) no declarar resoltes les col·lisions UC107 de mateix número/document amb tipus/país diferent; (c) validar amb proves natives/end-to-end; (d) no habilitar `IDOtro` sense política fiscal. No hi ha GO ni desplegament.
