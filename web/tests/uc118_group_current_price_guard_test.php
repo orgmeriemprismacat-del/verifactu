@@ -38,5 +38,38 @@ checkUc118(throwsUc118(fn()=>Uc118GroupCurrentPriceGuard::assertSameOffer($old, 
 checkUc118((function () use ($old) { Uc118GroupCurrentPriceGuard::assertSameOffer([...$old, 'max'=>0], [...$old, 'max'=>null], 4); return true; })(), 'legacy open upper bound zero');
 $amount = Uc118GroupCurrentPriceGuard::cents('79.99');
 checkUc118($amount*4 === 31996, 'multiply exact integer cents');
+$scopedTiers = Uc118GroupCurrentPriceGuard::normalizeActiveTiers([
+    ['3', '5', '80.00'],
+    ['6', '0', '70.00'],
+]);
+checkUc118($scopedTiers === [[3, 5, '80.00'], [6, null, '70.00']], 'selected tariff exact tiers and open max');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([]),
+    'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'
+), 'no active tier');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['3','5','80.00'], ['5','8','70.00']]),
+    'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'
+), 'overlap at inclusive boundary');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['3','0','80.00'], ['6','8','70.00']]),
+    'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'
+), 'overlap with open-ended tier');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['5','3','80.00']]),
+    'UC118_GROUP_TIER_INVALID'
+), 'reversed tier bounds');
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['3','5','80.001']]),
+    'UC118_GROUP_MONEY_INVALID'
+), 'invalid tier price precision');
+checkUc118(
+    Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['3', null, '79.99']]) === [[3, null, '79.99']],
+    'NULL open upper bound'
+);
+checkUc118(throwsUc118(
+    fn()=>Uc118GroupCurrentPriceGuard::normalizeActiveTiers([['three', '5', '80.00']]),
+    'UC118_GROUP_TIER_BOUND_INVALID'
+), 'reject invalid numeric tier bounds');
 echo "UC-118 price guard: $pass PASS, $fail FAIL (pure, no MySQL)\n";
 exit($fail ? 1 : 0);
