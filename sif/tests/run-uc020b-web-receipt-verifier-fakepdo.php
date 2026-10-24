@@ -26,6 +26,7 @@ final class Uc020bVerifierPdo extends PDO
     public bool $returnFalseMetadata = false;
     public bool $returnFalseEnrollment = false;
     public bool $returnFalseReceipt = false;
+    public bool $throwFetchAll = false;
     public int $writes = 0;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -64,7 +65,10 @@ final class Uc020bVerifierStatement extends PDOStatement
         else throw new LogicException('Unexpected SQL: '.$this->sql);
         return true;
     }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array { return $this->data; }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+        if ($this->db->throwFetchAll) throw new PDOException('UC020B_WEB_RECEIPT_FETCH_FAILED');
+        return $this->data;
+    }
 }
 function makeReceipt(string $decision='APPROVED', int $type=8, int $valid=1, string $old='80.00', string $new='80.00'):array {
     $fields=[
@@ -112,6 +116,9 @@ $db->enrollments[0]['TIPUS_DESC']=1;$db->enrollments[0]['A_PAGAR']='90.00';$db->
 passed(verify($db,$case)['net']==='90.00','rejected offer reconciles AP tariff');
 blocked(422,fn()=>new SensitiveDiscountWebReceiptVerifier('short'),'request id required');
 $db=new Uc020bVerifierPdo();$db->active=true;blocked(409,fn()=>verify($db),'reject external transaction');
+$db=new Uc020bVerifierPdo();$db->throwFetchAll=true;
+blocked(503,fn()=>verify($db),'durable WEB receipt fetchAll PDOException is technical 503');
+passed($db->writes===0&&!$db->inTransaction(),'failed durable receipt fetch never writes or confirms WEB');
 $db=new Uc020bVerifierPdo();$db->returnFalseMetadata=true;
 blocked(503,fn()=>verify($db),'metadata SELECT execute(false) fails closed');
 passed($db->writes===0&&!$db->active,'metadata false has no WEB writes or transaction');
