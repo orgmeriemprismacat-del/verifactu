@@ -11,6 +11,8 @@ final class Uc020bRecoveryFakeDb extends PDO
     public ?string $failReadStage = null;
     public bool $throwOnRead = false;
     public bool $throwOnSqlState = false;
+    public bool $throwOnPrepare = false;
+    public bool $throwOnExecute = false;
     public string $schema = 'web_dev';
     public array $sql = [];
     public array $tables = [
@@ -42,6 +44,7 @@ final class Uc020bRecoveryFakeDb extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->sql[] = $query;
+        if ($this->throwOnPrepare) throw new PDOException('SYNTHETIC_PRIVATE_PREPARE');
         if ($this->failQuery) { return false; }
         if (!preg_match('/^SELECT\s/i', $query)) { throw new LogicException('Read-only scanner attempted a write'); }
         return new Uc020bRecoveryFakeStmt($this, $query);
@@ -61,6 +64,7 @@ final class Uc020bRecoveryFakeStmt extends PDOStatement
     }
     public function execute(?array $params=null): bool
     {
+        if ($this->db->throwOnExecute) throw new PDOException('SYNTHETIC_PRIVATE_EXECUTE');
         if (str_contains($this->sql, 'SELECT DATABASE()')) {
             $this->rows = [['schema_name'=>$this->db->schema,'autocommit_enabled'=>$this->db->unsafeSession?0:1]];
         } elseif (str_contains($this->sql, 'information_schema.TABLES')) {
@@ -174,6 +178,8 @@ probe(static fn($d)=>$d->rows[0]['A_PAGAR']=null,409,'missing exact price blocke
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=null,409,'orphaned enrollment blocked');
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=3,409,'unknown documentary decision state blocked');
 probe(static fn($d)=>$d->failQuery=true,503,'SQL failure fails closed');
+probe(static fn($d)=>$d->throwOnPrepare=true,503,'PDO prepare exception is technical 503');
+probe(static fn($d)=>$d->throwOnExecute=true,503,'PDO execute exception is technical 503');
 probe(static function($d) { $d->failReadStage='session'; $d->throwOnSqlState=true; },503,
     'failed session SQLSTATE inspection is technical 503');
 foreach (['session','tables','indexes','candidates'] as $part) {
