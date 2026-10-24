@@ -6,6 +6,9 @@ declare(strict_types=1);
  * UC-049 native PHP test: real UC-069 contact-evidence reader and hash validator.
  * No DB driver, network, HTTP, PDF, SMTP, or filesystem mutation beyond this script.
  */
+if (PHP_SAPI !== 'cli') {
+    exit(2);
+}
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
