@@ -268,8 +268,12 @@ final class SensitiveDiscountProjectionPreflight
         if ($statement->execute($params) !== true) {
             throw SifException::unavailable('UC020b SIF preflight SELECT execution failed.');
         }
-        $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        try { $row = $statement->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b SIF preflight row fetch failed.'); }
+        if ($row !== false && !is_array($row)) {
+            throw SifException::unavailable('UC020b SIF preflight row fetch failed.');
+        }
+        return $row === false ? null : $row;
     }
 
     private function rows(\PDO $db, string $sql, array $params): array
@@ -279,7 +283,11 @@ final class SensitiveDiscountProjectionPreflight
         if ($statement->execute($params) !== true) {
             throw SifException::unavailable('UC020b SIF preflight SELECT execution failed.');
         }
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows) ? $rows : [];
+        try { $rows = $statement->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b SIF preflight rows fetch failed.'); }
+        if (!is_array($rows)) {
+            throw SifException::unavailable('UC020b SIF preflight rows fetch failed.');
+        }
+        return $rows;
     }
 }
