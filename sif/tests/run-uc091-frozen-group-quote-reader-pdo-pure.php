@@ -14,6 +14,8 @@ final class QuoteFakeStmt extends PDOStatement {
 }
 final class QuoteFakeDb extends PDO {
     public bool $active=true;
+    public bool $instrumented=true;
+    public string $isolation='REPEATABLE READ';
     public array $sql=[];
     public array $quoteRows=[];
     public array $members=[];
@@ -23,6 +25,9 @@ final class QuoteFakeDb extends PDO {
     public function prepare(string $query, array $options=[]): PDOStatement|false {
         $this->sql[]=$query;
         if ($this->failPrepare) return false;
+        if (str_contains($query,'events_transactions_current')) return new QuoteFakeStmt(
+            $this->instrumented ? [['STATE'=>$this->active?'ACTIVE':'COMMITTED',
+                'ISOLATION_LEVEL'=>$this->isolation]] : []);
         if (str_contains($query,'uc091_group_quote_snapshot')) return new QuoteFakeStmt($this->quoteRows);
         if (str_contains($query,'FROM inscripcions')) return new QuoteFakeStmt($this->members);
         throw new RuntimeException('Unexpected SQL in reader');
@@ -48,9 +53,11 @@ $read=static fn(QuoteFakeDb $db,string $amount='75.00',string $paid='0.00',strin
     =>(new Uc091FrozenGroupQuoteReader())->read($db,77,$amount,$paid,$source);
 $test('valid-first-fraction',static function()use($read):void{$r=$read(makeFixture());if($r['scope']['commercial_total']!=='300.00')throw new RuntimeException('Wrong total');});
 $test('valid-followup-fraction',static function()use($read):void{$r=$read(makeFixture(),'125.00','75.00','IDPAG:77|PAID_BEFORE:7500');if($r['scope']['pending_before']!=='225.00')throw new RuntimeException('Wrong balance');});
-$test('two-SELECT-readonly',static function()use($read):void{$db=makeFixture();$read($db);if(count($db->sql)!==2||!str_contains($db->sql[0],'FOR SHARE')||!str_contains($db->sql[1],'FOR SHARE'))throw new RuntimeException('Unexpected SQL');});
+$test('two-SELECT-readonly',static function()use($read):void{$db=makeFixture();$read($db);if(count($db->sql)!==3||!str_contains($db->sql[1],'FOR SHARE')||!str_contains($db->sql[2],'FOR SHARE'))throw new RuntimeException('Unexpected SQL');});
 foreach([
  'missing-transaction'=>static function(QuoteFakeDb $db){$db->active=false;},
+ 'no-transaction-instrumentation'=>static function(QuoteFakeDb $db){$db->instrumented=false;},
+ 'read-committed'=>static function(QuoteFakeDb $db){$db->isolation='READ COMMITTED';},
  'missing-quote'=>static function(QuoteFakeDb $db){$db->quoteRows=[];},
  'bad-request-key'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['REQUEST_KEY']='BAD';},
  'tampered-journal-digest'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['SNAPSHOT_SHA256']=str_repeat('0',64);},
