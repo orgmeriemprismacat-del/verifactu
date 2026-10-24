@@ -33,6 +33,15 @@ check(s.includes('InvoiceDocumentSnapshotRepository') && s.includes('loadFrozen(
 check(s.indexOf('loadFrozen(') < s.indexOf('readVerified(') && s.indexOf('frozen fiscal invoice or recipient snapshot') < s.indexOf('readVerified('), 'frozen snapshot checked before private storage read');
 check(s.indexOf('assertInternalFullReader(') < s.indexOf('findById('), 'actor rejected before SQL');
 check(s.indexOf('readVerified(') < s.indexOf('->preflight->inspect('), 'readiness follows immutable custody verification');
+check(s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") >= 0
+  && s.indexOf("($invoice['ESTAT_FACTURA'] ?? '')") < s.indexOf('readVerified(')
+  && s.indexOf('UC049 recipient differs from frozen billing mailbox') < s.indexOf('readVerified(')
+  && s.indexOf('UC049 persisted PDF SHA-256 is invalid') < s.indexOf('readVerified('),
+  'fiscal state, target mailbox and hash rejected before custody read');
+check(test.includes('non-issued invoice rejected before private PDF access')
+  && test.includes('recipient mismatch rejected before private PDF access')
+  && test.includes('invalid persisted hash rejected before private PDF access'),
+  'native regression removes custody bytes for invalid metadata');
 check(!/->commit\s*\(|->beginTransaction\s*\(|->execute\s*\(|UPDATE\s+|INSERT\s+|DELETE\s+/.test(s), 'read-only inspection service');
 check(cli.includes('PHP_SAPI') && cli.includes("['development', 'test']") && cli.includes('SIF_UC049_INSPECTOR_ENABLED'), 'private disabled-by-default QA CLI');
 check(cli.includes("'send_allowed' => false") && cli.includes("'outbox_queued' => false"), 'CLI cannot enable delivery');
