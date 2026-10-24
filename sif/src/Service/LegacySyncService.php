@@ -201,8 +201,20 @@ final class LegacySyncService
         array $relations,
         string $uuidFactura,
         string $numVisible,
-        string $estatCobrament
-    ): void {
+        string $estatCobrament,
+        ?\PDO $sifDb = null,
+        ?string $uuidPayment = null
+    ): ?array {
+        // Opt-in versioned projection for explicit CLI consumers. The
+        // legacy 5-argument call remains unchanged while UC047 is OFF.
+        if ($sifDb !== null) {
+            return (new LegacySummaryRecoveryService(
+                new LegacySyncPostCommitVerifier($this->repository)
+            ))->project(
+                $sifDb, $legacyDb, $relations, $uuidFactura,
+                $numVisible, $estatCobrament, $uuidPayment
+            );
+        }
         foreach ($relations as $relation) {
             $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
             if (!isset($relation['source_id'])) {
@@ -237,6 +249,7 @@ final class LegacySyncService
                 $estatCobrament
             );
         }
+        return null;
     }
 
     /** All allocated invoices of an already committed receipt, including shared receipts. */
