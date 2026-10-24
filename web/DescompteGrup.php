@@ -461,6 +461,9 @@ class DescompteGrup {
 	* té la classe marcat.
    */
    public function mostraFormulariInscripcionsGrup($codi, $tipusInsc) {
+		// Qualsevol canvi de curs descarta la tarifa antiga de sessio,
+		// fins i tot si el curs nou no existeix o una consulta falla.
+		$this->preus = [];
 		// Una altra compra, després d'una alta confirmada, obté una clau nova.
 		if ($this->groupEnrollmentCommitted) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
@@ -564,6 +567,10 @@ class DescompteGrup {
          $connexio->closeStmt();
       }
 
+		if (!isset($idPreu) || !ctype_digit((string) $idPreu) || (int) $idPreu <= 0) {
+			$connexio->desconectarBD();
+			throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
+		}
 		$this->curs = new Text($codi);
 		$this->hores = new Numero($hores);
 		$this->nomCurs = new Text($nomCurs);
@@ -591,8 +598,7 @@ class DescompteGrup {
 		$thSenseDescompte .= "<td scope='col'>".$preu." €</td>";
 
 		// UC-118: cada curs mostra nomes els trams vigents del seu ID_PREU.
-		// Reinicialitzem l'oferta de sessio per evitar restes d'un altre curs.
-		$this->preus = [];
+		// L'oferta de sessio ja s'ha reinicialitzat en entrar al formulari.
 		$cnsGrupsPart = "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU
 		FROM descomptes_grup
 		WHERE ID_PREU = ? AND DATAI <= CURRENT_TIMESTAMP
