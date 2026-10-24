@@ -37,4 +37,14 @@ assert.ok(test.includes("foreach (['POST', 'GET'] as $method)") &&
           test.includes("$_GET = $method === 'GET' ? $request : []"),
           'full endpoint test covers POST and legacy GET with isolated inputs');
 assert.ok(php.includes("['GET', 'POST']"), 'legacy GET is intentional and remains a TODO');
-console.log('UC020 preview POST privacy source contract: 17 PASS; GET removal pending inventory');
+assert.ok(php.includes('catch(Throwable $e) {'), 'unexpected PHP errors remain fail-closed');
+assert.ok(!php.includes('include("../inc/missatgesError.php")'),
+    'AJAX preview cannot load legacy HTML/SMTP handler');
+assert.ok(!php.includes('echo missatgeError('),
+    'AJAX preview never invokes HTML/SMTP error handler');
+assert.ok(test.includes('unexpected-php-error') && test.includes('unexpected-exception'),
+    'synthetic endpoint test covers Throwable and standard exception');
+assert.ok(test.includes('LEGACY_SMTP_LOG_HANDLER_MUST_NOT_RUN') &&
+    test.includes("['POST', 'GET']"), 'legacy side effects fail tests in both transports');
+
+console.log('UC020 preview POST privacy source contract: 22 PASS; GET removal pending inventory');
