@@ -1444,7 +1444,7 @@ class DescompteGrup {
 	 * Només les altes confirmades són visibles (journal + inscripcions al mateix COMMIT).
 	 * No es pot reutilitzar una clau per a participants/dades comercials diferents.
 	 */
-	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
+	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash, $legacyPayloadHash = null) {
 		$stmt = $connexio->prepare(
 			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
 		);
@@ -1460,7 +1460,9 @@ class DescompteGrup {
 			if (!$stmt->fetch()) {
 				return null;
 			}
-			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+			if (!hash_equals((string) $previousHash, (string) $payloadHash) &&
+				($legacyPayloadHash === null ||
+				 !hash_equals((string) $previousHash, (string) $legacyPayloadHash))) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
 			return (string) $previousToken;
@@ -1555,6 +1557,9 @@ class DescompteGrup {
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
 			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
 		);
+		// Manté l'empremta legacy només per recuperar una alta ja
+		// CONFIRMADA (sense repetir operacions), mai per crear-ne una de nova.
+		$groupLegacyPayloadHash = hash('sha256', serialize($groupPayloadFields));
 		// Per a les propostes noves, l'ID de tarifa forma part de
 		// la identitat idempotent. Els replays legacy sense proposta
 		// conserven el seu hash historic, sense repetir SMTP/INSERT.
@@ -1593,7 +1598,7 @@ class DescompteGrup {
 
       // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
 		$completedGroupToken = $this->groupEnrollmentCommittedToken(
-			$connexio, $groupRequestKey, $groupPayloadHash
+			$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 		);
 		if ($completedGroupToken !== null) {
 			$this->groupEnrollmentCommitted = true;
@@ -2256,7 +2261,7 @@ class DescompteGrup {
 			}
 			// Pot ser un altre worker que acaba de confirmar aquesta mateixa clau.
 			$completedAfterConflict = $this->groupEnrollmentCommittedToken(
-				$connexio, $groupRequestKey, $groupPayloadHash
+				$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 			);
 			if ($completedAfterConflict !== null) {
 				$this->groupEnrollmentCommitted = true;
