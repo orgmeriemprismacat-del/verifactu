@@ -19,6 +19,8 @@ final class Uc020bProjectionFakePdo extends PDO
 {
     public bool $transaction = false;
     public bool $returnFalseQuery = false;
+    public bool $throwFetch = false;
+    public bool $throwFetchAll = false;
     public int $queries = 0;
     public int $writes = 0;
     public array $data = [];
@@ -102,9 +104,11 @@ final class Uc020bProjectionStatement extends PDOStatement
         return true;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed
-    { return $this->one; }
+    { if ($this->db->throwFetch) throw new PDOException('UC020B_SYNTHETIC_ROW_FETCH');
+      return $this->one; }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array
-    { return $this->all; }
+    { if ($this->db->throwFetchAll) throw new PDOException('UC020B_SYNTHETIC_SET_FETCH');
+      return $this->all; }
 }
 
 $passed=0;$failed=0;
@@ -206,6 +210,12 @@ $dbs=fixtures();$bad=quote();$bad['private_reason']='personal';
 expectCode(503,fn()=>inspect(sut(true,true,$bad),$dbs),'unstructured private extra fields denied');
 $dbs=fixtures();$bad=quote();$bad['rule_version']='r2';
 expectCode(503,fn()=>inspect(sut(true,true,$bad),$dbs),'obsolete rule quote denied');
+$dbs=fixtures();$dbs[0]->throwFetch=true;
+expectCode(503,fn()=>inspect(sut(),$dbs),'SIF preflight row fetch PDOException fails closed');
+check($dbs[0]->writes===0&&$dbs[1]->writes===0,'SIF row fetch failure cannot mutate either DB');
+$dbs=fixtures();$dbs[1]->throwFetchAll=true;
+expectCode(503,fn()=>inspect(sut(),$dbs),'WEB preflight set fetch PDOException fails closed');
+check($dbs[0]->writes===0&&$dbs[1]->writes===0,'WEB set fetch failure cannot mutate either DB');
 $dbs=fixtures();$dbs[0]->returnFalseQuery=true;
 expectCode(503,fn()=>inspect(sut(),$dbs),'SIF preflight SELECT execute(false) fails closed');
 check($dbs[0]->writes===0&&$dbs[1]->writes===0,'SIF SELECT failure cannot mutate either DB');
