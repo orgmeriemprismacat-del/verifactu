@@ -71,3 +71,15 @@ El guard CURS/USOC s'aplica després de verificar un eventual replay autoritzat 
 6. Només després, avaluar disponibilitat operativa segons les proves i les UCs pròpies de PACK/GRUP. Cap pas de publicació/deploy no ha estat executat en aquesta auditoria.
 
 **Estat:** implementació **EN BRANCA**, preflight i proves de fonts **revisats estàticament**, verificació PHP/MySQL/navegador/hosting **PENDENT**, migració **NO EXECUTADA**, `main` **INALTERAT** per aquesta PR.
+
+
+
+## Validació del navegador diferenciada DNI/NIE i paritat de normalització (24–25/10/2026)
+
+**Defecte del JS llegat identificat i corregit en aquesta PR:** els tres scripts de matrícula continuaven utilitzant `validarNif()` amb un control mixt que no distingia el tipus escollit i podia rebutjar NIE `Z` correctes. Les tres pantalles ja ofereixen DNI/NIF, NIE, passaport, document estranger i altre acreditatiu. Per coherència, `validarNifNieAlumne(numero, tipus)` té branques separades per DNI (vuit xifres i lletra) i NIE (prefix X/Y/Z, set xifres i lletra), amb normalització prèvia d'espais, punts i guions; el browser rebutja valors creuats amb el tipus incorrecte. `validarPass()` també requereix format ASCII 3–30 i codi emissor de dues lletres al navegador, sense pretendre autenticar el document.
+
+**Alineament del document estranger**: `web/inc/Uc087StudentDocument.php` retorna el número ASCII en majúscules, com fa `web/Text.php::arreglarParaulaBD('text_maj')` abans de persistir l'identificador i crear els locks UC107. És normalització de valor, no certificació d'identitat. Afegit cas positiu explícit `ab-1234 → AB-1234` al test PHP preparat.
+
+**Evidència focalitzada nova:** `web/tests/uc087_student_document_browser_pure.cjs` conté 12 casos DNI/NIE i 8 casos passaport per cadascun dels tres scripts. **60/60 PASS en V8 aïllat** executant les funcions JS extretes dels tres blobs exactes de GitHub, sense navegador real ni PHP/MySQL. [Evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-25-student-document-browser-validation-v8.json). Els 34/34 anteriors del contracte transversal romanen vigents com a inspeccions de fonts, no com a proves natives.
+
+**Estat sense canvis:** encara no s'han executat `php -l`, runners PHP natius, proves HTTP, MySQL, migracions, DEV/PRE o Redsys (ajornades expressament). Les decisions de #1314 sobre col·lisions acadèmiques de documents de mateix número però tipus o país diferent continuen pendents; el comportament segur és fallar tancat sense verificació física. `IDOtro` fiscal roman OFF i no s'ha fet merge ni desplegament.
