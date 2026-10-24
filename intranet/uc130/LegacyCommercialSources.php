@@ -23,6 +23,7 @@ final class LegacyCommercialSources implements CommercialSources
 {
     private Closure $authorizeCompany;
     private ?Closure $confirmationFence;
+    private bool $currentWebReads = false;
 
     public function __construct(
         private PDO $intranet,
@@ -130,7 +131,9 @@ final class LegacyCommercialSources implements CommercialSources
             if ($agreement !== null) $line['agreement'] = $agreement;
             $lines[] = $line;
         }
-        return ['lines' => $lines, 'source_hash' => hash('sha256', json_encode($lines, JSON_THROW_ON_ERROR))];
+        // MySQL JSON normalizes object-key order. Hash semantic values, not
+        // insertion order, so a saved agreement can be confirmed unchanged.
+        return ['lines' => $lines, 'source_hash' => CommercialValue::hash($lines)];
     }
 
     public function coverage(string $actor, string $company, array $enrollmentIds, bool $previouslyLocked): array
@@ -186,7 +189,11 @@ final class LegacyCommercialSources implements CommercialSources
             // writer from accepting the first receipt between read and COMMIT.
             throw new RuntimeException('UC130_PAYMENT_FENCE_UNAVAILABLE', 503);
         }
-        return ($this->confirmationFence)($actor, $company, $ids, $operation);
+        return ($this->confirmationFence)($actor, $company, $ids, function()use($operation):mixed {
+            $previous=$this->currentWebReads;$this->currentWebReads=true;
+            try { return $operation(); }
+            finally { $this->currentWebReads=$previous; }
+        });
     }
 
     /** Existing owner routes re-authorize each delegated operation themselves. */
@@ -438,6 +445,9 @@ final class LegacyCommercialSources implements CommercialSources
 
     private function many(PDO $db, string $sql, array $params): array
     {
+        // Locking reads observe the current WEB rows after waiting for the
+        // fence, even if an earlier RR metadata read created an MVCC view.
+        if ($db === $this->web && $this->currentWebReads) $sql .= ' FOR UPDATE';
         $stmt = $db->prepare($sql);
         if (!$stmt || !$stmt->execute($params)) throw new RuntimeException('UC130_SOURCE_UNAVAILABLE', 503);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

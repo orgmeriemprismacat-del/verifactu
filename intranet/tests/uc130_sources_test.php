@@ -112,5 +112,13 @@ $payments = (new LegacyCommercialSources($intra,$web,$sif,$authorize))->paymentC
 $check($payments['payment_authorized']===false && count($payments['links'])===1,'no new payment link from old WEB amount');
 $check($payments['owner_snapshot_verified']===false,'commercial snapshot not silently accepted by owner');
 $check(!array_filter(array_merge($web->queries,$intra->queries,$sif->queries),static fn($sql)=>preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE)/i',$sql)), 'source SQL read only');
+$ordered=$source->quote('secretaria','1',[1,2],[1=>$agreement]);
+$reordered=$source->quote('secretaria','1',[1,2],[1=>array_reverse($agreement,true)]);
+$check($ordered['source_hash']===$reordered['source_hash'],'saved JSON object key order does not change authoritative quote hash');
+$beforeQueries=count($web->queries);
+$fenced->withConfirmationFence('secretaria','1',[1,2],fn()=>$fenced->quote('secretaria','1',[1,2],[]));
+$currentQueries=array_slice($web->queries,$beforeQueries);
+$check($currentQueries!==[]&&!array_filter($currentQueries,static fn($sql)=>!str_ends_with($sql,' FOR UPDATE')),
+    'authoritative WEB reads inside confirmation use current reads, not old MVCC snapshots');
 $check(Uc130SourcePdo::$unexpectedQueries===[], 'no unexpected fake SQL silently swallowed by REVIEW');
 echo "UC130 sources: $checks PASS\n";

@@ -24,11 +24,13 @@ $connect = static function (string $prefix): PDO {
 return [
     'intranet'=>$connect('SIF_LEGACY_INTRANET_DB'),
     'web'=>$connect('SIF_LEGACY_DB'),
-    // Read-only SIF account. With no SIF configuration all edits fail closed.
+    // Owner-reviewed SIF identity: SELECT over the coverage tables, mutex-only
+    // UPDATE, REPLICATION CLIENT and TRIGGER visibility for exact attestation.
+    // TRIGGER permits DDL and must be reviewed; no fiscal DML is required or
+    // granted here. A strict SELECT-only identity fails closed with503.
     'sif'=>getenv('SIF_DB_DSN') ? $connect('SIF_DB') : null,
-    // No permissive default. Supply ONLY an owner-reviewed shared payment
-    // exclusion protocol which calls the operation once while holding its fence
-    // across the commercial COMMIT, or a reviewed reconciliation implementation.
-    // Never replace this with fn(...,$operation) => $operation() in a deployment.
-    'confirmation_fence'=>null,
+    // Optional reviewed private SIF code path. The actual class attests the
+    // candidate trigger protocol before any confirmation; missing installation
+    // fails closed. Never configure a permissive/no-op callback instead.
+    // 'receipt_fence_code'=>'/reviewed/private/sif/src/Service/Uc130ReceiptFence.php',
 ];

@@ -5,7 +5,8 @@ require_once __DIR__ . '/Domain.php';
 /** HTTP dispatch independent of globals so every security path is testable. */
 final class Uc130HttpController
 {
-    public function __construct(private object $service, private object $sources) {}
+    public function __construct(private object $service, private object $sources,
+        private ?object $associations=null, private ?object $handoffs=null) {}
 
     public function dispatch(string $method, array $query, ?array $body, array $identity): array
     {
@@ -31,13 +32,17 @@ final class Uc130HttpController
                 'companies' => $this->companies($actor, $text($query,'query',false)),
                 'enrollments' => $this->enrollments($actor, $query, $text),
                 'payment' => $this->payment($actor, $text($query,'group_id')),
+                'associations' => $this->aux('associations')->pending($actor,$text($query,'group_id')),
+                'payment_handoffs' => $this->aux('handoffs')->list($actor,$text($query,'group_id')),
+                'continuation_journal' => $this->continuationJournal($actor,$query,$text),
                 default => throw new RuntimeException('UC130_ACTION_INVALID', 422),
             };
         }
         if ($body === null) throw new RuntimeException('UC130_JSON_REQUIRED', 422);
         // Actor, roles, prices, SIF state and service implementations never come
         // from the browser. Agreement cents are only a motivated draft proposal.
-        foreach (['actor','authorized','roles','editor','source_hash','lines','current_cents','can_edit'] as $key) {
+        foreach (['actor','authorized','roles','editor','source_hash','lines','current_cents','can_edit',
+            'recipient_bindings','recipient_reference','owner_snapshot','confirmed_billing','payment_authorized'] as $key) {
             if (array_key_exists($key, $body)) throw new RuntimeException('UC130_SERVER_FIELD', 422);
         }
         return match ($action) {
@@ -47,6 +52,13 @@ final class Uc130HttpController
             'agreement' => $this->service->agreement($actor, $body),
             'discard' => $this->service->discard($actor, $body),
             'confirm' => $this->service->confirm($actor, $body),
+            'association_register' => $this->aux('associations')->register($actor,$body),
+            'association_resume' => $this->aux('associations')->resume($actor,$body),
+            'payment_prepare' => $this->aux('handoffs')->prepare($actor,$text($body,'group_id'),
+                \Prisma\Intranet\Uc130\CommercialValue::ids($body['enrollment_ids']??null),[],
+                $text($body,'request_id'),\Prisma\Intranet\Uc130\CommercialValue::integer($body['group_version']??null,1)),
+            'payment_verify' => $this->aux('handoffs')->verifyOwnerIntent($actor,$text($body,'group_id'),
+                $text($body,'handoff_id'),$text($body,'owner_intent_uuid'),$text($body,'request_id')),
             default => throw new RuntimeException('UC130_ACTION_INVALID', 422),
         };
     }
@@ -80,5 +92,23 @@ final class Uc130HttpController
         return $this->sources->paymentContext($actor, $dto['group']['company_reference'], $ids, [
             'group_id'=>$id,'commercial_version'=>$dto['group']['commercial_version'], 'lines'=>$members,
         ]);
+    }
+
+    private function aux(string $name): object
+    {
+        $service=$name==='associations'?$this->associations:$this->handoffs;
+        if ($service===null) throw new RuntimeException('UC130_CONTINUATION_UNAVAILABLE',503);
+        return $service;
+    }
+
+    private function continuationJournal(string $actor,array $query,callable $text): array
+    {
+        $group=$text($query,'group_id'); $request=$text($query,'request_id');
+        $action=$text($query,'original_action');
+        if (in_array($action,['association_register','association_resume'],true))
+            return $this->aux('associations')->journal($actor,$group,$request,$action);
+        if (in_array($action,['payment_prepare','payment_verify'],true))
+            return $this->aux('handoffs')->requestStatus($actor,$group,$request,$action);
+        throw new RuntimeException('UC130_ACTION_INVALID',422);
     }
 }

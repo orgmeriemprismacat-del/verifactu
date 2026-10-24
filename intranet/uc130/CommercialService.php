@@ -35,7 +35,7 @@ final class CommercialService
                 $latest=[]; foreach ($read['lines']??[] as $line) $latest[$line['id_insc']]=$line;
                 foreach ($members as &$member) {
                     $fresh=$latest[$member['id_insc']]??[];
-                    $member['web_pending_cents']=$fresh['web_pending_cents']??null;
+                    $member['web_pending_cents']=$fresh['web_pending_cents']??$fresh['web_amount_cents']??null;
                     $member['fiscal_coverage']=$fresh['fiscal_coverage']??'unknown';
                     if (isset($fresh['display_name'])) $member['display_name']=$fresh['display_name'];
                 }

@@ -1,3 +1,6 @@
+> **SUPERADA PARCIALMENT PER la continuació 16:** [coordinació concreta, UC107 reprenable, handoffs i HTTP integrat](16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+> Les absències i resultats inferiors descriuen el tall inicial; el protocol segueix candidat sense activació.
+
 # UC-130 · Pantalla i backend persistents en branca
 
 **Vigent en aquesta branca. SUPERADA PARCIALMENT** la fotografia del document 11

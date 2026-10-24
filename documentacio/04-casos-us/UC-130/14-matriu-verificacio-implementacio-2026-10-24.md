@@ -91,3 +91,24 @@ Els tests que carreguen CREATE només ho fan en bases locals descartables explí
 No s'han executat les 17 proves UC107 expressament ajornades, ni les regressions globals UC091/118/112/016/021/023/088/006 en entorns reals.
 Cal revisar/aplicar el model comercial amb autorització, configurar la sessió/BD/ACL i el pont UC107, i acordar/verificar el fence econòmic compartit abans d'habilitar confirmacions reals.
 El fitxer SQL candidat i les proves locals no autoritzen migracions, flags, merge, FTP ni desplegament.
+
+
+## Continuació connectada de la mateixa PR · evidència posterior
+
+**SUPERADA PARCIALMENT** la manca de prova navegador→PHP→MySQL dels apartats
+anteriors: `uc130_fullstack_browser_test.cjs` executa 42 comprovacions PASS amb
+page/JS/API PHP/repositoris i fonts MySQL reals, els 27 triggers SIF del protocol i locks WEB
+instal·lats només en la fixture. El bootstrap de credencials és sintètic; els rols
+es llegeixen de MySQL. Hosting i banc continuen NO EXECUTATS.
+
+| GI afectats | Nova evidència local | Límit conservat |
+|---|---|---|
+| 01–06,10–15,19–21,25–28,40–43,46 | HTTP complet (42 PASS), comercial MySQL (36 PASS), concurrència (10 PASS), HTTP/auth (53 PASS), fonts (36 PASS); hash canònic del pacte després del roundtrip JSON | Casos exactes i dades d'host no certificats per equivalència |
+| 17,44 | UC107 association MySQL (32 PASS): rebut COMMITTED, matrícula/IDPAG intactes, REVIEW, represa/replay després d'un commit o descart | Alta real UC107/places i les 17 proves finals ajornades no executades |
+| 08–09,22–24,38–39,51,54 | Snapshot PHP (28 PASS), outbox MySQL (33 PASS), UI continuació (34 PASS): versió/preu/receptor/edició exactes, replay, conflicte 409, no CHARGE/enllaç alternatiu | Consum automàtic per nous creadors econòmics pendent; ACK no és pagament |
+| 36–37,45,47–50,52 | HTTP complet (42 PASS): primer cèntim provoca LOCKED i POST forçat 409; PENDING/REVIEW; consultes/circuit econòmic disponibles | Banco/callbacks reals no executats |
+| 53 | Protocol SIF MySQL (52 PASS): escriptors I/U/D i DDL en processos separats; locks WEB MySQL (9 PASS): canvi de tarifa i inserció de tram exclosos; tots dos protocols a l'HTTP complet (42 PASS) | Candidat global pendent revisió de càrrega/grants/instal·lació; no prova de banc ni atomicitat global |
+
+Consultar [dossier16](16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md)
+i l'evidència JSON de continuació per comandes, hashes i abast. Cap migració
+operativa, grants/flags del hosting o desplegament s'han executat.

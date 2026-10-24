@@ -123,6 +123,23 @@ try {
     $paymentCall = end($sources->calls);
     $assert(array_slice($paymentCall,0,4) === ['payment','authenticated-staff','9',[18,19]],'payment scope resolved from effective members');
     $assert($paymentCall[4]['commercial_version'] === 1 && count($paymentCall[4]['lines']) === 2,'payment owner receives confirmed commercial snapshot only');
+    $aux=new class { public function __call(string $method,array $args):array { return ['method'=>$method,'arguments'=>$args]; } };
+    $continued=new Uc130HttpController($service,$sources,$aux,$aux);
+    $registered=$continued->dispatch('POST',[],['action'=>'association_register','group_id'=>'group-1','enrollment_id'=>18,'request_id'=>'new-academic'],$identity);
+    $assert($registered['method']==='register'&&$registered['arguments'][0]==='authenticated-staff','UC107 registration uses server actor');
+    $listed=$continued->dispatch('GET',['action'=>'associations','group_id'=>'group-1'],null,$identity);
+    $assert($listed['method']==='pending'&&$listed['arguments']===['authenticated-staff','group-1'],'association list stays group scoped');
+    $prepared=$continued->dispatch('POST',[],['action'=>'payment_prepare','group_id'=>'group-1','group_version'=>1,'enrollment_ids'=>[18],'request_id'=>'prepare-1'],$identity);
+    $assert($prepared['method']==='prepare'&&$prepared['arguments']===['authenticated-staff','group-1',[18],[],'prepare-1',1],
+        'handoff passes exact expected version and requires server-resolved receiver');
+    $deny(static fn()=>$continued->dispatch('POST',[],['action'=>'payment_prepare','group_id'=>'group-1','group_version'=>'1','enrollment_ids'=>[18],'request_id'=>'prepare-1'],$identity),422,'handoff version cannot be coerced');
+    $deny(static fn()=>$continued->dispatch('POST',[],['action'=>'payment_prepare','recipient_bindings'=>['forged']],$identity),422,'browser fiscal recipient proof rejected');
+    $recover=$continued->dispatch('GET',['action'=>'continuation_journal','group_id'=>'group-1','request_id'=>'prepare-1','original_action'=>'payment_prepare'],null,$identity);
+    $assert($recover['method']==='requestStatus'&&$recover['arguments']===['authenticated-staff','group-1','prepare-1','payment_prepare'],'handoff recovery uses its operation-bound durable journal');
+    $recover=$continued->dispatch('GET',['action'=>'continuation_journal','group_id'=>'group-1','request_id'=>'resume-1','original_action'=>'association_resume'],null,$identity);
+    $assert($recover['method']==='journal'&&$recover['arguments'][3]==='association_resume','UC107 recovery preserves original operation');
+    $deny(static fn()=>$continued->dispatch('GET',['action'=>'continuation_journal','group_id'=>'group-1','request_id'=>'x','original_action'=>'confirm'],null,$identity),422,'auxiliary journal cannot masquerade as commercial confirmation');
+    $deny(static fn()=>$controller->dispatch('GET',['action'=>'associations','group_id'=>'group-1'],null,$identity),503,'missing auxiliary service fails closed');
     $before = count($service->calls);
     foreach (['actor','authorized','roles','editor','source_hash','lines','current_cents','can_edit'] as $key) {
         $deny(static fn() => $controller->dispatch('POST',[],['action'=>'stage',$key=>'forged'],$identity),422,'browser server-owned field rejected: '.$key);

@@ -84,4 +84,11 @@ check(count($service->history('secretaria',$d['group']['group_id'])['events'])>=
 check(count($service->search('secretaria')['groups'])===2,'real paginated search');
 check(count($service->search('secretaria','%')['groups'])===0,'literal SQL wildcard escaped');
 check(CommercialValue::hash(['b'=>2,'a'=>1])===CommercialValue::hash(['a'=>1,'b'=>2]),'canonical payload hash');
+$pdo->exec('ALTER TABLE uc130_audit_event DROP FOREIGN KEY uc130_audit_group');
+$pdo->exec('ALTER TABLE uc130_audit_event ENGINE=MyISAM');
+$entered=false;
+reject(function()use($repo,&$entered){$repo->transaction(function()use(&$entered){$entered=true;});},503,'mixed-engine installation rejected');
+check(!$entered,'nontransactional installation rejected before any business write');
+$pdo->exec('ALTER TABLE uc130_audit_event ENGINE=InnoDB');
+$pdo->exec('ALTER TABLE uc130_audit_event ADD CONSTRAINT uc130_audit_group FOREIGN KEY (group_id) REFERENCES uc130_commercial_group(group_id)');
 echo json_encode(['passed'=>$passed,'failed'=>0,'scope'=>'MySQL 8 throwaway fixture, real repository/service, synthetic authoritative adapters','mysql'=>$pdo->getAttribute(PDO::ATTR_SERVER_VERSION)],JSON_PRETTY_PRINT)."\n";

@@ -123,6 +123,9 @@ final class Uc130HttpBootstrap
         require_once __DIR__ . '/CommercialRepository.php';
         require_once __DIR__ . '/CommercialService.php';
         require_once __DIR__ . '/LegacyCommercialSources.php';
+        require_once __DIR__ . '/WebCommercialReadFence.php';
+        require_once __DIR__ . '/Uc107CommercialAssociation.php';
+        require_once __DIR__ . '/CommercialPaymentHandoff.php';
         $scope = $settings['authorize_company'] ?? static function (string $actor, array $company) use ($identity): void {
             // Both approved staff roles have global company administration in
             // this Intranet. A narrower existing deployment scope may override.
@@ -131,9 +134,27 @@ final class Uc130HttpBootstrap
             }
         };
         if (!is_callable($scope)) throw new RuntimeException('UC130_RUNTIME_UNAVAILABLE', 503);
+        // The shipped runtime only accepts the concrete, attested owner fence.
+        // A private no-op callable must not accidentally enable confirmation.
+        if (isset($settings['confirmation_fence'])) throw new RuntimeException('UC130_UNATTESTED_FENCE',503);
+        $fence=null;
+        if (isset($settings['receipt_fence_code'])) {
+            $code=realpath((string)$settings['receipt_fence_code']);
+            if (!$code || !is_file($code) || !is_readable($code) || str_starts_with($code,$public.'/')
+                || !($settings['sif']??null) instanceof PDO) throw new RuntimeException('UC130_FENCE_UNAVAILABLE',503);
+            require_once $code;
+            if (!class_exists(\Prisma\Sif\Service\Uc130ReceiptFence::class,false)) throw new RuntimeException('UC130_FENCE_UNAVAILABLE',503);
+            $ownerFence=new \Prisma\Sif\Service\Uc130ReceiptFence($settings['sif']);
+            $webFence=new \Prisma\Intranet\Uc130\WebCommercialReadFence($settings['web']);
+            $fence=static fn(string $actor,string $company,array $ids,callable $operation):mixed =>
+                $ownerFence($actor,$company,$ids,static fn():mixed=>$webFence->run($ids,$operation));
+        }
         $sources = new \Prisma\Intranet\Uc130\LegacyCommercialSources($settings['intranet'], $settings['web'],
-            $settings['sif'] ?? null, $scope, $settings['confirmation_fence'] ?? null);
+            $settings['sif'] ?? null, $scope, $fence);
         $repository = new \Prisma\Intranet\Uc130\CommercialRepository($settings['intranet'], 'WEB');
-        return ['service'=>new \Prisma\Intranet\Uc130\CommercialService($repository, $sources), 'sources'=>$sources];
+        $service=new \Prisma\Intranet\Uc130\CommercialService($repository,$sources);
+        return ['service'=>$service,'sources'=>$sources,
+            'associations'=>new \Prisma\Intranet\Uc130\Uc107CommercialAssociation($settings['intranet'],$settings['web'],$service,$sources),
+            'handoffs'=>new \Prisma\Intranet\Uc130\CommercialPaymentHandoff($settings['intranet'],$sources,$settings['sif']??null)];
     }
 }

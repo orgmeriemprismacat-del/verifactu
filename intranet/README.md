@@ -1,3 +1,6 @@
+> **Continuació UC-130 en #1315 DRAFT:** [protocol SIF/WEB concret, adscripció UC107 reprenable, snapshot/outbox econòmic i prova navegador→PHP→MySQL](../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+> Protocol global candidat pendent revisió tècnica, inclosos triggers/grants/càrrega. No activat ni desplegat.
+
 > **UC-130 · Pantalla i backend persistents en PR #1315 DRAFT (24/10/2026):**
 > entrada `uc130-groups.php`, API JSON, esborranys/versions/pactes, confirmació conjunta
 > MySQL, idempotència, bloqueig de primer cobrament i historial.

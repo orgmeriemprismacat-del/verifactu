@@ -13,7 +13,8 @@
     const labels = ['Cerca', 'Crear agrupació', 'Fitxa', 'Membres', 'Preus i proposta', 'Pagament', 'Historial'];
     const state = {page: 0, detail: null, groups: [], query: '', cursor: null, next: null,
         cursors: [], companies: [], company: null, enrollments: [], selected: [],
-        history: [], historyNext: null, payment: null, busy: false, pending: null, retryCommand: null};
+        history: [], historyNext: null, payment: null, associations: null, associationError: '',
+        handoffs: null, handoffError: '', paymentSelection: [], busy: false, pending: null, retryCommand: null};
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const cents = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
     const money = value => {
@@ -131,7 +132,7 @@
     }
     function editorNotice() {
         const editor = state.detail?.editor ?? {};
-        if (state.pending) return `<div class="notice warning"><strong>Resultat pendent de comprovar</strong><p>Una petició no té resposta confirmada. No repeteixis la confirmació.</p>${button('Comprovar operació', 'recover')}</div>`;
+        if (state.pending) return `<div class="notice warning"><strong>Resultat pendent de comprovar</strong><p>Una petició no té resposta confirmada. No repeteixis l’operació.</p>${button('Comprovar operació', 'recover')}</div>`;
         if (state.retryCommand) return `<div class="notice warning"><p>El registre no mostra la petició aplicada. Pots reprendre la mateixa petició amb el seu identificador original.</p>${button('Reprendre la mateixa petició', 'retry')}</div>`;
         if (editor.can_edit === true) return '';
         const locked = editor.state === 'LOCKED' || editor.state === 'BLOQUEJAT_PER_COBRAMENT';
@@ -173,7 +174,22 @@
         return `<section class="card"><h2>Fitxa del grup</h2><dl class="stats"><div><dt>Membres efectius</dt><dd>${members().length}</dd></div><div><dt>Total comercial</dt><dd>${money(total)}</dd></div><div><dt>Saldo verificat SIF</dt><dd>${money(cents(state.detail?.fiscal?.pending_cents))}</dd></div><div><dt>Proposta</dt><dd>${draft() ? 'En esborrany' : 'Sense canvis'}</dd></div></dl>${membersTable(members())}<div class="actions">${button('Afegir participant', 'members-page', !canEdit())}${button('Recalcular preus', 'recalculate', !canEdit())}${button('Modificar imports', 'prices-page', !canEdit())}${button('Preparar pagament', 'payment-page')}</div><p class="help">L’import WEB s’informa per separat. Només SIF acredita el saldo fiscal i els cobraments confirmats.</p></section>`;
     }
     function renderMembers() {
-        return `<section class="card"><h2>Membres de la proposta</h2>${membersTable(draftLines(), true)}<h3>Afegir inscripció existent</h3><form id="uc130-enrollment-form" class="form-grid"><label class="grow">Nom o identificador de matrícula<input name="query" required minlength="2" maxlength="120" autocomplete="off" ${!canEdit() ? 'disabled' : ''}></label><button ${!canEdit() ? 'disabled' : ''}>Cercar matrícula</button></form>${enrollmentResults()}${canEdit() ? newEnrollmentLink() : ''}<h3>Previsualització automàtica</h3>${previewHtml()}<div class="actions">${button('Revisar preus i confirmar', 'prices-page', !canEdit())}</div></section>`;
+        return `<section class="card"><h2>Membres de la proposta</h2>${membersTable(draftLines(), true)}<h3>Afegir inscripció existent</h3><form id="uc130-enrollment-form" class="form-grid"><label class="grow">Nom o identificador de matrícula<input name="query" required minlength="2" maxlength="120" autocomplete="off" ${!canEdit() ? 'disabled' : ''}></label><button ${!canEdit() ? 'disabled' : ''}>Cercar matrícula</button></form>${enrollmentResults()}${canEdit() ? newEnrollmentLink() : ''}${associationPanel()}<h3>Previsualització automàtica</h3>${previewHtml()}<div class="actions">${button('Revisar preus i confirmar', 'prices-page', !canEdit())}</div></section>`;
+    }
+    function associationPanel() {
+        const inDraft = row => (draft()?.enrollment_ids ?? []).includes(Number(row.enrollment_id));
+        const status = row => row.effective === true ? 'Adscripció comercial confirmada' : row.state === 'STAGED' && !inDraft(row) ? 'Proposta anterior; adscripció pendent' :
+            ({READY: 'Preparada per incorporar', STAGING: 'Resultat pendent de conciliar', STAGED: 'A l’esborrany, encara no efectiva', REVIEW: 'Pendent de revisió'})[row.state] ?? row.state;
+        return `<section class="continuation-panel" aria-label="Adscripcions de matrícules UC-107"><h3>Reprendre una matrícula creada amb UC-107</h3><p class="help">Introdueix l’ID original de la matrícula ja creada. Si l’adscripció comercial falla, la matrícula acadèmica es conserva; reprèn l’adscripció sense tornar a tramitar l’alta.</p><form id="uc130-association-form" class="form-grid"><label>Matrícula creada<input name="enrollment_id" inputmode="numeric" pattern="[1-9][0-9]*" required maxlength="10" ${!canEdit() ? 'disabled' : ''}></label><button ${!canEdit() ? 'disabled' : ''}>Registrar matrícula UC-107</button></form>${state.associationError ? `<p class="notice warning">${esc(state.associationError)}</p>` : ''}${state.associations === null ? '<p class="help">Consulta les adscripcions pendents d’aquest grup.</p>' : `<ul class="result-list">${state.associations.map(row => `<li><div class="result-main"><p><strong>Matrícula #${esc(row.enrollment_id)}</strong></p><p>${esc(status(row))}</p>${row.last_error ? `<small class="muted">${esc(row.last_error)}</small>` : ''}</div>${row.effective !== true && (row.state !== 'STAGED' || !inDraft(row)) ? button(row.state === 'STAGING' ? 'Conciliar adscripció' : 'Reprendre adscripció', `association-resume:${row.association_id}`, !canEdit()) : ''}</li>`).join('') || '<li>No hi ha adscripcions registrades.</li>'}</ul>`}<div class="actions">${button('Actualitzar adscripcions', 'load-associations')}</div></section>`;
+    }
+    function handoffPanel() {
+        const ready = Number.isInteger(group().commercial_version) && group().commercial_version > 0 && !draft();
+        const noUncertainCommand = !state.pending && !state.retryCommand;
+        const mayPrepare = ready && noUncertainCommand && state.handoffs !== null && !state.handoffError;
+        const handoffs = state.handoffs ?? [];
+        const verified = row => row.state === 'ACKNOWLEDGED' && row.owner_snapshot_verified === true && row.stale_commercial_version !== true && row.verification_state !== 'REVIEW';
+        const status = row => row.state === 'ACKNOWLEDGED' && !verified(row) ? 'Verificació pendent de revisió' : ({QUEUED: 'Preparació pendent del circuit econòmic', ACKNOWLEDGED: 'Instantània verificada pel circuit econòmic', REVIEW: 'Pendent de revisió'})[row.state] ?? row.state;
+        return `<section class="continuation-panel" aria-label="Preparacions comercials de pagament"><h3>Preparar la versió comercial confirmada</h3><p class="help">La preparació conserva els membres i preus confirmats per a un únic receptor fiscal. No crea una factura, un intent bancari ni un cobrament. El circuit econòmic ha de verificar aquesta mateixa instantània.</p>${!ready ? '<p class="notice warning">Cal una versió comercial confirmada i cap esborrany pendent per preparar-la.</p>' : ''}<form id="uc130-payment-prepare-form"><fieldset ${!mayPrepare ? 'disabled' : ''}><legend>Matrícules del pagament</legend>${members().map(row => `<label class="check-row"><input type="checkbox" name="enrollment_ids" value="${id(row)}" ${state.paymentSelection.includes(id(row)) ? 'checked' : ''}><span>${esc(name(row))} · #${id(row)} · ${money(cents(row.commercial_cents ?? row.current_cents))}</span></label>`).join('')}<button class="primary" ${!mayPrepare || !state.paymentSelection.length ? 'disabled' : ''}>Desar preparació comercial</button></fieldset></form>${state.handoffError ? `<p class="notice warning">${esc(state.handoffError)}</p>` : ''}${state.handoffs !== null ? `<ul class="result-list">${handoffs.map(row => `<li><div class="result-main"><p><strong>Versió ${esc(row.commercial_version)} · ${money(cents(row.total_cents))}</strong></p><p>${esc(status(row))}</p><small class="muted">${esc(row.handoff_id)}</small>${row.owner_intent_uuid ? `<small class="muted">Intent del circuit propietari: ${esc(row.owner_intent_uuid)}</small>` : ''}</div><span class="badge">${verified(row) ? 'Verificada' : row.state === 'ACKNOWLEDGED' ? 'REVIEW' : esc(row.state)}</span></li>`).join('') || '<li>No hi ha preparacions comercials registrades.</li>'}</ul>` : '<p class="help">Les preparacions comercials encara no s’han consultat.</p>'}${handoffs.length ? `<h3>Verificar una instantània del circuit econòmic</h3><form id="uc130-payment-verify-form" class="form-grid"><label class="grow">Preparació comercial<select name="handoff_id" ${!noUncertainCommand ? 'disabled' : ''}>${handoffs.map(row => `<option value="${esc(row.handoff_id)}">Versió ${esc(row.commercial_version)} · ${esc(row.handoff_id)}</option>`).join('')}</select></label><label class="grow">UUID de l’intent econòmic existent<input name="owner_intent_uuid" required maxlength="64" autocomplete="off" ${!noUncertainCommand ? 'disabled' : ''}></label><button ${!noUncertainCommand ? 'disabled' : ''}>Verificar instantània econòmica</button></form>` : ''}<p class="help">Una instantània verificada no acredita pagament ni autoritza un càrrec. Les fraccions pendents continuen subjectes als permisos del circuit econòmic.</p>${button('Actualitzar preparacions comercials', 'load-handoffs')}</section>`;
     }
     function renderPrices() {
         return `<section class="card"><h2>Preus i proposta conjunta</h2>${previewHtml()}<div class="actions">${button('Recalcular preus', 'recalculate', !canEdit())}${button('Descartar esborrany', 'discard', !canEdit() || !draft())}${button('Confirmar membres i preus', 'confirm-dialog', !canEdit() || !draft() || state.detail?.preview?.complete === false, true)}</div><h3>Proposar un preu pactat per matrícula</h3><p class="help">El pacte vigent es conserva fins a la confirmació expressa de la nova proposta. L’autor es registra amb la sessió autenticada.</p><form id="uc130-agreement-form"><div class="form-grid"><label>Matrícula<select name="id_insc" ${!canEdit() ? 'disabled' : ''}>${draftLines().map(line => `<option value="${id(line)}">${esc(name(line))} · #${id(line)}</option>`).join('')}</select></label><label>Import comercial EUR<input name="amount" required inputmode="decimal" placeholder="80,00" pattern="[0-9]+([,.][0-9]{1,2})?" ${!canEdit() ? 'disabled' : ''}></label><label>Vigent des de<input name="valid_from" type="date" required ${!canEdit() ? 'disabled' : ''}></label><label>Vigent fins a<input name="valid_until" type="date" required ${!canEdit() ? 'disabled' : ''}></label><label class="full">Motiu del pacte<textarea name="reason" required maxlength="500" ${!canEdit() ? 'disabled' : ''}></textarea></label></div><div class="actions"><button ${!canEdit() || !draftLines().length ? 'disabled' : ''}>Proposar import pactat</button></div></form></section>`;
@@ -187,7 +203,7 @@
         const entries = payment.entries ?? payment.obligations ?? [];
         const invoices = coverage.invoices ?? [];
         const links = payment.links ?? [];
-        return `<section class="card"><h2>Pagaments i saldo pendent</h2><p class="notice">El bloqueig de l’editor comercial permet continuar cobrant les fraccions pendents pels circuits econòmics autoritzats. Cada pagament ha de tenir un únic receptor fiscal.</p><dl class="stats"><div><dt>Saldo verificat SIF</dt><dd>${money(verified ? cents(balance) : null)}</dd></div><div><dt>Estat de lectura</dt><dd>${verified ? 'Saldo verificat' : 'Saldo no disponible'}</dd></div></dl>${coverage.state === 'REVIEW' ? '<p class="notice warning">La cobertura econòmica requereix revisió. Els enllaços disponibles remeten al circuit propietari, que torna a validar cada operació.</p>' : ''}${invoices.length ? `<h3>Factures relacionades</h3><div class="table-wrap"><table><thead><tr><th>Factura</th><th>Estat</th><th>Total factura</th><th>Assignació neta</th></tr></thead><tbody>${invoices.map(row => `<tr><td>${esc(row.number ?? row.uuid)}</td><td>${esc(row.status)}</td><td class="money">${money(cents(row.total_cents))}</td><td class="money">${money(row.allocated_net_cents)}</td></tr>`).join('')}</tbody></table></div><p class="help">Els imports es mostren per factura. No se sumen com si fossin un saldo exclusiu del grup.</p>` : ''}${entries.length ? `<div class="table-wrap"><table><thead><tr><th>Matrícula</th><th>Receptor fiscal</th><th>Pendent SIF</th><th>Estat</th></tr></thead><tbody>${entries.map(row => `<tr><td>#${esc(row.id_insc)}</td><td>${esc(row.recipient_label ?? row.recipient_reference ?? 'No disponible')}</td><td class="money">${money(cents(row.pending_cents))}</td><td>${esc(row.state ?? 'REVIEW')}</td></tr>`).join('')}</tbody></table></div>` : ''}<div class="actions">${links.map(item => link(item.label ?? 'Obrir circuit de cobrament', item.url)).join('')}${link('Gestionar transferència / cobrament manual', payment.manual_url)}${link('Gestionar el pendent de cobrament', payment.balance_url)}</div>${!links.length && !payment.manual_url && !payment.balance_url ? '<p class="help">No hi ha accions econòmiques autoritzades disponibles per a aquest grup.</p>' : ''}<p class="help">Consultar aquesta pantalla no crea cap enllaç, factura ni cobrament. Els serveis de destinació revaliden els seus propis permisos i imports.</p>${button('Actualitzar situació econòmica', 'load-payment')}</section>`;
+        return `<section class="card"><h2>Pagaments i saldo pendent</h2><p class="notice">El bloqueig de l’editor comercial permet continuar cobrant les fraccions pendents pels circuits econòmics autoritzats. Cada pagament ha de tenir un únic receptor fiscal.</p><dl class="stats"><div><dt>Saldo verificat SIF</dt><dd>${money(verified ? cents(balance) : null)}</dd></div><div><dt>Estat de lectura</dt><dd>${verified ? 'Saldo verificat' : 'Saldo no disponible'}</dd></div></dl>${coverage.state === 'REVIEW' ? '<p class="notice warning">La cobertura econòmica requereix revisió. Els enllaços disponibles remeten al circuit propietari, que torna a validar cada operació.</p>' : ''}${invoices.length ? `<h3>Factures relacionades</h3><div class="table-wrap"><table><thead><tr><th>Factura</th><th>Estat</th><th>Total factura</th><th>Assignació neta</th></tr></thead><tbody>${invoices.map(row => `<tr><td>${esc(row.number ?? row.uuid)}</td><td>${esc(row.status)}</td><td class="money">${money(cents(row.total_cents))}</td><td class="money">${money(row.allocated_net_cents)}</td></tr>`).join('')}</tbody></table></div><p class="help">Els imports es mostren per factura. No se sumen com si fossin un saldo exclusiu del grup.</p>` : ''}${entries.length ? `<div class="table-wrap"><table><thead><tr><th>Matrícula</th><th>Receptor fiscal</th><th>Pendent SIF</th><th>Estat</th></tr></thead><tbody>${entries.map(row => `<tr><td>#${esc(row.id_insc)}</td><td>${esc(row.recipient_label ?? row.recipient_reference ?? 'No disponible')}</td><td class="money">${money(cents(row.pending_cents))}</td><td>${esc(row.state ?? 'REVIEW')}</td></tr>`).join('')}</tbody></table></div>` : ''}<div class="actions">${links.map(item => link(item.label ?? 'Obrir circuit de cobrament', item.url)).join('')}${link('Gestionar transferència / cobrament manual', payment.manual_url)}${link('Gestionar el pendent de cobrament', payment.balance_url)}</div>${!links.length && !payment.manual_url && !payment.balance_url ? '<p class="help">No hi ha accions econòmiques autoritzades disponibles per a aquest grup.</p>' : ''}<p class="help">Consultar aquesta pantalla no crea cap enllaç, factura ni cobrament. Els serveis de destinació revaliden els seus propis permisos i imports.</p>${button('Actualitzar situació econòmica', 'load-payment')}${handoffPanel()}</section>`;
     }
     function renderHistory() {
         return `<section class="card"><h2>Historial del grup</h2><ol class="history">${state.history.map(event => `<li><strong>${esc(event.label ?? event.event_type)}</strong><p>${esc(event.created_at ?? event.occurred_at)} · ${esc(event.actor)}</p>${event.reason ? `<p>${esc(event.reason)}</p>` : ''}${event.commercial_version !== undefined ? `<small class="muted">Versió comercial ${esc(event.commercial_version)}</small>` : ''}</li>`).join('')}</ol>${!state.history.length ? '<p class="empty">No hi ha esdeveniments per mostrar.</p>' : ''}${state.historyNext ? button('Carregar més historial', 'history-more') : ''}</section>`;
@@ -211,12 +227,30 @@
     }
     async function openGroup(groupId) {
         busy(true);
-        try { applyDetail(await request('detail', {group_id: groupId})); state.page = 2; state.enrollments = []; state.payment = null; state.history = []; message(''); render(); }
+        try { applyDetail(await request('detail', {group_id: groupId})); state.page = 2; state.enrollments = []; state.payment = null; state.history = []; state.associations = null; state.associationError = ''; state.handoffs = null; state.handoffError = ''; state.paymentSelection = members().map(id); message(''); render(); }
         catch (error) { showError(error); } finally { busy(false); }
+    }
+    async function refreshAssociations() {
+        try { const data = await request('associations', {group_id: group().group_id}); state.associations = data.associations ?? []; state.associationError = ''; }
+        catch (error) { state.associations = null; state.associationError = error.message; }
+    }
+    async function refreshHandoffs() {
+        try { const data = await request('payment_handoffs', {group_id: group().group_id}); state.handoffs = data.handoffs ?? []; state.handoffError = ''; }
+        catch (error) { state.handoffs = null; state.handoffError = error.message; }
+    }
+    async function associationPage() {
+        state.page = 3; busy(true);
+        try { await refreshAssociations(); render(); } finally { busy(false); }
+    }
+    async function handoffRefresh() {
+        busy(true);
+        try { await refreshHandoffs(); render(); } finally { busy(false); }
     }
     async function payment() {
         state.page = 5; busy(true);
-        try { state.payment = await request('payment', {group_id: group().group_id}); render(); }
+        const effectiveIds = members().map(id);
+        state.paymentSelection = state.paymentSelection.filter(value => effectiveIds.includes(value));
+        try { state.payment = await request('payment', {group_id: group().group_id}); await refreshHandoffs(); render(); }
         catch (error) { render(); showError(error); } finally { busy(false); }
     }
     async function history(more = false) {
@@ -226,6 +260,7 @@
     }
     async function recover() {
         if (!state.pending) return;
+        if (state.pending.kind === 'continuation') return await recoverContinuation();
         busy(true);
         try {
             const data = await request('journal', state.pending);
@@ -248,13 +283,62 @@
             render();
         } catch (error) { showError(error); } finally { busy(false); }
     }
+    async function refreshAfterContinuation(action, groupId) {
+        try { applyDetail(await request('detail', {group_id: groupId})); }
+        catch (_) {
+            if (state.detail) state.detail.editor = {state: 'REVIEW', can_edit: false, reason: 'REFRESH_UNAVAILABLE'};
+            throw new Error('L’operació consta registrada, però no es pot rellegir el grup. L’editor queda bloquejat fins a una nova consulta.');
+        }
+        if (action.startsWith('association_')) { state.page = 3; await refreshAssociations(); }
+        else { state.page = 5; await refreshHandoffs(); }
+    }
+    async function continuation(action, fields, successText, requestId = uuid()) {
+        const command = {group_id: group().group_id, group_version: group().commercial_version,
+            draft_id: draft()?.draft_id, draft_version: draft()?.draft_version ?? 0,
+            ...fields, request_id: requestId};
+        busy(true);
+        try {
+            const result = await request(action, command, 'POST');
+            rememberPending(null); state.retryCommand = null;
+            try { await refreshAfterContinuation(action, command.group_id); message(successText); }
+            catch (error) { message(error.message, true); }
+            render(); return result;
+        } catch (error) {
+            if (error.status === 0 || error.status >= 500) {
+                state.retryCommand = {action, command, kind: 'continuation'};
+                rememberPending({group_id: command.group_id, request_id: requestId, action, kind: 'continuation'});
+            }
+            if (error.status >= 400 && error.status < 500) {
+                state.retryCommand = null;
+                try { await refreshAfterContinuation(action, command.group_id); } catch (_) { /* Keep the operation error. */ }
+            }
+            showError(error); render(); throw error;
+        } finally { busy(false); }
+    }
+    async function recoverContinuation() {
+        const pending = state.pending;
+        if (!pending) return;
+        busy(true);
+        try {
+            const result = await request('continuation_journal', {group_id: pending.group_id, request_id: pending.request_id, original_action: pending.action});
+            if (result.state === 'COMMITTED') {
+                rememberPending(null); state.retryCommand = null;
+                try { await refreshAfterContinuation(pending.action, pending.group_id); message('L’operació consta registrada i s’ha recuperat el seu estat actual. Aquesta comprovació no acredita cap cobrament.'); }
+                catch (error) { message(error.message, true); }
+            } else if (result.state === 'NOT_FOUND') {
+                rememberPending(null);
+                message(state.retryCommand ? 'El registre no mostra la petició aplicada. Reprèn la mateixa petició amb el seu identificador original.' : 'El registre no mostra la petició aplicada. Consulta el grup i les adscripcions o preparacions abans de continuar.');
+            } else message('L’operació continua pendent de conciliació. No la repeteixis.', true);
+            render();
+        } catch (error) { showError(error); } finally { busy(false); }
+    }
     document.addEventListener('click', async event => {
         const node = event.target.closest('button[data-action]');
         if (!node || node.disabled || state.busy) return;
         const [action, value] = node.dataset.action.split(':');
         try {
             if (action === 'page') {
-                const page = Number(value); if (page === 5) return await payment(); if (page === 6) return await history();
+                const page = Number(value); if (page === 3) return await associationPage(); if (page === 5) return await payment(); if (page === 6) return await history();
                 state.page = page; state.enrollments = []; render(); return;
             }
             if (action === 'open') return await openGroup(value);
@@ -264,16 +348,25 @@
             if (action === 'unselect') { state.selected = state.selected.filter(row => id(row) !== Number(value)); render(); return; }
             if (action === 'next') { state.cursors.push(state.cursor); state.cursor = state.next; return await loadSearch(); }
             if (action === 'previous') { state.cursor = state.cursors.pop() ?? null; return await loadSearch(); }
-            if (action === 'members-page' || action === 'prices-page') { state.page = action === 'members-page' ? 3 : 4; render(); return; }
+            if (action === 'members-page') return await associationPage();
+            if (action === 'prices-page') { state.page = 4; render(); return; }
             if (action === 'payment-page' || action === 'load-payment') return await payment();
+            if (action === 'load-associations') return await associationPage();
+            if (action === 'load-handoffs') return await handoffRefresh();
             if (action === 'history-more') return await history(true);
             if (action === 'recover') return await recover();
-            if (action === 'retry' && state.retryCommand) { const retry = state.retryCommand; return await mutate(retry.action, retry.command, 'Operació recuperada amb el seu identificador original.', retry.command.request_id); }
+            if (action === 'retry' && state.retryCommand) {
+                const retry = state.retryCommand;
+                return retry.kind === 'continuation'
+                    ? await continuation(retry.action, retry.command, 'Operació recuperada amb el seu identificador original.', retry.command.request_id)
+                    : await mutate(retry.action, retry.command, 'Operació recuperada amb el seu identificador original.', retry.command.request_id);
+            }
             if (action === 'confirm-dialog') {
                 if (!canEdit() || !draft()) return;
                 document.getElementById('uc130-confirm-summary').innerHTML = previewHtml(); dialog.showModal(); return;
             }
             if (!canEdit()) return;
+            if (action === 'association-resume') return await continuation('association_resume', {association_id: value}, 'Adscripció revisada. La matrícula es conserva i els canvis comercials continuen en esborrany fins a confirmar.');
             if (action === 'add' || action === 'remove') {
                 const ids = enrollmentIds().filter(row => row !== Number(value)); if (action === 'add') ids.push(Number(value));
                 if (!ids.length) throw new Error('El grup ha de conservar almenys una matrícula.');
@@ -288,12 +381,39 @@
         try { await mutate('confirm', {payload_hash: draft().payload_hash, replace_agreement: true}, 'Composició i preus confirmats conjuntament.'); }
         catch (_) { /* mutate shows the typed error and journal recovery action. */ }
     });
+    document.addEventListener('change', event => {
+        const form = event.target.closest('#uc130-payment-prepare-form');
+        if (!form || event.target.name !== 'enrollment_ids') return;
+        const effectiveIds = members().map(id);
+        state.paymentSelection = new FormData(form).getAll('enrollment_ids').map(Number).filter(value => effectiveIds.includes(value));
+        const submit = form.querySelector('button');
+        if (submit) submit.disabled = !state.paymentSelection.length || !!state.pending || !!state.retryCommand;
+    });
     document.addEventListener('submit', async event => {
         const form = event.target;
         if (!form.id?.startsWith('uc130-') || form.closest('dialog')) return;
         event.preventDefault(); if (state.busy) return;
         const data = new FormData(form);
         try {
+            if (form.id === 'uc130-association-form') {
+                if (!canEdit()) return;
+                const enrollmentId = Number(data.get('enrollment_id'));
+                if (!Number.isSafeInteger(enrollmentId) || enrollmentId < 1 || enrollmentId > 2147483647) throw new Error('Introdueix l’ID original d’una matrícula vàlida.');
+                return await continuation('association_register', {enrollment_id: enrollmentId}, 'Matrícula UC-107 registrada per reprendre’n l’adscripció comercial. No s’ha creat cap matrícula nova.');
+            }
+            if (form.id === 'uc130-payment-prepare-form') {
+                if (state.pending || state.retryCommand || draft() || !(group().commercial_version > 0)) return;
+                const effectiveIds = members().map(id);
+                const selected = data.getAll('enrollment_ids').map(Number).filter(value => effectiveIds.includes(value));
+                if (!selected.length) throw new Error('Selecciona almenys una matrícula de la versió comercial confirmada.');
+                return await continuation('payment_prepare', {enrollment_ids: selected}, 'Preparació comercial registrada. El circuit econòmic encara l’ha de verificar; no s’ha creat cap cobrament.');
+            }
+            if (form.id === 'uc130-payment-verify-form') {
+                if (state.pending || state.retryCommand) return;
+                const handoffId = String(data.get('handoff_id') ?? ''), ownerIntent = String(data.get('owner_intent_uuid') ?? '').trim();
+                if (!handoffId || !ownerIntent || ownerIntent.length > 64) throw new Error('Indica la preparació i l’UUID de l’intent econòmic existent.');
+                return await continuation('payment_verify', {handoff_id: handoffId, owner_intent_uuid: ownerIntent}, 'Comprovació registrada. Una instantània econòmica coincident no acredita cap pagament ni autoritza un càrrec.');
+            }
             if (form.id === 'uc130-search-form') { state.query = String(data.get('query')).trim(); state.cursor = null; state.cursors = []; return await loadSearch(); }
             if (form.id === 'uc130-company-form') {
                 busy(true); const result = await request('companies', {query: String(data.get('query')).trim(), limit: 20}); state.companies = result.companies ?? []; render();

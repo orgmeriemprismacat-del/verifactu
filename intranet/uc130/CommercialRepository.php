@@ -6,7 +6,9 @@ require_once __DIR__.'/Domain.php';
 /** All writes are confined to the six additive UC130 commercial tables. */
 final class CommercialRepository
 {
-    public function __construct(private \PDO $pdo, private string $sourceSystem = 'WEB')
+    private const CORE_TABLES=['uc130_commercial_group','uc130_membership','uc130_commercial_line',
+        'uc130_commercial_draft','uc130_confirmation_journal','uc130_audit_event'];
+    public function __construct(private \PDO $pdo, private string $sourceSystem = 'WEB', private array $transactionTables=[])
     {
         CommercialValue::text($sourceSystem,64);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
@@ -17,8 +19,14 @@ final class CommercialRepository
     public function transaction(callable $callback): mixed
     {
         if ($this->pdo->inTransaction()) throw new Uc130Error('UC130_NESTED_TRANSACTION',503);
+        // Coherence is provided by the group locking read and unique indexes.
+        // Avoid stale RR read views being opened by installation attestation.
+        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         $this->pdo->beginTransaction();
-        try { $result=$callback(); }
+        try {
+            self::assertInnoDb($this->pdo,array_merge(self::CORE_TABLES,$this->transactionTables));
+            $result=$callback();
+        }
         catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             if ($e instanceof \PDOException && (string)$e->getCode()==='23000') throw new Uc130Error('UC130_MEMBERSHIP_CONFLICT',409);
@@ -32,6 +40,21 @@ final class CommercialRepository
             throw new Uc130Error('UC130_COMMIT_UNKNOWN',503);
         }
         return $result;
+    }
+    private static function assertInnoDb(\PDO $db,array $tables): void
+    {
+        if ($db->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || !preg_match('/^8\./',(string)$db->query('SELECT VERSION()')->fetchColumn()))
+            throw new Uc130Error('UC130_COMMERCIAL_ENGINE_UNVERIFIED',503);
+        foreach (array_unique($tables) as $table) {
+            if (!is_string($table)||!preg_match('/^uc130_[a-z0-9_]+$/D',$table)) throw new Uc130Error('UC130_COMMERCIAL_ENGINE_UNVERIFIED',503);
+            // Retain metadata locks until COMMIT/ROLLBACK, so engine/table DDL
+            // cannot invalidate this attestation halfway through the write.
+            $db->query('SELECT 1 FROM `'.$table.'` LIMIT 0')->closeCursor();
+            $q=$db->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');
+            $q->execute([$table]);
+            if ($q->fetchColumn()!=='InnoDB') throw new Uc130Error('UC130_COMMERCIAL_ENGINE_UNVERIFIED',503);
+        }
     }
     public function group(string $id, bool $lock = false): array
     {

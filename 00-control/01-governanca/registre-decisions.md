@@ -2291,3 +2291,23 @@ Aquests dos protocols resten dependències d’integració, no noves regles apro
 implícitament. DDL comercial candidat preparat/provat només en BD sintètica.
 No flags activats, migració operativa, merge, FTP ni desplegament.
 Tractament postcobrament: PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-10-24 · UC-130: protocol candidat, adscripcions reprenables i handoff
+
+La responsable demana continuar la implementació; mateixos requisits funcionals
+-01/-02/-03/-04, sense nou permís fiscal ni autorització de desplegament.
+[DEC-UC130-RECEIPT-FENCE-2026-10-24-05](DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md)
+és **PROPOSADA/PENDENT REVISIÓ TÈCNICA**: codi i tests locals del protocol
+global amb27triggers SIF, MDL, mutex, primari i permisos verificats, sense DDL/grants
+operatius. Els triggers serialitzen escriptors també fora d'una confirmació;
+cal validar càrrega i operació abans d'activar.
+Implementats també locks de fonts WEB, verificació InnoDB comercial, registre
+UC107 reprenable sense duplicar/cancel·lar matrícules, outbox de snapshots i
+verificació d'un intent econòmic real amb prova de receptor/import/edició exactes.
+[Estat de codi, regressions i prova HTTP integrada](../../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+La qualificació «només callback/no HTTP complet» anterior queda SUPERADA
+PARCIALMENT PER aquesta continuació. El consumidor automàtic per crear nous
+enllaços amb aquesta versió segueix sent dependent dels owners econòmics;
+cap ACK no s'equipara a cobrament. Postcobrament PENDENT VALIDACIÓ FISCAL.
+NO MERGE / DDL operativa / FLAGS / FTP / DEPLOY.
