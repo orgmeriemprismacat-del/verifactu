@@ -1,0 +1,63 @@
+{
+  "audit_id": "UC-055-POSTMERGE-2026-10-24",
+  "checked_at": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source_ref": "main",
+  "source_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "checks_type": "static textual/structural inspection of GitHub file contents; NOT PHP execution",
+  "result": "PASS",
+  "passed": 19,
+  "failed": 0,
+  "checks": [
+    "PDF job only in CLI worker",
+    "private custody root constructed before PDO",
+    "transactional document completion",
+    "retry reuses published immutable bytes",
+    "job lock before completion",
+    "full idempotent job identity guard",
+    "ERROR terminal excluded from claim",
+    "reject empty PDF metadata",
+    "reject non-throwing SQL preparation/execution failure",
+    "writer rejects symbolic-link ancestors",
+    "QR embedded in rendered PDF and EOF contract",
+    "POST method and 128 KiB body cap",
+    "HMAC authentication before document id parse",
+    "ACL evaluated before byte read",
+    "READY or ARCHIVED only",
+    "SHA-256 + path symlink private reader guard",
+    "intranet delivery disabled unless configured",
+    "retired legacy downloader returns HTTP 410",
+    "deploy manifest declares download ID + worker"
+  ],
+  "provenance": {
+    "merged_prs": [
+      1170,
+      1177,
+      939
+    ],
+    "merged_from_without_direct_merge": [
+      921,
+      923,
+      876,
+      928
+    ],
+    "superseded_unmerged_candidate": 1084,
+    "promoted_private_read_test_sha": "6550524bbb338884f96b067e969e79962c67f2cc"
+  },
+  "test_executions_in_this_audit": {
+    "exact_repository_php_suites": "NOT_EXECUTED",
+    "mysql_concurrency": "NOT_EXECUTED",
+    "actual_http_hmac_acl": "NOT_EXECUTED",
+    "optical_qr_from_final_pdf": "NOT_EXECUTED",
+    "production_or_staging": "NOT_EXECUTED",
+    "crash_physical_696": "EXPLICITLY_DEFERRED"
+  },
+  "historical_results_not_reexecuted": {
+    "pr921_php": "49/49 PASS on owner blobs",
+    "pr1084_private_reader": "10/10 PASS on source blobs"
+  },
+  "deployment": "NOT_PERFORMED",
+  "merge": "NOT_PERFORMED",
+  "database_migrations": "NOT_PERFORMED",
+  "flags_changed": false
+}
