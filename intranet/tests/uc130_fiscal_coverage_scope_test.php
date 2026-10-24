@@ -11,7 +11,7 @@ $reject = static function (callable $fn, string $expected, int $http) use ($chec
     try {
         $fn();
         $check(false, 'expected rejection ' . $expected);
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException|InvalidArgumentException $e) {
         $check($e->getMessage() === $expected && $e->getCode() === $http,
             'rejected ' . $expected);
     }
