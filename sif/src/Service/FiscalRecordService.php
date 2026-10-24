@@ -13,7 +13,8 @@ final class FiscalRecordService
         private TransactionRunner $transactions,
         private ManualPaymentInvoiceRepository $invoices,
         private FiscalRecordRepository $records,
-        private FiscalRecordPayloadBuilder $payloads
+        private FiscalRecordPayloadBuilder $payloads,
+        private ?FiscalRecordUc074EvidenceGuard $uc074Guard = null
     ) {
     }
 
@@ -37,22 +38,53 @@ final class FiscalRecordService
         return $this->create('SUBSANACIO', 'num_visible', $numVisible, $input);
     }
 
-    private function create(string $recordType, string $selectorType, string $selector, array $input): array
+    /**
+     * UC-074-controlled fiscal operation. The original and decision are checked
+     * together under FOR UPDATE by the SAME transaction as the fiscal writer.
+     * Legacy local CLI methods remain separate until an authorized cutover.
+     */
+    public function createApprovedCancellationByUuid(
+        string $uuidFactura, array $input, string $decisionEventUuid
+    ): array {
+        return $this->create('ANULACIO', 'uuid', $uuidFactura, $this->boundInput($input, $decisionEventUuid), $decisionEventUuid);
+    }
+
+    public function createApprovedSubsanationByUuid(
+        string $uuidFactura, array $input, string $decisionEventUuid
+    ): array {
+        return $this->create('SUBSANACIO', 'uuid', $uuidFactura, $this->boundInput($input, $decisionEventUuid), $decisionEventUuid);
+    }
+
+    private function boundInput(array $input, string $eventUuid): array
+    {
+        if ($this->uc074Guard === null) {
+            throw SifException::unavailable('UC-074 fiscal record approval guard is not configured');
+        }
+        if (array_key_exists('classification_event_uuid', $input)) {
+            throw SifException::validation('UC-074 classification reference must be separate from input');
+        }
+        $input['classification_event_uuid'] = strtolower(trim($eventUuid));
+        return $input;
+    }
+
+    private function create(string $recordType, string $selectorType, string $selector, array $input, ?string $approvalEventUuid = null): array
     {
         try {
-            return $this->createOrReuse($recordType, $selectorType, $selector, $input);
+            return $this->createOrReuse($recordType, $selectorType, $selector, $input, $approvalEventUuid);
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;
             }
 
-            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input);
+            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input, $approvalEventUuid);
         }
     }
 
-    private function createOrReuse(string $recordType, string $selectorType, string $selector, array $input): array
+    private function createOrReuse(
+        string $recordType, string $selectorType, string $selector, array $input, ?string $approvalEventUuid
+    ): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input): array {
+        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $this->assertVerifactuInvoice($invoice);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
@@ -74,7 +106,18 @@ final class FiscalRecordService
             $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
             $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash']);
             if ($existing !== null) {
+                // A replay has the exact same invoice and command hash, including
+                // the approval UUID. Never issue an additional fiscal record.
                 return $existing;
+            }
+
+            if ($approvalEventUuid !== null) {
+                if ($this->uc074Guard === null) {
+                    throw SifException::unavailable('UC-074 fiscal record approval guard is missing');
+                }
+                $this->uc074Guard->assertApproved(
+                    $db, $approvalEventUuid, $invoice, $previous, $recordType, $input, $payload
+                );
             }
 
             (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
@@ -94,9 +137,10 @@ final class FiscalRecordService
         string $recordType,
         string $selectorType,
         string $selector,
-        array $input
+        array $input,
+        ?string $approvalEventUuid
     ): array {
-        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input): array {
+        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
             if ($previous === null) {
