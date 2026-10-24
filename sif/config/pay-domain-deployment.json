@@ -1154,7 +1154,8 @@
     "respostaKoPagamentRegal.php",
     "respostaOkPagamentAutomatic.php",
     "respostaOkPagamentRegal.php",
-    "respostaPagamentPack.php"
+    "respostaPagamentPack.php",
+    "inc/SifLegacySummaryReader.php"
   ],
   "webRuntimeFiles": [
     "Article.php",
