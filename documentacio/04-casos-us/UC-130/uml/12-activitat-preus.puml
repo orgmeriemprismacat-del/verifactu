@@ -2,12 +2,20 @@
 title UC-130 — Activitat P4 Revisar, recalcular, modificar i confirmar preus
 start
 :Llegir preus vigents i fonts per curs/edicio;
+if (Grup PAGAT o parcial/incert?) then (si)
+ :Consulta sense poder aplicar/imports;
+ :Mutacions rebutjades tambe al servidor;
+ stop
+endif
+:Aplicar trams i descomptes independents per curs;
+:Excepcions pactades per alumne amb motiu/actor/vigencia;
 if (Composicio canviada o clic Recalcular?) then (si)
  :Reconstruir propostes server-side en centims;
 endif
 if (Modificar imports manualment?) then (si)
- :Verificar permís especial i motiu;
- :Crear proposta alternativa sense aplicar;
+ :Verificar actor Secretaria o Gestio i motiu;
+ :Distingir preu comercial d'ajust de pendent via UC economica;
+:Crear proposta alternativa sense aplicar;
 endif
 :Mostrar preu vigent, pactat i suggerit;
 :Separar import brut, descompte, A_PAGAR WEB i saldo SIF;
