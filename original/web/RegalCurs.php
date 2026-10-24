@@ -1024,6 +1024,7 @@ class RegalCurs{
    	$connexio->closeStmt();
 
       /* ############################# ENVIAR MSG CURT ########################## */
+      require_once "Template.php";
       $templates = new Template();
 
       //envia un missatge curt a gestio i botiga
