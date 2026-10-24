@@ -2255,3 +2255,9 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
+
+## 2026-10-24 — DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01: descompte posterior al cobrament, decisió del client
+
+**ACORDADA expressament per la responsable el 24/10/2026.** En la compra ordinària, quan s'ha sol·licitat un descompte, es resol i s'aplica abans de facilitar l'enllaç de pagament. Si excepcionalment es reconeix un descompte després de pagar, es concilien factura, import ja pagat, deute pendent i pagador; només si existeix un import real a favor del pagador se li demana escollir entre **devolució** o **saldo a favor**. Sense resposta confirmada no s'executa cap dels dos. En PACK/GRUP, el pagador pot no ser l'alumne, i s'ha de respectar la identitat i titularitat de l'operació; sense fragmentar CHARGE, reescriure factura ni crear REFUND sense sortida real. No canvia la política d'elegibilitat ni resol la classificació fiscal.
+
+**Document complet:** [DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01](DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md). **PR #1295 DRAFT / EN BRANCA**, no integrat per aquest registre fins a fusió. S'hi afegeix política pura de confirmació del pagador sense efectes econòmics; integració Intranet/SIF, persistència de la tria, classificació UC-074, devolució/saldo i proves E2E PENDENTS. **PENDENT VALIDACIÓ FISCAL** quan pertoqui. Sense autorització de merge, DDL, flags, SMTP, FTP ni producció.
