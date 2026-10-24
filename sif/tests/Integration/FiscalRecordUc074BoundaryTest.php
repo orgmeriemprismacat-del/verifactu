@@ -56,6 +56,12 @@ final class FiscalRecordUc074BoundaryTest
         );
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $second['idempotency_reused']);
+        $approvalReplay = $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'],
+            'ANULACIO', $input, $this->evidence(), 'uc074-record-approval-001'
+        );
+        Assert::same(true, $approvalReplay['idempotency_reused']);
+        Assert::same($approved['decision_event_uuid'], $approvalReplay['decision_event_uuid']);
         Assert::same($first['hash'], $second['hash']);
         Assert::same('ANULACIO', $first['record_type']);
         Assert::same($beforeMoney, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
