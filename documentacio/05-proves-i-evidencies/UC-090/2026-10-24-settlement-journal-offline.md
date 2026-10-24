@@ -6,12 +6,12 @@ Entorn: PHP 8.4.24 CLI al contenidor local, sense PDO_MYSQL, cap accés al hosti
 | --- | --- |
 | sif/src/Service/LateDiscountSettlementPreview.php | c3a12ee9398a6da297fbae0880285a5fc766ed14 |
 | sif/tests/Unit/LateDiscountSettlementPreviewPureTest.php | f533f6fe1764e12aa9474b50c380afcd0597f037 |
-| sif/src/Service/LateDiscountChoiceJournal.php | 26fa6c5663b93f75eae9758e13dc9e7e2dbe5d60 |
-| sif/tests/Unit/LateDiscountChoiceJournalFakePdoTest.php | f8f7f236ccf2d36fcb7cf542446cfdee1bc3afc8 |
+| sif/src/Service/LateDiscountChoiceJournal.php | 4c61a34738b4015c400cd7f0d8761b071219d78b |
+| sif/tests/Unit/LateDiscountChoiceJournalFakePdoTest.php | d1865641dfa4f805ea739fa6173c6edbe6e0f94c |
 | sif/database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql | 231cf62a6b49a3bffee6cf7c5c4ba7a2896c334d |
 
 - `php sif/tests/Unit/LateDiscountSettlementPreviewPureTest.php`: **26 PASS / 0 FAIL**.
-- `php sif/tests/Unit/LateDiscountChoiceJournalFakePdoTest.php`: **22 PASS / 0 FAIL**.
+- `php sif/tests/Unit/LateDiscountChoiceJournalFakePdoTest.php`: **25 PASS / 0 FAIL**.
 - `php -l`: quatre PHP nous, **PASS**.
 - `git hash-object` sobre els cinc fitxers locals: coincideix amb els blobs de GitHub, **5/5 PASS**.
 - DDL **NOMÉS PREPARAT**: NO EXECUTAT; constraints i indexes SQL NO PROVATS físicament.
