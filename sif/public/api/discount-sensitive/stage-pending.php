@@ -58,6 +58,10 @@ try{
         $request['id_insc'],$request['request_hash']);
     if(!is_string($result['uuid_operation']??null)
         ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$result['uuid_operation'])!==1
+        ||($result['status']??null)!=='PENDING_VALIDATION'
+        ||($result['id_insc']??null)!==$request['id_insc']
+        ||($result['subject_party_key']??null)!=='INSCRIPCIO:'.$request['id_insc']
+        ||!is_bool($result['idempotency_reused']??null)
         ||($result['payment_enabled']??null)!==false
         ||($result['fiscal_authorized']??null)!==false
         ||($result['sif_case_created']??null)!==false){
