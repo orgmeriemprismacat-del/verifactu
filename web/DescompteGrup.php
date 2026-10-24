@@ -1249,12 +1249,16 @@ class DescompteGrup {
 			$this->preus[$i][2], $numAlumnes
 		);
 
+		// GET conté textos informatius: escapem el HTML sense canviar-ne
+		// el valor comercial o el format que es guarda a la sessio.
+		$datesVisuals = htmlspecialchars((string) $dates, ENT_QUOTES, 'UTF-8');
+		$conegutVisual = htmlspecialchars((string) $conegut, ENT_QUOTES, 'UTF-8');
 		$dadesCurs = "<h3>Dades del curs</h3>
 			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
-			<p>Dates: <strong>".$dates."</strong></p>
-			<p>Com has conegut el curs: <strong>".$conegut."</strong></p>
+			<p>Dates: <strong>".$datesVisuals."</strong></p>
+			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
          ".$this->alertaInscripcio()."
 		";
 
