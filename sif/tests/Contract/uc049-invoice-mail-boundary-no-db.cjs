@@ -10,6 +10,7 @@ const s = file('sif/src/Service/Uc049InvoiceMailInspectionService.php');
 const cli = file('sif/scripts/inspect-uc049-invoice-email.php');
 const test = file('sif/tests/run-uc049-invoice-mail-preflight-pure.php');
 const frozenBridge = file('sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php');
+const contactEvidence = file('sif/src/Service/Uc049FiscalContactEvidenceReader.php');
 let passed = 0;
 let failed = 0;
 function check(condition, label) {
@@ -97,5 +98,19 @@ check(frozenBridge.includes('tampered ALTA hash rejected before reading custody 
   && frozenBridge.includes('ALTA duplicated fiscal billing disagreement rejected before private read')
   && frozenBridge.includes("unlink($root . '/invoice.pdf');"),
   'immutable ALTA corruption tests reject before physical private PDF bytes');
+check(s.includes('Uc049FiscalContactEvidenceReader')
+  && s.includes("'fiscal_contact_evidence'")
+  && frozenBridge.includes('new Uc049FiscalContactEvidenceReader()'),
+  'real inspection reads UC069 fiscal contact evidence before private PDF');
+check(contactEvidence.includes('FROM billing_profile_history')
+  && contactEvidence.includes('FROM sif_audit_event')
+  && contactEvidence.includes('PayloadIdempotencyValidator')
+  && contactEvidence.includes("'mailbox_authorization' => 'NOT_PROVEN'")
+  && contactEvidence.includes("'send_allowed' => false"),
+  'fiscal contact evidence requires invoice-bound snapshot plus audit and never grants delivery');
+check(frozenBridge.includes('UC069 profile without matching approval event refused before private read')
+  && frozenBridge.includes('UC069 contact evidence mismatch refused before private read')
+  && frozenBridge.includes('UC069 fiscal confirmation exists but never grants email delivery'),
+  'missing or conflicting UC069 evidence is covered by native fail-closed fixtures');
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
