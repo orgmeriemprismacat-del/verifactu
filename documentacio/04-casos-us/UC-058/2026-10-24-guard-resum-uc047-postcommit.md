@@ -17,3 +17,10 @@
 El CLI `sif/scripts/recover-uc023-web-family.php` (propietari [#1218](https://github.com/orgmeriemprismacat-del/verifactu/pull/1218)) pot reaplicar la projecció WEB des del mateix CHARGE SIF, però no consta que reprengui el resum UC-047 i l'avís UC-058 després d'`--apply`. Cal recuperar únicament aquests efectes postcommit, amb relectura autoritativa i claus idempotents; **mai** tornar a cobrar, emetre una F1 o fer replay SMTP. Aquesta PR UC-058 **no modifica** el CLI d'una altra PR. `SAVE_SEND` de notes i acord de fraccionament no forma part del rebut.
 
 **Qualificació:** revisió estàtica de la candidata (resultats en fitxer d'evidència apart). Tests PHP natius, MySQL8, SMTP, HTTP/E2E, concurrència i acceptació conjunta **NO EXECUTATS per ajornament explícit #1239**. No hi ha merge, deploy, FTP, DDL, flags, banc, AEAT ni activació de transports.
+
+
+## Traçabilitat del resultat idempotent (24/10/2026)
+
+El valor `QUEUED_OR_REUSED` **no distingeix per si sol** una notificació nova d'una notificació que ja era `SENT` o `SENDING`. El runtime UC-058 exposa ara `outbox_status` **només després d'un resultat tipificat vàlid**, sense consultar ni tornar a enviar SMTP. El dispatcher privat copia els camps `notification_uuid`, `notification_outbox_status` i `notification_idempotency_reused` al resultat de la primera F1; si no hi ha outbox acreditat, són `null` i `notification_queued=false`. `SENT` significa acceptació anterior del transport, **mai lliurament a bústia**.
+
+Aquest canvi és de traçabilitat del rebut ja confirmat, no afegeix un consumidor ni un estat fiscal. Els casos de regressió sintètica cobreixen `PENDING` nou, `SENT` reutilitzat i terminals falsament declarats com a nous. Proves PHP reals **NO EXECUTADES** per #1239.

@@ -75,9 +75,46 @@ try {
         $payment,['status'=>'PROJECTED'],$valid);
     $expect(($success['status']??null)==='QUEUED_OR_REUSED'
         && ($success['notification_queued']??null)===true
+        && ($success['outbox_status']??null)==='PENDING'
+        && ($success['idempotency_reused']??null)===false
         && ($success['smtp_attempted']??null)===false
         && ($success['retry_payment']??null)===false && $enqueueCalls===1,
         'typed-verified-accepts-once');
+
+    // Replayed outbox identities have a typed status, not another SMTP send.
+    // SENT only denotes prior SMTP acceptance, never inbox delivery.
+    $reused = new Uc023PostcommitManualNoticeRuntime(
+        static fn (): array => [
+            'status'=>'SENT',
+            'uuid_notification'=>'22222222-2222-4222-8222-222222222222',
+            'idempotency_reused'=>true
+        ]
+    );
+    $replayed=$reused->afterCommit(new Uc058SummaryFakeSif(),[],
+        $payment,['status'=>'PROJECTED'],$valid);
+    $expect(($replayed['status']??null)==='QUEUED_OR_REUSED'
+        && ($replayed['outbox_status']??null)==='SENT'
+        && ($replayed['idempotency_reused']??null)===true
+        && ($replayed['smtp_attempted']??null)===false
+        && ($replayed['retry_payment']??null)===false,
+        'reused-sent-observed-not-resent');
+
+    foreach (['SENT','SENDING','FAILED','CANCELLED'] as $terminal) {
+        $invalid = new Uc023PostcommitManualNoticeRuntime(
+            static fn (): array => [
+                'status'=>$terminal,
+                'uuid_notification'=>'22222222-2222-4222-8222-222222222222',
+                'idempotency_reused'=>false
+            ]
+        );
+        $out=$invalid->afterCommit(new Uc058SummaryFakeSif(),[],
+            $payment,['status'=>'PROJECTED'],$valid);
+        $expect(($out['status']??null)==='PENDING'
+            && ($out['notification_queued']??null)===false
+            && !array_key_exists('outbox_status',$out)
+            && ($out['smtp_attempted']??null)===false,
+            'fresh-terminal-rejected-'.$terminal);
+    }
 
     $blocked=$runtime->afterCommit(new Uc058SummaryFakeSif(true),[],
         $payment,['status'=>'PROJECTED'],$valid);

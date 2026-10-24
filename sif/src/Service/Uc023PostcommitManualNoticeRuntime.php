@@ -61,6 +61,9 @@ final class Uc023PostcommitManualNoticeRuntime
                 'status'=>'QUEUED_OR_REUSED',
                 'uuid_notification'=>$outcome['uuid_notification'],
                 'idempotency_reused'=>$outcome['idempotency_reused'],
+                // Observed durable state: QUEUED_OR_REUSED alone must never
+                // be interpreted as a fresh email or delivered message.
+                'outbox_status'=>$outcome['status'],
                 'notification_queued'=>true,
                 'smtp_attempted'=>false,
                 'retry_payment'=>false
