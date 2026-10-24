@@ -141,9 +141,8 @@ final class Uc091GroupTierQuoteJournal
         // UC-118/016 allow only a single WEB course/edition at initial group
         // registration. Mixed-course company groups need a separate admin UC.
         $stmt = $db->prepare(
-            "SELECT ID, CURS, `ANY`, MES FROM inscripcions "
-            . "WHERE IDPAG = ? AND TIPUS_INSC = 'G' "
-            . "AND `INSC CURS` IN ('0','1','M') ORDER BY ID FOR UPDATE"
+            "SELECT ID, CURS, `ANY`, MES, TIPUS_INSC, `INSC CURS`, A_PAGAR FROM inscripcions "
+            . "WHERE IDPAG = ? ORDER BY ID FOR UPDATE"
         );
         if (!$stmt) {
             throw new RuntimeException('UC-091 group member lock query unavailable');
@@ -153,7 +152,7 @@ final class Uc091GroupTierQuoteJournal
             if (!$stmt->execute()) {
                 throw new RuntimeException('UC-091 group member lock read failed');
             }
-            $stmt->bind_result($id, $course, $year, $month);
+            $stmt->bind_result($id, $course, $year, $month, $kind, $status, $enrollmentPrice);
             $ids = [];
             $edition = $sealed['edition'];
             while ($stmt->fetch()) {
@@ -163,6 +162,9 @@ final class Uc091GroupTierQuoteJournal
                     || (string) $course !== (string) ($edition['course_code'] ?? '')
                     || (string) $year !== (string) ($edition['year'] ?? '')
                     || (string) $month !== (string) ($edition['month'] ?? '')
+                    || (string) $kind !== 'G'
+                    || !in_array((string) $status, ['0','1','M'], true)
+                    || self::exactMoney($enrollmentPrice) !== ($sealed['participant']['TOTAL'] ?? null)
                     || isset($ids[(int) $id])
                     || count($ids) >= 2000
                 ) {
@@ -178,6 +180,19 @@ final class Uc091GroupTierQuoteJournal
         if ($actual !== $sealed['inscription_ids']) {
             throw new DomainException('UC-091 registered members differ from accepted quote');
         }
+    }
+
+    private static function exactMoney(mixed $raw): string
+    {
+        if (!is_string($raw) && !is_int($raw)) {
+            throw new DomainException('UC-091 current enrollment amount is not decimal');
+        }
+        $value = (string) $raw;
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw new DomainException('UC-091 invalid amount in enrollment');
+        }
+        [$whole, $decimals] = array_pad(explode('.', $value, 2), 2, '');
+        return $whole . '.' . str_pad($decimals, 2, '0');
     }
 
     /** @return null|array{string,string,string} */
