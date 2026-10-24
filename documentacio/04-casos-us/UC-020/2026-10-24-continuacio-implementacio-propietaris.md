@@ -51,3 +51,11 @@ Aquest tall substitueix parcialment la primera fotografia del mateix 24/10 en re
 **No-confusió d'estats:** el desenvolupament del circuit 020b encara no es pot declarar complet perquè la configuració privada del proveïdor de política/consentiment, els rols/grants, la retenció i la prova del payment fence depenen de decisions o verificacions que no es poden substituir per defaults permissius. Els flags i els endpoints continuen OFF.
 
 **Proves reals separades:** V8 sobre fonts GitHub exactes amb imports simulats != Node natiu checkout; els PHP FakePDO nous no han executat encara la suite sobre el checkout, i no hi ha cap evidència MySQL/HTTP/Redsys/PAY/SIF/AEAT. Cap merge, DDL, FTP, flags, deploy ni dada personal real.
+
+## Contrast de composició de consumidors #963 + #973 (24/10, sense escriure runtime nou)
+
+En la revisió GitHub d'aquest tall, el JS de `main@62755589` té blob `3307e2969fadf30e960c036af24ce7ac2dadb71e`, `#973` té `6dd9aad1ec33905c4f501b6e90f9c20d7d5f4ba2` i `#963` ja forwardportada té `6b6a60aefa9e1c0db1365992210ebfc18b36653c`.
+
+**Comprovació estàtica real, 6/6 invariants:** (1) #963 conserva `calcularCodiAcumulableUC020` i dos POST; (2) #973 conserva `PENDING_SIF` i `SIF_OPERATION_STAGED`; (3) es poden aplicar els dos canvis de mètode GET→POST sobre el JS de #973 sense coincidències ambigües; (4) el resultat conserva ACUM1 i el guard de request obsoleta; (5) no reapareix l'upload directe del carnet legacy; (6) totes les línies significatives de main persisteixen textualment al JS de #973. Comprovació de JS feta en V8 sobre tres **blobs reals** recuperats, sense escriure el fitxer compost ni afirmar semàntica E2E.
+
+**Conclusió acotada:** existeix un camí de composició selectiva; encara cal que els fronts propietaris validin i publiquin junts el mateix artefacte de JS en la branca d'integració que correspongui, preservant el backend `CourseRegistrationPriceGuard` actual i la barrera de pagament documental. Fer merge cec de #963/#973 és insegur. No s'atribueix cap PASS d'HTTP, JS al navegador o dels tests PHP a aquesta comprovació.
