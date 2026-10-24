@@ -23,6 +23,7 @@ function element(value = '') {
 
 const selectors = [
     '[data-uc023-origin]', '[data-uc023-reference]',
+    '[data-uc023-amount]', '[data-uc023-movement-date]',
     '[data-uc023-reference-label]', '[data-uc023-help]',
     '[data-uc023-help-button]', '[data-uc023-bank-review-group]',
     '[data-uc023-bank-review]', '[data-uc023-billing-mode]',
@@ -36,6 +37,8 @@ for (const field of ['name', 'nif', 'address', 'city', 'province', 'country', 'c
 controls['[data-uc023-origin]'].value = 'TPV';
 controls['[data-uc023-billing-mode]'].value = 'ORIGINAL';
 controls['[data-uc023-reference]'].value = 'TPV-EXISTING';
+controls['[data-uc023-amount]'].value = '40.50';
+controls['[data-uc023-movement-date]'].value = '2026-10-23';
 const host = {querySelector(selector) { return controls[selector] || null; }};
 const selected = [];
 const app = uc.mount(host, id => selected.push(id));
@@ -66,6 +69,11 @@ check('changing source to BBVA clears stale TPV order', () => {
     assert.equal(controls['[data-uc023-bank-review-group]'].hidden, false);
     assert.equal(controls['[data-uc023-bank-review]'].required, true);
 });
+check('movement amount and date remain exact text, not float', () => {
+    const draft = app.readDraft();
+    assert.equal(draft.amount, '40.50');
+    assert.equal(draft.movement_date, '2026-10-23');
+});
 check('bank fields describe transfer references', () => {
     assert.equal(controls['[data-uc023-reference-label]'].textContent, 'Referència de la transferència');
     assert.match(controls['[data-uc023-help]'].textContent, /detall del moviment/);
@@ -92,6 +100,28 @@ check('silent reference mutation cannot preserve checked bank approval', () => {
     assert.equal(app.readDraft().bank_review_confirmed, false);
     controls['[data-uc023-bank-review]'].fire('change');
     assert.equal(app.readDraft().bank_review_confirmed, true);
+});
+check('changing payment amount invalidates previous bank and fiscal approvals', () => {
+    const amount = controls['[data-uc023-amount]'];
+    amount.value = '40.50';
+    controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+    amount.value = '41.00';
+    amount.fire('input');
+    assert.equal(app.readDraft().bank_review_confirmed, false);
+    assert.equal(app.readDraft().amount, '41.00');
+});
+check('changing movement date invalidates prior bank approval', () => {
+    const date = controls['[data-uc023-movement-date]'];
+    date.value = '2026-10-23';
+    controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+    date.value = '2026-10-22';
+    date.fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, false);
+    assert.equal(app.readDraft().movement_date, '2026-10-22');
 });
 check('changing bank to Caixa clears reference and check', () => {
     controls['[data-uc023-reference]'].value = 'BBVA-REF';
@@ -152,6 +182,17 @@ check('changing bank source invalidates fiscal approval', () => {
     controls['[data-uc023-origin]'].value = 'BBVA';
     controls['[data-uc023-origin]'].fire('change');
     assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
+});
+check('silent amount mutation fails the frozen receipt comparison', () => {
+    controls['[data-uc023-origin]'].value = 'BBVA';
+    controls['[data-uc023-origin]'].fire('change');
+    controls['[data-uc023-reference]'].value = 'BANK-REF-NEW';
+    controls['[data-uc023-amount]'].value = '15.25';
+    controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+    controls['[data-uc023-amount]'].value = '15.26';
+    assert.equal(app.readDraft().bank_review_confirmed, false);
 });
 check('readDraft never claims bank MAC, verified_by or CHARGE', () => {
     const draft = app.readDraft();
