@@ -15,10 +15,10 @@
     }
   },
   "github_source_review": {
-    "checks_passed": 11,
+    "checks_passed": 14,
     "checks_failed": 0,
-    "scope": "GET display, POST precedes effects, CSRF order, session fingerprint, JS checkbox and token, 409 refusal, 900 sec TTL",
-    "kind": "static contract inspections; not a Node runtime test"
+    "scope": "GET display, POST precedes effects, CSRF order, session fingerprint, JS checkbox and token, 409 refusal, 900 sec TTL; enrollment writer requires verified fourth parameter before opening DB",
+    "kind": "14 direct static contract inspections on updated GitHub blobs; extended Node CLI test not executed"
   },
   "not_executed": [
     "php -l web/DescompteGrup.php full monolith",
@@ -40,5 +40,10 @@
     "#1287 WEB display and enrollment",
     "#1291 UC-091 HMAC/quote journal",
     "#1099/#976 PAY-SIF group payment and invoice"
-  ]
+  ],
+  "additional_changes": {
+    "writer_requires_verified_quote": true,
+    "web/DescompteGrup.php_sha": "84201a19f701619f2a4473da0c984d4b8d66c3a7",
+    "web/ajax/enviaDades_DescompteGrup.php_sha": "078f9950b769ceee7a6ac0e3e64eb49079cc3787"
+  }
 }
