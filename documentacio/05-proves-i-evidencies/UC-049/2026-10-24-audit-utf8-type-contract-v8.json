@@ -1,0 +1,56 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "method": "Exact CJS sources evaluated in V8 with read-only in-memory node:fs/node:path shims and SHA-pinned GitHub blob sources. NOT native Node, PHP, MySQL, HTTP, SMTP or CI.",
+  "results": [
+    {
+      "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "sha": "3c587a29feed9eca855e28cfdba8af13a9d283d8",
+      "pass": 28,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "sha": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+      "pass": 20,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "sha": "434f62441e8aebb36f487e824d0ee2357e8858f9",
+      "pass": 23,
+      "fail": 0,
+      "exit": 0
+    }
+  ],
+  "total_pass": 71,
+  "total_fail": 0,
+  "blobs": {
+    "preflight": "68f3d9a41b6f6df8682a0932fd47fb06268d04b0",
+    "inspector": "0051817de192dd6232e17fecf61bb228b67d0fd9",
+    "audit": "f9609ef5b23e4bbcd29be0c7d8048d5d68c4bd4a",
+    "native_php_preflight_runner_not_executed": "69c8bbaebb8aebd8760b3f6782ea9eb5b64e0c34",
+    "native_php_audit_runner_not_executed": "bcc0136be8e8c50de7e3aeffc5b93645e27b4006"
+  },
+  "changed_behaviors": [
+    "Stored HASH_FITXER arrays do not trigger PHP coercion warnings before auditing; they produce REQUESTED then FAILED without custody read.",
+    "Inspector results with invalid invoice_uuid/document_sha256 types produce terminal FAILED without coercion.",
+    "Pure preflight rejects malformed invoice/document types without warnings and downgrades malformed relations to COMPLEX_REVIEW_REQUIRED.",
+    "UTF-8 signed operator actor IDs permitted up to canonical 120 character boundary; control and format characters denied."
+  ],
+  "new_php_tests": "WRITTEN, NOT EXECUTED NATIVELY: malformed SHA metadata and review UUID/hash; malformed preflight fields; accepted UTF-8 actor and rejected controls. The existing PHP runner must still be executed on a complete checkout.",
+  "limitations": [
+    "No native PHP syntax/runtime or full PHPUnit runner executed",
+    "No native Node execution",
+    "No MySQL 8 or real autocommit/audit persistence",
+    "No HMAC replay/HTTP E2E",
+    "No fiscal recipient authorization or outbound email",
+    "No PDF optical QR, SMTP, FTP or hosting",
+    "No successful GitHub Actions execution"
+  ],
+  "release": "NO-GO PREVIEW flag remains OFF. No merge, deploy, DDL, or SMTP."
+}
