@@ -5,10 +5,16 @@ $root=dirname(__DIR__,2);
 $web=@file_get_contents($root.'/web/js1619773569/mostrarInscripcions.min.js');
 $route=@file_get_contents($root.'/web/ajax/requestSensitiveDiscountPendingEnrollment.php');
 $legacy=@file_get_contents($root.'/web/ajax/enviarInscripcio.php');
-if(!is_string($web)||!is_string($route)||!is_string($legacy)){
+$preview=@file_get_contents($root.'/web/ajax/calcularPreu.php');
+if(!is_string($web)||!is_string($route)||!is_string($legacy)||!is_string($preview)){
     fwrite(STDERR,"[FAIL] UC020b WEB pending sources missing\n");exit(1);
 }
 $checks=[
+ 'price preview ordinary uses POST'=>str_contains($web, "url: path + \"ajax/calcularPreu.php\",\n\t\t\tmethod: \"POST\""),
+ 'price preview ACUM1 uses POST'=>str_contains($web, "url: path + 'ajax/calcularPreu.php',\n\t\tmethod: 'POST'"),
+ 'preview endpoint reads POST and has no SMTP handler'=>str_contains($preview, "\$previewMethod === 'POST' ? \$_POST : \$_GET")
+    && str_contains($preview, 'catch(Throwable $e) {')
+    && !str_contains($preview, 'echo missatgeError('),
  'parses pending JSON without assuming payment token'=>str_contains($web,'pendingResponse = JSON.parse(pendingRaw)'),
  'accepts pending SIF'=>str_contains($web,"pendingResponse.status === 'PENDING_SIF'"),
  'accepts staged SIF operation'=>str_contains($web,"pendingResponse.status === 'SIF_OPERATION_STAGED'"),
