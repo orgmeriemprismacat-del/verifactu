@@ -19,3 +19,12 @@ El recuperador `web/inc/UC020bPendingStageRecovery.php` llegeix l'estat `web_dev
 La recuperació és **DEV-only**, en mode inventari read-only per defecte. La via opcional `--execute` queda OFF fins a flags de l'entorn aprovats i ha de reutilitzar el mateix request hash amb el client HMAC existent, després de revalidar al SIF el rebut immutable i que no hi hagi pagament, factura ni dret acadèmic automàtic. El classificador de SIF de cada case i el payment fence intercanal continuen pendents a [#1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304). Aquesta correcció **no introdueix** un worker automàtic, ni desactiva cap barrera, ni aplica la migració.
 
 **Estat:** codi publicat només a #973; cap merge, flags, FTP, DDL, SMTP, Redsys, ni desplegament.
+
+## Complement del mateix tall: error també a SQLSTATE
+
+El lector `one()` ja distingia `fetch(false)` amb SQLSTATE correcte, però la consulta `PDOStatement::errorCode()` també pot llençar `PDOException`. Ara aquesta excepció es normalitza a **503 neutre** sense exposar el contingut de la consulta o dades de matrícula. Blobs finals:
+- `UC020bPendingStageRecovery.php@af5660f7406c51138d21a5a14854d6022d772c60`.
+- `uc020b_pending_stage_recovery_fakepdo.php@742e99b836c1349f0082734952020288f983ddf3`: 8 regressions de `fetch(false)`/`PDOException` en quatre fases més la regressió de `errorCode()` amb excepció.
+- `uc020b_recovery_pdo_failclosed_source.test.cjs@932e505cd0f107713f6310c20b7d7546072f6f90`.
+
+**Reexecució estructural d'aquest HEAD: 16/16 PASS V8**, amb imports Node simulats i els tres blobs exactes de GitHub. Els 14/14 del primer fragment eren d'un SHA anterior. Encara **NO EXECUTAT** el runner PHP FakePDO actualitzat, MySQL físic ni el CLI complet a DEV, i no s'han activat flags.
