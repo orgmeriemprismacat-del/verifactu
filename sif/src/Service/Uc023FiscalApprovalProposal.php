@@ -172,6 +172,19 @@ final class Uc023FiscalApprovalProposal
             'tax'=>$frozenTax
         ];
         Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($snapshot);
+        // Do not allow an operator to approve a recipient for a fiscal event
+        // which the unique canonical first-F1 writer must inevitably reject.
+        // The original SIF operation must carry contract gross/discount,
+        // discount provenance and approved ADVANCE/POST_SERVICE timing.
+        // Never synthesize fiscal classification from the UI or course title.
+        $frozen = Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(
+            $op, $snapshot, $idInsc, $idpag, $amount
+        );
+        if (($frozen['uuid_operation'] ?? null) !== $snapshot['uuid_operation']
+            || ($frozen['billing_nif'] ?? null) !== $snapshot['billing']['nif']
+            || ($frozen['paid_before'] ?? null) !== '0.00') {
+            throw SifException::conflict('UC023 commercial contract cannot be fiscally approved');
+        }
         return new self($snapshot, $role);
     }
 

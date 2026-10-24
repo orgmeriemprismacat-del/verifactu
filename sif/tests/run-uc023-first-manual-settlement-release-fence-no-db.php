@@ -14,6 +14,7 @@ $service=$read('src/Service/Uc023FirstManualSettlementDispatcher.php');
 $gate=$read('src/Service/ManualFirstFractionTrustedReceiptGate.php');
 $issuer=$read('src/Service/ManualFirstFractionApprovedSettlement.php');
 $manifest=json_decode($read('config/pay-domain-deployment.json'),true,512,JSON_THROW_ON_ERROR);
+$proposal=$read('src/Service/Uc023FiscalApprovalProposal.php');
 $at503=strpos($http,'http_response_code(503);');
 $atReturn=strpos($http,"return;\n\nrequire dirname(__DIR__,3) . '/src/autoload.php';");
 $atAuth=strpos($http,'InternalApiAuthenticator');
@@ -31,6 +32,11 @@ $checks=[
  'review and fiscal rows loaded by ID without side effects'=>
     str_contains($service,'FROM manual_bank_human_review')
     && str_contains($service,'FROM uc023_fiscal_approval'),
+ 'fiscal PREVIEW denies unsupported SIF commercial/tax sources'=>
+    str_contains($proposal,
+        'Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(')
+    && str_contains($proposal,
+        'UC023 commercial contract cannot be fiscally approved'),
  'approval hash is rechecked before settlement'=>
     str_contains($service,'Uc023FrozenFiscalApprovalRepository::digest($fiscal)')
     && str_contains($gate,'assertApprovedLocked($sif, $scope, $receipt, $fiscal)'),
