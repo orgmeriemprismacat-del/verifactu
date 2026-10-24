@@ -65,6 +65,8 @@ try {
         || ($result['retry_payment']??null)!==false
         || !in_array($result['web_projection_status']??null,
             ['PROJECTED','PENDING_OR_REVIEW'],true)
+        || !in_array($result['web_summary_status']??null,
+            ['VERIFIED','PENDING_OR_REVIEW'],true)
         || !in_array($result['notification_status']??null,
             ['QUEUED_OR_REUSED','PENDING'],true)
         || !is_string($result['uuid_factura']??null)
@@ -81,6 +83,7 @@ try {
         'uuid_factura'=>$result['uuid_factura'],
         'uuid_payment'=>$result['uuid_payment'],
         'web_projection_status'=>$result['web_projection_status'],
+        'web_summary_status'=>$result['web_summary_status'],
         'notification_status'=>$result['notification_status'],
         'payment_registered'=>true,'invoice_issued'=>true,
         'retry_payment'=>false,'safe_to_repeat_settlement'=>false,
