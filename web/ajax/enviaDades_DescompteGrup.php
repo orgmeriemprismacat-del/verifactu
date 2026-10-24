@@ -69,6 +69,17 @@ try {
         exit;
     }
 
+    // UC118: reject a quote that was not actually presented in a PRIOR GET.
+    // The comments/mailing fields belong to the later idempotency payload, not
+    // to the immutable commercial composition/price fingerprint displayed in GET.
+    // This guard precedes any DB read, reserveIdPag, SMTP or enrollment INSERT.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    Uc118GroupPresentedQuoteGate::verify(
+        $_SESSION, $_POST['quote_token'] ?? null,
+        $_POST['confirmacio_oferta'] ?? null,
+        $descompteGrup->obtenirEmpremtaOfertaGrup(), session_id(), time()
+    );
+
     // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
     $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc);
     if (!is_string($token) || $token === '') {
@@ -86,11 +97,12 @@ try {
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',
-            'UC118_GROUP_QUOTE_CHANGED'
+            'UC118_GROUP_QUOTE_CHANGED',
+            'UC118_GROUP_PRESENTATION_REQUIRED'
         ), true)) {
         // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
         http_response_code(409);
-        echo 'Error: els preus del grup han canviat; revisa el resum abans de confirmar';
+        echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
     } else {
         // No exposar detalls SMTP, dades personals ni SQL al navegador.
         error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
