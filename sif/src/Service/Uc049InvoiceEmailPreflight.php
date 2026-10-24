@@ -21,7 +21,14 @@ final class Uc049InvoiceEmailPreflight
         $roles = $actor['roles'] ?? null;
         $scope = $actor['invoice_scope'] ?? null;
         $scopeRole = $actor['invoice_scope_role'] ?? null;
-        if (!is_string($actorId) || preg_match('/^[A-Za-z0-9._@:-]{1,120}$/D', $actorId) !== 1
+        // InternalApiAuthenticator accepts signed UTF-8 actor identities up
+        // to 120 characters. Match that boundary, but reject control/format
+        // characters that could corrupt audit trails or log presentation.
+        $actorLength = is_string($actorId) && preg_match('//u', $actorId) === 1
+            ? preg_match_all('/./us', $actorId)
+            : false;
+        if (!is_int($actorLength) || $actorLength < 1 || $actorLength > 120
+            || preg_match('/[\\p{C}<>]/u', $actorId) === 1
             || !is_array($roles) || !is_array($scope)
             || ($actor['invoice_scope_source'] ?? null) !== 'INTERNAL_ROLE'
             || ($scope['all'] ?? null) !== true
