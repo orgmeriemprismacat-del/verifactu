@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **Continuació 24/10 — denegació de camps fiscals malformats:** [11 — Tipus fiscals i 15 regressions amb PDF absent](11-guards-tipus-fiscals-sense-lectura-pdf-2026-10-24.md). Tres suites estructurals exactes V8 **67 PASS / 0 FAIL**; PHP natiu i entorn **NO EXECUTATS**, evidència [JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-fiscal-row-type-guard-v8.json). La PR #1188 continua DRAFT, sense send/merge/deploy.
+
 > **Continuació del 24/10 — identitat abans dels bytes:** [10 — Identitat document/factura i sis regressions sense PDF](10-identitat-document-factura-abans-custodia-2026-10-24.md). Guards nous en branca, proves estructurals V8 de tres suites **65 PASS / 0 FAIL** sobre blobs exactes i [evidència JSON](../../05-proves-i-evidencies/UC-049/2026-10-24-identity-early-gate-v8.json); PHP/Node natius i entorn continuen sense executar. **PR #1188 DRAFT; cap SMTP, merge o deploy.**
 
 > **Continuació tècnica del 24/10:** [09 — Metadades i destinatari comprovats abans de la lectura privada](09-enduriment-metadades-abans-pdf-2026-10-24.md). A la PR #1188 s'han reforçat les denegacions anticipades per estat de factura, assumpte, email, destinatari i hash. Contracte estructural V8 sobre blobs actuals **23 PASS / 0 FAIL**; regressions PHP escrites però encara no executades de manera nativa. **Sense merge ni autorització d'enviament.**
