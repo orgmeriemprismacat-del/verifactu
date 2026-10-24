@@ -1035,7 +1035,10 @@
     "src/Service/ManualCourseReceiptNoticeService.php",
     "src/Service/Uc002ManualNoticeWebReader.php",
     "public/api/payments/uc023-frozen-scope.php",
-    "src/Service/Uc023CommercialScopeReadModel.php"
+    "src/Service/Uc023CommercialScopeReadModel.php",
+    "public/api/payments/uc023-fiscal-approval.php",
+    "src/Service/Uc023FiscalApprovalProposal.php",
+    "src/Service/Uc023FiscalApprovalRecorder.php"
   ],
   "webFiles": [
     ".htaccess",
