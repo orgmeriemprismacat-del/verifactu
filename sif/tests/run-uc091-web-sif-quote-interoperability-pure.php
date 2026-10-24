@@ -18,6 +18,7 @@ $quote = Uc091GroupTierQuotePolicy::resolve(
 );
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
 $quote['group_payload_sha256'] = str_repeat('f',64);
+    $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
 $sealed = Uc091GroupTierQuoteSeal::seal($quote, [101,102,103]);
 $items = array_map(static fn(int $id): array => [
     'inscription' => [
