@@ -53,8 +53,7 @@ final class SensitiveDiscountApprovedAmountBinder
         }
         // Resolve the parent without locking, then lock OPERATION -> CASE
         // consistently with SensitiveDiscountCaseRegistrationService.
-        $lookup=$db->prepare('SELECT UUID_OPERATION FROM discount_validation WHERE UUID_VALIDATION=?');
-        $lookup->execute([$uuidValidation]);$parent=$lookup->fetch(\PDO::FETCH_ASSOC);
+        $parent=self::one($db, 'SELECT UUID_OPERATION FROM discount_validation WHERE UUID_VALIDATION=?', [$uuidValidation]);
         if(!is_array($parent) || trim((string)($parent['UUID_OPERATION']??''))==='') {
             throw SifException::conflict('UC020b unknown documentary case.');
         }
@@ -62,10 +61,8 @@ final class SensitiveDiscountApprovedAmountBinder
             throw SifException::unavailable('UC020b cannot begin approved-amount binding transaction.');
         }
         try {
-            $s=$db->prepare('SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
-            $s->execute([$parent['UUID_OPERATION']]);$op=$s->fetch(\PDO::FETCH_ASSOC);
-            $s=$db->prepare('SELECT * FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE');
-            $s->execute([$uuidValidation]);$case=$s->fetch(\PDO::FETCH_ASSOC);
+            $op=self::one($db, 'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE', [$parent['UUID_OPERATION']]);
+            $case=self::one($db, 'SELECT * FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE', [$uuidValidation]);
             if (!is_array($case) || (string)($case['UUID_VALIDATION']??'')!==$uuidValidation
                 || (string)($case['STATUS']??'')!=='APPROVED'
                 || !in_array((string)($case['DISCOUNT_TYPE']??''),['5','6','7','8'],true)
@@ -96,9 +93,10 @@ final class SensitiveDiscountApprovedAmountBinder
             }
             // The review must originate in the UC-116 signed, authorized flow.
             // Multiple review versions are intentionally not auto-reconciled.
-            $s=$db->prepare("SELECT WORK_KIND,STATUS,PAYLOAD_JSON FROM discount_evidence_work
-                WHERE UUID_VALIDATION=? AND WORK_KIND='REVIEW' LIMIT 2 FOR UPDATE");
-            $s->execute([$uuidValidation]);$works=$s->fetchAll(\PDO::FETCH_ASSOC);
+            $works=self::rows($db,
+                "SELECT WORK_KIND,STATUS,PAYLOAD_JSON FROM discount_evidence_work
+                 WHERE UUID_VALIDATION=? AND WORK_KIND='REVIEW' LIMIT 2 FOR UPDATE",
+                [$uuidValidation]);
             if(count($works)!==1 || !is_array($works[0])
                 || !in_array((string)($works[0]['STATUS']??''),['PENDING_PROJECTION','DONE'],true)) {
                 throw SifException::conflict('UC020b approved review journal is missing or ambiguous.');
@@ -146,12 +144,50 @@ final class SensitiveDiscountApprovedAmountBinder
             if((string)$works[0]['STATUS']!=='PENDING_PROJECTION'){
                 throw SifException::conflict('UC020b binding cannot modify a completed projection.');
             }
-            $s=$db->prepare('UPDATE discount_validation SET RESULT_DISCOUNT_AMOUNT=?
-                WHERE UUID_VALIDATION=? AND STATUS=\'APPROVED\' AND RESULT_DISCOUNT_AMOUNT IS NULL');
-            $s->execute([$amount,$uuidValidation]);
+            $s=self::query($db,
+                'UPDATE discount_validation SET RESULT_DISCOUNT_AMOUNT=?
+                 WHERE UUID_VALIDATION=? AND STATUS=\'APPROVED\' AND RESULT_DISCOUNT_AMOUNT IS NULL',
+                [$amount,$uuidValidation]);
             if($s->rowCount()!==1)throw SifException::conflict('UC020b approved amount changed concurrently.');
             if ($db->commit() !== true) throw SifException::conflict('UC020b binder commit outcome is uncertain.');return self::result($uuidValidation,$amount,false);
         } catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    }
+
+
+    /** A silent PDO error is a technical outage, not a rejected discount. */
+    private static function query(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false || $statement->execute($params) !== true) {
+                throw SifException::unavailable('UC020b approved amount database operation unavailable.');
+            }
+            return $statement;
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('UC020b approved amount database operation unavailable.');
+        }
+    }
+
+    private static function one(\PDO $db, string $sql, array $params): ?array
+    {
+        $statement = self::query($db, $sql, $params);
+        try { $row = $statement->fetch(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b approved amount row fetch unavailable.'); }
+        if ($row !== false && !is_array($row)) {
+            throw SifException::unavailable('UC020b approved amount row fetch unavailable.');
+        }
+        return $row === false ? null : $row;
+    }
+
+    private static function rows(\PDO $db, string $sql, array $params): array
+    {
+        $statement = self::query($db, $sql, $params);
+        try { $rows = $statement->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b approved amount rows fetch unavailable.'); }
+        if (!is_array($rows)) {
+            throw SifException::unavailable('UC020b approved amount rows fetch unavailable.');
+        }
+        return $rows;
     }
 
     private static function result(string $validation,string $amount,bool $reused):array
