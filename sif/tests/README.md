@@ -209,3 +209,15 @@ PDFs i `manifest.json`; aquest últim es passa localment a
 El runner de generació no declara PASS òptic pel seu compte. No accedeix
 al hosting ni envia dades a AEAT. Evidència inicial completa:
 `documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`.
+
+
+## UC-058 — regressions del replay CURS (candidata #1221)
+
+`Unit/CoursePaymentNotificationContractTest.php` incorpora els cinc casos canònics existents i **tres casos additius** sobre `CoursePaymentNotificationService`: fotografia immutable quan hi ha una fracció posterior, rebuig de canvi en identitat fiscal immutable i rebuig de projecció històrica corrupta. Els cinc mètodes previs són byte-idèntics als de `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. No s'han canviat servei ni repositori; el test usa dobles PDO sense MySQL/SMTP real.
+
+El contracte de propietat dels consumidors té punt d'entrada independent `php sif/tests/run-uc058-contracts-no-db.php`; `run-tests.php` pot reinicialitzar bases `sif_test*`, i **no** s'ha d'executar com a substitut indiscriminat d'un contracte. El lint PHP i les suites natives/BD del nou HEAD romanen **NO EXECUTATS**, expressament ajornats per [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). No inferir PASS ni preparar cap SMTP real. Comparar sempre SHA, HEAD, resultat i entorn en reprendre l'acceptació conjunta.
+
+
+## UC-058 · gate de resum postcommit (font preparada, execució ajornada)
+
+`php sif/tests/run-uc058-postcommit-summary-guard-no-db.php` comprovarà amb PDO fals i outbox injectat que una projecció WEB sense resum UC-047 `VERIFIED`, amb `UUID_PAYMENT` divergent o `invoice_count` invàlid, **no encola**; també cobreix l'èxit sintètic tipificat i un resultat de cua inconsistent, sense enviar SMTP ni escriure diners. El runner canvia flags només dins el seu procés i els restaura en acabar; **NO EXECUTAT** en aquest tall per ajornament #1239. Les 24 suites UC-002, MySQL8, HTTP i E2E també segueixen ajornades. No executar la suite destructiva genèrica contra cap BD real.

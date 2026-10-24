@@ -163,7 +163,7 @@ final class Uc023FirstManualSettlementDispatcher
         $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
             ? $projection : ['status'=>'PENDING','retry_payment'=>false];
         $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$noticeProjection
+            $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary
         );
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
@@ -178,6 +178,14 @@ final class Uc023FirstManualSettlementDispatcher
                 ? 'VERIFIED':'PENDING_OR_REVIEW',
             'notification_status'=>$notice['status'],
             'notification_queued'=>$notice['notification_queued'],
+            // Private, typed trace of the ORIGINAL outbox row. In a replay
+            // this can describe SENT/SENDING but MUST NOT trigger SMTP.
+            'notification_uuid'=>$notice['notification_queued'] === true
+                ? ($notice['uuid_notification'] ?? null) : null,
+            'notification_outbox_status'=>$notice['notification_queued'] === true
+                ? ($notice['outbox_status'] ?? null) : null,
+            'notification_idempotency_reused'=>$notice['notification_queued'] === true
+                ? ($notice['idempotency_reused'] ?? null) : null,
             'smtp_attempted'=>false,
             'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false,
