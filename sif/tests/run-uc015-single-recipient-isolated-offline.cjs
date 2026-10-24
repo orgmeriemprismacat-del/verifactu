@@ -19,6 +19,17 @@ const runtime = JSON.parse(source('sif/config/pay-domain-deployment.json'));
 const privatePay = JSON.parse(source('sif/config/pay-web-dependencies.json'));
 
 const cases = [
+  ['PACK MySQL8 display query is deterministic and complete',
+   web.includes('AS pack_due') && web.includes('AS pack_paid')
+   && web.includes("ORDER BY i.ID ASC LIMIT 1")
+   && web.includes("AND mixed.TIPUS_INSC<>'P'")
+   && web.includes('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE')
+   && !web.includes("GROUP BY IDPAG\";")],
+  ['PACK display bound IDs and safe legacy reference parsing',
+   web.includes('$stmtAlumne->bind_param("i", $idPag)')
+   && web.includes('packIdFromLegacyObservations(')
+   && web.includes("PACK_VIEW_REFERENCE_CONFLICT")
+   && web.includes("self::assertDisplayBalance($totalPag, $pagament)")],
   ['Mandatory WEB billing before PACK checkout',
    web.includes("if ($this->tipusInsc === 'P')")
    && web.includes("return '<p role=\"status\">El pagament del pack no està disponible temporalment.")],
@@ -75,6 +86,7 @@ const scripts = [
   ['php', 'web/tests/uc015_gp2_cookie_denial_no_db_test.php'],
   ['php', 'web/tests/uc015_pack_fraction_checkout_test.php'],
   ['php', 'web/tests/uc015_pack_billing_confirmation_test.php'],
+  ['php', 'web/tests/uc015_pack_view_single_recipient_no_db.php'],
   ['php', 'sif/tests/run-uc015-pack-evidence-decimals-no-db.php'],
   ['php', 'sif/tests/run-uc015-pack-sif-input-shape-no-db.php'],
 ];
