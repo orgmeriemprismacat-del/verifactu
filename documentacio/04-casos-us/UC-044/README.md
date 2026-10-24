@@ -1,5 +1,8 @@
 # UC-044 · Consulta i manteniment de relacions d'origen
 
+**Vista vigent (reauditoria de codi i dependències, 24/10/2026):** [main, 37 paths, tests acreditats, issue #1293 i NO-GO operatiu](07-reauditoria-code-complete-candidate-2026-10-24.md).
+**Vista anterior (21/10/2026):** [validació PHP V2 nativa i recuperació aïllada](06-validacio-nativa-uuid-i-context-2026-10-21.md).
+
 **Vista vigent (PHP V2 natiu i recuperació aïllada, 21/10/2026):** [11 PASS PHP, protecció d'UUID antics, reintents actor/PAY i límits](06-validacio-nativa-uuid-i-context-2026-10-21.md).
 **Consolidació de codi anterior (21/10/2026):** [implementació de la candidata, política V2, regressions i validacions ajornades](05-consolidacio-final-codi-2026-10-21.md).
 
