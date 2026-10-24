@@ -32,3 +32,25 @@ El test ja verificava la presència i l'ordre de `FiscalTextXmlGuard::hasMeaning
 **PASS nou V8 aïllat:** **19/19 invariants** i **23/23 comprovacions de l'autoprova** (1 baseline + **22 mutants negatius**); dos JS exactes sobre 18 fitxers PHP reals del commit fixat de GitHub amb `fs/path/assert/vm` simulats en memòria. Cap runner PHP ni Node CLI natiu executat. [Evidència i SHAs](../../05-proves-i-evidencies/UC-087/2026-10-24-f2-name-conditional-postmerge-v8.json).
 
 **NO EXECUTAT / AJORNAT EXPRESSAMENT:** proves natives en checkout complet, MySQL 8, concurrència, HTTP/CSRF/HMAC, Redsys, XML/XSD/AEAT, PDF/QR físic, SMTP i DEV/PRE (#1150). El canvi és només dels tests i de la seva documentació; el runtime F2 `FiscalSnapshotFactory.php@28fd61aab304e9d01e9e3276759ccc0abaf6da0d` és immutable en aquest front. `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` segueix OFF, no es toquen secrets, flags, DDL, FTP o desplegaments i no s'autoritza el merge a `main`.
+
+
+## Integració de la regressió i ordre de validació ajornada (24/10/2026)
+
+**Revisió sobre #1225@a371a1f541f1bcdcc89531048be9ac43cd21af6a i main@62755589d449ea8ba2ce49a43f37bf2987e4bd74.** Les dues comprovacions postmerge (`sif/tests/run-uc087-postmerge-contract-static.cjs` i `run-uc087-postmerge-contract-selftest.cjs`) són scripts manuals documentats als seus propis encapçalaments. El workflow existent `.github/workflows/uc087-uc128-webpay-capture-no-db.yml@fe7259bfe6ed23b293d4e00761372ebef5476749` comprova el WEB/PAY de CURS, GRUP i REGAL però **no inclou aquests dos fitxers ni els invoca**; per tant, la mera existència o un resultat verd d'aquell workflow no acredita els 19 invariants ni les 22 mutacions d'aquest lot. No s'ha afegit cap disparador automàtic ni executat CI per respectar l'ajornament expressament establert a [#1150](https://github.com/orgmeriemprismacat-del/verifactu/issues/1150).
+
+**Quan s'autoritzi explícitament la fase de proves natives, en un checkout complet del SHA candidat**, registrar versió de Node/PHP, commit, hash dels fitxers, sortida i codi d'exit. Ordre proposat, sense secrets ni bases de dades:
+
+```bash
+node --check sif/tests/run-uc087-postmerge-contract-static.cjs
+node --check sif/tests/run-uc087-postmerge-contract-selftest.cjs
+node sif/tests/run-uc087-postmerge-contract-static.cjs
+node sif/tests/run-uc087-postmerge-contract-selftest.cjs
+php -l sif/src/Aeat/FiscalSnapshotFactory.php
+php -l sif/tests/run-uc087-f2-prebuilt-xml-no-db.php
+php sif/tests/run-uc087-f2-prebuilt-xml-no-db.php
+php sif/tests/run-uc087-issuance-boundaries-no-db.php
+```
+
+El runner `sif/tests/run-uc087-f2-prebuilt-xml-no-db.php@af418d8900ec81a4167a3142ccca8fc6c4f9139b` conté negatives XML/Unicode i un PDO tripwire, i les positives F2 sense destinatari o amb 120 caràcters; això és una **inspecció de cobertura del fitxer**, no un PASS PHP executat. La suite `run-uc087-issuance-boundaries-no-db.php` aporta les fronteres d'emissió, també **NO EXECUTADA**. L'execució nativa futura no substitueix les verificacions de MySQL 8, HTTP/HMAC, Redsys, PDF, AEAT o entorn, que continuen separades.
+
+**Criteri per donar aquesta PR de tests com a candidata de merge (sense concedir-lo):** dif exclusiu de tests/dossier/evidències, `behind=0`, cap regressió al guard fiscal real, fonts WEB/SIF pures conservades, resultats V8 amb limitació documentada i revisió humana abans del merge. No equiparar `mergeable=true` amb test natiu executat, GO fiscal o autorització de desplegament. L'issue #1150 continua sent l'única traça de les comprovacions postpujada pendents.
