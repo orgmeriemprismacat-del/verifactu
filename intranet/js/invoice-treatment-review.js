@@ -136,6 +136,55 @@
             list.appendChild(element('dd', value === undefined || value === null || value === '' ? 'No informat' : value));
         }
 
+        function contextSection(id, title, explanation, collection, columns) {
+            var section = element('section', null, 'treatment-context');
+            section.id = id;
+            var heading = element('h3', title);
+            heading.id = id + '-title';
+            section.setAttribute('aria-labelledby', heading.id);
+            section.append(heading, element('p', explanation));
+            var rows = collection && collection.availability === 'ROWS_EXPOSED'
+                && Array.isArray(collection.rows) && collection.rows.length > 0
+                && collection.rows.every(function (row) { return row && typeof row === 'object' && !Array.isArray(row); })
+                ? collection.rows : null;
+            if (!rows) {
+                var empty = collection && collection.availability === 'EMPTY_PROJECTION'
+                    && Array.isArray(collection.rows) && collection.rows.length === 0;
+                section.appendChild(element('p', empty
+                    ? 'La resposta de consulta no exposa files d’aquest apartat; això no acredita inexistència de relacions o moviments.'
+                    : 'Dades no disponibles en aquesta resposta. No se’n poden deduir relacions, imports o efectes.', 'treatment-notice'));
+                return section;
+            }
+            var wrapper = element('div', null, 'treatment-table-scroll');
+            wrapper.tabIndex = 0;
+            wrapper.setAttribute('role', 'region');
+            wrapper.setAttribute('aria-labelledby', heading.id);
+            var table = element('table', null, 'treatment-context-table');
+            table.appendChild(element('caption', title + ' exposats per la consulta autoritzada'));
+            var headers = element('tr');
+            columns.forEach(function (column) {
+                var th = element('th', column.label);
+                th.scope = 'col';
+                headers.appendChild(th);
+            });
+            var head = element('thead');
+            head.appendChild(headers);
+            var body = element('tbody');
+            rows.forEach(function (row) {
+                var tr = element('tr');
+                columns.forEach(function (column) {
+                    var value = column.value ? column.value(row) : row[column.key];
+                    tr.appendChild(element('td', typeof value === 'string'
+                        ? (String(value) === '' ? 'No informat' : String(value)) : 'No informat'));
+                });
+                body.appendChild(tr);
+            });
+            table.append(head, body);
+            wrapper.appendChild(table);
+            section.appendChild(wrapper);
+            return section;
+        }
+
         function render(view) {
             var invoice = view.invoice;
             currentUuid = invoice.uuid;
@@ -163,6 +212,33 @@
                 });
                 result.appendChild(lines);
             }
+
+            result.appendChild(contextSection('treatment-relations', 'Relacions amb els orígens',
+                'Cada fila és una relació registrada; no és un recompte d’alumnes ni acredita l’estat acadèmic d’una inscripció. Les relacions heretades provenen de la factura original rectificada.',
+                view.relations, [
+                    {label: 'Tipus d’origen', key: 'source_type'},
+                    {label: 'Referència d’origen', key: 'source_id'},
+                    {label: 'Tipus de relació', key: 'relation_type'},
+                    {label: 'Factura d’origen (UUID)', key: 'source_invoice_uuid'},
+                    {label: 'Procedència de la relació', value: function (row) {
+                        return row.resolution === 'DIRECT' ? 'Directa'
+                            : (row.resolution === 'RECTIFIED_ORIGIN' ? 'Heretada de la factura original rectificada' : null);
+                    }},
+                    {label: 'Relació històrica', key: 'legacy_relation'},
+                    {label: 'IDPAG de la relació', key: 'idpag'}
+                ]));
+            result.appendChild(contextSection('treatment-movements', 'Moviments econòmics assignats',
+                'Cada fila és una assignació a aquesta factura. Un mateix moviment pot aparèixer en diverses files. L’import total del moviment i l’import assignat són dades diferents: no es sumen aquí ni acrediten saldo retornable o una devolució bancària.',
+                view.movements, [
+                    {label: 'Moviment (UUID)', key: 'payment_uuid'},
+                    {label: 'Data del moviment', key: 'occurred_at'},
+                    {label: 'Tipus de moviment', key: 'type'},
+                    {label: 'Mètode', key: 'method'},
+                    {label: 'Import total del moviment', key: 'transaction_amount'},
+                    {label: 'Import assignat a la factura', key: 'allocated_amount'},
+                    {label: 'Tipus d’assignació', key: 'allocation_type'},
+                    {label: 'Estat registrat', key: 'state'}
+                ]));
 
             var history = element('section', null, 'treatment-history');
             history.appendChild(element('h3', 'Historial de classificació fiscal'));

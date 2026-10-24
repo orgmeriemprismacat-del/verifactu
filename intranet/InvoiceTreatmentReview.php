@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/InvoiceTreatmentContextProjection.php';
+
 /** Read-only adapter of the authorized UC-007 view. No fiscal decision logic. */
 final class InvoiceTreatmentReview
 {
@@ -98,6 +100,7 @@ final class InvoiceTreatmentReview
             'lines' => $lines,
             'fiscal_record' => ['state' => self::text($record['ESTAT_AEAT'] ?? null)],
             'decision' => $history,
+            ...InvoiceTreatmentContextProjection::project($response, $uuid),
             'review_state' => 'CLASSIFICATION_NOT_AVAILABLE',
             'capabilities' => ['request_proposal' => false, 'confirm_classification' => false],
         ];

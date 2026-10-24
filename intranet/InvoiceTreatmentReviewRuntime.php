@@ -11,6 +11,7 @@ final class InvoiceTreatmentReviewRuntime
         }
         foreach (['Uc001ReadChannelGate.php', 'SifInvoiceReadContext.php',
             'LegacyInvoiceMutationAuthorization.php', 'SifInternalApiClient.php',
+            'InvoiceTreatmentContextProjection.php',
             'InvoiceTreatmentReview.php'] as $file) {
             if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('Read dependency missing', 503);
             require_once __DIR__ . '/' . $file;

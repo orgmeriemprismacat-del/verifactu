@@ -25,7 +25,7 @@ def main():
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with tempfile.TemporaryDirectory(prefix='invoice-treatment-http-') as tmp:
         fixture = Path(tmp)
-        for name in ['InvoiceTreatmentReview.php', 'InvoiceTreatmentReviewRuntime.php',
+        for name in ['InvoiceTreatmentReview.php', 'InvoiceTreatmentReviewRuntime.php', 'InvoiceTreatmentContextProjection.php',
                      'Uc001ReadChannelGate.php', 'LegacyInvoiceMutationAuthorization.php',
                      'factura-tractament.php', 'Uc001InvoicePageView.php', 'ajax/alumnes/sifTractamentFactura.php',
                      'js/invoice-treatment-review.js', 'css/invoice-treatment-review.css']:
@@ -62,14 +62,33 @@ final class SifInternalApiClient {
     file_put_contents(__DIR__.'/read-calls.log', "VIEW\\n", FILE_APPEND);
     $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
     if (in_array($mode, ['denied','revoked'], true)) return ['_http_status'=>403, 'ok'=>false, 'error'=>'SQL SECRET sentinel'];
-    return ['ok'=>true, '_http_status'=>200,
+    $result = ['ok'=>true, '_http_status'=>200,
       'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
         'num_visible'=>$mode === 'number-changed' ? 'A2026/43' : 'A2026/42',
         'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
       'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
-      'payments'=>[['AMOUNT'=>'99999.99']], 'fiscal_record'=>['XML'=>'SECRET XML'],
+      'resolved_relations'=>[
+        ['UUID_FACTURA'=>$uuid, 'RESOLVED_FOR_UUID'=>$uuid, 'RELATION_RESOLUTION'=>'DIRECT',
+          'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'9007199254740993', 'RELATION_TYPE'=>'ORIGIN', 'DS_ORDER'=>'SECRET ORDER'],
+        ['UUID_FACTURA'=>'33333333-3333-4333-8333-333333333333', 'RESOLVED_FOR_UUID'=>$uuid,
+          'RELATION_RESOLUTION'=>'RECTIFIED_ORIGIN', 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'102', 'RELATION_TYPE'=>'PARTICIPANT']],
+      'payments'=>[
+        ['UUID_PAYMENT'=>'44444444-4444-4444-8444-444444444444', 'TIPUS_MOVIMENT'=>'CHARGE',
+          'IMPORT'=>'100.00','IMPORT_ASSIGNAT'=>'70.00','PROVIDER_REF'=>'SECRET REF'],
+        ['UUID_PAYMENT'=>'44444444-4444-4444-8444-444444444444', 'TIPUS_MOVIMENT'=>'CHARGE',
+          'IMPORT'=>'100.00','IMPORT_ASSIGNAT'=>'30.00','REFERENCIA_BANCARIA'=>'SECRET BANK']],
+      'fiscal_record'=>['XML'=>'SECRET XML'],
       'fiscal_correction_decision'=>['event_uuid'=>'event-from-read','executed'=>true,
         'ready_for_uc005_ui'=>true, 'classification'=>['decision'=>'RECTIFICATION', 'policy_version'=>'old-version']]];
+    if ($mode === 'foreign-graph') $result['resolved_relations'][0]['RESOLVED_FOR_UUID'] = '22222222-2222-4222-8222-222222222222';
+    if ($mode === 'bad-movements') $result['payments'] = ['unexpected'=>'SECRET PRIVATE'];
+    if ($mode === 'minimal') {
+      $result['resolved_relations'] = []; $result['payments'] = [];
+      unset($result['invoice']['billing'], $result['invoice']['totals']);
+      $result['lines'] = []; $result['fiscal_correction_decision'] = null;
+    }
+    if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments']);
+    return $result;
   }
 }
 ''')
@@ -162,6 +181,10 @@ return false;
             assert result['decision']['executed'] is True
             assert all(value is False for value in result['capabilities'].values())
             assert '99999.99' not in data, 'Payment incorrectly exposed as refundable funds'
+            assert result['relations']['rows'][0]['source_id'] == '9007199254740993'
+            assert result['relations']['rows'][1]['resolution'] == 'RECTIFIED_ORIGIN'
+            assert [row['allocated_amount'] for row in result['movements']['rows']] == ['70.00', '30.00']
+            assert result['movements']['rows'][0]['payment_uuid'] == result['movements']['rows'][1]['payment_uuid']
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'mismatch'})
             request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'denied'})
             assert len((fixture / 'read-calls.log').read_text().splitlines()) == 3
@@ -175,6 +198,15 @@ return false;
                 assert (fixture / 'read-calls.log').read_text().count('VIEW') == before
             request(endpoint, 409, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': 'number-changed'})
             request(endpoint, 403, data={'num_visible': 'A2026/42'}, headers={'X-Test-Upstream': 'revoked'})
+            request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'foreign-graph'})
+            request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'bad-movements'})
+            data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'minimal'})
+            minimal = json.loads(data)
+            assert minimal['relations'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
+            assert minimal['movements'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
+            assert '70.00' not in data and '9007199254740993' not in data
+            data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'not-exposed'})
+            assert json.loads(data)['movements']['availability'] == 'NOT_EXPOSED'
             before_browser = len((fixture / 'read-calls.log').read_text().splitlines())
             # Composition test: load the actual PHP page, CSS and JS against the
             # real proxy/gate. This catches missing AJAX headers and CSP mistakes
@@ -195,6 +227,9 @@ const assert = require('node:assert/strict');
     await page.locator('button[type=submit]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
     assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
+    assert.match(await page.locator('#treatment-relations').textContent(), /9007199254740993/);
+    assert.match(await page.locator('#treatment-movements').textContent(), /70.00/);
+    assert.match(await page.locator('#treatment-movements').textContent(), /30.00/);
     await page.locator('#treatment-criterion').selectOption('uuid_factura');
     await page.locator('#treatment-uuid').fill('11111111-1111-4111-8111-111111111111');
     await page.locator('button[type=submit]').click();

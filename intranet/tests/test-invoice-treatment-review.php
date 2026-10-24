@@ -16,7 +16,7 @@ $initial = [
     'lines' => [['CONCEPTE' => '<img src=x onerror=alert(1)>', 'TOTAL' => '123.40',
         'UUID_FACTURA' => $uuid, 'PRIVATE_KEY' => 'NOT_FOR_THIS_VIEW']],
     'fiscal_record' => ['ESTAT_AEAT' => 'PENDING', 'XML' => '<SECRET>NOT_FOR_THIS_VIEW</SECRET>'],
-    'payments' => [['provider_ref' => 'NOT_FOR_THIS_VIEW']],
+    'payments' => [['UUID_PAYMENT' => '44444444-4444-4444-8444-444444444444', 'provider_ref' => 'NOT_FOR_THIS_VIEW']],
     'credentials' => 'NOT_FOR_THIS_VIEW',
     'fiscal_correction_decision' => null,
 ];
@@ -78,7 +78,7 @@ $case('missing UUID and list-shaped request rejected', static function ($lookup,
     $throws(422, static fn () => $lookup([$uuid]));
     $same([], $calls);
 });
-$case('output allowlist omits raw fiscal XML, private billing and payments', static function ($lookup, &$state, &$calls) use ($same, $uuid): void {
+$case('output allowlist omits raw fiscal XML, private billing and private payment references', static function ($lookup, &$state, &$calls) use ($same, $uuid): void {
     $result = $lookup(['uuid_factura' => $uuid]);
     $same(false, str_contains(json_encode($result, JSON_THROW_ON_ERROR), 'NOT_FOR_THIS_VIEW'));
     $same(['description' => '<img src=x onerror=alert(1)>', 'total' => '123.40'], $result['lines'][0]);
@@ -87,7 +87,7 @@ $case('output allowlist omits raw fiscal XML, private billing and payments', sta
 });
 $case('unknown or redacted amounts are never inferred from payments', static function ($lookup, &$state, &$calls) use ($same, $uuid): void {
     unset($state['invoice']['billing'], $state['invoice']['totals']);
-    $state['payments'] = [['AMOUNT' => '999999.99']];
+    $state['payments'] = [['UUID_PAYMENT' => '44444444-4444-4444-8444-444444444444', 'AMOUNT' => '999999.99']];
     $state['lines'] = [null, ['CONCEPTE' => ['invalid'], 'TOTAL' => 0.1]];
     $result = $lookup(['uuid_factura' => $uuid]);
     $same(null, $result['invoice']['total']);

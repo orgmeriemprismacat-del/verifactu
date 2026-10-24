@@ -47,7 +47,14 @@
 .invoice-treatment-review .treatment-details dt { font-weight: 600; }
 .invoice-treatment-review .treatment-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .invoice-treatment-review .treatment-history,
-.invoice-treatment-review .treatment-draft { border-top: 1px solid #ccd5df; margin-top: 1.25rem; padding-top: .75rem; }
+.invoice-treatment-review .treatment-draft,
+.invoice-treatment-review .treatment-context { border-top: 1px solid #ccd5df; margin-top: 1.25rem; padding-top: .75rem; }
+.invoice-treatment-review .treatment-table-scroll { max-width: 100%; overflow-x: auto; }
+.invoice-treatment-review .treatment-context-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.invoice-treatment-review .treatment-context-table caption { text-align: left; font-weight: 600; padding: .5rem 0; }
+.invoice-treatment-review .treatment-context-table th,
+.invoice-treatment-review .treatment-context-table td { border: 1px solid #ccd5df; padding: .5rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.invoice-treatment-review .treatment-context-table th { background: #eff4fa; }
 @media (max-width: 40rem) {
     .invoice-treatment-review .treatment-details { grid-template-columns: 1fr; }
     .invoice-treatment-review .treatment-details dd { margin-bottom: .5rem; }

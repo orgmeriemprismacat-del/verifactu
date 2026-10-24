@@ -6,6 +6,8 @@
 
 **Lot 2:** [accés des de Consulta de factures i cerca exacta per número visible](implementacio-lot2.md), amb unicitat i rerelectura autoritzada abans de mostrar el detall. Sense classificació ni permisos fiscals nous.
 
+**Lot 3 (25/10/2026):** [context canònic d’orígens i moviments assignats](implementacio-lot3.md), sense sumar assignacions ni inferir saldo retornable; visibilitat MINIMAL preservada.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.

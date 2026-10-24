@@ -28,6 +28,26 @@ function view(uuid, extra = {}) {
     };
 }
 
+function contextView(uuid = A) {
+    return view(uuid, {
+        relations: {availability: 'ROWS_EXPOSED', rows: [
+            {source_type: 'INSCRIPCIO', source_id: '0007', relation_type: 'PARTICIPANT',
+                source_invoice_uuid: uuid, resolution: 'DIRECT', legacy_relation: '00042', idpag: '0009'},
+            {source_type: '<img src=x onerror="window.contextXss=1">', source_id: 'INHERITED-ORIGIN', relation_type: 'ORIGIN',
+                source_invoice_uuid: B, resolution: 'RECTIFIED_ORIGIN', legacy_relation: null, idpag: null,
+                student_name: 'DO_NOT_RENDER_PERSONAL_DATA', DS_ORDER: 'DO_NOT_RENDER_ORDER'}
+        ]},
+        movements: {availability: 'ROWS_EXPOSED', rows: [
+            {payment_uuid: '33333333-3333-4333-8333-333333333333', type: 'CHARGE', method: 'TRANSFER',
+                transaction_amount: '100.00', allocated_amount: '0.00', allocation_type: 'INVOICE_PAYMENT',
+                state: 'CONFIRMED', occurred_at: '2026-10-25', PROVIDER_REF: 'DO_NOT_RENDER_PROVIDER'},
+            {payment_uuid: '33333333-3333-4333-8333-333333333333', type: 'REFUND', method: '<script>window.contextXss=2</script>',
+                transaction_amount: '100.00', allocated_amount: '-12.30', allocation_type: 'REFUND_ALLOCATION',
+                state: 'PENDING', occurred_at: null, REFERENCIA_BANCARIA: 'DO_NOT_RENDER_BANK'}
+        ]}
+    });
+}
+
 (async () => {
     let browser;
     let passed = 0;
@@ -314,6 +334,125 @@ function view(uuid, extra = {}) {
         await ready(B);
         assert.ok(!(await page.locator('#treatment-result').textContent()).includes(A));
         pass('changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated');
+
+        // Canonical read context is rendered row by row. Each movement row is an
+        // allocation; repeating a transaction must not invent a total or balance.
+        pageMarkup = markup;
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(contextView(A))});
+        await page.goto('http://treatment.test/');
+        await page.addScriptTag({content: source});
+        await lookup(A);
+        await ready(A);
+        assert.equal(await page.locator('#treatment-relations tbody tr').count(), 2);
+        assert.equal(await page.locator('#treatment-relations caption').count(), 1);
+        assert.equal(await page.locator('#treatment-relations th:not([scope="col"])').count(), 0);
+        assert.equal(await page.locator('#treatment-relations .treatment-table-scroll').getAttribute('role'), 'region');
+        assert.equal(await page.locator('#treatment-relations .treatment-table-scroll').getAttribute('tabindex'), '0');
+        const relationsText = await page.locator('#treatment-relations').textContent();
+        assert.ok(relationsText.includes('0007') && relationsText.includes('00042') && relationsText.includes('0009'));
+        assert.ok(relationsText.includes('Heretada de la factura original rectificada'));
+        assert.ok(relationsText.includes('no és un recompte d’alumnes'));
+        assert.ok(relationsText.includes('ni acredita l’estat acadèmic'));
+        assert.equal(await page.locator('#treatment-relations img, #treatment-relations script').count(), 0);
+        assert.equal(await page.evaluate(() => window.contextXss), undefined);
+        pass('relation graph displays exact references and inherited origin safely in an accessible table without academic inference');
+
+        const movementRows = page.locator('#treatment-movements tbody tr');
+        assert.equal(await movementRows.count(), 2);
+        assert.equal(await movementRows.nth(0).locator('td').nth(4).textContent(), '100.00');
+        assert.equal(await movementRows.nth(1).locator('td').nth(4).textContent(), '100.00');
+        assert.equal(await movementRows.nth(0).locator('td').nth(5).textContent(), '0.00');
+        assert.equal(await movementRows.nth(1).locator('td').nth(5).textContent(), '-12.30');
+        assert.equal(await movementRows.nth(0).locator('td').nth(0).textContent(), await movementRows.nth(1).locator('td').nth(0).textContent());
+        assert.ok((await page.locator('#treatment-movements').textContent()).includes('Un mateix moviment pot aparèixer en diverses files'));
+        assert.ok((await page.locator('#treatment-movements').textContent()).includes('no es sumen aquí'));
+        assert.equal(await page.locator('#treatment-movements tfoot, #treatment-movements input, #treatment-movements button').count(), 0);
+        assert.equal(await page.locator('#treatment-movements img, #treatment-movements script').count(), 0);
+        assert.ok(!(await page.locator('#treatment-result').textContent()).includes('DO_NOT_RENDER_'));
+        assert.ok(await page.locator('#treatment-request-proposal').isDisabled());
+        assert.ok(await page.locator('#treatment-confirm-classification').isDisabled());
+        assert.deepEqual(requests.at(-1).body, {uuid_factura: A});
+        pass('repeated movement allocations preserve zero and negative decimals without totals, deduplication, private fields or new actions');
+
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(A, {
+            relations: {availability: 'EMPTY_PROJECTION', rows: []}, movements: {availability: 'EMPTY_PROJECTION', rows: []}
+        }))});
+        await lookup(A);
+        await ready(A);
+        for (const section of ['relations', 'movements']) {
+            assert.ok((await page.locator('#treatment-' + section).textContent()).includes('això no acredita inexistència'));
+            assert.equal(await page.locator('#treatment-' + section + ' tbody tr').count(), 0);
+        }
+        pass('empty authorized projections do not assert that relations or economic movements do not exist');
+
+        for (const unavailable of [undefined, null, {availability: 'NOT_EXPOSED', rows: []},
+            {availability: 'UNKNOWN', rows: [{source_id: 'MUST_NOT_GUESS'}]},
+            {availability: 'ROWS_EXPOSED', rows: [null]}]) {
+            handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(A, {
+                relations: unavailable, movements: unavailable
+            }))});
+            await lookup(A);
+            await ready(A);
+            for (const section of ['relations', 'movements']) {
+                assert.ok((await page.locator('#treatment-' + section).textContent()).includes('Dades no disponibles en aquesta resposta'));
+                assert.equal(await page.locator('#treatment-' + section + ' tbody tr').count(), 0);
+            }
+            assert.ok(!(await page.locator('#treatment-result').textContent()).includes('MUST_NOT_GUESS'));
+        }
+        pass('missing, redacted and malformed context stays unavailable instead of becoming invented rows or balances');
+
+        handler = async route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(contextView(A))});
+        await lookup(A);
+        await ready(A);
+        await page.locator('#treatment-clear').click();
+        assert.equal(await page.locator('#treatment-relations, #treatment-movements').count(), 0);
+        assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
+        pass('clearing a review removes both context sections without persisting them');
+
+        await lookup(A);
+        await ready(A);
+        handler = async route => route.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'PRIVATE CONTEXT'})});
+        await lookup(B);
+        await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'error');
+        assert.equal(await page.locator('#treatment-relations, #treatment-movements').count(), 0);
+        assert.ok(!(await page.locator('body').textContent()).includes('INHERITED-ORIGIN'));
+        assert.ok(!(await page.locator('body').textContent()).includes('PRIVATE CONTEXT'));
+        pass('a failed replacement lookup removes the previous invoice context and hides raw failure data');
+
+        pageMarkup = numberMarkup;
+        handler = async route => {
+            const data = contextView(A);
+            data.invoice.number = route.request().postDataJSON().num_visible;
+            return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(data)});
+        };
+        await page.goto('http://treatment.test/');
+        await page.addScriptTag({content: source});
+        await lookup('A2026/0007');
+        await ready(A);
+        await page.locator('#treatment-facts').fill('CONTEXT DRAFT');
+        page.once('dialog', dialog => dialog.dismiss());
+        await page.locator('#treatment-criterion').selectOption('uuid_factura');
+        assert.equal(await page.locator('#treatment-relations tbody tr').count(), 2);
+        assert.equal(await page.locator('#treatment-movements tbody tr').count(), 2);
+        page.once('dialog', dialog => dialog.accept());
+        await page.locator('#treatment-criterion').selectOption('uuid_factura');
+        assert.equal(await page.locator('#treatment-relations, #treatment-movements').count(), 0);
+        pass('criterion change preserves context when discard is declined and removes it when confirmed');
+
+        await page.goto('http://treatment.test/');
+        await page.evaluate(() => {
+            window.pendingResponses = [];
+            window.fetch = (url, options) => new Promise(resolve => window.pendingResponses.push({options, resolve}));
+        });
+        await page.addScriptTag({content: source});
+        await lookup('A2026/0007');
+        await page.locator('#treatment-clear').click();
+        const staleContext = contextView(A);
+        staleContext.invoice.number = 'A2026/0007';
+        await page.evaluate(data => window.pendingResponses[0].resolve({ok: true, json: () => Promise.resolve(data)}), staleContext);
+        await page.waitForTimeout(25);
+        assert.equal(await page.locator('#treatment-relations, #treatment-movements').count(), 0);
+        pass('a late response cannot restore origin or movement context after review clear');
         await context.close();
         process.stdout.write(passed + ' PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only\n');
     } finally {
