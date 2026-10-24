@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../inc/Uc091GroupTierQuotePolicy.php';
+require_once __DIR__.'/../inc/Uc091GroupQuoteAcceptance.php';
+$tiers=[['ID_PREU'=>33,'NUM_ALUMN_MIN'=>3,'NUM_ALUMN_MAX'=>4,'PREU'=>'100.00','DATAI'=>'2026-01-01','DATAF'=>null]];
+$q=Uc091GroupTierQuotePolicy::resolve(33,3,'120.00','2026-01-01',null,$tiers,'2026-10-24 15:00:00');
+$q['edition']=['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33];
+$key=str_repeat('a',32);$session='authenticated-session-ref';$secret=str_repeat('S',48);$now=1792854000;
+$token=Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now);
+$pass=0;$errors=[];
+$test=static function(string $name,callable $body)use(&$pass,&$errors){try{$body();$pass++;}catch(Throwable $e){$errors[]=$name.' '.$e::class.' '.$e->getMessage();}};
+$deny=static function(callable $callback):void{try{$callback();}catch(DomainException|InvalidArgumentException $e){return;}throw new RuntimeException('Expected rejection');};
+$check=static fn($t,$q,$k,$ss,$se,$time)=>Uc091GroupQuoteAcceptance::verify($t,$q,$k,$ss,$se,$time);
+$test('valid-confirmation',static fn()=>$check($token,$q,$key,$session,$secret,$now));
+$test('valid-before-expiry',static fn()=>$check($token,$q,$key,$session,$secret,$now+899));
+$test('valid-last-second',static fn()=>$check($token,$q,$key,$session,$secret,$now+900));
+$test('deny-expired',static fn()=>$deny(static fn()=>$check($token,$q,$key,$session,$secret,$now+901)));
+$test('deny-other-request',static fn()=>$deny(static fn()=>$check($token,$q,str_repeat('b',32),$session,$secret,$now)));
+$test('deny-other-session',static fn()=>$deny(static fn()=>$check($token,$q,$key,'another-session',$secret,$now)));
+$test('deny-other-secret',static fn()=>$deny(static fn()=>$check($token,$q,$key,$session,str_repeat('Q',48),$now)));
+$test('deny-short-secret',static fn()=>$deny(static fn()=>$check($token,$q,$key,$session,'short',$now)));
+$test('deny-forged-signature',static function()use($token,$q,$key,$session,$secret,$now,$deny,$check){$tamper=substr($token,0,-1).(substr($token,-1)==='A'?'B':'A');$deny(static fn()=>$check($tamper,$q,$key,$session,$secret,$now));});
+$test('deny-malformed-token',static fn()=>$deny(static fn()=>$check('%%%', $q,$key,$session,$secret,$now)));
+$test('deny-oversized',static fn()=>$deny(static fn()=>$check(str_repeat('A',2049),$q,$key,$session,$secret,$now)));
+$test('deny-future-acceptance',static fn()=>$deny(static fn()=>$check($token,$q,$key,$session,$secret,$now-31)));
+foreach([
+ 'changed-price'=>static function(&$x){$x['participant']['TOTAL']='90.00';},
+ 'changed-members'=>static function(&$x){$x['pricing']['participant_count']=4;},
+ 'changed-quote-time'=>static function(&$x){$x['quoted_at']='2026-10-24 16:00:00';},
+ 'changed-edition'=>static function(&$x){$x['edition']['month']='11';},
+ 'changed-total'=>static function(&$x){$x['group_total']='400.00';},
+ 'changed-discount'=>static function(&$x){$x['participant']['DESC_IMPORT']='21.00';},
+ 'changed-tariff-rule'=>static function(&$x){$x['pricing']['rule_hash']=str_repeat('0',64);},
+]as$name=>$edit){$test('deny-'.$name,static function()use($edit,$q,$token,$key,$session,$secret,$now,$deny,$check){$changed=$q;$edit($changed);$deny(static fn()=>$check($token,$changed,$key,$session,$secret,$now));});}
+$test('deny-invalid-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,3601)));
+$test('deny-zero-ttl',static fn()=>$deny(static fn()=>Uc091GroupQuoteAcceptance::issue($q,$key,$session,$secret,$now,0)));
+echo json_encode(['scope'=>'UC091_HMAC_ACCEPTANCE_PURE','passed'=>$pass,'failed'=>count($errors),'errors'=>$errors,'http'=>'NOT_EXECUTED','mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
+exit($errors===[]?0:1);
