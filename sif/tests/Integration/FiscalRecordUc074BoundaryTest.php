@@ -233,6 +233,41 @@ final class FiscalRecordUc074BoundaryTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
+    public function testForeignAeAtInvoiceNumberCannotAuthorizeThisSifInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'UC074|RECORD|FOREIGN-ALTA'])
+        );
+
+        // Synthetic corrupt immutable source in a disposable DB only.
+        $query = $db->prepare(
+            'SELECT PAYLOAD_JSON FROM factura_registres WHERE UUID_FACTURA = ?'
+        );
+        $query->execute([$issued['uuid_factura']]);
+        $source = json_decode((string) $query->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        $source['aeat']['record']['IDFactura']['NumSerieFactura'] = 'OTHER/999999';
+        $update = $db->prepare(
+            'UPDATE factura_registres SET PAYLOAD_JSON = ? WHERE UUID_FACTURA = ?'
+        );
+        $update->execute([
+            json_encode($source, JSON_THROW_ON_ERROR),
+            $issued['uuid_factura'],
+        ]);
+
+        Assert::throws(SifException::class, fn () => $this->producer()->approve(
+            $db, $this->actor(), $issued['uuid_factura'], 'ANULACIO',
+            ['reason' => 'FACTURA_EMESA_PER_ERROR', 'reference' => 'UC074-FOREIGN-ALTA'],
+            $this->evidence(), 'uc074-record-foreign-aeat-source'
+        ), 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn());
+    }
+
     public function testApprovalGateMustBeInstalled(): void
     {
         $db = TestDatabase::fresh();
