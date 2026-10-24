@@ -1248,6 +1248,7 @@ class DescompteGrup {
 		$dadesCurs = "<h3>Dades del curs</h3>
 			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
+			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
 			<p>Dates: <strong>".$datesVisuals."</strong></p>
 			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
