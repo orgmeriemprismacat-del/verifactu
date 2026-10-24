@@ -153,6 +153,9 @@ final class Uc023FiscalApprovalProposal
             || preg_match('/^[A-Z0-9]{9}$/D', $billing['nif']) !== 1) {
             throw SifException::conflict('UC023 ES fiscal receiver requires canonical NIF');
         }
+        // Reuse the same recipient-identification boundary as the canonical
+        // F1 validator, not a second permissive NIF/IDOtro policy.
+        FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
         $snapshot = [
             'origin'=>'SIF_FROZEN_APPROVED',
             'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
