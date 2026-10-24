@@ -158,7 +158,11 @@ final class FiscalRecordUc074BoundaryTest
             new FiscalRecordUc074Fingerprint(),
             'TEST',
             'UC074-RECORD-POLICY-1',
-            ['ANULACIO', 'SUBSANACIO']
+            ['ANULACIO', 'SUBSANACIO'],
+            [
+                'ANULACIO' => ['FACTURA_EMESA_PER_ERROR'],
+                'SUBSANACIO' => ['REBUIG_AEAT'],
+            ]
         );
     }
 
