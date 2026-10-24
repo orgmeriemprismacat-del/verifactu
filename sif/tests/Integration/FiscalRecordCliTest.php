@@ -15,7 +15,9 @@ final class FiscalRecordCliTest
 
     private function run(string $script, array $args): array
     {
-        $result = ScriptRunner::run('scripts/' . $script . '-fiscal-record.php', [], $args);
+        $environment = $script === 'process'
+            ? ['SIF_UC074_LEGACY_CLI_TEST_OPT_IN' => '1'] : [];
+        $result = ScriptRunner::run('scripts/' . $script . '-fiscal-record.php', $environment, $args);
         Assert::same('', $result['stderr']);
         return [$result['exit_code'], json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR)];
     }
