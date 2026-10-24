@@ -192,3 +192,11 @@ A `RedsysGroupPaymentIntentService::create` del head #1099, `legacySnapshots->lo
 **Evidència completa d'aquesta represa** a `documentacio/05-proves-i-evidencies/UC-091/2026-10-24-sif-reader-and-quote-acceptance-native.json`: **74/74 comprovacions PHP PASS**, en què 53 són SIF i 21 HMAC. Això **no reexecuta** els nous tests del journal WEB/bridge/Performance Schema de la represa anterior i **no és E2E**.
 
 **Encara bloquejat:** fitxers propietaris #1287/#1099/#976, DDL WEB pendent d'autorització i aplicació, secret HMAC real, prova de conformitat de formulari, transport WEB→PAY autenticat, read consistency MySQL amb dues connexions, Redsys TEST, factura/PDF/AEAT i desplegament. **UC-091 NO COMPLETA.** No merge/FTP/DDL/flags.
+
+### Actualització de l'adaptador de custòdia: acceptació obligatòria (24/10/2026)
+
+Per evitar que la classe de stage comercial es pugui cridar només perquè un servidor ha calculat un preu, `web/inc/Uc091GroupTierEnrollmentBridge::stageAccepted` **requereix ara explícitament** `acceptanceToken`, `authenticatedSessionId`, `hmacSecret` privat WEB i `now`. Invoca `Uc091GroupQuoteAcceptance::verify` **abans de cap SELECT/INSERT de la seva crida**. Si falta token, és d'una sessió o `REQUEST_KEY` diferent, està caducat o no correspon a l'oferta original, falla tancat. Continua requerint una oferta autèntica generada per servidor, bloquejos i transacció WEB activa; el token no substitueix el consentiment fiscal UC-112.
+
+Els cinc usos sintètics de Bridge a `web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php` s'han adaptat a la signatura obligatòria i s'ha afegit una prova de token invàlid abans d'INSERT. **Aquesta nova revisió del runner PHP no s'ha reexecutat nativament**; els 21/21 PASS de l'eina HMAC pura sí que han estat executats i publicats amb blob Git verificat. #1287 continua sent propietària del POST/UI que mostra el preu i només hauria d'emetre el token en una acció de confirmació explícita, amb CSRF, sessió i verificació d'identitat.
+
+La custòdia actual desa la quota congelada i el seu hash, però **no desa per separat el hash del token d'acceptació ni una evidència d'interacció UI identificable**. Aquest punt requereix completar el contracte d'auditoria de la pantalla UC-118; no declarar provada una acceptació només per l'existència del hash comercial o d'un token verificat temporalment.
