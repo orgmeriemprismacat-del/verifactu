@@ -1,0 +1,69 @@
+'use strict';
+// UC-087/107: contractual static tripwires for same-number academic collisions.
+// Does not run native PHP, MySQL, payment or any identity-authenticity checks.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '..', '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const store = read('web/inc/Uc107MysqliEnrollmentMutexStore.php');
+const course = read('web/ajax/enviarInscripcio.php');
+const usoc = read('web/ajax/enviarInscripcioAfiliat.php');
+const pack = read('web/ajax/enviarInscripcioPack.php');
+const mutex = read('web/inc/Uc107EnrollmentMutex.php');
+const batch = read('web/inc/Uc107EnrollmentBatchScope.php');
+const receipt = read('web/inc/Uc107EnrollmentReceipt.php');
+const guard = read('web/inc/Uc087StudentDocument.php');
+let passed = 0;
+function check(label, condition) {
+    assert.ok(condition, 'UC087 collision invariant broken: ' + label);
+    passed++;
+    console.log('PASS UC087 academic collision: ' + label);
+}
+check('same old shared academic mutex key',
+    mutex.includes("[$databaseScope, $normalized['dni'], $normalized['curs'], $normalized['any'], $normalized['mes']]"));
+check('legacy store query is preserved without a typed document',
+    store.includes("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=?"));
+check('typed student identity optional for legacy callers',
+    store.includes('private ?array $student = null'));
+check('typed lookup cannot drop course, year or edition',
+    store.includes('WHERE DNI=? AND CURS=? AND ANY=? AND MES=?'));
+check('typed lookup uses locking read under same mysql connection',
+    store.includes('SELECT TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions')
+     && store.includes('LIMIT 2 FOR UPDATE') && store.includes('$this->db->prepare('));
+check('mismatched document type detected',
+    store.includes("hash_equals($declared['type'], $storedType)")
+    && store.includes('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION'));
+check('mismatched issuing country detected',
+    store.includes("hash_equals($declared['country'], $storedIssuer)"));
+check('historical rows remain legacy duplicate matches',
+    store.includes('$storedType === null && $storedIssuer === null) return;'));
+check('partially classified rows fail closed',
+    store.includes('!is_string($storedType) || !is_string($storedIssuer)'));
+check('typed duplicate query cannot create an enrollment by itself',
+    !store.includes('INSERT INTO inscripcions') && !store.includes('reserveIdPag('));
+for (const [label, body] of [['CURS',course], ['USOC',usoc]]) {
+    const acquire = body.indexOf('Uc107EnrollmentWriteScope::acquire(');
+    const replay = body.indexOf('$uc107Attempt->begin(');
+    const collision = body.indexOf('$uc107Store->hasMatchingEnrollment($uc107Identity)');
+    const insert = body.indexOf('$insertBD = "INSERT INTO inscripcions');
+    check(label + ' passes validated document into UC107 store',
+        body.includes('new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student)'));
+    check(label + ' checks collision after valid replay and before enrollment INSERT',
+        acquire >= 0 && replay > acquire && collision > replay && insert > collision);
+    check(label + ' preserves named lock ownership before collision read',
+        body.slice(replay,collision).includes('$uc107Scope->assertOwned();'));
+}
+check('PACK passes validated document into the old batch mutex',
+    pack.includes('new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities'));
+check('PACK checks collision before receipts and idpag',
+    pack.indexOf('Uc107EnrollmentBatchScope::begin(') < pack.indexOf('$uc107Batch->startReceipts(')
+      && pack.indexOf('$uc107Batch->startReceipts(') < pack.indexOf('$idPag = $connexio->reserveIdPag();'));
+check('UC107 receipt matching stays on the old academic key',
+    receipt.includes('SELECT ID,IDPAG FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=?'));
+check('UC107 batch key stays unchanged',
+    batch.includes('Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($identity), $database)'));
+check('no manual authenticity review or fiscal IDOtro enabling',
+    ![course,usoc,pack,store,guard].some(s=>s.includes('PENDENT_VERIFICACIO'))
+    && ![course,usoc,pack,store].some(s=>s.includes('SIF_UC087_IDOTRO_ISSUANCE_ENABLED')));
+console.log('UC087 academic collision static contract: '+passed+'/19 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
