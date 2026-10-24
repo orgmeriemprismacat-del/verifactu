@@ -1,5 +1,10 @@
 # UC-130 — Contractes, persistència conceptual i fronteres
 
+**ACTUALITZACIÓ APROVADA 24/10/2026 · DEC-UC130-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02 (només PR #1301, NO main):** Secretaria i Gestió poden fer totes les operacions de la UC-130. Es poden seleccionar inscripcions existents i fer altes noves via UC-107. El grup ordinari pertany a una empresa/entitat, pot començar amb 1 participant i una matrícula no pot estar en dos grups comercials actius. Tarifa per trams/descomptes de **cada curs per separat**, sense comptador multiservici; excepció de preu negociat **per matrícula**, amb motiu, autor, import i vigència. «Modificar imports» inclou **preu comercial** (proposta/confirmació) i **pendent de cobrament** (via UC econòmica, sense escriptura fiscal directa). Des d'Intranet s'han de consultar/generar enllaços i gestionar transferències/cobraments manuals via UC existents. **Grup PAGAT: només lectura, botons d'edició deshabilitats i POST de mutació rebutjat al servidor**. Amb pagament parcial/incert, bloqueig preventiu fins a criteri aprovat. **D130-11 (confirmar membres i preus junts) continua PENDENT; proposta recomanada, NO aprovada.** Qualsevol nota inferior que indiqui el contrari està **SUPERADA PARCIALMENT PER** la decisió nova. Canvis postcobrament: **PENDENT VALIDACIÓ FISCAL**.
+
+**Invariants per a Codex:** unicitat d'adscripció activa de `ID_INSC` sota concurrència, clau de grup comercial diferent d'IDPAG; editor de grup PAGAT immutable al servidor, no solament a JS; consulta d'estat SIF autoritativa, parcial/incert fail-closed; trams de curs independents i pacte per matrícula; mutació comercial i pendent de cobrament orquestrats per serveis diferents. No crear taules ni fer DDL sense autorització.
+
+
 **Proposta arquitectònica NO APROVADA NI DESPLEGADA.** Només defineix responsabilitats i criteris per orientar Codex; cap endpoint, classe o taula d'aquest apartat s'ha comprovat com a implementada en main. Main baseline: 175bb506144a2b13223f310a83e5a79e8eb4536f.
 
 ## 1. Fluxos d'entrada candidats
