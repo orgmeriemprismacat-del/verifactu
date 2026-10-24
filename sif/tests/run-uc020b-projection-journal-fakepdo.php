@@ -27,6 +27,7 @@ final class Uc020bJournalFakePdo extends PDO
     public array $sqlLog = [];
     public bool $failedInsert = false;
     public bool $failedUpdate = false;
+    public ?string $returnFalseForSql = null;
     public bool $multipleReviews = false;
     public bool $active = false;
     public bool $returnFalseBegin=false;
@@ -100,6 +101,10 @@ final class Uc020bJournalFakeStatement extends PDOStatement
     {
         $p=$params??[];
         $this->single=false;$this->all=[];$this->affected=0;
+        if (is_string($this->db->returnFalseForSql)
+            && str_contains($this->sql, $this->db->returnFalseForSql)) {
+            return false; // PDO ERRMODE_SILENT - no mutation occurred.
+        }
         if (str_contains($this->sql,'FROM commercial_operation') && str_contains($this->sql,'WHERE UUID_OPERATION=?')) {
             $this->single = $p[0] === O ? $this->db->operation : false;
         } elseif (str_contains($this->sql,'FROM discount_validation') && str_contains($this->sql,'WHERE UUID_VALIDATION=?')) {
@@ -242,6 +247,18 @@ $db=fixtures();$db->failedInsert=true;
 try {call($db);verify(false,'injected insert failure surfaced');}
 catch(RuntimeException $e){verify($e->getMessage()==='FAKE_INSERT_FAILURE','injected insert failure surfaced');}
 verify(!$db->inTransaction()&&$db->projection===[]&&$db->writeCount===0,'rollback leaves no projection on failure');
+$db=fixtures();$db->returnFalseForSql='INSERT INTO discount_evidence_work';
+rejects(503,fn()=>call($db),'silent PDO INSERT false is a technical 503');
+verify(!$db->inTransaction()&&$db->projection===[]&&$db->writeCount===0,
+    'silent PDO INSERT failure rolls back no durable work');
+$db=fixtures();$db->returnFalseForSql='FROM commercial_operation';
+rejects(503,fn()=>call($db),'silent PDO SELECT-one execute false is 503, not missing operation');
+verify(!$db->inTransaction()&&$db->projection===[],
+    'silent PDO SELECT-one failure leaves no work');
+$db=fixtures();$db->returnFalseForSql="WORK_KIND='REVIEW'";
+rejects(503,fn()=>call($db),'silent PDO SELECT-all execute false is 503, not missing review');
+verify(!$db->inTransaction()&&$db->projection===[],
+    'silent PDO SELECT-all failure leaves no work');
 $db=fixtures();$db->case['STATUS']='REJECTED';$db->case['RESULT_DISCOUNT_AMOUNT']=null;
 $rp=['actor'=>'secretary','validation'=>V,'operation'=>O,'subject'=>'BENEF:712','decision'=>'REJECTED','content_hash'=>DIGEST];
 $db->review['PAYLOAD_JSON']=json_encode($rp,JSON_THROW_ON_ERROR);
