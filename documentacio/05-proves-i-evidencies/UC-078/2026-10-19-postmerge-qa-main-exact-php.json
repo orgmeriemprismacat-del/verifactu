@@ -1,0 +1,126 @@
+{
+  "uc": "UC-078",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_exact_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "postmerge_source": "PR #1170 PDF/QR + PR #1177 private read, metadata, HMAC download MERGED; PR #1178 documentation MERGED",
+  "tests_only_branch": "test/uc078-postmerge-offline-gates-20261019",
+  "tests_only_head_before_evidence": "4d15f04f420ec62dd47587e38bc9ae83bb5399e9",
+  "purpose": "Retain only otherwise-unintegrated read-only tests and execute exact Git-blobs on a local PHP 8.4.24 Linux fixture, without copying obsolete runtime from draft PR #1175.",
+  "source_files_sha": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/src/Contract/DocumentAuthorizationPolicyInterface.php": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
+    "sif/tests/run-uc078-download-composed-no-db.php": "17fd51bd816f9130144784a169685635b61fa33a",
+    "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+    "sif/tests/run-uc078-download-scope-no-db.php": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+    "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "049a211e424cfbe2e384175511a8f13017bae3bd",
+    "sif/src/Service/InternalInvoiceScopeResolver.php": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+    "sif/tests/run-uc078-internal-role-download-no-db.php": "9d40800cfa31185bd376f0f26ed51bc293e76cb9"
+  },
+  "runtime": "PHP 8.4.24 CLI Linux; php -n for 4 suites without PDO, normal php for one fake-PDO suite; temporary synthetic data, no database connections.",
+  "autoload": "Local-only selective bootstrap with exact class bytes for the composed runner and metadata runner; the other three existing pure runners use exact original require paths. Not a complete private repository checkout.",
+  "source_integrity": "Local git hash-object of all 12 exactly executed PHP files (5 test runners, 7 production/contract class files) matched current main blob SHAs or the exact PR #1175 runner blob; no source code modifications.",
+  "execution": [
+    {
+      "runner": "sif/tests/run-uc078-download-composed-no-db.php",
+      "runner_git_blob": "17fd51bd816f9130144784a169685635b61fa33a",
+      "command": "php -n sif/tests/run-uc078-download-composed-no-db.php",
+      "pass": 26,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "e51a1b0c14548c7f3de0c98bb61005b73b81cf31cf79a0da87f29c4325117c0c",
+      "details": "Strict positive/negative 32-bit document IDs, private bytes and SHA, missing/empty/oversized files, symlink file/parent and traversal."
+    },
+    {
+      "runner": "sif/tests/run-uc036-document-id-pure.php",
+      "runner_git_blob": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+      "command": "php -n sif/tests/run-uc036-document-id-pure.php",
+      "pass": 27,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "e3e8f0ef9bf6461ca31913c9bf36c8c9544e9dd60d830f98ec7910f4d6943a30",
+      "details": "Valid and rejected JSON IDs including int max, overflow, boolean, Unicode digits, floating number, scientific syntax and canonical strings."
+    },
+    {
+      "runner": "sif/tests/run-uc078-download-scope-no-db.php",
+      "runner_git_blob": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+      "command": "php -n sif/tests/run-uc078-download-scope-no-db.php",
+      "pass": 15,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "7a85de599006606d0e26c1e0e16ce136fcd4b31781ae7fcab9e05246a52ba550",
+      "details": "FULL/MINIMAL per invoice, unrelated invoices, global scope and explicit scope precedence."
+    },
+    {
+      "runner": "sif/tests/run-uc055-document-metadata-no-db.php",
+      "runner_git_blob": "049a211e424cfbe2e384175511a8f13017bae3bd",
+      "command": "php sif/tests/run-uc055-document-metadata-no-db.php",
+      "pass": 15,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "da0829a89752573a687716053b8807545f8e4601c6ea223ad17a50650b8bb289",
+      "details": "9 combinations of empty bytes x type/status rejected before SQL; valid READY registration through fake PDO; 5 false SQL/ID results rejected with 503.",
+      "bootstrap_note": "PDO class requires normal php runtime; `php -n` excludes PDO and cannot run the test. No database connection is attempted: driver subclass and statements are synthetic."
+    },
+    {
+      "runner": "sif/tests/run-uc078-internal-role-download-no-db.php",
+      "runner_git_blob": "9d40800cfa31185bd376f0f26ed51bc293e76cb9",
+      "command": "php -n sif/tests/run-uc078-internal-role-download-no-db.php",
+      "pass": 8,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "89798bf2b51808acb737b145791b8a62b8936ed2a13344d635ef540e9b11f13e",
+      "details": "Trusted internal role projects FULL/MINIMAL; actor-forged FULL scope cannot upgrade MINIMAL; unauthorized, missing and ambiguous/overlong roles fail closed."
+    }
+  ],
+  "totals": {
+    "cases": 91,
+    "passed": 91,
+    "failed": 0
+  },
+  "new_files_preserved_exact": [
+    {
+      "path": "sif/tests/run-uc078-download-composed-no-db.php",
+      "blob": "17fd51bd816f9130144784a169685635b61fa33a"
+    },
+    {
+      "path": "sif/tests/uc078-composed-runtime-preflight.test.cjs",
+      "blob": "d3d23d821e6d323a92cc0eeca98a31eae8732d7c"
+    },
+    {
+      "path": ".github/workflows/uc078-composed-offline.yml",
+      "blob": "1a9ad7dd631d40be8a52b1ff03583095cf1aa2d4"
+    }
+  ],
+  "verification_not_executed": [
+    "Full 18-runner PHP workflow on an exact full repository checkout; no Actions PASS accredited",
+    "Preflight node on exact full checkout (the 34 checks in previous artifact were JS static checks on GitHub fetched source, not full checkout)",
+    "Live PHP/MySQL test schemas, worker scheduler concurrency, crash recovery #696 explicitly deferred",
+    "Real HTTP/TLS signed HMAC and role/revocation with database",
+    "QR independently decoded from the final immutable rasterized PDF and checked 30-40 mm",
+    "SMTP, AEAT, file permissions and hosting release/FTP"
+  ],
+  "operations": {
+    "merged": false,
+    "deploy": false,
+    "ftp": false,
+    "sql": false,
+    "migrations": false,
+    "flags": false,
+    "aeat": false,
+    "emails": false
+  },
+  "decision": "Only PDF with embedded fiscal QR for recipient; XML reserved to AEAT, no separate Facturae/XML or PNG QR currently approved",
+  "code_integrated": true,
+  "environment_verified": false,
+  "note": "91 independently executed assertions across 5 original Git-blob-identical PHP suites; they do not constitute one full E2E test of PDF rendering, server HMAC or database. Note: the workflow contains 18 PHP runner commands: 1 new composed + 17 existing suites.",
+  "workflow_php_runner_count": 18,
+  "workflow_runner_count_breakdown": {
+    "new_composed": 1,
+    "existing_owner_suites": 17
+  }
+}
