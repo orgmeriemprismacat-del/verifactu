@@ -135,8 +135,10 @@ final class SensitiveDiscountWebReceiptVerifier
         if ($stmt->execute($params) !== true) {
             throw SifException::unavailable('UC020b WEB receipt query execution unavailable.');
         }
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        return is_array($rows) ? $rows : [];
+        try { $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC); }
+        catch (\PDOException $error) { throw SifException::unavailable('UC020b WEB durable receipt fetch failed.'); }
+        if (!is_array($rows)) throw SifException::unavailable('UC020b WEB durable receipt fetch failed.');
+        return $rows;
     }
 
     private static function uuid(mixed $value): bool
