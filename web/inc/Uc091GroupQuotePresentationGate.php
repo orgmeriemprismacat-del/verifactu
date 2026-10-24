@@ -29,6 +29,7 @@ final class Uc091GroupQuotePresentationGate
             'token_sha256' => hash('sha256', $token),
             'session_sha256' => hash('sha256', $authenticatedSessionId),
             'presented_at' => $now,
+            'quoted_at' => $serverQuote['quoted_at'] ?? null,
         ];
         return $token;
     }
@@ -50,14 +51,20 @@ final class Uc091GroupQuotePresentationGate
             || !hash_equals($stored['payload_sha256'], $currentServerQuote['group_payload_sha256'])
             || !is_string($stored['token_sha256'] ?? null)
             || !hash_equals($stored['token_sha256'], hash('sha256', $token))
+            || !is_string($stored['quoted_at'] ?? null)
             || !is_int($stored['presented_at'] ?? null)
             || $stored['presented_at'] > $now
             || $now - $stored['presented_at'] > 900
         ) {
             throw new DomainException('UC091 offer was not previously displayed in this session');
         }
+        // The DB clock advances between GET and POST. Recreate only the
+        // displayed timestamp from trusted session state; all commercial
+        // amounts/edition/member identity still come from the fresh quote.
+        $displayedAtQuote = $currentServerQuote;
+        $displayedAtQuote['quoted_at'] = $stored['quoted_at'];
         Uc091GroupQuoteAcceptance::verify(
-            $token, $currentServerQuote, $requestKey,
+            $token, $displayedAtQuote, $requestKey,
             $authenticatedSessionId, $secret, $now
         );
         // Deliberately no session mutation. The existing enrollment journal
