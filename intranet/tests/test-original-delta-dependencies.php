@@ -26,7 +26,8 @@ try {
     $mailing = originalDeltaRead('web/ajax/mailingNou.php');
     originalDeltaAssert('Template routes are __DIR__ scoped', substr_count($template, "require (__DIR__ . '/templates/") === 22);
     originalDeltaAssert('Personal data template method present', strpos($template, 'function getTemplate_Dades_RequadreDadesPersonals(') !== false);
-    originalDeltaAssert('Missing claim alias not invented', strpos($template, 'function getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter(') === false);
+    originalDeltaAssert('Claim uses existing Template method', strpos($main, '->getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter(') === false && strpos($main, '->getTemplate_RespEntity_EntityClaimPayDefaulter(') !== false);
+    originalDeltaAssert('No invented claim alias', strpos($template, 'function getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter(') === false);
     foreach (['[URL_PAGAMENT]', '[TITOL]', '[CODI_CURS]', '[MES]'] as $key) {
         originalDeltaAssert('Payment placeholder ' . $key, strpos($payment, $key) !== false);
     }

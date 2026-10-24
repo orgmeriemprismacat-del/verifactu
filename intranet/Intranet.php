@@ -37750,7 +37750,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$dateNow = new DateTime("now");
 		$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-		$msg = $templates->getTemplate_RespEntity_LastClaimPay_EntityClaimPayDefaulter();
+		$msg = $templates->getTemplate_RespEntity_EntityClaimPayDefaulter();
 
 		$subject = "Pagament pendent del curs ".$titol;
 		$subjectCopiaResguard = "Pagament pendent del curs ".$titol." ".$dataHoraAct;
