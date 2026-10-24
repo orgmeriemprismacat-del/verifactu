@@ -48,7 +48,8 @@ if (($argv[1] ?? null) === '--list') {
 
 $failed = 0;
 foreach ($checks as $index => $check) {
-    [$label, $binary, ...$arguments] = $check;
+    [$label, $binary] = $check;
+    $arguments = array_slice($check, 2);
     $file = $arguments[0];
     if ($file === '-l') {
         $file = $arguments[1] ?? '';
