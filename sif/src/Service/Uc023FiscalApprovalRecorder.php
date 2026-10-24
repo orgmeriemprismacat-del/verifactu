@@ -151,6 +151,17 @@ final class Uc023FiscalApprovalRecorder
                     'creates_invoice'=>false,'creates_payment'=>false
                 ];
             }
+            // WEB and INTRANET are separate read-only connections. A SIF
+            // transaction cannot lock both databases atomically; narrow the
+            // drift window by refreshing all three sources before COMMIT.
+            $latest = Uc023FiscalApprovalProposal::fromServerSources(
+                $sif, $web, $intranet, $proposal, $actor
+            );
+            if (!hash_equals($digest, $latest->fingerprint())) {
+                throw SifException::conflict(
+                    'UC023 fiscal recipient or course changed before approval commit'
+                );
+            }
             $commitAttempted = true;
             if (!$sif->commit()) {
                 throw new \RuntimeException('UC023 fiscal approval commit returned false');
