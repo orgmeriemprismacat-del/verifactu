@@ -22,6 +22,8 @@ use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\Uc049InvoiceEmailPreflight;
 use Prisma\Sif\Service\Uc049InvoiceMailInspectionService;
+use Prisma\Sif\Service\Uc049FiscalContactEvidenceReader;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
 final class Uc049FrozenBridgeStatement extends PDOStatement
 {
@@ -50,6 +52,15 @@ final class Uc049FrozenBridgeStatement extends PDOStatement
         return array_shift($this->rows) ?? false;
     }
 
+    public function fetchColumn(int $column = 0): mixed
+    {
+        if (!$this->executed) {
+            throw new RuntimeException('UC049 frozen bridge: unreadable audit COUNT');
+        }
+        $row = array_shift($this->rows);
+        return is_array($row) ? ($row[$column] ?? false) : false;
+    }
+
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         if (!$this->executed || $mode !== PDO::FETCH_ASSOC) {
@@ -68,7 +79,9 @@ final class Uc049FrozenBridgePdo extends PDO
         private array $documentRow,
         private array $invoiceRow,
         private ?array $altaRow,
-        private array $relations
+        private array $relations,
+        private ?array $profileRow = null,
+        private int $auditCount = 0
     ) {
     }
 
@@ -92,6 +105,23 @@ final class Uc049FrozenBridgePdo extends PDO
         if (str_contains($query, 'FROM fact_rels') && str_contains($query, 'WHERE UUID_FACTURA = ?')) {
             $this->queryKinds[] = 'RELATIONS';
             return new Uc049FrozenBridgeStatement($this->relations, [$this->invoiceUuid]);
+        }
+        if (str_contains($query, 'FROM billing_profile_history')) {
+            $this->queryKinds[] = 'PROFILE';
+            return new Uc049FrozenBridgeStatement(
+                $this->profileRow !== null ? [$this->profileRow] : [],
+                ['FACTURA', $this->invoiceUuid]
+            );
+        }
+        if (str_contains($query, 'FROM sif_audit_event')) {
+            $this->queryKinds[] = 'CONFIRMATION_AUDIT';
+            return new Uc049FrozenBridgeStatement(
+                [[0 => $this->auditCount]],
+                [
+                    'FACTURA', $this->invoiceUuid, 'CONFIRM_FISCAL_SNAPSHOT',
+                    'SUCCEEDED', strtolower((string) ($this->profileRow['SNAPSHOT_HASH'] ?? '')),
+                ]
+            );
         }
         throw new RuntimeException('UC049 frozen bridge: unexpected SQL statement');
     }
@@ -178,15 +208,19 @@ $create = static function (
     array $doc,
     array $factura,
     ?array $frozenAlta,
-    array $rels
+    array $rels,
+    ?array $profile = null,
+    int $auditMatches = 0
 ) use ($uuid): array {
-    $db = new Uc049FrozenBridgePdo($uuid, $doc, $factura, $frozenAlta, $rels);
+    $db = new Uc049FrozenBridgePdo($uuid, $doc, $factura, $frozenAlta, $rels, $profile, $auditMatches);
     $service = new Uc049InvoiceMailInspectionService(
         $db,
         new DocumentAccessRepository(),
         new InvoiceReadRepository(),
         $store,
-        new Uc049InvoiceEmailPreflight()
+        new Uc049InvoiceEmailPreflight(),
+        null,
+        new Uc049FiscalContactEvidenceReader()
     );
     return [$service, $db];
 };
@@ -204,15 +238,48 @@ try {
         && ($result['send_allowed'] ?? null) === false
         && ($result['outbox_queued'] ?? null) === false,
         'real ALTA verifier and private PDF return review-only');
-    $check($db->queryKinds === ['DOCUMENT', 'INVOICE', 'INVOICE', 'FROZEN_ALTA', 'RELATIONS'],
-        'real reader performs five parameterized SELECTs in expected order');
-    $check(($result['recipient_authorization'] ?? null) === 'NOT_PROVEN',
-        'matching frozen invoice email does not grant fiscal recipient authorization');
+    $check($db->queryKinds === ['DOCUMENT', 'INVOICE', 'INVOICE', 'FROZEN_ALTA', 'RELATIONS', 'PROFILE'],
+        'real reader performs six parameterized SELECTs with optional fiscal contact evidence');
+    $check(($result['recipient_authorization'] ?? null) === 'NOT_PROVEN'
+        && ($result['fiscal_contact_evidence'] ?? null) === 'NO_OPERATOR_CONFIRMATION_RECORD',
+        'missing UC069 confirmation does not prevent preview or grant authorization');
+
+    $confirmationHash = (new PayloadIdempotencyValidator())->calculateHash($payload);
+    $profile = [
+        'SNAPSHOT_HASH' => $confirmationHash,
+        'BILLING_SNAPSHOT_JSON' => json_encode($payload, JSON_THROW_ON_ERROR),
+        'VERSION_NO' => 1,
+        'CHANGE_REASON' => 'UC069_CONFIRMED_BEFORE_ISSUE',
+    ];
+    [$confirmed, $confirmedDb] = $create(
+        $store, $document, $invoice, $alta, $relations, $profile, 1
+    );
+    $confirmedReview = $confirmed->inspect($actor, 7);
+    $check(($confirmedReview['fiscal_contact_evidence'] ?? null) === 'UC069_OPERATOR_SNAPSHOT_CONFIRMED'
+        && ($confirmedReview['recipient_authorization'] ?? null) === 'NOT_PROVEN'
+        && ($confirmedReview['send_allowed'] ?? null) === false,
+        'UC069 fiscal confirmation exists but never grants email delivery');
+    $check(array_slice($confirmedDb->queryKinds, -2) === ['PROFILE', 'CONFIRMATION_AUDIT'],
+        'UC069 profile and one matching audit read before PDF');
 
     // Physically remove the bytes: tampered/missing fiscal proof must fail 409
     // BEFORE any PrivateDocumentStore read (which would otherwise return 503).
     unlink($root . '/invoice.pdf');
     try {
+        $changedProfile = array_replace($profile, [
+            'BILLING_SNAPSHOT_JSON' => json_encode(
+                array_replace($payload, ['billing' => array_replace($billing, [
+                    'email' => 'other@example.org',
+                ])]), JSON_THROW_ON_ERROR
+            ),
+        ]);
+        [$badContact] = $create($store, $document, $invoice, $alta, $relations, $changedProfile, 1);
+        $expect(409, static fn() => $badContact->inspect($actor, 7),
+            'UC069 contact evidence mismatch refused before private read');
+        [$noConsentAudit] = $create($store, $document, $invoice, $alta, $relations, $profile, 0);
+        $expect(409, static fn() => $noConsentAudit->inspect($actor, 7),
+            'UC069 profile without matching approval event refused before private read');
+
         $invalidHashAlta = array_replace($alta, ['HASH_FACT' => str_repeat('f', 64)]);
         [$brokenHash] = $create($store, $document, $invoice, $invalidHashAlta, $relations);
         $expect(409, static fn() => $brokenHash->inspect($actor, 7),
