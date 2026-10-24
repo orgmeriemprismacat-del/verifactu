@@ -23,6 +23,7 @@ class DescompteGrup {
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
 	private $conegut; /** String Com has conegut a PrisMa */
 	private $groupEnrollmentRequestKey;
+	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
 	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -39,6 +40,7 @@ class DescompteGrup {
 		$this->conegut = null;
 		$this->edicio = [];
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+		$this->groupQuotedPriceId = null;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -464,6 +466,7 @@ class DescompteGrup {
 		// Qualsevol canvi de curs descarta la tarifa antiga de sessio,
 		// fins i tot si el curs nou no existeix o una consulta falla.
 		$this->preus = [];
+		$this->groupQuotedPriceId = null;
 		// Una altra compra, després d'una alta confirmada, obté una clau nova.
 		if ($this->groupEnrollmentCommitted) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
@@ -1231,6 +1234,7 @@ class DescompteGrup {
 		$this->edicio = [intval($any), $edicio];
 		$this->conegut = new Text($conegut);
 		$this->preuSenseDescompte = new Numero($basePreview);
+		$this->groupQuotedPriceId = $currentPreview['priceId'];
 		$this->preus = [[
 			$currentPreview['min'], $currentPreview['max'], $unitPreview
 		]];
@@ -1598,6 +1602,9 @@ class DescompteGrup {
 			$currentOffer = $priceGuard->loadCurrent(
 				$connexio->connexio, (string) $codiCurs, (int) $any,
 				(string) $edicio, $numAlumnes
+			);
+			Uc118GroupCurrentPriceGuard::assertSamePriceId(
+				$this->groupQuotedPriceId, $currentOffer['priceId']
 			);
 			$offeredGroupPrice = [
 				'min' => $this->preus[$i][0],
@@ -2065,6 +2072,9 @@ class DescompteGrup {
 				(string) $edicio, $numAlumnes, true
 			);
 			try {
+				Uc118GroupCurrentPriceGuard::assertSamePriceId(
+					$this->groupQuotedPriceId, $lockedCurrentGroupPrice['priceId']
+				);
 				Uc118GroupCurrentPriceGuard::assertSameOffer(
 					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
 				);
