@@ -31,7 +31,7 @@ final class Uc091FrozenGroupQuoteReader
             || strtoupper(str_replace(' ', '-', (string) ($evidence['ISOLATION_LEVEL'] ?? ''))) !== 'REPEATABLE-READ') {
             throw new DomainException('UC091 WEB transaction is not active REPEATABLE READ');
         }
-        $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON '
+        $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, a.PAYLOAD_SHA256 '
             . 'FROM uc091_group_quote_snapshot AS q '
             . 'INNER JOIN group_enrollment_attempts AS a '
             . 'ON a.IDPAG=q.IDPAG AND a.REQUEST_KEY=q.REQUEST_KEY '
@@ -57,6 +57,13 @@ final class Uc091FrozenGroupQuoteReader
         }
         if (!is_array($quote)) {
             throw new DomainException('UC091 accepted quote is not an object');
+        }
+        $acceptedPayload = $quote['group_payload_sha256'] ?? null;
+        $actualPayload = $row['PAYLOAD_SHA256'] ?? null;
+        if (!is_string($acceptedPayload) || !is_string($actualPayload)
+            || preg_match('/^[a-f0-9]{64}$/D', $acceptedPayload) !== 1
+            || !hash_equals($actualPayload, $acceptedPayload)) {
+            throw new DomainException('UC091 accepted members payload differs from enrollment journal');
         }
         $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, i.TIPUS_INSC, i.`INSC CURS`, i.A_PAGAR, c.ID_PREU '
             . 'FROM inscripcions AS i LEFT JOIN curs AS c '
