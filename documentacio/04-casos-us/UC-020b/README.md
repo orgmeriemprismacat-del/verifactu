@@ -314,3 +314,11 @@ S'han corregit selectivament els serveis `SensitiveDiscountProjectionPreflight` 
 [Nou dossier 54](54-approved-amount-pending-intake-receipt-failclosed-2026-10-24.md): `SensitiveDiscountApprovedAmountBinder` (guard de prepare/execute/fetch, inclòs UPDATE CAS), `SensitiveDiscountPendingEnrollmentGuard` i `SensitiveDiscountWebReceiptVerifier` (error de lectura PDO no és absència de matrícula/rebut). Els fitxers s'han corregit i testat estructuralment **dins la PR propietària #973**, però segueixen fora de main.
 
 **PASS de comprovació estàtica V8 (no PHP):** 16/16 del binder i 15/15 de la prova composta amb fonts GitHub, imports Node simulats. Les tres regressions PHP FakePDO estan versionades i **NO EXECUTADES nativament**. La implementació de 020b continua sense autorització de política/documentació/retenció/grants/consentiment privat i sense prova de fence de cobrament transversal. Cap merge/DDL/flags/FTP/deploy.
+
+## 35. REVIEW i justificant originals abans de vincular l'import aprovat — 24/10/2026
+
+[55. SHA de REVIEW de la UC-116](55-binder-review-payload-hash-2026-10-24.md) i [56. REVIEW + evidència READY sense canvis](56-binder-review-evidence-integrity-2026-10-24.md): `SensitiveDiscountApprovedAmountBinder` ha passat a verificar la revisió canònica i la seva prova documental original (estat READY, classificació RESTRICTED, no eliminada, `CONTENT_HASH` coincident) **sota lock SIF** abans de vincular `RESULT_DISCOUNT_AMOUNT`. Cap part del codi no habilita enllaç de pagament ni factura.
+
+**Versió executiva de #973:** binder `6add66d77061cd4509bae2c301c86c7b7fd74348`, FakePDO `85b34003e379ff09ec6ce77c4cb9957390bbad17`, i tests de contracte de font `c4f5d911...`, `fd33ae0...` i `5dee9c7...`. **Reexecució de V8 estàtic amb el HEAD actual:** 17/17, 20/20 i 16/16 PASS (total 53 assercions de font). **NO EXECUTAT:** PHP natiu del FakePDO modificat ni MySQL real. Els programes continuen en aquesta PR DRAFT; no hi ha merge ni flags.
+
+**La UC-020b global segueix NO-GO** fins a les decisions documentals, la política de retenció/autorització, la confirmació privada i la comprovació intercanal de cobrament de [l'issue #1304](https://github.com/orgmeriemprismacat-del/verifactu/issues/1304). No atribuir autorització de negoci al SHA ni als tests estructurals.
