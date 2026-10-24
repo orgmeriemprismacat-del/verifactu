@@ -16,12 +16,16 @@ final class Uc091GroupInvoicePayloadVerifier
     {
         $sourceId = $enriched['uc091_payment_source_id'] ?? null;
         $quoteHash = $enriched['uc091_accepted_quote_sha256'] ?? null;
+        $commercialHash = $enriched['uc091_group_quoted_snapshot_sha256'] ?? null;
+        $enrollmentHash = $enriched['uc091_group_payload_sha256'] ?? null;
         $items = $enriched['items'] ?? null;
         $lines = $payload['lines'] ?? null;
         $totals = $payload['totals'] ?? null;
         if (!is_string($sourceId)
             || preg_match('/^IDPAG:([1-9][0-9]*)\\|PAID_BEFORE:(0|[1-9][0-9]*)$/D', $sourceId, $sourceParts) !== 1
             || !is_string($quoteHash) || preg_match('/^[a-f0-9]{64}$/D', $quoteHash) !== 1
+            || !is_string($commercialHash) || preg_match('/^[a-f0-9]{64}$/D', $commercialHash) !== 1
+            || !is_string($enrollmentHash) || preg_match('/^[a-f0-9]{64}$/D', $enrollmentHash) !== 1
             || !is_array($items) || !array_is_list($items) || count($items) < 3
             || count($items) > 2000 || !is_array($lines)
             || !array_is_list($lines) || count($items) !== count($lines)
