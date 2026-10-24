@@ -106,6 +106,8 @@ foreach ($tests as $name => [$relative, $withoutIni]) {
     @unlink($errorLog);
     $lines = preg_split('/\R/', trim((string)$stdout));
     $last = is_array($lines) && $lines !== [] ? (string)end($lines) : '';
+    // Bound diagnostic output; a faulty child may print an enormous line.
+    if (strlen($last) > 240) $last = substr($last, -240);
     if ($exit === 0) {
         ++$passed;
         echo 'PASS ', $name, ': ', $last, PHP_EOL;
@@ -113,7 +115,7 @@ foreach ($tests as $name => [$relative, $withoutIni]) {
         ++$failed;
         fwrite(STDERR, "FAIL {$name}: exit={$exit} {$last}\n");
         if ($stderr !== false && $stderr !== '') {
-            fwrite(STDERR, substr($stderr, 0, 1200), PHP_EOL);
+            fwrite(STDERR, substr($stderr, 0, 1200) . PHP_EOL);
         }
     }
 }
