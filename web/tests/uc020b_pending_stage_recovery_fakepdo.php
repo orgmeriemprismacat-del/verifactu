@@ -10,6 +10,7 @@ final class Uc020bRecoveryFakeDb extends PDO
     public bool $active = false, $unsafeSession = false, $failQuery = false;
     public ?string $failReadStage = null;
     public bool $throwOnRead = false;
+    public bool $throwOnSqlState = false;
     public string $schema = 'web_dev';
     public array $sql = [];
     public array $tables = [
@@ -80,6 +81,9 @@ final class Uc020bRecoveryFakeStmt extends PDOStatement
         return 'candidates';
     }
     public function errorCode(): ?string {
+        if ($this->db->throwOnSqlState && $this->db->failReadStage === $this->stage()) {
+            throw new PDOException('SYNTHETIC_PRIVATE_SQLSTATE_FAILURE');
+        }
         return $this->db->failReadStage === $this->stage() ? 'HY000' : '00000';
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT, int $orientation=PDO::FETCH_ORI_NEXT, int $offset=0): mixed {
@@ -170,6 +174,8 @@ probe(static fn($d)=>$d->rows[0]['A_PAGAR']=null,409,'missing exact price blocke
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=null,409,'orphaned enrollment blocked');
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=3,409,'unknown documentary decision state blocked');
 probe(static fn($d)=>$d->failQuery=true,503,'SQL failure fails closed');
+probe(static function($d) { $d->failReadStage='session'; $d->throwOnSqlState=true; },503,
+    'failed session SQLSTATE inspection is technical 503');
 foreach (['session','tables','indexes','candidates'] as $part) {
     probe(static function($d) use($part) { $d->failReadStage=$part; },503,
         "silent PDO fetch false ($part) is unavailable");
