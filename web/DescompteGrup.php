@@ -1218,6 +1218,33 @@ class DescompteGrup {
 		if (!$trobat) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
+		// UC-118: el resum no pot assumir el curs/edicio que aporta GET,
+		// ni mostrar preus de sessio si la tarifa real ha canviat.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		Uc118GroupCurrentPriceGuard::assertSelectedEdition(
+			$this->obtenirCodiCurs()->obtenirText(), $codi, $any, $edicio
+		);
+		$previewConnexio = new ConnexioBBDDSTMT();
+		$previewConnexio->connectarBD();
+		try {
+			$previewGuard = new Uc118GroupCurrentPriceGuard();
+			$currentPreview = $previewGuard->loadCurrent(
+				$previewConnexio->connexio, (string) $codi,
+				(int) $any, (string) $edicio, $numAlumnes
+			);
+			Uc118GroupCurrentPriceGuard::assertSameOffer(
+				[
+					'min' => $this->preus[$i][0],
+					'max' => $this->preus[$i][1],
+					'price' => $this->preus[$i][2],
+					'base' => $preuSenseDescompte,
+				],
+				$currentPreview,
+				$numAlumnes
+			);
+		} finally {
+			$previewConnexio->desconectarBD();
+		}
 		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
 		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
 
