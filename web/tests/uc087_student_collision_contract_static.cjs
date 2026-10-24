@@ -14,6 +14,7 @@ const mutex = read('web/inc/Uc107EnrollmentMutex.php');
 const batch = read('web/inc/Uc107EnrollmentBatchScope.php');
 const receipt = read('web/inc/Uc107EnrollmentReceipt.php');
 const guard = read('web/inc/Uc087StudentDocument.php');
+const schema = read('web/inc/Uc087EnrollmentSchemaGuard.php');
 const pay = read('web/pagina_confirmar_facturacio_automatic.php');
 let passed = 0;
 function check(label, condition) {
@@ -81,4 +82,24 @@ for (const [label, body] of [['CURS', course],['USOC',usoc],['PACK',pack]]) {
   check(label + ' reports classified academic collision without manual verification',
      collision >= 0 && response > collision && code > collision && code < response);
 }
-console.log('UC087 academic collision static contract: '+passed+'/26 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
+check('schema preflight uses selected WEB schema on same MySQL connection',
+    schema.includes('TABLE_SCHEMA=DATABASE()') && schema.includes('$db->prepare('));
+check('schema preflight is strictly read-only and fails on missing columns',
+    schema.includes('information_schema.COLUMNS')
+      && schema.includes('UC087_WEB_SCHEMA_MIGRATION_REQUIRED')
+      && !schema.includes('ALTER TABLE') && !schema.includes('INSERT INTO inscripcions'));
+for (const [label, php] of [['CURS',course],['USOC',usoc],['PACK',pack]]) {
+    const connected = php.indexOf('$connexio->connectarBD();');
+    const check = php.indexOf('Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);');
+    const lock = php.indexOf(label === 'PACK' ? 'Uc107EnrollmentBatchScope::begin('
+                                                : 'Uc107EnrollmentWriteScope::acquire(');
+    const reserve = php.indexOf('$connexio->reserveIdPag(');
+    checkSchema(label, connected, check, lock, reserve);
+}
+function checkSchema(label, connected, schemaCheck, lock, reserve) {
+    check(label + ' checks schema after connecting and before UC107 lock',
+          connected >= 0 && schemaCheck > connected && lock > schemaCheck);
+    check(label + ' checks schema before reserving IDPAG',
+          schemaCheck >= 0 && reserve > schemaCheck);
+}
+console.log('UC087 academic collision static contract: '+passed+'/34 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
