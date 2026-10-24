@@ -9,7 +9,7 @@ const binder=fs.readFileSync(path.join(root,'src/Service/SensitiveDiscountApprov
 const test=fs.readFileSync(path.join(root,'tests/run-uc020b-approved-amount-fakepdo.php'),'utf8');
 const journal=fs.readFileSync(path.join(root,'src/Service/SensitiveDiscountProjectionJournal.php'),'utf8');
 const checks=[
- ['locked UC116 REVIEW carries hash',binder.includes('SELECT WORK_KIND,STATUS,PAYLOAD_JSON,PAYLOAD_HASH FROM discount_evidence_work')],
+ ['locked UC116 REVIEW carries hash',binder.includes('SELECT WORK_KIND,UUID_VALIDATION,UUID_EVIDENCE,STATUS,PAYLOAD_JSON,PAYLOAD_HASH FROM discount_evidence_work')],
  ['no detached proof',binder.includes('WORK_KIND=\'REVIEW\' LIMIT 2 FOR UPDATE')],
  ['review must be manually approved',binder.includes("($payload['decision']??null)!=='APPROVED'")],
  ['reviewer must equal validated actor',binder.includes("($payload['actor']??null)!==(string)$case['VALIDATED_BY']")],
