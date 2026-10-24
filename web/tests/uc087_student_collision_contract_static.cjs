@@ -14,6 +14,7 @@ const mutex = read('web/inc/Uc107EnrollmentMutex.php');
 const batch = read('web/inc/Uc107EnrollmentBatchScope.php');
 const receipt = read('web/inc/Uc107EnrollmentReceipt.php');
 const guard = read('web/inc/Uc087StudentDocument.php');
+const pay = read('web/pagina_confirmar_facturacio_automatic.php');
 let passed = 0;
 function check(label, condition) {
     assert.ok(condition, 'UC087 collision invariant broken: ' + label);
@@ -66,4 +67,11 @@ check('UC107 batch key stays unchanged',
 check('no manual authenticity review or fiscal IDOtro enabling',
     ![course,usoc,pack,store,guard].some(s=>s.includes('PENDENT_VERIFICACIO'))
     && ![course,usoc,pack,store].some(s=>s.includes('SIF_UC087_IDOTRO_ISSUANCE_ENABLED')));
-console.log('UC087 academic collision static contract: '+passed+'/21 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
+check('PAY does not infer Spanish NIF from a declared foreign passport',
+    pay.includes("'PASSAPORT' => '03'") && pay.includes("'DOC_ID_ESTRANGER' => '04'")
+      && pay.includes("'ALTRE_ACREDITATIU' => '06'"));
+check('PAY preserves foreign document issuing country separately from domicile',
+    pay.includes("$billing['id_country'] = $studentDocument['country']")
+      && pay.includes("'DNI', 'NIE' => 'NIF'")
+      && pay.includes('CourseBillingConfirmation::confirm('));
+console.log('UC087 academic collision static contract: '+passed+'/23 PASS (no PHP, DB, HTTP, Redsys or AEAT).');
