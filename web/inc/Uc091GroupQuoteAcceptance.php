@@ -1,9 +1,13 @@
 <?php
 declare(strict_types=1);
 
-/** Signed evidence of the customer's explicit WEB acceptance of a server quote.
- * Issue only in an authenticated POST confirmation handler after displaying
- * amounts. CSRF/permissions are mandatory in the caller. No payment effects.
+/** Server-authenticated HMAC for a frozen commercial quote.
+ * A token alone is NOT proof that the customer saw or accepted the offer:
+ * use Uc091GroupQuotePresentationGate to bind a displayed summary (GET)
+ * to a distinct authenticated confirmation (POST) with CSRF checks.
+ * The caller must establish the FINAL group composition before display;
+ * it must not issue a fresh token within the same submission POST.
+ * No payment, billing or fiscal side effects.
  */
 final class Uc091GroupQuoteAcceptance
 {
