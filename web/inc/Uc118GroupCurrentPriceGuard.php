@@ -59,6 +59,42 @@ final class Uc118GroupCurrentPriceGuard
         ];
     }
 
+    /**
+     * Validate rows of ONE price ID before saving them in the WEB session.
+     * The displayed tier list must be the same unambiguous pricing scope
+     * that the server will later read for this course/edition.
+     *
+     * @param array<int,array{0:mixed,1:mixed,2:mixed}> $rows
+     * @return array<int,array{0:int,1:?int,2:string}>
+     */
+    public static function normalizeActiveTiers(array $rows): array
+    {
+        if (!$rows) {
+            throw new RuntimeException('UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS');
+        }
+        $tiers = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || count($row) !== 3) {
+                throw new RuntimeException('UC118_GROUP_TIER_INVALID');
+            }
+            $min = self::bound($row[0] ?? null);
+            $max = self::maxBound($row[1] ?? null);
+            if ($max !== null && $max < $min) {
+                throw new RuntimeException('UC118_GROUP_TIER_INVALID');
+            }
+            $price = (string) ($row[2] ?? '');
+            self::cents($price);
+            foreach ($tiers as $tier) {
+                if (($tier[1] === null || $min <= $tier[1])
+                    && ($max === null || $tier[0] <= $max)) {
+                    throw new RuntimeException('UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS');
+                }
+            }
+            $tiers[] = [$min, $max, $price];
+        }
+        return $tiers;
+    }
+
     /** @param array{min:mixed,max:mixed,price:mixed,base:mixed} $offered
      *  @param array{min:mixed,max:mixed,price:mixed,base:mixed} $current */
     public static function assertSameOffer(array $offered, array $current, int $members): void
