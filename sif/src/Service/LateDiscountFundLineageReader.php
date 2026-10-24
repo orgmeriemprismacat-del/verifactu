@@ -34,7 +34,7 @@ final class LateDiscountFundLineageReader
                     REVERSES_UUID_MOVEMENT, IMPORT, CURRENCY
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?
-             ORDER BY ID FOR UPDATE', [$idInsc, $idInsc], self::MAX_MOVEMENTS);
+             ORDER BY ID LIMIT 201 FOR UPDATE', [$idInsc, $idInsc], self::MAX_MOVEMENTS);
 
         $movements = [];
         $paymentIds = [];
@@ -77,7 +77,7 @@ final class LateDiscountFundLineageReader
             $sql = 'SELECT UUID_MOVEMENT, REVERSES_UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY
                     FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT IN ('
                 . implode(',', array_fill(0, count($uuids), '?'))
-                . ') ORDER BY ID FOR UPDATE';
+                . ') ORDER BY ID LIMIT 201 FOR UPDATE';
             $reversals = $this->read($db, $sql, $uuids, self::MAX_MOVEMENTS);
         } else {
             $reversals = [];
@@ -105,7 +105,7 @@ final class LateDiscountFundLineageReader
         foreach ($paymentIds as $uuid => $_) {
             $fetched = $this->read($db,
                 'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT, IMPORT, IDPAG
-                 FROM payment_transaction WHERE UUID_PAYMENT = ? FOR UPDATE',
+                 FROM payment_transaction WHERE UUID_PAYMENT = ? LIMIT 2 FOR UPDATE',
                 [$uuid], 1);
             if (count($fetched) !== 1
                 || self::uuid($fetched[0]['UUID_PAYMENT'] ?? null) !== $uuid
