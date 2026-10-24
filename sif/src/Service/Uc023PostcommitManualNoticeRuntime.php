@@ -47,12 +47,8 @@ final class Uc023PostcommitManualNoticeRuntime
                     new NotificationOutboxRepository(new UuidGenerator())
                 ))->queue($sif,$web,$uuidPayment);
             }
-            if (!is_array($outcome)
-                || !is_string($outcome['uuid_notification'] ?? null)
-                || !in_array($outcome['status'] ?? null,
-                    ['PENDING','SENDING','SENT'],true)
-                || !is_bool($outcome['idempotency_reused'] ?? null)) {
-                throw new \LogicException('UC023 notice enqueue outcome is not typed');
+            if (!is_array($outcome) || !self::confirmedQueueResult($outcome)) {
+                throw new \LogicException('UC023 notice enqueue outcome is not a durable typed outbox row');
             }
             return [
                 'status'=>'QUEUED_OR_REUSED',
@@ -67,5 +63,27 @@ final class Uc023PostcommitManualNoticeRuntime
             // Preserve original payment identity for inspector/recovery only.
             return $pending + ['code'=>'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW'];
         }
+    }
+
+    /**
+     * An outbox INSERT can only return PENDING. Already SENDING or SENT means
+     * a previous identical idempotency key is being reused, never a fresh
+     * queue result. An inconsistent status must not authorize SMTP/retry.
+     */
+    public static function confirmedQueueResult(array $outcome): bool
+    {
+        $uuid = $outcome['uuid_notification'] ?? null;
+        $status = $outcome['status'] ?? null;
+        $reused = $outcome['idempotency_reused'] ?? null;
+        return is_string($uuid)
+            && preg_match(
+                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di',
+                $uuid
+            ) === 1
+            && is_bool($reused)
+            && (
+                $status === 'PENDING'
+                || ($reused === true && in_array($status, ['SENDING','SENT'], true))
+            );
     }
 }
