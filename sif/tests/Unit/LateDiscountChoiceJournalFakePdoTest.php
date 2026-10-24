@@ -12,9 +12,12 @@ final class Uc090JournalPdo extends PDO {
     public bool $active = true;
     public ?array $row = null;
     public int $queries = 0;
+    public bool $failPrepare = false;
+    public bool $failExecute = false;
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false {
         ++$this->queries;
+        if ($this->failPrepare) return false;
         return new Uc090JournalStatement($this, $query);
     }
 }
@@ -24,6 +27,7 @@ final class Uc090JournalStatement extends PDOStatement {
     public function __construct(private Uc090JournalPdo $db, private string $sql) {}
     public function execute(?array $params = null): bool {
         $params ??= [];
+        if ($this->db->failExecute) return false;
         if (str_starts_with($this->sql, 'SELECT * FROM uc090_late_discount_choice')) {
             $this->returned = ($this->db->row['CASE_ID'] ?? null) === $params[0] ? $this->db->row : false;
         } elseif (str_starts_with($this->sql,'INSERT INTO uc090_late_discount_choice')) {
@@ -61,7 +65,7 @@ $check = static function (bool $good, string $label) use (&$n): void {
     ++$n;
 };
 $reject = static function (callable $action, string $label) use ($check): void {
-    try { $action(); } catch (DomainException|InvalidArgumentException|LogicException $e) {
+    try { $action(); } catch (DomainException|InvalidArgumentException|LogicException|RuntimeException $e) {
         $check(true,$label); return;
     }
     $check(false,$label);
@@ -84,6 +88,12 @@ $reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'RE
 $db->active=false;
 $reject(static fn()=> $journal->openCase($db,$c,$s,$payer),'requires transaction');
 $db->active=true;
+$db->failPrepare=true;
+$reject(static fn()=> $journal->openCase($db,$c,$s,$payer),'prepare failure fails closed');
+$db->failPrepare=false;
+$db->failExecute=true;
+$reject(static fn()=> $journal->openCase($db,$c,$s,$payer),'read failure fails closed');
+$db->failExecute=false;
 $opened=$journal->openCase($db,$c,$s,$payer);
 $check($opened['status']==='AWAITING_CHOICE','first case starts waiting');
 $check($opened['reused']===false,'first creation distinct');
@@ -101,6 +111,9 @@ $amount=2000;
 $sourceHash=str_repeat('b',64);
 $reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'stale source hash rejected');
 $sourceHash=str_repeat('a',64);
+$db->failExecute=true;
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'read failure cannot confirm');
+$db->failExecute=false;
 $confirmed=$journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND');
 $check($confirmed['choice']==='REFUND'&&$confirmed['reused']===false,'confirmed choice recorded');
 $check($confirmed['financial_effect_authorized']===false,'recording never settles');
