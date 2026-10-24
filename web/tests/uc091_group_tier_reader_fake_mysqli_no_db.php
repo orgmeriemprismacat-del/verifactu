@@ -55,6 +55,7 @@ final class Uc091FakeStmt {
     public function close(): bool {return true;}
 }
 require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteReader.php';
+require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteSeal.php';
 $pass=0;$errors=[];
 $run=static function(string $name, callable $fn) use (&$pass,&$errors): void {
     try{$fn();$pass++;}catch(Throwable $e){$errors[]=$name.': '.$e::class.' '.$e->getMessage();}
@@ -99,6 +100,23 @@ foreach ([0,1,2,2001] as $count)$run('bad-size-'.$count,static function()use($co
 foreach (['G01;DROP TABLE x','',str_repeat('A',41)] as $bad)$run('bad-code-'.$bad,static function()use($bad,$reject){
     $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,$bad,2026,'10',3));
     if($db->sql!==[])throw new RuntimeException('Bad code reached SQL');
+});
+$run('reader-seal-roundtrip',static function()use($quote){
+    $sealed=Uc091GroupTierQuoteSeal::seal($quote(new mysqli()),[101,102,103]);
+    Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote(new mysqli()),[101,102,103]);
+});
+$run('reader-tariff-update-block',static function()use($quote,$reject){
+    $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
+    $db->tiers[0][3]='95.00';
+    $reject(static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db),[101,102,103]));
+});
+$run('reader-member-substitution-block',static function()use($quote,$reject){
+    $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
+    $reject(static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db),[101,102,104]));
+});
+$run('reader-member-addition-block',static function()use($quote,$reject){
+    $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
+    $reject(static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db,4),[101,102,103,104]));
 });
 $run('deterministic-hash',static function()use($quote,$assert){
     $q1=$quote(new mysqli());$q2=$quote(new mysqli());
