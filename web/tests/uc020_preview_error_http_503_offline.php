@@ -69,7 +69,17 @@ final class Uc020PreviewStmt
 
 final class ConnexioBBDDSTMT
 {
-    public function connectarBD(): void {}
+    public function connectarBD(): void {
+        if (($GLOBALS['UC020_PREVIEW_FAIL'] ?? '') === 'generic-exception') {
+            throw new RuntimeException('SECRET_UNEXPECTED_PREVIEW_EXCEPTION');
+        }
+        if (($GLOBALS['UC020_PREVIEW_FAIL'] ?? '') === 'generic-error') {
+            throw new Error('SECRET_UNEXPECTED_PHP_ERROR');
+        }
+        if (($GLOBALS['UC020_PREVIEW_FAIL'] ?? '') === 'not-found') {
+            throw new RuntimeException('SECRET_PAGE_NOT_FOUND', 404);
+        }
+    }
     public function desconectarBD(): void {}
     public function closeStmt(): void {}
     public function prepare(string $query): Uc020PreviewStmt|false
@@ -92,7 +102,9 @@ final class Numero
 }
 
 function mostrarPagina404(): string { return 'NOT_FOUND'; }
-function missatgeError(int $status): string { return 'ERROR_' . $status; }
+function missatgeError(int $status): string {
+    throw new LogicException('LEGACY_SMTP_LOG_HANDLER_MUST_NOT_RUN');
+}
 
 $root = sys_get_temp_dir() . '/uc020-preview-' . bin2hex(random_bytes(8));
 $ajax = $root . '/ajax';
@@ -125,6 +137,9 @@ $cases = [
     ['jornada-ineligible', 3, 'jornada_false', 200, '0|0|0|0'],
     ['ordinary-without-discount', 0, '', 200, '0|0|0|0'],
     ['carnet-jove-not-configured', 2, '', 503, 'No s\'ha pogut verificar el Carnet Jove.'],
+    ['unexpected-exception', 1, 'generic-exception', 503, 'No s\'ha pogut verificar el preu del curs.'],
+    ['unexpected-php-error', 1, 'generic-error', 503, 'No s\'ha pogut verificar el preu del curs.'],
+    ['not-found-status', 1, 'not-found', 404, 'NOT_FOUND'],
 ];
 // Faults are tested on the complete preview, not an extracted catch handler.
 foreach (['price', 'discount'] as $queryKind) {
@@ -175,7 +190,9 @@ try {
             && !str_contains($body, 'DOC_SYNTHETIC')
             && !str_contains($body, 'COURSE_AP_HISTORY_QUERY_FAILED')
             && !str_contains($body, 'COURSE_JORNADA_HISTORY_QUERY_FAILED')
-            && !str_contains($body, 'SECRET_SQL_');
+            && !str_contains($body, 'SECRET_SQL_')
+            && !str_contains($body, 'SECRET_UNEXPECTED_')
+            && !str_contains($body, 'LEGACY_SMTP_LOG_HANDLER');
         echo ($ok ? 'PASS ' : 'FAIL ') . $method . '-' . $name . ($ok ? '' : " actualStatus=" . http_response_code() . ' body=' . $body) . PHP_EOL;
         $ok ? ++$passed : ++$failed;
     }
