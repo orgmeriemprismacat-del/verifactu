@@ -46,6 +46,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' https://c
     <script src="/js/uc023-scope-preview.js" defer></script>
     <script src="/js/uc023-human-bank-review.js" defer></script>
     <script src="/js/uc023-fiscal-approval.js" defer></script>
+    <script src="/js/uc023-first-manual-settlement.js" defer></script>
     <script src="/js/uc023-passar-pagaments-page-mount.js" defer></script>
     <?php endif; ?>
 </head><body><?= Uc002PaymentPageView::render() ?><?= $uc023Panel ?></body></html>
