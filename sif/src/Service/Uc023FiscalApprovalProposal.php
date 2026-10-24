@@ -126,8 +126,10 @@ final class Uc023FiscalApprovalProposal
             ];
         } elseif ($billingMode === 'CUSTOM') {
             $proposal = $request['billing_custom'] ?? null;
-            if (!is_array($proposal) || array_keys($proposal)
-                !== ['name','nif','address','city','cp','province','country']) {
+            $expectedFields = ['name','nif','address','city','cp','province','country'];
+            if (!is_array($proposal)
+                || array_diff(array_keys($proposal), $expectedFields) !== []
+                || array_diff($expectedFields, array_keys($proposal)) !== []) {
                 throw SifException::validation('UC023 alternative fiscal party must be complete');
             }
             $billing = [];
