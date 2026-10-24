@@ -94,7 +94,7 @@ const mutants = [
   {
     title: 'F2 120-char guard',
     file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
-    before: 'self::assertAeatRecipientNameLength($simplifiedName);',
+    before: "self::assertAeatRecipientNameLength($billing['name']);",
     after: '/* synthetic guard removed */',
     error: 'F2 postal exception retains AEAT name-length guard'
   },
@@ -192,6 +192,30 @@ const mutants = [
   }
   ,
   {
+    title: 'F2 XML validation remains ahead of AEAT name length',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: "if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {",
+    after: "if (false /* synthetic XML validation bypass */) {",
+    error: 'F2 supplied name validates XML before 120-character length guard'
+  }
+  ,
+  {
+    title: 'F2 supplied-name guard cannot be disabled by false condition',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: "if (array_key_exists('name', $billing)) {",
+    after: "if (false && array_key_exists('name', $billing)) {",
+    error: 'F2 supplied name remains gated by executable XML and length checks'
+  }
+  ,
+  {
+    title: 'F2 malformed billing array rejection cannot be inverted',
+    file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
+    before: "&& !is_array($payload['billing'])) {",
+    after: "&& is_array($payload['billing'])) {",
+    error: 'F2 rejects non-array supplied billing before name access'
+  }
+  ,
+  {
     title: 'commented ordinary issue guard cannot pass source check',
     file: 'sif/src/Service/InvoiceService.php',
     before: '        $payload = $this->validator->validate($payload);\n\n        if ($this->requiresBeforePaymentCoverage',
@@ -201,8 +225,8 @@ const mutants = [
   {
     title: 'commented F2 name guard cannot pass source check',
     file: 'sif/src/Aeat/FiscalSnapshotFactory.php',
-    before: '                self::assertAeatRecipientNameLength($simplifiedName);',
-    after: '                /* self::assertAeatRecipientNameLength($simplifiedName); */',
+    before: "                self::assertAeatRecipientNameLength($billing['name']);",
+    after: "                /* self::assertAeatRecipientNameLength($billing['name']); */",
     error: 'F2 postal exception retains AEAT name-length guard'
   },
   {
@@ -214,8 +238,8 @@ const mutants = [
   }
  ];
 
-assert.equal(mutants.length, 20, 'UC-087 17 primary + 3 comment-bypass mutants required');
-assert.equal(new Set(mutants.slice(0, 17).map(test => test.error)).size, 17,
+assert.equal(mutants.length, 23, 'UC-087 20 primary + 3 comment-bypass mutants required');
+assert.equal(new Set(mutants.slice(0, 20).map(test => test.error)).size, 20,
   'UC-087 primary mutants must target distinct invariants');
 
 for (const test of mutants) {
@@ -237,4 +261,4 @@ for (const test of mutants) {
   console.log('PASS UC-087 selftest: mutation caught: ' + test.title);
 }
 
-console.log('UC-087 postmerge contract selftest: ' + passed + '/21 PASS (baseline + 20 isolated mutants; no PHP/DB/HTTP).');
+console.log('UC-087 postmerge contract selftest: ' + passed + '/24 PASS (baseline + 23 isolated mutants; no PHP/DB/HTTP).');
