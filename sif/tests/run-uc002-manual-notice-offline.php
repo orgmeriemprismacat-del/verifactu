@@ -306,6 +306,46 @@ $cases = [
         Assert::notSame($ordinary['idempotency_key'], $fraction['idempotency_key']);
         Assert::same($ordinary['uuid_payment'], $fraction['uuid_payment']);
     },
+    'UC023 canonical atomic first F1+CHARGE can enqueue a receipt notice' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:150|RECEIPT:'
+            . hash('sha256', 'BANCO-123');
+        $notice = uc002NoticePlan($f);
+        Assert::same('MANUAL_INSTALLMENT_RECEIPT', $notice['template_code']);
+        Assert::same('80.00', $notice['payload']['receipt_amount']);
+        Assert::same('NOTIFY|MANUAL_INSTALLMENT_RECEIPT|PAYMENT:' .
+            $f['payment']['UUID_PAYMENT'], $notice['idempotency_key']);
+        Assert::same($notice, uc002NoticePlan($f));
+    },
+    'UC023 canonical issuer key cannot claim a different bank transfer' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:150|RECEIPT:'
+            . hash('sha256', 'BANCO-123');
+        $f['payment']['REFERENCIA_BANCARIA'] = 'BANCO-124';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 canonical issuer key cannot claim another IDPAG' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:151|RECEIPT:'
+            . hash('sha256', 'BANCO-123');
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 canonical issuer key must be complete and exact' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:150|RECEIPT:'
+            . substr(hash('sha256', 'BANCO-123'), 0, 63);
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:150|RECEIPT:'
+            . hash('sha256', 'BANCO-123') . '|EXTRA';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 canonical issuer key requires authoritative payment IDPAG' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'PAYMENT|SIF|ISSUE|IDPAG:150|RECEIPT:'
+            . hash('sha256', 'BANCO-123');
+        $f['payment']['IDPAG'] = null;
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
     'UC023 ambiguous legacy receipt identity cannot be notified' => static function (): void {
         $f = uc023InstallmentNoticeFixture();
         $f['payment']['IDEMPOTENCY_KEY'] =
