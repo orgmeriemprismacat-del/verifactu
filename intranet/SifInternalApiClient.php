@@ -215,6 +215,26 @@ class SifInternalApiClient
         ]);
     }
 
+    /**
+     * UC-023 safe HMAC-only observation: IDPAG comes from WEB read-only server,
+     * and SIF must find exactly one immutable matching CURS_PAYMENT event.
+     */
+    public function resolveUc023EnrollmentScope(
+        string $actorId, array $roles, int $idInsc, int $idpag, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 WEB enrollment scope', 422);
+        }
+        $path = '/api/payments/uc023-frozen-scope.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'RESOLVE_ENROLLMENT', 'id_insc'=>$idInsc,
+            'idpag'=>$idpag, 'amount'=>$amount,
+        ]);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,
