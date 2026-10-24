@@ -142,6 +142,38 @@ foreach ([
         && $candidate['send_allowed'] === false, 'complex relations fail closed: ' . $name);
 }
 
+// Direct pure preflight must not throw PHP warnings for malformed rows.
+set_error_handler(static function (int $severity, string $message): never {
+    throw new ErrorException($message, 0, $severity);
+});
+try {
+    foreach ([
+        'document UUID array' => [$invoice, array_replace($document, ['UUID_FACTURA' => [$uuid]])],
+        'invoice status array' => [array_replace($invoice, ['ESTAT_FACTURA' => ['ISSUED']]), $document],
+        'document type array' => [$invoice, array_replace($document, ['TIPUS' => ['PDF']])],
+        'document status array' => [$invoice, array_replace($document, ['ESTAT' => ['READY']])],
+        'document hash array' => [$invoice, array_replace($document, ['HASH_FITXER' => [hash('sha256', $pdf)]])],
+    ] as $name => [$candidateInvoice, $candidateDocument]) {
+        $expect(409, static fn() => $policy->inspect(
+            $actor, $candidateInvoice, $relations, $candidateDocument, $pdf
+        ), 'pure preflight rejects malformed ' . $name . ' without warnings');
+    }
+    foreach ([
+        'relation UUID array' => [[...$relations[0], 'UUID_FACTURA' => [$uuid]]],
+        'relation source array' => [[...$relations[0], 'SOURCE_TYPE' => ['INSCRIPCIO']]],
+        'relation visibility array' => [[...$relations[0], 'VISIBLE_ALUMNE' => ['1']]],
+        'non-array relation' => ['unexpected'],
+    ] as $name => $candidateRelations) {
+        $candidate = $policy->inspect($actor, $invoice, $candidateRelations, $document, $pdf);
+        $assert(($candidate['relation_scope'] ?? null) === 'COMPLEX_REVIEW_REQUIRED'
+            && ($candidate['send_allowed'] ?? null) === false
+            && ($candidate['recipient_authorization'] ?? null) === 'NOT_PROVEN',
+            'pure preflight malformed ' . $name . ' is review-only without warnings');
+    }
+} finally {
+    restore_error_handler();
+}
+
 // Use the actual final repositories with an isolated PDO/PDOStatement emulator:
 // extending final DocumentAccessRepository/InvoiceReadRepository is illegal PHP.
 // This fixture rejects every write and binds the exact query parameters;
