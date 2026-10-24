@@ -13,7 +13,7 @@
 - `sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php`: `d330984ad48e5fad40d000dd09c651160cbbb9fb`
 - `sif/tests/run-uc074-fiscal-record-http-contract-no-db.php`: `5a199b59f4e493e331060361b2625fbaa70cfb99`
 
-**`php -l`: 3/3 PASS** dels dos serveis i el runner. **Runner oficial: 15/15 PASS, 0 FAIL**.
+**`php -l`: 5/5 PASS** de dos serveis, runner, endpoint complet i configuració dedicada, tots comprovats contra els SHA publicats a GitHub. **Runner oficial: 15/15 PASS, 0 FAIL**.
 
 ```text
 [PASS] approve_record accepted with normalized mode
@@ -34,7 +34,7 @@
 UC-074 fiscal record signed API: 15 PASS / 0 FAIL
 ```
 
-**NO EXECUTAT:** l'endpoint `sif/public/api/factures/fiscal-record-correction.php` complet en HTTP/HMAC, el `sif/config/sif.php` complet en hosting, MySQL8, suite d'UC074/075/076, dos processos, AEAT TEST, recuperació després d'ACK perdut, navegació d'Intranet, FTP, migracions, flags o dades reals. No convertir el PASS del contracte d'entrada en validació de l'executor.
+**NO EXECUTAT:** l'endpoint `sif/public/api/factures/fiscal-record-correction.php` complet en HTTP/HMAC, la configuració efectiva en hosting, MySQL8, suite d'UC074/075/076, dos processos, AEAT TEST, recuperació després d'ACK perdut, navegació d'Intranet, FTP, migracions, flags o dades reals. No convertir el PASS del contracte d'entrada en validació de l'executor.
 
 ## Controls de release
 
@@ -45,3 +45,11 @@ UC-074 fiscal record signed API: 15 PASS / 0 FAIL
 - Els scripts antics de fiscal record encara no han estat retirats ni reconduïts; auditar abans d'activar.
 
 **NO-GO operatiu.**
+
+
+## Lint i configuració dedicada (addenda)
+
+- `sif/public/api/factures/fiscal-record-correction.php` = SHA Git `9c8cadda55bde14c531f32d1781fa8649df2ff89` — **php -l PASS**.
+- `sif/config/uc074-fiscal-record.php` = SHA Git `adb8b54b1783397ec11a77f8b1e4c381fff0b16e` — **php -l PASS**.
+- Execució PHP de la configuració sense cap variable UC074 configurada: `approval_enabled=false`, `execution_enabled=false`, rols/tipus/motius buits — **PASS**.
+- `sif/config/sif.php` canònic **preservat exacte** (blob `0d258c927044dcd265a0d4a4af2aa2524963d4bc`); evitada la col·lisió amb PR #1313.
