@@ -215,5 +215,9 @@ $unsafe=policy();$unsafe['classification']='BILLABLE';
 rejected(503,fn()=>service($unsafe),'fiscal BILLABLE staging policy denied');
 $unsafe=policy();$unsafe['pending_status']='READY_FOR_PAYMENT';
 rejected(503,fn()=>service($unsafe),'payment ready staging policy denied');
+foreach (['REJECTED','CANCELLED','FAILED','PENDING_PAYMENT','PENDING_REVIEW'] as $unapproved) {
+    $unsafe=policy();$unsafe['pending_status']=$unapproved;
+    rejected(503,fn()=>service($unsafe),'noncanonical stage policy '.$unapproved.' denied');
+}
 echo 'UC020b WEB to SIF stager: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);
