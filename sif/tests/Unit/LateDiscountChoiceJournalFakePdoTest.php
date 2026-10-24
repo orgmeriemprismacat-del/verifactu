@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+require_once dirname(__DIR__, 2) . '/src/Service/LateDiscountCustomerChoicePolicy.php';
+require_once dirname(__DIR__, 2) . '/src/Service/LateDiscountChoiceJournal.php';
+
+use Prisma\Sif\Service\LateDiscountCustomerChoicePolicy;
+use Prisma\Sif\Service\LateDiscountChoiceJournal;
+
+final class Uc090JournalPdo extends PDO {
+    public function __construct() {}
+    public bool $active = true;
+    public ?array $row = null;
+    public int $queries = 0;
+    public function inTransaction(): bool { return $this->active; }
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        ++$this->queries;
+        return new Uc090JournalStatement($this, $query);
+    }
+}
+final class Uc090JournalStatement extends PDOStatement {
+    private mixed $returned = false;
+    private int $affected = 0;
+    public function __construct(private Uc090JournalPdo $db, private string $sql) {}
+    public function execute(?array $params = null): bool {
+        $params ??= [];
+        if (str_starts_with($this->sql, 'SELECT * FROM uc090_late_discount_choice')) {
+            $this->returned = ($this->db->row['CASE_ID'] ?? null) === $params[0] ? $this->db->row : false;
+        } elseif (str_starts_with($this->sql,'INSERT INTO uc090_late_discount_choice')) {
+            if ($this->db->row!==null) throw new PDOException('Duplicate case');
+            $this->db->row = [
+                'CASE_ID'=>$params[0], 'SOURCE_REF'=>$params[1], 'PAYER_PARTY_KEY'=>$params[2],
+                'SOURCE_FINGERPRINT'=>$params[3], 'AVAILABLE_SURPLUS_CENTS'=>$params[4],
+                'STATUS'=>'AWAITING_CHOICE', 'CHOICE_OPTION'=>null,
+                'CHOICE_REQUEST_ID'=>null, 'CHOICE_ACTOR_ID'=>null, 'CHOICE_PAYLOAD_HASH'=>null,
+            ];
+            $this->affected = 1;
+        } elseif (str_starts_with($this->sql,'UPDATE uc090_late_discount_choice')) {
+            $current=$this->db->row;
+            if ($current!==null && $current['CASE_ID']===$params[4]
+                && $current['STATUS']==='AWAITING_CHOICE'
+                && $current['CHOICE_OPTION']===null && $current['SOURCE_FINGERPRINT']===$params[5]) {
+                $this->db->row['STATUS']='CHOICE_RECORDED_PENDING_SETTLEMENT';
+                $this->db->row['CHOICE_OPTION']=$params[0];
+                $this->db->row['CHOICE_REQUEST_ID']=$params[1];
+                $this->db->row['CHOICE_ACTOR_ID']=$params[2];
+                $this->db->row['CHOICE_PAYLOAD_HASH']=$params[3];
+                $this->affected=1;
+            }
+        } else throw new RuntimeException('Unexpected SQL '.$this->sql);
+        return true;
+    }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0): mixed { return $this->returned; }
+    public function rowCount(): int { return $this->affected; }
+}
+
+$n=0;
+$check = static function (bool $good, string $label) use (&$n): void {
+    if (!$good) throw new RuntimeException('FAIL '.$label);
+    ++$n;
+};
+$reject = static function (callable $action, string $label) use ($check): void {
+    try { $action(); } catch (DomainException|InvalidArgumentException|LogicException $e) {
+        $check(true,$label); return;
+    }
+    $check(false,$label);
+};
+$db = new Uc090JournalPdo();
+$sourceHash=str_repeat('a',64);
+$amount=2000;
+$attest=static function (PDO $db,string $case,string $source,string $payer) use (&$sourceHash,&$amount): array {
+    return ['case_id'=>$case,'source_ref'=>$source,'payer_party_key'=>$payer,
+        'source_fingerprint'=>$sourceHash,'available_surplus_cents'=>$amount,
+        'reconciliation_complete'=>true];
+};
+$allowed=false;
+$authorize=static function(PDO $db,string $case,string $actor,string $payer) use (&$allowed): bool {
+    return $allowed && $actor==='EMPLOYEE_001' && $payer==='BUSINESS_001';
+};
+$journal=new LateDiscountChoiceJournal($attest,$authorize,new LateDiscountCustomerChoicePolicy());
+$c='UC090-CASE-0001';$s='UC090-SOURCE-0001';$payer='BUSINESS_001';$request='REQ-UC090-000001';
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'missing case cannot record choice');
+$db->active=false;
+$reject(static fn()=> $journal->openCase($db,$c,$s,$payer),'requires transaction');
+$db->active=true;
+$opened=$journal->openCase($db,$c,$s,$payer);
+$check($opened['status']==='AWAITING_CHOICE','first case starts waiting');
+$check($opened['reused']===false,'first creation distinct');
+$check($opened['available_surplus_cents']===2000,'frozen surplus cents');
+$check($db->row['CHOICE_OPTION']===null,'no default choice');
+$check($journal->openCase($db,$c,$s,$payer)['reused']===true,'opening duplicate is idempotent');
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'non-authorized actor rejected');
+$check($db->row['STATUS']==='AWAITING_CHOICE','not changed on auth failure');
+$allowed=true;
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001','PERSON_123','REFUND'),'payer mismatch');
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'CASH'),'invalid choice');
+$amount=2100;
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'stale amount rejected');
+$amount=2000;
+$sourceHash=str_repeat('b',64);
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'stale source hash rejected');
+$sourceHash=str_repeat('a',64);
+$confirmed=$journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND');
+$check($confirmed['choice']==='REFUND'&&$confirmed['reused']===false,'confirmed choice recorded');
+$check($confirmed['financial_effect_authorized']===false,'recording never settles');
+$check($db->row['CHOICE_REQUEST_ID']===$request,'durable requestId');
+$check(strlen($db->row['CHOICE_PAYLOAD_HASH'])===64,'durable payload fingerprint');
+$check($journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND')['reused']===true,'same replay reused');
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'CREDIT_BALANCE'),'choice cannot be changed by replay');
+$reject(static fn()=> $journal->choose($db,$c,'REQ-UC090-000002','EMPLOYEE_001',$payer,'REFUND'),'different request conflicts');
+$allowed=false;
+$reject(static fn()=> $journal->choose($db,$c,$request,'EMPLOYEE_001',$payer,'REFUND'),'replay still requires authority');
+$check($db->row['STATUS']==='CHOICE_RECORDED_PENDING_SETTLEMENT','terminal journal state');
+echo "UC090 choice journal fake-PDO: {$n} PASS / 0 FAIL\n";
