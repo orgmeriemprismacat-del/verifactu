@@ -1,0 +1,80 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "pr": 1287,
+  "purpose": "Second authoritative tariff read with SELECT FOR UPDATE in the same WEB commercial transaction before first INSERT",
+  "base_observed_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "sources": {
+    "price_guard": {
+      "path": "web/inc/Uc118GroupCurrentPriceGuard.php",
+      "blob": "700752da9b4545f421b9251a769e372150649d3d"
+    },
+    "service": {
+      "path": "web/DescompteGrup.php",
+      "blob": "6a9d1d63c01ced7e7eb4a769c2edb506c8c44f10"
+    },
+    "fake_reader": {
+      "path": "web/tests/uc118_group_current_price_reader_fake_db.php",
+      "blob": "4717ee17eebc44f16d521765a686bcad3d15a4ca"
+    },
+    "pure_test": {
+      "path": "web/tests/uc118_group_current_price_guard_test.php",
+      "blob": "f45d1f31469276c91359f7f1465871f95f222ed3"
+    },
+    "wiring": {
+      "path": "web/tests/uc118_group_locked_price_wiring_test.cjs",
+      "blob": "e2f044517270a8ba1ae7765fb559b4c55ddc1e37"
+    }
+  },
+  "executed": {
+    "runtime": "PHP 8.4.24 CLI",
+    "source_integrity": "git hash-object local bytes equals exact referenced GitHub blobs for guard + PHP pure test + PHP fake reader",
+    "php_lint": {
+      "files": [
+        "web/inc/Uc118GroupCurrentPriceGuard.php",
+        "web/tests/uc118_group_current_price_guard_test.php",
+        "web/tests/uc118_group_current_price_reader_fake_db.php"
+      ],
+      "result": "PASS"
+    },
+    "pure_policy": {
+      "pass": 18,
+      "fail": 0,
+      "command": "php tests/uc118_group_current_price_guard_test.php"
+    },
+    "fake_mysqli": {
+      "pass": 25,
+      "fail": 0,
+      "command": "php tests/uc118_group_current_price_reader_fake_db.php"
+    },
+    "total_assertions": {
+      "pass": 43,
+      "fail": 0
+    }
+  },
+  "statically_reviewed": {
+    "source_order": "replay confirmed -> nonlocking price preflight -> IDPAG reservation -> first internal SMTP -> beginTransaction -> locked price reread -> insert -> commit",
+    "three_locked_sources": [
+      "curs",
+      "preu",
+      "descomptes_grup"
+    ],
+    "http": "409 only when change detected before side effects; late mismatch after internal SMTP is RuntimeException and generic 503",
+    "datetime": "inscripcions.DATA_INSC uses CURRENT_TIMESTAMP for DATETIME column",
+    "result": "PASS in static source inspection (no full Node runner executed)"
+  },
+  "not_executed": [
+    "Node CJS runner on full checkout",
+    "PHP lint of full web/DescompteGrup.php",
+    "MySQL8 two sessions and concurrent update",
+    "MySQL8 phantom insert of overlapping tier",
+    "HTTP authenticated session and real SMTP",
+    "rollback followed by replay after internal mail",
+    "PAY/SIF Redsys E2E",
+    "FTP, migration or deploy"
+  ],
+  "risk": "FOR UPDATE protects matched rows; administrative INSERT of new overlapping tiers and isolation levels need real DB proof; post-email rejection has review-required semantics, not guaranteed to be side-effect free.",
+  "release": "NO MERGE, NO DDL, NO FTP, NO FLAGS, NO DEPLOY"
+}
