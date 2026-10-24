@@ -84,13 +84,28 @@ final class Uc091GroupQuoteAcceptance
             'participant' => $quote['participant'], 'group_total' => $quote['group_total'],
             'quoted_at' => $quote['quoted_at'],
         ];
-        if (!is_string($quote['group_payload_sha256'] ?? null)
-            || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
-            throw new DomainException('UC091 acceptance requires bound enrollment composition');
+        // The final enrollment PAYLOAD_SHA256 can include comments/mailing
+        // only known at POST. The UC-118 summary already pins the earlier
+        // commercial identity as groupQuotedSnapshotHash (members, edition,
+        // price and price ID). Sign THAT identity for the displayed offer.
+        // The final enrollment payload hash is separately verified by the
+        // journal against group_enrollment_attempts during COMMIT.
+        $commercial = $quote['group_quoted_snapshot_sha256'] ?? null;
+        if ($commercial !== null) {
+            if (!is_string($commercial)
+                || preg_match('/^[a-f0-9]{64}$/D', $commercial) !== 1) {
+                throw new DomainException('UC091 invalid presented commercial identity');
+            }
+            $canonical['group_quoted_snapshot_sha256'] = $commercial;
+        } else {
+            // Backward-compatible internal pure contract; new WEB summary
+            // presentations must always use group_quoted_snapshot_sha256.
+            if (!is_string($quote['group_payload_sha256'] ?? null)
+                || preg_match('/^[a-f0-9]{64}$/D', $quote['group_payload_sha256']) !== 1) {
+                throw new DomainException('UC091 acceptance requires bound enrollment composition');
+            }
+            $canonical['group_payload_sha256'] = $quote['group_payload_sha256'];
         }
-        // No unsigned/unbound fallback: the REQUEST_KEY alone remains stable
-        // after edits and cannot prove which participants accepted the offer.
-        $canonical['group_payload_sha256'] = $quote['group_payload_sha256'];
         ksort($canonical, SORT_STRING);
         return hash('sha256', json_encode($canonical,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
