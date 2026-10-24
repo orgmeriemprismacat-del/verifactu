@@ -1,5 +1,5 @@
-/* UC-023: wire the existing no-network draft form on the authorized page.
- * No submit, fetch, SMTP, SIF POST, bank claim or fiscal dispatch.
+/* UC-023: mount read-only billing and WEB/SIF lookup on an authorized page.
+ * Both AJAX paths stay hard-503; never a payment or bank/fiscal mutation.
  */
 (function (root, document) {
     'use strict';
@@ -17,15 +17,19 @@
             // Only a SELECT-only billing directory may be queried from the
             // authorized Intranet session. This does not supply a SIF scope.
             var lookup = root.PrismaUc023BillingEntityPreview;
+            var scopePreview = root.PrismaUc023ScopePreview;
             var meta = document.querySelector('meta[name="csrf-token-alumnes-pagaments"]');
             var csrf = meta && meta.getAttribute('content');
             if (!lookup || typeof lookup.mount !== 'function'
+                || !scopePreview || typeof scopePreview.mount !== 'function'
                 || typeof root.fetch !== 'function') {
                 host.hidden = true;
                 return;
             }
-            var reader = lookup.mount(host, csrf, root.fetch.bind(root), document);
+            var fetcher = root.fetch.bind(root);
+            var reader = lookup.mount(host, csrf, fetcher, document);
             form.mount(host, function (id) { reader.selectedEntity(id); });
+            scopePreview.mount(host, csrf, fetcher, root, document);
         } catch (error) {
             host.hidden = true;
         }

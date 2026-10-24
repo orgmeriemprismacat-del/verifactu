@@ -6,6 +6,14 @@
 <section id="uc023-passar-pagaments" aria-labelledby="uc023-heading">
   <h2 id="uc023-heading">Passar pagaments · revisió del cobrament</h2>
   <div class="form-group">
+    <label for="uc023-id-insc">Matrícula seleccionada al resultat SIF</label>
+    <select id="uc023-id-insc" data-uc023-id-insc class="form-control" required>
+      <option value="">Obre una factura CURS amb inscripcions verificades...</option>
+    </select>
+    <p class="form-text">L'identificador es contrasta amb WEB.IDPAG i l'operació
+      CURS_PAYMENT del SIF. Seleccionar-lo no acredita diners ni receptor fiscal.</p>
+  </div>
+  <div class="form-group">
     <label for="uc023-origin">Origen del cobrament</label>
     <select id="uc023-origin" data-uc023-origin class="form-control" required>
       <option value="TPV">TPV</option>
@@ -41,6 +49,14 @@
     <label for="uc023-movement-date">Data del moviment</label>
     <input id="uc023-movement-date" data-uc023-movement-date
            class="form-control" type="date" required>
+  </div>
+  <div class="form-group">
+    <button type="button" data-uc023-scope-preview-button>
+      Comprovar matrícula i cobertura al SIF
+    </button>
+    <p data-uc023-scope-preview-status role="status" aria-live="polite">
+      Encara no s'ha confirmat cap operació econòmica.
+    </p>
   </div>
   <div data-uc023-bank-review-group hidden>
     <label for="uc023-bank-review">

@@ -22,6 +22,7 @@ function element(value = '') {
 }
 
 const selectors = [
+    '[data-uc023-id-insc]',
     '[data-uc023-origin]', '[data-uc023-reference]',
     '[data-uc023-amount]', '[data-uc023-movement-date]',
     '[data-uc023-reference-label]', '[data-uc023-help]',
@@ -34,6 +35,7 @@ const controls = Object.fromEntries(selectors.map(s => [s, element()]));
 for (const field of ['name', 'nif', 'address', 'city', 'province', 'country', 'cp']) {
     controls['[data-uc023-billing-' + field + ']'] = element();
 }
+controls['[data-uc023-id-insc]'].value = '17';
 controls['[data-uc023-origin]'].value = 'TPV';
 controls['[data-uc023-billing-mode]'].value = 'ORIGINAL';
 controls['[data-uc023-reference]'].value = 'TPV-EXISTING';
@@ -193,6 +195,22 @@ check('silent amount mutation fails the frozen receipt comparison', () => {
     assert.equal(app.readDraft().bank_review_confirmed, true);
     controls['[data-uc023-amount]'].value = '15.26';
     assert.equal(app.readDraft().bank_review_confirmed, false);
+});
+check('enrollment selection is a hint and never bank evidence', () => {
+    assert.equal(app.readDraft().id_insc, '17');
+    assert.equal(app.readDraft().uuid_operation, undefined);
+});
+check('changing selected enrollment invalidates bank approval', () => {
+    controls['[data-uc023-origin]'].value = 'BBVA';
+    controls['[data-uc023-origin]'].fire('change');
+    controls['[data-uc023-reference]'].value = 'BANK-ENROLLMENT';
+    controls['[data-uc023-bank-review]'].checked = true;
+    controls['[data-uc023-bank-review]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, true);
+    controls['[data-uc023-id-insc]'].value = '18';
+    controls['[data-uc023-id-insc]'].fire('change');
+    assert.equal(app.readDraft().bank_review_confirmed, false);
+    assert.equal(app.readDraft().fiscal_confirmed_in_ui, false);
 });
 check('readDraft never claims bank MAC, verified_by or CHARGE', () => {
     const draft = app.readDraft();

@@ -13,6 +13,45 @@ use Prisma\Sif\Repository\CommercialOperationRepository;
  */
 final class Uc023CommercialScopeReadModel
 {
+    /**
+     * Resolve an operation from an enrollment and IDPAG already re-read by
+     * the authorized WEB-side server. No browser-supplied UUID_OPERATION.
+     * Multiple events or corrupt source identity always require review.
+     */
+    public function resolveEnrollment(
+        PDO $db, int $idInsc, int $idpag, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0) {
+            throw SifException::validation('Invalid UC023 enrollment payment scope');
+        }
+        $prefix = 'ID_INSC:' . $idInsc . '|IDPAG:' . $idpag . '|PAID_BEFORE:';
+        $stmt = $db->prepare(
+            "SELECT UUID_OPERATION, SOURCE_ID FROM commercial_operation
+              WHERE SOURCE_TYPE = 'CURS_PAYMENT'
+                AND SOURCE_ID LIKE CONCAT(?, CHAR(37))
+              ORDER BY UUID_OPERATION LIMIT 3"
+        );
+        if (!$stmt || $stmt->execute([$prefix]) !== true) {
+            throw SifException::unavailable('UC023 commercial operation lookup unavailable');
+        }
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) !== 1) {
+            throw SifException::conflict('UC023 enrollment has no unique frozen payment operation');
+        }
+        $found = $rows[0];
+        if (!is_array($found) || !self::uuid($found['UUID_OPERATION'] ?? null)
+            || preg_match('/^' . preg_quote($prefix, '/') . '[0-9]+$/D',
+                (string) ($found['SOURCE_ID'] ?? '')) !== 1) {
+            throw SifException::conflict('UC023 source operation is not uniquely bound to this enrollment');
+        }
+        $scope = $this->inspect($db, $found['UUID_OPERATION'], $amount);
+        if ($scope['inscription_id'] !== $idInsc || $scope['idpag'] !== $idpag
+            || ($scope['payment_authorized'] ?? null) !== false) {
+            throw SifException::conflict('UC023 source/payment identity changed on re-read');
+        }
+        return $scope;
+    }
+
     public function inspect(PDO $db, string $operationUuid, string $receiptAmount): array
     {
         if (!self::uuid($operationUuid)) {

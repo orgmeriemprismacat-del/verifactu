@@ -486,6 +486,19 @@ function renderWorkspace($target, data) {
         '</div>';
 
     $target.html(html);
+    // UC-023 draft-only handoff: this list originates in a complete SIF
+    // workspace read, not in an editable bank/receptor field. The selected
+    // enrollment is STILL re-read from WEB and SIF before any use.
+    if (readIntegrity && flowVariant === 'CURS' && enrollmentIds.length > 0
+        && typeof window.dispatchEvent === 'function'
+        && typeof window.CustomEvent === 'function') {
+        window.dispatchEvent(new window.CustomEvent('prisma:uc023-sif-enrollments', {
+            detail: {
+                invoice_uuid: uuid,
+                enrollment_ids: Array.from(new Set(enrollmentIds))
+            }
+        }));
+    }
     if (outstandingCommand) {
         const $newForm = $target.find('.sif-payment-form');
         if (outstandingCommand.state === 'STORAGE_ERROR') {
