@@ -77,3 +77,14 @@ El lot #1292 no modifica el writer, el journal, el finalizer, ni els fitxers WEB
 - **Criteri de desenvolupament:** #1162/#1156/#963 encara obertes, #1097 i #1013 ja integrades; recompondre selectivament el contracte comercial de UC020b només després de resoldre polítiques 5–8, permisos/retenció/consentiment privat i el fence de cobraments intercanal. No activar fins a GO explícit, ni crear una política permissiva per fer passar els tests.
 
 Cap merge, DDL, migració, flags o desplegament executat en aquest tall.
+
+## Cinquè tall 24/10 — proves PHP natives de les dependències AP
+
+S'han executat **per primer cop en aquest xat** les suites PHP natives de dos fronts propietaris, amb còpies de fitxers de producció/test construïdes des de la font GitHub i comprovades amb `git hash-object` byte-idèntic:
+
+- **#1162 — AP V2 SIF:** `PrismaStudentDiscountPolicy.php@a72aceebd29f68f9892ae95603147948897c6713` + `run-uc020a-policy-sql-parity-offline.php@08bf90566743a43db30259cd03eb529a7ef5bae6`: **29/29 PASS PHP CLI 8.4.24, exit 0; 2/2 lint PASS**. [Evidència pròpia del front #1162](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020-sif-pdo-history-failclosed-20261018/documentacio/05-proves-i-evidencies/UC-020/2026-10-24-policy-sql-parity-native-php.md). Harness local independent addicional 20/20 PASS, sense ser el runner versionat.
+- **#1156 — historial AP/Jornada WEB:** `buscarAlumnePrisMa.php@72f2ddb5686634431c126a3218ee30dbc771d0e8`, `buscarAlumneJornada.php@6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc` + `uc020a_history_lookup_failclosed_offline_test.php@1b92a2197e0e7c636253eb8d7f537da17d890bad`: **114/114 PASS PHP 8.4.24 amb `php -n`, exit 0; 3/3 lint PASS**. [Evidència pròpia del front #1156](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc020-ap-jornada-history-failclosed-20261018/documentacio/05-proves-i-evidencies/UC-020/2026-10-24-ap-jornada-history-native-114-pass.md).
+
+Aquestes dues execucions són proves de **codi real aïllat**, sense PDO/MySQL ni HTTP; tampoc s'ha executat l'endpoint `calcularPreu.php` conjunt amb #963, ni els FakePDO PHP nous de #973. **No convertir 29/29 o 114/114 en evidència que #1162/#1156 hagin estat integrades a main, desplegades o provades amb dades reals.**
+
+Les correccions de #973 i decisions/gates de l'issue #1304 continuen oberts. Cap merge, FTP, DDL, activació de flags o desplegament.
