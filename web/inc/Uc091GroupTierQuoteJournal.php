@@ -81,7 +81,8 @@ final class Uc091GroupTierQuoteJournal
             $sealed,
             ['edition' => $sealed['edition'], 'pricing' => $sealed['pricing'],
                 'participant' => $sealed['participant'],
-                'group_total' => $sealed['group_total'] ?? null],
+                'group_total' => $sealed['group_total'] ?? null,
+                'quoted_at' => $sealed['quoted_at'] ?? null],
             $sealed['inscription_ids']
         );
     }
