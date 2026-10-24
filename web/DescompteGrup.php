@@ -2065,6 +2065,10 @@ class DescompteGrup {
 				);
 			} catch (DomainException $changedAfterEmail) {
 				// The pre-INSERT internal email may already have been accepted.
+				// Keep only an irreversible key fingerprint, never student details.
+				// This log is diagnostic, NOT a durable recovery journal.
+				error_log('UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL key_sha256=' .
+					hash('sha256', $groupRequestKey) . '; manual_review_required');
 				// Return an uncertain-outcome error, never a safe-to-retry 409.
 				throw new RuntimeException(
 					'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL', 0,
