@@ -71,6 +71,7 @@ $offer = $guard->loadCurrent($valid, 'CURS-A', 2026, '10', 4);
 assertUc118($offer === ['min'=>3, 'max'=>null, 'price'=>'79.99', 'base'=>'100.00'], 'current tier loaded and normalized');
 assertUc118(count($valid->calls) === 3, 'exactly three read-only queries');
 assertUc118($valid->calls[0]['types'] === 'sis' && $valid->calls[0]['params'] === ['CURS-A',2026,'10'], 'course id and edition bound');
+assertUc118(str_contains($valid->calls[0]['query'], "ESTAT NOT IN ('0','T')"), 'canceled and closed editions excluded');
 assertUc118($valid->calls[1]['types'] === 'i' && $valid->calls[1]['params'] === [15], 'base price ID bound');
 assertUc118($valid->calls[2]['types'] === 'iii' && $valid->calls[2]['params'] === [15,4,4], 'current member count bound');
 assertUc118(str_contains($valid->calls[2]['query'], 'CURRENT_TIMESTAMP'), 'timestamp validity used for tiers');
