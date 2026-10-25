@@ -47,13 +47,9 @@ try{
     foreach($names as$name){$server->exec('DROP DATABASE IF EXISTS '.$name);$server->exec('CREATE DATABASE '.$name.' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');}
     $i=$connect($names['intranet']);$w=$connect($names['web']);$s=$connect($names['sif']);$reader=$connect($names['sif']);
     bridgeCheck($s!==$reader,'Owner writer and commercial SIF reader use distinct PDO handles');
-    // Exact owner branch migrations, except its pre-existing unrelated WEB
-    // projection outbox FK/collation failure. This is not a full-migration test.
-    foreach((new MigrationRunner($ownerRoot.'/sif/database'))->files()as$file){
-        if(basename($file)==='2026_10_14_000001_add_web_invoice_relation_outbox.sql')continue;
-        $s->exec(file_get_contents($file));
-    }
-    foreach((new MigrationRunner($ownerRoot.'/sif/database'))->seedFiles()as$file)$s->exec(file_get_contents($file));
+    // Full canonical runner and seeds, including the historical outbox and its
+    // new compatibility prelude. No fixture-specific migration exclusions.
+    (new MigrationRunner($ownerRoot.'/sif/database'))->migrate($s);
     $s->exec('INSERT IGNORE INTO sif_version_state(ID,ACTIVE_UUID_VERSION,LOCK_VERSION) VALUES(1,NULL,0)');
     bridgeCandidate($s,$ownerRoot.'/sif/database/schema-candidates/uc130_billing_consent_mysql8.sql');
     foreach(['uc130_commercial_groups_mysql8.sql','uc130_payment_handoff_mysql8.sql','uc130_owner_checkout_mysql8.sql']as$file)
@@ -179,5 +175,5 @@ try{
     bridgeReject(fn()=>$bridge->confirmConsent($actor,array_replace($consentInput,['request_id'=>'99999999-9999-4999-a999-999999999999'])),'42S02','Missing authoritative draft table cannot confirm new fiscal consent');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM uc130_billing_consent')->fetchColumn()===1,'Failed new consent does not add fiscal metadata');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM factura')->fetchColumn()===0&&(int)$s->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()===0,'Preparation emits no invoice or confirmed payment');
-    echo json_encode(['suite'=>'UC130 actual main owner bridge','passed'=>$checks,'installment_fixture'=>$installments,'php'=>PHP_VERSION,'mysql'=>$s->getAttribute(PDO::ATTR_SERVER_VERSION),'owner_migration_scope'=>'all owner migration files except pre-existing unrelated WEB outbox FK mismatch; not full migration acceptance','company_scope'=>'explicit synthetic CommercialSources only','bank_email_operations'=>0],JSON_THROW_ON_ERROR)."\n";
+    echo json_encode(['suite'=>'UC130 actual main owner bridge','passed'=>$checks,'installment_fixture'=>$installments,'php'=>PHP_VERSION,'mysql'=>$s->getAttribute(PDO::ATTR_SERVER_VERSION),'owner_migration_scope'=>'full MigrationRunner with every SQL file and actual seeds; no exclusions','company_scope'=>'explicit synthetic CommercialSources only','bank_email_operations'=>0],JSON_THROW_ON_ERROR)."\n";
 }finally{foreach($names as$name)$server->exec('DROP DATABASE IF EXISTS '.$name);}

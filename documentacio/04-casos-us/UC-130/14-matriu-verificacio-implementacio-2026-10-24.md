@@ -1,5 +1,7 @@
 # UC-130 · Matriu de verificació de la implementació en branca
 
+> **Actualització posterior del 25/10:** [reparació PAY i bootstrap complet](21-reparacio-pay-i-bootstrap-complet-2026-10-25.md). SUPERADA PARCIALMENT la manca de fonts, la migració exclosa i la manca de prova HTTP PAY local; es conserven les fotografies anteriors i el paquet WEB complet resta pendent de la decisió UC115.
+
 **24/10/2026.** Continuació de la PR #1315 sobre la base `main@175bb506144a2b13223f310a83e5a79e8eb4536f`.
 Contracte: matriu GI de #1301, incloses les decisions -03 de confirmació conjunta i -04 de primer cobrament.
 Aquest document afegeix evidència del codi desenvolupat; no transforma les fotografies documentals anteriors en proves d'entorn.

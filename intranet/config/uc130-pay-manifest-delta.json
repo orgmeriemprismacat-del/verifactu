@@ -51,11 +51,23 @@
     "review_only_sql_candidate": "database/schema-candidates/uc130_billing_consent_mysql8.sql",
     "new_public_production_source": "public/uc130-checkout.php",
     "owner_manifest_status": "SEVEN_RUNTIME_PATHS_ADDED_IN_COMPANION_NOT_MERGED",
-    "full_owner_release_status": "BLOCKED_BY_BASELINE_MISSING_DEPENDENCIES_AND_MIGRATION_COLLATION"
+    "full_owner_release_status": "CORE_DEPENDENCIES_AND_MIGRATION_REPAIRED_FULL_WEB_PACKAGE_PENDING_UC115_DECISION",
+    "repair_evidence": "documentacio/05-proves-i-evidencies/UC-130/2026-10-25-pay-bootstrap-repair-results.json",
+    "repair_scope": {
+      "exact_promotions": 109,
+      "manifest_entries_removed": 0,
+      "historical_sql_hashes_preserved": true,
+      "full_migration_runner_checks": 125,
+      "native_pay_http_local_checks": 41,
+      "remaining_ajax_dependency": "ajax/enviarLlistaEspera.php",
+      "uc115_form_change_authorized": false,
+      "code_dependencies_complete": false,
+      "ready_to_activate": false
+    }
   },
   "required_owner_actions_before_activation": [
     "Reconcile the owner companion against current PR976 and PR1099 heads and test the canonical owner economic/fiscal flows.",
-    "Review the seven additive runtime paths in the existing companion owner manifest and reconcile current owner heads; the full owner release still has baseline dependencies missing.",
+    "Review the seven UC130 runtime paths plus the additive dependency/migration repair in companion #1318; resolve the pending UC115 form decision and repeat the strict complete-package gate.",
     "Review consent candidate installation separately from the ten-table INTRA bookkeeping and UC130-RF-1 global receipt protocol candidates.",
     "Validate exact private autoload/class paths, runtime owner object, terminal and HMAC secret through private operator inspection; no effective credentials or secrets enter this package.",
     "Run the hosting read-only preflight, owner tests and authorized hosting acceptance procedure before a separate activation decision."

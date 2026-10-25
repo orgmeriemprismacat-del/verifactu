@@ -1,5 +1,7 @@
 # UC-130 — Consentiment inicial i consum de la versió comercial
 
+> **Actualització posterior del 25/10:** [reparació PAY i bootstrap complet](21-reparacio-pay-i-bootstrap-complet-2026-10-25.md). SUPERADA PARCIALMENT la manca de fonts, la migració exclosa i la manca de prova HTTP PAY local; es conserven les fotografies anteriors i el paquet WEB complet resta pendent de la decisió UC115.
+
 Estat: implementació en branca, proves locals identificades més avall. Hosting no verificat i cap desplegament. El paquet Intranet és a #1315; l'extensió del servei econòmic es revisa en una PR acompanyant basada en el HEAD de #976, sense substituir el seu desenvolupament ni importar-lo en bloc a main.
 
 ## Problema i comportament
