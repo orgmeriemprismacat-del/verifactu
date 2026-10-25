@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordService;
+use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
 use Prisma\Sif\Service\FiscalRecordUc074ApprovalService;
 use Prisma\Sif\Service\FiscalRecordUc074EvidenceGuard;
 use Prisma\Sif\Service\FiscalRecordUc074Fingerprint;
@@ -256,7 +257,13 @@ final class FiscalRecordUc074BoundaryTest
             new TransactionRunner($db),
             new ManualPaymentInvoiceRepository(),
             new FiscalRecordRepository(new HashCalculator()),
-            new FiscalRecordPayloadBuilder()
+            new FiscalRecordPayloadBuilder(),
+            null,
+            null,
+            FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+                'test',
+                (string) ((require dirname(__DIR__, 2) . '/config/sif.php')['db']['dsn'] ?? '')
+            )
         );
         $legacyWriter->createCancellationByUuid($issued['uuid_factura'], $oldInput);
 
