@@ -169,8 +169,10 @@ final class RedsysPackEvidenceVerifier
         $legacyPaid = count($legacyRows) === count($inscriptionIds) && $inscriptionIds !== [];
         $legacyMarked = $legacyPaid;
         foreach ($legacyRows as $row) {
+            // Missing or imprecise evidence cannot be equal just because
+            // both normalizations return null.
             $legacyPaid = $legacyPaid
-                && $this->money($row['PAGAMENT'] ?? null) === $this->money($row['A_PAGAR'] ?? null)
+                && $this->legacyAmountsMatch($row['A_PAGAR'] ?? null, $row['PAGAMENT'] ?? null)
                 && trim((string) ($row['DATA_PAG'] ?? '')) !== '';
             $legacyMarked = $legacyMarked
                 && $uuidFactura !== ''
@@ -317,6 +319,17 @@ final class RedsysPackEvidenceVerifier
      * Evidence must preserve the DECIMAL precision read from PDO. An invalid
      * value is missing/contradictory evidence, never a rounded success.
      */
+    /** Exact, present monetary values are mandatory before considering legacy rows paid. */
+    private function legacyAmountsMatch(mixed $due, mixed $paid): bool
+    {
+        $canonicalDue = $this->money($due);
+        $canonicalPaid = $this->money($paid);
+
+        return $canonicalDue !== null
+            && $canonicalPaid !== null
+            && $canonicalDue === $canonicalPaid;
+    }
+
     private function money(mixed $value): ?string
     {
         if (!is_string($value) && !is_int($value)) {
