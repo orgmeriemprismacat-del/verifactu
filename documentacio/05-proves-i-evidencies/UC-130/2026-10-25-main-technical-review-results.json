@@ -57,5 +57,10 @@
       "company_scope": "explicit synthetic CommercialSources only",
       "bank_email_operations": 0
     }
-  ]
+  ],
+  "active_reconciled_companion": {
+    "pull_request": 1319,
+    "base1099": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+    "code_commit_sha": "6e06af61385bd0c0a3a77cf58a058ccc118ac20d"
+  }
 }

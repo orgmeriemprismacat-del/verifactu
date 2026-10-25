@@ -55,3 +55,7 @@ A GitHub Actions, els29runs consultats dels dos heads inicials consten failure. 
 La responsable ha deixat la connexió DEV per després: no s’han configurat ni provat credencials, DNS/TLS, vhosts, dades o permisos del hosting. El runbook deixa els inputs i casos d’acceptació concrets per quan es reprengui. No s’han enviat correus, cobraments bancaris ni AEAT; cap DDL/grant/flag/FTP/desplegament operatiu.
 
 El protocol -05 conserva l’acceptació tècnica de permisos/càrrega real pendent; aquest increment hi afegeix revisió i mesures locals, no una aprovació operativa. Les17proves UC107 continuen ajornades. La llista d’espera no es reprèn.
+
+## Companion publicat per revisió
+
+[PR #1319](https://github.com/orgmeriemprismacat-del/verifactu/pull/1319), commit de codi `6e06af61385bd0c0a3a77cf58a058ccc118ac20d`, sobre la branca de #1099. Substitueix #1318 com a dependència activa del mòdul Intranet; la branca i evidència anteriors es conserven. La publicació d’un companion no fusiona main ni les PR propietàries.
