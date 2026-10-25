@@ -1,5 +1,7 @@
 # UC130 — Pausa de formularis UC115 i paquet de codi complet
 
+> **Continuació posterior:** [revisió tècnica i integració local23](23-revisio-tecnica-integracio-local-2026-10-25.md). La responsable confirma expressament la pausa UC115 i deixa DEV per més endavant. Les proves/paquets d’aquest dossier són la fotografia anterior a les reparacions i reconciliació posteriors.
+
 Continuació del 25/10/2026, posterior a #1315 `3831f9142ddaf19eaa35f3b37ed713f83eeaed4f` i #1318 `88a21efde567e0dea8b6ed7c5bc7872ad84980b1`. Implementació en PR, no integrada a main ni desplegada. El paquet PAY/WEB pertany a #1318, sobre la base propietària de #976; el paquet Intranet de #1315 manté explícita aquesta dependència.
 
 ## Decisió i comportament

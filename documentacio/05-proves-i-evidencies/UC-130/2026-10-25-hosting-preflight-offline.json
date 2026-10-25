@@ -1,0 +1,355 @@
+{
+    "tool": "UC130-PREFLIGHT-V1",
+    "status": "BLOCKED",
+    "scope": "read-only pre-activation checks; each PASS applies only to the named check",
+    "activation_authorized": false,
+    "hosting_flow_verified": false,
+    "writes_performed": false,
+    "checks": [
+        {
+            "id": "php.pdo_mysql",
+            "status": "PASS",
+            "code": "PHP_EXTENSION_REQUIRED"
+        },
+        {
+            "id": "php.mysqli",
+            "status": "PASS",
+            "code": "PHP_EXTENSION_REQUIRED"
+        },
+        {
+            "id": "php.mbstring",
+            "status": "PASS",
+            "code": "PHP_EXTENSION_REQUIRED"
+        },
+        {
+            "id": "php.openssl",
+            "status": "PASS",
+            "code": "PHP_EXTENSION_REQUIRED"
+        },
+        {
+            "id": "php.json",
+            "status": "PASS",
+            "code": "PHP_EXTENSION_REQUIRED"
+        },
+        {
+            "id": "php.version",
+            "status": "PASS",
+            "code": "PHP84_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130-groups.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130-enrollment.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/ajax/uc130/groups.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/js/uc130-groups.js",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/css/uc130-groups.css",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Uc130GroupReadRepository.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Uc130FiscalCoverageScope.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Uc130GroupProposalPreview.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Uc130CommercialEditPolicy.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Uc130MembershipProposalPreview.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/Domain.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/CommercialRepository.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/CommercialService.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/LegacyCommercialSources.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/HttpBootstrap.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/HttpController.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/CommercialPaymentSnapshot.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/CommercialPaymentHandoff.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/CommercialOwnerCheckout.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/Uc107CommercialAssociation.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/WebCommercialReadFence.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/inc/comprovarSessio.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/IntranetMutationCsrf.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/InvoiceReadDatabaseConnection.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/ConnexioIntranet.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/ConnexioWeb.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Text.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/Usuari.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.sif/src/Service/Uc130ReceiptFence.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/runtime.example.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/uc130/pay-runtime.example.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/database/schema-candidates/uc130_uc107_association_mysql8.sql",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/database/schema-candidates/uc130_owner_checkout_mysql8.sql",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.sif/database/schema-candidates/uc130_receipt_fence_mysql8.sql",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.00-control/01-governanca/DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.00-control/01-governanca/DEC-UC130-CONSUM-OWNER-2026-10-25-06.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/15-sequencia-confirmacio-implementada-2026-10-24.puml",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/17-exportacio-handoff-revalidacio-receptor-2026-10-25.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/scripts/build-uc130-review-package.py",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/config/uc130-deployment-manifest.json",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/scripts/uc130-preflight.php",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.intranet/config/uc130-pay-manifest-delta.json",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/21-reparacio-pay-i-bootstrap-complet-2026-10-25.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "package.file.documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md",
+            "status": "PASS",
+            "code": "MANIFEST_SOURCE_REQUIRED"
+        },
+        {
+            "id": "runtime.document_root",
+            "status": "BLOCKED",
+            "code": "DOCUMENT_ROOT_NOT_VERIFIED"
+        },
+        {
+            "id": "runtime.private_file",
+            "status": "BLOCKED",
+            "code": "PRIVATE_RUNTIME_NOT_CONFIGURED"
+        },
+        {
+            "id": "runtime.receipt_code",
+            "status": "BLOCKED",
+            "code": "PRIVATE_RECEIPT_CODE_NOT_SELECTED"
+        },
+        {
+            "id": "runtime.owner_autoload",
+            "status": "BLOCKED",
+            "code": "PRIVATE_PAY_OWNER_AUTOLOAD_NOT_SELECTED"
+        },
+        {
+            "id": "runtime.owner_configuration",
+            "status": "BLOCKED",
+            "code": "PRIVATE_OWNER_OBJECT_SECRET_TERMINAL_REVIEW_REQUIRED"
+        },
+        {
+            "id": "hosting.aliases",
+            "status": "BLOCKED",
+            "code": "EFFECTIVE_VHOST_ALIASES_AND_PHP_USER_REVIEW_REQUIRED"
+        },
+        {
+            "id": "runtime.activation_gate",
+            "status": "PASS",
+            "code": "ACTIVATION_REMAINS_OFF"
+        },
+        {
+            "id": "runtime.origins",
+            "status": "BLOCKED",
+            "code": "EXPLICIT_HTTPS_ORIGINS_REQUIRED"
+        },
+        {
+            "id": "intranet.database",
+            "status": "BLOCKED",
+            "code": "DATABASE_NOT_REQUESTED"
+        },
+        {
+            "id": "web.database",
+            "status": "BLOCKED",
+            "code": "DATABASE_NOT_REQUESTED"
+        },
+        {
+            "id": "sif.database",
+            "status": "BLOCKED",
+            "code": "DATABASE_NOT_REQUESTED"
+        }
+    ]
+}

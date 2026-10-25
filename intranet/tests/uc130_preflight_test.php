@@ -6,6 +6,24 @@ $passed=0;
 function check(bool $condition,string $name):void { global $passed; if(!$condition)throw new RuntimeException($name);++$passed; }
 function state(array $report,string $id):?string { foreach($report['checks']as$c)if($c['id']===$id)return $c['status'];return null; }
 function erase(string $path):void { if(is_link($path)||is_file($path)){unlink($path);return;}foreach(scandir($path)as$name)if($name!=='.'&&$name!=='..')erase($path.'/'.$name);rmdir($path); }
+final class Uc130PreflightIdentityColumn extends PDOStatement
+{
+    public function __construct(private mixed $value) {}
+    public function fetchColumn(int $column=0):mixed { return $this->value; }
+}
+final class Uc130PreflightIdentityPdo extends PDO
+{
+    public function __construct(private mixed $server,private mixed $account) {}
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false
+    {
+        $value=match($query){'SELECT @@server_uuid'=>$this->server,'SELECT CURRENT_USER()'=>$this->account,
+            default=>throw new RuntimeException('Only read-only identity queries expected')};
+        if($value instanceof Throwable)throw $value;
+        return new Uc130PreflightIdentityColumn($value);
+    }
+}
+function relationship(PDO $reader,PDO $owner):array
+{ $preflight=new Uc130Preflight();$preflight->inspectOwnerRelationship($reader,$owner);return $preflight->report(); }
 $repo=dirname(__DIR__,2);$tmp=sys_get_temp_dir().'/uc130-preflight-'.bin2hex(random_bytes(6));
 mkdir($tmp.'/source/intranet/config',0700,true);mkdir($tmp.'/source/sif/src/Service',0700,true);mkdir($tmp.'/public',0700);mkdir($tmp.'/private',0700);
 file_put_contents($tmp.'/source/intranet/page.php','<?php // fixture');copy($tmp.'/source/intranet/page.php',$tmp.'/public/page.php');
@@ -53,6 +71,26 @@ try {
     check(Uc130Preflight::summarizeGrants(['GRANT UPDATE (`note`) ON `fixture`.`factura` TO `fixture`@`%`'],'fixture')['role_or_unparsed_grants'],'column grants never inferred as table privileges');
     check(Uc130Preflight::summarizeGrants(['GRANT ALL PRIVILEGES ON *.* TO `fixture`@`%`'],'fixture')['data_write_capability'],'global write privileges rejected');
     check(!str_contains(json_encode($report),'file_put_contents')&&!str_contains(json_encode($minimal),'`fixture`@'),'reports contain no config bodies or raw grants');
+    $uuid='12345678-1234-1234-1234-123456789abc';$otherUuid='12345678-1234-1234-1234-123456789def';
+    $reader=new Uc130PreflightIdentityPdo($uuid,'fixture_reader@private-host');
+    $owner=new Uc130PreflightIdentityPdo($uuid,'fixture_owner@private-host');
+    $identity=relationship($reader,$owner);
+    check(state($identity,'owner.connection_separation')==='PASS','separate PDO handles confirmed');
+    check(state($identity,'owner.server_identity')==='PASS','same actual SIF authority confirmed');
+    check(state($identity,'owner.account_separation')==='PASS','distinct effective SIF accounts confirmed');
+    check(!str_contains(json_encode($identity),$uuid)&&!str_contains(json_encode($identity),'private-host'),'identity report never emits UUIDs or account names');
+    check(state(relationship($reader,$reader),'owner.connection_separation')==='FAIL','same PDO cannot substitute for separate owner');
+    check(state(relationship($reader,$reader),'owner.account_separation')==='FAIL','same effective account fails identity separation');
+    check(state(relationship($reader,new Uc130PreflightIdentityPdo($uuid,'fixture_reader@private-host')),'owner.account_separation')==='FAIL','separate PDO using same effective account rejected');
+    check(state(relationship($reader,new Uc130PreflightIdentityPdo($otherUuid,'fixture_owner@private-host')),'owner.server_identity')==='FAIL','same schema on a different SIF server cannot be accepted');
+    check(state(relationship($reader,new Uc130PreflightIdentityPdo('invalid','fixture_owner@private-host')),'owner.server_identity')==='FAIL','malformed owner UUID rejected');
+    check(state(relationship(new Uc130PreflightIdentityPdo(false,'fixture_reader@private-host'),$owner),'owner.server_identity')==='FAIL','missing reader UUID fails closed');
+    $unavailable=new Uc130PreflightIdentityPdo(new PDOException('UC130-PRIVATE-METADATA-ERROR'),'fixture_owner@private-host');
+    $identity=relationship($reader,$unavailable);
+    check(state($identity,'owner.server_identity')==='BLOCKED','unavailable UUID metadata stays blocked');
+    check(!str_contains(json_encode($identity),'UC130-PRIVATE-METADATA-ERROR'),'metadata exception details remain private');
+    check(state(relationship($reader,new Uc130PreflightIdentityPdo($uuid,new PDOException('private account'))),'owner.account_separation')==='BLOCKED','unavailable account metadata stays blocked');
+    check(state(relationship($reader,new Uc130PreflightIdentityPdo($uuid,'')),'owner.account_separation')==='BLOCKED','missing effective account never claims separation');
     $process=proc_open([PHP_BINARY,$repo.'/intranet/scripts/uc130-preflight.php','--password=UC130-NOT-A-REAL-SECRET'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
     if(!is_resource($process))throw new RuntimeException('Cannot launch safe CLI fixture');fclose($pipes[0]);$cli=stream_get_contents($pipes[1]);$cliError=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
     check($exit===1&&json_decode($cli,true,32,JSON_THROW_ON_ERROR)['status']==='FAIL','unsupported credential argument rejected by CLI');
@@ -131,6 +169,26 @@ if(getenv('UC130_PREFLIGHT_MYSQL_TEST')==='1'){
         check(state($ownerCheck->report(),'owner.consent_capabilities')==='BLOCKED','source reader cannot substitute for consent writer');
         $ownerCheck=new Uc130Preflight();$ownerCheck->inspectOwnerDatabase($s,$names['sif']);
         check(state($ownerCheck->report(),'owner.consent_append_only')==='FAIL','owner root account fails immutable consent grant rule');
+        $identity=relationship($reader,$s);
+        check(state($identity,'owner.connection_separation')==='PASS','real MySQL PDO handles are distinct');
+        check(state($identity,'owner.server_identity')==='PASS','real MySQL reader and owner UUID metadata matches');
+        check(state($identity,'owner.account_separation')==='PASS','real MySQL effective accounts are distinct');
+        check(state(relationship($reader,$reader),'owner.account_separation')==='FAIL','real MySQL reused reader identity fails owner separation');
+        // Exercise run() with auto-created SIF connections, not only injected
+        // PDOs. Fixture schema names deliberately differ from environment
+        // names, so the overall report must still fail its schema boundary.
+        $oldSelectors=[];
+        $selectors=['SIF_DB_DSN'=>'mysql:host=uc130-test-mysql;dbname='.$names['sif'].';charset=utf8mb4',
+            'SIF_DB_USER'=>'uc130_preflight_reader','SIF_DB_PASSWORD'=>'uc130-preflight-synthetic-only',
+            'SIF_UC130_OWNER_DB_DSN'=>'mysql:host=uc130-test-mysql;dbname='.$names['sif'].';charset=utf8mb4',
+            'SIF_UC130_OWNER_DB_USER'=>'root','SIF_UC130_OWNER_DB_PASSWORD'=>$password];
+        try {
+            foreach($selectors as$key=>$value){$oldSelectors[$key]=getenv($key);putenv($key.'='.$value);}
+            $auto=(new Uc130Preflight())->run(['root'=>$repo,'database'=>true,'owner-database'=>true,'environment'=>'test'],['intranet'=>$i,'web'=>$w]);
+            check(state($auto,'owner.server_identity')==='PASS','auto-connected fiscal reader is retained for server comparison');
+            check(state($auto,'owner.connection_separation')==='PASS'&&state($auto,'owner.account_separation')==='PASS','auto-connected reader and owner remain distinct');
+            check($auto['status']==='FAIL'&&state($auto,'sif.schema')==='FAIL','identity match cannot override fixture schema mismatch');
+        }finally{foreach($oldSelectors as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
         $lockingDenied=false;try{$reader->query('SELECT id FROM payment_transaction FOR UPDATE')->fetchAll();}catch(PDOException){$lockingDenied=true;}
         check($lockingDenied,'MySQL84 FOR UPDATE needs more than SELECT');
         $root->exec('GRANT LOCK TABLES ON '.$names['sif'].".* TO 'uc130_preflight_reader'@'%'");

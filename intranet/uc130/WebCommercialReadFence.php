@@ -22,12 +22,19 @@ final class WebCommercialReadFence
             || $this->web->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql') throw new Uc130Error('UC130_WEB_FENCE_UNAVAILABLE',503);
         foreach ($ids as $id) if (!is_int($id)||$id<1||$id>2147483647) throw new Uc130Error('UC130_WEB_FENCE_SCOPE',422);
         $ids=array_values(array_unique($ids)); sort($ids,SORT_NUMERIC);
-        $completed=false; $entered=false; $oldTimeout=null;
+        $completed=false; $entered=false; $oldTimeouts=null;
         try {
             $version=(string)$this->web->query('SELECT VERSION()')->fetchColumn();
             if (!preg_match('/^8\./',$version)) throw new Uc130Error('UC130_WEB_FENCE_ENGINE',503);
-            $oldTimeout=(int)$this->web->query('SELECT @@SESSION.innodb_lock_wait_timeout')->fetchColumn();
-            $this->web->exec('SET SESSION innodb_lock_wait_timeout='.$this->timeoutSeconds);
+            $oldTimeouts=$this->web->query('SELECT @@SESSION.innodb_lock_wait_timeout AS row_timeout, '
+                .'@@SESSION.lock_wait_timeout AS metadata_timeout')->fetch(\PDO::FETCH_ASSOC);
+            if(!is_array($oldTimeouts))throw new Uc130Error('UC130_WEB_FENCE_UNAVAILABLE',503);
+            if($this->web->exec('SET SESSION innodb_lock_wait_timeout='.$this->timeoutSeconds)===false)
+                throw new Uc130Error('UC130_WEB_FENCE_UNAVAILABLE',503);
+            // The outer SIF fence already holds the global receipt mutex.
+            // WEB metadata waits must be bounded as well as row-lock waits.
+            if($this->web->exec('SET SESSION lock_wait_timeout='.$this->timeoutSeconds)===false)
+                throw new Uc130Error('UC130_WEB_FENCE_UNAVAILABLE',503);
             // RR next-key locks protect insertion of a new applicable tier or
             // ambiguous course row, including schemas whose index is only PK.
             $this->web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -67,10 +74,17 @@ final class WebCommercialReadFence
             if ($entered) throw $error;
             throw new Uc130Error('UC130_WEB_FENCE_REVIEW',503);
         } finally {
+            $cleanupFailed=false;
             try {
-                if ($this->web->inTransaction()) $this->web->rollBack();
-                if ($oldTimeout!==null) $this->web->exec('SET SESSION innodb_lock_wait_timeout='.$oldTimeout);
-            } catch (\Throwable $cleanup) {
+                if ($this->web->inTransaction()&&!$this->web->rollBack()) $cleanupFailed=true;
+            } catch (\Throwable) { $cleanupFailed=true; }
+            if(is_array($oldTimeouts))foreach([
+                'innodb_lock_wait_timeout'=>'row_timeout','lock_wait_timeout'=>'metadata_timeout'
+            ] as $variable=>$key){
+                try { if($this->web->exec('SET SESSION '.$variable.'='.(int)$oldTimeouts[$key])===false)$cleanupFailed=true; }
+                catch(\Throwable) { $cleanupFailed=true; }
+            }
+            if($cleanupFailed){
                 // Never describe a known commercial COMMIT as rolled back
                 // merely because releasing the independent read fence failed.
                 if ($this->releaseFailure!==null) {

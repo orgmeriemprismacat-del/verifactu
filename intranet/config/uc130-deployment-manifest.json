@@ -368,6 +368,34 @@
       "category": "review-docs",
       "role": "review-package-completion-traceability",
       "owner": "UC130"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/24-revisio-contracte-fiscal-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/24-revisio-contracte-fiscal-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/07-operacio-i-desplegaments/UC130-DEV-ACCEPTACIO-OPERADOR-2026-10-25.md",
+      "destination": "review-docs/documentacio/07-operacio-i-desplegaments/UC130-DEV-ACCEPTACIO-OPERADOR-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
     }
   ],
   "dependencies": [

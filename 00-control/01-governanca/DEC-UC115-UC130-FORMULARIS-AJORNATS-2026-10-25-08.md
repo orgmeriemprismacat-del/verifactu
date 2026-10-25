@@ -27,3 +27,7 @@ Canals: WEB i consum del paquet WEB/PAY preparat a #1318; dependència explícit
 [UC115 i ajornament](../../documentacio/04-casos-us/UC-115/README.md). El [dossier22](../../documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md) i el seu JSON registren fitxers, resultats reals i hashes del frontend i del builder estricte intent05. La revisió de codi és independent de la validació d’entorn.
 
 No s’amplia cap política fiscal. Hosting i credencials continuen pendents de verificació; protocol global -05 i postcobrament mantenen la revisió tècnica/fiscal corresponent. Sense merge, DDL/grants operatius, flags, FTP, SMTP, banc, AEAT ni desplegament.
+
+## Confirmació posterior de la responsable
+
+La responsable precisa: «vale ho ajornem ara i després ho farem, per ara continua amb el que queda». Es confirma expressament l’ajornament; no es reprèn ni s’implementa la llista d’espera en aquest increment. Davant la manca de connexió privada al hosting, també respon «Continua amb la preparació local; connectarem DEV després». Per tant, les proves i la reconciliació continuen en entorns locals sintètics i la validació DEV real es deixa per a una actuació posterior.

@@ -34,16 +34,19 @@ final class Uc130Preflight
         $expected=$environment==='development'
             ?['intranet'=>'intra_dev','web'=>'web_dev','sif'=>'sif_dev']
             :['intranet'=>'uc130_test','web'=>'uc130_web_test','sif'=>'uc130_sif_test'];
+        $opened=[];
         foreach ($expected as $channel=>$database) {
             try {
                 $db=$connections[$channel]??self::connect($channel);
+                $opened[$channel]=$db;
                 $this->inspectDatabase($db,$channel,$database,$root,(bool)($options['lock-probe']??false));
             } catch (Throwable) { $this->add($channel.'.connection','BLOCKED','CONNECTION_OR_METADATA_UNAVAILABLE'); }
         }
         if(($options['owner-database']??false)===true){
             try{
                 $owner=$connections['owner']??self::connect('owner');
-                if(isset($connections['sif'])&&$owner===$connections['sif'])$this->add('owner.connection_separation','FAIL','OWNER_AND_FISCAL_READER_PDO_MUST_BE_DISTINCT');
+                if(isset($opened['sif']))$this->inspectOwnerRelationship($opened['sif'],$owner);
+                else $this->add('owner.authority_comparison','BLOCKED','FISCAL_READER_CONNECTION_REQUIRED_FOR_COMPARISON');
                 $this->inspectOwnerDatabase($owner,$expected['sif']);
             }catch(Throwable){$this->add('owner.connection','BLOCKED','SEPARATE_OWNER_CONNECTION_OR_METADATA_UNAVAILABLE');}
         }else $this->add('owner.database','BLOCKED','SEPARATE_OWNER_DATABASE_NOT_REQUESTED');
@@ -85,6 +88,34 @@ final class Uc130Preflight
         $this->add('owner.consent_append_only',!$rights['UPDATE']&&!$rights['DELETE']?'PASS':'FAIL','CONSENT_UPDATE_DELETE_MUST_NOT_BE_GRANTED');
         if($summary['role_or_unparsed_grants'])$this->add('owner.grant_review','BLOCKED','EFFECTIVE_ROLE_PRIVILEGES_REQUIRE_REVIEW');
         $this->add('owner.native_contract','BLOCKED','CANONICAL_OWNER_WRITER_GRANTS_AND_CONFIGURATION_REQUIRE_OWNER_REVIEW');
+    }
+
+    /** Compare actual connection metadata, never DSN strings or private PHP.
+     * A matching schema name alone cannot establish the same fiscal authority.
+     * Identifiers and account names stay private: the report contains codes only.
+     */
+    public function inspectOwnerRelationship(PDO $reader,PDO $owner):void
+    {
+        $this->add('owner.connection_separation',$reader!==$owner?'PASS':'FAIL',
+            $reader!==$owner?'DISTINCT_OWNER_PDO_CONFIRMED':'OWNER_AND_FISCAL_READER_PDO_MUST_BE_DISTINCT');
+        try {
+            $readerServer=$reader->query('SELECT @@server_uuid')->fetchColumn();
+            $ownerServer=$owner->query('SELECT @@server_uuid')->fetchColumn();
+            if(!is_string($readerServer)||!preg_match('/^[a-f0-9-]{36}$/Di',$readerServer)
+                ||!is_string($ownerServer)||!preg_match('/^[a-f0-9-]{36}$/Di',$ownerServer)) {
+                $this->add('owner.server_identity','FAIL','VALID_SIF_SERVER_UUID_REQUIRED');
+            }else $this->add('owner.server_identity',hash_equals($readerServer,$ownerServer)?'PASS':'FAIL',
+                hash_equals($readerServer,$ownerServer)?'SAME_SIF_SERVER_UUID_CONFIRMED':'SIF_SERVER_UUID_MISMATCH');
+        }catch(Throwable){$this->add('owner.server_identity','BLOCKED','SIF_SERVER_UUID_METADATA_UNAVAILABLE');}
+        try {
+            $readerAccount=$reader->query('SELECT CURRENT_USER()')->fetchColumn();
+            $ownerAccount=$owner->query('SELECT CURRENT_USER()')->fetchColumn();
+            if(!is_string($readerAccount)||$readerAccount===''||!str_contains($readerAccount,'@')
+                ||!is_string($ownerAccount)||$ownerAccount===''||!str_contains($ownerAccount,'@')) {
+                $this->add('owner.account_separation','BLOCKED','EFFECTIVE_SIF_ACCOUNTS_METADATA_UNAVAILABLE');
+            }else $this->add('owner.account_separation',!hash_equals($readerAccount,$ownerAccount)?'PASS':'FAIL',
+                !hash_equals($readerAccount,$ownerAccount)?'DISTINCT_SIF_ACCOUNTS_CONFIRMED':'OWNER_AND_FISCAL_READER_ACCOUNTS_MUST_BE_DISTINCT');
+        }catch(Throwable){$this->add('owner.account_separation','BLOCKED','EFFECTIVE_SIF_ACCOUNTS_METADATA_UNAVAILABLE');}
     }
 
     public function report():array

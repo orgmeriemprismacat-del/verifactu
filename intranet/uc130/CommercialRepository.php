@@ -8,9 +8,11 @@ final class CommercialRepository
 {
     private const CORE_TABLES=['uc130_commercial_group','uc130_membership','uc130_commercial_line',
         'uc130_commercial_draft','uc130_confirmation_journal','uc130_audit_event'];
-    public function __construct(private \PDO $pdo, private string $sourceSystem = 'WEB', private array $transactionTables=[])
+    public function __construct(private \PDO $pdo, private string $sourceSystem = 'WEB', private array $transactionTables=[],
+        private int $timeoutSeconds=5)
     {
         CommercialValue::text($sourceSystem,64);
+        if($timeoutSeconds<1||$timeoutSeconds>30)throw new Uc130Error('UC130_COMMERCIAL_TIMEOUT_CONFIG',503);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, false);
     }
@@ -19,27 +21,51 @@ final class CommercialRepository
     public function transaction(callable $callback): mixed
     {
         if ($this->pdo->inTransaction()) throw new Uc130Error('UC130_NESTED_TRANSACTION',503);
-        // Coherence is provided by the group locking read and unique indexes.
-        // Avoid stale RR read views being opened by installation attestation.
-        $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
-        $this->pdo->beginTransaction();
+        $oldTimeouts=null; $committed=false;
         try {
-            self::assertInnoDb($this->pdo,array_merge(self::CORE_TABLES,$this->transactionTables));
-            $result=$callback();
+            $oldTimeouts=$this->pdo->query('SELECT @@SESSION.innodb_lock_wait_timeout AS row_timeout, '
+                .'@@SESSION.lock_wait_timeout AS metadata_timeout')->fetch(\PDO::FETCH_ASSOC);
+            if(!is_array($oldTimeouts))throw new Uc130Error('UC130_COMMERCIAL_TIMEOUT_UNAVAILABLE',503);
+            // Confirmation may already retain the SIF/WEB locks. Do not let
+            // inherited INTRA row or metadata limits stall those other writers.
+            $this->pdo->exec('SET SESSION innodb_lock_wait_timeout='.$this->timeoutSeconds);
+            $this->pdo->exec('SET SESSION lock_wait_timeout='.$this->timeoutSeconds);
+            // Coherence is provided by the group locking read and unique indexes.
+            // Avoid stale RR read views being opened by installation attestation.
+            $this->pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+            $this->pdo->beginTransaction();
+            try {
+                self::assertInnoDb($this->pdo,array_merge(self::CORE_TABLES,$this->transactionTables));
+                $result=$callback();
+            }
+            catch (\Throwable $e) {
+                if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+                if ($e instanceof \PDOException && (string)$e->getCode()==='23000') throw new Uc130Error('UC130_MEMBERSHIP_CONFLICT',409);
+                if ($e instanceof \PDOException&&in_array((int)($e->errorInfo[1]??0),[1205,1213],true))
+                    throw new Uc130Error('UC130_COMMERCIAL_LOCK_REVIEW',503);
+                throw $e;
+            }
+            try { if (!$this->pdo->commit()) throw new \RuntimeException('commit'); }
+            catch (\Throwable $e) {
+                // Outcome may be unknown; a new request/connection must consult the
+                // durable request journal with the SAME request id before replay.
+                try { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); } catch (\Throwable) {}
+                throw new Uc130Error('UC130_COMMIT_UNKNOWN',503);
+            }
+            $committed=true;
+            return $result;
+        } finally {
+            $restoreFailed=false;
+            if(is_array($oldTimeouts))foreach([
+                'innodb_lock_wait_timeout'=>'row_timeout','lock_wait_timeout'=>'metadata_timeout'
+            ] as $variable=>$key){
+                try { $this->pdo->exec('SET SESSION '.$variable.'='.(int)$oldTimeouts[$key]); }
+                catch(\Throwable) { $restoreFailed=true; }
+            }
+            // Do not replace an existing business exception or a known COMMIT
+            // with a cleanup error that could encourage a blind replay.
+            if($restoreFailed)error_log('UC130_COMMERCIAL_TIMEOUT_RESTORE_REVIEW; consult commercial journal; result_known='.($committed?'1':'0'));
         }
-        catch (\Throwable $e) {
-            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            if ($e instanceof \PDOException && (string)$e->getCode()==='23000') throw new Uc130Error('UC130_MEMBERSHIP_CONFLICT',409);
-            throw $e;
-        }
-        try { if (!$this->pdo->commit()) throw new \RuntimeException('commit'); }
-        catch (\Throwable $e) {
-            // Outcome may be unknown; a new request/connection must consult the
-            // durable request journal with the SAME request id before replay.
-            try { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); } catch (\Throwable) {}
-            throw new Uc130Error('UC130_COMMIT_UNKNOWN',503);
-        }
-        return $result;
     }
     private static function assertInnoDb(\PDO $db,array $tables): void
     {
