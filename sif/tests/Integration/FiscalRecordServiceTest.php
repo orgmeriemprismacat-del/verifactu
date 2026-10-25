@@ -16,6 +16,31 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class FiscalRecordServiceTest
 {
+    public function testUnapprovedLegacyServiceMethodsAreDefaultDeniedBeforeAnyRecordWrite(): void
+    {
+        $db = TestDatabase::fresh();
+        $default = new FiscalRecordService(
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder()
+        );
+        foreach ([
+            'createCancellationByUuid',
+            'createCancellationByNumVisible',
+            'createSubsanationByUuid',
+            'createSubsanationByNumVisible',
+        ] as $method) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $default->$method('unapproved-test-selector', ['reason' => 'TEST']),
+                403
+            );
+        }
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     public function testCreatesIdempotentCancellationAndMarksInvoiceCancelled(): void
     {
         $db = TestDatabase::fresh();
