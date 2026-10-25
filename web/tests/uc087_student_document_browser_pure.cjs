@@ -26,9 +26,18 @@ const cases = [
   ['No type selected','12345678Z','',false]
 ];
 const catalog = fs.readFileSync(path.join(root, 'web/inc/uc087/AeatRecipientCountryCatalog.php'), 'utf8');
+const academic = fs.readFileSync(path.join(root, 'web/inc/Uc087StudentDocument.php'), 'utf8');
 const excludedIssuers = ['QU','XB','XU','XN','XG'];
-const issuerCodes = Array.from(catalog.matchAll(/'([A-Z]{2})' => true/g), match => match[1])
-  .filter(code => !excludedIssuers.includes(code));
+const supplement = academic.match(/private const ADDITIONAL_ISSUER_COUNTRIES = \[([^\]]*)\];/);
+assert.ok(supplement, 'academic-only ISO issuer supplement must be explicit');
+const supplementalIssuers = Array.from(supplement[1].matchAll(/'([A-Z]{2})'/g), match => match[1]);
+assert.deepEqual(supplementalIssuers, ['AX','BL','EH','GF','GP','MF','MQ','SJ']);
+const issuerCodes = Array.from(new Set([
+  ...Array.from(catalog.matchAll(/'([A-Z]{2})' => true/g), match => match[1])
+    .filter(code => !excludedIssuers.includes(code)),
+  ...supplementalIssuers
+]));
+assert.equal(issuerCodes.length, 249, 'effective academic ISO issuer list');
 assert.ok(issuerCodes.includes('FR') && !issuerCodes.includes('ZZ'));
 const issuers = issuerCodes.join(' ');
 const forms = ['web/InscripcioCurs.php','web/InscripcioCursAfiliat.php','web/InscripcioPack.php'];
@@ -64,6 +73,7 @@ for (const filename of scripts) {
   const passportCases = [
     ['valid passport','AA1234567','FR',true],
     ['valid lowercase issuer','AB-1234','fr',true],
+    ...supplementalIssuers.map(country => ['academic-only ISO issuer '+country,'AA1234567',country,true]),
     ['minimum length','A1B','FR',true],
     ['maximum length','A'.repeat(30),'FR',true],
     ['too short','AB','FR',false],

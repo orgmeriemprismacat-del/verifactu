@@ -40,6 +40,17 @@ uc087Assert(
 $issuerCountries = Uc087StudentDocument::issuerCountries();
 uc087Assert(in_array('ES', $issuerCountries, true) && in_array('FR', $issuerCountries, true), 'canonical issuers exposed to the forms');
 uc087Assert(array_values($issuerCountries) === $issuerCountries, 'issuer list has sequential indexes');
+uc087Assert(count($issuerCountries) === 249, 'academic issuer catalog covers all ISO-3166-1 countries and territories');
+foreach (['AX','BL','EH','GF','GP','MF','MQ','SJ'] as $academicIssuer) {
+    uc087Assert(in_array($academicIssuer, $issuerCountries, true), 'academic-only ISO issuer included: ' . $academicIssuer);
+    foreach (['PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU'] as $foreignType) {
+        $document = Uc087StudentDocument::fromRequest([
+            'tipus_document'=>$foreignType,'pais_emissor_document'=>strtolower($academicIssuer),'dni'=>'AB-1234',
+        ]);
+        uc087Assert($document['country'] === $academicIssuer && $document['type'] === $foreignType,
+            'academic-only ISO issuer accepted and normalized: ' . $academicIssuer . '/' . $foreignType);
+    }
+}
 foreach (['QU','XB','XU','XN','XG','XX','ZZ',''] as $invalidIssuer) {
     uc087Assert(!in_array($invalidIssuer, $issuerCountries, true), 'invalid issuer excluded: ' . $invalidIssuer);
     uc087Reject(['tipus_document'=>'PASSAPORT','pais_emissor_document'=>$invalidIssuer,'dni'=>'AB1234'], 'invalid issuer rejected: ' . $invalidIssuer);

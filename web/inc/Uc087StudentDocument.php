@@ -6,7 +6,11 @@ declare(strict_types=1);
  * Not an AEAT recipient classification: invoice identification is confirmed
  * separately on PAY and must remain immutable after issuing.
  */
-require_once __DIR__ . '/uc087/AeatRecipientCountryCatalog.php';
+// PAY may already have loaded the canonical class through its SIF bootstrap.
+// The standalone WEB uses the promoted local dependency without redefining it.
+if (!class_exists(\Prisma\Sif\Aeat\AeatRecipientCountryCatalog::class)) {
+    require_once __DIR__ . '/uc087/AeatRecipientCountryCatalog.php';
+}
 
 final class Uc087StudentDocument
 {
@@ -16,13 +20,21 @@ final class Uc087StudentDocument
     public const FOREIGN_ID = 'DOC_ID_ESTRANGER';
     public const OTHER = 'ALTRE_ACREDITATIU';
 
-    /** @return list<string> Academic issuer codes, excluding non-country AEAT values. */
+    // Real ISO-3166-1 territories omitted by the fiscal AEAT country catalog.
+    // Academic issuer capture must not inherit fiscal XML omissions. These
+    // codes do not extend AEAT/SIF eligibility or enable IDOtro issuance.
+    private const ADDITIONAL_ISSUER_COUNTRIES = ['AX', 'BL', 'EH', 'GF', 'GP', 'MF', 'MQ', 'SJ'];
+
+    /** @return list<string> ISO-3166-1 academic issuers, excluding AEAT pseudo-countries. */
     public static function issuerCountries(): array
     {
-        return array_values(array_diff(
-            \Prisma\Sif\Aeat\AeatRecipientCountryCatalog::codes(),
-            ['QU', 'XB', 'XU', 'XN', 'XG']
-        ));
+        return array_values(array_unique(array_merge(
+            array_diff(
+                \Prisma\Sif\Aeat\AeatRecipientCountryCatalog::codes(),
+                ['QU', 'XB', 'XU', 'XN', 'XG']
+            ),
+            self::ADDITIONAL_ISSUER_COUNTRIES
+        )));
     }
 
     /** @return array{type:string,country:string,number:string} */
