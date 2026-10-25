@@ -15,6 +15,11 @@ final class Uc020bPendingWriterFakeDb extends PDO
     public array $discounts=[['PREU'=>'80.00']];
     public array $enrollments=[],$receipts=[],$queries=[];
     public int $commits=0,$rollbacks=0,$inserts=0,$lastId=0;
+    public ?string $emptyReadSql=null,$prepareFailureSql=null,$executeFailureSql=null,$fetchFailureSql=null;
+    public ?string $readState='00000';
+    public bool $throwReadState=false;
+    public ?string $commitFailure=null;
+    public bool $failRollback=false,$throwRollback=false;
     private array $save=[];
     public function __construct(){}
     public function inTransaction():bool{return $this->active;}
@@ -25,16 +30,22 @@ final class Uc020bPendingWriterFakeDb extends PDO
         $this->active=true;return true;
     }
     public function commit():bool {
+        if($this->commitFailure==='before')throw new PDOException('SYNTHETIC_COMMIT_BEFORE');
         if($this->failCommit)return false;
-        ++$this->commits;$this->active=false;return true;
+        ++$this->commits;$this->active=false;
+        if($this->commitFailure==='after')throw new PDOException('SYNTHETIC_COMMIT_AFTER');
+        return true;
     }
     public function rollBack():bool {
+        if($this->throwRollback)throw new PDOException('SYNTHETIC_ROLLBACK');
+        if($this->failRollback)return false;
         [$this->enrollments,$this->receipts,$this->lastId,$this->inserts]=$this->save;
         ++$this->rollbacks;$this->active=false;return true;
     }
     public function lastInsertId(?string $name=null):string|false{return (string)$this->lastId;}
     public function prepare(string $query,array $options=[]):PDOStatement|false{
         $this->queries[]=$query;
+        if($this->prepareFailureSql!==null && str_contains($query,$this->prepareFailureSql))throw new PDOException('SYNTHETIC_PREPARE');
         return new Uc020bPendingWriterFakeStmt($this,$query);
     }
 }
@@ -45,6 +56,7 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
     public function __construct(private Uc020bPendingWriterFakeDb $db,private string $sql){}
     public function execute(?array $params=null):bool{
         $p=$params??[];$this->rows=[];$this->affected=0;
+        if($this->db->executeFailureSql!==null && str_contains($this->sql,$this->db->executeFailureSql))return false;
         if(str_contains($this->sql,'SELECT DATABASE()')){
             $this->rows=[['schema_name'=>$this->db->schema]];
         } elseif(str_contains($this->sql,'GET_LOCK(')){
@@ -96,9 +108,22 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
         return true;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
+        if($this->db->fetchFailureSql!==null && str_contains($this->sql,$this->db->fetchFailureSql))throw new PDOException('SYNTHETIC_FETCH');
+        if($this->db->emptyReadSql!==null && str_contains($this->sql,$this->db->emptyReadSql))return false;
         return $this->rows[0]??false;
     }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if($this->db->fetchFailureSql!==null && str_contains($this->sql,$this->db->fetchFailureSql))throw new PDOException('SYNTHETIC_FETCH_ALL');
+        if($this->db->emptyReadSql!==null && str_contains($this->sql,$this->db->emptyReadSql))return [];
+        return $this->rows;
+    }
+    public function errorCode():?string{
+        if($this->db->emptyReadSql!==null && str_contains($this->sql,$this->db->emptyReadSql)){
+            if($this->db->throwReadState)throw new PDOException('SYNTHETIC_SQLSTATE');
+            return $this->db->readState;
+        }
+        return '00000';
+    }
     public function rowCount():int{return $this->affected;}
 }
 
@@ -180,5 +205,54 @@ $db=new Uc020bPendingWriterFakeDb();$db->discounts=[];
 err(409,fn()=>(new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']]))->submit(post()),
     'TOTS cannot invent a missing active course tariff');
 $db=new Uc020bPendingWriterFakeDb();err(503,fn()=>new UC020bPendingEnrollmentWriter($db,[]),'empty commercial catalog not approved');
+// Silent read failures must not become an absent idempotency receipt or an
+// absent academic duplicate, even if the SELECT successfully executed.
+foreach(['FROM uc020b_pending_enrollment_request','FROM inscripcions WHERE DNI=?'] as $sql){
+    foreach(['HY000',null,''] as $state){
+        $db=new Uc020bPendingWriterFakeDb();$db->emptyReadSql=$sql;$db->readState=$state;
+        err(503,fn()=>writer($db)->submit(post()),'empty read with untrusted SQLSTATE fails closed');
+        check(!array_filter($db->queries,fn($q)=>str_starts_with($q,'INSERT INTO inscripcions')),
+            'failed duplicate or receipt read attempts no enrollment INSERT');
+        check(!$db->active&&!$db->locked,'failed read releases transaction and academic mutex');
+    }
+}
+foreach(['00000','02000'] as $state){
+    $db=new Uc020bPendingWriterFakeDb();$db->emptyReadSql='FROM uc020b_pending_enrollment_request';$db->readState=$state;
+    check(writer($db)->submit(post())['idempotency_reused']===false,'legitimate no-row SQLSTATE remains usable');
+}
+$db=new Uc020bPendingWriterFakeDb();$db->emptyReadSql='FROM inscripcions WHERE DNI=?';$db->throwReadState=true;
+err(503,fn()=>writer($db)->submit(post()),'SQLSTATE retrieval exception is technical 503');
+foreach(['SELECT DATABASE()','FROM inscripcions WHERE DNI=?'] as $sql){
+    $db=new Uc020bPendingWriterFakeDb();$db->prepareFailureSql=$sql;
+    err(503,fn()=>writer($db)->submit(post()),'prepare PDOException normalized before or inside transaction');
+    $db=new Uc020bPendingWriterFakeDb();$db->fetchFailureSql=$sql;
+    err(503,fn()=>writer($db)->submit(post()),'fetch PDOException normalized before or inside transaction');
+}
+foreach(['before','after'] as $phase){
+    $db=new Uc020bPendingWriterFakeDb();$db->commitFailure=$phase;
+    err(409,fn()=>writer($db)->submit(post()),'COMMIT exception requires reconciliation regardless of durable outcome');
+    check(!$db->active&&!$db->locked,'uncertain COMMIT releases local resources');
+    check(count($db->receipts)===($phase==='after'?1:0),'test models actual durable COMMIT outcome');
+    $db->commitFailure=null;
+    $reply=writer($db)->submit(post());
+    check($reply['idempotency_reused']===($phase==='after'),'same request recovers after uncertain COMMIT');
+    check(count($db->enrollments)===1&&count($db->receipts)===1,'recovery creates no duplicate enrollment or receipt');
+}
+$db=new Uc020bPendingWriterFakeDb();writer($db)->submit(post());$db->commitFailure='after';
+err(409,fn()=>writer($db)->submit(post()),'replay COMMIT exception also requires reconciliation');
+check(count($db->enrollments)===1&&count($db->receipts)===1,'uncertain replay never inserts a second row');
+foreach(['failRollback','throwRollback'] as $fault){
+    $db=new Uc020bPendingWriterFakeDb();$db->commitFailure='before';$db->$fault=true;
+    err(409,fn()=>writer($db)->submit(post()),'rollback failure cannot hide uncertain COMMIT');
+    check($db->active&&!$db->locked,'test exposes unresolved transaction without leaking academic mutex');
+    $db->$fault=false;$db->rollBack();
+}
+foreach(['prepareFailureSql','fetchFailureSql'] as $fault){
+    $db=new Uc020bPendingWriterFakeDb();$db->$fault='SELECT RELEASE_LOCK';
+    err(409,fn()=>writer($db)->submit(post()),'release exception after durable commit requires reconciliation');
+    check(count($db->receipts)===1&&count($db->enrollments)===1,'release uncertainty never erases committed receipt');
+    $db->$fault=null;
+    check(writer($db)->submit(post())['idempotency_reused']===true,'release failure recovers same request without duplicate');
+}
 echo 'UC020b pending WEB enrollment writer: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);

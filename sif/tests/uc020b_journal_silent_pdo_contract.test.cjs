@@ -26,8 +26,8 @@ const cases = [
   ['fake confirms rollback and no durable mutation',runner.includes("'silent PDO INSERT failure rolls back no durable work'")
      && runner.includes("'silent PDO SELECT-all failure leaves no work'")],
   ['journal still has one transaction',service.includes('if ($db->beginTransaction() !== true)')
-     && service.includes('if ($db->commit() !== true)')
-     && service.includes('if ($db->inTransaction()) $db->rollBack()')],
+     && service.includes('SensitiveDiscountCommitAcknowledgement::commit($db,')
+     && service.includes('SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db)')],
 ];
 for(const [name,passed] of cases) assert.ok(passed,name);
 console.log('UC020b journal silent PDO source: '+cases.length+' PASS (static, no PHP/DB)');

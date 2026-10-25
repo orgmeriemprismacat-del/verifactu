@@ -36,6 +36,7 @@ final class FinalizerSifPdo extends PDO
     public bool $extraReview=false;
     public bool $returnFalseBegin=false;
     public bool $returnFalseCommit=false;
+    public ?string $commitFailure=null;
     public bool $returnFalseRead=false;
     public bool $throwOnFetch=false;
     public bool $throwOnFetchAll=false;
@@ -80,7 +81,13 @@ final class FinalizerSifPdo extends PDO
         if($this->returnFalseBegin)return false;
         $this->snap=[$this->case,$this->review,$this->projection];$this->active=true;return true;
     }
-    public function commit():bool{if($this->returnFalseCommit)return false;$this->active=false;return true;}
+    public function commit():bool{
+        if($this->commitFailure==='before')throw new PDOException('SYNTHETIC_COMMIT_BEFORE');
+        if($this->returnFalseCommit)return false;
+        $this->active=false;
+        if($this->commitFailure==='after')throw new PDOException('SYNTHETIC_COMMIT_AFTER');
+        return true;
+    }
     public function rollBack():bool{[$this->case,$this->review,$this->projection]=$this->snap;$this->active=false;return true;}
     public function prepare(string $query,array $options=[]):PDOStatement|false{return new FinalizerSifStmt($this,$query);}
 }
@@ -243,5 +250,13 @@ check($sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']=
 
 try{new SensitiveDiscountProjectionFinalizer([],static fn()=>true,static fn()=>true,static fn()=>[],static fn()=>[]);check(false,'empty policy denied');}catch(SifException $e){check($e->getCode()===503,'empty policy denied');}
 
+foreach(['before','after'] as $phase){
+    $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->commitFailure=$phase;
+    rejects(409,fn()=>finalize($sif,$web),'finalizer COMMIT exception cannot claim DONE');
+    check(!$sif->active&&$sif->projection['STATUS']===($phase==='after'?'DONE':'READY_FOR_WEB'),'finalizer durable outcome retained or rolled back');
+    $sif->commitFailure=null;
+    $again=finalize($sif,$web);
+    check($again['idempotency_reused']===($phase==='after')&&$sif->review['STATUS']==='DONE','finalizer recovery reuses exact committed outcome');
+}
 echo "UC020b projection finalizer: {$passed} PASS / {$failed} FAIL\n";
 exit($failed?1:0);

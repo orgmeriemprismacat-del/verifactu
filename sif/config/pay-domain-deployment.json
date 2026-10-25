@@ -1075,7 +1075,8 @@
     "src/Service/SensitiveDiscountPublicLineFactory.php",
     "src/Service/SensitiveDiscountWebProjectionWriter.php",
     "src/Service/SensitiveDiscountWebReceipt.php",
-    "src/Service/SensitiveDiscountWebReceiptVerifier.php"
+    "src/Service/SensitiveDiscountWebReceiptVerifier.php",
+    "src/Service/SensitiveDiscountCommitAcknowledgement.php"
   ],
   "webFiles": [
     ".htaccess",

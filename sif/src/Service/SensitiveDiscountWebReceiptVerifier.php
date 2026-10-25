@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -118,12 +120,11 @@ final class SensitiveDiscountWebReceiptVerifier
                     && $projection['web_receipt_at_utc'] !== $receipt['recorded_at_utc'])) {
                 throw SifException::conflict('UC020b WEB receipt and current enrollment are not reconciled.');
             }
-            if ($webDb->commit() !== true) {
-                throw SifException::conflict('UC020b WEB read transaction could not commit.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($webDb, 'UC020b WEB read transaction could not commit.');
+
             return $receipt;
         } catch (\Throwable $e) {
-            if ($webDb->inTransaction()) $webDb->rollBack();
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($webDb);
             throw $e;
         }
     }

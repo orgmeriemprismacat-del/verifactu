@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -55,19 +57,15 @@ final class SensitiveDiscountPendingEnrollmentGuard
             throw SifException::conflict('UC020b WEB intake lost its shared row lock.');
         }
         if (!$sifCommitted) {
-            if ($this->webDb->rollBack() !== true) {
+            if (!SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($this->webDb)) {
                 throw SifException::conflict('UC020b WEB read rollback could not be confirmed.');
             }
             return;
         }
         try {
-            if ($this->webDb->commit() !== true) {
-                throw SifException::conflict('UC020b WEB read commit cannot be confirmed; reconcile the case.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($this->webDb, 'UC020b WEB read commit cannot be confirmed; reconcile the case.');
         } catch (\Throwable $error) {
-            if ($this->webDb->inTransaction()) {
-                $this->webDb->rollBack();
-            }
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($this->webDb);
             throw $error;
         }
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -197,9 +199,8 @@ final class SensitiveDiscountProjectionFinalizer
                     || $payload['web_receipt_at_utc']!==$receipt['recorded_at_utc']) {
                     throw SifException::conflict('UC020b completed SIF projection does not match WEB receipt.');
                 }
-                if ($sifDb->commit() !== true) {
-                    throw SifException::conflict('UC020b SIF completed replay commit outcome is ambiguous.');
-                }
+                SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF completed replay commit outcome is ambiguous.');
+
                 return self::result($validation,true);
             }
             if($reviews[0]['STATUS']!=='PENDING_PROJECTION') {
@@ -228,11 +229,10 @@ final class SensitiveDiscountProjectionFinalizer
                 throw SifException::unavailable('UC020b review completion SQL failed.');
             }
             if($s->rowCount()!==1)throw SifException::conflict('UC020b review completion changed concurrently.');
-            if ($sifDb->commit() !== true) {
-                throw SifException::conflict('UC020b SIF finalization commit outcome requires reconciliation.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF finalization commit outcome requires reconciliation.');
+
             return self::result($validation,false);
-        }catch(\Throwable $error){if($sifDb->inTransaction())$sifDb->rollBack();throw $error;}
+        }catch(\Throwable $error){SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($sifDb);throw $error;}
     }
 
     private function one(\PDO $db,string $sql,array $args):?array

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -104,7 +106,7 @@ final class SensitiveDiscountProjectionReconfirmation
                 if (($stored['confirmation_sha256'] ?? null) !== $proofHash) {
                     throw SifException::conflict('UC020b confirmation replay differs from durable proof.');
                 }
-                if ($db->commit() !== true) throw SifException::conflict('UC020b confirmation replay commit outcome is uncertain.');
+                SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b confirmation replay commit outcome is uncertain.');
                 return self::result($requestId, true);
             }
             if ($work['STATUS'] !== 'WAITING_RECONFIRMATION'
@@ -128,10 +130,10 @@ final class SensitiveDiscountProjectionReconfirmation
             if ($update->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection confirmation concurrently changed.');
             }
-            if ($db->commit() !== true) throw SifException::conflict('UC020b confirmation commit outcome is uncertain.');
+            SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b confirmation commit outcome is uncertain.');
             return self::result($requestId,false);
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) $db->rollBack();
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
             throw $e;
         }
     }

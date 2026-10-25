@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -131,7 +133,7 @@ final class SensitiveDiscountCaseRegistrationService
                     || !$this->sameSnapshot($snapshot, $existing['RULE_SNAPSHOT_JSON'] ?? null)) {
                     throw SifException::conflict('UC020b idempotency key was reused for a different case or rule.');
                 }
-                if ($db->commit() !== true) throw SifException::conflict('UC020b registration replay commit outcome is uncertain.');
+                SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b registration replay commit outcome is uncertain.');
                 return self::result($existing, true);
             }
             // No second documentary case of ANY category for the same operation
@@ -158,12 +160,10 @@ final class SensitiveDiscountCaseRegistrationService
             if ($insert->rowCount() !== 1) {
                 throw SifException::conflict('UC020b pending case was not durably inserted.');
             }
-            if ($db->commit() !== true) throw SifException::conflict('UC020b registration commit outcome is uncertain.');
+            SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b registration commit outcome is uncertain.');
             return self::result(['UUID_VALIDATION' => $uuidValidation, 'STATUS' => 'PENDING'], false);
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
             throw $error;
         }
     }

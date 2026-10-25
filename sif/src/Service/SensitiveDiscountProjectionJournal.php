@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -167,7 +169,7 @@ final class SensitiveDiscountProjectionJournal
                     || ($decoded['actor_sha256'] ?? null) !== $payload['actor_sha256']) {
                     throw SifException::conflict('UC020b projection replay binding changed.');
                 }
-                if ($db->commit() !== true) throw SifException::conflict('UC020b journal replay commit outcome is uncertain.');
+                SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b journal replay commit outcome is uncertain.');
                 return self::result($requestId, $validation, $state, true);
             }
             if ($requireExisting) {
@@ -191,10 +193,10 @@ final class SensitiveDiscountProjectionJournal
             if ($insert->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection journal insert did not persist.');
             }
-            if ($db->commit() !== true) throw SifException::conflict('UC020b journal commit outcome is uncertain.');
+            SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b journal commit outcome is uncertain.');
             return self::result($requestId, $validation, 'WAITING_RECONFIRMATION', false);
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) $db->rollBack();
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
             throw $error;
         }
     }

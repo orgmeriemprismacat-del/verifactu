@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
@@ -156,9 +158,7 @@ final class SensitiveDiscountNeutralNotificationOutboxService
                 (string)($students[0]['CORREU'] ?? '')
             );
             $enqueued = $this->outbox->enqueue($sif, $message);
-            if ($sif->commit() !== true) {
-                throw SifException::conflict('UC020b notification outbox commit requires reconciliation.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($sif, 'UC020b notification outbox commit requires reconciliation.');
             return [
                 'uuid_notification'=>(string)$enqueued['uuid_notification'],
                 'status'=>(string)$enqueued['status'],
@@ -167,7 +167,7 @@ final class SensitiveDiscountNeutralNotificationOutboxService
                 'payment_enabled'=>false,
             ];
         } catch (\Throwable $error) {
-            if ($sif->inTransaction()) $sif->rollBack();
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($sif);
             throw $error;
         }
     }

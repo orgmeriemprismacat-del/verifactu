@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -177,7 +179,8 @@ final class SensitiveDiscountApprovedAmountBinder
                 try{$existing=DecimalAmount::cents($case['RESULT_DISCOUNT_AMOUNT']);}
                 catch(\InvalidArgumentException $e){$existing=-1;}
                 if($existing!==$discount)throw SifException::conflict('UC020b stored amount conflicts with the current approved quote.');
-                if ($db->commit() !== true) throw SifException::conflict('UC020b binder replay commit outcome is uncertain.');return self::result($uuidValidation,$amount,true);
+                SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b binder replay commit outcome is uncertain.');
+                return self::result($uuidValidation,$amount,true);
             }
             if((string)$works[0]['STATUS']!=='PENDING_PROJECTION'){
                 throw SifException::conflict('UC020b binding cannot modify a completed projection.');
@@ -187,8 +190,9 @@ final class SensitiveDiscountApprovedAmountBinder
                  WHERE UUID_VALIDATION=? AND STATUS=\'APPROVED\' AND RESULT_DISCOUNT_AMOUNT IS NULL',
                 [$amount,$uuidValidation]);
             if($s->rowCount()!==1)throw SifException::conflict('UC020b approved amount changed concurrently.');
-            if ($db->commit() !== true) throw SifException::conflict('UC020b binder commit outcome is uncertain.');return self::result($uuidValidation,$amount,false);
-        } catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+            SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b binder commit outcome is uncertain.');
+            return self::result($uuidValidation,$amount,false);
+        } catch(\Throwable $e){SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);throw $e;}
     }
 
 

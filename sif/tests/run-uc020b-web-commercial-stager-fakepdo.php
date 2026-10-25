@@ -21,6 +21,8 @@ const QUOTE_HASH='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
 final class Uc020bStageFakeDb extends PDO {
     public bool $active=false,$locked=false,$failBegin=false,$failCommit=false;
+    public ?string $commitFailure=null;
+    public bool $throwRelease=false;
     public bool $throwOnFetch=false,$throwOnFetchAll=false;
     public string $schema;
     public array $student,$receipt,$operations=[],$parties=[];
@@ -58,8 +60,11 @@ final class Uc020bStageFakeDb extends PDO {
         $this->snapshot=[$this->operations,$this->parties];$this->active=true;return true;
     }
     public function commit():bool{
+        if($this->commitFailure==='before')throw new PDOException('SYNTHETIC_COMMIT_BEFORE');
         if($this->failCommit)return false;
-        $this->active=false;++$this->commits;return true;
+        $this->active=false;++$this->commits;
+        if($this->commitFailure==='after')throw new PDOException('SYNTHETIC_COMMIT_AFTER');
+        return true;
     }
     public function rollBack():bool{
         [$this->operations,$this->parties]=$this->snapshot;
@@ -83,7 +88,10 @@ final class Uc020bStageFakeStmt extends PDOStatement {
         if(str_contains($this->sql,'SELECT DATABASE()'))$this->rows=[['schema_name'=>$this->db->schema]];
         elseif(str_contains($this->sql,'information_schema.TABLES'))$this->rows=$this->db->engine;
         elseif(str_contains($this->sql,'GET_LOCK(')){$this->db->locked=true;$this->rows=[['acquired'=>1]];}
-        elseif(str_contains($this->sql,'RELEASE_LOCK(')){$this->db->locked=false;$this->rows=[['released'=>1]];}
+        elseif(str_contains($this->sql,'RELEASE_LOCK(')){
+            if($this->db->throwRelease)throw new PDOException('SYNTHETIC_RELEASE');
+            $this->db->locked=false;$this->rows=[['released'=>1]];
+        }
         elseif(str_contains($this->sql,'FROM inscripcions WHERE ID='))$this->rows=$p[0]===712?[$this->db->student]:[];
         elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request'))$this->rows=$p[0]===712?[$this->db->receipt]:[];
         elseif(str_contains($this->sql,'FROM commercial_operation_party WHERE')) {
@@ -224,5 +232,23 @@ foreach (['REJECTED','CANCELLED','FAILED','PENDING_PAYMENT','PENDING_REVIEW'] as
     $unsafe=policy();$unsafe['pending_status']=$unapproved;
     rejected(503,fn()=>service($unsafe),'noncanonical stage policy '.$unapproved.' denied');
 }
+foreach([0,1] as $side){
+    foreach(['before','after'] as $phase){
+        $db=fixtures();$db[$side]->commitFailure=$phase;
+        rejected(409,fn()=>run($db),'staging COMMIT exception on either database requires reconciliation');
+        $durable=$side===1||$phase==='after';
+        ok(count($db[0]->operations)===($durable?1:0),'staging retains exact SIF durable outcome');
+        ok(!$db[0]->active&&!$db[1]->active&&!$db[0]->locked,'uncertain staging releases local locks and transactions');
+        $db[$side]->commitFailure=null;
+        $recovered=run($db);
+        ok($recovered['idempotency_reused']===$durable&&count($db[0]->operations)===1&&count($db[0]->parties)===1,
+            'same staging key recovers without second operation or beneficiary');
+    }
+}
+$db=fixtures();$db[0]->throwRelease=true;
+rejected(409,fn()=>run($db),'staging lock release exception after commit requires reconciliation');
+ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'release failure preserves durable SIF operation');
+$db[0]->throwRelease=false;
+ok(run($db)['idempotency_reused']===true&&count($db[0]->operations)===1,'release failure recovers exact staging request');
 echo 'UC020b WEB to SIF stager: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);

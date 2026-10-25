@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -286,14 +288,10 @@ final class SensitiveDiscountWebProjectionWriter
             // Failure can be ambiguous after this commit. Never retry blindly:
             // the next run must look for and verify the durable WEB receipt.
             $commitAmbiguous = true;
-            if ($webDb->commit() !== true) {
-                throw SifException::conflict('UC020b WEB commit outcome requires durable receipt reconciliation.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($webDb, 'UC020b WEB commit outcome requires durable receipt reconciliation.');
             $webCommitted = true;
             $commitAmbiguous = false;
-            if ($sifDb->commit() !== true) {
-                throw SifException::conflict('UC020b SIF post-WEB commit outcome requires reconciliation.');
-            }
+            SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF post-WEB commit outcome requires reconciliation.');
             return [
                 'status' => 'WEB_APPLIED_AWAITING_SIF',
                 'idempotency_reused' => $reused,
@@ -302,8 +300,8 @@ final class SensitiveDiscountWebProjectionWriter
                 'receipt' => $receipt,
             ];
         } catch (\Throwable $error) {
-            if ($webStarted && $webDb->inTransaction()) $webDb->rollBack();
-            if ($sifDb->inTransaction()) $sifDb->rollBack();
+            if ($webStarted) SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($webDb);
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($sifDb);
             if ($webCommitted || $commitAmbiguous) {
                 throw SifException::conflict('UC020b WEB commit outcome requires durable receipt reconciliation.');
             }

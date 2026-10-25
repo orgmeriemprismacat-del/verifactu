@@ -32,6 +32,8 @@ final class Uc020bJournalFakePdo extends PDO
     public bool $active = false;
     public bool $returnFalseBegin=false;
     public bool $returnFalseCommit=false;
+    public ?string $commitFailure=null;
+    public bool $rollbackThrows=false;
     public int $beginIndex=0;
     public int $commitIndex=0;
     public ?int $returnFalseOnBeginNumber=null;
@@ -83,8 +85,15 @@ final class Uc020bJournalFakePdo extends PDO
         $this->active=true;
         return true;
     }
-    public function commit(): bool { ++$this->commitIndex; if ($this->returnFalseCommit || $this->returnFalseOnCommitNumber===$this->commitIndex) return false; $this->active=false; return true; }
-    public function rollBack(): bool { $this->projection=$this->snapshot; $this->active=false; return true; }
+    public function commit(): bool {
+        ++$this->commitIndex;
+        if($this->commitFailure==='before')throw new PDOException('SYNTHETIC_COMMIT_BEFORE');
+        if ($this->returnFalseCommit || $this->returnFalseOnCommitNumber===$this->commitIndex) return false;
+        $this->active=false;
+        if($this->commitFailure==='after')throw new PDOException('SYNTHETIC_COMMIT_AFTER');
+        return true;
+    }
+    public function rollBack(): bool { if($this->rollbackThrows)throw new PDOException('SYNTHETIC_ROLLBACK'); $this->projection=$this->snapshot; $this->active=false; return true; }
     public function prepare(string $query, array $options=[]): PDOStatement|false
     {
         $this->sqlLog[] = $query;
@@ -286,5 +295,15 @@ verify(!$db->inTransaction()&&$db->projection===[],'COMMIT false does not claim 
 $db=fixtures();call($db);$db->returnFalseCommit=true;
 rejects(409,fn()=>call($db),'projection journal replay requires COMMIT true');
 
+foreach(['before','after'] as $phase){
+    $db=fixtures();$db->commitFailure=$phase;
+    rejects(409,fn()=>call($db),'journal COMMIT exception requires same-request reconciliation');
+    verify(!$db->active && count($db->projection)===($phase==='after'?1:0),'journal fake models actual durable outcome');
+    $db->commitFailure=null;
+    $recovered=call($db);
+    verify($recovered['idempotency_reused']===($phase==='after')&&count($db->projection)===1,'journal same-request recovery never duplicates work');
+}
+$db=fixtures();$db->commitFailure='before';$db->rollbackThrows=true;
+rejects(409,fn()=>call($db),'failed rollback cannot mask journal commit uncertainty');
 echo "UC-020b projection journal: {$passes} PASS / {$fails} FAIL\n";
 exit($fails>0?1:0);

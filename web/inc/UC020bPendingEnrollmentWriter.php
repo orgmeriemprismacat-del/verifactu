@@ -127,7 +127,7 @@ final class UC020bPendingEnrollmentWriter
                         || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
-                    if ($this->db->commit()!==true)throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409);
+                    $this->commitConfirmed();
                     return self::result($id,true);
                 }
                 // The same academic lock is used by every normal UC-107 course writer.
@@ -154,10 +154,16 @@ final class UC020bPendingEnrollmentWriter
                     throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
                 }
                 $this->assertNamedLock($lock);
-                if ($this->db->commit()!==true)throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409);
+                $this->commitConfirmed();
                 return self::result($id,false);
             }catch (Throwable $e) {
-                if ($this->db->inTransaction())$this->db->rollBack();
+                try {
+                    if ($this->db->inTransaction() && $this->db->rollBack()!==true) {
+                        throw new RuntimeException('UC020B_WEB_ROLLBACK_UNCERTAIN',409);
+                    }
+                }catch(Throwable $rollbackError){
+                    throw new RuntimeException('UC020B_WEB_ROLLBACK_UNCERTAIN',409,$e);
+                }
                 if (!in_array((int)$e->getCode(),[409,422,503],true)) {
                     throw new RuntimeException('UC020B_PENDING_DATABASE_UNAVAILABLE',503,$e);
                 }
@@ -165,7 +171,8 @@ final class UC020bPendingEnrollmentWriter
             }
         }catch(Throwable $e){$primary=$e;throw $e;}
         finally {
-            $released=$this->one('SELECT RELEASE_LOCK(?) AS released',[$lock]);
+            try {$released=$this->one('SELECT RELEASE_LOCK(?) AS released',[$lock]);}
+            catch(Throwable $releaseError){throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary??$releaseError);}
             if ((int)($released['released']??0)!==1) {
                 throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary);
             }
@@ -253,17 +260,51 @@ final class UC020bPendingEnrollmentWriter
     }
     private function one(string $sql,array $args):?array
     {
-        $stmt=$this->db->prepare($sql);
-        if($stmt===false||$stmt->execute($args)!==true)throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
-        $row=$stmt->fetch(PDO::FETCH_ASSOC);
-        return is_array($row)?$row:null;
+        $stmt=$this->query($sql,$args);
+        try {
+            $row=$stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row!==false && !is_array($row))throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+            $this->assertReadState($stmt);
+            return $row===false?null:$row;
+        }catch(PDOException $e){throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503,$e);}
     }
     private function all(string $sql,array $args):array
     {
-        $stmt=$this->db->prepare($sql);
-        if($stmt===false||$stmt->execute($args)!==true)throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
-        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
-        return is_array($rows)?$rows:[];
+        $stmt=$this->query($sql,$args);
+        try {
+            $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (!is_array($rows))throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+            $this->assertReadState($stmt);
+            return $rows;
+        }catch(PDOException $e){throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503,$e);}
+    }
+    private function query(string $sql,array $args):PDOStatement
+    {
+        try {
+            $stmt=$this->db->prepare($sql);
+            if($stmt===false||$stmt->execute($args)!==true)throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+            return $stmt;
+        }catch(PDOException $e){throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503,$e);}
+    }
+    private function assertReadState(PDOStatement $stmt):void
+    {
+        // A successful execute does not establish that fetch/fetchAll succeeded.
+        // In particular a failed duplicate/idempotency read must never create
+        // a new enrollment. Unknown SQLSTATE is not proof of an empty result.
+        if (!in_array($stmt->errorCode(),['00000','02000'],true)) {
+            throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+        }
+    }
+    private function commitConfirmed():void
+    {
+        try {
+            if ($this->db->commit()!==true)throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409);
+        }catch(Throwable $e){
+            // The server may have committed before the connection failed.
+            // Reconcile the SAME request/receipt; never classify this as a
+            // pre-write outage or tell the caller a fresh request is safe.
+            throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409,$e);
+        }
     }
     private static function result(int $id,bool $reused):array
     {

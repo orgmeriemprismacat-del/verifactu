@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -221,19 +223,20 @@ final class SensitiveDiscountPendingCommercialStager
                     'line_amount'=>$netText,'snapshot_json'=>$partySnapshot,
                 ]);
             }
-            if($sif->commit()!==true)throw SifException::conflict('UC020b SIF staging commit uncertain.');
+            SensitiveDiscountCommitAcknowledgement::commit($sif, 'UC020b SIF staging commit uncertain.');
             $sifTransaction=false;
-            if($web->commit()!==true)throw SifException::conflict('UC020b WEB lock release uncertain.');
+            SensitiveDiscountCommitAcknowledgement::commit($web, 'UC020b WEB lock release uncertain.');
             $webTransaction=false;
             return ['uuid_operation'=>$uuid,'subject_party_key'=>$partyKey,'id_insc'=>$id,
                 'status'=>$this->labels['pending_status'],'idempotency_reused'=>$reused,
                 'sif_case_created'=>false,'payment_enabled'=>false,'fiscal_authorized'=>false];
         }catch(\Throwable $error){
-            if($sifTransaction&&$sif->inTransaction())$sif->rollBack();
-            if($webTransaction&&$web->inTransaction())$web->rollBack();
+            if ($sifTransaction) SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($sif);
+            if ($webTransaction) SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($web);
             throw $error;
         }finally{
-            $released=$this->one($sif,'SELECT RELEASE_LOCK(?) AS released',[$lock]);
+            try {$released=$this->one($sif,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}
+            catch(\Throwable $releaseError){throw SifException::conflict('UC020b SIF staging lock release uncertain.');}
             if((int)($released['released']??0)!==1){
                 throw SifException::conflict('UC020b SIF staging lock release uncertain.');
             }

@@ -15,7 +15,7 @@ const tests=[
   ['row fetch maps PDOException unavailable',src.includes("UC020b approved amount row fetch unavailable.")],
   ['multiple fetch maps PDOException and false',src.includes("UC020b approved amount rows fetch unavailable.")&&src.includes("if (!is_array($rows))")],
   ['frozen amounts remain exact',src.includes('DecimalAmount::cents($quote[\'gross\'])')&&src.includes('DecimalAmount::format($discount)')],
-  ['SIF commit is still required',src.includes("if ($db->commit() !== true)")],
+  ['SIF commit is still required',src.includes("SensitiveDiscountCommitAcknowledgement::commit($db,")],
   ['fake PDO test SELECT prepare false',spec.includes('binder SELECT prepare false is technical outage')],
   ['fake PDO test SELECT execute false',spec.includes('binder parent SELECT execute false is 503') &&spec.includes('binder locked operation SELECT false is 503')],
   ['fake PDO test REVIEW false',spec.includes('binder REVIEW SELECT execute false is 503')],
