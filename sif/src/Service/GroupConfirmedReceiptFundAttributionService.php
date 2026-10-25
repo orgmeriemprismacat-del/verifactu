@@ -115,11 +115,14 @@ final class GroupConfirmedReceiptFundAttributionService
 
     private function cents(mixed $value): int
     {
-        $raw = trim((string) $value);
-        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+        // MySQL DECIMAL values must cross this fiscal boundary as exact
+        // strings. Casting floats/bools (or trimming values) would silently
+        // normalize evidence before reconciliation with the banked CHARGE.
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
             throw SifException::validation('Invalid exact group receipt amount');
         }
-        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        [$euros, $fraction] = array_pad(explode('.', $value, 2), 2, '');
         return (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
