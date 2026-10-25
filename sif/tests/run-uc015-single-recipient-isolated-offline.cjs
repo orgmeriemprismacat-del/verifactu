@@ -22,7 +22,8 @@ const cases = [
   ['PACK MySQL8 display query is deterministic and complete',
    web.includes('AS pack_due') && web.includes('AS pack_paid')
    && web.includes("ORDER BY i.ID ASC LIMIT 1")
-   && web.includes("AND mixed.TIPUS_INSC<>'P'")
+   && web.includes("mixed.TIPUS_INSC IS NULL OR mixed.TIPUS_INSC<>'P'")
+   && web.includes('COUNT(*) = COUNT(p.A_PAGAR)')
    && web.includes('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE')
    && !web.includes("GROUP BY IDPAG\";")],
   ['PACK display bound IDs and safe legacy reference parsing',
