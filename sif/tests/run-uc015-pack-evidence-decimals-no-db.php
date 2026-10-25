@@ -16,6 +16,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 $verifier = new \Prisma\Sif\Service\RedsysPackEvidenceVerifier();
 $money = new ReflectionMethod($verifier, 'money');
 $sum = new ReflectionMethod($verifier, 'sumMoney');
+$legacyAmounts = new ReflectionMethod($verifier, 'legacyAmountsMatch');
 $checks = 0;
 $failed = 0;
 
@@ -58,6 +59,28 @@ foreach ([
     $assert($label, $expected, $sum->invoke($verifier, $values));
 }
 
+// A pair of absent or invalid amounts must never prove historic settlement.
+// This regression invokes the actual private policy method, without a DB.
+foreach ([
+    ['both legacy amounts absent', false, null, null],
+    ['two malformed amounts', false, 'bad', 'bad'],
+    ['both subcent amounts', false, '10.005', '10.005'],
+    ['due is missing', false, null, '12.00'],
+    ['paid is missing', false, '12.00', null],
+    ['different exact cents', false, '12.00', '11.99'],
+    ['equivalent exact decimal formats', true, '12', '12.00'],
+    ['exact high historical settlement', true, '9999999999.99', '9999999999.99'],
+] as [$label, $expected, $due, $paid]) {
+    ++$checks;
+    $actual = $legacyAmounts->invoke($verifier, $due, $paid);
+    if ($actual !== $expected) {
+        ++$failed;
+        fwrite(STDERR, '[FAIL] ' . $label . ': expected '
+            . var_export($expected, true) . ', got '
+            . var_export($actual, true) . PHP_EOL);
+    }
+}
+
 echo "UC-015 evidence decimal boundary: " . ($checks - $failed)
     . " PASS, $failed FAIL ($checks checks)" . PHP_EOL;
-exit($failed === 0 && $checks === 19 ? 0 : 1);
+exit($failed === 0 && $checks === 27 ? 0 : 1);
