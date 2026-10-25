@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordService;
 use Prisma\Sif\Service\FiscalRecordLegacyCliWriteGate;
+use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -36,7 +37,13 @@ try {
         new TransactionRunner($sifDb),
         new ManualPaymentInvoiceRepository(),
         new FiscalRecordRepository(new HashCalculator()),
-        new FiscalRecordPayloadBuilder()
+        new FiscalRecordPayloadBuilder(),
+        null,
+        null,
+        FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+            (string) ($config['env'] ?? ''),
+            (string) ($config['db']['dsn'] ?? '')
+        )
     );
     $byUuid = $selector['type'] === 'uuid';
 
