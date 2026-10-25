@@ -2021,3 +2021,8 @@ SUPERADA PARCIALMENT PER aquesta continuació la nota anterior que deixava el co
 [DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07](DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md): instrucció expressa de resoldre els bloquejos de codi/paquet/migració. Promoció individual de dependències absents de main/#1099 amb procedència i preservació dels deltes de #976/#1318; tancament PACK i retorns privats PAY. Prelude nou de migració i validació d'esquema preservant SQL/hashes històrics, dades i UUID de factura. Cap política fiscal nova. [Dossier 21](../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md) amb proves i límits.
 
 SUPERADA PARCIALMENT la nota de fonts absents/outbox omès del dossier 20 segons les evidències noves; conservar el tall anterior. Runner complet i builder locals no equivalen a hosting verificat ni desplegament. Sense merge, operacions fiscals, DDL/grants operatius, flags o FTP.
+
+
+## 25/10/2026 — Formularis UC115 ajornats i tancament del paquet UC130
+
+[DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08](DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md): la responsable respon «continua» a la proposta concreta de desactivar temporalment els formularis de llista d’espera. Avís sense captació i handlers sense enviament, preservant contacte existent, altes/pagaments ordinaris i ajornament UC115. Cap endpoint legacy restaurat ni gate relaxat. Implementació a #1318, documentació/dependència a #1315; cap integració a main ni autorització operativa.

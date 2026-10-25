@@ -1,5 +1,7 @@
 # UC130 — Resolució del paquet PAY i del bootstrap de migracions
 
+> **Continuació posterior:** la responsable ha respost «continua» a la proposta concreta de desactivar els formularis. [Decisió -08 i tancament del paquet](22-pausa-uc115-i-paquet-complet-2026-10-25.md). Els resultats d’aquest dossier són la fotografia anterior a aquesta continuació.
+
 Continuació de #1318 sobre `703b18a7224c2e8b692e95abf2cfb9021eb31171`, amb dependència de #1315. Heads reconsultats: main `175bb506144a2b13223f310a83e5a79e8eb4536f`, #976 `cc78ab8038091a57aabd55bfd0ee62a2570aa3f6`, #1099 `701d17a22eb9cf5f3315e412dcbe052151b95132`. Tots els fronts continuen sense merge.
 
 ## Dependències i retorns
