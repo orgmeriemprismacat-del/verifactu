@@ -70,22 +70,21 @@ try {
         }
         Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
+        $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
-            if (!is_string($posted['billing_' . $key] ?? null)) {
-                throw new RuntimeException('BILLING_FIELD_MISSING');
-            }
-            $input[$key] = $posted['billing_' . $key];
+            $input[$key] = $posted['billing_' . $key] ?? null;
+            $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $posted)) {
-                // Malformed POST arrays are not recoverable fiscal text. Never
-                // reflect them into the editable 422 confirmation form.
-                if (!is_string($posted['billing_' . $identityField])) {
-                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
-                }
                 $input[$identityField] = $posted['billing_' . $identityField];
+                $billingInputRecoverable = $billingInputRecoverable
+                    && is_string($input[$identityField]);
             }
         }
+        // Authenticate the existing CSRF/scope/expiry before fiscal validation.
+        // Even a malformed authenticated correction must revoke the old nonce;
+        // only all-string inputs may be reflected in the editable 422 form.
         $result = CourseBillingConfirmation::confirm(
             $approved, $checkoutToken, $billingCsrf, $input
         );
@@ -167,7 +166,8 @@ try {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+    if (($confirmed ?? false) && $billingError !== null
+        && ($billingInputRecoverable ?? false) && isset($input)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;

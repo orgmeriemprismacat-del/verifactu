@@ -85,7 +85,9 @@ final class CourseBillingConfirmationPolicy
             || preg_match('/\p{Cf}/u', $payerName) === 1
             || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $payerName) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $payerName)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $payerDocument)) {
+            // Exact PAY declared-payer format parity, independent of the
+            // recipient's NIF/IDOtro classification and fiscal entitlement.
+            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $payerDocument)) {
             throw SifException::validation('Invalid UC014 declared payer');
         }
 
