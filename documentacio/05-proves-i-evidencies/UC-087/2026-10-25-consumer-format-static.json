@@ -44,7 +44,7 @@
     {
       "path": "intranet/tests/uc087-academic-document-query-pure.php",
       "sha256": "bb99618479e63455e0ceb82c16cff1a4bee866bdf0ad166ab1670f73c8534b9a",
-      "baseline_blob": "HEAD:intranet/tests/uc087-academic-document-query-pure.php"
+      "baseline_blob": null
     },
     {
       "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
@@ -54,7 +54,8 @@
     {
       "path": "sif/tests/run-uc087-uc116-document-format-no-db.php",
       "sha256": "8b4a356be6522fbb23a07db497ad15b1ca6a429710f7b8c650bda059fec6d07d",
-      "baseline_blob": "HEAD:sif/tests/run-uc087-uc116-document-format-no-db.php"
+      "baseline_blob": null
     }
-  ]
+  ],
+  "provenance_note": "New files have null baseline_blob; final exact Git blobs are in completion-manifest.json."
 }

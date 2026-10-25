@@ -83,3 +83,8 @@ El guard CURS/USOC s'aplica després de verificar un eventual replay autoritzat 
 **Evidència focalitzada nova:** `web/tests/uc087_student_document_browser_pure.cjs` conté 12 casos DNI/NIE i 8 casos passaport per cadascun dels tres scripts. **60/60 PASS en V8 aïllat** executant les funcions JS extretes dels tres blobs exactes de GitHub, sense navegador real ni PHP/MySQL. [Evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-25-student-document-browser-validation-v8.json). Els 34/34 anteriors del contracte transversal romanen vigents com a inspeccions de fonts, no com a proves natives.
 
 **Estat sense canvis:** encara no s'han executat `php -l`, runners PHP natius, proves HTTP, MySQL, migracions, DEV/PRE o Redsys (ajornades expressament). Les decisions de #1314 sobre col·lisions acadèmiques de documents de mateix número però tipus o país diferent continuen pendents; el comportament segur és fallar tancat sense verificació física. `IDOtro` fiscal roman OFF i no s'ha fet merge ni desplegament.
+
+
+## Continuació 25/10/2026 · estat posterior de #1307
+
+Les fotografies anteriors de captura limitada a CURS/USOC/PACK i els pendents d’implementació de TALLER/GRUP queden **SUPERADES PER** [UC087/30](30-continuacio-captura-i-contractes-2026-10-25.md) quant al codi de la branca. El dossier vigent fixa els vuit commits de codi, els fitxers/blobs, les evidències i els límits: USUARI/UC106, decisió #1314 i fronts fiscals propietaris. No hi ha noves decisions d’identitat ni autenticitat física. Migració/flags/main/hosting sense modificar; proves natives i d’entorn continuen ajornades.

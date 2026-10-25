@@ -36,3 +36,8 @@ La migració **preparada però NO EXECUTADA** `web/database/migrations/2026_10_2
 **Pendent de completar:** comprovació de col·lisions entre documents numèricament iguals de diferents països/tipus en la identitat històrica `UC107` basada en `DNI/CURS/ANY/MES`; relectura als checkouts PACK/GRUP segons els seus propietaris; circuits TALLER/REGAL/TASTET quan es reactivin. El límit fiscal IDOtro continua OFF; cap flag nou. Proves PHP/DB/navegador/postpujada no executades.
 
 **Seqüència de publicació futura (amb autorització separada):** revisar còpies/DDL i aplicar migració WEB al mateix entorn, validar esquema i històrics, desplegar WEB/PAY compatible, executar proves natives (incloent UC-107 mutex i resguards de cobrament), revisar anomalies abans de permetre cobrament. No desplegar els nous handlers abans de les columnes: fallarien tancats en el prepare SQL. Cap execució d'aquesta seqüència en aquesta PR.
+
+
+## Continuació 25/10/2026 · estat posterior de #1307
+
+Les fotografies anteriors de captura limitada a CURS/USOC/PACK i els pendents d’implementació de TALLER/GRUP queden **SUPERADES PER** [UC087/30](../../documentacio/04-casos-us/UC-087/30-continuacio-captura-i-contractes-2026-10-25.md) quant al codi de la branca. El dossier vigent fixa els vuit commits de codi, els fitxers/blobs, les evidències i els límits: USUARI/UC106, decisió #1314 i fronts fiscals propietaris. No hi ha noves decisions d’identitat ni autenticitat física. Migració/flags/main/hosting sense modificar; proves natives i d’entorn continuen ajornades.
