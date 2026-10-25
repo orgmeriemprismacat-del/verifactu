@@ -14,7 +14,7 @@ final class Uc087EnrollmentSchemaGuard
     public static function assertReady(mysqli $db): void
     {
         $stmt = $db->prepare(
-            "SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE " .
+            "SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA " .
             "FROM information_schema.COLUMNS " .
             "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' " .
             "AND COLUMN_NAME IN ('DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')"
@@ -30,7 +30,8 @@ final class Uc087EnrollmentSchemaGuard
             $dataType = null;
             $maxLength = null;
             $nullable = null;
-            if (!$stmt->bind_result($name, $dataType, $maxLength, $nullable)) {
+            $extra = null;
+            if (!$stmt->bind_result($name, $dataType, $maxLength, $nullable, $extra)) {
                 throw new RuntimeException('UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE');
             }
             $columns = [];
@@ -40,6 +41,7 @@ final class Uc087EnrollmentSchemaGuard
                         'type' => strtolower((string) $dataType),
                         'length' => is_numeric($maxLength) ? (int) $maxLength : 0,
                         'nullable' => $nullable,
+                        'extra' => $extra,
                     ];
                 }
             }
@@ -57,7 +59,7 @@ final class Uc087EnrollmentSchemaGuard
      * Both newly added classification fields MUST remain nullable because
      * historic inscriptions were created without document classification.
      *
-     * @param array<string,array{type:string,length:int,nullable:mixed}> $columns
+     * @param array<string,array{type:string,length:int,nullable:mixed,extra:mixed}> $columns
      */
     public static function assertColumns(array $columns): void
     {
@@ -73,8 +75,18 @@ final class Uc087EnrollmentSchemaGuard
             || ($type['nullable'] ?? null) !== 'YES'
             || !in_array(($issuer['type'] ?? null), ['char', 'varchar'], true)
             || ($issuer['length'] ?? 0) < 2
-            || ($issuer['nullable'] ?? null) !== 'YES') {
+            || ($issuer['nullable'] ?? null) !== 'YES'
+            || !self::isWritableColumn($id)
+            || !self::isWritableColumn($type)
+            || !self::isWritableColumn($issuer)) {
             throw new RuntimeException('UC087_WEB_SCHEMA_MIGRATION_REQUIRED');
         }
+    }
+
+    /** A generated column can look compatible but cannot accept the writer's INSERT. */
+    private static function isWritableColumn(array $column): bool
+    {
+        $extra = $column['extra'] ?? null;
+        return is_string($extra) && stripos($extra, 'GENERATED') === false;
     }
 }
