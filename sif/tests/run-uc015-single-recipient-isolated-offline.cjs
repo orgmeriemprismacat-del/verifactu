@@ -92,7 +92,29 @@ const scripts = [
   ['php', 'sif/tests/run-uc015-pack-evidence-decimals-no-db.php'],
   ['php', 'sif/tests/run-uc015-pack-sif-input-shape-no-db.php'],
 ];
+const lintSources = [
+  'sif/public/api/redsys/intents/create.php',
+  'sif/src/Service/RedsysPackEvidenceVerifier.php',
+  'sif/src/Service/RedsysPackInvoiceService.php',
+  'sif/tests/Unit/PackMoneyExactnessTest.php',
+  'web/PagamentGrupAutomatic.php',
+  'web/ajax/enviarInscripcioPack.php',
+  'web/ajax/mostrar_pagina_pagament_grup_automatic.php',
+  'web/inc/PackEnrollmentMoneyAllocator.php',
+  'web/inc/PackEnrollmentPostCommitMailer.php',
+  'web/inc/PackEnrollmentRequestFingerprint.php',
+  'web/inc/PackIntentResponseGuard.php',
+  'web/inc/PackPaymentConfirmationPost.php',
+  'web/inc/PackPaymentGate.php',
+  'web/pagina_efectuar_pagament_grup_automatic.php',
+  'web/templates/vistes/paginaPagaments/pack.php',
+];
+const lintPaths = [...new Set([
+  ...lintSources,
+  ...scripts.filter(([lang]) => lang === 'php').map(([, filename]) => filename)
+])];
 if (process.argv.includes('--list')) {
+  for (const file of lintPaths) console.log('php -l ' + file);
   for (const [lang, file] of scripts) console.log(lang + ' ' + file);
   process.exit(0);
 }
@@ -105,6 +127,20 @@ if (process.argv.includes('--static')) {
   console.log((cases.length - failures) + '/' + cases.length + ' static gates PASS');
   process.exitCode = failures ? 1 : 0;
 } else {
+  // Syntax-only checks: no require/DB/SMTP/Redsys execution.
+  for (const relative of lintPaths) {
+    const file = path.join(root, relative);
+    const result = fs.existsSync(file) ? spawnSync(process.env.PHP_BINARY || 'php', ['-l', file], {
+      cwd: root, encoding: 'utf8', timeout: 30000, maxBuffer: 1024*1024
+    }) : { status: 127, error: new Error('Missing lint file') };
+    if (result.status === 0 && !result.error && !result.signal) {
+      console.log('PASS php -l ' + relative);
+    } else {
+      failures++;
+      console.error('FAIL php -l ' + relative + ': ' + (result.error?.message || result.signal || result.status));
+      if (result.stderr) console.error(result.stderr.slice(-2000));
+    }
+  }
   for (const [lang, relative] of scripts) {
     const file = path.join(root, relative);
     if (!fs.existsSync(file)) { failures++; console.error('MISSING ' + relative); continue; }
@@ -125,7 +161,10 @@ if (process.argv.includes('--static')) {
       if (result.stderr) console.error(result.stderr.slice(-2000));
     }
   }
-  console.log('UC015 isolated one-recipient offline: ' + (scripts.length+cases.length-failures) + '/' + (scripts.length+cases.length) + ' PASS');
+  const total = scripts.length + cases.length + lintPaths.length;
+  console.log('UC015 isolated one-recipient offline: ' + (total-failures) + '/' + total + ' PASS');
+  console.log('Static controls: ' + cases.length + '; PHP syntax checks: ' + lintPaths.length
+    + '; no-DB regression scripts: ' + scripts.length);
   console.log('Does not execute MySQL, Redsys, notifications, AEAT or FTP.');
   process.exitCode = failures ? 1 : 0;
 }
