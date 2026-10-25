@@ -61,15 +61,22 @@ foreach ([
     }
 }
 
-$approved = FiscalRecordLegacyTestAuthorization::forIsolatedTest(
-    'test',
-    'mysql:host=127.0.0.1;dbname=sif_test_uc074'
-);
-if (!$approved instanceof FiscalRecordLegacyTestAuthorization) {
-    echo "[FAIL] explicit isolated test capability\n";
-    ++$fail;
-} else {
-    echo "[PASS] explicit isolated test capability\n";
+$isTestRuntime = strtolower(trim((string) getenv('SIF_ENV'))) === 'test';
+try {
+    $approved = FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+        'test',
+        'mysql:host=127.0.0.1;dbname=sif_test_uc074'
+    );
+    if (!$isTestRuntime || !$approved instanceof FiscalRecordLegacyTestAuthorization) {
+        throw new \RuntimeException('Test capability granted in wrong runtime');
+    }
+    echo "[PASS] isolated test runtime capability\n";
+    ++$pass;
+} catch (SifException $error) {
+    if ($isTestRuntime || $error->getCode() !== 403) {
+        throw $error;
+    }
+    echo "[PASS] test label forged from non-test runtime denied\n";
     ++$pass;
 }
 
