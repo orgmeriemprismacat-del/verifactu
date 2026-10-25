@@ -105,6 +105,11 @@ final class FiscalRecordService
     ): array
     {
         return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
+            // Even an explicitly issued TEST capability cannot write via a
+            // PDO connection pointing at any real production/DEV/PRE DB.
+            if ($approvalEventUuid === null) {
+                $this->legacyTestAuthorization?->assertConnection($db);
+            }
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $this->assertVerifactuInvoice($invoice);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
@@ -173,6 +178,11 @@ final class FiscalRecordService
         ?string $approvalEventUuid
     ): array {
         return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
+            // Even an explicitly issued TEST capability cannot write via a
+            // PDO connection pointing at any real production/DEV/PRE DB.
+            if ($approvalEventUuid === null) {
+                $this->legacyTestAuthorization?->assertConnection($db);
+            }
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
             if ($previous === null) {
