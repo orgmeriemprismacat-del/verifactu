@@ -1,0 +1,11 @@
+{
+  "checks": 52,
+  "application_native_tests": "NOT_EXECUTED",
+  "environment_tests": "NOT_EXECUTED",
+  "execution": "functions.exec V8 with actual source files and extracted real browser validators; native Node/PHP/application runtime not invoked",
+  "base_head": "fb2a293e789b2b2041f7ead283f67c95a5e62d89",
+  "base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "test": "web/tests/uc087_taller_capture_contract_static.cjs",
+  "test_blob": "68c01b9c4cb4e5359576ace46a9fc25faaab2bab",
+  "provenance": "/workspace/work/uc087-taller-provenance.json"
+}
