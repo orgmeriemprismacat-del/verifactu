@@ -52,6 +52,24 @@ switch ($case) {
     case 'forged_csrf': $_POST['billing_csrf'] = str_repeat('e', 64); break;
     case 'array_csrf': $_POST['billing_csrf'] = ['UC087_UNSAFE_REFLECTION']; break;
     case 'different_enrollment': $GLOBALS['uc087_approved']['enrollment_id'] = 89; break;
+    case 'missing_action': unset($_POST['confirmar_facturacio']); break;
+    case 'wrong_action': $_POST['confirmar_facturacio'] = '0'; break;
+    case 'array_action': $_POST['confirmar_facturacio'] = ['UC087_UNSAFE_REFLECTION']; break;
+    case 'null_action': $_POST['confirmar_facturacio'] = null; break;
+    case 'integer_action': $_POST['confirmar_facturacio'] = 1; break;
+    case 'missing_action_forged_csrf':
+        unset($_POST['confirmar_facturacio']);
+        $_POST['billing_csrf'] = str_repeat('e', 64); break;
+    case 'array_action_forged_csrf':
+        $_POST['confirmar_facturacio'] = ['UC087_UNSAFE_REFLECTION'];
+        $_POST['billing_csrf'] = str_repeat('e', 64); break;
+    case 'wrong_action_different_enrollment':
+        $_POST['confirmar_facturacio'] = '0';
+        $GLOBALS['uc087_approved']['enrollment_id'] = 89; break;
+    case 'missing_action_expired':
+        unset($_POST['confirmar_facturacio']);
+        // Same expiry branch as a normal correction; malformed action must
+        // never turn an expired challenge into a new initialisation.
     case 'expired_session':
         session_start();
         $_SESSION['uc014_billing_confirmation_v1']['expires_at'] = time() - 1;

@@ -34,8 +34,12 @@ final class CourseBillingConfirmation
         return $csrf;
     }
 
-    /** @return array{nonce:string,billing:array<string,string>} */
-    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing): array
+    /**
+     * @param bool $actionValid Parsed form action only; false still revokes an
+     * authenticated previous consent, but can never mint a replacement nonce.
+     * @return array{nonce:string,billing:array<string,string>}
+     */
+    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing, bool $actionValid = true): array
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
@@ -58,6 +62,9 @@ final class CourseBillingConfirmation
         // Otherwise malformed fiscal input could expose an editable 422 to a
         // request whose CSRF token has never been authorized.
         try {
+            if (!$actionValid) {
+                throw new RuntimeException('BILLING_CONFIRMATION_POST_MALFORMED');
+            }
             $canonical = self::normalize($billing);
         } catch (\Throwable $error) {
             session_write_close();

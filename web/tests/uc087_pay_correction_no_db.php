@@ -83,6 +83,15 @@ PHP);
         'array_csrf' => [409, true, false, false],
         'different_enrollment' => [409, true, false, false],
         'expired_session' => [409, false, false, false],
+        'missing_action' => [409, false, false, false],
+        'wrong_action' => [409, false, false, false],
+        'array_action' => [409, false, false, false],
+        'null_action' => [409, false, false, false],
+        'integer_action' => [409, false, false, false],
+        'missing_action_forged_csrf' => [409, true, false, false],
+        'array_action_forged_csrf' => [409, true, false, false],
+        'missing_action_expired' => [409, false, false, false],
+        'wrong_action_different_enrollment' => [409, true, false, false],
     ];
     foreach ($cases as $case => [$status, $oldUsable, $editable, $newNonce]) {
         $process = proc_open([
