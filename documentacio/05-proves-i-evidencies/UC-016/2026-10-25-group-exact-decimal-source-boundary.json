@@ -29,7 +29,23 @@
     "smtp": "NOT_EXECUTED",
     "aeat": "NOT_EXECUTED",
     "e2e": "NOT_EXECUTED",
-    "github_actions": "NOT_EXECUTED"
+    "github_actions": "NOT_EXECUTED",
+    "negative_control_prepatch_parser": {
+      "status": "EXPECTED_FAILURE",
+      "php_version": "8.4.24",
+      "pass": 19,
+      "fail": 6,
+      "exit_code": 1,
+      "accepted_invalid": [
+        "100 as integer",
+        "100.5 as float",
+        "100.0 as float",
+        "boolean true",
+        "leading whitespace",
+        "trailing whitespace"
+      ],
+      "meaning": "The old trim((string) value) parser normalized six invalid types/values; the updated parser rejects them. Isolated reproduction, not full SIF test."
+    }
   },
   "contract": {
     "accepted": "string decimal canonical with up to 10 integral digits, optional 1-2 fractional digits; no rounding",
