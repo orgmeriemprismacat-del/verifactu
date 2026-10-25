@@ -95,6 +95,8 @@ final class InvoiceTreatmentReview
                 'issued_at' => self::text($invoice['data_emissio'] ?? null),
                 'state' => self::text($invoice['estat_factura'] ?? null),
                 'type' => self::text($invoice['tipus_factura'] ?? null),
+                // Job lifecycle exposed by UC-007, not a custody/ACL guarantee.
+                'pdf_status' => is_string($invoice['pdf_status'] ?? null) ? $invoice['pdf_status'] : null,
                 'billing' => ['name' => self::text($billing['name'] ?? null), 'nif' => self::text($billing['nif'] ?? null)],
                 'total' => self::text($totals['total'] ?? null), 'currency' => null],
             'lines' => $lines,

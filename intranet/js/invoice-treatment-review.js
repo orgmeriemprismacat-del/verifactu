@@ -12,6 +12,8 @@
     'use strict';
 
     var ENDPOINT = '/ajax/alumnes/sifTractamentFactura.php';
+    var DOCUMENT_ENDPOINT = '/ajax/alumnes/sifDocument.php';
+    var MAX_DOCUMENT_BYTES = 20971520;
     var UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
     var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
 
@@ -55,6 +57,8 @@
         var confirmDiscard = options.confirm || win.confirm.bind(win);
         var generation = 0;
         var pending = null;
+        var documentPending = null;
+        var documentGeneration = 0;
         var dirty = false;
         var currentUuid = null;
         var facts = null;
@@ -81,15 +85,37 @@
             status.dataset.state = state;
         }
 
+        function beforeUnload(event) {
+            if (!dirty) return;
+            event.preventDefault();
+            event.returnValue = '';
+        }
+
+        function setDirty(value) {
+            dirty = value;
+            // A native navigation warning covers both links and browser exit
+            // without a second custom confirmation on the same action.
+            win.removeEventListener('beforeunload', beforeUnload);
+            if (dirty) win.addEventListener('beforeunload', beforeUnload);
+        }
+
+        function stopDocumentDownload() {
+            documentGeneration++;
+            if (documentPending) documentPending.abort();
+            documentPending = null;
+        }
+
         function resetResult() {
+            stopDocumentDownload();
             result.replaceChildren();
-            dirty = false;
+            setDirty(false);
             currentUuid = null;
             facts = operation = null;
         }
 
         function stopPending() {
             generation++;
+            stopDocumentDownload();
             if (pending) pending.abort();
             pending = null;
             form.removeAttribute('aria-busy');
@@ -269,6 +295,156 @@
             return section;
         }
 
+        function documentId(value) {
+            return typeof value === 'string' && /^[1-9][0-9]{0,9}$/.test(value)
+                && (value.length < 10 || value <= '2147483647') ? value : null;
+        }
+
+        function documentKind(row) {
+            if (!row || (row.state !== 'READY' && row.state !== 'ARCHIVED')) return null;
+            if (row.type === 'PDF') return {media: 'application/pdf', extension: 'pdf'};
+            return null;
+        }
+
+        function documentError(code) {
+            if (code === 401) return 'La sessió ha caducat. Torna a iniciar sessió per descarregar el document.';
+            if (code === 403) return 'No tens autorització per descarregar aquest document.';
+            if (code === 404) return 'No s’ha trobat el document sol·licitat.';
+            if (code === 409) return 'No es pot verificar la integritat del document. Cal revisar-lo pel circuit autoritzat.';
+            return 'El document no està disponible per descarregar. Torna-ho a provar més endavant.';
+        }
+
+        async function downloadDocument(row, button, documentStatus) {
+            var id = documentId(row.id);
+            var kind = documentKind(row);
+            var invoiceUuid = currentUuid;
+            if (!id || !kind || row.invoice_uuid !== invoiceUuid || !result.contains(button) || documentPending) return;
+            var requestGeneration = generation;
+            var downloadGeneration = ++documentGeneration;
+            var controller = new win.AbortController();
+            documentPending = controller;
+            var buttons = Array.from(result.querySelectorAll('.treatment-document-download'));
+            buttons.forEach(function (node) { node.disabled = true; });
+            documentStatus.textContent = 'Comprovant l’accés i descarregant el document…';
+            documentStatus.dataset.state = 'loading';
+            function active() {
+                return generation === requestGeneration && documentGeneration === downloadGeneration
+                    && !controller.signal.aborted && currentUuid === invoiceUuid && result.contains(button);
+            }
+            try {
+                var response = await fetcher(DOCUMENT_ENDPOINT, {
+                    method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                    headers: {'Content-Type': 'application/json', 'Accept': kind.media, 'X-Requested-With': 'XMLHttpRequest'},
+                    body: JSON.stringify({document_id: id}), signal: controller.signal
+                });
+                if (!active()) return;
+                if (!response.ok) {
+                    documentStatus.textContent = documentError(response.status);
+                    documentStatus.dataset.state = 'error';
+                    return;
+                }
+                var media = String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+                var length = response.headers.get('Content-Length');
+                if (media !== kind.media || (length !== null && (!/^[0-9]+$/.test(length)
+                    || Number(length) < 1 || Number(length) > MAX_DOCUMENT_BYTES))) {
+                    throw new Error('Invalid document response');
+                }
+                var bytes = await response.blob();
+                if (!active()) return;
+                if (!bytes || bytes.size < 1 || bytes.size > MAX_DOCUMENT_BYTES) throw new Error('Invalid document size');
+                // Never trust upstream paths, filenames or browser-renderable HTML.
+                // The existing document service verifies custody and the hash.
+                var objectUrl = win.URL.createObjectURL(bytes);
+                var link = element('a');
+                link.href = objectUrl;
+                link.download = 'factura-document-' + id + '.' + kind.extension;
+                doc.body.appendChild(link);
+                try { link.click(); }
+                finally {
+                    link.remove();
+                    win.setTimeout(function () { win.URL.revokeObjectURL(objectUrl); }, 1000);
+                }
+                documentStatus.textContent = 'Descàrrega iniciada. No s’ha modificat la factura ni l’esborrany.';
+                documentStatus.dataset.state = 'ready';
+            } catch (error) {
+                if (!active()) return;
+                documentStatus.textContent = documentError(503);
+                documentStatus.dataset.state = 'error';
+            } finally {
+                if (active()) {
+                    documentPending = null;
+                    buttons.forEach(function (node) { if (result.contains(node)) node.disabled = false; });
+                }
+            }
+        }
+
+        function documentsSection(view) {
+            var section = element('section', null, 'treatment-context');
+            section.id = 'treatment-documents';
+            var heading = element('h3', 'Documents vinculats a la factura');
+            heading.id = 'treatment-documents-title';
+            section.setAttribute('aria-labelledby', heading.id);
+            section.append(heading, element('p', 'L’estat del PDF i les metadades són informació de consulta. La descàrrega del PDF torna a comprovar els permisos i la integritat al circuit documental. No es genera ni es regenera cap document des d’aquí.'));
+            var pdf = element('dl', null, 'treatment-details');
+            detail(pdf, 'Estat de generació del PDF', typeof view.invoice.pdf_status === 'string' ? view.invoice.pdf_status : null);
+            section.appendChild(pdf);
+            var collection = view.documents;
+            var rows = collection && collection.availability === 'ROWS_EXPOSED'
+                && Array.isArray(collection.rows) && collection.rows.length > 0
+                && collection.rows.every(function (row) {
+                    return row && typeof row === 'object' && !Array.isArray(row)
+                        && documentId(row.id) && row.invoice_uuid === currentUuid;
+                }) ? collection.rows : null;
+            if (!rows) {
+                var empty = collection && collection.availability === 'EMPTY_PROJECTION'
+                    && Array.isArray(collection.rows) && collection.rows.length === 0;
+                section.appendChild(element('p', empty
+                    ? 'La resposta de consulta no exposa documents; això no acredita que no existeixin.'
+                    : 'Els documents no estan disponibles en aquesta resposta. No se’n pot deduir l’existència ni la disponibilitat de descàrrega.', 'treatment-notice'));
+                return section;
+            }
+            var wrapper = element('div', null, 'treatment-table-scroll');
+            wrapper.tabIndex = 0;
+            wrapper.setAttribute('role', 'region');
+            wrapper.setAttribute('aria-labelledby', heading.id);
+            var table = element('table', null, 'treatment-context-table');
+            table.appendChild(element('caption', 'Documents exposats per la consulta autoritzada de la factura actual'));
+            var head = element('thead');
+            var header = element('tr');
+            ['Document', 'Tipus registrat', 'Estat registrat', 'Data registrada', 'Consulta del document'].forEach(function (label) {
+                var th = element('th', label);
+                th.scope = 'col';
+                header.appendChild(th);
+            });
+            head.appendChild(header);
+            var body = element('tbody');
+            var documentStatus = element('p');
+            documentStatus.id = 'treatment-document-status';
+            documentStatus.setAttribute('role', 'status');
+            documentStatus.setAttribute('aria-live', 'polite');
+            rows.forEach(function (row) {
+                var tr = element('tr');
+                ['id', 'type', 'state', 'created_at'].forEach(function (key) {
+                    tr.appendChild(element('td', typeof row[key] === 'string' && row[key] !== '' ? row[key] : 'No informat'));
+                });
+                var action = element('td');
+                if (documentKind(row)) {
+                    var button = element('button', 'Descarregar document', 'treatment-secondary treatment-document-download');
+                    button.type = 'button';
+                    button.dataset.documentId = row.id;
+                    button.setAttribute('aria-label', 'Descarregar document ' + row.id + ' de tipus ' + row.type);
+                    button.addEventListener('click', function () { downloadDocument(row, button, documentStatus); });
+                    action.appendChild(button);
+                } else action.textContent = 'Descàrrega no disponible per a aquest tipus o estat';
+                tr.appendChild(action);
+                body.appendChild(tr);
+            });
+            table.append(head, body);
+            wrapper.appendChild(table);
+            section.append(wrapper, documentStatus);
+            return section;
+        }
+
         function render(view) {
             var invoice = view.invoice;
             currentUuid = invoice.uuid;
@@ -325,6 +501,7 @@
                 ]));
 
             result.appendChild(familySection(view.fiscal_family));
+            result.appendChild(documentsSection(view));
 
             var history = element('section', null, 'treatment-history');
             history.appendChild(element('h3', 'Historial de classificació fiscal'));
@@ -366,7 +543,7 @@
             facts.maxLength = 4000;
             facts.rows = 5;
             facts.autocomplete = 'off';
-            function markDirty() { dirty = operation.value !== '' || facts.value !== ''; }
+            function markDirty() { setDirty(operation.value !== '' || facts.value !== ''); }
             operation.addEventListener('input', markDirty);
             facts.addEventListener('input', markDirty);
             draft.append(operationLabel, operation, factsLabel, facts);
@@ -377,7 +554,7 @@
                 if (!mayDiscard()) return;
                 operation.value = '';
                 facts.value = '';
-                dirty = false;
+                setDirty(false);
                 setStatus('Esborrany descartat. La factura continua en consulta.', 'ready');
             });
             draft.appendChild(cancel);

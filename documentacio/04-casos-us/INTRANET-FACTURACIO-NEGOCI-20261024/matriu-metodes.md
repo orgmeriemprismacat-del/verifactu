@@ -2,6 +2,20 @@
 
 Tall base `175bb506144a2b13223f310a83e5a79e8eb4536f`. SHA-1 Git = hash del blob complet (proveniència); SHA-256 = bytes exactes del mètode entre modificador/function i clau final. Cap hash prova desplegament o correcció fiscal. Les línies apunten als fitxers del tall, no a fitxers copiats.
 
+## Integració actualitzada després dels lots 1–5 (25/10/2026)
+
+La matriu de quinze implementacions següent conserva l’evidència del tall base. Els SHA dels monòlits continuen vigents perquè no s’han editat. Aquesta taula actualitza exclusivament la destinació i l’estat del front; [lot 5 i límits de verificació](implementacio-lot5.md), [hashes de peces consumidores](implementacio-lot5-fonts.json).
+
+| Mètode d’origen | Destinació actual / estat en branca | Retirada/adaptació i defectes pendents |
+| --- | --- | --- |
+| `anularFactura()` | Tombstone 410 de classe/endpoints preservat; cap writer nou. | **RETIRAR el codi mort** al front UC-001. El comportament fiscal mutable no es recupera; cada causa correspon al servei propietari. |
+| `modalAnularFactura_Factures()` | Nova pàgina `intranet/factura-tractament.php` i lector `InvoiceTreatmentReview`: consulta, context, historial, família i documents, més fets locals. No és una còpia ni substitució directa del modal monolític. | **ADAPTACIÓ PARCIAL**. Proposta/confirmació bloquejades fins al contracte UC-074 i permisos reals. Accés des de Consulta; cap activació del canal. |
+| `guardarDadesFactura_Factures()` | Tombstone 410 preservat; consulta del snapshot emès disponible a la pantalla nova. | **RETIRAR el writer fiscal antic**; correccions via UC-074/005/#880. L’edició directa no es recupera. |
+| `confirmaBaixa_modalDonarBaixa()` | Sense canvis en aquest front; serveis UC-027/072 i adaptació de canal parcial del tall base. | **ADAPTAR** amb #905/#908/#1313; evidència autoritativa, caller, recuperació Moodle/notificacions i proves d’entorn pendents. |
+| `realitzarCanviCurs_modalCanviCurs()` | Sense canvis en aquest front; staging canònic i serveis CourseChange* existents. | **ADAPTAR** al front UC-006: caller, atribució dels fons, fases i recuperació acadèmica/comunicacions. No es recuperen escriptures directes fiscals/econòmiques. |
+
+Cap fila significa integració operativa completa, desplegament o proves amb dades de PrisMa. La matriu original de SQL/regles/dependències continua aplicant-se a les mancances de baixa i canvi de curs.
+
 ## Identitat dels tres fitxers
 
 | Origen | SHA-1 blob Git | SHA-256 fitxer |

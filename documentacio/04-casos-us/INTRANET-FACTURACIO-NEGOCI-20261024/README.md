@@ -10,6 +10,8 @@
 
 **Lot 4:** [família fiscal i navegació original/rectificativa](implementacio-lot4.md), amb nova consulta i autorització independent per a cada destí; sense aprovacions fiscals noves.
 
+**Lot 5:** [documents vinculats, descàrrega PDF pel canal existent i protecció de sortida](implementacio-lot5.md), amb identitat del document validada i nova autorització a cada descàrrega; sense generació ni canvis fiscals.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.
@@ -19,7 +21,7 @@
 - [Proves executades i ajornades](proves.md).
 - [Publicació de branca i bloqueig de PR](publicacio.md), amb [descripció draft preparada](PR-DRAFT.md).
 
-El canvi executable d'aquest front és **exclusivament una eina CLI d'inspecció de fonts** a `intranet/tools/business-method-audit/`, amb proves. No es modifiquen monòlits, serveis SIF, pantalles operatives, AJAX, permisos, flags, migracions ni dades. La reconstrucció de pantalla és un contracte funcional revisable, no una pantalla activa. L'absència d'adaptació de producció és deliberada: els mutadors ja estan retirats, els serveis compartits pertanyen a altres fronts i falten connexió UC-074/UC-005, components de canal i mapping de permisos reals; implementar-los aquí seria competir amb aquells fronts.
+**Estat històric de l’auditoria inicial:** incloïa exclusivament l’eina CLI d’inspecció de fonts. **Ampliat pels lots 1–5 autoritzats:** pàgina de revisió, adaptador/AJAX de lectura, JS propi i proves en branca. No s’han activat ni desplegat. No es modifiquen monòlits, serveis SIF, permisos, flags operatius, migracions ni dades de PrisMa. Els mutadors antics continuen retirats; proposta/aprovació UC-074 i altres operacions compartides mantenen les dependències dels fronts propietaris.
 
 ## Decisions aplicables i aprovació
 

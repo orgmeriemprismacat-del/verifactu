@@ -14,6 +14,8 @@ final class InvoiceTreatmentContextProjection
             'movements' => self::collection($authorizedView, 'payments',
                 static fn (array $row): array => self::movement($row)),
             'fiscal_family' => self::family($authorizedView, $uuid),
+            'documents' => self::collection($authorizedView, 'documents',
+                static fn (array $row): array => self::document($row, $uuid)),
         ];
     }
 
@@ -115,6 +117,26 @@ final class InvoiceTreatmentContextProjection
             'allocation_type' => self::text($row['TIPUS_ASSIGNACIO'] ?? null),
             'state' => self::text($row['ESTAT'] ?? null),
             'occurred_at' => self::text($row['DATA_MOVIMENT'] ?? null),
+        ];
+    }
+
+    private static function document(array $row, string $uuid): array
+    {
+        $owner = self::uuid($row['UUID_FACTURA'] ?? null);
+        $id = $row['ID'] ?? null;
+        // Match the existing document-delivery boundary without numeric coercion.
+        // Metadata does not grant document access or prove the bytes are ready.
+        if ($owner !== $uuid || (!is_int($id) && !is_string($id))
+            || preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) !== 1
+            || (strlen((string) $id) === 10 && strcmp((string) $id, '2147483647') > 0)) {
+            throw new RuntimeException('Invalid invoice document identity', 502);
+        }
+        return [
+            'id' => (string) $id,
+            'invoice_uuid' => $owner,
+            'type' => self::text($row['TIPUS'] ?? null),
+            'state' => self::text($row['ESTAT'] ?? null),
+            'created_at' => self::text($row['CREATED_AT'] ?? null),
         ];
     }
 

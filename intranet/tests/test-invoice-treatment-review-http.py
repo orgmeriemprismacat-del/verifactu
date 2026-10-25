@@ -27,6 +27,7 @@ def main():
         fixture = Path(tmp)
         for name in ['InvoiceTreatmentReview.php', 'InvoiceTreatmentReviewRuntime.php', 'InvoiceTreatmentContextProjection.php',
                      'Uc001ReadChannelGate.php', 'LegacyInvoiceMutationAuthorization.php',
+                     'SifAuthenticatedActor.php', 'ajax/alumnes/sifDocument.php',
                      'factura-tractament.php', 'Uc001InvoicePageView.php', 'ajax/alumnes/sifTractamentFactura.php',
                      'js/invoice-treatment-review.js', 'css/invoice-treatment-review.css']:
             (fixture / name).parent.mkdir(parents=True, exist_ok=True)
@@ -69,7 +70,7 @@ final class SifInternalApiClient {
       'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
         'num_visible'=>$mode === 'number-changed' ? 'A2026/43'
           : ($uuid === '22222222-2222-4222-8222-222222222222' ? 'R2026/7' : 'A2026/42'),
-        'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient']],
+        'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient'], 'pdf_status'=>'READY'],
       'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
       'resolved_relations'=>[
         ['UUID_FACTURA'=>$uuid, 'RESOLVED_FOR_UUID'=>$uuid, 'RELATION_RESOLUTION'=>'DIRECT',
@@ -92,6 +93,12 @@ final class SifInternalApiClient {
           'UUID_FACTURA_RECTIFICATIVA'=>'55555555-5555-4555-8555-555555555555',
           'RECTIFICADA_NUM_VISIBLE'=>'F2025/1', 'RECTIFICATIVA_NUM_VISIBLE'=>'R2026/8']],
       'fiscal_record'=>['XML'=>'SECRET XML'],
+      'documents'=>[
+        ['ID'=>17, 'UUID_FACTURA'=>$uuid, 'TIPUS'=>'PDF', 'ESTAT'=>'READY', 'CREATED_AT'=>'2026-10-25',
+          'PATH_FITXER'=>'SECRET PATH', 'STORAGE_REF'=>'SECRET STORAGE', 'HASH_FITXER'=>'SECRET HASH'],
+        ['ID'=>'18', 'UUID_FACTURA'=>$uuid, 'TIPUS'=>'XML', 'ESTAT'=>'ARCHIVED', 'CREATED_AT'=>'2026-10-24'],
+        ['ID'=>'19', 'UUID_FACTURA'=>$uuid, 'TIPUS'=>'PDF', 'ESTAT'=>'CREATED', 'CREATED_AT'=>'2026-10-25']],
+      'document_jobs'=>[['STATUS'=>'FAILED', 'LAST_ERROR'=>'SECRET WORKER ERROR']],
       'fiscal_correction_decision'=>['event_uuid'=>'event-from-read','executed'=>true,
         'ready_for_uc005_ui'=>true, 'classification'=>['decision'=>'RECTIFICATION', 'policy_version'=>'old-version']]];
     if ($mode === 'foreign-graph') $result['resolved_relations'][0]['RESOLVED_FOR_UUID'] = '22222222-2222-4222-8222-222222222222';
@@ -100,13 +107,37 @@ final class SifInternalApiClient {
       'UUID_FACTURA_RECTIFICADA'=>'66666666-6666-4666-8666-666666666666',
       'UUID_FACTURA_RECTIFICATIVA'=>'77777777-7777-4777-8777-777777777777'];
     if ($mode === 'self-family') $result['rectifications'][0]['UUID_FACTURA_RECTIFICATIVA'] = $result['rectifications'][0]['UUID_FACTURA_RECTIFICADA'];
+    if ($mode === 'foreign-document') $result['documents'][0]['UUID_FACTURA'] = '22222222-2222-4222-8222-222222222222';
+    if ($mode === 'bad-document-id') $result['documents'][0]['ID'] = '2147483648';
+    if ($mode === 'bad-documents') $result['documents'] = ['unexpected'=>'SECRET PRIVATE'];
     if ($mode === 'minimal') {
-      $result['resolved_relations'] = []; $result['payments'] = []; $result['rectifications'] = [];
+      $result['resolved_relations'] = []; $result['payments'] = []; $result['rectifications'] = []; $result['documents'] = [];
       unset($result['invoice']['billing'], $result['invoice']['totals']);
       $result['lines'] = []; $result['fiscal_correction_decision'] = null;
     }
-    if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments'], $result['rectifications']);
+    if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments'], $result['rectifications'], $result['documents'], $result['invoice']['pdf_status']);
     return $result;
+  }
+}
+''')
+        # Keep the existing canonical delivery endpoint/gate intact. Only the
+        # downstream client is synthetic: no HMAC, private storage or DB here.
+        (fixture / 'SifInternalDocumentClient.php').write_text('''<?php
+final class SifInternalDocumentClient {
+  function download(string $actor, array $roles, int $documentId): array {
+    if ($actor !== 'fixture-reader' || $roles !== ['READ_ONLY']) throw new RuntimeException('Bad actor', 403);
+    file_put_contents(__DIR__.'/document-calls.log', $documentId."\\n", FILE_APPEND);
+    $mode = $_SERVER['HTTP_X_TEST_DOCUMENT'] ?? '';
+    if ($mode === 'denied') return ['status'=>403, 'bytes'=>'SECRET DENIED'];
+    if ($mode === 'integrity') return ['status'=>409, 'bytes'=>'SECRET HASH MISMATCH'];
+    if ($documentId === 19) return ['status'=>503, 'bytes'=>'SECRET NOT PUBLISHED'];
+    if (!in_array($documentId, [17,18], true)) return ['status'=>404, 'bytes'=>'SECRET ABSENT'];
+    $xml = $documentId === 18;
+    return ['status'=>200, 'headers'=>[
+      'content-type'=>$xml ? 'application/xml' : 'application/pdf',
+      'x-sif-document-type'=>$xml ? 'XML' : 'PDF',
+      'content-disposition'=>'attachment; filename="upstream-name.pdf"'],
+      'bytes'=>$xml ? '<synthetic />' : "%PDF-1.4\\nSYNTHETIC CUSTODIED DOCUMENT\\n%%EOF"];
   }
 }
 ''')
@@ -128,6 +159,7 @@ final class SifInternalApiClient {
             'putenv(' + json.dumps(k + '=' + v) + ');' for k, v in settings.items()) + '''
 putenv('SIF_UC001_INVOICE_PAGE_ENABLED='.($_SERVER['HTTP_X_TEST_ENABLED'] ?? '1'));
 putenv('SIF_UC007_QUERY_ENABLED='.($_SERVER['HTTP_X_TEST_ENABLED'] ?? '1'));
+putenv('SIF_UC080_DOCUMENT_ENABLED='.($_SERVER['HTTP_X_TEST_DOCUMENT_ENABLED'] ?? '1'));
 return false;
 ''')
         server = subprocess.Popen([os.environ.get('PHP_BINARY', 'php'), '-S', f'127.0.0.1:{port}',
@@ -204,6 +236,10 @@ return false;
             assert [row['allocated_amount'] for row in result['movements']['rows']] == ['70.00', '30.00']
             assert result['movements']['rows'][0]['payment_uuid'] == result['movements']['rows'][1]['payment_uuid']
             assert len(result['fiscal_family']['rows']) == 3
+            assert result['invoice']['pdf_status'] == 'READY'
+            assert result['documents']['rows'][0] == {'id':'17', 'invoice_uuid':UUID, 'type':'PDF',
+                                                       'state':'READY', 'created_at':'2026-10-25'}
+            assert len(result['documents']['rows']) == 3
             assert result['fiscal_family']['rows'][2]['original_uuid'] == '33333333-3333-4333-8333-333333333333'
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'mismatch'})
             request(endpoint, 403, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'denied'})
@@ -222,16 +258,38 @@ return false;
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'bad-movements'})
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'foreign-family'})
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'self-family'})
+            for mode in ['foreign-document', 'bad-document-id', 'bad-documents']:
+                request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': mode})
             request(endpoint, 403, data={'uuid_factura': '22222222-2222-4222-8222-222222222222'}, headers={'X-Test-Upstream': 'deny-related'})
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'minimal'})
             minimal = json.loads(data)
             assert minimal['relations'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert minimal['movements'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert minimal['fiscal_family'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
+            assert minimal['documents'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
+            assert minimal['invoice']['pdf_status'] == 'READY'
             assert '70.00' not in data and '9007199254740993' not in data
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'not-exposed'})
             assert json.loads(data)['movements']['availability'] == 'NOT_EXPOSED'
             assert json.loads(data)['fiscal_family']['availability'] == 'NOT_EXPOSED'
+            assert json.loads(data)['documents']['availability'] == 'NOT_EXPOSED'
+            assert json.loads(data)['invoice']['pdf_status'] is None
+            document = '/ajax/alumnes/sifDocument.php'
+            request(document, 503, data={'document_id':'17'}, headers={'X-Test-Document-Enabled':'0'})
+            request(document, 405, 'GET')
+            request(document, 403, data={'document_id':'17'}, headers={'Origin':'https://other.invalid'})
+            request(document, 403, data={'document_id':'17'}, headers={'X-Requested-With':''})
+            request(document, 403, data={'document_id':'17'}, headers={'X-Test-Actor':'unauthorized'})
+            request(document, 422, data={'document_id':'2147483648'})
+            assert not (fixture / 'document-calls.log').exists(), 'Rejected download reached client'
+            pdf, response_headers = request(document, 200, data={'document_id':'17'})
+            assert pdf.startswith('%PDF-') and response_headers['Content-Type'] == 'application/pdf'
+            xml, response_headers = request(document, 200, data={'document_id':'18'})
+            assert xml == '<synthetic />' and response_headers['Content-Type'] == 'application/xml'
+            request(document, 403, data={'document_id':'17'}, headers={'X-Test-Document':'denied'})
+            request(document, 409, data={'document_id':'17'}, headers={'X-Test-Document':'integrity'})
+            request(document, 503, data={'document_id':'19'})
+            assert (fixture / 'document-calls.log').read_text().splitlines() == ['17','18','17','17','19']
             before_browser = len((fixture / 'read-calls.log').read_text().splitlines())
             # Composition test: load the actual PHP page, CSS and JS against the
             # real proxy/gate. This catches missing AJAX headers and CSP mistakes
@@ -255,6 +313,27 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#treatment-relations').textContent(), /9007199254740993/);
     assert.match(await page.locator('#treatment-movements').textContent(), /70.00/);
     assert.match(await page.locator('#treatment-movements').textContent(), /30.00/);
+    assert.match(await page.locator('#treatment-documents').textContent(), /READY/);
+    assert.equal(await page.locator('.treatment-document-download').count(), 1);
+    const docRequests = [];
+    page.on('request', r => { if (r.url().endsWith('/ajax/alumnes/sifDocument.php')) docRequests.push(r.postDataJSON()); });
+    await page.locator('#treatment-facts').fill('LOCAL-DOCUMENT-REVIEW-FACTS');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), page.locator('.treatment-document-download[data-document-id="17"]').click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'factura-document-17.pdf');
+    assert.equal(await download.failure(), null);
+    assert.equal(require('node:fs').readFileSync(await download.path(), 'utf8').startsWith('%PDF-1.4'), true);
+    await page.waitForFunction(() => document.querySelector('#treatment-document-status').dataset.state === 'ready');
+    assert.equal(await page.locator('#treatment-facts').inputValue(), 'LOCAL-DOCUMENT-REVIEW-FACTS');
+    await page.setExtraHTTPHeaders({'X-Test-Actor':'reader', 'X-Test-Document':'denied'});
+    await page.locator('.treatment-document-download').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-document-status').dataset.state === 'error');
+    assert.match(await page.locator('#treatment-document-status').textContent(), /autorització/);
+    assert.equal(await page.locator('#treatment-facts').inputValue(), 'LOCAL-DOCUMENT-REVIEW-FACTS');
+    assert.deepEqual(docRequests, [{document_id:'17'}, {document_id:'17'}]);
+    await page.setExtraHTTPHeaders({'X-Test-Actor':'reader'});
+    await page.locator('#treatment-facts').fill('');
     const B = '22222222-2222-4222-8222-222222222222';
     await page.locator('#treatment-fiscal-family button[data-uuid="'+B+'"]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready'
@@ -277,12 +356,13 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#treatment-confirm-classification').isDisabled(), true);
     assert.equal(await page.locator('main').evaluate(n => getComputedStyle(n).maxWidth), '1024px');
     assert.deepEqual(errors, []);
-    console.log('PASS real Chromium + PHP page/proxy/gate composition; fixture session and upstream');
+    console.log('PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode=1; });
 '''
             subprocess.run(['node', '-e', browser_script, origin], cwd=ROOT.parent, check=True, timeout=30)
             assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 6
+            assert (fixture / 'document-calls.log').read_text().splitlines() == ['17','18','17','17','19','17','17']
             print(f'{passed} PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation')
         finally:
             server.terminate()
