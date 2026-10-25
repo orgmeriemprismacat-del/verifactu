@@ -25,9 +25,27 @@ const cases = [
   ['Bad NIE prefix','W1234567R','NIE',false],
   ['No type selected','12345678Z','',false]
 ];
+const catalog = fs.readFileSync(path.join(root, 'web/inc/uc087/AeatRecipientCountryCatalog.php'), 'utf8');
+const excludedIssuers = ['QU','XB','XU','XN','XG'];
+const issuerCodes = Array.from(catalog.matchAll(/'([A-Z]{2})' => true/g), match => match[1])
+  .filter(code => !excludedIssuers.includes(code));
+assert.ok(issuerCodes.includes('FR') && !issuerCodes.includes('ZZ'));
+const issuers = issuerCodes.join(' ');
+const forms = ['web/InscripcioCurs.php','web/InscripcioCursAfiliat.php','web/InscripcioPack.php'];
+const loaders = ['web/pagina_inscripcions.php','web/pagina_inscripcio_afiliats.php','web/pagina_inscripcio_pack.php'];
+for (const form of forms) {
+  const source = fs.readFileSync(path.join(root, form), 'utf8');
+  assert.ok(source.includes('Uc087StudentDocument::issuerCountries()'), form + ': issuer catalog must come from PHP validator');
+  assert.ok(source.includes('data-uc087-issuer-countries='), form + ': issuer metadata required');
+}
+for (const loader of loaders) {
+  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-6-uc087-typed-document-issuer'), loader + ': typed JS cache version required');
+}
 let count = 0;
+let expectedCount = 0;
 for (const filename of scripts) {
   const script = fs.readFileSync(path.join(root, filename), 'utf8');
+  expectedCount += cases.length;
   const start = script.indexOf('function validarNifNieAlumne(numero, tipus) {');
   const end = script.indexOf('\nfunction validarNif() {', start);
   assert.ok(start >= 0 && end > start, filename + ': pure validator missing');
@@ -46,17 +64,27 @@ for (const filename of scripts) {
   const passportCases = [
     ['valid passport','AA1234567','FR',true],
     ['valid lowercase issuer','AB-1234','fr',true],
+    ['minimum length','A1B','FR',true],
+    ['maximum length','A'.repeat(30),'FR',true],
     ['too short','AB','FR',false],
     ['too long','A'.repeat(31),'FR',false],
     ['control character','AB\u000B123','FR',false],
     ['invalid country','AA1234567','F1',false],
+    ['unknown two-letter country','AA1234567','ZZ',false],
+    ['unknown XX country','AA1234567','XX',false],
+    ...excludedIssuers.map(country => ['non-country AEAT issuer '+country,'AA1234567',country,false]),
+    ['missing catalog metadata','AA1234567','FR',false,''],
     ['empty country','AA1234567','',false],
     ['underscore','AA_12345','FR',false]
   ];
-  for (const [label,number,country,valid] of passportCases) {
+  expectedCount += passportCases.length;
+  for (const [label,number,country,valid,allowedIssuers = issuers] of passportCases) {
     let lastError = '';
     const context = {
-      $: selector => ({val:()=>selector === '#pass' ? number : country}),
+      $: selector => ({
+        val:()=>selector === '#pass' ? number : country,
+        attr: name => selector === '#pais_emissor_document' && name === 'data-uc087-issuer-countries' ? allowedIssuers : undefined
+      }),
       validacioCampBuit: () => number === '' ? 'Camp obligatori' : '',
       mostrarError: (_,error) => { lastError=error; },
       eliminarError: () => { lastError=''; }
@@ -66,4 +94,4 @@ for (const filename of scripts) {
     count++;
   }
 }
-console.log('UC087 student document browser regression: '+count+'/60 PASS (isolated pure JS, no PHP/MySQL/browser).');
+console.log('UC087 student document browser regression: '+count+'/'+expectedCount+' PASS (isolated pure JS, no PHP/MySQL/browser).');

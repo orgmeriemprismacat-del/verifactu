@@ -16,6 +16,15 @@ final class Uc087StudentDocument
     public const FOREIGN_ID = 'DOC_ID_ESTRANGER';
     public const OTHER = 'ALTRE_ACREDITATIU';
 
+    /** @return list<string> Academic issuer codes, excluding non-country AEAT values. */
+    public static function issuerCountries(): array
+    {
+        return array_values(array_diff(
+            \Prisma\Sif\Aeat\AeatRecipientCountryCatalog::codes(),
+            ['QU', 'XB', 'XU', 'XN', 'XG']
+        ));
+    }
+
     /** @return array{type:string,country:string,number:string} */
     public static function fromRequest(array $post): array
     {
@@ -31,8 +40,7 @@ final class Uc087StudentDocument
         }
         $country = strtoupper(trim($rawCountry));
         if (!preg_match('/^[A-Z]{2}$/D', $country)
-            || !\Prisma\Sif\Aeat\AeatRecipientCountryCatalog::allows($country)
-            || in_array($country, ['QU', 'XB', 'XU', 'XN', 'XG'], true)) {
+            || !in_array($country, self::issuerCountries(), true)) {
             throw new InvalidArgumentException('UC087_DOCUMENT_COUNTRY_INVALID');
         }
         if (in_array($type, [self::DNI, self::NIE], true) && $country !== 'ES') {
