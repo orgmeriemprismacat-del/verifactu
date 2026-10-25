@@ -12,6 +12,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
 
 $root = dirname(__DIR__, 2);
 $files = [
+    'sif/tests/run-uc020b-economic-effects-offline.php',
     'sif/tests/run-uc020b-commit-acknowledgement-offline.php',
     'sif/tests/run-uc020b-sensitive-invoice-projection-pure.php',
     'sif/tests/run-uc020b-case-registration-fakepdo.php',

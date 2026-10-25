@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountEconomicEffectGuard.php';
+
 require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
@@ -126,7 +128,7 @@ final class SensitiveDiscountPendingEnrollmentGuard
         }
         $rows = $this->rows(
             $this->webDb,
-            'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES
+            'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES, IDPAG, PAGAMENT
              FROM inscripcions WHERE ID=? LIMIT 2' . ($holding ? ' FOR SHARE' : ''),
             [(int)$sourceId]
         );
@@ -134,6 +136,7 @@ final class SensitiveDiscountPendingEnrollmentGuard
             throw SifException::conflict('UC020b pending WEB enrollment missing or ambiguous.');
         }
         $web = $rows[0];
+        SensitiveDiscountEconomicEffectGuard::assertUnpaidWebRow($web);
         if ((string)($web['ID'] ?? '') !== (string)$sourceId
             || (string)($web['TIPUS_DESC'] ?? '') !== $discountType
             || (string)($web['VALID_DESC'] ?? '') !== '0'

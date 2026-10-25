@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountEconomicEffectGuard.php';
+
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -101,12 +103,13 @@ final class SensitiveDiscountProjectionPreflight
             throw SifException::conflict('UC020b enrollment id is out of range.');
         }
         $webRows = $this->rows($webDb,
-            'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES, IDPAG '
+            'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES, IDPAG, PAGAMENT '
             . 'FROM inscripcions WHERE ID=? LIMIT 2', [$idInsc]);
         if (count($webRows) !== 1 || !is_array($webRows[0])) {
             throw SifException::conflict('UC020b WEB enrollment missing or ambiguous.');
         }
         $web = $webRows[0];
+        $webPayerId=SensitiveDiscountEconomicEffectGuard::assertUnpaidWebRow($web);
         if ((int) ($web['ID'] ?? 0) !== $idInsc
             || (string) ($web['TIPUS_DESC'] ?? '') !== (string) $case['DISCOUNT_TYPE']
             || (int) ($web['VALID_DESC'] ?? -1) !== 0
@@ -121,6 +124,7 @@ final class SensitiveDiscountProjectionPreflight
         }
         // This closure MUST recheck payment_transaction/intent and other active
         // writers. No preflight may assume UUID_PAYMENT null proves no charge.
+        SensitiveDiscountEconomicEffectGuard::assertNoSifEffects($sifDb,$operation,$webPayerId);
         if (($this->noEconomicEffects)($sifDb, $case, $operation) !== true) {
             throw SifException::conflict('UC020b payment/intent ledger has not been certified empty.');
         }

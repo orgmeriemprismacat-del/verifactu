@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountEconomicEffectGuard.php';
+
 require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
@@ -147,6 +149,7 @@ final class SensitiveDiscountProjectionFinalizer
                 || ($payload['actor_sha256']??null)!==hash('sha256',(string)$work['ACTOR_ID'])) {
                 throw SifException::conflict('UC020b projection has changed its review or actor binding.');
             }
+            SensitiveDiscountEconomicEffectGuard::assertNoSifEffects($sifDb,$op);
             if(($this->paymentFence)($sifDb,$webDb,$case,$op)!==true) {
                 throw SifException::unavailable('UC020b payment fence is not proven across all channels.');
             }

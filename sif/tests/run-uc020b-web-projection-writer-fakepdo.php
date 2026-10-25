@@ -25,6 +25,7 @@ const UC_PROOF='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 final class Uc020bWriterFakePdo extends PDO
 {
+    public array $effects=[];
     public bool $active=false;
     public array $data=[];
     public array $queries=[];
@@ -70,7 +71,9 @@ final class Uc020bWriterFakeStatement extends PDOStatement
     {
         $p=$params??[];$s=$this->sql;$d=&$this->db->data;
         $this->rows=[];$this->one=false;$this->affected=0;
-        if(str_contains($s,'FROM information_schema.TABLES')){
+        if(str_starts_with($s,'SELECT 1 FROM ')){
+            return true;
+        } elseif(str_contains($s,'FROM information_schema.TABLES')){
             if($this->db->returnFalseMetadata)return false;
             $this->rows=$d['engines'];
         } elseif(str_contains($s,'FROM commercial_operation')) {
@@ -115,6 +118,11 @@ final class Uc020bWriterFakeStatement extends PDOStatement
         } else throw new RuntimeException('UNEXPECTED_SQL: '.$s);
         return true;
     }
+    public function errorCode():?string{return '00000';}
+    public function fetchColumn(int $column=0):mixed{
+        foreach($this->db->effects as $table=>$value)if(str_contains($this->sql,'FROM '.$table.' '))return $value;
+        return false;
+    }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
         if ($this->db->throwFetch) throw new PDOException('UC020B_WRITER_FETCH_FAILED');
         return $this->one;
@@ -156,7 +164,7 @@ function specimen(string $decision='APPROVED'):array
     ];
     $web->data=[
         'engines'=>[['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],['TABLE_NAME'=>'uc020b_web_projection_receipt','ENGINE'=>'InnoDB']],
-        'web'=>['ID'=>712,'TIPUS_DESC'=>8,'VALID_DESC'=>0,'A_PAGAR'=>'80.00','CURS'=>'CF01','MES'=>'OCT2026'],
+        'web'=>['IDPAG'=>0,'PAGAMENT'=>'0.00','ID'=>712,'TIPUS_DESC'=>8,'VALID_DESC'=>0,'A_PAGAR'=>'80.00','CURS'=>'CF01','MES'=>'OCT2026'],
         'receipt'=>null,
     ];
     $proposal=[
@@ -289,6 +297,18 @@ $raw=$web->data['receipt'];$raw['RECORDED_AT_UTC']='2026-02-31 03:14:15';
 fails(422,fn()=>SensitiveDiscountWebReceipt::fromPersisted($raw),'impossible timestamp rejected');
 $raw=$web->data['receipt'];$raw['PROPOSAL_SHA256']=str_repeat('f',64);
 fails(409,fn()=>SensitiveDiscountWebReceipt::fromPersisted($raw),'receipt checksum tampering denied');
+
+
+foreach(['redsys_payment_intent','enrollment_fund_movement','fact_rels'] as $table){
+    [$sif,$web,$proposal]=specimen();$sif->effects[$table]=1;
+    fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'ledger effect blocks WEB CAS despite permissive hooks');
+    check($web->writes===0,'economic conflict attempts no WEB update or receipt');
+}
+foreach(['1.00','-1.00',null] as $paid){
+    [$sif,$web,$proposal]=specimen();$web->data['web']['PAGAMENT']=$paid;
+    fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'paid or unknown WEB row blocks CAS');
+    check($web->writes===0,'invalid payment state never mutates WEB');
+}
 
 printf("UC020b WEB projection: %d PASS / %d FAIL\n",$pass,$fail);
 exit($fail===0?0:1);

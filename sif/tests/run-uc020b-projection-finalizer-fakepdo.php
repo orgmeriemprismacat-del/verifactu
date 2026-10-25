@@ -26,6 +26,7 @@ const REQUEST = 'projection:test:0001';
 
 final class FinalizerSifPdo extends PDO
 {
+    public array $effects=[];
     public array $operation;
     public array $case;
     public array $review;
@@ -97,7 +98,8 @@ final class FinalizerSifStmt extends PDOStatement
     public function __construct(private FinalizerSifPdo $db,private string $sql){}
     public function execute(?array $params=null):bool
     {
-        $p=$params??[];$this->row=false;$this->rows=[];$this->affected=0;
+        $p=$params??[];
+        if(str_starts_with($this->sql,'SELECT 1 FROM '))return true;$this->row=false;$this->rows=[];$this->affected=0;
         if($this->db->returnFalseRead && str_contains($this->sql,'FROM '))return false;
         if(str_contains($this->sql,'UPDATE discount_evidence_work')&&str_contains($this->sql,"WORK_KIND='PRICE_PROJECTION'")) {
             if($this->db->failWork)throw new RuntimeException('FAKE_PROJECTION_UPDATE_FAILURE');
@@ -124,6 +126,11 @@ final class FinalizerSifStmt extends PDOStatement
             $this->row=$p[0]===O?$this->db->operation:false;
         }else throw new RuntimeException('Unsupported test SQL '.$this->sql);
         return true;
+    }
+    public function errorCode():?string{return '00000';}
+    public function fetchColumn(int $column=0):mixed{
+        foreach($this->db->effects as $table=>$value)if(str_contains($this->sql,'FROM '.$table.' '))return $value;
+        return false;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
         if ($this->db->throwOnFetch) throw new PDOException('SYNTHETIC_PDO_FETCH');
@@ -257,6 +264,13 @@ foreach(['before','after'] as $phase){
     $sif->commitFailure=null;
     $again=finalize($sif,$web);
     check($again['idempotency_reused']===($phase==='after')&&$sif->review['STATUS']==='DONE','finalizer recovery reuses exact committed outcome');
+}
+
+
+foreach(['redsys_payment_intent','enrollment_fund_movement','fact_rels'] as $table){
+    $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->effects[$table]=1;
+    rejects(409,fn()=>finalize($sif,$web),'ledger effect blocks DONE despite permissive fence hook');
+    check($sif->updates===0&&$sif->review['STATUS']==='PENDING_PROJECTION','economic conflict never marks either work DONE');
 }
 echo "UC020b projection finalizer: {$passed} PASS / {$failed} FAIL\n";
 exit($failed?1:0);

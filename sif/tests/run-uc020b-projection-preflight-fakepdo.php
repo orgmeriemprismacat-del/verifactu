@@ -17,6 +17,7 @@ const HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 final class Uc020bProjectionFakePdo extends PDO
 {
+    public array $effects=[];
     public bool $transaction = false;
     public bool $returnFalseQuery = false;
     public bool $throwFetch = false;
@@ -64,7 +65,7 @@ final class Uc020bProjectionFakePdo extends PDO
         } else {
             $this->data['enrollment'] = [[
                 'ID'=>712, 'TIPUS_DESC'=>8, 'VALID_DESC'=>0, 'A_PAGAR'=>'80.00',
-                'CURS'=>'CF01', 'MES'=>'OCT2026', 'IDPAG'=>901,
+                'CURS'=>'CF01', 'MES'=>'OCT2026', 'IDPAG'=>901, 'PAGAMENT'=>'0.00',
             ]];
         }
     }
@@ -90,7 +91,9 @@ final class Uc020bProjectionStatement extends PDOStatement
         $params??=[];
         if ($this->db->returnFalseQuery) return false;
         $data=$this->db->data;
-        if (str_contains($this->sql,'FROM discount_validation')) {
+        if (str_starts_with($this->sql,'SELECT 1 FROM ')) {
+            return true;
+        } elseif (str_contains($this->sql,'FROM discount_validation')) {
             $this->one=($params[0]??null)===VALIDATION?$data['case']:false;
         } elseif (str_contains($this->sql,'FROM commercial_operation ')) {
             $this->one=($params[0]??null)===OPERATION?$data['operation']:false;
@@ -102,6 +105,11 @@ final class Uc020bProjectionStatement extends PDOStatement
             $this->all=($params[0]??null)===VALIDATION?$data['evidence']:[];
         } else { throw new RuntimeException('Unrecognised UC020b query: '.$this->sql); }
         return true;
+    }
+    public function errorCode():?string{return '00000';}
+    public function fetchColumn(int $column=0):mixed{
+        foreach($this->db->effects as $table=>$value)if(str_contains($this->sql,'FROM '.$table.' '))return $value;
+        return false;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed
     { if ($this->db->throwFetch) throw new PDOException('UC020B_SYNTHETIC_ROW_FETCH');
@@ -238,6 +246,17 @@ $dbs=fixtures();$bad=quote();$bad['net']=80.0;
 expectCode(409,fn()=>inspect(sut(true,true,$bad),$dbs),'floating point quote rejected');
 try{new SensitiveDiscountProjectionPreflight([],static fn()=>true,static fn()=>[],static fn()=>true);check(false,'no default status grants');}
 catch(SifException $error){check($error->getCode()===503,'no default status grants');}
+
+
+foreach(['redsys_payment_intent','enrollment_fund_movement','fact_rels','payment_transaction'] as $table){
+    $dbs=fixtures();$dbs[0]->effects[$table]=1;
+    expectCode(409,fn()=>inspect(sut(),$dbs),'ledger effect blocks permissive preflight');
+    check($dbs[0]->writes===0&&$dbs[1]->writes===0,'no mutation on ledger conflict');
+}
+foreach(['1.00','-1.00',null] as $paid){
+    $dbs=fixtures();$dbs[1]->data['enrollment'][0]['PAGAMENT']=$paid;
+    expectCode(409,fn()=>inspect(sut(),$dbs),'WEB payment or unknown state blocks repricing');
+}
 
  echo "UC-020b projection preflight: {$passed} PASS / {$failed} FAIL\n";
  exit($failed?1:0);

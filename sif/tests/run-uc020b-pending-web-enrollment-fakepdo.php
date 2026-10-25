@@ -27,7 +27,7 @@ final class Uc020bPendingWebPdo extends PDO
     public bool $throwFetch = false;
     public bool $throwFetchAll = false;
     public array $enrollment = [
-        'ID'=>712,'TIPUS_DESC'=>5,'VALID_DESC'=>0,
+        'ID'=>712,'TIPUS_DESC'=>5,'VALID_DESC'=>0,'IDPAG'=>0,'PAGAMENT'=>'0.00',
         'A_PAGAR'=>'80.00','CURS'=>'COURSE_A','MES'=>'OCT2026',
     ];
     public int $statements = 0;
@@ -154,6 +154,14 @@ check(!$db->inTransaction()&&$db->rollbacks===1,'uncertain WEB lock commit trigg
 $db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
 $g->assertPendingHoldingLock(operation(),'5');$db->active=false;
 rejects(409,fn()=>$g->releaseHeld(true),'lost WEB lock detected before reporting admission success');
+
+
+foreach(['1.00','-1.00',null] as $paid){
+    $db=new Uc020bPendingWebPdo();$db->enrollment['PAGAMENT']=$paid;
+    rejects(409,fn()=>probe($db),'paid or unknown WEB enrollment cannot open documentary intake');
+}
+$db=new Uc020bPendingWebPdo();$db->enrollment['IDPAG']=901;probe($db);
+check(!$db->inTransaction(),'reserved payer with zero payment is not itself a charge');
 
 echo 'UC020b pending WEB intake: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail?1:0);

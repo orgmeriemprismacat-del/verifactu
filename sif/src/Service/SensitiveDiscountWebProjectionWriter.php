@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/SensitiveDiscountEconomicEffectGuard.php';
+
 require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
@@ -181,7 +183,7 @@ final class SensitiveDiscountWebProjectionWriter
             }
             $webStarted = true;
             $rows = self::rows($webDb,
-                'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES
+                'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES, IDPAG, PAGAMENT
                    FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',
                 [$proposal['id_insc']]);
             if (count($rows) !== 1 || !is_array($rows[0])
@@ -191,6 +193,8 @@ final class SensitiveDiscountWebProjectionWriter
                 throw SifException::conflict('UC020b WEB enrollment changed since SIF quote.');
             }
             $web = $rows[0];
+            $webPayerId=SensitiveDiscountEconomicEffectGuard::assertUnpaidWebRow($web);
+            SensitiveDiscountEconomicEffectGuard::assertNoSifEffects($sifDb,$op,$webPayerId);
             $existing = self::rows($webDb,
                 'SELECT * FROM uc020b_web_projection_receipt WHERE ID_INSC=? LIMIT 2 FOR UPDATE',
                 [$proposal['id_insc']]);
