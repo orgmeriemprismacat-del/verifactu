@@ -7,6 +7,8 @@ on:
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs'
       - 'sif/tests/run-pay-main-manifest-parity-no-db.cjs'
+      - 'web/inc/Uc087*.php'
+      - 'web/inc/uc087/*.php'
       - '.github/workflows/uc087-pay-manifest-composition-offline.yml'
   workflow_dispatch:
 
