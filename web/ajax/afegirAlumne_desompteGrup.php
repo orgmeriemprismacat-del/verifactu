@@ -37,7 +37,7 @@ require_once __DIR__ . '/../inc/buscarPaginaStmt.php';
 require_once __DIR__ . '/../inc/missatgesError.php';
 try {
     $fields = ['nom', 'cog', 'dni', 'tel', 'email', 'adreca', 'cp',
-        'poble', 'perfil', 'titulacio', 'comentaris'];
+        'poble', 'perfil', 'titulacio', 'comentaris', 'tipus_document', 'pais_emissor_document'];
     $values = [];
     foreach ($fields as $field) {
         $value = $_POST[$field] ?? null;
@@ -57,6 +57,9 @@ try {
     $group->afegirDadesAlumne(...$values);
     $_SESSION['descompteGrup'] = serialize($group);
     echo 'OK';
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    echo 'Error: revisa el tipus, número i país emissor del document de l’alumne';
 } catch (Throwable $error) {
     error_log('UC-015 participant staging error; type=' . get_class($error));
     http_response_code(503);

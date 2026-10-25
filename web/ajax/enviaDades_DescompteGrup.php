@@ -79,6 +79,14 @@ try {
 } catch (Throwable $error) {
     // No exposar detalls SMTP, dades personals ni SQL al navegador.
     error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
-    http_response_code(503);
-    echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    if ($error instanceof InvalidArgumentException) {
+        http_response_code(422);
+        echo 'Error: revisa el document de cada alumne (tipus, número i país emissor)';
+    } elseif ($error->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        http_response_code(409);
+        echo 'Error: hi ha una coincidència documental incompatible; revisa les dades introduïdes';
+    } else {
+        http_response_code(503);
+        echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    }
 }

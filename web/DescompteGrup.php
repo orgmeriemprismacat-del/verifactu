@@ -2,6 +2,8 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/inc/Uc087GroupStudentDocument.php';
+require_once __DIR__ . '/inc/Uc087EnrollmentSchemaGuard.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -909,8 +911,14 @@ class DescompteGrup {
 	* $adreca, $cp, $poble, $perfil, $titulacio a l'últim registre del llistat dadesGrup
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
-	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris){
-		$this->dadesGrup[] = [$nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris];
+	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris,
+	$tipusDocument = null, $paisEmissor = null){
+        $document = Uc087StudentDocument::fromRequest([
+            'dni'=>$dni, 'tipus_document'=>$tipusDocument, 'pais_emissor_document'=>$paisEmissor,
+        ]);
+        // Append metadata without shifting the historical participant fields.
+		$this->dadesGrup[] = [$nom, $cog, $document['number'], $tel, $email, $adreca, $cp,
+            $poble, $perfil, $titulacio, $comentaris, $document['type'], $document['country']];
 	}
 
    /*
@@ -1069,7 +1077,7 @@ class DescompteGrup {
 			$dadesAlumnesInscrits = "";
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
+				for ($j = 0; $j < 8; $j++) {
 					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
@@ -1355,7 +1363,7 @@ class DescompteGrup {
 			$dadesAlumnesInscrits = "";
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
+				for ($j = 0; $j < 8; $j++) {
 					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
@@ -1576,6 +1584,10 @@ class DescompteGrup {
 			$connexio->desconectarBD();
 			return $completedGroupToken;
 		}
+        // A historical committed replay above keeps its original hash/token.
+        // New attempts require typed, canonical metadata for EVERY participant.
+        $uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
+        Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
@@ -1708,7 +1720,7 @@ class DescompteGrup {
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
-			new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107GroupIdentities
+			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
 		$uc107GroupFailure = null;
 		try {
@@ -2057,15 +2069,18 @@ class DescompteGrup {
 		$obsPagAlumne = "Paga ".$nomCogPersonaContacte;
 
 		$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-						 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+						 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 						 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 						 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, reclamat, pag_observacions, TIPUS_INSC)
-						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
+						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
 
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 
 		for ($i = 0; $i < $numAlumnes; $i++) {
+            $uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
+            $uc087StudentType = $uc087GroupStudent['type'];
+            $uc087Issuer = $uc087GroupStudent['country'];
 			$nomAlumnes  = $this->dadesGrup[$i][0];
 			$cogAlumnes = $this->dadesGrup[$i][1];
 			$dniAlumnes = $this->dadesGrup[$i][2];
@@ -2125,8 +2140,8 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
-			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $adrecaAlumne, $cpAlumne,
+			$stmt->bind_param("dsssssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
+			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
@@ -2698,23 +2713,22 @@ class DescompteGrup {
 		$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
-						<ul class='select-list position-absolute ' style='display: none;'>
-							<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-							<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
+                    <label for='group-student-type'>Tipus de document de l’alumne</label>
+                    <select id='group-student-type' class='form-control'>
+                        <option value='DNI'>DNI/NIF espanyol</option><option value='NIE'>NIE</option>
+                        <option value='PASSAPORT'>Passaport</option>
+                        <option value='DOC_ID_ESTRANGER'>Document d’identitat estranger</option>
+                        <option value='ALTRE_ACREDITATIU'>Altre document acreditatiu</option>
+                    </select>
 				</div>
 			</div>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='position-absolute mb-0'>
-						<span class='camp'>DNI amb lletra</span>
+						<span class='camp'>Número de document de l’alumne</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='text' class='form-control' id='nif' name='nif' value=\"".$dni."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
 					<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
@@ -2730,6 +2744,10 @@ class DescompteGrup {
 			</div>
 		</div>";
 
+        $issuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
+        $formSelectDniTel .= "<div class='form-group'><label for='group-student-issuer'>País emissor del document (codi de dues lletres)</label>
+            <input id='group-student-issuer' class='form-control' value='ES' maxlength='2' required readonly
+                data-uc087-issuer-countries='".$issuerCountries."'></div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>

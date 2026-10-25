@@ -12,14 +12,25 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
      * so documents with identical numbers cannot race past old writers.
      *
      * @param array{type:string,country:string,number:string}|null $student
+     * @param array<string,array{type:string,country:string,number:string}> $studentsByDocument GRUP only; same legacy keys.
      */
-    public function __construct(private mysqli $db, private ?array $student = null)
+    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [])
     {
         if ($student !== null) {
             foreach (['type', 'country', 'number'] as $field) {
                 if (!is_string($student[$field] ?? null) || trim($student[$field]) === '') {
                     throw new InvalidArgumentException('UC087_TYPED_IDENTITY_REQUIRED');
                 }
+            }
+        }
+        if (count($studentsByDocument) > 500 || ($student !== null && $studentsByDocument !== [])) {
+            throw new InvalidArgumentException('UC087_TYPED_IDENTITY_MAP_INVALID');
+        }
+        foreach ($studentsByDocument as $number => $entry) {
+            if (!is_array($entry) || ($entry['number'] ?? null) !== (string) $number
+                || !is_string($entry['type'] ?? null) || trim($entry['type']) === ''
+                || !is_string($entry['country'] ?? null) || trim($entry['country']) === '') {
+                throw new InvalidArgumentException('UC087_TYPED_IDENTITY_MAP_INVALID');
             }
         }
     }
@@ -113,8 +124,16 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
 
     public function hasMatchingEnrollment(array $key): bool
     {
-        if ($this->student !== null) {
-            return $this->hasMatchingTypedEnrollment($key);
+        $student = $this->student;
+        if ($this->studentsByDocument !== []) {
+            $student = $this->studentsByDocument[$key['dni']] ?? null;
+            if ($student === null) throw new RuntimeException('UC087_TYPED_IDENTITY_MAP_MISSING');
+        }
+        if ($student !== null) {
+            if ($student['number'] !== $key['dni']) {
+                throw new RuntimeException('UC087_TYPED_IDENTITY_NUMBER_CHANGED');
+            }
+            return $this->hasMatchingTypedEnrollment($key, $student);
         }
         // A locking read sees the current committed state even if the caller's
         // connection already holds a REPEATABLE READ snapshot. No personal data returned.
@@ -150,7 +169,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
      *
      * Only call under an owned UC-107 named lock on this mysqli connection.
      */
-    private function hasMatchingTypedEnrollment(array $key): bool
+    private function hasMatchingTypedEnrollment(array $key, array $student): bool
     {
         $stmt = $this->db->prepare(
             "SELECT TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions " .
@@ -175,7 +194,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             $found = false;
             while ($stmt->fetch()) {
                 $found = true;
-                self::assertDocumentCompatible($this->student, $type, $issuer);
+                self::assertDocumentCompatible($student, $type, $issuer);
             }
             if ($stmt->errno !== 0) {
                 throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
