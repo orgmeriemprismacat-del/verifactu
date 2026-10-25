@@ -1,5 +1,6 @@
 # UC-087/30 · Continuació implementada i límits de la PR #1307
 
+> **ESTAT POSTERIOR · DOSSIER 33:** [continuació de preus/capacitat/runtime](33-continuacio-preus-capacitat-i-runtime-2026-10-25.md) corregeix el bind double/desbordament tardà i omissions de manifest, entre altres defectes. Aquest dossier30 conserva el tall històric 1fe083ff…; els límits d’identitat UC106 i els propietaris fiscals no es declaren resolts.
 **25/10/2026.** Baseline de la PR: fb2a293e789b2b2041f7ead283f67c95a5e62d89.
 Main consultat de nou abans de publicar: 175bb506144a2b13223f310a83e5a79e8eb4536f.
 Tall final de codi d'aquesta continuació: **1fe083ff87c59cec505f60251b1ff755a73b1eaf**.

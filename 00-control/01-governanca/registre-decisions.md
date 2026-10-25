@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-25 · Continuació tècnica UC087/33: exactitud sense nova identitat
+
+Segona continuació autoritzada amb «continua»: es preserven DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 i DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02. Es corregeixen la composició runtime, les consultes amb document canònic i payload cru de replay, el flux USOC, l’ack de titulació específica, el marcador de consentiment i el diagnòstic de classificacions. **USUARI conserva la mateixa conversió històrica i sentinel0; ara valida INT signat/rang abans de nous efectes i es vincula com string. No s’aprova cap username, identitat composta, custòdia nova o regla fiscal.** [Dossier, commits i pendents](../../documentacio/04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md).
+
+IMPLEMENTAT EN BRANCA #1307; main sense aquests canvis. PROVAT només en fonts/JS aïllat; proves natives i d’entorn ajornades. Documents numèricament no representables es rebutgen abans d’IDPAG/SMTP; documents sense dígits continuen0 i sense accés automàtic al portal. UC106, #1314, fronts fiscals #1006/#856 i el protocol servidor UC111 romanen dependències. Cap verificació general d’autenticitat física, DDL, flags, merge o desplegament.
 ## 2026-10-25 · Continuació tècnica UC087 sense nova regla d’identitat
 
 Aplicació de DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01 i conservació de DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01: captura acadèmica tipada als cinc circuits actius, correccions de replay/nonce/format i migració compatible **IMPLEMENTADES EN BRANCA #1307, NO MAIN**. La comparació automàtica és de format, mai autenticitat física. Catàleg ISO249 només acadèmic, no elegibilitat fiscal; IDOtro sense activar. **PROVAT només amb fonts/JS V8 aïllat; PHP/Node natius, BD/entorns i desplegament NO EXECUTATS.** [Dossier vigent, commits i estats](../../documentacio/04-casos-us/UC-087/30-continuacio-captura-i-contractes-2026-10-25.md).

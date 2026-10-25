@@ -41,3 +41,7 @@ La migració **preparada però NO EXECUTADA** `web/database/migrations/2026_10_2
 ## Continuació 25/10/2026 · estat posterior de #1307
 
 Les fotografies anteriors de captura limitada a CURS/USOC/PACK i els pendents d’implementació de TALLER/GRUP queden **SUPERADES PER** [UC087/30](../../documentacio/04-casos-us/UC-087/30-continuacio-captura-i-contractes-2026-10-25.md) quant al codi de la branca. El dossier vigent fixa els vuit commits de codi, els fitxers/blobs, les evidències i els límits: USUARI/UC106, decisió #1314 i fronts fiscals propietaris. No hi ha noves decisions d’identitat ni autenticitat física. Migració/flags/main/hosting sense modificar; proves natives i d’entorn continuen ajornades.
+
+## Continuació tècnica posterior UC087/33 · 25/10/2026
+
+La continuació no amplia la decisió d’identitat: conserva els replays i la conversió històrica d’USUARI, valida rang/metadades abans de nous efectes i no crea username per als documents no representables. Normalització de consultes, composició dels helpers, revocació de nonce i control d’ack específic de titulació són correccions tècniques sota aquesta decisió. [Codi, evidències i dependències vigents](../../documentacio/04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md). No s’autentiquen físicament documents ni s’activa IDOtro; no proves natives, entorn o desplegament.

@@ -129,3 +129,9 @@ recuperació de fallades, PHP natiu i desplegament continua pendent.
 **Decisions preservades:** sense revisió d'autenticitat documental; regla
 UC107 històrica; col·lisions preventives de #1314; IDOtro fiscal OFF. No es
 confon validació de format acadèmica amb autorització de facturació.
+
+## Composició i capacitat USUARI · continuació33
+
+El [dossier UC087/33](../04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md) afegeix cinc helpers acadèmics als manifests existents; el gate de font comprova nou fonts i tres includes, sense haver construït cap paquet. No fer una publicació selectiva que ometi Uc087LegacyStudentAccount, EnrollmentDocumentInput, EnrollmentSchemaGuard, GroupStudentDocument o StudentDocument.
+
+El guard USUARI consulta el tipus físic a la mateixa connexió després de recuperar un replay original: exigeix INT signat NOT NULL escrivible, sense canviar-lo. No aplicar una ampliació d’aquesta columna ni substituir fora-de-rang per0 sense contracte UC106. El rang es comprova abans de nous claims/IDPAG/SMTP; compte0 manté la denegació del portal. Verificar aquest contracte real a cada entorn abans de publicar, a més del pre/postflight existent. Cap DDL, publicació ni prova d’entorn executada en aquesta continuació.
