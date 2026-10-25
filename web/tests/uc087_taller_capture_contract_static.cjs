@@ -11,11 +11,12 @@ module.exports = function runTallerDocumentChecks(read, evaluate) {
     if (!condition) throw new Error('UC087 TALLER: ' + label);
     checks++;
   }
-  const validation = php.indexOf('Uc087StudentDocument::fromRequest($_POST)');
+  const validation = php.indexOf('Uc087EnrollmentDocumentInput::fromRequest($_POST)');
   const connected = php.indexOf('$connexio->connectarBD();');
   const schema = php.indexOf('Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);');
   const acquire = php.indexOf('Uc107EnrollmentWriteScope::acquire(');
   const replay = php.indexOf('$uc107Attempt->begin(');
+  const requireTyped = php.indexOf('Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);');
   const collision = php.indexOf('$uc107Store->hasMatchingEnrollment($uc107Identity)');
   const reserve = php.indexOf('$idPag = $connexio->reserveIdPag();');
   const insert = php.indexOf('$insertBD = "INSERT INTO inscripcions');
@@ -25,6 +26,7 @@ module.exports = function runTallerDocumentChecks(read, evaluate) {
   check(validation >= 0 && validation < connected, 'reject malformed document before DB access');
   check(connected < schema && schema < acquire && schema < reserve, 'schema precedes lock and IDPAG');
   check(acquire < replay && replay < collision && collision < reserve, 'private replay precedes fresh typed collision guard');
+  check(replay < requireTyped && requireTyped < collision && php.includes("$uc087Student === null ? $_POST['dni'] : $uc087Student['number']"), 'original historical payload remains recovery-only, never a new enrollment');
   check(php.includes('new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student)'), 'same typed UC107 store');
   check(transaction < insert && insert < complete && complete < commit, 'typed INSERT and durable receipt share original transaction');
   const sql = php.slice(insert, php.indexOf('if ( $stmt=$connexio->prepare($insertBD) )', insert));
@@ -60,9 +62,9 @@ module.exports = function runTallerDocumentChecks(read, evaluate) {
     ['X1234567L','DNI',false], ['12345678Z','NIE',false], ['W1234567R','NIE',false]
   ]) check((spanish(number,type) === '') === valid, type + ' format/control: ' + number);
   const foreign = section('function validarPass() {', '\nfunction validarPerfils() {');
-  for (const [number,country,valid,catalog='ES FR DE GB US'] of [
+  for (const [number,country,valid,catalog='ES FR DE GB US AX'] of [
     ['A1B','FR',true], ['A'.repeat(30),'FR',true], ['ab-1234','fr',true],
-    ['AA.123/45','DE',true], ['AA 12345','FR',true], ['AB','FR',false],
+    ['AA.123/45','DE',true], ['AA 12345','FR',true], ['AA123','AX',true], ['AB','FR',false],
     ['A'.repeat(31),'FR',false], ['AB\u000B123','FR',false], ['AB_123','FR',false],
     ['AA123','',false], ['AA123','F1',false], ['AA123','ZZ',false],
     ['AA123','XX',false], ['AA123','QU',false], ['AA123','FR',false,'']

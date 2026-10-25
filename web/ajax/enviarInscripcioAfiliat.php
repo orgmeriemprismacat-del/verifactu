@@ -4,7 +4,7 @@ require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
-require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
@@ -34,7 +34,7 @@ try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
     // UC-087: only document format and issuing country, never authenticity.
     try {
-        $uc087Student = Uc087StudentDocument::fromRequest($_POST);
+        $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
     } catch (InvalidArgumentException $error) {
         http_response_code(422);
         echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
@@ -43,7 +43,7 @@ try {
 	$tipusCurs = $_POST['tipusCurs'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
-	$textDocumentacio = new Text($uc087Student['number']);
+	$textDocumentacio = new Text($uc087Student === null ? $_POST['dni'] : $uc087Student['number']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
@@ -178,6 +178,9 @@ try {
 
 
 	
+    // Legacy input is recovery-only: no original receipt means no new claim.
+    Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+
     // After a proven UC-107 replay, check the same academic key under its
     // existing named lock before IDPAG/SMTP. Identical numbers with distinct
     // type/issuer fail closed; matching rows remain legacy duplicates.
@@ -751,6 +754,14 @@ catch(Throwable $e) {
 	if ($uc107Scope !== null) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
+	}
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_LEGACY_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(422);
+		echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+		return;
 	}
 	if ($uc107Attempted
 		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {

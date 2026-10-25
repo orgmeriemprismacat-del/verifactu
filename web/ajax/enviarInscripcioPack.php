@@ -21,7 +21,7 @@ include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
-require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 
 function uc015PackRequestPayload(array $request) {
@@ -35,6 +35,11 @@ function uc015PackRequestPayload(array $request) {
 	foreach ($fields as $field) {
 		$value = trim((string) ($request[$field] ?? ''));
 		$payload[$field] = str_replace(["\r\n", "\r"], "\n", $value);
+	}
+	// Preserve the pre-upgrade RH1 only for a genuinely untyped original
+	// request. Typed requests can never retry using this legacy fingerprint.
+	if (Uc087EnrollmentDocumentInput::isLegacyReplayRequest($request)) {
+		unset($payload['tipus_document'], $payload['pais_emissor_document']);
 	}
 	ksort($payload);
 
@@ -85,7 +90,7 @@ if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'non
 $request = $_POST;
 // Validate academic data before request locks, banking or enrollment inserts.
 try {
-    $uc087Student = Uc087StudentDocument::fromRequest($request);
+    $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($request);
 } catch (InvalidArgumentException $error) {
     http_response_code(422);
     exit('Error: revisa el tipus, número i país emissor del document de matrícula.');
@@ -102,6 +107,7 @@ $idPagReserved = false;
 $packTransactionStarted = false;
 $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
+$uc087SchemaPreflightPending = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
@@ -111,7 +117,9 @@ try {
 	$connexio->connectarBD();
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
+	$uc087SchemaPreflightPending = true;
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	$uc087SchemaPreflightPending = false;
 
 	/* ######################################################################### */
 	//consulta per buscar la key de prisma $key
@@ -221,10 +229,13 @@ try {
 	}
 
 	/* ######################################################################### */
+	// A pre-upgrade RID can only return the original proven product replay.
+	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+
 	/* Només una alta nova valida i normalitza el formulari legacy. */
 	$textNom = new Text($request['nom']);
 	$textCog = new Text($request['cog']);
-	$textDocumentacio = new Text($uc087Student['number']);
+	$textDocumentacio = new Text($uc087Student === null ? $request['dni'] : $uc087Student['number']);
 	$numTelf = new Numero($request['telf']);
 	$textEmail = new Text($request['email']);
 	$textAdreca = new Text($request['adreca']);
@@ -948,7 +959,21 @@ catch(Throwable $e) {
 		try { $uc107Batch->release($e); }
 		catch (Throwable $cleanup) { $e = $cleanup; }
 	}
-	if ($uc107Attempted && !$uc107Acknowledged
+	if ($uc087SchemaPreflightPending) {
+		// The legacy error renderer sends support mail. Schema unavailability
+		// must stop here, including mysqli failures, without SMTP or a false 200.
+		error_log('UC087_PACK_SCHEMA_PREFLIGHT_REFUSED ' . get_class($e));
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_SCHEMA_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: temporalment no es pot preparar la inscripció al pack. Torna-ho a provar més tard.";
+	}
+	else if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
+		http_response_code(422);
+		echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged
 		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
 		// The UC107 academic lock identified incompatible declarations.
 		// This is not a document-authenticity investigation.
