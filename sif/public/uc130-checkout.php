@@ -34,7 +34,12 @@ try {
     }
     header('Content-Security-Policy: '.PayBrowserPrivacy::policy($environment));
     $payBase='https://'.$hosts[$environment];
-    if($method==='POST' && ($_SERVER['HTTP_ORIGIN']??'')!==$payBase) throw SifException::forbidden('Unavailable');
+    $origin=$_SERVER['HTTP_ORIGIN']??'';
+    // Referrer-Policy:no-referrer makes a native same-origin form submit an
+    // opaque Origin. Match the existing PayCourseReturnContext boundary; the
+    // exact PAY host, session-held capability and CSRF remain mandatory.
+    $opaqueSameOrigin=$origin==='null'&&($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='same-origin';
+    if($method==='POST'&&$origin!==$payBase&&!$opaqueSameOrigin) throw SifException::forbidden('Unavailable');
     $public=realpath(__DIR__);
     $runtimePath=realpath((string)getenv('SIF_UC130_RUNTIME_FILE'));
     $webRoot=realpath((string)getenv('SIF_PAY_WEB_ROOT'));

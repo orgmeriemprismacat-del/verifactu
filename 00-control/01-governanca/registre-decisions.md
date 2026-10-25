@@ -2014,3 +2014,10 @@ DEC-PR-HYGIENE-2026-10-12-01: #827 OPEN/DRAFT (fe0dddc75e8551f3e6e43755273f3da35
 [DEC-UC130-CONSUM-OWNER-2026-10-25-06](DEC-UC130-CONSUM-OWNER-2026-10-25-06.md): proposta tècnica implementada per revisió de l’encàrrec autoritzat, sense política fiscal nova ni autorització operativa. #1315 incorpora el pont Intranet i el paquet/preflight; una PR acompanyant sobre l’owner #976 incorpora la prova UC130 al servei canònic CURS, consentiment immutable i launch DEV. Preserva IDPAG, imports WEB històrics, saldo/fons/callback canònics i les fronteres dels descomptes especialitzats. RequestId econòmic estable per recuperar fraccions després d’un resultat incert; cap atomicitat distribuïda promesa.
 
 SUPERADA PARCIALMENT PER aquesta continuació la nota anterior que deixava el consumidor íntegrament sense implementació: hi ha codi i proves locals acotades en la PR acompanyant, encara no integrats a main. No equival a GO global, hosting verificat ni desplegament. El protocol global -05 continua pendent revisió tècnica/càrrega; postcobrament pendent validació fiscal. Sense merge, DDL/grants operatius, flags, FTP o deploy.
+
+
+## 25/10/2026 — UC130: resolució de dependències PAY i migració històrica compatible
+
+[DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07](DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md): instrucció expressa de resoldre els bloquejos de codi/paquet/migració. Promoció individual de dependències absents de main/#1099 amb procedència i preservació dels deltes de #976/#1318; tancament PACK i retorns privats PAY. Prelude nou de migració i validació d'esquema preservant SQL/hashes històrics, dades i UUID de factura. Cap política fiscal nova. [Dossier 21](../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md) amb proves i límits.
+
+SUPERADA PARCIALMENT la nota de fonts absents/outbox omès del dossier 20 segons les evidències noves; conservar el tall anterior. Runner complet i builder locals no equivalen a hosting verificat ni desplegament. Sense merge, operacions fiscals, DDL/grants operatius, flags o FTP.

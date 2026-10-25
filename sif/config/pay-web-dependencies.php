@@ -15,6 +15,7 @@ foreach ($dependencies as $dependency) {
     $isPayReturnScript = in_array($dependency, [
         'js1619773569/pay-course-return.js',
         'js1619773569/pay-group-return.js',
+        'js1619773569/pay-pack-return.js',
     ], true);
     if (!$isPhp && !$isPayReturnScript) {
         throw new RuntimeException('Invalid PAY dependency path');

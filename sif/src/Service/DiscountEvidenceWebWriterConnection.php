@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+/** Dedicated least-privilege WEB projection writer; never reuse the legacy read account. */
+final class DiscountEvidenceWebWriterConnection
+{
+    public static function make(): \PDO
+    {
+        $env = trim((string) getenv('SIF_ENV'));
+        if (!in_array($env, ['development', 'test', 'preproduction'], true)
+            || getenv('SIF_UC116_PROJECTION_ENABLED') !== '1') {
+            throw new \RuntimeException('UC116_WEB_WRITER_DISABLED');
+        }
+        $dsn = trim((string) getenv('SIF_UC116_WEB_WRITE_DSN'));
+        $user = trim((string) getenv('SIF_UC116_WEB_WRITE_USER'));
+        $password = (string) getenv('SIF_UC116_WEB_WRITE_PASSWORD');
+        if ($dsn === '' || $user === '' || $password === ''
+            || !str_starts_with($dsn, 'mysql:')
+            || !str_contains($dsn, 'charset=utf8mb4')) {
+            throw new \RuntimeException('UC116_WEB_WRITER_NOT_CONFIGURED');
+        }
+        // DB credentials must be restricted at MySQL level to the requested WEB schema
+        // and the two explicit tables/operations documented in the UC dossier.
+        $pdo = new \PDO($dsn, $user, $password, [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+            \PDO::ATTR_EMULATE_PREPARES => false,
+        ]);
+        $pdo->exec('SET NAMES utf8mb4');
+        return $pdo;
+    }
+}

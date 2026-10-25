@@ -25,12 +25,9 @@ foreach (['uc130_consumer_sif','uc130_consumer_web','uc130_consumer_commercial']
     $admin->exec('CREATE DATABASE '.$schema.' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
 }
 $sif=$connect('uc130_consumer_sif');$web=$connect('uc130_consumer_web');$commercial=$connect('uc130_consumer_commercial');
-// Ownerbase contains an unrelated outbox FK collation mismatch. Its optional
-// WEB projection is outside this checkout test; apply every other fresh-schema SQL.
-foreach ((new MigrationRunner(dirname(__DIR__).'/database'))->files() as $file) {
-    if (basename($file)==='2026_10_14_000001_add_web_invoice_relation_outbox.sql') continue;
-    $sif->exec(file_get_contents($file));
-}
+// The real runner now installs every historical migration and the additive
+// compatibility prelude, preserving the ledger and applying the actual seeds.
+(new MigrationRunner(dirname(__DIR__).'/database'))->migrate($sif);
 $consentSql=file_get_contents(dirname(__DIR__).'/database/schema-candidates/uc130_billing_consent_mysql8.sql');
 $parts=explode('DELIMITER //',$consentSql,2);$sif->exec($parts[0]);
 foreach(explode('//',str_replace('DELIMITER ;','',$parts[1])) as $statement) if(trim($statement)!=='') $sif->exec($statement);

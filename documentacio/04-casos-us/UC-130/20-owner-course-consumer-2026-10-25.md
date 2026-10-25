@@ -1,5 +1,7 @@
 # UC130 — Extensió acotada de l'owner canònic CURS
 
+> **Tall posterior de reparació:** [dossier 21](21-resolucio-dependencies-migracions-2026-10-25.md). SUPERADES PARCIALMENT les limitacions de dependències declarades i outbox omès que segueixen: 109 fonts promocionades, runner complet de 102 migracions i proves sense exclusions. El paquet WEB complet manté el gate estricte pendent de la decisió sobre els formularis UC115; hosting no verificat. Les xifres i hashes d’aquest dossier són el tall anterior.
+
 PR acompanyant basada en `cc78ab8038091a57aabd55bfd0ee62a2570aa3f6`, HEAD observat de #976. No és una còpia de l'owner a main ni una nova implementació fiscal. El pont Intranet, el protocol de confirmació comercial i el paquet són dependències de [#1315](https://github.com/orgmeriemprismacat-del/verifactu/pull/1315). Cal reconciliar també #1099 abans d'integrar o activar cap paquet.
 
 ## Comportament i límits
