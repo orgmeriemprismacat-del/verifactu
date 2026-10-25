@@ -451,19 +451,44 @@
             result.appendChild(element('h2', 'Revisar tractament de la factura'));
             result.appendChild(element('p', 'Consulta immutable. La factura emesa no s’edita des d’aquesta pantalla.', 'treatment-notice'));
             var data = element('dl', null, 'treatment-details');
+            data.id = 'treatment-invoice-details';
             detail(data, 'Número', invoice.number);
             detail(data, 'UUID', invoice.uuid);
             detail(data, 'Emissió', invoice.issued_at);
             detail(data, 'Tipus', invoice.type);
             detail(data, 'Estat de la factura', invoice.state);
+            detail(data, 'Estat de cobrament registrat', invoice.payment_state);
+            detail(data, 'Estat AEAT de la factura', invoice.aeat_state);
+            detail(data, 'Estat AEAT de l’últim registre (resum)', invoice.aeat_record_state);
             detail(data, 'Receptor', invoice.billing && invoice.billing.name);
             detail(data, 'NIF/CIF', invoice.billing && invoice.billing.nif);
             var totalLabel = invoice.total === null || invoice.total === undefined || String(invoice.total).trim() === ''
                 ? null : String(invoice.total).trim();
             var currency = invoice.currency === null || invoice.currency === undefined ? '' : String(invoice.currency).trim();
             detail(data, 'Import facturat', totalLabel === null ? null : totalLabel + (currency ? ' ' + currency : ''));
-            detail(data, 'Estat del registre fiscal', view.fiscal_record && view.fiscal_record.state);
             result.appendChild(data);
+            if (invoice.aeat_divergent === true) {
+                var divergence = element('p', 'SIF assenyala una divergència entre l’estat AEAT de la factura i el de l’últim registre. Cal revisar-la pel circuit autoritzat.', 'treatment-notice');
+                divergence.id = 'treatment-aeat-divergence';
+                result.appendChild(divergence);
+            }
+            var fiscal = element('section', null, 'treatment-context');
+            fiscal.id = 'treatment-fiscal-record';
+            var fiscalHeading = element('h3', 'Últim registre fiscal exposat');
+            fiscalHeading.id = 'treatment-fiscal-record-title';
+            fiscal.setAttribute('aria-labelledby', fiscalHeading.id);
+            fiscal.appendChild(fiscalHeading);
+            if (view.fiscal_record && view.fiscal_record.availability === 'ROW_EXPOSED') {
+                var fiscalDetails = element('dl', null, 'treatment-details');
+                detail(fiscalDetails, 'Estat AEAT del registre', view.fiscal_record.state);
+                detail(fiscalDetails, 'Tipus de registre', view.fiscal_record.type);
+                detail(fiscalDetails, 'Data de creació registrada', view.fiscal_record.created_at);
+                detail(fiscalDetails, 'Data d’enviament registrada', view.fiscal_record.sent_at);
+                fiscal.appendChild(fiscalDetails);
+            } else {
+                fiscal.appendChild(element('p', 'El detall de l’últim registre fiscal no està exposat en aquesta resposta. Això no acredita que no existeixi.', 'treatment-notice'));
+            }
+            result.appendChild(fiscal);
             if (Array.isArray(view.lines) && view.lines.length) {
                 result.appendChild(element('h3', 'Prestació facturada'));
                 var lines = element('ul');
@@ -504,8 +529,8 @@
             result.appendChild(documentsSection(view));
 
             var history = element('section', null, 'treatment-history');
-            history.appendChild(element('h3', 'Historial de classificació fiscal'));
-            history.appendChild(element('p', 'La informació registrada no és una proposta nova ni acredita que es pugui executar ara.'));
+            history.appendChild(element('h3', 'Última classificació fiscal exposada'));
+            history.appendChild(element('p', 'La consulta exposa l’última classificació disponible, no un historial complet. La informació registrada no és una proposta nova ni acredita que es pugui executar ara.'));
             if (view.decision) {
                 var decision = view.decision;
                 var record = element('dl', null, 'treatment-details');
@@ -516,8 +541,10 @@
                 detail(record, 'Tipus fiscal registrat', decision.invoice_type);
                 detail(record, 'Mode registrat', decision.mode);
                 detail(record, 'Data registrada', decision.occurred_at);
-                detail(record, 'Execució registrada', decision.executed === true ? 'Consta execució fiscal' : 'No consta execució fiscal');
-                if (decision.execution) {
+                detail(record, 'Execució registrada', decision.executed === true ? 'Consta execució fiscal'
+                    : (decision.executed === false ? 'La consulta no retorna cap execució associada a aquesta classificació.'
+                        : 'Execució no exposada en aquesta resposta.'));
+                if (decision.executed === true && decision.execution) {
                     detail(record, 'Document de l’execució', decision.execution.uuid_invoice);
                     detail(record, 'Resultat registrat', decision.execution.result);
                 }

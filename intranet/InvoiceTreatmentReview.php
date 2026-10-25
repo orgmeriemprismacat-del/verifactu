@@ -60,13 +60,8 @@ final class InvoiceTreatmentReview
         }
         $billing = is_array($invoice['billing'] ?? null) ? $invoice['billing'] : [];
         $totals = is_array($invoice['totals'] ?? null) ? $invoice['totals'] : [];
-        $lines = [];
-        foreach (is_array($response['lines'] ?? null) ? $response['lines'] : [] as $line) {
-            if (!is_array($line)) continue;
-            $lines[] = ['description' => self::text($line['CONCEPTE'] ?? null),
-                'total' => self::text($line['TOTAL'] ?? null)];
-        }
-        $record = is_array($response['fiscal_record'] ?? null) ? $response['fiscal_record'] : [];
+        $lines = self::lines($response['lines'] ?? null, $uuid);
+        $record = self::fiscalRecord($response['fiscal_record'] ?? null, $uuid);
         $decision = is_array($response['fiscal_correction_decision'] ?? null)
             ? $response['fiscal_correction_decision'] : null;
         // Absence means "not exposed by this read API", never NO_FISCAL_EFFECT.
@@ -82,7 +77,7 @@ final class InvoiceTreatmentReview
                 'invoice_type' => self::text($classification['invoice_type'] ?? null),
                 'mode' => self::text($classification['rectification_mode'] ?? null),
                 'occurred_at' => self::text($decision['occurred_at'] ?? null),
-                'executed' => ($decision['executed'] ?? null) === true,
+                'executed' => is_bool($decision['executed'] ?? null) ? $decision['executed'] : null,
                 'execution' => $execution === [] ? null : [
                     'uuid_invoice' => self::text($execution['uuid_factura_rectificativa'] ?? null),
                     'result' => self::text($execution['result'] ?? null),
@@ -94,18 +89,67 @@ final class InvoiceTreatmentReview
             'invoice' => ['uuid' => $uuid, 'number' => self::text($invoice['num_visible'] ?? null),
                 'issued_at' => self::text($invoice['data_emissio'] ?? null),
                 'state' => self::text($invoice['estat_factura'] ?? null),
+                'payment_state' => self::text($invoice['estat_cobrament'] ?? null),
+                // MINIMAL exposes the compatibility alias, not the full record.
+                // Explicit null in the canonical field must remain unknown.
+                'aeat_state' => self::text(array_key_exists('estat_aeat_factura', $invoice)
+                    ? $invoice['estat_aeat_factura'] : ($invoice['estat_aeat'] ?? null)),
+                'aeat_record_state' => self::text($invoice['estat_aeat_registre'] ?? null),
+                // Preserve the canonical signal; no local comparison/classifier.
+                'aeat_divergent' => is_bool($invoice['estat_aeat_divergent'] ?? null)
+                    ? $invoice['estat_aeat_divergent'] : null,
                 'type' => self::text($invoice['tipus_factura'] ?? null),
                 // Job lifecycle exposed by UC-007, not a custody/ACL guarantee.
                 'pdf_status' => is_string($invoice['pdf_status'] ?? null) ? $invoice['pdf_status'] : null,
                 'billing' => ['name' => self::text($billing['name'] ?? null), 'nif' => self::text($billing['nif'] ?? null)],
                 'total' => self::text($totals['total'] ?? null), 'currency' => null],
             'lines' => $lines,
-            'fiscal_record' => ['state' => self::text($record['ESTAT_AEAT'] ?? null)],
+            'fiscal_record' => $record,
             'decision' => $history,
             ...InvoiceTreatmentContextProjection::project($response, $uuid),
             'review_state' => 'CLASSIFICATION_NOT_AVAILABLE',
             'capabilities' => ['request_proposal' => false, 'confirm_classification' => false],
         ];
+    }
+
+    private static function lines(mixed $value, string $uuid): array
+    {
+        if ($value === null) return [];
+        if (!is_array($value) || !array_is_list($value)) {
+            throw new RuntimeException('Invalid invoice lines collection', 502);
+        }
+        $lines = [];
+        foreach ($value as $line) {
+            if (!is_array($line)) throw new RuntimeException('Invalid invoice line', 502);
+            self::assertOwner($line['UUID_FACTURA'] ?? null, $uuid);
+            $lines[] = ['description' => self::text($line['CONCEPTE'] ?? null),
+                'total' => self::text($line['TOTAL'] ?? null)];
+        }
+        return $lines;
+    }
+
+    private static function fiscalRecord(mixed $value, string $uuid): array
+    {
+        if ($value === null) return ['availability' => 'NOT_EXPOSED',
+            'state' => null, 'type' => null, 'created_at' => null, 'sent_at' => null];
+        if (!is_array($value) || array_is_list($value)) {
+            throw new RuntimeException('Invalid invoice fiscal record', 502);
+        }
+        self::assertOwner($value['UUID_FACTURA'] ?? null, $uuid);
+        return ['availability' => 'ROW_EXPOSED',
+            'state' => self::text($value['ESTAT_AEAT'] ?? null),
+            'type' => self::text($value['TIPUS_REGISTRE'] ?? null),
+            'created_at' => self::text($value['DATE_CREATED'] ?? null),
+            'sent_at' => self::text($value['DATE_SENT'] ?? null)];
+    }
+
+    private static function assertOwner(mixed $value, string $uuid): void
+    {
+        try { $owner = self::uuid($value); }
+        catch (InvalidArgumentException $error) {
+            throw new RuntimeException('Invalid invoice detail owner', 502, $error);
+        }
+        if ($owner !== $uuid) throw new RuntimeException('Invoice detail belongs to another invoice', 502);
     }
 
     private static function findByNumber(string $number, callable $search): string

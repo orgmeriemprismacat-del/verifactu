@@ -70,8 +70,10 @@ final class SifInternalApiClient {
       'invoice'=>['uuid_factura'=>$mode === 'mismatch' ? '22222222-2222-4222-8222-222222222222' : $uuid,
         'num_visible'=>$mode === 'number-changed' ? 'A2026/43'
           : ($uuid === '22222222-2222-4222-8222-222222222222' ? 'R2026/7' : 'A2026/42'),
-        'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient'], 'pdf_status'=>'READY'],
-      'lines'=>[['CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
+        'totals'=>['total'=>'100.00'], 'billing'=>['name'=>'Synthetic recipient'], 'pdf_status'=>'READY',
+        'estat_factura'=>'ISSUED', 'estat_cobrament'=>'PARTIALLY_PAID', 'estat_aeat'=>'ACCEPTED',
+        'estat_aeat_factura'=>'ACCEPTED', 'estat_aeat_registre'=>'REJECTED', 'estat_aeat_divergent'=>true],
+      'lines'=>[['UUID_FACTURA'=>$uuid, 'CONCEPTE'=>'Synthetic course', 'TOTAL'=>'100.00']],
       'resolved_relations'=>[
         ['UUID_FACTURA'=>$uuid, 'RESOLVED_FOR_UUID'=>$uuid, 'RELATION_RESOLUTION'=>'DIRECT',
           'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'9007199254740993', 'RELATION_TYPE'=>'ORIGIN', 'DS_ORDER'=>'SECRET ORDER'],
@@ -92,7 +94,8 @@ final class SifInternalApiClient {
         ['UUID_FACTURA_RECTIFICADA'=>'33333333-3333-4333-8333-333333333333',
           'UUID_FACTURA_RECTIFICATIVA'=>'55555555-5555-4555-8555-555555555555',
           'RECTIFICADA_NUM_VISIBLE'=>'F2025/1', 'RECTIFICATIVA_NUM_VISIBLE'=>'R2026/8']],
-      'fiscal_record'=>['XML'=>'SECRET XML'],
+      'fiscal_record'=>['UUID_FACTURA'=>$uuid, 'ESTAT_AEAT'=>'REJECTED', 'TIPUS_REGISTRE'=>'ALTA',
+        'DATE_CREATED'=>'2026-10-24', 'DATE_SENT'=>'2026-10-25', 'XML'=>'SECRET XML'],
       'documents'=>[
         ['ID'=>17, 'UUID_FACTURA'=>$uuid, 'TIPUS'=>'PDF', 'ESTAT'=>'READY', 'CREATED_AT'=>'2026-10-25',
           'PATH_FITXER'=>'SECRET PATH', 'STORAGE_REF'=>'SECRET STORAGE', 'HASH_FITXER'=>'SECRET HASH'],
@@ -110,9 +113,21 @@ final class SifInternalApiClient {
     if ($mode === 'foreign-document') $result['documents'][0]['UUID_FACTURA'] = '22222222-2222-4222-8222-222222222222';
     if ($mode === 'bad-document-id') $result['documents'][0]['ID'] = '2147483648';
     if ($mode === 'bad-documents') $result['documents'] = ['unexpected'=>'SECRET PRIVATE'];
+    if ($mode === 'foreign-line') $result['lines'][0]['UUID_FACTURA'] = '22222222-2222-4222-8222-222222222222';
+    if ($mode === 'missing-line-owner') unset($result['lines'][0]['UUID_FACTURA']);
+    if ($mode === 'bad-lines') $result['lines'] = ['unexpected'=>'SECRET PRIVATE'];
+    if ($mode === 'foreign-record') $result['fiscal_record']['UUID_FACTURA'] = '22222222-2222-4222-8222-222222222222';
+    if ($mode === 'missing-record-owner') unset($result['fiscal_record']['UUID_FACTURA']);
+    if ($mode === 'bad-record') $result['fiscal_record'] = [];
+    if ($mode === 'unknown-execution') unset($result['fiscal_correction_decision']['executed']);
+    if ($mode === 'bad-execution-type') $result['fiscal_correction_decision']['executed'] = 'true';
+    if ($mode === 'no-divergence-signal') unset($result['invoice']['estat_aeat_divergent']);
+    if ($mode === 'explicit-null-aeat') $result['invoice']['estat_aeat_factura'] = null;
     if ($mode === 'minimal') {
       $result['resolved_relations'] = []; $result['payments'] = []; $result['rectifications'] = []; $result['documents'] = [];
       unset($result['invoice']['billing'], $result['invoice']['totals']);
+      unset($result['invoice']['estat_aeat_factura'], $result['invoice']['estat_aeat_registre'], $result['invoice']['estat_aeat_divergent']);
+      $result['fiscal_record'] = null;
       $result['lines'] = []; $result['fiscal_correction_decision'] = null;
     }
     if ($mode === 'not-exposed') unset($result['resolved_relations'], $result['payments'], $result['rectifications'], $result['documents'], $result['invoice']['pdf_status']);
@@ -228,6 +243,12 @@ return false;
             result = json.loads(data)
             assert result['invoice']['total'] == '100.00'
             assert result['lines'][0]['total'] == '100.00'
+            assert result['invoice']['payment_state'] == 'PARTIALLY_PAID'
+            assert result['invoice']['aeat_state'] == 'ACCEPTED'
+            assert result['invoice']['aeat_record_state'] == 'REJECTED'
+            assert result['invoice']['aeat_divergent'] is True
+            assert result['fiscal_record'] == {'availability':'ROW_EXPOSED', 'state':'REJECTED',
+                'type':'ALTA', 'created_at':'2026-10-24', 'sent_at':'2026-10-25'}
             assert result['decision']['executed'] is True
             assert all(value is False for value in result['capabilities'].values())
             assert '99999.99' not in data, 'Payment incorrectly exposed as refundable funds'
@@ -260,6 +281,15 @@ return false;
             request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'self-family'})
             for mode in ['foreign-document', 'bad-document-id', 'bad-documents']:
                 request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': mode})
+            for mode in ['foreign-line', 'missing-line-owner', 'bad-lines', 'foreign-record', 'missing-record-owner', 'bad-record']:
+                request(endpoint, 502, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': mode})
+            for mode in ['unknown-execution', 'bad-execution-type']:
+                data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': mode})
+                assert json.loads(data)['decision']['executed'] is None
+            data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream':'no-divergence-signal'})
+            assert json.loads(data)['invoice']['aeat_divergent'] is None
+            data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream':'explicit-null-aeat'})
+            assert json.loads(data)['invoice']['aeat_state'] is None
             request(endpoint, 403, data={'uuid_factura': '22222222-2222-4222-8222-222222222222'}, headers={'X-Test-Upstream': 'deny-related'})
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'minimal'})
             minimal = json.loads(data)
@@ -268,6 +298,10 @@ return false;
             assert minimal['fiscal_family'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert minimal['documents'] == {'availability':'EMPTY_PROJECTION', 'rows':[]}
             assert minimal['invoice']['pdf_status'] == 'READY'
+            assert minimal['invoice']['payment_state'] == 'PARTIALLY_PAID'
+            assert minimal['invoice']['aeat_state'] == 'ACCEPTED'
+            assert minimal['invoice']['aeat_record_state'] is None and minimal['invoice']['aeat_divergent'] is None
+            assert minimal['fiscal_record']['availability'] == 'NOT_EXPOSED' and minimal['fiscal_record']['state'] is None
             assert '70.00' not in data and '9007199254740993' not in data
             data, _ = request(endpoint, 200, data={'uuid_factura': UUID}, headers={'X-Test-Upstream': 'not-exposed'})
             assert json.loads(data)['movements']['availability'] == 'NOT_EXPOSED'
@@ -313,6 +347,12 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#treatment-relations').textContent(), /9007199254740993/);
     assert.match(await page.locator('#treatment-movements').textContent(), /70.00/);
     assert.match(await page.locator('#treatment-movements').textContent(), /30.00/);
+    assert.match(await page.locator('#treatment-invoice-details').textContent(), /PARTIALLY_PAID/);
+    assert.match(await page.locator('#treatment-invoice-details').textContent(), /ACCEPTED/);
+    assert.match(await page.locator('#treatment-invoice-details').textContent(), /REJECTED/);
+    assert.equal(await page.locator('#treatment-aeat-divergence').count(), 1);
+    assert.match(await page.locator('#treatment-fiscal-record').textContent(), /ALTA/);
+    assert.match(await page.locator('#treatment-fiscal-record').textContent(), /2026-10-25/);
     assert.match(await page.locator('#treatment-documents').textContent(), /READY/);
     assert.equal(await page.locator('.treatment-document-download').count(), 1);
     const docRequests = [];
@@ -354,6 +394,15 @@ const assert = require('node:assert/strict');
     assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
     assert.equal(await page.locator('#treatment-request-proposal').isDisabled(), true);
     assert.equal(await page.locator('#treatment-confirm-classification').isDisabled(), true);
+    await page.setExtraHTTPHeaders({'X-Test-Actor':'reader', 'X-Test-Upstream':'minimal'});
+    await page.locator('button[type=submit]').click();
+    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
+    assert.match(await page.locator('#treatment-invoice-details').textContent(), /PARTIALLY_PAID/);
+    assert.match(await page.locator('#treatment-invoice-details').textContent(), /ACCEPTED/);
+    assert.equal(await page.locator('#treatment-aeat-divergence').count(), 0);
+    assert.match(await page.locator('#treatment-fiscal-record').textContent(), /no està exposat/i);
+    assert.equal(await page.locator('#treatment-fiscal-record dl').count(), 0);
+    assert.equal(await page.locator('#treatment-request-proposal').isDisabled(), true);
     assert.equal(await page.locator('main').evaluate(n => getComputedStyle(n).maxWidth), '1024px');
     assert.deepEqual(errors, []);
     console.log('PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream');
@@ -361,7 +410,7 @@ const assert = require('node:assert/strict');
 })().catch(e => { console.error(e); process.exitCode=1; });
 '''
             subprocess.run(['node', '-e', browser_script, origin], cwd=ROOT.parent, check=True, timeout=30)
-            assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 6
+            assert len((fixture / 'read-calls.log').read_text().splitlines()) == before_browser + 7
             assert (fixture / 'document-calls.log').read_text().splitlines() == ['17','18','17','17','19','17','17']
             print(f'{passed} PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation')
         finally:

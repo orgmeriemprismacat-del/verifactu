@@ -15,7 +15,7 @@ $initial = [
         'totals' => ['total' => '123.40'], 'created_by' => 'NOT_FOR_THIS_VIEW'],
     'lines' => [['CONCEPTE' => '<img src=x onerror=alert(1)>', 'TOTAL' => '123.40',
         'UUID_FACTURA' => $uuid, 'PRIVATE_KEY' => 'NOT_FOR_THIS_VIEW']],
-    'fiscal_record' => ['ESTAT_AEAT' => 'PENDING', 'XML' => '<SECRET>NOT_FOR_THIS_VIEW</SECRET>'],
+    'fiscal_record' => ['UUID_FACTURA' => $uuid, 'ESTAT_AEAT' => 'PENDING', 'XML' => '<SECRET>NOT_FOR_THIS_VIEW</SECRET>'],
     'payments' => [['UUID_PAYMENT' => '44444444-4444-4444-8444-444444444444', 'provider_ref' => 'NOT_FOR_THIS_VIEW']],
     'credentials' => 'NOT_FOR_THIS_VIEW',
     'fiscal_correction_decision' => null,
@@ -88,7 +88,7 @@ $case('output allowlist omits raw fiscal XML, private billing and private paymen
 $case('unknown or redacted amounts are never inferred from payments', static function ($lookup, &$state, &$calls) use ($same, $uuid): void {
     unset($state['invoice']['billing'], $state['invoice']['totals']);
     $state['payments'] = [['UUID_PAYMENT' => '44444444-4444-4444-8444-444444444444', 'AMOUNT' => '999999.99']];
-    $state['lines'] = [null, ['CONCEPTE' => ['invalid'], 'TOTAL' => 0.1]];
+    $state['lines'] = [['UUID_FACTURA' => $uuid, 'CONCEPTE' => ['invalid'], 'TOTAL' => 0.1]];
     $result = $lookup(['uuid_factura' => $uuid]);
     $same(null, $result['invoice']['total']);
     $same(null, $result['invoice']['currency']);
@@ -141,7 +141,7 @@ foreach ([false, true, 'true'] as $executed) {
         ];
         $result = $lookup(['uuid_factura' => $uuid]);
         $same('2026-test', $result['decision']['policy_version']);
-        $same($executed === true, $result['decision']['executed']);
+        $same(is_bool($executed) ? $executed : null, $result['decision']['executed']);
         $same(['request_proposal' => false, 'confirm_classification' => false], $result['capabilities']);
         $same(false, str_contains(json_encode($result, JSON_THROW_ON_ERROR), 'NOT_FOR_THIS_VIEW'));
     });

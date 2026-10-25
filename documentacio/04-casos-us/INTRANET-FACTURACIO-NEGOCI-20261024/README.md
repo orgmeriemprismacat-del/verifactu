@@ -12,6 +12,8 @@
 
 **Lot 5:** [documents vinculats, descàrrega PDF pel canal existent i protecció de sortida](implementacio-lot5.md), amb identitat del document validada i nova autorització a cada descàrrega; sense generació ni canvis fiscals.
 
+**Lot 6:** [estats de cobrament/AEAT separats, divergència canònica i propietari del detall](implementacio-lot6.md), preservant MINIMAL i l’execució desconeguda; sense inferir tractament o saldo.
+
 ## Lliurables i límit de la reconstrucció
 
 - [Reconstrucció dels cinc mètodes i dependències](metodes-i-regles.md): entrades, ordre real, SQL, escriptures, economia, acadèmia, missatges, errors i diferències entre còpies.
@@ -21,7 +23,7 @@
 - [Proves executades i ajornades](proves.md).
 - [Publicació de branca i bloqueig de PR](publicacio.md), amb [descripció draft preparada](PR-DRAFT.md).
 
-**Estat històric de l’auditoria inicial:** incloïa exclusivament l’eina CLI d’inspecció de fonts. **Ampliat pels lots 1–5 autoritzats:** pàgina de revisió, adaptador/AJAX de lectura, JS propi i proves en branca. No s’han activat ni desplegat. No es modifiquen monòlits, serveis SIF, permisos, flags operatius, migracions ni dades de PrisMa. Els mutadors antics continuen retirats; proposta/aprovació UC-074 i altres operacions compartides mantenen les dependències dels fronts propietaris.
+**Estat històric de l’auditoria inicial:** incloïa exclusivament l’eina CLI d’inspecció de fonts. **Ampliat pels lots 1–6 autoritzats:** pàgina de revisió, adaptador/AJAX de lectura, JS propi i proves en branca. No s’han activat ni desplegat. No es modifiquen monòlits, serveis SIF, permisos, flags operatius, migracions ni dades de PrisMa. Els mutadors antics continuen retirats; proposta/aprovació UC-074 i altres operacions compartides mantenen les dependències dels fronts propietaris.
 
 ## Decisions aplicables i aprovació
 

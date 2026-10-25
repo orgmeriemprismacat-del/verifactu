@@ -24,7 +24,7 @@ function view(uuid, extra = {}) {
         invoice: {uuid, number: uuid === A ? 'A/1' : 'A/2', issued_at: '2026-10-24', state: 'ISSUED', type: 'F1',
             billing: {name: '<img src=x onerror="window.xss=1">', nif: 'SYNTHETIC'}, total: '100.00', currency: 'EUR'},
         lines: [{description: '<script>window.xss=2</script>', total: '100.00'}],
-        fiscal_record: {state: 'PENDING'}, decision: null,
+        fiscal_record: {availability: 'ROW_EXPOSED', state: 'PENDING'}, decision: null,
         capabilities: {request_proposal: false, confirm_classification: false},
         review_state: 'CLASSIFICATION_NOT_AVAILABLE', ...extra
     };
