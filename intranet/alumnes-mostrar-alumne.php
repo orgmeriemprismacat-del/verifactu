@@ -70,8 +70,8 @@ else {
             <form id="uc1120-discount-document-form" autocomplete="off" class="mb-3">
                 <label for="uc1120-discount-document">Cerca de matrícules pel document identificatiu exacte</label>
                 <div class="d-flex flex-wrap gap-2">
-                    <input id="uc1120-discount-document" type="text" minlength="6" maxlength="20" 
-                           pattern="[A-Za-z0-9-]{6,20}" class="form-control" style="max-width:20rem"
+                    <input id="uc1120-discount-document" type="text" minlength="3" maxlength="30"
+                           pattern="[A-Za-z0-9 .\/\-]{3,30}" class="form-control" style="max-width:20rem"
                            autocomplete="off" spellcheck="false" required>
                     <button class="btn btn-outline-primary" type="submit">Cercar matrícules</button>
                 </div>
@@ -139,7 +139,7 @@ else {
 <?php } ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
-        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-3"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">

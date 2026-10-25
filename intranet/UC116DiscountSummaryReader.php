@@ -52,9 +52,7 @@ final class UC116DiscountSummaryReader
      */
     public function searchDocument(ConnexioWeb $web, string $document): array
     {
-        if (!preg_match('/^[A-Z0-9-]{6,20}$/D', $document)) {
-            throw new RuntimeException('UC1120_DOCUMENT_QUERY_INVALID', 422);
-        }
+        $document = self::documentQuery($document);
         // Scope to exactly one document and bound the result. Never echo DNI.
         $stmt = $web->prepare('SELECT ' . self::COLUMNS
             . ' FROM inscripcions WHERE DNI=? ORDER BY ID DESC LIMIT 21');
@@ -76,6 +74,21 @@ final class UC116DiscountSummaryReader
             'has_more' => $stmt->num_rows > 20,
             'limited' => true,
         ];
+    }
+
+    /**
+     * Accept the academic document alphabet and 3–30 character limit (UC087).
+     * A lookup does not verify a checksum, type, country or ownership. Keep
+     * legacy punctuation values readable and never remove internal separators:
+     * the SQL predicate must still compare the exact stored DNI value.
+     */
+    public static function documentQuery($value): string
+    {
+        if (!is_string($value) || strlen($value) > 30
+            || preg_match('/\A[A-Za-z0-9 .\\/-]{3,30}\z/D', $value) !== 1) {
+            throw new RuntimeException('UC1120_DOCUMENT_QUERY_INVALID', 422);
+        }
+        return strtoupper($value);
     }
 
     /** @return list<array<string,mixed>> */

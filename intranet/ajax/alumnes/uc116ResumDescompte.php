@@ -52,12 +52,8 @@ try {
             'max_depth' => 64,
         ]);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/mostrar-alumne/');
-        $document = $_POST['document'] ?? null;
-        if (!is_string($document) || strlen($document) > 20
-            || preg_match('/^[A-Za-z0-9-]{6,20}$/D', $document) !== 1) {
-            throw new RuntimeException('UC1120_DOCUMENT_QUERY_INVALID', 422);
-        }
-        $result = $reader->searchDocument($web, strtoupper($document));
+        $document = UC116DiscountSummaryReader::documentQuery($_POST['document'] ?? null);
+        $result = $reader->searchDocument($web, $document);
     } else {
         $cursor = $_POST['before'] ?? '2147483647';
         $result = $reader->historicPage($web, UC116DiscountSummaryAccess::id($cursor));

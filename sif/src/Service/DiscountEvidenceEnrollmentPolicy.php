@@ -16,6 +16,14 @@ final class DiscountEvidenceEnrollmentPolicy
         $rawStatus = (string) ($row['VALID_DESC'] ?? '');
         $rawDocument = trim((string) ($row['DNI'] ?? ''));
         $normalized = strtoupper((string) preg_replace('/[\s.\-]+/u', '', $rawDocument));
+        // UC087 admits academic documents of 3–30 ASCII characters, including
+        // separators. This is only the dossier's format gate: preserve the
+        // existing legacy subject hash and every documentary/payment guard.
+        // Keep previously accepted historical values readable as well.
+        $legacyDocumentValid = strlen($normalized) >= 4 && strlen($normalized) <= 32
+            && preg_match('/^[A-Z0-9]+$/D', $normalized) === 1;
+        $academicDocumentValid = strlen($rawDocument) >= 3 && strlen($rawDocument) <= 30
+            && preg_match('~\A[A-Za-z0-9][A-Za-z0-9 ./-]*[A-Za-z0-9]\z~D', $rawDocument) === 1;
         $course = trim((string) ($row['CURS'] ?? ''));
         $year = (string) ($row['ANY'] ?? '');
         $month = trim((string) ($row['MES'] ?? ''));
@@ -30,8 +38,7 @@ final class DiscountEvidenceEnrollmentPolicy
             || !in_array($courseState, ['0','1'], true) || strtoupper($courseKind) === 'T'
             || $generated !== '0' || trim((string) ($row['FACTURA_RELACIONADA'] ?? '')) !== ''
             || !preg_match('/^0+(?:\.0{1,2})?$/D', $paid)
-            || strlen($normalized) < 4 || strlen($normalized) > 32
-            || !preg_match('/^[A-Z0-9]+$/D', $normalized)
+            || (!$legacyDocumentValid && !$academicDocumentValid)
             || $course === '' || strlen($course) > 80
             || !preg_match('/^[0-9]{4}$/D', $year) || !preg_match('/^[0-9]{1,2}$/D', $month)
             || (int) $month < 1 || (int) $month > 12) {
