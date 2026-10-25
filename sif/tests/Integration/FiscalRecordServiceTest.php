@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\FiscalRecordRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordService;
+use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -176,7 +177,13 @@ final class FiscalRecordServiceTest
             new TransactionRunner($db),
             new ManualPaymentInvoiceRepository(),
             new FiscalRecordRepository(new HashCalculator()),
-            new FiscalRecordPayloadBuilder()
+            new FiscalRecordPayloadBuilder(),
+            null,
+            null,
+            FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+                'test',
+                (string) ((require dirname(__DIR__, 2) . '/config/sif.php')['db']['dsn'] ?? '')
+            )
         );
     }
 }
