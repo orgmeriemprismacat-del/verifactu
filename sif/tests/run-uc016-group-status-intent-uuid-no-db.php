@@ -26,7 +26,7 @@ final class Uc016StatusIntentFakeDb extends PDO
             return new Uc016StatusIntentFakeStatement([$this->intent]);
         }
         if (str_contains($sql, 'FROM redsys_notifications WHERE DS_ORDER = ?')) {
-            return new Uc016StatusIntentFakeStatement([]);
+            return new Uc016StatusIntentFakeStatement([], ['2026G001', '2026G001']);
         }
         throw new RuntimeException('Unexpected query: status must not read/issue payments');
     }
@@ -34,11 +34,12 @@ final class Uc016StatusIntentFakeDb extends PDO
 
 final class Uc016StatusIntentFakeStatement extends PDOStatement
 {
-    public function __construct(private array $rows) {}
+    public function __construct(private array $rows, private array $expectedParams = ['2026G001']) {}
     public function execute(?array $params = null): bool
     {
-        if (count($params ?? []) !== 1 || !is_string($params[0])
-            || $params[0] !== '2026G001') {
+        // The notification repository binds DS_ORDER twice for its case-exact
+        // predicate; intent lookup still uses its single exact order argument.
+        if ($params !== $this->expectedParams) {
             throw new RuntimeException('Status query lost exact DS_ORDER');
         }
         return true;

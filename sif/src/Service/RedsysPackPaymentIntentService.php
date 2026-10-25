@@ -27,6 +27,12 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
+            fn():array=>$this->createInternal($db,$input));
+    }
+
+    private function createInternal(\PDO $db,array $input): array
+    {
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');

@@ -1,0 +1,291 @@
+{
+  "status": "CODE_PACKAGE_COMPLETE_REVIEW_ONLY_NOT_HOSTING_VALIDATED",
+  "scope": "Native --require-complete attempt 05 with the final UC115 form-disable source change. All declared SIF/WEB code dependencies, native syntax/include gates, private boundaries, copied/source bytes and the review archive are verified. This does not validate hosting, all WWW routes, global UC acceptance, operational configuration or activation.",
+  "owner_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+  "runtime": {
+    "node": "v24.19.0",
+    "php": "8.4.27"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "result": "FAIL",
+      "reason": "Existing GROUP private return sources missing; promoted from authoritative main with provenance"
+    },
+    {
+      "attempt": 2,
+      "result": "FAIL",
+      "reason": "Three declared grouped-token sources not assembled; invalid existing owner PHP catch; absent waiting-list endpoint"
+    },
+    {
+      "attempt": 3,
+      "result": "FAIL_EXPECTED_REMAINING_DECISION",
+      "native_exit_code": 1,
+      "manifest_sha256": "07d0fdad68fb05622134630ea0b3d58d88c3f000aa3ebcd5797ef4ad6a05202e",
+      "remaining": [
+        "ajax/enviarLlistaEspera.php"
+      ]
+    },
+    {
+      "attempt": 4,
+      "result": "FAIL_EXPECTED_REMAINING_DECISION_CURRENT_SOURCE_VERIFIED",
+      "native_exit_code": 1,
+      "native_output": "/workspace/work/uc130-pay-complete-20261025-04",
+      "verified_at_utc": "2026-10-25T20:55:30Z",
+      "builder_mode": "--require-complete; real PHP 8.4 inspectors through the read-only Docker wrapper",
+      "copied_files": 2599,
+      "all_source_copy_bytes_and_sha256": "PASS",
+      "remaining": [
+        "ajax/enviarLlistaEspera.php"
+      ]
+    },
+    {
+      "attempt": 5,
+      "result": "PASS_DECLARED_CODE_PACKAGE_REVIEW_ONLY",
+      "native_exit_code": 0,
+      "native_output": "/workspace/work/uc130-pay-complete-20261025-05",
+      "verified_at_utc": "2026-10-25T21:24:57Z",
+      "builder_mode": "--require-complete; real PHP 8.4 inspectors through the read-only Docker wrapper",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "source_working_tree_modified": true,
+      "source_identity": "Parent SHA plus frozen per-file source SHA256 from the manifest; changed runtime files are recorded below",
+      "copied_files": 2599,
+      "all_source_copy_bytes_and_sha256": "PASS",
+      "remaining": []
+    }
+  ],
+  "current_native_reports": {
+    "snapshot": "ATTEMPT_05_UC115_FORMS_DISABLED_SOURCE_VERIFIED",
+    "native_output": "/workspace/work/uc130-pay-complete-20261025-05",
+    "verified_at_utc": "2026-10-25T21:24:57Z",
+    "current_source_tree_rebuilt": true,
+    "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+    "source_working_tree_modified": true,
+    "copied_files": 2599,
+    "manifest_sha256": "54e0e53a09a1e0781cd96e1c1dd2e8638c76bc23e7ee285867fbcde7bcbc6c03",
+    "sif_code_report_sha256": "7aedc3e9376b61c0c9a8c451a53e02f2ff595018f9ac55f23575d21177294982",
+    "web_dependency_report_sha256": "e4a2b282e7bd6230d7c71d9367b32e6355a6c201c94ee20401174f6cd04478c8",
+    "sif_complete": true,
+    "sif_checked_php": 834,
+    "sif_missing": [],
+    "sif_syntax_errors": [],
+    "web_checked_php": 600,
+    "web_syntax_errors": [],
+    "missing_required_files": [],
+    "missing_web_ajax_files": [],
+    "include_operations": 1110,
+    "include_sources": 363,
+    "include_missing": 0,
+    "dynamic_includes_pending": 0,
+    "copied_file_hashes_and_source_bytes": "PASS_ALL_2599_AT_NATIVE_ATTEMPT_05",
+    "copied_file_sha256_mismatches": 0,
+    "current_source_copy_mismatches": 0,
+    "current_checkout_sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+    "private_pack_and_grouped_boundaries": "PASS",
+    "private_uc130_service_and_schema_boundaries": "PASS",
+    "safe_paths_and_no_sensitive_runtime_sources": "PASS_PATH_ALLOWLIST_ONLY_NOT_A_UNIVERSAL_CONTENT_SECRET_ATTESTATION",
+    "release_guide_source_and_copy_sha256": "PASS",
+    "code_dependencies_complete": true,
+    "ready_to_activate": false,
+    "complete_archive_created": true,
+    "complete_package_claim": true,
+    "complete_package_scope": "DECLARED_CODE_DEPENDENCY_GATE_ONLY_NOT_HOSTING_OR_GLOBAL_UC_ACCEPTANCE"
+  },
+  "historical_attempt_03_source_review": {
+    "status": "SUPERSEDED_BY_ATTEMPT_04_FOR_CURRENT_SOURCE",
+    "reviewed_at_utc": "2026-10-25T20:54:06Z",
+    "method": "Read-only SHA256 comparison of all 2599 native manifest destinations and current source files; no builder, inspector, packaged handler or complete-package test rerun",
+    "native_output": "/workspace/work/uc130-pay-complete-20261025-03",
+    "report_hashes_unchanged": true,
+    "packaged_copy_sha256_matches_manifest": 2599,
+    "packaged_copy_sha256_mismatches": 0,
+    "current_source_matches_packaged_copy": 2598,
+    "current_source_deltas": [
+      {
+        "source": "sif/public/uc130-checkout.php",
+        "destination": "pay-dev/htdocs/public/uc130-checkout.php",
+        "packaged_sha256": "ed8b8b4bd765272ff57553572ed17451615879e8c8c7b03618f3e12822adacd3",
+        "current_source_sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+        "change": "Later native-form repair accepts opaque Origin:null only with Sec-Fetch-Site:same-origin; the snapshot does not contain this change",
+        "source_validation_reference": "2026-10-25-pay-bootstrap-repair-results.json records the later 41-check local HTTPS/browser suite; that suite was not rerun during this review"
+      }
+    ],
+    "bounded_reconciliation_hashes_match_current_source": 5,
+    "complete_archive_created": false,
+    "complete_package_claim": false,
+    "resolution": "Fresh attempt 04 includes the later checkout source and verifies all 2599 copies; the historical attempt 03 must not be reused as a current-source release",
+    "uc115_decision_received": false
+  },
+  "bounded_existing_file_reconciliations": [
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "source_main_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "source_main_blob": "efb04cb8c9a31c26b70a0affe93f544896155af7",
+      "prior_owner_blob": "4e671f343de20709d342178a87134da6e835fca5",
+      "sha256": "76928690c964a7309a7b22366fa8142efe6da763096d1785223c4ead7ae7e295",
+      "exact_main": true,
+      "classification": "PROMOTE_MISSING_PACK_ROUTING_DELTA",
+      "preservation": "Existing CURS/GRUP behavior retained; only PACK routing/selector or private bundle closure changes"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.php",
+      "source_main_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "source_main_blob": "634a1491a6e0f046e2d4a4751d56767b7b96fe96",
+      "prior_owner_blob": "db46b52d5556e8170880f7371b9315edaf8fdd97",
+      "sha256": "912bce5f1b9aa0c3c515b616eb038a4b1eea10726c7a7c0c09fd4859737d3a85",
+      "exact_main": true,
+      "classification": "PROMOTE_MISSING_PACK_ROUTING_DELTA",
+      "preservation": "Existing CURS/GRUP behavior retained; only PACK routing/selector or private bundle closure changes"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "source_main_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "source_main_blob": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+      "prior_owner_blob": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+      "sha256": "0f0c94a2bc1bd2ca89a3129085dcf8725a3a44a96b1d5b006a4bc5072509af91",
+      "exact_main": true,
+      "classification": "PROMOTE_MISSING_PACK_ROUTING_DELTA",
+      "preservation": "Existing CURS/GRUP behavior retained; only PACK routing/selector or private bundle closure changes"
+    },
+    {
+      "path": "sif/src/Http/PayBrowserPrivacy.php",
+      "source_main_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "source_main_blob": "5eb11b46a5ccb4d1a87145190e9a5d2355d02909",
+      "prior_owner_blob": "5a3dbecb05b4e4e0d5a181e7daf783d0f871ad34",
+      "sha256": "7f813132af862ad1bc959467d7853a17df550d67214eeb16b894e58ffd48d8e3",
+      "exact_main": true,
+      "classification": "PROMOTE_MISSING_PACK_ROUTING_DELTA",
+      "preservation": "Existing CURS/GRUP behavior retained; only PACK routing/selector or private bundle closure changes"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "source_main_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "source_main_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "prior_owner_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "sha256": "939211b214fb03536adcabe019ca758c188b857344ee90c981558436a0e14703",
+      "exact_main": false,
+      "classification": "RECONCILE_PACK_AND_GROUP_PRIVATE_ASSEMBLY",
+      "preservation": "Existing CURS/GRUP behavior retained; only PACK routing/selector or private bundle closure changes"
+    }
+  ],
+  "tests": [
+    {
+      "test": "run-uc130-pay-package-routes-pure.php",
+      "passed": 25,
+      "scope": "Actual router, dependency loader and selector sanitization; no handlers"
+    },
+    {
+      "test": "run-uc130-promoted-runtime-autoload-pure.php",
+      "passed": 55,
+      "scope": "Actual promoted SIF class declarations, no constructors"
+    },
+    {
+      "test": "ftp-uc014-release-manifest.test.cjs",
+      "result": "PASS",
+      "executable_sif_files": 774,
+      "web_dependencies": 806
+    },
+    {
+      "test": "uc130-pay-review-package.test.cjs",
+      "result": "PASS",
+      "scope": "Executed against actual attempt05 output: all source/copy hashes, strict code completeness, ready:false, safe paths and private boundaries",
+      "copied_files": 2599,
+      "sif_php": 834,
+      "web_php": 600,
+      "dynamic_includes_pending": 0,
+      "missing_dependencies": 0
+    },
+    {
+      "test": "native attempt05 archive integrity",
+      "result": "PASS",
+      "scope": "Every archive member matches the verified output bytes; regular files only, explicit review prefix, no absolute paths/parent traversal/symlinks/hardlinks",
+      "verified_members": 2604
+    }
+  ],
+  "operational_changes": false,
+  "bank": false,
+  "smtp": false,
+  "deployment": false,
+  "open_decision": "Resolved for this package by DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08. The UC115 capacity/reservation service remains postponed; this source change does not activate it.",
+  "initial_repair_owner_parent_sha": "703b18a7224c2e8b692e95abf2cfb9021eb31171",
+  "historical_attempt_04_native_reports": {
+    "snapshot": "ATTEMPT_04_FINAL_SOURCE_BEFORE_UC115_DECISION",
+    "native_output": "/workspace/work/uc130-pay-complete-20261025-04",
+    "verified_at_utc": "2026-10-25T20:55:30Z",
+    "current_source_tree_rebuilt": true,
+    "copied_files": 2599,
+    "manifest_sha256": "baf5ae4705da7d4301e98fa67dc71a2aaa41ce9158ca0e888132a3076416ff98",
+    "sif_code_report_sha256": "7aedc3e9376b61c0c9a8c451a53e02f2ff595018f9ac55f23575d21177294982",
+    "web_dependency_report_sha256": "e94b03131a0d6a0133cbc8a6fa2d3381e87f1e8ea202c9f0c12b9f68423f61d6",
+    "sif_complete": true,
+    "sif_checked_php": 834,
+    "sif_missing": [],
+    "sif_syntax_errors": [],
+    "web_checked_php": 600,
+    "web_syntax_errors": [],
+    "missing_required_files": [],
+    "missing_web_ajax_files": [
+      "ajax/enviarLlistaEspera.php"
+    ],
+    "include_operations": 1110,
+    "include_sources": 363,
+    "include_missing": 0,
+    "dynamic_includes_pending": 0,
+    "copied_file_hashes_and_source_bytes": "PASS_ALL_2599_AT_NATIVE_ATTEMPT_04",
+    "copied_file_sha256_mismatches": 0,
+    "current_source_copy_mismatches": 0,
+    "current_checkout_sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+    "private_pack_and_grouped_boundaries": "PASS",
+    "private_uc130_service_and_schema_boundaries": "PASS",
+    "safe_paths_and_no_sensitive_runtime_sources": "PASS",
+    "release_guide_source_and_copy_sha256": "PASS",
+    "code_dependencies_complete": false,
+    "ready_to_activate": false,
+    "complete_archive_created": false,
+    "complete_package_claim": false,
+    "status": "SUPERSEDED_BY_ATTEMPT_05_AFTER_UC115_FORM_DISABLE"
+  },
+  "review_archive": {
+    "path": "/workspace/work/uc130-pay-review-complete-20261025-05.tar.gz",
+    "filename": "uc130-pay-review-complete-20261025-05.tar.gz",
+    "sha256": "c966da6eb8b44d4b1531e3840d55e379cb3af31aec7468ffb84b16a147afd668",
+    "bytes": 13637084,
+    "entries": 2604,
+    "prefix": "UC130-PAY-REVIEW-NOT-DEPLOYMENT/",
+    "all_archive_members_match_verified_package_bytes": true,
+    "regular_files_only": true,
+    "no_absolute_or_parent_paths": true,
+    "no_symlinks_or_hardlinks": true,
+    "effective_runtime_configuration_files_included": false,
+    "schema_candidate_files_included": false,
+    "review_only": true,
+    "activation_authorized": false
+  },
+  "uc115_source_sha256": {
+    "web/Edicio.php": "86203b41783ecab39511068d8c5074b0a1d1256c00c836ad8b1ffb8f723394bb",
+    "web/EdicioPack.php": "63c43680eb94c7950a8d3d93e533bfb309dcd011a58e0ddab1fb0c939e3ff75d",
+    "web/js1619773569/mostrarCursPostLoad.min.js": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+    "web/js1619773569/mostrarPackPostLoad.min.js": "f66c44381c62f47b9861b04632718460572a5d0924130b96303be35ef65d9445",
+    "web/js1619773569/mostrarTallerPostLoad.min.js": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+    "web/pagina_curs.php": "dbb408d6b9b3e14df27625dfc69304d0143e108662a29be9257f5fce3eac820d",
+    "web/pagina_pack.php": "5d6bb0ca6ed5708453b9345124e576e5dde63ec5fdeccd9c7b667ed0b658afc8",
+    "web/pagina_taller.php": "6ffd513e741edbd1dc85f701cf7cfe8425eb422400172c21bb0bff1b5740d907"
+  },
+  "decision_resolution": {
+    "reference": "00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+    "scope": "Temporary disable of the orphaned waiting-list UI following the responsible user continuation instruction; UC115 service remains postponed",
+    "waitlist_reservations_implemented": false,
+    "legacy_get_smtp_handler_promoted": false,
+    "stub_handler_added": false,
+    "dependency_gate_relaxed": false,
+    "manifest_entries_removed": 0
+  },
+  "not_executed_in_this_package_verification": [
+    "business handlers and DB migrations",
+    "HTTP/hosting/DNS/TLS acceptance",
+    "bank/Redsys network operations",
+    "SMTP",
+    "AEAT",
+    "deployment or activation"
+  ]
+}

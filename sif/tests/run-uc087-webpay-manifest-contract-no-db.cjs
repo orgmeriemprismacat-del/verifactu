@@ -22,10 +22,12 @@ function validate(manifest, deps, { requireSources = false, sourceRoot = root } 
   }
   assert.ok(Array.isArray(deps), 'Missing PAY dependency inventory');
   assert.equal(new Set(deps).size, deps.length, 'Duplicate PAY dependencies');
-  // Both WEB groups copy to the same WEB and PAY-private targets; repeating
-  // a file would fail the real builder at "Duplicate release destination".
+  // The retained1099 inventories share this reviewed canonical URL helper.
+  // The builder reuses only the same source/destination pair; no new shared
+  // declaration is silently approved by this inventory contract.
   const collisions = manifest.webFiles.filter(v => manifest.webRuntimeFiles.includes(v));
-  assert.deepEqual(collisions, [], 'Duplicate WEB release destinations');
+  assert.ok(collisions.every(v => v === 'inc/PrismaPayUrls.php'),
+    'Unreviewed duplicate WEB release destinations');
   const absentSources = [];
   for (const rel of required) {
     assert.ok(manifest.webRuntimeFiles.includes(rel), 'Missing WEB runtime: ' + rel);

@@ -79,3 +79,8 @@ La responsable confirma que **no cal retirar implementació ja existent** de UC-
 **Quan sí és bloquejant:** abans d'activar un recorregut comercial d'una jornada/taller realment limitat que prometi una plaça des de l'inici de compra, cal validar capacitat autoritativa, concurrència atòmica, expiració, recuperació i pagament tardà. No habilitar un fail-open d'aforament en aquest cas.
 
 **Estat de classificació:** UC-115 = PARCIAL / AJORNADA / **NO BLOQUEJANT PER AL P1 ORDINARI**; NO-GO exclusivament per a la garantia de places limitades encara no implementada i verificada. Aquesta delimitació **SUPERa** qualsevol lectura del dossier anterior que propagui un NO-GO global a totes les altes per manca d'UC-115, sense donar per resolts els altres gates específics.
+
+
+## Continuació autoritzada — formularis orfes desactivats temporalment (25/10/2026)
+
+La resposta «continua» a la proposta concreta de desactivar els formularis de llista d’espera es registra a [DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08](../../../00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md). La representació activa dels formularis sense backend queda SUPERADA PARCIALMENT PER aquesta decisió: es prepara un avís temporal i s’aturen els enviaments de pàgines antigues. Es conserven el contacte existent independent, els circuits ordinaris i tota la delimitació d’ajornament de la UC115. La decisió i el codi són en PR, no main ni desplegament.
