@@ -1,5 +1,7 @@
 # UC-020 — Paquet candidat de revalidació
 
+**25/10 · continuació executiva:** [barrera econòmica UC020b](../UC-020b/61-barrera-economica-executable-2026-10-25.md) al commit `308bd54d...`: lectures de ledgers i revalidació de pagament WEB connectades al preflight/CAS/finalitzador, **41/41 runners documentals**. No equival a fence intercanal qualificat ni a activació.
+
 **Continuació 25/10:** [correccions executives de lectures PDO i COMMIT incert](../UC-020b/60-lectures-silencioses-commit-incert-2026-10-25.md), commit `de55834e...`; **40/40 runners documentals**, amb before/after COMMIT i recuperació per clau estable. Supera el recompte de 39 del primer tall, sense convertir FakePDO en validació física ni resoldre decisions pendents.
 
 **25/10/2026 · candidat de consolidació tècnica:** [codi, SHA, correccions natives i pendents precisos](2026-10-25-consolidacio-tecnica-main.md). Base main `175bb506...`, codi candidat `f1875b34...`; 16/16 runners PHP d'integració (preview 66/66), 39/39 documentals, promocions i regressions UC107/116 executades. Preservats els 49 paths protegits de main. Aquest tall supera només els pendents de desenvolupament provats; provider privat/decisions UC020b i validació física continuen oberts. Sense merge ni activació/desplegament.
