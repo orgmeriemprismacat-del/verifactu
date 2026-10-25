@@ -1,5 +1,7 @@
 # UC130 — Reparació PAY i bootstrap complet
 
+> **Continuació posterior:** la responsable ha respost «continua» a la proposta concreta de desactivar els formularis. [Decisió -08 i tancament del paquet](22-pausa-uc115-i-paquet-complet-2026-10-25.md). Els resultats d’aquest dossier són la fotografia anterior a aquesta continuació.
+
 Estat del 25/10/2026: codi preparat i provat localment a #1315 i a la PR acompanyant [#1318](https://github.com/orgmeriemprismacat-del/verifactu/pull/1318), basada en l’owner #976. Cap canvi integrat a main ni desplegat.
 
 La continuació resol les 100 dependències declarades absents i el tancament de nou fonts addicionals PACK/GRUP: **109 promocions exactes** des de main `175bb506144a2b13223f310a83e5a79e8eb4536f`, amb procedència individual. Els deltes existents de l’owner es conserven. Tres helpers GRUP difereixen de #1099; s’ha verificat la versió compatible amb el backend de #976, sense barrejar contractes.

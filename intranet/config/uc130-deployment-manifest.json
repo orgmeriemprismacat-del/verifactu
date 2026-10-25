@@ -347,6 +347,27 @@
       "category": "review-docs",
       "role": "hosting-review-runbook",
       "owner": "UC130"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/21-reparacio-pay-i-bootstrap-complet-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/21-reparacio-pay-i-bootstrap-complet-2026-10-25.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
     }
   ],
   "dependencies": [
