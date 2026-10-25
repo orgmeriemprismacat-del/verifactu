@@ -1,0 +1,209 @@
+{
+  "baseline_pr_head": "4767f3e0695a81291a66a4281f32c76a0aec8920",
+  "code_commit": "de55834ef89abdb198535f1da2b9e484bdc84e13",
+  "main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "baseline_blob": "eceec84851f5425ec162c1e4aa5b97a21b614068",
+      "candidate_blob": "559b62ab77884332b1822f4e44d8c859a7c403e0",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php",
+      "baseline_blob": "6add66d77061cd4509bae2c301c86c7b7fd74348",
+      "candidate_blob": "ce68f21ef5009fc1ef547c0e21cfbbd61d3f0518",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCaseRegistrationService.php",
+      "baseline_blob": "272e720c18b78032d9ef6ddb45263896cf8b52bf",
+      "candidate_blob": "daabc6e50c57dfff496c909e032d926f8409052e",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCommitAcknowledgement.php",
+      "baseline_blob": null,
+      "candidate_blob": "620bba7b68f58a6fb70fb84cca535029c0ac7a41",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "baseline_blob": "2941144e3f1025075fc78839a5b0e4bdbda4c8e3",
+      "candidate_blob": "9561f91cb5f344a1c22d7c36ba5e24033679b355",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "baseline_blob": "b4d658e0ed4d349d7aecfa2e685bc779d8cac878",
+      "candidate_blob": "74d7b7f2165812ee30c6bbc3b0df4786411efafc",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php",
+      "baseline_blob": "9e743ec7896c3260bc9a1d27ac0f05717c8df358",
+      "candidate_blob": "a18dc3b3b0f05ccce14b1c82f18468d322211085",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "baseline_blob": "0dca46f7ca777ad3195a51425f775ffe69c1cf6a",
+      "candidate_blob": "cd94f87a1237fe2c9f6d81f20cc6125793072615",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "baseline_blob": "9278453b1967be9eef8d4f329759eada92224931",
+      "candidate_blob": "2df43784cf9ae47455104938c685bcc54a405161",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php",
+      "baseline_blob": "af2760b85ea53838cd3a383a074db6dcc7a110e3",
+      "candidate_blob": "fef4102c27635ba11b66872a3523aa9a2349cb0f",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "baseline_blob": "a10f9c0da7f5aecd5f686e2f3f7164651713a28a",
+      "candidate_blob": "f4fefb5ff84f50957b0adfeb7d62d8350325eba6",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceiptVerifier.php",
+      "baseline_blob": "18c7c024f6702fc55da13da516991056234c4d89",
+      "candidate_blob": "ac72e26a252fb4bb2dc1d382e6dde2ed3e7be665",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/run-uc020b-commit-acknowledgement-offline.php",
+      "baseline_blob": null,
+      "candidate_blob": "8f5a341943636f17c80009fa8ca20f7f86cf1f05",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "baseline_blob": "9b14f2916a9bb785fdf5f6f13218d3796b4d3d2f",
+      "candidate_blob": "dd60d11c77cf93e93b45ac19ebf912df9db6d5b9",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "baseline_blob": "941ba33484df0229e6b945bdf7596b0074369419",
+      "candidate_blob": "c6cea72bb5e5faaadcc688834501bab3c0280da5",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+      "baseline_blob": "70b9e036be94257baee9ac9863275ba54824a75b",
+      "candidate_blob": "00a4197f09b4753f1195ee5dfd0d2bd688222f76",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+      "baseline_blob": "e6d3c491a4e5416d05608c01f8ec786199b4cf35",
+      "candidate_blob": "5a566b42797c697288ace7d342982fb215128cd0",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/uc020b_approved_amount_pdo_failclosed_contract.test.cjs",
+      "baseline_blob": "5dee9c76a31a787c15e553aac66d8b8869a18fe7",
+      "candidate_blob": "177d128161c227e5c0225af03656790a8b428945",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "sif/tests/uc020b_journal_silent_pdo_contract.test.cjs",
+      "baseline_blob": "aeff2cc647e102b4ad4c9fe0e45de1272fdc5761",
+      "candidate_blob": "2cf51a1e38c14b6a88fe5202fabf5017d7465820",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "web/inc/UC020bPendingEnrollmentWriter.php",
+      "baseline_blob": "9756858e76345e46513d446b5066d51226bc8a2f",
+      "candidate_blob": "95c13ab720e023d763af2a07f4d1a4989796bfa2",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    },
+    {
+      "path": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+      "baseline_blob": "dfbddea78b9c7ecb3b392ddeca1c17341b85a9fd",
+      "candidate_blob": "8ff3657ab95e6fddd08eb0749b747cc40f81e986",
+      "status": "IMPLEMENTAT_EN_BRANCA_PROVAT_DESENVOLUPAMENT",
+      "verification": "40 native documentary runners; changed PHP lint; Node contract/synthetic suite"
+    }
+  ],
+  "results": {
+    "documentary_runners": {
+      "pass": 40,
+      "fail": 0
+    },
+    "writer": {
+      "baseline_pass": 70,
+      "baseline_fail": 22,
+      "final_pass": 92,
+      "final_fail": 0
+    },
+    "journal": {
+      "baseline_pass": 47,
+      "baseline_fail": 3,
+      "final_pass": 50,
+      "final_fail": 0
+    },
+    "finalizer": {
+      "baseline_pass": 47,
+      "baseline_fail": 2,
+      "final_pass": 49,
+      "final_fail": 0
+    },
+    "stager": {
+      "baseline_pass": 63,
+      "baseline_fail": 5,
+      "final_pass": 68,
+      "final_fail": 0
+    },
+    "commit_boundary": {
+      "pass": 23,
+      "fail": 0
+    },
+    "node_runners": {
+      "pass": 27,
+      "fail": 0
+    },
+    "lint_delta": {
+      "pass": 18,
+      "fail": 0,
+      "staging_relint_after_last_edit": 2
+    },
+    "runner_selftest": {
+      "pass": 7,
+      "fail": 0
+    }
+  },
+  "restrictions": {
+    "merge": false,
+    "ddl": false,
+    "operational_flags": false,
+    "ftp": false,
+    "deployment": false,
+    "mysql_or_real_network_test": false
+  }
+}

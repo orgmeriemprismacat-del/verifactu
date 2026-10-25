@@ -1,5 +1,7 @@
 # UC-020 — Paquet candidat de revalidació
 
+**Continuació 25/10:** [correccions executives de lectures PDO i COMMIT incert](../UC-020b/60-lectures-silencioses-commit-incert-2026-10-25.md), commit `de55834e...`; **40/40 runners documentals**, amb before/after COMMIT i recuperació per clau estable. Supera el recompte de 39 del primer tall, sense convertir FakePDO en validació física ni resoldre decisions pendents.
+
 **25/10/2026 · candidat de consolidació tècnica:** [codi, SHA, correccions natives i pendents precisos](2026-10-25-consolidacio-tecnica-main.md). Base main `175bb506...`, codi candidat `f1875b34...`; 16/16 runners PHP d'integració (preview 66/66), 39/39 documentals, promocions i regressions UC107/116 executades. Preservats els 49 paths protegits de main. Aquest tall supera només els pendents de desenvolupament provats; provider privat/decisions UC020b i validació física continuen oberts. Sense merge ni activació/desplegament.
 
 **Estat de la fitxa històrica: CANDIDAT EN REVISIÓ, NO VERIFICAT NI DESPLEGAT.** La implementació posterior UC-020c/d sí que està integrada a `main` segons el registre de la PR #1097. El codi integrat no implica verificació operativa.

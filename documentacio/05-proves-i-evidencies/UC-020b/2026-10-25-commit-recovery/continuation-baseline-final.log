@@ -1,0 +1,260 @@
+[PASS] SIF finalization returns no payment grant
+[PASS] both SIF journal entries complete atomically
+[PASS] two SIF updates; zero WEB writes
+[PASS] only verified receipt digest persisted
+[PASS] receipt timestamp retained in UTC
+[PASS] finalized receipt can release neutral line
+[PASS] identical replay without duplicate SIF update
+[PASS] different WEB receipt after DONE requires review
+[PASS] fence must cover all payment writers
+[PASS] missing payment fence has no writes
+[PASS] case-specific actor authority required
+[PASS] fresh quote must match original project
+[PASS] absent durable WEB receipt blocks
+[PASS] WEB price mismatch blocks
+[PASS] uncommitted WEB status not accepted
+[PASS] missing WEB validation does not finalize
+[PASS] wrong discount category invalid
+[PASS] issued invoice cannot finalize new price
+[PASS] nonpending commercial operation blocked
+[PASS] unsigned offer cannot bypass reconfirmation
+[PASS] review DONE before ready projection is inconsistent
+[PASS] two review versions cannot finalize
+[PASS] tampered prepared projection rejected
+[PASS] work update failure surfaces
+[PASS] first SIF write failure rolled back
+[PASS] review update failure surfaces
+[PASS] second SIF write failure rolls back both
+[PASS] SIF SELECT execute(false) fails closed
+[PASS] failed SIF read cannot mutate journals
+[PASS] SIF fetch PDOException is normalized to technical 503
+[PASS] fetch PDOException has no durable effect
+[PASS] SIF fetchAll PDOException is normalized to technical 503
+[PASS] fetchAll PDOException has no durable effect
+[PASS] projection UPDATE execute(false) denied despite stale rowCount
+[PASS] false projection UPDATE rolls back SIF transaction
+[PASS] review UPDATE execute(false) denied despite stale rowCount
+[PASS] false review UPDATE rolls back both SIF transitions
+[PASS] external WEB transaction is never borrowed
+[PASS] SIF finalization BEGIN false cannot run without lock
+[PASS] false BEGIN cannot update either SIF journal
+[PASS] SIF finalization COMMIT false cannot report DONE
+[PASS] false COMMIT rolls back both SIF updates
+[PASS] empty policy denied
+[FAIL] finalizer COMMIT exception cannot claim DONE unexpected PDOException SYNTHETIC_COMMIT_BEFORE
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+[FAIL] finalizer COMMIT exception cannot claim DONE unexpected PDOException SYNTHETIC_COMMIT_AFTER
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+UC020b projection finalizer: 47 PASS / 2 FAIL
+[FAIL] journal COMMIT exception requires same-request reconciliation unexpected PDOException SYNTHETIC_COMMIT_BEFORE
+[FAIL] journal COMMIT exception requires same-request reconciliation unexpected PDOException SYNTHETIC_COMMIT_AFTER
+[FAIL] failed rollback cannot mask journal commit uncertainty unexpected PDOException SYNTHETIC_ROLLBACK
+[PASS] durable work stays pending and unpayable
+[PASS] one projection row durably inserted
+[PASS] requires independent price reconfirmation
+[PASS] durable payload contains no identifiable proof/reason/amount
+[PASS] canonical projection hash survives MySQL JSON reordering
+[PASS] locks all SIF rows
+[PASS] same request idempotent replay
+[PASS] different request cannot claim same evidence
+[PASS] same request with different quote rejected
+[PASS] browser pretended applied price rejected
+[PASS] unknown private payload key rejected
+[PASS] forged proposal fingerprint rejected
+[PASS] case authorization required
+[PASS] server quote must be reverified
+[PASS] case must already be manually resolved
+[PASS] existing payment intent blocks
+[PASS] existing payment blocks
+[PASS] issued invoice blocks
+[PASS] nonpending operation blocks
+[PASS] monetary mismatch blocks
+[PASS] review already DONE cannot prepare
+[PASS] ambiguous review journal blocked
+[PASS] evidence not READY blocked
+[PASS] review proof hash mismatch blocked
+[PASS] review payload hash tamper blocked
+[PASS] injected insert failure surfaced
+[PASS] rollback leaves no projection on failure
+[PASS] silent PDO INSERT false is a technical 503
+[PASS] silent PDO INSERT failure rolls back no durable work
+[PASS] silent PDO SELECT-one execute false is 503, not missing operation
+[PASS] silent PDO SELECT-one failure leaves no work
+[PASS] silent PDO SELECT-all execute false is 503, not missing review
+[PASS] silent PDO SELECT-all failure leaves no work
+[PASS] rejected AP offer can only be queued, not applied
+[PASS] rejection cannot authorize original sensitive type
+[PASS] subcent quote blocked
+[PASS] missing policy configuration
+[PASS] caller cannot borrow external transaction
+[PASS] projection journal rejects BEGIN false
+[PASS] BEGIN false has no projection mutation
+[PASS] projection journal rejects COMMIT false
+[PASS] COMMIT false does not claim pending projection
+[PASS] projection journal replay requires COMMIT true
+[PASS] journal fake models actual durable outcome
+[PASS] journal same-request recovery never duplicates work
+[PASS] journal fake models actual durable outcome
+[PASS] journal same-request recovery never duplicates work
+UC-020b projection journal: 47 PASS / 3 FAIL
+[PASS] stages WEB pending enrollment into SIF
+[PASS] one operation and one beneficiary
+[PASS] both transactions committed
+[PASS] locks and transactions closed
+[PASS] never grants payment fiscal or evidence case
+[PASS] source and pending state bound
+[PASS] exact WEB receipt commercial amounts
+[PASS] price snapshot excludes person email
+[PASS] beneficiary join key is stable
+[PASS] identical SIF operation reused
+[PASS] replay rejects changed currency
+[PASS] replay rejects changed discount amount
+[PASS] replay does not duplicate rows
+[PASS] unapproved stage role denied
+[PASS] invalid receipt digest denied
+[PASS] wrong SIF schema cannot stage
+[PASS] production WEB schema cannot stage
+[PASS] nontransactional WEB enrollment denied
+[PASS] SIF schema fetch PDOException fails closed
+[PASS] failed SIF fetch has no writes
+[PASS] WEB schema fetchAll PDOException fails closed
+[PASS] failed WEB fetchAll has no SIF writes
+[PASS] reserved IDPAG not staged
+[PASS] existing WEB payment not staged
+[PASS] already approved WEB enrollment not staged
+[PASS] receipt from another browser capability denied
+[PASS] missing price snapshot hash denied
+[PASS] valid-looking but corrupted WEB quote hash rejected
+[PASS] academic key must match WEB identity
+[PASS] identity mutation no longer matches immutable academic receipt
+[PASS] unapproved documentary category denied
+[PASS] WEB amount drift blocked
+[PASS] invalid beneficiary email blocked
+[PASS] WEB read BEGIN false blocks
+[PASS] SIF stage BEGIN false blocks
+[PASS] SIF stage COMMIT false not acknowledged
+[PASS] SIF commit false rolled back operation
+[PASS] WEB read COMMIT false not acknowledged
+[PASS] WEB read commit failure does not erase committed SIF case
+[PASS] another SIF commercial operation already covers enrollment
+[PASS] all-course TOTS policy stages valid WEB receipt without fiscal entitlement
+[PASS] missing explicit staging policy denied
+[PASS] fiscal BILLABLE staging policy denied
+[PASS] payment ready staging policy denied
+[PASS] noncanonical stage policy REJECTED denied
+[PASS] noncanonical stage policy CANCELLED denied
+[PASS] noncanonical stage policy FAILED denied
+[PASS] noncanonical stage policy PENDING_PAYMENT denied
+[PASS] noncanonical stage policy PENDING_REVIEW denied
+[FAIL] staging COMMIT exception on either database requires reconciliation unexpected PDOException
+[FAIL] staging COMMIT exception on either database requires reconciliation unexpected PDOException
+[PASS] staging retains exact SIF durable outcome
+[PASS] uncertain staging releases local locks and transactions
+[PASS] same staging key recovers without second operation or beneficiary
+[PASS] staging retains exact SIF durable outcome
+[PASS] uncertain staging releases local locks and transactions
+[PASS] same staging key recovers without second operation or beneficiary
+[FAIL] staging COMMIT exception on either database requires reconciliation unexpected PDOException
+[FAIL] staging COMMIT exception on either database requires reconciliation unexpected PDOException
+[PASS] staging retains exact SIF durable outcome
+[PASS] uncertain staging releases local locks and transactions
+[PASS] same staging key recovers without second operation or beneficiary
+[PASS] staging retains exact SIF durable outcome
+[PASS] uncertain staging releases local locks and transactions
+[PASS] same staging key recovers without second operation or beneficiary
+UC020b WEB to SIF stager: 61 PASS / 4 FAIL
+[PASS] receipt is pending SIF, not a payment
+[PASS] only one pending WEB enrollment
+[PASS] enrollment and receipt committed in same transaction
+[PASS] academic named lock and transaction released on success
+[PASS] no payment intent or IDPAG issued
+[PASS] no Moodle account or private reason created
+[PASS] opaque receipt stores no plaintext PII
+[PASS] matching request replay safe
+[PASS] replay creates no duplicate rows
+[PASS] replay with another email rejected code 409
+[PASS] different request for same academic key rejected code 409
+[PASS] production schema not accepted in DEV code 503
+[PASS] MyISAM enrollment blocked code 503
+[PASS] missing receipt DDL blocked code 503
+[PASS] unknown category tariff blocked code 409
+[PASS] ambiguous tariff blocked code 409
+[PASS] unknown academic edition blocked code 409
+[PASS] subsidized course not sensitive code 409
+[PASS] discount does not reduce base code 409
+[PASS] client price cannot override quote code 409
+[PASS] coherent unapproved sensitive category blocked code 503
+[PASS] unapproved category creates no enrollment
+[PASS] USOC stacking blocked code 409
+[PASS] other sensitive category stacking blocked code 409
+[PASS] promotion stacking blocked code 409
+[PASS] fractional checkout blocked code 409
+[PASS] Carnet Jove cannot stack with sensitive pending case code 409
+[PASS] novell discount cannot stack with sensitive pending case code 409
+[PASS] accepted alternate non-fractional spelling does not start payment
+[PASS] zero request capability denied code 422
+[PASS] academic lock unavailable code 409
+[PASS] WEB BEGIN false does not write code 503
+[PASS] enrollment insert failure surfaced code 503
+[PASS] enrollment failure rolls back
+[PASS] receipt insert failure surfaced code 503
+[PASS] receipt failure rolls back enrollment
+[PASS] WEB COMMIT false requires reconciliation code 409
+[PASS] COMMIT false triggers best-effort rollback
+[PASS] academic lock release failure never reports success code 409
+[PASS] missing student name blocked code 422
+[PASS] mail injection blocked code 422
+[PASS] boolean identity blocked code 422
+[PASS] TOTS category uses existing WEB course price row without a per-course grant
+[PASS] TOTS cannot invent a missing active course tariff code 409
+[PASS] empty commercial catalog not approved code 503
+[PASS] failed read releases transaction and academic mutex
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[PASS] failed read releases transaction and academic mutex
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[FAIL] empty read with untrusted SQLSTATE fails closed
+[FAIL] failed duplicate or receipt read attempts no enrollment INSERT
+[PASS] failed read releases transaction and academic mutex
+[PASS] failed read releases transaction and academic mutex
+[PASS] failed read releases transaction and academic mutex
+[PASS] failed read releases transaction and academic mutex
+[PASS] legitimate no-row SQLSTATE remains usable
+[PASS] legitimate no-row SQLSTATE remains usable
+[PASS] prepare PDOException normalized before or inside transaction code 503
+[FAIL] SQLSTATE retrieval exception is technical 503
+[FAIL] prepare PDOException normalized before or inside transaction code 0
+[FAIL] fetch PDOException normalized before or inside transaction code 0
+[FAIL] COMMIT exception requires reconciliation regardless of durable outcome code 503
+[FAIL] COMMIT exception requires reconciliation regardless of durable outcome code 503
+[PASS] fetch PDOException normalized before or inside transaction code 503
+[PASS] uncertain COMMIT releases local resources
+[PASS] test models actual durable COMMIT outcome
+[PASS] same request recovers after uncertain COMMIT
+[PASS] recovery creates no duplicate enrollment or receipt
+[PASS] uncertain COMMIT releases local resources
+[PASS] test models actual durable COMMIT outcome
+[PASS] same request recovers after uncertain COMMIT
+[PASS] recovery creates no duplicate enrollment or receipt
+[PASS] uncertain replay never inserts a second row
+[FAIL] replay COMMIT exception also requires reconciliation code 503
+[FAIL] rollback failure cannot hide uncertain COMMIT code 503
+[FAIL] rollback failure cannot hide uncertain COMMIT code 0
+[FAIL] release exception after durable commit requires reconciliation code 0
+[PASS] test exposes unresolved transaction without leaking academic mutex
+[PASS] test exposes unresolved transaction without leaking academic mutex
+[PASS] release uncertainty never erases committed receipt
+[PASS] release failure recovers same request without duplicate
+[FAIL] release exception after durable commit requires reconciliation code 0
+[PASS] release uncertainty never erases committed receipt
+[PASS] release failure recovers same request without duplicate
+UC020b pending WEB enrollment writer: 70 PASS / 22 FAIL
