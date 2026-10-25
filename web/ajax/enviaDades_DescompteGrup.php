@@ -79,7 +79,11 @@ try {
 } catch (Throwable $error) {
     // No exposar detalls SMTP, dades personals ni SQL al navegador.
     error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
-    if ($error instanceof InvalidArgumentException) {
+    if ($error instanceof InvalidArgumentException && $error->getCode() === 422
+        && $error->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+    } elseif ($error instanceof InvalidArgumentException) {
         http_response_code(422);
         echo 'Error: revisa el document de cada alumne (tipus, número i país emissor)';
     } elseif ($error->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {

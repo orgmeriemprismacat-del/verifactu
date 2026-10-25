@@ -22,6 +22,7 @@ require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 
 function uc015PackRequestPayload(array $request) {
@@ -231,6 +232,9 @@ try {
 	/* ######################################################################### */
 	// A pre-upgrade RID can only return the original proven product replay.
 	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+    // Preserve the current numeric account mapping without overflow or a float.
+    Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+    $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
 
 	/* Només una alta nova valida i normalitza el formulari legacy. */
 	$textNom = new Text($request['nom']);
@@ -745,10 +749,7 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// $usuariBD was validated before the new receipt/IDPAG/SMTP path.
 
 	$perenne = 'X';
 
@@ -764,7 +765,7 @@ try {
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
+		$stmt->bind_param("dsssssssssssssdsdsdsdssss", $anyEd, $mesEd, $codiCursEd,
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
@@ -870,7 +871,7 @@ try {
 
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 				$stmt=$connexio->prepare($insertMailing);
-				$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+				$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 				$stmt->execute();
 				$stmt->fetch();
 			}
@@ -968,6 +969,16 @@ catch(Throwable $e) {
 		http_response_code(503);
 		echo "Error: temporalment no es pot preparar la inscripció al pack. Torna-ho a provar més tard.";
 	}
+	else if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+    }
+    else if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+    }
 	else if ($e instanceof InvalidArgumentException && $e->getCode() === 422
 		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
 		http_response_code(422);

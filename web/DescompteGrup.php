@@ -3,6 +3,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
 require_once __DIR__ . '/inc/Uc087GroupStudentDocument.php';
+require_once __DIR__ . '/inc/Uc087LegacyStudentAccount.php';
 require_once __DIR__ . '/inc/Uc087EnrollmentSchemaGuard.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
@@ -1588,6 +1589,11 @@ class DescompteGrup {
         // New attempts require typed, canonical metadata for EVERY participant.
         $uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
         Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+        Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+        $uc087GroupAccounts = [];
+        foreach ($this->dadesGrup as $uc087Index => $uc087Participant) {
+            $uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument($uc087Participant[2]);
+        }
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
@@ -2129,10 +2135,8 @@ class DescompteGrup {
 			if ( $comentarisAlumnes != '' ) $comentarisAlumne = $objComentaris->obtenirText();
 			else $comentarisAlumne = "";
 
-			$usuariAlumne = '';
-			$clean = preg_replace('~[^0-9]+~', '', $dniAlumne);
-			preg_match_all('!\d+!', $clean, $numero);
-			$usuariAlumne = implode(' ', $numero[0]);
+			// Reuse exact mapping validated for every participant before IDPAG/SMTP.
+			$usuariAlumne = $uc087GroupAccounts[$i];
 
 			$tipusInsc = 'G';
 
@@ -2140,7 +2144,7 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
+			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,

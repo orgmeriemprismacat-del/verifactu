@@ -1,0 +1,213 @@
+{
+  "baseline_sha": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "kind": "Exact-source inspection and isolated V8 only; native tests explicitly deferred",
+  "v8_source_checks": 60,
+  "v8_mutations_rejected": 9,
+  "insert_alignment_checks": [
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "columns": 28,
+      "placeholders": 27,
+      "bind_types": 27,
+      "usuari_argument": "$usuariBD",
+      "usuari_bind": "s"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "columns": 29,
+      "placeholders": 28,
+      "bind_types": 28,
+      "usuari_argument": "$usuariBD",
+      "usuari_bind": "s"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "columns": 26,
+      "placeholders": 25,
+      "bind_types": 25,
+      "usuari_argument": "$usuariBD",
+      "usuari_bind": "s"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "columns": 26,
+      "placeholders": 25,
+      "bind_types": 25,
+      "usuari_argument": "$usuariBD",
+      "usuari_bind": "s"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "columns": 28,
+      "placeholders": 27,
+      "bind_types": 27,
+      "usuari_argument": "$usuariAlumne",
+      "usuari_bind": "s"
+    }
+  ],
+  "actual_source_column_type_pattern_cases": {
+    "int": true,
+    "int(11)": true,
+    "int unsigned": false,
+    "int(10) unsigned": false,
+    "int(11) zerofill": false,
+    "smallint": false,
+    "bigint": false,
+    "varchar(30)": false
+  },
+  "files": [
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "baseline_blob": null,
+      "main_blob": null,
+      "working_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c",
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "baseline_blob": "1653df0e34e4d9896f1c8b228eeb8ce25aebee7d",
+      "main_blob": "1268f890a1018eb9e694fc6420eb4a186c57c9d9",
+      "working_blob": "f3a47f76140393e26667b72eee59aa71e8bf043e",
+      "sha256": "9673d18db7ccb2929a60cf866f12e153d67ed5863ca1410078b2d24c67447159",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/ajax/enviarInscripcio.php",
+          "blob": "2c730d9193ff36b698d341e329a8f77273e3f089",
+          "legacy_digit_derivation_present": true
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+          "blob": "8bbb14c764ca4e576ef5da61812e7a3775a5c970",
+          "legacy_digit_derivation_present": true
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "baseline_blob": "0bc7eabe161d583419dc2f862e22b853a0dac62c",
+      "main_blob": "29e34c923eeec9c5f327b017baaa703c1acf083d",
+      "working_blob": "9c8af8bcb359695bf29ce388baa59990cce962ab",
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/ajax/enviarInscripcioAfiliat.php",
+          "blob": "8e01366e0273b30bb4fef06aa79023970711562a",
+          "legacy_digit_derivation_present": true
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+          "blob": "73ea0d64f81a03718d6f49a9b5b7feeac8361fc4",
+          "legacy_digit_derivation_present": true
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "baseline_blob": "650892e0dafdcfc10f00b49710939ac647ed294c",
+      "main_blob": "95620e85a2af904001b63588c5a25ce3b0070eed",
+      "working_blob": "908d7d178b17173c8291148cd61a1b91e22b1a35",
+      "sha256": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/ajax/enviarInscripcioTaller.php",
+          "blob": "efea58eb1bf67ce367c426de76b63155525fbc06",
+          "legacy_digit_derivation_present": true
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioTaller.php",
+          "blob": "3aed806a108021aab84b9b941c0f042f63ea2417",
+          "legacy_digit_derivation_present": true
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "baseline_blob": "863841cfe4ed7a8067cb02e04898b7ec0e7649de",
+      "main_blob": "2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5",
+      "working_blob": "8608f09d304676928a42552a91f24ea204ddec8f",
+      "sha256": "4aa85bf868d84ca8215f91a0620fc7b5a0e5e4578424b40b8f6eee66e0090fc0",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/ajax/enviarInscripcioPack.php",
+          "blob": "817cf52d1cbc6bd6f85bf95ad1e9bbc551bb0ec1",
+          "legacy_digit_derivation_present": true
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "blob": "2984d114e02b2686e1756856a281706117e364d8",
+          "legacy_digit_derivation_present": true
+        }
+      ]
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "baseline_blob": "6fc0b16474c64ddede1821117d5690d9373df2b5",
+      "main_blob": "f92159e04b20d891bf1fbb5f8b6c97a2a698304d",
+      "working_blob": "8f63a7e63b64dffcc81cb5ebb0fd0a7bf3971496",
+      "sha256": "e64eb6424c078727b0d5c1f5eaa959013dbfa2470aa9c45409746ab07f011f13",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/DescompteGrup.php",
+          "blob": "dcda092f484ddf962d0ad4869514b32aa093846e",
+          "legacy_digit_derivation_present": true
+        },
+        {
+          "path": "codi-drive/web-actual/DescompteGrup.php",
+          "blob": "75967f7ee77ad68654619cc74071dfa7bb2a4d8b",
+          "legacy_digit_derivation_present": true
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviaDades_DescompteGrup.php",
+      "baseline_blob": "0572adf37c3c4aa9f80b78df4f810830232249d3",
+      "main_blob": "b4e4261e925f30c396269e2022efb0a3db143558",
+      "working_blob": "fb6c65a8d10d42510e229649f1d17afa3712c79f",
+      "sha256": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/ajax/enviaDades_DescompteGrup.php",
+          "blob": "039101aacd103184f7315348f6f5bed4b1b5b32d",
+          "legacy_digit_derivation_present": false
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviaDades_DescompteGrup.php",
+          "blob": "039101aacd103184f7315348f6f5bed4b1b5b32d",
+          "legacy_digit_derivation_present": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_legacy_student_account_no_db.php",
+      "baseline_blob": null,
+      "main_blob": null,
+      "working_blob": "6bc5ffb25327550ec8b6034df45226f0c9ad4b3d",
+      "sha256": "2e988346266bafa08adf388a7849c036c1e817d42c44d3265a9e0146d3692c7d",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_legacy_student_account_static.cjs",
+      "baseline_blob": null,
+      "main_blob": null,
+      "working_blob": "48034b503c61312902078d96605711aba260a6ef",
+      "sha256": "9d31b12d9a22f2bf7268308ba3c7d3edb9d1859d2ffdcd39d45d3fba18b4e100",
+      "read_only_counterparts": []
+    }
+  ],
+  "not_executed": [
+    "PHP CLI/native/lint",
+    "Node CLI",
+    "MySQL/SQL/DDL",
+    "HTTP/browser/SMTP/Redsys/AEAT",
+    "hosting/deploy/flags"
+  ],
+  "remaining_policy_dependencies": [
+    "All-letter/allzero documents preserve account0, existing portal denies0",
+    "Different documents can yield the same numeric digits; UC106 identity decision remains",
+    "No new usernames, IDOtro activation, linked accounts or metadata DDL"
+  ],
+  "runtime_schema_contract": "Same selected WEB connection, signed nonnullable writable INT; validated only after original replay returns.",
+  "response_contract": "All five channels return explicit capacity-limitation422 before new enrollment effects; metadata errors503, no PII/SMTP fallback."
+}

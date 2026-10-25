@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
@@ -210,6 +211,9 @@ try {
 	
     // Legacy input is recovery-only: no original receipt means no new claim.
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+    // Preserve the current numeric account mapping without overflow or a float.
+    Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+    $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
 
     // After a proven UC-107 replay, check the same academic key under its
     // existing named lock before IDPAG/SMTP. Identical numbers with distinct
@@ -941,10 +945,7 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// $usuariBD was validated before the new receipt/IDPAG/SMTP path.
 
 	$currentDate = 'CURRENT_DATE';
 	$carnetJove = '';
@@ -1022,7 +1023,7 @@ try {
 					 USOC_PAYMENT_MODEL)
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssssdssdssddssdds", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dsssssssssssssdssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
@@ -1119,7 +1120,7 @@ try {
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
 			$stmt->fetch();
 		}
@@ -1240,6 +1241,22 @@ catch(Throwable $e) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
 	}
+	if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
 	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
 		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
 		try { $connexio->desconectarBD(); }
