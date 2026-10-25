@@ -15,28 +15,47 @@ final class FiscalRecordService
         private FiscalRecordRepository $records,
         private FiscalRecordPayloadBuilder $payloads,
         private ?FiscalRecordUc074EvidenceGuard $uc074Guard = null,
-        private ?FiscalRecordUc074SubsanationSourceVerifier $subsanationSourceVerifier = null
+        private ?FiscalRecordUc074SubsanationSourceVerifier $subsanationSourceVerifier = null,
+        private ?FiscalRecordLegacyTestAuthorization $legacyTestAuthorization = null
     ) {
     }
 
     public function createCancellationByUuid(string $uuidFactura, array $input): array
     {
+        $this->assertLegacyTestAuthorization();
         return $this->create('ANULACIO', 'uuid', $uuidFactura, $input);
     }
 
     public function createCancellationByNumVisible(string $numVisible, array $input): array
     {
+        $this->assertLegacyTestAuthorization();
         return $this->create('ANULACIO', 'num_visible', $numVisible, $input);
     }
 
     public function createSubsanationByUuid(string $uuidFactura, array $input): array
     {
+        $this->assertLegacyTestAuthorization();
         return $this->create('SUBSANACIO', 'uuid', $uuidFactura, $input);
     }
 
     public function createSubsanationByNumVisible(string $numVisible, array $input): array
     {
+        $this->assertLegacyTestAuthorization();
         return $this->create('SUBSANACIO', 'num_visible', $numVisible, $input);
+    }
+
+    /**
+     * Legacy no-approval writers cannot be invoked by a new PHP caller merely
+     * by constructing FiscalRecordService. Only an explicitly constructed
+     * TEST capability permits them; UC-074 approved entries are independent.
+     */
+    private function assertLegacyTestAuthorization(): void
+    {
+        if ($this->legacyTestAuthorization === null) {
+            throw SifException::forbidden(
+                'UC-074 requires a classified approval for fiscal record mutation'
+            );
+        }
     }
 
     /**
