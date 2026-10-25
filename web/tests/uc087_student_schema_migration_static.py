@@ -12,6 +12,7 @@ DIAGNOSTICS = ROOT / 'web/database/diagnostics'
 def source_contract():
     migration = MIGRATION.read_text()
     guard = GUARD.read_text()
+    postflight = (DIAGNOSTICS / 'UC087_STUDENT_DOCUMENT_POSTFLIGHT_READ_ONLY.sql').read_text()
     checks = {
         'DNI widening never shrinks an existing longer column':
             'GREATEST(30, @uc087_dni_length)' in migration,
@@ -42,6 +43,13 @@ def source_contract():
         'runtime preflight rejects unwritable/generated identity columns':
             all('!self::isWritableColumn($' + name + ')' in guard for name in ['id', 'type', 'issuer'])
             and "stripos($extra, 'GENERATED') === false" in guard,
+        'postflight stored type comparison does not inherit case/accent/PAD SPACE equality':
+            re.search(r'CAST\(TIPUS_DOCUMENT AS BINARY\)\s+NOT IN', postflight) is not None,
+        'postflight stored issuer requires exactly two bytes including no final newline':
+            'OCTET_LENGTH(PAIS_EMISSOR_DOCUMENT)<>2' in postflight,
+        'postflight ICU issuer regex uses text and explicit case sensitivity':
+            "REGEXP_LIKE(PAIS_EMISSOR_DOCUMENT,'^[A-Z]{2}$','c')" in postflight
+            and not re.search(r'REGEXP_LIKE\(\s*(?:BINARY\b|CAST\()', postflight),
     }
     for filename in ['UC087_STUDENT_DOCUMENT_PREFLIGHT_READ_ONLY.sql',
                      'UC087_STUDENT_DOCUMENT_POSTFLIGHT_READ_ONLY.sql']:

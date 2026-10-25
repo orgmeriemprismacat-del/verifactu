@@ -17,7 +17,7 @@ No canvia la clau acadèmica `DNI/CURS/ANY/MES` ni classifica files històriques
 El preflight PHP admetia columnes generades amb el tipus i amplada aparents
 correctes: el writer hauria fallat en inserir-hi dades després de reservar
 IDPAG. `Uc087EnrollmentSchemaGuard` ara exigeix metadades `EXTRA` llegibles i
-rebutja columnes generades abans de qualsevol lock/reserva dels tres handlers.
+rebutja columnes generades abans de qualsevol lock/reserva dels cinc escriptors.
 El guard continua llegint `information_schema` a la mateixa connexió WEB.
 
 ## Fonts fixades i estructura coneguda
@@ -94,12 +94,18 @@ el procediment de transició de la BD WEB.
    totes les parelles antigues han de continuar `NULL/NULL`. Una amplada
    històrica superior a 30 no s'escurça ni s'oculta. Un postflight amb columnes
    absents fallarà; no desplegar per això una versió tolerant que les ignori.
+   Les classificacions guardades es contrasten de manera exacta: el tipus
+   amb comparació binària i el país amb dos bytes ASCII i regex sensible a
+   majúscules. La collation habitual `utf8mb4_unicode_ci` no ha d'amagar
+   tipus com `dni`, `DNÍ` o `DNI ` ni països com `fr` o `FR` amb salt de línia.
+   No es passa una cadena binària al motor ICU de MySQL 8; el catàleg complet
+   de països continua essent responsabilitat del validador de l'aplicació.
 6. Publicar conjuntament els formularis/JS, handlers/helpers i dependències
    WEB/PAY del mateix entorn. Amb esquema vell, columnes generades o
    metadades no disponibles, el nou backend falla tancat abans d'IDPAG.
 7. Executar només quan s'autoritzin els runners PHP preparats de document,
    schema i col·lisió; UC107 MySQL8 de concurrència/locks/replay/idempotència;
-   CURS/USOC/PACK amb documents de 30 i 31, històrics, receptor diferent,
+   CURS/USOC/PACK/TALLER/GRUP amb documents de 30 i 31, històrics, receptor diferent,
    edició fiscal i bloqueig IDOtro OFF abans de Redsys. Completar HTTP,
    navegadors i acceptació DEV/PRE. No hi ha GO operatiu fins a aquestes
    evidències i les dependències propietàries #1006/#856.
@@ -112,7 +118,8 @@ a l'entorn. Un desplegament antic no justifica un rollback automàtic a
 ## Proves i límits
 
 **Executat:** `python3 web/tests/uc087_student_schema_migration_static.py`,
-**12/12 comprovacions de fonts PASS**. És inspecció textual de preservació,
+**15/15 comprovacions de fonts PASS** (12 del lot anterior i tres del
+postflight exacte). És inspecció textual de preservació,
 ordre/precondicions i diagnòstics de només lectura; no executa, parseja ni
 certifica SQL/PHP/MySQL. El runner PHP d'esquema afegeix negatius per columna
 generada i metadades absents, preparats i **NO EXECUTATS**. El suport de

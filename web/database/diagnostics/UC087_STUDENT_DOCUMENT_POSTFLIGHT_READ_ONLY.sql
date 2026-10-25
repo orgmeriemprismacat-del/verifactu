@@ -22,10 +22,11 @@ SELECT COUNT(*) AS inscriptions, MAX(CHAR_LENGTH(DNI)) AS max_document_character
        SUM(CHAR_LENGTH(DNI)>30) AS historical_documents_over_30,
        SUM(TIPUS_DOCUMENT IS NULL AND PAIS_EMISSOR_DOCUMENT IS NULL) AS unclassified_historical_rows,
        SUM((TIPUS_DOCUMENT IS NULL)<>(PAIS_EMISSOR_DOCUMENT IS NULL)) AS partially_classified_rows,
-       SUM(TIPUS_DOCUMENT IS NOT NULL AND TIPUS_DOCUMENT NOT IN
+       SUM(TIPUS_DOCUMENT IS NOT NULL AND CAST(TIPUS_DOCUMENT AS BINARY) NOT IN
          ('DNI','NIE','PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU')) AS unsupported_types,
        SUM(PAIS_EMISSOR_DOCUMENT IS NOT NULL AND
-         PAIS_EMISSOR_DOCUMENT NOT REGEXP '^[A-Z]{2}$') AS malformed_issuer_codes
+         (OCTET_LENGTH(PAIS_EMISSOR_DOCUMENT)<>2
+          OR NOT REGEXP_LIKE(PAIS_EMISSOR_DOCUMENT,'^[A-Z]{2}$','c'))) AS malformed_issuer_codes
 FROM inscripcions;
 
 SELECT COUNT(*) AS active_duplicate_groups
@@ -36,4 +37,8 @@ FROM (
 ) AS uc087_existing_duplicate_groups;
 -- Compare counts/maxima/indexes/collation with saved preflight while writers
 -- remain quiesced; first-time migration must leave every old pair NULL/NULL.
+-- The new columns normally use utf8mb4_unicode_ci: do not let its case,
+-- accent or PAD SPACE equality hide non-canonical stored classifications.
+-- Binary comparison is only for the enum; MySQL 8 ICU receives text with
+-- explicit case sensitivity, plus exact byte length, for issuing countries.
 -- Country syntax alone does not prove membership in the application catalog.
