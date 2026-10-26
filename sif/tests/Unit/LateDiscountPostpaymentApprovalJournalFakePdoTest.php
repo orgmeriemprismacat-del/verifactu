@@ -174,6 +174,7 @@ $change('after_net_cents', 99999999999999, 'unbounded amount rejected');
 $change('evidence_hash', str_repeat('z', 64), 'invalid proof digest');
 $change('evidence_ref', 'https://example.com/proof', 'external proof URL is rejected');
 $change('evidence_ref', 'private/../secret', 'private path traversal rejected');
+$change('evidence_ref', '/absolute/private/evidence', 'absolute evidence location rejected');
 $change('original_quote_hash', str_repeat('X',64), 'invalid original quote SHA');
 $change('rule_version', '', 'rule version mandatory');
 $change('approved_by', 'X', 'qualified approver token required');
