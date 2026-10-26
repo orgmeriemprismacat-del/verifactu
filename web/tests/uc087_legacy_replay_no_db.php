@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 // PREPARED, NOT EXECUTED: no mysqli/HTTP/SMTP. Exercises the real input
-// boundary and real PACK fingerprint functions, not a new replay protocol.
+// boundary, PACK fingerprints and extracted product-replay read fragments.
+// Run only after authorization: php -n web/tests/uc087_legacy_replay_no_db.php
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
 
 $checks = 0;
@@ -81,4 +82,177 @@ $check(!array_key_exists('tipus_document', $legacyPayload)
 $partial = uc015PackRequestPayload($legacy + ['tipus_document' => '']);
 $check(array_key_exists('tipus_document', $partial)
     && array_key_exists('pais_emissor_document', $partial), 'partial typed hash never falls back even though validation rejects it');
-echo "UC087 legacy replay input/fingerprint fixtures: {$checks} PASS; no database/HTTP/SMTP.\n";
+// Product replay cursor regressions. These evaluate only extracted read/catch
+// fragments with unique in-memory doubles, never either application route.
+final class Uc087ProductReplayStatement
+{
+    public int $num_rows;
+    public int $errno = 0;
+    public bool $bindOk = true, $executeOk = true, $storeOk = true, $resultOk = true;
+    public bool $closed = false;
+    public int $closes = 0;
+    private int $cursor = 0;
+    private array $bindings = [];
+    public function __construct(private array $steps, ?int $expected = null)
+    {
+        $this->num_rows = $expected ?? count(array_filter($steps, 'is_array'));
+    }
+    public function bind_param(string $types, mixed &...$values): bool { return $this->bindOk; }
+    public function execute(): bool { return $this->executeOk; }
+    public function store_result(): bool { return $this->storeOk; }
+    public function bind_result(mixed &...$values): bool
+    {
+        foreach ($values as &$value) $this->bindings[] = &$value;
+        return $this->resultOk;
+    }
+    public function fetch(): ?bool
+    {
+        if ($this->cursor >= count($this->steps)) return null;
+        $step = $this->steps[$this->cursor++];
+        if ($step === false || $step === null) return $step;
+        if (!is_array($step) || count($step) !== count($this->bindings)) {
+            throw new LogicException('Malformed synthetic product row');
+        }
+        foreach ($step as $index => $value) $this->bindings[$index] = $value;
+        return true;
+    }
+    public function close(): bool { $this->closed = true; ++$this->closes; return true; }
+}
+final class Uc087ProductReplayConnection
+{
+    public int $releases = 0, $closes = 0;
+    public bool $failRelease = false, $failClose = false;
+    public function __construct(public Uc087ProductReplayStatement $statement) {}
+    public function prepare(string $sql): Uc087ProductReplayStatement
+    {
+        if (!str_starts_with(ltrim($sql), 'SELECT ')) throw new LogicException('Only SELECT is allowed');
+        return $this->statement;
+    }
+    public function releaseNamedLock(string $name): void
+    {
+        ++$this->releases;
+        if ($this->failRelease) throw new RuntimeException('SYNTHETIC_UNLOCK_FAILURE');
+    }
+    public function desconectarBD(): void
+    {
+        ++$this->closes;
+        $this->statement->closed = true;
+        if ($this->failClose) throw new RuntimeException('SYNTHETIC_CLOSE_FAILURE');
+    }
+}
+
+$groupSource = file_get_contents(dirname(__DIR__) . '/DescompteGrup.php');
+$groupStart = is_string($groupSource) ? strpos($groupSource, 'private function groupEnrollmentCommittedToken(') : false;
+$groupEnd = is_string($groupSource) ? strpos($groupSource, "\n\t/**\n\t * Registre durable", $groupStart ?: 0) : false;
+if (!is_int($groupStart) || !is_int($groupEnd) || $groupEnd <= $groupStart) {
+    throw new RuntimeException('GRUP read method missing');
+}
+eval('final class Uc087ProductGroupReadFixture {'
+    . substr($groupSource, $groupStart, $groupEnd-$groupStart)
+    . 'public function read($connection,$key,$hash) { return $this->groupEnrollmentCommittedToken($connection,$key,$hash); }}');
+$groupRead = new Uc087ProductGroupReadFixture();
+$productHash = str_repeat('a', 64);
+foreach ([
+    [[], 0, null],
+    [[[$productHash, 'Opaque/Original+Token=']], 1, 'Opaque/Original+Token='],
+    [[false], 0, 'ERROR'],
+    [[null], 1, 'ERROR'],
+    [[[$productHash, 'OpaqueToken'], false], 1, 'ERROR'],
+    [[[$productHash, 'OpaqueToken'], [$productHash, 'OtherToken']], 2, 'ERROR'],
+    [[[123, 'OpaqueToken']], 1, 'ERROR'],
+    [[[$productHash, 123]], 1, 'ERROR'],
+    [[[$productHash, '']], 1, 'ERROR'],
+    [[[str_repeat('b',64), 'OpaqueToken']], 1, 'ERROR'],
+] as $index => [$steps,$expectedRows,$expected]) {
+    $statement = new Uc087ProductReplayStatement($steps,$expectedRows);
+    $connection = new Uc087ProductReplayConnection($statement);
+    try { $actual = $groupRead->read($connection, str_repeat('b',32), $productHash); }
+    catch (RuntimeException $error) { $actual = 'ERROR'; }
+    $check($actual === $expected, 'GRUP replay result '.$index);
+    $check($statement->closed, 'GRUP read statement closed '.$index);
+}
+foreach (['bindOk','executeOk','storeOk','resultOk'] as $flag) {
+    $statement = new Uc087ProductReplayStatement([[$productHash,'OriginalToken']]);
+    $statement->$flag = false;
+    try {
+        $groupRead->read(new Uc087ProductReplayConnection($statement),str_repeat('b',32),$productHash);
+        throw new LogicException('GRUP read accepted '.$flag.' failure');
+    } catch (RuntimeException $expected) {
+        $check($statement->closed, 'GRUP '.$flag.' failure closes statement');
+    }
+}
+$statement = new Uc087ProductReplayStatement([],0);
+$statement->errno = 1064;
+try {
+    $groupRead->read(new Uc087ProductReplayConnection($statement),str_repeat('b',32),$productHash);
+    throw new LogicException('GRUP read accepted errno at empty EOF');
+} catch (RuntimeException $expected) {
+    $check($statement->closed, 'GRUP errno failure closes statement');
+}
+
+$packStart = strpos($source, '$existingPattern = ');
+$packEnd = strpos($source, 'if ($existingId !== null) {', $packStart ?: 0);
+if (!is_int($packStart) || !is_int($packEnd) || $packEnd <= $packStart) {
+    throw new RuntimeException('PACK replay read fragment missing');
+}
+$packFragment = substr($source,$packStart,$packEnd-$packStart);
+$runPackRead = static function (Uc087ProductReplayStatement $statement) use ($packFragment): array {
+    $connexio = new Uc087ProductReplayConnection($statement);
+    $requestId = '12345678-1234-4123-8123-123456789abc';
+    $uc087PackReplayPending = false;
+    http_response_code(200);
+    try { eval($packFragment); $failed = false; }
+    catch (Exception $failure) { $failed = true; }
+    return [$failed,$existingId,$existingRowsSeen ?? null,$uc087PackReplayPending,$statement->closed];
+};
+$packRows = [
+    [11,17,'RID|12345678-1234-4123-8123-123456789abc RH1|'.$productHash.' PACK_ORDINAL|1'],
+    [12,17,'RID|12345678-1234-4123-8123-123456789abc RH1|'.$productHash.' PACK_ORDINAL|2'],
+];
+foreach ([
+    [[],0,false,null],
+    [$packRows,2,false,12],
+    [[false],0,true,null],
+    [[...$packRows,false],3,true,12],
+    [$packRows,3,true,12],
+] as $index => [$steps,$expectedRows,$expectedFailure,$expectedId]) {
+    [$failed,$id,$seen,$pending,$closed] = $runPackRead(new Uc087ProductReplayStatement($steps,$expectedRows));
+    $check($failed === $expectedFailure && $id === $expectedId, 'PACK complete cursor '.$index);
+    $check($pending === $expectedFailure && $closed, 'PACK completion state/close '.$index);
+}
+foreach (['bindOk','executeOk','storeOk','resultOk'] as $flag) {
+    $statement = new Uc087ProductReplayStatement($packRows);
+    $statement->$flag = false;
+    [$failed] = $runPackRead($statement);
+    $check($failed && $statement->closed, 'PACK rejects '.$flag.' failure');
+}
+
+// Exercise the production failure handler in memory. Dummy renderers count
+// unexpected invocations and cannot send anything or access a log file.
+$GLOBALS['uc087UnexpectedProductRenderer'] = 0;
+function missatgeError(mixed $code): string { ++$GLOBALS['uc087UnexpectedProductRenderer']; return 'UNEXPECTED_RENDERER'; }
+function mostrarPagina404(): string { ++$GLOBALS['uc087UnexpectedProductRenderer']; return 'UNEXPECTED_404'; }
+if (preg_match('/catch\(Throwable \$e\) \{([\s\S]*?)\n\}\nfinally \{([\s\S]*?)\n\}/', $source, $productHandler) !== 1) {
+    throw new RuntimeException('PACK production handler missing');
+}
+foreach ([false,true] as $cleanupFails) {
+    $statement = new Uc087ProductReplayStatement([]);
+    $connexio = new Uc087ProductReplayConnection($statement);
+    $connexio->failRelease = $cleanupFails;
+    $connexio->failClose = $cleanupFails;
+    $uc107Batch = null; $uc107Attempted = false; $uc107Acknowledged = false;
+    $packTransactionStarted = false; $packEnrollmentCommitted = false;
+    $packRequestLockReserved = true; $packRequestLockName = 'OPAQUE_TEST_LOCK';
+    $uc087SchemaPreflightPending = false; $uc087PackReplayPending = true;
+    $failure = new RuntimeException('PRIVATE_SYNTHETIC_DATABASE_DETAIL');
+    http_response_code(200);
+    ob_start();
+    try {
+        eval('try { throw $failure; } catch(Throwable $e) {'.$productHandler[1].'} finally {'.$productHandler[2].'}');
+        $body = (string) ob_get_contents();
+    } finally { ob_end_clean(); }
+    $check(http_response_code()===503 && !str_contains($body,$failure->getMessage()), 'PACK replay failure safe status/body');
+    $check($connexio->releases===1 && $connexio->closes===1 && !$packRequestLockReserved, 'PACK replay failure cleanup attempts once');
+    $check($GLOBALS['uc087UnexpectedProductRenderer']===0, 'PACK replay failure bypasses legacy SMTP/log renderer');
+}
+echo "UC087 legacy input/fingerprint and product replay cursors: {$checks} PASS; in-memory only, no database/HTTP/SMTP.\n";

@@ -109,6 +109,7 @@ $packTransactionStarted = false;
 $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
 $uc087SchemaPreflightPending = false;
+$uc087PackReplayPending = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
@@ -155,15 +156,26 @@ try {
 	$existingHash = null;
 	$existingOrdinals = [];
 
+	$uc087PackReplayPending = true;
 	if ( $stmtExisting = $connexio->prepare($cnsExistingRequest) ) {
-		$stmtExisting->bind_param("s", $existingPattern);
-		if (!$stmtExisting->execute()) {
+		if (!$stmtExisting->bind_param("s", $existingPattern)
+			|| !$stmtExisting->execute() || !$stmtExisting->store_result()) {
 			$stmtExisting->close();
 			throw new Exception('',2915);
 		}
-		$stmtExisting->bind_result($existingRowId, $existingRowIdPag, $existingObservations);
+		if (!$stmtExisting->bind_result($existingRowId, $existingRowIdPag, $existingObservations)) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
+		$existingRowsSeen = 0;
+		$existingRowsExpected = $stmtExisting->num_rows;
+		if (!is_int($existingRowsExpected) || $existingRowsExpected < 0) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
 
-		while ($stmtExisting->fetch()) {
+		while (($existingFetched = $stmtExisting->fetch()) === true) {
+			++$existingRowsSeen;
 			$existingId = (int) $existingRowId;
 
 			if ($existingIdPag === null) {
@@ -201,11 +213,17 @@ try {
 			}
 			$existingOrdinals[] = (int) $ordinalMatch[1];
 		}
+		if ($existingFetched !== null || $stmtExisting->errno !== 0
+			|| $existingRowsSeen !== $existingRowsExpected) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
 		$stmtExisting->close();
 	}
 	else {
 		throw new Exception('',2915);
 	}
+	$uc087PackReplayPending = false;
 
 	if ($existingId !== null) {
 		if ($existingHash === null || !hash_equals($existingHash, $requestHash)) {
@@ -968,6 +986,20 @@ catch(Throwable $e) {
 		catch (Throwable $closeFailure) { error_log('UC087_PACK_SCHEMA_CONNECTION_CLOSE_FAILED'); }
 		http_response_code(503);
 		echo "Error: temporalment no es pot preparar la inscripció al pack. Torna-ho a provar més tard.";
+	}
+	else if ($uc087PackReplayPending) {
+		// A failed replay read must not authorize a new claim or reach the
+		// legacy error renderer, which sends support SMTP and writes logs.
+		error_log('UC087_PACK_REPLAY_LOOKUP_REFUSED ' . get_class($e));
+		if ($packRequestLockReserved) {
+			try { $connexio->releaseNamedLock($packRequestLockName); }
+			catch (Throwable $unlockFailure) { error_log('UC087_PACK_REPLAY_UNLOCK_FAILED'); }
+			$packRequestLockReserved = false;
+		}
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_REPLAY_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: no es pot confirmar el resultat de la inscripció al pack. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar.";
 	}
 	else if ($e instanceof Uc087LegacyStudentAccountStorageException) {
         error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));

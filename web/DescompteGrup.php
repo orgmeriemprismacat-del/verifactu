@@ -1442,24 +1442,35 @@ class DescompteGrup {
 	 */
 	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
 		$stmt = $connexio->prepare(
-			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
+			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ? LIMIT 2"
 		);
 		if (!$stmt) {
 			throw new RuntimeException('No es pot consultar la idempotencia GRUP');
 		}
 		try {
-			$stmt->bind_param('s', $requestKey);
-			if (!$stmt->execute()) {
+			if (!$stmt->bind_param('s', $requestKey) || !$stmt->execute() || !$stmt->store_result()) {
 				throw new RuntimeException('Error en consulta idempotencia GRUP');
 			}
-			$stmt->bind_result($previousHash, $previousToken);
-			if (!$stmt->fetch()) {
+			if (!$stmt->bind_result($previousHash, $previousToken)) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			$fetched = $stmt->fetch();
+			if ($fetched === null && $stmt->num_rows === 0 && $stmt->errno === 0) {
 				return null;
 			}
-			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+			if ($fetched !== true || $stmt->num_rows !== 1 || $stmt->errno !== 0
+				|| !is_string($previousHash) || !is_string($previousToken) || $previousToken === '') {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			if (!hash_equals($previousHash, (string) $payloadHash)) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
-			return (string) $previousToken;
+			// A stored token is returned only after a complete, unique read.
+			$completedToken = $previousToken;
+			if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			return $completedToken;
 		} finally {
 			$stmt->close();
 		}
