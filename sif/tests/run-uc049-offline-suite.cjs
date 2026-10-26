@@ -38,6 +38,7 @@ const phpSources = [
   'sif/src/Service/Uc049PreviewRequest.php',
   'sif/src/Service/Uc049PreviewAuditService.php',
   'sif/src/Service/Uc049FiscalContactEvidenceReader.php',
+  'sif/src/Service/Uc049PreviewSummaryPolicy.php',
   'sif/public/api/notifications/uc049-preview.php',
   'sif/scripts/inspect-uc049-invoice-email.php',
 ];
@@ -46,6 +47,7 @@ const phpTests = [
   'sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php',
   'sif/tests/run-uc049-contact-evidence-pdo-no-db.php',
   'sif/tests/run-uc049-immutable-receiver-equality-pure.php',
+  'sif/tests/run-uc049-preview-summary-pure.php',
   'sif/tests/run-uc049-preview-input-pure.php',
   'sif/tests/run-uc049-preview-api-no-db.php',
   'sif/tests/run-uc049-preview-audit-no-db.php',
