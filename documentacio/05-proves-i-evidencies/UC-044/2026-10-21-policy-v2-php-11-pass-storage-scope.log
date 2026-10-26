@@ -1,0 +1,59 @@
+UC-044 — continued native/offline verification, 21/10/2026
+Repo: orgmeriemprismacat-del/verifactu
+Branch: audit/uc044-fact-rels-readonly-20261015
+Scope: UC-044 WEB mapping policy, operator retry isolation; no DB/HTTP/SMTP/AEAT.
+PHP: 8.4.24 CLI.
+
+Reconstruction from GitHub connector, checked with git hash-object (SHA-1 blobs):
+  sif/src/Service/FactRelationMaintenancePolicy.php 8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a
+  sif/src/Service/WebSifInvoiceBridgePlanner.php f2fbf7f8abc49144b42f2d922f33ee16c8b11666
+  sif/src/Exception/SifException.php 666b776e462322f5112b52908a178e9a026cc979
+  sif/src/autoload.php 90a706911186688d3f4e81cdcd3ef137dddadbd8
+  sif/tests/run-uc044-policy-smoke-no-db.php a2404e188da80af907b87a62aabb5b62fd3cfc96
+  intranet/SifFactRelationAccess.php 3f38fc4a0c25f531ef68694b7d32d1dba3471588
+
+All six git hash-object results matched these exact connector blobs.
+Commands:
+  php -l sif/src/Service/FactRelationMaintenancePolicy.php
+  php -l sif/src/Service/WebSifInvoiceBridgePlanner.php
+  php -l sif/src/Exception/SifException.php
+  php -l sif/src/autoload.php
+  php -l sif/tests/run-uc044-policy-smoke-no-db.php
+  php -l intranet/SifFactRelationAccess.php
+All six PHP syntax checks: PASS, exit 0.
+
+Real native PHP:
+  php sif/tests/run-uc044-policy-smoke-no-db.php
+[PASS] normal_invoice_repair
+[PASS] rectification_without_direct_link_denied
+[PASS] rectification_with_direct_link_allowed
+[PASS] different_document_rectification_link_rejected
+[PASS] unsafe_rectification_can_mark_review
+[PASS] foreign_fiscal_line_denied
+[PASS] group_reused_across_years_denied
+[PASS] preview_fingerprint_binds_v2_before_and_after
+[PASS] no_fiscal_or_payment_permission
+[PASS] uppercase_legacy_sif_document_can_be_quarantined
+[PASS] uppercase_rectification_direct_link_is_recognized
+{"suite":"UC044_POLICY_SMOKE_NO_DB","passed":11,"failed":0,"mysql_executed":false,"http_executed":false}
+Exit: 0.
+
+Additional native PHP probe (real SifFactRelationAccess class from exact blob):
+  storageScopeHash('staff-1') varies with SIF_ENV and SIF_UC044_API_URL,
+  is stable if actor/environment/URL are unchanged. Output: SCOPE PASS.
+  This does not execute full intranet/tests/uc044-access.php suite.
+
+Real JS V8 execution (with DOM/fetch/session storage doubles):
+  intranet/js/facturacio-relacions.js eaa0038683c644af75d0b0156d31d7ed49615b10
+  intranet/tests/uc044-ui-state.test.cjs c35efc697172288ec9f546124d4da379b1920950
+  intranet/facturacio-relacions.php f2bcedd84ddc2767dd1fcf012a14956af7acfb89
+  UC044_UI_V8_DOM_DOUBLE: 10 passed, 0 failed, browser_executed=false.
+
+Previously (same session), original policy blob 76cf9bba6f689117118698efa8777c4e5745d90c failed an isolated uppercase SIF UUID MARK_REVIEW with UC044_UUID_INVALID (422).
+  Corrected policy blob 8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a returns MARK_REVIEW_OK.
+This is a synthetic compatibility reproducer, not proof of uppercase rows in a real SIF database.
+
+NOT EXECUTED: 43-case synthetic PDO maintenance runner, complete 12-case intranet access runner,
+real MySQL/GRANT/triggers/concurrency, HTTP/HMAC/CSRF, actual browser, CI, PRE/PROD, migrations,
+deployment, FTP, flags, Redsys, AEAT, PDF, SMTP, real records.
+No production effects or private credentials.

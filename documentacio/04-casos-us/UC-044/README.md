@@ -1,0 +1,26 @@
+# UC-044 · Consulta i manteniment de relacions d'origen
+
+**Vista vigent (reauditoria de codi i dependències, 24/10/2026):** [main, 37 paths, tests acreditats, issue #1293 i NO-GO operatiu](07-reauditoria-code-complete-candidate-2026-10-24.md).
+**Vista anterior (21/10/2026):** [validació PHP V2 nativa i recuperació aïllada](06-validacio-nativa-uuid-i-context-2026-10-21.md).
+
+**Vista vigent (PHP V2 natiu i recuperació aïllada, 21/10/2026):** [11 PASS PHP, protecció d'UUID antics, reintents actor/PAY i límits](06-validacio-nativa-uuid-i-context-2026-10-21.md).
+**Consolidació de codi anterior (21/10/2026):** [implementació de la candidata, política V2, regressions i validacions ajornades](05-consolidacio-final-codi-2026-10-21.md).
+
+**Vista històrica (compatibilitat i permisos, 18/10/2026):** [composició sobre main i correcció de reintents amb privilegis mínims](04-compat-main-idempotencia-permisos-2026-10-18.md).
+**Continuació anterior (guard de rectificatives):** [codi, proves PHP i límits](03-continuacio-rectificatives-policy-2026-10-18.md).
+**Reauditoria anterior (16/10/2026):** [SHAs, procedència i recorregut històrics](02-reauditoria-main-d86dbe-2026-10-16.md).
+**Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
+**Estat:** CODIFICAT EN BRANCA #930; proves locals acotades; NO verificat a MySQL/HTTP/hosting ni desplegat. Cap tancament global acreditat.
+
+- [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
+- [Evidència PHP intranet: 12 PASS / 0 FAIL (ACL, CSRF, URL)](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).
+- [Evidència PHP V2 natiu: 11 PASS / 0 FAIL, i scope de reintents](../../05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log).
+- [Evidència V8 UI: 10 PASS, 0 FAIL](../../05-proves-i-evidencies/UC-044/2026-10-21-ui-v8-storage-csp.md).
+- [Evidència estàtica de compatibilitat: 10 PASS, no és execució PHP/MySQL](../../05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json).
+- [Evidència PHP 18/10: 8 PASS amb blobs exactes](../../05-proves-i-evidencies/UC-044/2026-10-18-policy-smoke-php84.log).
+- [Evidència local anterior (16/10)](../../05-proves-i-evidencies/UC-044/2026-10-16-maintenance-local.log).
+- [Contracte grup↔document WEB](../../05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md).
+
+UC-044 permet a l'operador autoritzat consultar les relacions SIF i mantenir el **vincle documental WEB** amb motiu, preview, confirmació i historial. No és un editor de la factura emesa, una assignació d'euros per matrícula ni una autorització de descàrrega per a un alumne.
+
+Els vincles WEB absents continuen corresponent al writer/outbox integrat de #838. Els errors de font fiscal real es classifiquen amb UC-074; la conciliació de lots i les projeccions del resum llegat són UC-053/082 i UC-047. No es reimplementen aquests fronts.
