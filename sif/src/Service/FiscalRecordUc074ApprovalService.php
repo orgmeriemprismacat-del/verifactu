@@ -97,8 +97,11 @@ final class FiscalRecordUc074ApprovalService
             throw SifException::conflict('UC-074 fiscal record approval key is already locked');
         }
 
+        $primaryError = null;
         try {
-            $db->beginTransaction();
+            if ($db->beginTransaction() !== true) {
+                throw SifException::unavailable('UC-074 approval transaction could not start');
+            }
             try {
                 // Reuse an immutable approval by its functional key BEFORE
                 // checking the latest fiscal record: the prior approval may
@@ -142,7 +145,9 @@ final class FiscalRecordUc074ApprovalService
                     ) {
                         throw SifException::conflict('UC-074 approval key reused with different record evidence');
                     }
-                    $db->commit();
+                    if ($db->commit() !== true) {
+                        throw SifException::unavailable('UC-074 approval commit not confirmed; reconcile before retry');
+                    }
                     return [
                         'ok' => true,
                         'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
@@ -222,6 +227,11 @@ final class FiscalRecordUc074ApprovalService
                         'business_facts' => trim($evidence['business_facts']),
                     ],
                 ];
+                if ($recordType === 'SUBSANACIO') {
+                    // Recover the identical approved command after a lost ACK;
+                    // execution must never reconstruct it from browser fields.
+                    $changeset['approved_record_input'] = $input;
+                }
 
                 $uuidEvent = $this->audit->append($db, [
                     'request_id' => $requestId,
@@ -238,7 +248,9 @@ final class FiscalRecordUc074ApprovalService
                     'reason_code' => $classification['reason_code'],
                     'changeset' => $changeset,
                 ]);
-                $db->commit();
+                if ($db->commit() !== true) {
+                    throw SifException::unavailable('UC-074 approval commit not confirmed; reconcile before retry');
+                }
 
                 return [
                     'ok' => true,
@@ -247,13 +259,28 @@ final class FiscalRecordUc074ApprovalService
                     'classification' => $classification,
                 ];
             } catch (\Throwable $e) {
-                if ($db->inTransaction()) {
-                    $db->rollBack();
+                try {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                } catch (\Throwable) {
+                    // Keep the approval/COMMIT failure as the primary error.
                 }
                 throw $e;
             }
+        } catch (\Throwable $error) {
+            $primaryError = $error;
+            throw $error;
         } finally {
-            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            try {
+                if ($db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]) !== true) {
+                    throw SifException::unavailable('UC-074 approval lock release unconfirmed; reconcile before retry');
+                }
+            } catch (\Throwable $cleanup) {
+                if ($primaryError === null) {
+                    throw SifException::unavailable('UC-074 approval lock release unconfirmed; reconcile before retry');
+                }
+            }
         }
     }
 }

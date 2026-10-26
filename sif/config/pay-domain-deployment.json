@@ -1086,7 +1086,12 @@
     "src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
     "src/Service/FiscalRecordUc074Fingerprint.php",
     "public/api/factures/fiscal-record-correction.php",
-    "config/uc074-fiscal-record.php"
+    "config/uc074-fiscal-record.php",
+    "src/Repository/FiscalSubsanationSourceRepository.php",
+    "src/Service/FiscalRecordExecutionObserver.php",
+    "src/Service/FiscalSubsanationExecutionAudit.php",
+    "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "src/Service/FiscalSubsanationWorkflow.php"
   ],
   "webFiles": [
     ".htaccess",
