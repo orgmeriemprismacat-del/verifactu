@@ -16,4 +16,4 @@ Decisió: DEC-UC074-IMPLEMENTACIO-CIRCUIT-2026-10-26-02. Documentació: uc074-im
 - [x] Estat de proves locals separat de verificació d’entorn i desplegament.
 - [ ] Validació d’entorn i tractaments materials pendents d’assessorament, quan pertoqui.
 
-Publicació: crear com a **draft**; aquesta descripció preparada no acredita que la PR s’hagi creat. Estat real a publicacio.md.
+Publicació: branca remota disponible, commit de codi `534d61271c0cab6cfb70948c55cb67ed169fab20`. Intent de PR **draft** bloquejat per `api.github.com/graphql: Forbidden`; PR no creada. Estat i enllaç de comparació a publicacio.md.

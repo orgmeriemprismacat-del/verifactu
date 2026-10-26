@@ -1,5 +1,16 @@
 # Publicació i accés — 24/10/2026
 
+## Lliurament del circuit comú UC-074 — 26/10/2026
+
+- Branca **publicada**: `feat/uc074-common-workflow-20261026`.
+- Commit de codi i proves: `534d61271c0cab6cfb70948c55cb67ed169fab20`.
+- Push confirmat contra `origin`; cap merge a main.
+- **PR draft NO CREADA**: s’ha executat `gh pr create --draft --base main --head feat/uc074-common-workflow-20261026 --title 'UC-074: cas fiscal recuperable i confirmació des de la Intranet' --body-file documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc074-circuit-comu-PR-DRAFT.md`; la xarxa ha retornat `Post https://api.github.com/graphql: Forbidden` abans de crear-la. També està denegat l’inventari global OPEN via API. No és una revisió automàtica d’aprovació rebutjada ni una manca d’autorització de la responsable; el transport API no és disponible.
+- [Comparar la branca i preparar la PR](https://github.com/orgmeriemprismacat-del/verifactu/compare/main...feat/uc074-common-workflow-20261026?expand=1); [cos draft versionat](uc074-circuit-comu-PR-DRAFT.md).
+- [Implementació, fonts, matriu i estats de proves](uc074-implementacio-circuit-comu-20261026.md): 22 suites PASS/0 FAIL finals; verificació d’entorn ajornada. UC externs/fonts no disponibles queden en revisió explícita. Sense flags, migracions, FTP o desplegament.
+
+## Històric de publicació dels lots anteriors
+
 ## Actualització d’abast — 26/10/2026
 
 **Actualització posterior del mateix dia — PASS de publicació:** el push normal de `feat/intranet-invoice-treatment-review-20261024` ha publicat fins a `e092cab510f22fa4eb506a2b6111fffa9d9a933d`, inclosos l’ajust d’abast `6f2b04400`, el registre `cca74d622` i la decisió de tancament UC-074 amb diagrama/resum. Ref remota comprovada amb `git ls-remote`; `main` es manté `0c7449ca7bbe28617bc52069cd2c8d7279f95809`. **SUPERADA PARCIALMENT** la situació «documentació nova només local» dels paràgrafs següents: es conserva l’error anterior com a històric. No s’ha canviat cap credencial o política per resoldre’l. El correu continua **PREPARAT / NO ENVIAT** per manca de transport; el push Git no acredita accés API o correu.

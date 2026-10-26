@@ -80,3 +80,5 @@ Es pot substituir `--php` pel binari PHP de la màquina. El runner només fa pro
 - **PROVES D’ENTORN AJORNADES:** verificació al hosting quan la responsable pengi el codi. Cap migració ni activació feta per passar proves.
 
 El SQL FakePDO comprova que els serveis reals escriuen i recuperen el graf/registre/cua/auditoria esperats, però no certifica transaccions o locks MySQL. El loopback HTTP comprova el canal real amb sessió/política i domini SIF sintètics; no certifica credencials/rols/hosting de PrisMa.
+
+Publicació confirmada de la branca, commit de codi `534d61271c0cab6cfb70948c55cb67ed169fab20`. PR draft intentada però no creada: API GitHub denegada amb Forbidden; [estat de publicació i enllaç de comparació](publicacio.md).
