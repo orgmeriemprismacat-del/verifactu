@@ -88,13 +88,13 @@ final class Uc111JasomEnrollmentFacts
         $discountType = self::unsignedTinyint($row['TIPUS_DESC']);
         if ($year < 2000
             || !is_string($row['MES'])
-            || preg_match('/^[0-9]{1,2}$/D', $row['MES']) !== 1
+            || preg_match('/^[A-Za-z0-9]{1,2}$/D', $row['MES']) !== 1
             || !is_string($row['DNI']) || trim($row['DNI']) === ''
-            || strlen($row['DNI']) > 10
+            || self::characters($row['DNI']) > 10
             || !is_string($row['NOM']) || trim($row['NOM']) === ''
-            || mb_strlen($row['NOM'], 'UTF-8') > 50
+            || self::characters($row['NOM']) > 50
             || !is_string($row['COGNOMS'])
-            || mb_strlen($row['COGNOMS'], 'UTF-8') > 50
+            || self::characters($row['COGNOMS']) > 50
             || !is_string($row['A_PAGAR'])
             || preg_match('/^(0|[1-9][0-9]{0,7})\.[0-9]{2}$/D', $row['A_PAGAR']) !== 1
         ) {
@@ -122,6 +122,15 @@ final class Uc111JasomEnrollmentFacts
             ),
             'idpag'=>$idpag,
         ];
+    }
+
+    private static function characters(string $text): int
+    {
+        $count = preg_match_all('/./us', $text);
+        if (!is_int($count)) {
+            throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
+        }
+        return $count;
     }
 
     private static function unsignedTinyint(mixed $raw): int
