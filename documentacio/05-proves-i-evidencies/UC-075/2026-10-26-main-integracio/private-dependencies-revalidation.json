@@ -1,0 +1,45 @@
+{
+  "main": "9755203d58a6b87092844288e8d2b1c0d07a75b4",
+  "previous_count": 83,
+  "current_count": 89,
+  "review": "identity and declared physical closure only; no new UC087 functional certification",
+  "sources": [
+    {
+      "path": "web/inc/GroupEnrollmentConfirmation.php",
+      "main_blob": "19f8dd50f5f7b706e171912ef1b529694998d82b",
+      "local_blob": "19f8dd50f5f7b706e171912ef1b529694998d82b",
+      "classification": "ja consolidat a main; cap canvi de font"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentDocumentInput.php",
+      "main_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728",
+      "local_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728",
+      "classification": "ja consolidat a main; cap canvi de font"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentSchemaGuard.php",
+      "main_blob": "8301439c05bb52d1c64d073abc2fdd01648de6b2",
+      "local_blob": "8301439c05bb52d1c64d073abc2fdd01648de6b2",
+      "classification": "ja consolidat a main; cap canvi de font"
+    },
+    {
+      "path": "web/inc/Uc087GroupStudentDocument.php",
+      "main_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be",
+      "local_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be",
+      "classification": "ja consolidat a main; cap canvi de font"
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "main_blob": "eefcb6b4b0c9a112434b2d4d72fb72da84bfea32",
+      "local_blob": "eefcb6b4b0c9a112434b2d4d72fb72da84bfea32",
+      "classification": "ja consolidat a main; cap canvi de font"
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "main_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+      "local_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+      "classification": "ja consolidat a main; cap canvi de font"
+    }
+  ],
+  "checker_change": "exact count 83->89 plus explicit required-source checks; all existing guards retained"
+}
