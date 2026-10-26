@@ -42,3 +42,7 @@ La **fitxa canònica** i l'**UML actualitzat** són els següents; complementen 
 - Resoldre la concurrència multioperador del P05 amb lock/CAS.
 - Comprovar el resultat real de `VALID_DESC` quan es denega un descompte però es reconeix Alumne PrisMa, i absència de notificacions duplicades.
 - Fer E2E/cutover autoritzat; el merge no equival a un desplegament.
+
+## UC-020d · codi promocional (lot específic)
+
+- [Auditoria UC-020d i diagnòstic de coherència de claims del 16/10/2026](2026-10-16-uc020d-preview-privat-consolidacio.md): SHA, recorregut, procedència, classificació read-only i 16 tests purs. **SUPERADA PER #957** la primera implementació del preview privat; cap delta PHP/JS competidor a #956. **PARCIAL / NO-GO**, sense merge ni activació.
