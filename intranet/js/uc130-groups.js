@@ -339,6 +339,22 @@
         if (action.startsWith('association_')) { state.page = 3; await refreshAssociations(); }
         else { state.page = 5; await refreshHandoffs(); await refreshCheckout(); }
     }
+    // A COMMITTED journal is historical evidence, not a new payment authorization.
+    // Always re-read the current handoff/owner state before displaying success.
+    function continuationNeedsReview(action, receipt) {
+        if (!['payment_prepare','payment_verify','payment_consume'].includes(action)) return false;
+        if (!Array.isArray(state.handoffs) || state.handoffError) return true;
+        const handoffId = receipt?.handoff_id ?? receipt?.handoff?.handoff_id;
+        if (typeof handoffId !== 'string' || !handoffId) return true;
+        const row = state.handoffs.find(item => item.handoff_id === handoffId);
+        if (!row || !['QUEUED','ACKNOWLEDGED'].includes(row.state)
+            || row.stale_commercial_version === true || row.verification_state === 'REVIEW') return true;
+        if (action === 'payment_consume') {
+            const owner = state.checkout?.handoffs?.find(item => item.handoff_id === handoffId);
+            return !owner || owner.state !== 'OWNER_PREPARED' || owner.launch_review_required === true;
+        }
+        return false;
+    }
     async function continuation(action, fields, successText, requestId = uuid()) {
         const economic = action === 'payment_consent' || action === 'payment_consume';
         const command = {group_id: group().group_id, group_version: group().commercial_version,
@@ -349,7 +365,11 @@
             const result = await request(action, command, 'POST');
             if (action === 'payment_consent') state.consent = {enrollment_ids: command.enrollment_ids};
             rememberPending(null); state.retryCommand = null;
-            try { await refreshAfterContinuation(action, command.group_id); message(successText); }
+            try {
+                await refreshAfterContinuation(action, command.group_id);
+                const review = continuationNeedsReview(action, result);
+                message(review ? 'La petició consta al registre, però la preparació econòmica requereix conciliació. No iniciïs cap pagament nou fins a verificar-ne l’estat actual.' : successText, review);
+            }
             catch (error) { message(error.message, true); }
             render(); return result;
         } catch (error) {
@@ -372,7 +392,11 @@
             const result = await request('continuation_journal', {group_id: pending.group_id, request_id: pending.request_id, original_action: pending.action});
             if (result.state === 'COMMITTED') {
                 rememberPending(null); state.retryCommand = null;
-                try { await refreshAfterContinuation(pending.action, pending.group_id); message('L’operació consta registrada i s’ha recuperat el seu estat actual. Aquesta comprovació no acredita cap cobrament.'); }
+                try {
+                    await refreshAfterContinuation(pending.action, pending.group_id);
+                    const review = continuationNeedsReview(pending.action, result.result);
+                    message(review ? 'El registre conserva la petició original, però la preparació requereix conciliació. No s’ha autoritzat cap cobrament nou.' : 'L’operació consta registrada i s’ha recuperat el seu estat actual. Aquesta comprovació no acredita cap cobrament.', review);
+                }
                 catch (error) { message(error.message, true); }
             } else if (result.state === 'NOT_FOUND') {
                 rememberPending(null);
