@@ -37,6 +37,16 @@ final class CommercialPaymentHandoff
             $built=CommercialPaymentSnapshot::build($group,$ids,$freshBindings);
             $q=$this->query("SELECT draft_id FROM uc130_commercial_draft WHERE group_id=? AND state='DRAFT' LIMIT 1 FOR UPDATE",[$groupId]);
             if ($q->fetchColumn()!==false) throw new Uc130Error('UC130_HANDOFF_UNCONFIRMED_DRAFT',409);
+            // A different frozen recipient or enrollment subset must not bypass
+            // an unresolved incident simply by generating another handoff UUID.
+            // The same group row lock serializes overlapping prepare commands.
+            $reviews=$this->query("SELECT * FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW' FOR UPDATE",[$groupId]);
+            foreach ($reviews->fetchAll(\PDO::FETCH_ASSOC) as $review) {
+                $frozen=$this->frozen($review); // corrupt REVIEW evidence fails closed
+                $reviewIds=CommercialValue::ids($frozen['enrollment_ids']??null);
+                if (array_intersect($ids,$reviewIds)!==[])
+                    throw new Uc130Error('UC130_HANDOFF_IN_REVIEW',409);
+            }
             $id=CommercialValue::uuid('UC130-HANDOFF:'.$built['payload_hash']);
             $row=$this->row($groupId,$id,true,false);
             if ($row!==null) self::assertLiveState($row);
