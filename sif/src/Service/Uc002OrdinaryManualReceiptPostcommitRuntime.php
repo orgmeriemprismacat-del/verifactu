@@ -67,6 +67,12 @@ final class Uc002OrdinaryManualReceiptPostcommitRuntime
             ) {
                 throw new \LogicException('Ordinary confirmed receipt source is unavailable');
             }
+            // The original ordinary WEB projector has already verified the
+            // committed SIF CHARGE. Repeat its PURE input/ACK boundaries here
+            // before starting a versioned UC-047 summary writer, so this
+            // optional runtime cannot be called later with browser-only proof.
+            Uc002PostcommitAckGuard::assertCoherent($receipt);
+            Uc002PostcommitReceiptSourceGuard::assertPayload($command);
             $allocations = $command['allocations'] ?? null;
             if (!is_array($allocations) || !array_is_list($allocations)
                 || count($allocations) !== 1
