@@ -24,7 +24,10 @@ final class Uc020bProjectionFlowPdo extends PDO
         if($side==='WEB'){
             $this->data=['web'=>['ID'=>712,'IDPAG'=>901,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
                 'DNI'=>'12345678Z','ANY'=>2026,'VALID_DESC'=>0,'A_PAGAR'=>'80.00','CURS'=>'CF01','MES'=>'OCT2026',
-                'CORREU'=>'synthetic@example.test'],'receipt'=>null];
+                'CORREU'=>'synthetic@example.test','INSC CURS'=>'0','GENERAT'=>0,'FACTURA_RELACIONADA'=>null],
+                'catalogue'=>['clock'=>'2026-10-26 10:00:00','courses'=>[['ID_PREU'=>1,'HORES'=>'30']],
+                    'base'=>[['IMPORT'=>'100.00']],'documentary'=>[['PREU'=>'80.00']],'ap'=>[['PREU'=>'90.00']],'history'=>[]],
+                'receipt'=>null];
             $academic='uc107:reg:'.substr(hash('sha256',json_encode(['web_dev','12345678Z','CF01',2026,'OCT2026'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
             // Checkout fixtures below use canonical two-character edition O1.
             $this->data['web']['MES']='O1';
@@ -95,11 +98,19 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         if($this->fault('execute'))return false;
         $p=$params??[];$s=$this->sql;$d=&$this->db->data;$this->rows=[];$this->affected=0;
         if(str_starts_with($s,'SELECT 1 FROM '))return true;
-        if(str_contains($s,'FROM information_schema.TABLES')){
+        if(str_starts_with($s,'INSERT IGNORE INTO enrollment_payment_flow_lock'))return true;
+        if(str_contains($s,'FROM enrollment_payment_flow_lock')){
+            $this->rows=[['SOURCE_ID'=>$p[1]]];
+        }elseif(str_contains($s,'SELECT CURRENT_TIMESTAMP AS quote_at')){$this->rows=[['quote_at'=>$d['catalogue']['clock']]];
+        }elseif(str_contains($s,'FROM curs WHERE')){$this->rows=$d['catalogue']['courses'];
+        }elseif(str_contains($s,'FROM preu WHERE')){$this->rows=$d['catalogue']['base'];
+        }elseif(str_contains($s,'FROM descomptes WHERE')){$this->rows=$d['catalogue'][($p[1]??null)===1?'ap':'documentary'];
+        }elseif(str_contains($s,'FROM fact_rels WHERE')){$this->rows=$d['invoice_origins']??[];
+        }elseif(str_contains($s,'FROM information_schema.TABLES')){
             $this->rows=$p!==[]?array_map(static fn($name)=>['TABLE_NAME'=>$name,'ENGINE'=>'InnoDB'],$p):[['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
                 ['TABLE_NAME'=>'uc020b_web_projection_receipt','ENGINE'=>'InnoDB']];
         }elseif(str_starts_with($s,'SELECT o.* FROM commercial_operation o ')){
-            if(($p[0]??null)==='712')$this->rows=[$d['operation']];
+            if(in_array((string)($p[0]??''),['712','901'],true))$this->rows=[$d['operation']];
         }elseif(str_contains($s,'FROM discount_validation v')){
             if(($p[0]??null)===Uc020bProjectionFlowPdo::CASE_ID)$this->rows=[$d['case']+$d['operation']];
         }elseif(str_contains($s,'FROM discount_evidence_access_grant')){
@@ -124,7 +135,8 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         }elseif(str_contains($s,'FROM discount_evidence ')){
             if(in_array($p[0]??null,[Uc020bProjectionFlowPdo::CASE_ID,Uc020bProjectionFlowPdo::EVIDENCE],true))$this->rows=[$d['evidence']];
         }elseif(str_contains($s,'FROM inscripcions ')){
-            if(($p[0]??null)===712)$this->rows=[$d['web']];
+            if(str_contains($s,'WHERE DNI'))$this->rows=$d['catalogue']['history'];
+            elseif(($p[0]??null)===712)$this->rows=[$d['web']];
         }elseif(str_contains($s,'FROM uc020b_pending_enrollment_request ')){$this->rows=[$d['pending']];
         }elseif(str_contains($s,'FROM uc020b_web_projection_receipt ')){
             if(($p[0]??null)===712&&$d['receipt']!==null)$this->rows=[$d['receipt']];
@@ -132,6 +144,7 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
             $this->rows=[['utc_now'=>'2026-10-26 10:00:00']];
         }elseif(str_contains($s,'FROM notification_outbox ')){
             if(isset($d['outbox'][$p[0]]))$this->rows=[$d['outbox'][$p[0]]];
+            elseif(str_contains($s,'UUID_NOTIFICATION=?'))foreach($d['outbox'] as $notice){if($notice['UUID_NOTIFICATION']===($p[0]??null))$this->rows=[$notice];}
         }elseif(str_starts_with($s,'UPDATE discount_validation SET RESULT_DISCOUNT_AMOUNT=')){
             $this->write();
             if($d['case']['RESULT_DISCOUNT_AMOUNT']===null&&$p[1]===Uc020bProjectionFlowPdo::CASE_ID){

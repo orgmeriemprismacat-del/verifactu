@@ -13,9 +13,9 @@ use Prisma\Sif\Exception\SifException;
  * Read-only preparation of a UC-020b post-review price projection.
  *
  * Reads SIF and WEB independently, without any mutation, lock or false
- * guarantee of cross-database atomicity. Any future consumer MUST repeat
- * these checks under an authorized writer's locks before a WEB CAS and must
- * fence all payment writers until durable SIF↔WEB reconciliation completes.
+ * guarantee of cross-database atomicity. The writer repeats
+ * these checks under its authorized locks before a WEB CAS and fences
+ * payment writers until durable SIF↔WEB reconciliation completes.
  * The projected output is a non-authorizing preview, never a payment token.
  */
 final class SensitiveDiscountProjectionPreflight
@@ -49,7 +49,7 @@ final class SensitiveDiscountProjectionPreflight
     /**
      * @return array{uuid_validation:string,uuid_operation:string,id_insc:int,decision:string,
      *     expected_valid_desc:int,new_discount_type:int,proposed_net:string,quote_revision:string,
-     *     proposal_fingerprint:string,needs_reconfirmation:true,price_applied:false,payment_enabled:false}
+     *     proposal_fingerprint:string,needs_reconfirmation:false,price_applied:false,payment_enabled:false}
      */
     public function inspect(\PDO $sifDb, \PDO $webDb, string $actorId, string $uuidValidation): array
     {
@@ -229,18 +229,25 @@ final class SensitiveDiscountProjectionPreflight
             // Denial applies the corresponding server tariff after manual review.
             // No student reacceptance is required by decision -03.
         }
+        return self::proposalFromQuote($case,$operation,$work[0],$quote);
+    }
+
+    /** Shared deterministic proposal contract; callers first validate authoritative sources. */
+    public static function proposalFromQuote(array $case,array $operation,array $review,array $quote):array
+    {
+        $net=DecimalAmount::cents($quote['net']);
         $fingerprint = hash('sha256', implode('|', [
-            $uuidValidation, $operationId, $idInsc, $decision,
+            $case['UUID_VALIDATION'], $operation['UUID_OPERATION'], (int)$operation['SOURCE_ID'], $case['STATUS'],
             $quote['revision'], $quote['offer_type'], DecimalAmount::format($net),
-            (string)$work[0]['PAYLOAD_HASH'],
+            (string)$review['PAYLOAD_HASH'],
         ]));
         return [
-            'uuid_validation' => $uuidValidation,
-            'uuid_operation' => $operationId,
-            'id_insc' => $idInsc,
-            'decision' => $decision,
-            'expected_valid_desc' => $decision === 'APPROVED' ? 1 : 2,
-            'new_discount_type' => $decision === 'APPROVED' ? (int)$case['DISCOUNT_TYPE']
+            'uuid_validation' => $case['UUID_VALIDATION'],
+            'uuid_operation' => $operation['UUID_OPERATION'],
+            'id_insc' => (int)$operation['SOURCE_ID'],
+            'decision' => $case['STATUS'],
+            'expected_valid_desc' => $case['STATUS'] === 'APPROVED' ? 1 : 2,
+            'new_discount_type' => $case['STATUS'] === 'APPROVED' ? (int)$case['DISCOUNT_TYPE']
                 : ($quote['offer_type'] === 'AP' ? 1 : 0),
             'proposed_net' => DecimalAmount::format($net),
             'quote_revision' => $quote['revision'],

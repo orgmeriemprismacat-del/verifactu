@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__).'/src/autoload.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
@@ -98,6 +99,9 @@ final class FinalizerSifStmt extends PDOStatement
     public function __construct(private FinalizerSifPdo $db,private string $sql){}
     public function execute(?array $params=null):bool
     {
+        if(str_contains($this->sql,'enrollment_payment_flow_lock')){
+            $this->rows=str_starts_with(trim($this->sql),'SELECT')?[['SOURCE_ID'=>($params??[])[1]]]:[];return true;
+        }
         $p=$params??[];
         if(str_starts_with($this->sql,'SELECT 1 FROM '))return true;$this->row=false;$this->rows=[];$this->affected=0;
         if($this->db->returnFalseRead && str_contains($this->sql,'FROM '))return false;
@@ -129,6 +133,7 @@ final class FinalizerSifStmt extends PDOStatement
     }
     public function errorCode():?string{return '00000';}
     public function fetchColumn(int $column=0):mixed{
+        if(str_contains($this->sql,'enrollment_payment_flow_lock'))return $this->rows[0]['SOURCE_ID']??false;
         foreach($this->db->effects as $table=>$value)if(str_contains($this->sql,'FROM '.$table.' '))return $value;
         return false;
     }
@@ -137,6 +142,7 @@ final class FinalizerSifStmt extends PDOStatement
         return $this->row;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if(str_contains($this->sql,'SELECT SOURCE_TYPE,SOURCE_ID FROM commercial_operation'))return is_array($this->row)?[$this->row]:[];
         if ($this->db->throwOnFetchAll) throw new PDOException('SYNTHETIC_PDO_FETCH_ALL');
         return $this->rows;
     }

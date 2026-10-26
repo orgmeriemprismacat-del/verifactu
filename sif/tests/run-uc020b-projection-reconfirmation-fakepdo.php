@@ -101,6 +101,9 @@ final class Uc020bJournalFakeStatement extends PDOStatement
     public function __construct(private Uc020bJournalFakePdo $db,private string $sql) {}
     public function execute(?array $params=null): bool
     {
+        if(str_contains($this->sql,'enrollment_payment_flow_lock')){
+            $this->all=str_starts_with(trim($this->sql),'SELECT')?[['SOURCE_ID'=>($params??[])[1]]]:[];return true;
+        }
         $p=$params??[];
         $this->single=false;$this->all=[];$this->affected=0;
         if (is_string($this->db->returnFalseForSql)
@@ -150,7 +153,10 @@ final class Uc020bJournalFakeStatement extends PDOStatement
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed
     { return $this->single; }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array { return $this->all; }
+    public function errorCode():?string{return '00000';}
+    public function fetchColumn(int $column=0):mixed{return $this->all[0]['SOURCE_ID']??false;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+        if(str_contains($this->sql,'SELECT SOURCE_TYPE,SOURCE_ID FROM commercial_operation'))return is_array($this->single)?[$this->single]:[]; return $this->all; }
     public function rowCount():int { return $this->affected; }
 }
 

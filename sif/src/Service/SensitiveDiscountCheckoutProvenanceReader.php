@@ -99,10 +99,15 @@ final class SensitiveDiscountCheckoutProvenanceReader
             try{$net=DecimalAmount::cents($enrollment['A_PAGAR']);$paid=DecimalAmount::cents($enrollment['PAGAMENT']);$gross=DecimalAmount::cents($source['gross']??null);}
             catch(\InvalidArgumentException){throw SifException::conflict('UC020b checkout amount malformed.');}
             if($net<=0||$paid<0||$paid>$net||$gross<$net)throw SifException::conflict('UC020b checkout balance malformed.');
-            return ['provenance'=>'UC020B_VERIFIED','decision'=>$case['STATUS'],'enrollment_id'=>$id,'idpag'=>$idpag,
+            $qualified=['provenance'=>'UC020B_VERIFIED','decision'=>$case['STATUS'],'enrollment_id'=>$id,'idpag'=>$idpag,
                 'payable_amount'=>DecimalAmount::format($net),'gross_amount'=>DecimalAmount::format($gross),
                 'discount_amount'=>DecimalAmount::format($gross-$net),'quote_revision'=>$raw['QUOTE_REVISION'],
                 'receipt_sha256'=>$receipt['receipt_sha256']];
+            if($case['STATUS']==='APPROVED'){
+                $qualified['public_discount']=(new SensitiveDiscountPublicLineFactory())->fromApprovedSnapshot($case,$op,$review,$work)
+                    +['base'=>DecimalAmount::format($gross)];
+            }
+            return $qualified;
         }finally{if($ownsWeb&&$web->inTransaction())$web->rollBack();}
     }
 

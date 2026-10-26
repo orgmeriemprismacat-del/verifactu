@@ -22,7 +22,7 @@ final class Uc020bAmountPdo extends PDO
     private array $backup=[];
     public function __construct(){
         $uuid='11111111-1111-4111-8111-111111111111';
-        $this->op=['UUID_OPERATION'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null,
+        $this->op=['UUID_OPERATION'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'712','UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null,
             'GROSS_AMOUNT'=>'100.00','DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00',
             'CURRENCY'=>'EUR','STATUS'=>'PENDING_VALIDATION'];
         $validation='22222222-2222-4222-8222-222222222222';
@@ -58,6 +58,9 @@ final class Uc020bAmountStatement extends PDOStatement
     private mixed $row=false;private array $rows=[];private int $affected=0;
     public function __construct(private Uc020bAmountPdo $db, private string $sql){}
     public function execute(?array $params=null):bool{
+        if(str_contains($this->sql,'enrollment_payment_flow_lock')){
+            $this->rows=str_starts_with(trim($this->sql),'SELECT')?[['SOURCE_ID'=>($params??[])[1]]]:[];return true;
+        }
         $params??=[];$this->affected=0;$this->row=false;$this->rows=[];
         if (is_string($this->db->returnFalseSql) && str_contains($this->sql,$this->db->returnFalseSql)) return false;
         if(str_contains($this->sql,'SELECT UUID_OPERATION FROM discount_validation')){
@@ -83,7 +86,10 @@ final class Uc020bAmountStatement extends PDOStatement
         if ($this->db->throwFetch) throw new PDOException('UC020B_BINDER_FETCH_FAILED');
         return $this->row;
     }
+    public function fetchColumn(int $column=0):mixed{return $this->rows[0]['SOURCE_ID']??false;}
+    public function errorCode():?string{return '00000';}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+        if(str_contains($this->sql,'SELECT SOURCE_TYPE,SOURCE_ID FROM commercial_operation'))return is_array($this->row)?[$this->row]:[];
         if ($this->db->throwFetchAll) throw new PDOException('UC020B_BINDER_FETCH_ALL_FAILED');
         return $this->rows;
     }

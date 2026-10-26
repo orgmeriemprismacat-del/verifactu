@@ -62,8 +62,9 @@ foreach($checks as $name=>$ok) {
     else{++$fail;fwrite(STDERR,"[FAIL] {$name}\n");}
 }
 // Executable shape check without loading secrets or an actual private provider.
-$example=require $root.'/config/uc020b-projection-hooks.example.php';
-check(is_array($example)&&count($example)===6&&!array_key_exists('verify_consent',$example),
+require_once $root.'/src/autoload.php';
+$example=(static function(PDO $web)use($root):array{return require $root.'/config/uc020b-projection-hooks.example.php';})(new class extends PDO{public function __construct(){}});
+check(is_array($example)&&count(array_filter($example,static fn($hook)=>$hook instanceof Closure))===6&&!array_key_exists('verify_consent',$example),
     'private example does not require a consent issuer');
 $vars=[
     'SIF_ENV',

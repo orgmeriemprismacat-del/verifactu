@@ -10,8 +10,16 @@ final class DiscountEvidenceNoticeDeliverySource
     public function load(\PDO $sif,\PDO $web,string $uuid):array
     {
         if(!preg_match('/^[0-9a-f-]{36}$/D',$uuid))throw SifException::validation('Invalid UC116 notification ID.');
-        $q=$sif->prepare('SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=?');
-        $q->execute([$uuid]);$notice=$q->fetch(\PDO::FETCH_ASSOC);
+        try{
+            $q=$sif->prepare('SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=?');
+            if($q===false||$q->execute([$uuid])!==true)throw SifException::unavailable('Documentary notice lookup unavailable.');
+            $notice=$q->fetch(\PDO::FETCH_ASSOC);
+            if(!in_array($q->errorCode(),['00000','02000'],true))throw SifException::unavailable('Documentary notice lookup unavailable.');
+        }catch(\PDOException){throw SifException::unavailable('Documentary notice lookup unavailable.');}
+        if(is_array($notice)&&($notice['UUID_NOTIFICATION']??null)!==$uuid)throw SifException::conflict('Documentary notice identity changed.');
+        if(is_array($notice)&&($notice['TEMPLATE_CODE']??null)==='COURSE_PRICE_UPDATED_ALUMNE'){
+            return (new SensitiveDiscountNoticeDeliverySource())->load($sif,$web,$notice);
+        }
         if(!is_array($notice)||!in_array($notice['STATUS']??null,['PENDING','SENDING'],true)
             ||($notice['UUID_FACTURA']??null)!==null||($notice['UUID_PAYMENT']??null)!==null
             ||($notice['TEMPLATE_CODE']??null)!=='UC116_REVIEW_COMPLETED_ALUMNE'

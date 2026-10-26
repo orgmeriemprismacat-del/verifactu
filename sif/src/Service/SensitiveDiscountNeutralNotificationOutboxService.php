@@ -63,7 +63,7 @@ final class SensitiveDiscountNeutralNotificationOutboxService
                 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, PRODUCT_CODE, PRODUCT_EDITION, NET_AMOUNT '
                 . 'FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE', [$operationId]);
             $case = $this->one($sif,
-                'SELECT UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, STATUS, VALIDATED_BY, VALIDATED_AT, SUBJECT_PARTY_KEY '
+                'SELECT UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, STATUS, VALIDATED_BY, VALIDATED_AT, SUBJECT_PARTY_KEY, RULE_VERSION, RULE_SNAPSHOT_JSON '
                 . 'FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE', [$validation]);
             if ($operation === null || $case === null
                 || ($operation['UUID_OPERATION'] ?? null) !== $operationId

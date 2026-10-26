@@ -237,6 +237,13 @@ final class RedsysCoursePaymentIntentService
             // Backend-only provenance, freshly read from SIF+WEB; never POST.
             $context['documentary_price_projection']=$documentaryQualification;
         }
+        if(($documentaryQualification['provenance']??null)==='UC020B_VERIFIED'
+            &&($documentaryQualification['decision']??null)==='APPROVED'){
+            if(isset($context['discount']))throw SifException::conflict('Documentary discount cannot stack another frozen promotion.');
+            // Existing fiscal splitter/rounding handles the component. The
+            // safe factory exposes no category, cause or private document ID.
+            $context['discount']=$documentaryQualification['public_discount'];
+        }
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(

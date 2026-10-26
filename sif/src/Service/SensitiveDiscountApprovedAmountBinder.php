@@ -53,7 +53,7 @@ final class SensitiveDiscountApprovedAmountBinder
             || preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D',$uuidValidation)!==1) {
             throw SifException::validation('Invalid UC020b binding identity.');
         }
-        // Resolve the parent without locking, then lock OPERATION -> CASE
+        // Resolve the parent without locking, then lock FLOW -> OPERATION -> CASE
         // consistently with SensitiveDiscountCaseRegistrationService.
         $parent=self::one($db, 'SELECT UUID_OPERATION FROM discount_validation WHERE UUID_VALIDATION=?', [$uuidValidation]);
         if(!is_array($parent) || trim((string)($parent['UUID_OPERATION']??''))==='') {
@@ -63,6 +63,7 @@ final class SensitiveDiscountApprovedAmountBinder
             throw SifException::unavailable('UC020b cannot begin approved-amount binding transaction.');
         }
         try {
+            SensitiveDiscountPaymentFence::lockProjection($db,(string)$parent['UUID_OPERATION']);
             $op=self::one($db, 'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE', [$parent['UUID_OPERATION']]);
             $case=self::one($db, 'SELECT * FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE', [$uuidValidation]);
             if (!is_array($case) || (string)($case['UUID_VALIDATION']??'')!==$uuidValidation

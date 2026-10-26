@@ -74,6 +74,7 @@ final class SensitiveDiscountWebProjectionWriter
             throw SifException::unavailable('UC020b cannot begin SIF writer transaction.');
         }
         try {
+            SensitiveDiscountPaymentFence::lockProjection($sifDb,(string)$proposal['uuid_operation']);
             $op = self::one($sifDb,
                 'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',
                 [$proposal['uuid_operation']]);

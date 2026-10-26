@@ -1110,7 +1110,12 @@
     "src/Service/SensitiveDiscountApprovedAmountQuoteSource.php",
     "src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
     "src/Service/DiscountEvidenceReviewedCustody.php",
-    "src/Service/DocumentaryPrismaStudentDecisionPolicy.php"
+    "src/Service/DocumentaryPrismaStudentDecisionPolicy.php",
+    "src/Service/SensitiveDiscountProjectionBackend.php",
+    "src/Service/SensitiveDiscountPaymentFence.php",
+    "src/Service/SensitiveDiscountNoticeDeliverySource.php",
+    "src/Service/SensitiveDiscountLegacyStateInspector.php",
+    "scripts/inspect-uc020b-legacy-projections.php"
   ],
   "webFiles": [
     ".htaccess",

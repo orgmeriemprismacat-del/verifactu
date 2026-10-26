@@ -64,10 +64,11 @@ final class SensitiveDiscountProjectionJournal
             throw SifException::unavailable('UC020b cannot begin projection journal transaction.');
         }
         try {
-            // Locks ordered OPERATION -> CASE -> REVIEW -> PROJECTION, matching
+            SensitiveDiscountPaymentFence::lockProjection($db,$operationId);
+            // Locks ordered FLOW -> OPERATION -> CASE -> REVIEW -> PROJECTION, matching
             // the case-registration/binder order. A pending WEB payment must
             // remain fenced independently throughout the later cross-DB flow.
-            $operation = $this->one($db, 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, CURRENCY, STATUS,
+            $operation = $this->one($db, 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, CURRENCY, STATUS, PRODUCT_CODE, PRODUCT_EDITION,
                 GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT, UUID_INTENT, UUID_FACTURA, UUID_PAYMENT
                 FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE', [$operationId]);
             if ($operation === null || $operation['UUID_OPERATION'] !== $operationId

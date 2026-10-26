@@ -81,6 +81,7 @@ final class SensitiveDiscountProjectionFinalizer
             throw SifException::unavailable('UC020b cannot begin SIF finalization transaction.');
         }
         try {
+            SensitiveDiscountPaymentFence::lockProjection($sifDb,$operationId);
             $op=$this->one($sifDb,
                 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, STATUS, CURRENCY,
                     PRODUCT_CODE, PRODUCT_EDITION, GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
@@ -89,7 +90,7 @@ final class SensitiveDiscountProjectionFinalizer
             $case=$this->one($sifDb,
                 'SELECT UUID_VALIDATION, UUID_OPERATION, SUBJECT_PARTY_KEY,
                     DISCOUNT_TYPE, STATUS, VALIDATED_BY, VALIDATED_AT,
-                    RULE_VERSION, RESULT_DISCOUNT_AMOUNT
+                    RULE_VERSION, RULE_SNAPSHOT_JSON, RESULT_DISCOUNT_AMOUNT
                  FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE',[$validation]);
             if ($op===null||($op['UUID_OPERATION']??null)!==$operationId
                 || ($op['SOURCE_TYPE']??null)!=='INSCRIPCIO'||($op['CURRENCY']??null)!=='EUR'
