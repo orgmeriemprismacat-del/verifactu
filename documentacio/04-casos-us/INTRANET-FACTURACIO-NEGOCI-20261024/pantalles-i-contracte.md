@@ -2,6 +2,8 @@
 
 **Estat:** especificació de la interfície consumidora. No implementa ni completa UC-074. Cap pantalla/endpoint/flag s'ha activat. Les rutes futures no descrites com a existents són pendents d'integració, no una API nova autoritzada.
 
+**Abast vigent (26/10/2026):** [decisió de la responsable](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Es desenvolupa només la revisió del tractament de factures. Les files de Consulta alumne → baixa/canvi i els seus casos d’acceptació són referència de traspàs als UC propietaris; no són criteris de tancament d’aquesta pantalla. Les verificacions amb hosting/serveis reals es faran quan es pengi el codi i no bloquegen la implementació ni les proves locals.
+
 ## Pantalles afectades i propietari de la modificació
 
 | Pantalla/punt d'entrada | Font comprovada | Modificació necessària | UC / dependència |

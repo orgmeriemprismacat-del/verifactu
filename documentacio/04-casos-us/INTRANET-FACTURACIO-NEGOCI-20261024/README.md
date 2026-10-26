@@ -1,5 +1,9 @@
 # Auditoria i reconstrucció del negoci Intranet — Facturació
 
+**Abast vigent, 26/10/2026:** [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Aquest front continua només amb la revisió del tractament de factures. Baixes UC-027/072 i canvis UC-006 queden als seus casos d’ús i no són requisits de tancament d’aquest front; l’auditoria dels dos mètodes es conserva per al traspàs. Les proves locals formen part del desenvolupament; la verificació d’entorn queda per quan la responsable pengi el codi.
+
+**Estat propi:** consulta dels lots 1–6 implementada i provada localment. Resta connectar fets → proposta canònica → confirmació autoritzada → execució/resultat del servei propietari, amb les proves locals corresponents. La manca d’un contracte consumible UC-074 és dependència d’implementació/integració; no és pendent del hosting. Els controls fiscals continuen deshabilitats fins a aquesta integració, sense inventar un classificador o una API nous.
+
 **Tall:** `main` `175bb506144a2b13223f310a83e5a79e8eb4536f`, 24/10/2026. **Front propi:** `audit/intranet-business-methods-facturacio-20261024`. No és una implementació d'UC-074. **DOCUMENTAT / eina offline IMPLEMENTADA; flux operatiu NO integrat ni desplegat.**
 
 **Continuació autoritzada:** [lot 1 de pantalla consumidora implementat en branca](implementacio-lot1.md). Consulta immutable, esborrany transitori i historial fiscal; proposta/aprovació UC-074 encara pendents del contracte propietari, sense activació ni deploy. La resta d'aquest README descriu l'abast i les evidències de l'auditoria inicial.

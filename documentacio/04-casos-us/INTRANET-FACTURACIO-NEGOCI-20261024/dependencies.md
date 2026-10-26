@@ -1,5 +1,7 @@
 # Dependències, solapaments i transferència
 
+**Abast actualitzat el 26/10/2026:** [decisió de la responsable](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Les files sobre baixa/canvi i els seus adaptadors són traspàs als UC-027/072 i UC-006, no feina pendent d’aquest front ni condició per tancar-lo. UC-074/005/075/076 continuen com a dependències del consumidor de tractament de factures. La verificació d’entorn queda per quan es pengi el codi; les mancances de contracte/codi i les proves locals es tracten abans i separadament.
+
 Abans de crear fitxers s'han llegit els diffs de les refs de PR següents contra el `main` inspeccionat. Es preserven tots els seus fitxers. Els fitxers nous d'aquest dossier/eina/test no hi apareixen.
 
 | Front | HEAD inspeccionat | Propietat i decisió d'aquest front |

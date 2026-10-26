@@ -2,6 +2,8 @@
 
 Tall base `175bb506144a2b13223f310a83e5a79e8eb4536f`. SHA-1 Git = hash del blob complet (proveniència); SHA-256 = bytes exactes del mètode entre modificador/function i clau final. Cap hash prova desplegament o correcció fiscal. Les línies apunten als fitxers del tall, no a fitxers copiats.
 
+**Abast vigent (26/10/2026):** segons [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md), `confirmaBaixa_modalDonarBaixa` i `realitzarCanviCurs_modalCanviCurs` es conserven auditats però queden **fora de l’abast actiu d’implementació**. Els seus pendents es resolen als UC-027/072 i UC-006, sense condicionar el tancament d’aquest front.
+
 ## Integració actualitzada després dels lots 1–6 (25/10/2026)
 
 La matriu de quinze implementacions següent conserva l’evidència del tall base. Els SHA dels monòlits continuen vigents perquè no s’han editat. Aquesta taula actualitza exclusivament la destinació i l’estat del front; [lot 6 i límits de verificació](implementacio-lot6.md), [hashes actuals de peces consumidores](implementacio-lot6-fonts.json) i [procedència documental del lot 5](implementacio-lot5-fonts.json).
