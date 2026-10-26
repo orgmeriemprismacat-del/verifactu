@@ -46,3 +46,5 @@ login/RBAC/hosting, HMAC/TLS entre servidors, AEAT/PDF/QR/SMTP i E2E d'entorn.
 Activació/pins/credencials/orígens/causes/rols/política i validació fiscal pendents.
 Sense merge, deploy, FTP, migracions o activacions efectives. UC076 en candidata,
 no integrada a main ni declarada operativament acabada.
+
+CI observat a `46068cc62677eaabec96e32fcf9a9a37c6c4b7d0`: **39 workflows FAILURE**. Set jobs inspeccionats UC009/UC044/UC077/UC054/SIF amb `steps=[]`; mostra de log404/BlobNotFound. Causa no exposada i cap error de codi executat acreditat; els77 PASS locals són evidència separada. [IDs i observació](ci-observation.json). No es fa rerun manual del gate ajornat. [22 fitxers crítics publicats verificats](published-files.json).
