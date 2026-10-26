@@ -1,0 +1,39 @@
+UC-044 policy V2: native PHP regression, 21/10/2026
+Repo: orgmeriemprismacat-del/verifactu
+PR: #930
+Head inspected before execution: 9789577ee882d1e971e2f161137a4353ff7dfe22
+Mode: isolated synthetic offline directory; no database, HTTP or private configuration
+PHP runtime: 8.4.24 (CLI)
+Exact Git blob SHA-1 verified by git hash-object BEFORE execution:
+  sif/src/Service/FactRelationMaintenancePolicy.php 76cf9bba6f689117118698efa8777c4e5745d90c
+  sif/src/Service/WebSifInvoiceBridgePlanner.php f2fbf7f8abc49144b42f2d922f33ee16c8b11666
+  sif/src/Exception/SifException.php 666b776e462322f5112b52908a178e9a026cc979
+  sif/src/autoload.php 90a706911186688d3f4e81cdcd3ef137dddadbd8
+  sif/tests/run-uc044-policy-smoke-no-db.php 45a82a9dbcef854835066e610080678341ce99c1
+All five files reconstructed byte-for-byte from GitHub via the connector; verified git blob IDs equal the intended PR/dependency blobs.
+Commands:
+  php -l sif/src/Service/FactRelationMaintenancePolicy.php
+  php -l sif/src/Service/WebSifInvoiceBridgePlanner.php
+  php -l sif/src/Exception/SifException.php
+  php -l sif/src/autoload.php
+  php -l sif/tests/run-uc044-policy-smoke-no-db.php
+All 5 PHP syntax checks: PASS
+  php sif/tests/run-uc044-policy-smoke-no-db.php
+STDOUT:
+[PASS] normal_invoice_repair
+[PASS] rectification_without_direct_link_denied
+[PASS] rectification_with_direct_link_allowed
+[PASS] different_document_rectification_link_rejected
+[PASS] unsafe_rectification_can_mark_review
+[PASS] foreign_fiscal_line_denied
+[PASS] group_reused_across_years_denied
+[PASS] preview_fingerprint_binds_v2_before_and_after
+[PASS] no_fiscal_or_payment_permission
+{"suite":"UC044_POLICY_SMOKE_NO_DB","passed":9,"failed":0,"mysql_executed":false,"http_executed":false}
+Exit: 0
+Limits:
+  This is native PHP run of the exact five Git blobs; no synthetic rewrite of business classes.
+  Does not execute the 43-case transactional PDO maintenance runner, integration HTTP/browser,
+  live MySQL, concurrency, GRANT, triggers, historic data, PDF, Redsys, AEAT or SMTP.
+  Does not establish GitHub Actions, deployed runtime or production readiness.
+  No merge, DDL, deployment, FTP, flag or credential changes.

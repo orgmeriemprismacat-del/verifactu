@@ -62,6 +62,7 @@ $result['ds_order'] = $dsOrder;
 
 try {
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($db, $config, 'verify-redsys-group-preproduction', 'EXPORT');
     $intent = one(
         $db,
         'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,

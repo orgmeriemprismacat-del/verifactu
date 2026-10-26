@@ -29,6 +29,7 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-redsys-pack', 'EXPORT');
     $notifications = new RedsysNotificationRepository();
     $notification = $notifications->findByDsOrder($sifDb, $dsOrder);
 

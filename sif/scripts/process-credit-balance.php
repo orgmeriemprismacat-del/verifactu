@@ -38,7 +38,16 @@ try {
         new PaymentPayloadValidator(),
         new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
     );
-    $result = $service->createCredit($input);
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli(
+        $config, 'process-credit-balance', 'CREATE', 'UC086_CREDIT_CLI'
+    );
+    $service = new \Prisma\Sif\Service\CreditBalanceActionService(
+        new \Prisma\Sif\Service\PaymentActionGateway(
+            $sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+        ), $service
+    );
+    $result = $service->createCredit($auditContext, $input);
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

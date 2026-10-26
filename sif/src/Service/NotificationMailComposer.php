@@ -7,7 +7,7 @@ namespace Prisma\Sif\Service;
 /**
  * Builds mail ONLY from committed SIF outbox identities and re-resolved legacy
  * addresses. The outbox intentionally stores hashes instead of plaintext PII.
- * Only PACK/GRUP receipts and REGAL purchase confirmations are supported.
+ * PACK/GRUP/REGAL receipts and verified USOC course change confirmations are supported.
  * Never consumes COURSE (owned by main's existing worker) or gift redeem/reserve
  * (owned by WEB's signed endpoints).
  */
@@ -16,6 +16,7 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
         if (!in_array($version, ['1', 'v1'], true)) {
             throw new \RuntimeException('Unsupported notification template version');

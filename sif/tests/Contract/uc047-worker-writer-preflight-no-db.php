@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service {
     interface RedsysJobProcessor { public function process(\PDO $sifDb, array $job): array; }
-    final class StubEvents { public static array $events=[]; public static function reset():void {self::$events=[];} }
+    final class StubEvents { public static array $events=[]; public static array $courseArguments=[]; public static function reset():void {self::$events=[];} }
     class LegacySyncService {
         public function refreshPaymentSummaries(\PDO $sifDb, \PDO $writer, string $payment): array {
             StubEvents::$events[]='summary'; return ['status'=>'VERIFIED'];
@@ -16,7 +16,7 @@ namespace Prisma\Sif\Service {
         public function syncPackFullPayment(...$unused): void { StubEvents::$events[]='pack-money'; }
         public function syncGroupPaymentProjection(...$unused): void { StubEvents::$events[]='group-money'; }
     }
-    class CourseLegacyPaymentSyncService { public function sync(...$unused):array {StubEvents::$events[]='course-money'; return [];}}
+    class CourseLegacyPaymentSyncService { public function sync(...$unused):array {StubEvents::$events[]='course-money'; StubEvents::$courseArguments=$unused; return [];}}
     class CoursePaymentNotificationService { public function enqueue(...$unused):array { StubEvents::$events[]='notification'; return [];}}
     class WithdrawnDebtLegacyPaymentSyncService { public function sync(...$unused):array { StubEvents::$events[]='withdrawn-money'; return [];}}
     class SharedReceiptLegacyProjectionService { public function sync(...$unused):array { StubEvents::$events[]='shared-money'; return [];}}
@@ -177,6 +177,27 @@ namespace {
         StubEvents::$events === ['pack-money','legacy-summary']
         && !array_key_exists('legacy_summary_projection', $packTruthyOff));
 
+    // Reconciliation must preserve main's UC130 commercial handoff exactly.
+    foreach (['0', '1'] as $cutover) {
+        putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $cutover);
+        $commercialJob = $courseJob + ['DS_ORDER'=>'UC130ORDER'];
+        $commercialSnapshot = json_decode($courseJob['SNAPSHOT_JSON'], true);
+        $commercialSnapshot['uc130_commercial_snapshot'] = ['version'=>1];
+        $commercialJob['SNAPSHOT_JSON'] = json_encode($commercialSnapshot);
+        (new RedsysLegacySyncingProcessor(new FakeInner($course), $reader, new LegacySyncService(),
+            new \Prisma\Sif\Service\CourseLegacyPaymentSyncService(), null,
+            $cutover === '1' ? new FakePdo() : null))->process($sif, $commercialJob);
+        checkIt('UC130 order survives cutover ' . $cutover,
+            count(StubEvents::$courseArguments) === 7 && StubEvents::$courseArguments[6] === 'UC130ORDER');
+        (new RedsysLegacySyncingProcessor(new FakeInner($course), $reader, new LegacySyncService(),
+            new \Prisma\Sif\Service\CourseLegacyPaymentSyncService(), null,
+            $cutover === '1' ? new FakePdo() : null))->process($sif, $courseJob);
+        checkIt('ordinary CURS has no commercial order under cutover ' . $cutover,
+            count(StubEvents::$courseArguments) === 7 && StubEvents::$courseArguments[6] === null);
+    }
+    testIt('USOC rejects missing summary writer before commercial effects',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($base),$reader,new LegacySyncService()))
+            ->process($sif,['SOURCE_TYPE'=>'USOC_ALUMNE']),503);
     if ($originalUc047Flag === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
     else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $originalUc047Flag);
     echo "UC047 worker preflight exact-code: $passed PASS / $failed FAIL\n";

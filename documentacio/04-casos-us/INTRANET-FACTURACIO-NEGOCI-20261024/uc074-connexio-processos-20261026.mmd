@@ -1,0 +1,44 @@
+---
+title: "UC-074 · Circuit comú de tractament fiscal — disseny aprovat, connexions a completar"
+---
+flowchart TB
+    subgraph iniciadors["Funcions de la Intranet · casos d’origen"]
+        factura["Revisar tractament de la factura"]
+        baixa["Baixa · UC-027 / UC-072"]
+        canvi["Canvi de curs · UC-026 / UC-071"]
+    end
+    factura --> cas
+    baixa --> cas
+    canvi --> cas
+    cas["Cas autoritatiu<br/>Operació i factura · causa i evidència<br/>Imports validats al servidor"]
+    cas --> proposta["UC-074 · Classificació i proposta<br/>Tractament, justificació i imports<br/>Font i versió de política"]
+    proposta -->|"Proposta suportada i vigent"| confirmacio["Confirmació autoritzada<br/>Permís backend i revalidació<br/>Si hi ha canvis, cal una proposta nova"]
+    proposta -->|"Dades insuficients, conflicte o via no disponible"| revisio["Revisió requerida / bloqueig<br/>UC-008 / UC-081, si correspon<br/>Sense emissió fiscal"]
+
+    confirmacio --> rectificativa["UC-005 · Rectificativa<br/>Substitució o diferències<br/>Import positiu o negatiu"]
+    confirmacio --> anullacio["UC-075 · Anul·lació de registre fiscal"]
+    confirmacio --> subsanacio["UC-076 · Subsanació de registre fiscal"]
+    confirmacio --> ordinaria["UC-001 · Emetre o reutilitzar factura ordinària<br/>UC-004: variant abans de cobrar"]
+    confirmacio --> senseEfecte["UC-074 · NO_FISCAL_EFFECT<br/>Evidència autoritativa obligatòria"]
+
+    rectificativa --> resultat
+    anullacio --> resultat
+    subsanacio --> resultat
+    ordinaria --> resultat
+    senseEfecte --> resultat
+    revisio -->|"Estat pendent o bloquejat"| resultat
+    resultat["Resultat traçable al procés d’origen<br/>Estat, identificadors, evidència i correlació<br/>Reintent equivalent: reutilitzar, sense duplicar efectes"]
+    resultat --> continuacio["Continuació del cas d’origen<br/>Fiscal resolt: continuar només les fases autoritzades<br/>Pendent o bloquejat: esperar / revisar<br/>Economia, matrícula, Moodle i comunicacions tenen el seu circuit"]
+
+    continuacio -.-> suport["Suport, quan correspongui<br/>UC-009 / UC-077: enviament AEAT, cua i recuperació<br/>UC-078: PDF amb QR integrat per a UC-005 / UC-001<br/>UC-007: consulta · UC-080: accés documental · UC-079: comunicació fiscal"]
+    suport -.-> economia["Economia separada<br/>UC-006: devolució, saldo o compensació<br/>UC-028: devolució · UC-029: saldo<br/>Una rectificativa no executa automàticament cobraments o retorns"]
+
+    %% Disseny funcional aprovat el 26/10/2026; connexions a completar.
+    %% El diagrama no declara implementació, verificació d’entorn o desplegament.
+    %% No és una taula de causa → tractament ni un classificador addicional.
+    classDef common fill:#E2EEF8,stroke:#2E628A,color:#18344D;
+    classDef execute fill:#E8F3ED,stroke:#6E9B80,color:#18344D;
+    classDef blocked fill:#FFF3DC,stroke:#C39B50,color:#18344D;
+    class proposta,resultat common;
+    class rectificativa,anullacio,subsanacio,ordinaria execute;
+    class revisio blocked;

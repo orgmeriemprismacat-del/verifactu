@@ -34,6 +34,10 @@ use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\CompositePaymentActionService;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -133,7 +137,7 @@ try {
         return;
     }
 
-    assertCancellationRole($actor, $manageRoles, 'manage');
+    if ($action !== 'execute') { assertCancellationRole($actor, $manageRoles, 'manage'); }
 
     if ($action === 'status') {
         $case = $cases->findByRequestId(
@@ -163,72 +167,80 @@ try {
     }
 
     if ($action === 'execute') {
-        $decision = $payload['decision'] ?? null;
-        if (!is_array($decision)) {
-            throw SifException::validation(
-                'Cancellation decision is required'
-            );
-        }
-
-        $paymentService = new PaymentService(
-            new TransactionRunner($db),
-            new PaymentPayloadValidator(),
-            new PaymentRepository(
-                new UuidGenerator(),
-                new PaymentStatusCalculator()
-            )
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'CANCEL_OPERATION', 'INTRANET', 'UC086_CANCELLATION_ECONOMIC'
         );
+        $context['changeset'] = ['scope' => 'ENROLLMENT_CANCELLATION_EXECUTION'];
+        $result = (new CompositePaymentActionService(new PaymentActionGateway(
+            $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+        )))->run($context, function (\PDO $db) use ($payload, $actor, $manageRoles, $cases, $invoices, $funds, $validator, $snapshots): array {
+            assertCancellationRole($actor, $manageRoles, 'manage');
+            $decision = $payload['decision'] ?? null;
+            if (!is_array($decision)) {
+                throw SifException::validation(
+                    'Cancellation decision is required'
+                );
+            }
 
-        $refunds = new ManualRefundService(
-            new ManualPaymentInvoiceRepository(),
-            new ManualRefundPayloadBuilder(),
-            $paymentService,
-            $funds
-        );
-
-        $credits = new CreditBalanceService(
-            new TransactionRunner($db),
-            new CreditBalanceRepository(new UuidGenerator()),
-            new ManualPaymentInvoiceRepository(),
-            new CreditBalancePayloadBuilder(),
-            new PaymentPayloadValidator(),
-            new PaymentRepository(
-                new UuidGenerator(),
-                new PaymentStatusCalculator()
-            ),
-            new PayloadIdempotencyValidator(),
-            $funds
-        );
-
-        JsonResponse::send(
-            (new EnrollmentCancellationExecutionService(
-                $db,
-                $cases,
-                $invoices,
-                $funds,
-                $validator,
-                $snapshots,
-                new EnrollmentCancellationFundReconciliationService(
-                    $db,
-                    $invoices,
-                    $funds
-                ),
-                $refunds,
-                $credits,
-                new FiscalCorrectionDecisionRepository(),
-                new OperationalEventRepository(new UuidGenerator()),
-                new EnrollmentCancellationEventRepository(
-                    new UuidGenerator()
+            $paymentService = new PaymentService(
+                new TransactionRunner($db),
+                new PaymentPayloadValidator(),
+                new PaymentRepository(
+                    new UuidGenerator(),
+                    new PaymentStatusCalculator()
                 )
-            ))->execute(
-                requiredCancellationRequestId(
-                    $payload['request_id'] ?? null
+            );
+
+            $refunds = new ManualRefundService(
+                new ManualPaymentInvoiceRepository(),
+                new ManualRefundPayloadBuilder(),
+                $paymentService,
+                $funds
+            );
+
+            $credits = new CreditBalanceService(
+                new TransactionRunner($db),
+                new CreditBalanceRepository(new UuidGenerator()),
+                new ManualPaymentInvoiceRepository(),
+                new CreditBalancePayloadBuilder(),
+                new PaymentPayloadValidator(),
+                new PaymentRepository(
+                    new UuidGenerator(),
+                    new PaymentStatusCalculator()
                 ),
-                (string) ($actor['actor_id'] ?? ''),
-                (array) ($actor['roles'] ?? []),
-                $decision
-            )
-        );
+                new PayloadIdempotencyValidator(),
+                $funds
+            );
+
+            return (new EnrollmentCancellationExecutionService(
+                    $db,
+                    $cases,
+                    $invoices,
+                    $funds,
+                    $validator,
+                    $snapshots,
+                    new EnrollmentCancellationFundReconciliationService(
+                        $db,
+                        $invoices,
+                        $funds
+                    ),
+                    $refunds,
+                    $credits,
+                    new FiscalCorrectionDecisionRepository(),
+                    new OperationalEventRepository(new UuidGenerator()),
+                    new EnrollmentCancellationEventRepository(
+                        new UuidGenerator()
+                    )
+                ))->executeInTransaction(
+                    requiredCancellationRequestId(
+                        $payload['request_id'] ?? null
+                    ),
+                    (string) ($actor['actor_id'] ?? ''),
+                    (array) ($actor['roles'] ?? []),
+                    $decision
+                );
+        });
+        JsonResponse::send($result);
         return;
     }
 

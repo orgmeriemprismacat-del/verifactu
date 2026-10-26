@@ -19,34 +19,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
     public function process(\PDO $sifDb, array $job): array
     {
         $result = $this->inner->process($sifDb, $job);
-
-        $source = strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
-        // UC-047 is opt-in. OFF must not require a third WEB writer session
-        // after a confirmed SIF PACK charge.
-        $uc047Enabled = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1';
-        $projects = is_array($result['legacy_sync'] ?? null) || is_array($result['shared_receipt_sync'] ?? null)
-            || $source === 'WITHDRAWN_COURSE_DEBT' || ($source === 'CURS' && $this->coursePaymentSync !== null);
-        // The extra SIF-success/UUID preflight belongs to the versioned
-        // projector. The legacy OFF path keeps its existing per-channel
-        // checks, rather than unexpectedly rejecting historic callbacks.
-        if ($uc047Enabled && $projects && (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
-            || !is_string($result['uuid_factura'] ?? null) || trim($result['uuid_factura']) === ''
-            || !is_string($result['uuid_payment'] ?? null) || trim($result['uuid_payment']) === '')) {
-            throw SifException::conflict('UC-047 projection requires committed invoice/payment success');
-        }
-
-        if ($uc047Enabled && $projects) {
-            // Require a distinct, non-transactional WEB summary writer *before*
-            // any commercial legacy update. Otherwise a settled SIF receipt
-            // could leave WEB money projected while the summary is blocked.
-            $writer = $this->summaryWriter();
-            if ($writer === $sifDb || $this->legacyDb === $sifDb) {
-                throw SifException::conflict('UC047_WEB_SESSION_MUST_DIFFER_FROM_SIF');
-            }
-            if ($this->legacyDb->inTransaction()) {
-                throw SifException::conflict('UC047_WEB_COMMERCIAL_READER_TRANSACTION_ACTIVE');
-            }
-        }
+        $this->assertJournalWriterReady($sifDb, $job, $result);
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
@@ -69,12 +42,8 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                     (string) ($result['uuid_payment'] ?? ''),
                     (string) ($debt['amount'] ?? '')
                 );
-            if ($uc047Enabled) {
-                $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                    $sifDb, $this->summaryWriter(), $result['uuid_payment']
-                );
-            }
             $result['legacy_sync_executed'] = true;
+            $this->maybeProjectSummary($sifDb, $result);
             return $result;
         }
 
@@ -85,15 +54,23 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             // emits a second invoice/CHARGE.
             $result['legacy_shared_receipt_sync'] = (new SharedReceiptLegacyProjectionService())
                 ->sync($sifDb, $this->legacyDb, $shared);
-            if ($uc047Enabled) {
-                $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                    $sifDb, $this->summaryWriter(), $result['uuid_payment']
-                );
-            }
             $result['legacy_sync_executed'] = true;
+            $this->maybeProjectSummary($sifDb, $result);
+            return $result;
+        }
+        if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'USOC_ALUMNE') {
+            $snapshot=json_decode((string)($job['SNAPSHOT_JSON'] ?? ''),true);
+            if (!is_array($snapshot)) throw SifException::conflict('Missing frozen USOC student projection snapshot');
+            $result['legacy_payment_sync']=(new UsocStudentLegacyPaymentSyncService())->sync(
+                $sifDb,$this->legacyDb,(string)$job['DS_ORDER'],$snapshot,$result);
+            $result['legacy_sync_executed']=true;
+            $this->maybeProjectSummary($sifDb,$result);
+            if ($this->courseNotifications!==null) $result['notification_outbox']=$this->courseNotifications->enqueue(
+                $sifDb,(string)$job['DS_ORDER'],$snapshot,$result,$result['legacy_payment_sync']);
             return $result;
         }
         $sync = $result['legacy_sync'] ?? null;
+
         if (!is_array($sync)) {
             if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS'
                 || $this->coursePaymentSync === null
@@ -125,14 +102,12 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 (int) $idpagRaw,
                 (int) $idInscRaw,
                 $uuidFactura,
-                $numVisible
+                $numVisible,
+                array_key_exists('uc130_commercial_snapshot', $snapshot)
+                    ? (string) ($job['DS_ORDER'] ?? '') : null
             );
-            if ($uc047Enabled) {
-                $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                    $sifDb, $this->summaryWriter(), $result['uuid_payment']
-                );
-            }
             $result['legacy_sync_executed'] = true;
+            $this->maybeProjectSummary($sifDb, $result);
 
             if ($this->courseNotifications !== null) {
                 $result['notification_outbox'] = $this->courseNotifications->enqueue(
@@ -190,41 +165,75 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
-        if ($uc047Enabled) {
-            // Versioned summary: SIF committed; independent WEB writer.
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+            // Journaled projection uses the independent writer; never update
+            // legacy summary markers first or project the same receipt twice.
             $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
-                $this->summaryWriter(),
-                $relations,
-                $uuidFactura,
-                $numVisible,
-                $estatCobrament,
-                $sifDb,
-                $result['uuid_payment']
+                $this->summaryWriterDb, $relations, $uuidFactura, $numVisible,
+                $estatCobrament, $sifDb, $result['uuid_payment']
             );
         } else {
-            // Historical WEB summary while new UC-047 projector is disabled.
             $this->legacySync->syncAfterSifSuccess(
                 $this->legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
             );
         }
-
         $result['legacy_sync_executed'] = true;
 
         return $result;
     }
 
-    /** Summary persistence has its own WEB credentials; never reuse the snapshot reader. */
-    private function summaryWriter(): \PDO
+    /**
+     * Joint UC-047 postcommit path, opt-in only: existing Redsys callbacks
+     * follow their legacy behavior unchanged until explicitly enabled.
+     */
+    private function assertJournalWriterReady(\PDO $sifDb, array $job, array $result): void
     {
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') !== '1') {
+            return;
+        }
+        $source = strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
+        $projectable = is_array($result['legacy_sync'] ?? null)
+            || is_array($result['shared_receipt_sync'] ?? null)
+            || $source === 'WITHDRAWN_COURSE_DEBT'
+            || $source === 'USOC_ALUMNE'
+            || ($source === 'CURS' && $this->coursePaymentSync !== null);
+        if (!$projectable) {
+            return;
+        }
+        if (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
+            || !is_string($result['uuid_payment'] ?? null)
+            || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $result['uuid_payment']) !== 1
+            || !is_string($result['uuid_factura'] ?? null)
+            || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $result['uuid_factura']) !== 1) {
+            throw SifException::conflict('UC047 summary requires committed confirmed invoice/payment');
+        }
         if ($this->summaryWriterDb === null) {
-            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_CONFIGURED');
+            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_READY');
         }
-        if ($this->summaryWriterDb === $this->legacyDb) {
-            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER');
+        if ($this->summaryWriterDb === $this->legacyDb
+            || $this->summaryWriterDb === $sifDb
+            || $this->legacyDb === $sifDb
+            || $this->summaryWriterDb->inTransaction()
+            || $this->legacyDb->inTransaction()) {
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_NOT_READY');
         }
-        if ($this->summaryWriterDb->inTransaction()) {
-            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_TRANSACTION_ACTIVE');
+    }
+
+    private function maybeProjectSummary(\PDO $sifDb, array &$result): void
+    {
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') !== '1') {
+            return;
         }
-        return $this->summaryWriterDb;
+        if ($this->summaryWriterDb === null || $sifDb->inTransaction()) {
+            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_READY');
+        }
+        $payment = $result['uuid_payment'] ?? null;
+        if (!is_string($payment) || $payment === '') {
+            throw SifException::conflict('UC047 confirmed receipt identity is missing');
+        }
+        // No invoice, CHARGE or external receipt is created by this projection.
+        $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+            $sifDb, $this->summaryWriterDb, $payment
+        );
     }
 }

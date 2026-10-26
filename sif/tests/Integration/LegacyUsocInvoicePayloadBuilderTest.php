@@ -150,6 +150,7 @@ final class LegacyUsocInvoicePayloadBuilderTest
                 'address' => 'Carrer Entitat 1',
                 'cp' => '08001',
                 'city' => 'Barcelona',
+                'province' => 'Barcelona',
                 'country' => 'ES',
                 'email' => 'facturacio@usoc.example.test',
             ],
@@ -269,7 +270,7 @@ final class LegacyUsocInvoicePayloadBuilderTest
             (new InvoicePayloadValidator())->validate($payload);
         }, 422);
 
-        Assert::same('Invalid exemption reason', $exception->getMessage());
+        Assert::same('EXEMPT IVA regime requires explicit exemption reason E1-E8', $exception->getMessage());
     }
 
     public function testEntityPayloadRequiresExplicitBillingAmountAndStudentInvoice(): void
@@ -318,6 +319,7 @@ final class LegacyUsocInvoicePayloadBuilderTest
                 'ADRECA' => 'Carrer Alumna 10',
                 'Codi_Postal' => '08002',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
                 'FACTURA_RELACIONADA' => 1880,
                 'A_PAGAR' => '75.00',
                 'IMPORT_BASE' => '100.00',

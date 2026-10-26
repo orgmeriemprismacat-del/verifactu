@@ -28,7 +28,9 @@ final class EnrollmentFundTransferPreproductionScriptTest
         Assert::stringContainsString('--target-enrollment-id=', $source);
         Assert::stringContainsString('--correlation-id=', $source);
         Assert::stringContainsString('--uuid-operation=', $source);
-        Assert::stringContainsString('->transfer($input)', $source);
+        Assert::stringContainsString('->transfer($auditContext, $input)', $source);
+        Assert::stringContainsString('EnrollmentFundTransferActionService(', $source);
+        Assert::stringContainsString('PaymentActionGateway(', $source);
 
         if (str_contains($source, 'registerPayment(')
             || str_contains($source, 'createPayment(')

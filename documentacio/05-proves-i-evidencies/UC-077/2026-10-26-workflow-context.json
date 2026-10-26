@@ -1,0 +1,16 @@
+{
+  "source_commit": "92074793d30244ef65a7360d52aa2a7c89b0c941",
+  "uc077_original_run": 40305602797,
+  "original_jobs": 0,
+  "lint_version": "actionlint 1.7.7",
+  "before": "runner context not allowed at jobs.mysql.env",
+  "after_exit": 0,
+  "candidate_offline": {
+    "passed": 25,
+    "failed": 0
+  },
+  "runtime_delta": false,
+  "mysql_reexecuted": false,
+  "merged": false,
+  "deployed": false
+}

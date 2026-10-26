@@ -1,0 +1,24 @@
+{
+  "status": "PASS_INDEPENDENT_SOURCE_AND_PACKAGE_REVIEW",
+  "base_main": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+  "source_companion": "6754dd011a5c4377037b9143e09cdeddebd4e9ba",
+  "protected_main_group_paths_exact": 7,
+  "group_intent_body_preserved_by_inverse_wrapper_comparison": true,
+  "economic_shared_paths_exact_reviewed_companion": 7,
+  "new_uc130_classes_exact_reviewed_companion": 7,
+  "existing_main_runtime_manifest_only_declarations_verified": 18,
+  "source_promotions_from_unrelated_owner": 0,
+  "existing_main_sif_regression_tests_modified": 0,
+  "omitted_owner_specific_suites": {
+    "strict_group_parser_30": "main uses a different existing GROUP invoice implementation, kept byteexact",
+    "uuid_group_9": "main GROUP return/status contract kept byteexact; no UUID contract imported",
+    "promotion_autoload_55": "historical source-promotion check belongs to old owner repair; no such promotion performed in this selective port"
+  },
+  "native_package_destinations": 2685,
+  "every_native_source_copy_sha256": "PASS",
+  "readyToActivate": false,
+  "candidate_sql_in_native_runtime": false,
+  "wait_setup_exec_false_fails_closed": true,
+  "wait_restore_does_not_replace_known_commit": true,
+  "scope": "independent read-only final diff and artifact checks; no hosting or fiscal approval"
+}

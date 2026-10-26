@@ -24,6 +24,21 @@ final class AeatEvidenceReconciliationServiceTest
 
     public function testReconcilesUncertainAttemptFromVerifiedPrivateEvidenceWithoutResend(): void
     {
+        $this->assertEvidenceResult('Correcto', 'ACCEPTED');
+    }
+
+    public function testReconciledRejectedEvidenceRetainsDeadLetterAndOpenRejectionIncident(): void
+    {
+        $this->assertEvidenceResult('Incorrecto', 'REJECTED');
+    }
+
+    public function testReconciledAcceptedWithErrorsEvidenceKeepsWarningIncidentOpen(): void
+    {
+        $this->assertEvidenceResult('AceptadoConErrores', 'ACCEPTED_WITH_ERRORS');
+    }
+
+    private function assertEvidenceResult(string $responseState, string $remoteStatus): void
+    {
         $db = TestDatabase::fresh();
         $invoice = $this->issue($db, 'AEAT|EVIDENCE|RECONCILE|OK');
 
@@ -31,7 +46,7 @@ final class AeatEvidenceReconciliationServiceTest
         $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
         $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
         $requestXml = (new XmlCodec())->request($payload['aeat']);
-        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $responseXml = AeatFixtures::response($payload['aeat'], $responseState);
 
         $attemptUuid = 'cccccccc-dddd-4eee-8fff-000000000001';
         [$dir, $evidenceId] = $this->createEvidence(
@@ -43,6 +58,7 @@ final class AeatEvidenceReconciliationServiceTest
         );
         try {
             $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW', LAST_ERROR = 'uncertain delivery'");
+            $db->exec("INSERT INTO aeat_worker_state (ID, NEXT_SEND_AT) VALUES (1,'9999-12-31 23:59:59') ON DUPLICATE KEY UPDATE NEXT_SEND_AT=VALUES(NEXT_SEND_AT)");
             $db->prepare(
                 "INSERT INTO aeat_submission_attempt
                  (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
@@ -90,10 +106,13 @@ final class AeatEvidenceReconciliationServiceTest
             Assert::same(true, $result['ok']);
             Assert::same(true, $result['reconciled_from_verified_evidence']);
             Assert::same(true, $result['reconciled_without_resend']);
-            Assert::same('ACCEPTED', $result['aeat_status']);
-            Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
-            Assert::same('ACCEPTED', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
-            Assert::same('ACCEPTED', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+            Assert::same($remoteStatus, $result['aeat_status']);
+            Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
+            $queueStatus = $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT';
+            Assert::same($queueStatus, $result['queue_status']);
+            Assert::same($queueStatus, $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same($remoteStatus, $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
+            Assert::same($remoteStatus, $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
             Assert::same($evidenceId, $db->query('SELECT EVIDENCE_ID FROM aeat_submission_attempt')->fetchColumn());
             Assert::same(
                 'RESOLVED',
@@ -124,6 +143,21 @@ final class AeatEvidenceReconciliationServiceTest
                 true
             );
             Assert::same($evidenceId, $stored['evidence_id'] ?? null);
+            $snapshot = json_decode((string) $db->query(
+                "SELECT AFTER_SNAPSHOT_JSON FROM operational_event WHERE OPERATION_TYPE='AEAT_RECONCILE'"
+            )->fetchColumn(), true);
+            Assert::same($queueStatus, $snapshot['queue_status']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM aeat_submission_attempt')->fetchColumn());
+            if ($remoteStatus !== 'ACCEPTED') {
+                $type = $remoteStatus === 'REJECTED' ? 'AEAT_REJECTED' : 'AEAT_ACCEPTED_WITH_ERRORS';
+                $incident = $db->prepare('SELECT ESTAT FROM errors_verifactu WHERE TIPUS_INCIDENCIA=?');
+                $incident->execute([$type]);
+                Assert::same('OPEN', $incident->fetchColumn());
+                Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE='AEAT_OPERATIONAL_ALERT'")->fetchColumn());
+            }
+
             Assert::matchesRegularExpression(
                 '/^[a-f0-9]{64}$/',
                 (string) ($stored['evidence_response_sha256'] ?? '')
@@ -815,6 +849,144 @@ final class AeatEvidenceReconciliationServiceTest
         }
     }
 
+    public function testRefusesVerifiedEvidenceWhenAttemptReferencesAnotherFiscalRecord(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|EVIDENCE|RECORD-LINK|TARGET');
+        $other = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|EVIDENCE|RECORD-LINK|OTHER',
+            'lines' => [['source_id' => 992]],
+            'relations' => [['source_id' => 992, 'idpag' => 992, 'ds_order' => '992992']],
+        ]));
+
+        $findQueue = $db->prepare('SELECT * FROM fiscal_queue WHERE UUID_FACTURA = ?');
+        $findQueue->execute([$invoice['uuid_factura']]);
+        $queue = $findQueue->fetch(\PDO::FETCH_ASSOC);
+        $otherRecord = $db->prepare('SELECT ID FROM factura_registres WHERE UUID_FACTURA = ?');
+        $otherRecord->execute([$other['uuid_factura']]);
+        $otherRecordId = (int) $otherRecord->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestXml = (new XmlCodec())->request($payload['aeat']);
+        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $attemptUuid = 'aabbccdd-2026-4000-8000-000000000010';
+
+        [$dir, $evidenceId] = $this->createEvidence(
+            $requestXml, $responseXml, $attemptUuid,
+            (string) $queue['UUID_FACTURA'], (int) $payload['fiscal_order']
+        );
+
+        try {
+            $db->prepare("UPDATE fiscal_queue SET STATUS = 'REVIEW' WHERE ID = ?")
+                ->execute([(int) $queue['ID']]);
+            // Valid-looking signed response belongs to the queue invoice, but
+            // the attempt FK refers to a second, valid fiscal register.
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+                  EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
+                  STATUS, STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200,
+                         'UNCERTAIN', NOW(6), NOW(6))"
+            )->execute([
+                $attemptUuid, $otherRecordId, (int) $queue['ID'],
+                hash('sha256', $requestXml), $evidenceId, hash('sha256', $responseXml),
+            ]);
+
+            Assert::throws(SifException::class, fn () => (new AeatEvidenceReconciliationService(
+                new TransactionRunner($db), new FiscalQueueRepository(),
+                new IncidentRepository(), new AeatSubmissionAttemptRepository(), $dir
+            ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'), 409);
+
+            $status = $db->prepare('SELECT STATUS FROM fiscal_queue WHERE ID = ?');
+            $status->execute([(int) $queue['ID']]);
+            Assert::same('REVIEW', $status->fetchColumn());
+            Assert::same('UNCERTAIN', $db->query(
+                "SELECT STATUS FROM aeat_submission_attempt LIMIT 1"
+            )->fetchColumn());
+            $record = $db->prepare('SELECT ESTAT_AEAT FROM factura_registres WHERE UUID_FACTURA = ?');
+            $record->execute([$invoice['uuid_factura']]);
+            Assert::same('PENDING', $record->fetchColumn());
+            Assert::same(0, (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
+            )->fetchColumn());
+        } finally {
+            $this->removeEvidence($dir, $evidenceId);
+        }
+    }
+
+    public function testSameAttemptNumberWithNewerDifferentRowCannotReconcileEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|EVIDENCE|LATEST-TIE|TARGET');
+        $other = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|EVIDENCE|LATEST-TIE|OTHER',
+            'lines' => [['source_id' => 1992]],
+            'relations' => [['source_id' => 1992, 'idpag' => 1992, 'ds_order' => '19921992']],
+        ]));
+
+        $queueStmt = $db->prepare('SELECT * FROM fiscal_queue WHERE UUID_FACTURA = ?');
+        $queueStmt->execute([$invoice['uuid_factura']]);
+        $queue = $queueStmt->fetch(\PDO::FETCH_ASSOC);
+        $recordStmt = $db->prepare('SELECT ID FROM factura_registres WHERE UUID_FACTURA = ?');
+        $recordStmt->execute([$invoice['uuid_factura']]);
+        $recordId = (int) $recordStmt->fetchColumn();
+        $recordStmt->execute([$other['uuid_factura']]);
+        $otherRecordId = (int) $recordStmt->fetchColumn();
+
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestXml = (new XmlCodec())->request($payload['aeat']);
+        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $originalAttemptUuid = 'cccccccc-2026-4000-8000-000000000125';
+        $laterAttemptUuid = 'dddddddd-2026-4000-8000-000000000126';
+
+        [$dir, $evidenceId] = $this->createEvidence(
+            $requestXml, $responseXml, $originalAttemptUuid,
+            (string) $queue['UUID_FACTURA'], (int) $payload['fiscal_order']
+        );
+        try {
+            $db->prepare("UPDATE fiscal_queue SET STATUS = 'REVIEW' WHERE ID = ?")
+                ->execute([(int) $queue['ID']]);
+            $requestHash = hash('sha256', $requestXml);
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+                  EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
+                  STATUS, STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200,
+                         'UNCERTAIN', NOW(6), NOW(6))"
+            )->execute([
+                $originalAttemptUuid, $recordId, (int) $queue['ID'],
+                $requestHash, $evidenceId, hash('sha256', $responseXml),
+            ]);
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH,
+                  STATUS, STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, 'STARTED', NOW(6), NOW(6))"
+            )->execute([$laterAttemptUuid, $otherRecordId, (int) $queue['ID'], $requestHash]);
+
+            Assert::throws(SifException::class, fn () => (new AeatEvidenceReconciliationService(
+                new TransactionRunner($db), new FiscalQueueRepository(),
+                new IncidentRepository(), new AeatSubmissionAttemptRepository(), $dir
+            ))->reconcile((int) $queue['ID'], $originalAttemptUuid, 'tester', 'AEAT_RECONCILER'), 409);
+
+            $stmt = $db->prepare('SELECT STATUS FROM fiscal_queue WHERE ID = ?');
+            $stmt->execute([(int) $queue['ID']]);
+            Assert::same('REVIEW', $stmt->fetchColumn());
+            $stmt = $db->prepare('SELECT ESTAT_AEAT FROM factura_registres WHERE ID = ?');
+            $stmt->execute([$recordId]);
+            Assert::same('PENDING', $stmt->fetchColumn());
+            Assert::same(0, (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
+            )->fetchColumn());
+        } finally {
+            $this->removeEvidence($dir, $evidenceId);
+        }
+    }
+
     private function createEvidence(
         string $requestXml,
         string $responseXml,
@@ -825,7 +997,7 @@ final class AeatEvidenceReconciliationServiceTest
         array $metadataOverrides = []
     ): array
     {
-        $dir = sys_get_temp_dir() . '/aeat-evidence-reconcile-' . bin2hex(random_bytes(12));
+        $dir = (getenv('SIF_TEST_WORK_ROOT') ?: sys_get_temp_dir()) . '/aeat-evidence-reconcile-' . bin2hex(random_bytes(12));
         mkdir($dir, 0700);
         $store = new EvidenceStore($dir);
         $metadata = array_merge([

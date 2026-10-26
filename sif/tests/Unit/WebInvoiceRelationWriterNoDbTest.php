@@ -283,4 +283,28 @@ bridgeCheck(count($web->links) === 1
         bridgeCheck(count($web->links) === 1, 'original still one WEB document link');
     }
 
+    public function testMixedGroupEvidenceCannotCreateVerifyOrReverifyLink(): void
+    {
+        foreach ([null,'PENDING','VERIFIED'] as $state) {
+            foreach ([false,true] as $reverse) {
+                [$sif,$web,$uuid]=bridgeFixture();
+                if ($state!==null) $web->links[]=[
+                    'ID'=>1,'FACTURA_RELACIONADA'=>700,'SIF_UUID_FACTURA'=>$uuid,
+                    'TIPUS_DOCUMENT'=>'INVOICE','SYNC_STATE'=>$state,'IDEMPOTENCY_KEY'=>'original-key',
+                ];
+                $duplicate=$sif->relations[0];$duplicate['FACTURA_RELACIONADA']=null;
+                $sif->relations[]=$duplicate;
+                if ($reverse) $sif->relations=array_reverse($sif->relations);
+                $before=$web->links;$invoice=$sif->invoice;$relations=$sif->relations;
+                $writer=new WebInvoiceRelationWriter();
+                for ($attempt=0;$attempt<2;$attempt++) {
+                    bridgeConflict(fn()=>$writer->sync($sif,$web,$uuid),'SIF_WEB_ORIGIN_SCOPE_CONFLICT');
+                    bridgeCheck($web->links===$before,'conflict/retry preserves links and keys');
+                    bridgeCheck(!$web->inTransaction(),'conflict releases WEB transaction');
+                    bridgeCheck($sif->invoice===$invoice && $sif->relations===$relations,'fiscal source unchanged');
+                }
+            }
+        }
+    }
+
 }

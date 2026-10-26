@@ -1,4 +1,4 @@
-Dos dies laborables abans de <?php
+<?php
 /**
 	* @class Intranet
 	* @brief Conté totes les funcionalitats de l'intranet

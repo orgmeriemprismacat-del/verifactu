@@ -40,7 +40,7 @@ final class GiftLegacySyncProjectionTest
 
         Assert::same(
             [
-                '11111111-1111-4111-8111-111111111111',
+                "\nSIF A2026/77 PAID 11111111-1111-4111-8111-111111111111",
                 "\nSIF A2026/77 PAID 11111111-1111-4111-8111-111111111111",
                 77,
             ],
@@ -51,12 +51,19 @@ final class GiftLegacySyncProjectionTest
     public function testOperationalSummaryRequiresSifContextBeforeWebAccess(): void
     {
         $db = new GiftLegacySyncSpyPdo();
-        Assert::throws(SifException::class, static function () use ($db): void {
-            (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
-                $db, [['source_type' => 'REGAL', 'source_id' => 77]],
-                '11111111-1111-4111-8111-111111111111', 'A2026/77', 'PAID'
-            );
-        }, 409);
+        $old = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+        putenv('SIF_UC047_WEB_WRITE_ENABLED=1');
+        try {
+            Assert::throws(SifException::class, static function () use ($db): void {
+                (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+                    $db, [['source_type' => 'REGAL', 'source_id' => 77]],
+                    '11111111-1111-4111-8111-111111111111', 'A2026/77', 'PAID'
+                );
+            }, 409);
+        } finally {
+            if ($old === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+            else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $old);
+        }
         Assert::same([], $db->preparedSql);
         Assert::same('', $db->observations);
     }

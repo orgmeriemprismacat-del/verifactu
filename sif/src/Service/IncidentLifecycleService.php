@@ -20,7 +20,8 @@ final class IncidentLifecycleService
         private IncidentActionRepository $actions,
         array $readRoles,
         array $manageRoles,
-        ?array $openRoles = null
+        ?array $openRoles = null,
+        private ?IncidentCommandReceipt $commandReceipt = null
     ) {
         $this->readRoles = $this->normalizeRoles($readRoles);
         $this->manageRoles = $this->normalizeRoles($manageRoles);
@@ -132,9 +133,11 @@ final class IncidentLifecycleService
         };
 
         try {
-            return $this->transactions->run($operation);
+            return $this->commandReceipt === null
+                ? $this->transactions->run($operation)
+                : $this->runCommand($actor, 'open', null, $payload, $operation);
         } catch (\PDOException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
+            if ($this->commandReceipt !== null || (int) ($exception->errorInfo[1] ?? 0) !== 1062) {
                 throw $exception;
             }
 
@@ -153,7 +156,7 @@ final class IncidentLifecycleService
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
         $correlationId = $this->correlationId($actor, $payload);
 
-        return $this->transactions->run(function (\PDO $db) use (
+        return $this->runCommand($actor, 'assign', $incidentId, $payload, function (\PDO $db) use (
             $actor,
             $incidentId,
             $payload,
@@ -197,6 +200,18 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                // A direct/legacy state change without journal must not make
+                // this replay advertise a completed assignment incorrectly.
+                if ((string) $incident['ESTAT'] !== 'IN_PROGRESS'
+                    || ($incident['ASSIGNED_TO'] ?? null) !== $assigneeId
+                    || (string) ($incident['SEVERITY'] ?? '') !== $severity
+                    || ($incident['RESOLVED_AT'] ?? null) !== null
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== null
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== null) {
+                    throw SifException::conflict('Incident header changed since the assignment; reload the incident');
+                }
             }
 
             return [
@@ -221,7 +236,7 @@ final class IncidentLifecycleService
             throw SifException::validation('Incident evidence is required');
         }
 
-        return $this->transactions->run(function (\PDO $db) use (
+        return $this->runCommand($actor, 'evidence', $incidentId, $payload, function (\PDO $db) use (
             $actor,
             $incidentId,
             $payload,
@@ -250,6 +265,14 @@ final class IncidentLifecycleService
 
             if (!$action['reused']) {
                 $this->assertActive($incident);
+            } else {
+                // An old evidence command must not claim success after another
+                // lifecycle cycle reopens the incident with the same status.
+                $this->actions->assertEvidenceReplayInCurrentCycle(
+                    $db,
+                    $incidentId,
+                    (int) $action['action_id']
+                );
             }
 
             return [
@@ -279,7 +302,7 @@ final class IncidentLifecycleService
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
         $correlationId = $this->correlationId($actor, $payload);
 
-        return $this->transactions->run(function (\PDO $db) use (
+        return $this->runCommand($actor, 'reopen', $incidentId, $payload, function (\PDO $db) use (
             $actor,
             $incidentId,
             $payload,
@@ -319,6 +342,15 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== 'OPEN'
+                    || ($incident['ASSIGNED_TO'] ?? null) !== null
+                    || ($incident['RESOLVED_AT'] ?? null) !== null
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== null
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== null) {
+                    throw SifException::conflict('Incident header changed since reopening; reload the incident');
+                }
             }
 
             return [
@@ -350,7 +382,7 @@ final class IncidentLifecycleService
             throw SifException::validation('Resolution evidence is required');
         }
 
-        return $this->transactions->run(function (\PDO $db) use (
+        return $this->runCommand($actor, $actionType === 'RESOLVE' ? 'resolve' : 'dismiss', $incidentId, $payload, function (\PDO $db) use (
             $actor,
             $incidentId,
             $payload,
@@ -376,6 +408,7 @@ final class IncidentLifecycleService
                 'actor_role' => $this->primaryRole($actor),
                 'reason_code' => $reasonCode,
                 'details' => $resolutionNotes,
+                'closure_criteria' => $closureCriteria,
                 'evidence' => $evidence,
                 'correlation_id' => $correlationId,
                 'idempotency_key' => $idempotencyKey,
@@ -393,6 +426,13 @@ final class IncidentLifecycleService
                     $resolutionNotes,
                     $closureCriteria
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== $targetStatus
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== $closureCriteria
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== $resolutionNotes) {
+                    throw SifException::conflict('Incident closure changed without matching journal; reload the incident');
+                }
             }
 
             return [
@@ -403,6 +443,28 @@ final class IncidentLifecycleService
                 'uuid_action' => $action['uuid_action'],
             ];
         });
+    }
+
+    private function runCommand(array $actor, string $action, ?int $incidentId, array $payload, callable $operation): array
+    {
+        if ($this->commandReceipt === null) return $this->transactions->run($operation);
+        if (($payload['action'] ?? null) !== $action || ($payload['incident_id'] ?? null) !== $incidentId) {
+            throw SifException::validation('Incident command body and target differ');
+        }
+        $ticket = $this->commandReceipt->beginAttempt($actor, $action, $incidentId, $payload);
+        if ($this->db->inTransaction() || !$this->db->beginTransaction()) {
+            throw SifException::unavailable('Incident lifecycle transaction unavailable');
+        }
+        try {
+            $this->commandReceipt->claim($this->db, $ticket);
+            $result = $operation($this->db);
+            $result = $this->commandReceipt->complete($this->db, $ticket, $result);
+            if (!$this->db->commit()) throw SifException::unavailable('Incident lifecycle commit unavailable');
+            return $result;
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $error;
+        }
     }
 
     private function publicIncident(array $incident): array

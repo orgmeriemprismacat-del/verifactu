@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "purpose": "Additive review dependency; never a replacement PAY deployment manifest",
+  "status": "SELECTIVE_CHECKOUT_PREPARED_IN_CURRENT_SOURCE_TREE_NOT_ACTIVATED",
+  "activation_authorized": false,
+  "shared_manifest": "sif/config/pay-domain-deployment.json",
+  "owner_snapshots": [
+    {
+      "pull_request": 976,
+      "fetched_ref": "refs/remotes/origin/uc130-owner976",
+      "head_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "manifest_sha256": "cfdea035123fc6b004bb8d064ec0a23ebd86bc2688c2d8b407cc9262be38adf8"
+    },
+    {
+      "pull_request": 1099,
+      "fetched_ref": "refs/remotes/origin/uc130-owner1099",
+      "head_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "manifest_sha256": "e7d952e739757f44d3883d9b2f7bc54e22fb1771a6139ab69f95cc95a1bed671"
+    }
+  ],
+  "snapshot_note": "Owner snapshots preserve historical provenance. The selective checkout is prepared on main without requiring a wholesale merge of the older owner branches. Validate current runtime/configuration and hosting before activation.",
+  "private_sif_additions_in_main_review_package": [
+    "src/Service/Uc130ReceiptFence.php"
+  ],
+  "required_owner_actions_before_activation": [
+    "Review the selective main checkout and its actual target-tree evidence; no wholesale merge of #1099/#1319 is required for this ordinary UC130 CURS path.",
+    "Validate the complete native package, canonical private autoload paths, owner object, separate PDO/accounts, shared SIF server identity and effective private configuration.",
+    "Review consent candidate installation with the four INTRA candidates and the UC130-RF-1 global receipt protocol; no automatic installer is included.",
+    "Validate terminal, HMAC secret and native Redsys configuration through the private operator channel; secrets never enter this review package.",
+    "Run read-only hosting preflight and authorized DEV acceptance before a separate activation decision. Specialized discounts/reversals/manual flows retain their owner guards."
+  ],
+  "not_performed_by_main_package": [
+    "shared_manifest_write",
+    "hosting_installation",
+    "ddl",
+    "grant_changes",
+    "flag_activation",
+    "payment_request",
+    "bank_operation",
+    "email"
+  ],
+  "historical_separate_owner_companion_dependency": {
+    "branch": "feat/uc130-owner1099-reconciled-20261025",
+    "base_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+    "status": "HISTORICAL_RECONCILIATION_SOURCE_REPLACED_BY_SELECTIVE_MAIN_CHECKOUT",
+    "modified_production_sources": [
+      "src/Service/CourseBillingConfirmationPolicy.php",
+      "src/Service/CourseLegacyPaymentSyncService.php",
+      "src/Service/RedsysCoursePaymentIntentService.php",
+      "src/Service/RedsysCoursePaymentStatusService.php",
+      "src/Service/RedsysCourseSifBalanceGuard.php",
+      "src/Service/RedsysGroupPaymentIntentService.php",
+      "src/Service/RedsysLegacySyncingProcessor.php",
+      "src/Service/RedsysPackPaymentIntentService.php"
+    ],
+    "new_private_production_sources": [
+      "src/Service/Uc130BillingConsentService.php",
+      "src/Service/Uc130CheckoutLaunch.php",
+      "src/Service/Uc130CourseCheckoutConsumer.php",
+      "src/Service/Uc130CourseCheckoutContext.php",
+      "src/Service/Uc130CourseReceiptScope.php",
+      "src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "src/Service/Uc130CheckoutWaitLimits.php"
+    ],
+    "new_launch_private_production_sources": [
+      "src/Service/Uc130CheckoutLaunch.php"
+    ],
+    "new_public_pay_route": "public/uc130-checkout.php",
+    "review_only_sql_candidate": "database/schema-candidates/uc130_billing_consent_mysql8.sql",
+    "new_public_production_source": "public/uc130-checkout.php",
+    "owner_manifest_status": "EIGHT_UC130_RUNTIME_PATHS_PLUS_REPAIR_AND_OWNER_CLOSURE_NOT_MERGED",
+    "full_owner_release_status": "CODE_PACKAGE_COMPLETE_VERIFIED_LOCALLY_HOSTING_NOT_VALIDATED",
+    "repair_evidence": "documentacio/05-proves-i-evidencies/UC-130/2026-10-25-pay-bootstrap-repair-results.json",
+    "repair_scope": {
+      "exact_promotions": 109,
+      "manifest_entries_removed": 0,
+      "historical_sql_hashes_preserved": true,
+      "full_migration_runner_checks": 125,
+      "native_pay_http_local_checks": 41,
+      "remaining_ajax_dependency": null,
+      "uc115_form_change_authorized": true,
+      "code_dependencies_complete": true,
+      "ready_to_activate": false,
+      "uc115_policy": "PAUSED_FORMS_DISABLED_NO_RESERVATIONS",
+      "completion_attempt": "uc130-pay-complete-20261025-05",
+      "scope_note": "The109exactpromotions and125runnerchecks refer to the previous base976 repair snapshot. Active companion1319 is replayed selectively on1099 and retains that owner code.",
+      "current_full_runner_sql_files": 109,
+      "current_full_runner_checks": 132,
+      "current_copied_code_files": 2701,
+      "current_sif_php": 917,
+      "current_web_php": 606,
+      "current_wait_regression_checks": 185,
+      "current_existing_owner_runtime_paths_newly_declared": 12
+    },
+    "package_completion_evidence": "documentacio/05-proves-i-evidencies/UC-130/2026-10-25-owner1099-package-proof.json",
+    "previous_companion": {
+      "pull_request": 1318,
+      "head_sha": "db2767a536730a82b06190e569e83c56f39a90d8",
+      "base_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "status": "SUPERSEDED_FOR_ACTIVE_REVIEW_BY_1319"
+    },
+    "pull_request": 1319,
+    "head_sha": "6754dd011a5c4377037b9143e09cdeddebd4e9ba",
+    "reconciliation_evidence": "documentacio/05-proves-i-evidencies/UC-130/2026-10-25-owner1099-reconciliation.json",
+    "runtime_code_commit_sha": "6e06af61385bd0c0a3a77cf58a058ccc118ac20d"
+  },
+  "selective_checkout_in_current_source": {
+    "status": "IMPLEMENTED_IN_THIS_REVIEW_TREE_NOT_ACTIVATED",
+    "base_main_sha": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+    "source_companion": 1319,
+    "source_companion_head": "6754dd011a5c4377037b9143e09cdeddebd4e9ba",
+    "preparation_branch": "feat/uc130-checkout-main-20261026",
+    "requires_whole_owner_branch_merge": false,
+    "shared_manifest": "sif/config/pay-domain-deployment.json",
+    "new_private_sources": [
+      "src/Service/Uc130BillingConsentService.php",
+      "src/Service/Uc130CheckoutLaunch.php",
+      "src/Service/Uc130CourseCheckoutConsumer.php",
+      "src/Service/Uc130CourseCheckoutContext.php",
+      "src/Service/Uc130CourseReceiptScope.php",
+      "src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "src/Service/Uc130CheckoutWaitLimits.php"
+    ],
+    "public_pay_route": "sif/public/uc130-checkout.php",
+    "consent_candidate": "sif/database/schema-candidates/uc130_billing_consent_mysql8.sql",
+    "bootstrap_repair_migration": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+    "main_group_invoice_and_uuid_contract_preserved": true,
+    "main_manifest_entries_removed": 0,
+    "existing_main_runtime_entries_declared_for_strict_inventory": 18,
+    "evidence": "documentacio/05-proves-i-evidencies/UC-130/2026-10-26-selective-checkout-main-results.json",
+    "activation_authorized": false
+  },
+  "source_manifest_reconciled_additively": true
+}

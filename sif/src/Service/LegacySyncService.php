@@ -196,11 +196,6 @@ final class LegacySyncService
         return array_values($ids);
     }
 
-    /**
-     * UC-047: project only an already committed SIF summary to WEB/legacy.
-     * Validate every target row and its postcondition in an owned WEB transaction.
-     * Payment projections for PACK/GROUP remain separate and unchanged.
-     */
     public function syncAfterSifSuccess(
         \PDO $legacyDb,
         array $relations,
@@ -210,40 +205,54 @@ final class LegacySyncService
         ?\PDO $sifDb = null,
         ?string $uuidPayment = null
     ): ?array {
-        // Never permit the old five-argument summary to bypass an ACTIVE
-        // UC-047 journal/version cursor. OFF preserves the shipped legacy
-        // WEB summary, without requiring SIF to create a new CHARGE.
-        if ($sifDb === null) {
-            if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
-                throw SifException::conflict('UC-047 summary requires committed SIF context');
-            }
-            foreach ($relations as $relation) {
-                $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
-                if (!isset($relation['source_id'])) {
-                    continue;
-                }
-                if ($sourceType === 'REGAL') {
-                    $this->repository->syncGiftSummary(
-                        $legacyDb, (int) $relation['source_id'],
-                        $uuidFactura, $numVisible, $estatCobrament
-                    );
-                    continue;
-                }
-                if ($sourceType !== 'INSCRIPCIO') {
-                    continue;
-                }
-                $facturaRelacionada = isset($relation['factura_relacionada'])
-                    ? (int) $relation['factura_relacionada'] : null;
-                $this->repository->syncInscripcioSummary(
-                    $legacyDb, (int) $relation['source_id'],
-                    $facturaRelacionada, $uuidFactura, $numVisible, $estatCobrament
-                );
-            }
-            return null;
+        // Opt-in versioned projection for explicit CLI consumers. The
+        // legacy 5-argument call remains unchanged while UC047 is OFF.
+        if ($sifDb !== null) {
+            return (new LegacySummaryRecoveryService(
+                new LegacySyncPostCommitVerifier($this->repository)
+            ))->project(
+                $sifDb, $legacyDb, $relations, $uuidFactura,
+                $numVisible, $estatCobrament, $uuidPayment
+            );
         }
-        return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository)))->project(
-            $sifDb, $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament, $uuidPayment
-        );
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+            throw SifException::conflict('UC-047 summary requires committed SIF context');
+        }
+        foreach ($relations as $relation) {
+            $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
+            if (!isset($relation['source_id'])) {
+                continue;
+            }
+
+            if ($sourceType === 'REGAL') {
+                $this->repository->syncGiftSummary(
+                    $legacyDb,
+                    (int) $relation['source_id'],
+                    $uuidFactura,
+                    $numVisible,
+                    $estatCobrament
+                );
+                continue;
+            }
+
+            if ($sourceType !== 'INSCRIPCIO') {
+                continue;
+            }
+
+            $facturaRelacionada = isset($relation['factura_relacionada'])
+                ? (int) $relation['factura_relacionada']
+                : null;
+
+            $this->repository->syncInscripcioSummary(
+                $legacyDb,
+                (int) $relation['source_id'],
+                $facturaRelacionada,
+                $uuidFactura,
+                $numVisible,
+                $estatCobrament
+            );
+        }
+        return null;
     }
 
     /** All allocated invoices of an already committed receipt, including shared receipts. */

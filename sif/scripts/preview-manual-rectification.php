@@ -32,6 +32,7 @@ try {
         )
     );
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-manual-rectification', 'EXPORT');
     $invoice = loadManualRectificationInvoice($sifDb, $selector);
     $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input);
 

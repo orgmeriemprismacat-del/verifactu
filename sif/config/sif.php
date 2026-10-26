@@ -48,6 +48,29 @@ $resolveRuntimePath = static function (string $path): string {
     return $prefix . implode(DIRECTORY_SEPARATOR, $segments);
 };
 
+
+/**
+ * Queue retry policy must not turn an explicitly configured zero or malformed
+ * value into a default. Both the AEAT worker and UC-054 preflights share these
+ * values; reject inconsistent values before any transport or DB access.
+ */
+$positiveAeatRetrySetting = static function (string $name, int $default): int {
+    $raw = getenv($name);
+    if ($raw === false) {
+        return $default;
+    }
+    if ($raw === '' || !ctype_digit($raw)) {
+        throw new InvalidArgumentException('Invalid AEAT queue retry setting.');
+    }
+    $digits = ltrim($raw, '0');
+    $limit = (string) PHP_INT_MAX;
+    if ($digits === '' || strlen($digits) > strlen($limit)
+        || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) > 0)) {
+        throw new InvalidArgumentException('Invalid AEAT queue retry setting.');
+    }
+    return (int) $digits;
+};
+
 $configuration = [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
@@ -127,6 +150,11 @@ $configuration = [
     // Independent UC-074 human fiscal classification approval; never implied
     // by USOC manage or UC-005 invoice issue privileges.
     'fiscal_correction' => [
+        // Common case lifecycle; no environment activation implied.
+        'workflow_enabled' => getenv('SIF_UC074_WORKFLOW_ENABLED') === '1',
+        'workflow_record_write_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_RECORD_WRITE_ROLES') ?: '')
+        ))),
         'enabled' => filter_var(
             getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
             FILTER_VALIDATE_BOOL
@@ -141,6 +169,25 @@ $configuration = [
         'policy_version' => trim((string) (
             getenv('SIF_UC074_POLICY_VERSION') ?: ''
         )),
+        // Independent, explicit HUMAN no-fiscal-effect approval. All gates OFF
+        // until a validated business source and the exact intranet roles exist.
+        'no_effect_enabled' => filter_var(
+            getenv('SIF_UC074_NO_EFFECT_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'no_effect_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_WRITE_ROLES') ?: '')
+        ))),
+        'no_effect_reason_codes' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_REASON_CODES') ?: '')
+        ))),
+        'no_effect_operation_types' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_OPERATION_TYPES') ?: '')
+        ))),
+
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
@@ -299,6 +346,9 @@ $configuration = [
         ))),
         // A generic USOC management permission must never silently enable
         // issuance of fiscal documents or registration of money movements.
+        'aeat_exemption_reason' => strtoupper(trim(getenv('SIF_USOC_AEAT_EXEMPTION_REASON') ?: '')),
+        'course_change_execution_enabled' => filter_var(getenv('SIF_USOC_COURSE_CHANGE_EXECUTION_ENABLED') ?: '0', FILTER_VALIDATE_BOOL),
+        'course_change_write_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_USOC_COURSE_CHANGE_WRITE_ROLES') ?: '')))),
         'cancellation_enabled' => filter_var(
             getenv('SIF_USOC_CANCELLATION_EXECUTION_ENABLED') ?: '0',
             FILTER_VALIDATE_BOOL
@@ -320,6 +370,14 @@ $configuration = [
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES') ?: '')
+        ))),
+    ],
+    'aeat_alerts' => [
+        // Panel publication only; never SMTP or AEAT transport. Explicit opt-in.
+        'enabled' => filter_var(getenv('SIF_AEAT_PANEL_ALERTS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+        'publisher_role' => getenv('SIF_AEAT_ALERT_PUBLISH_ROLE') ?: '',
+        'target_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_AEAT_ALERT_TARGET_ROLES') ?: '')
         ))),
     ],
     'dashboard' => [
@@ -467,9 +525,9 @@ $configuration = [
         'gift_tax_code' => getenv('SIF_AEAT_GIFT_TAX_CODE') ?: '',
         'gift_regime_key' => getenv('SIF_AEAT_GIFT_REGIME_KEY') ?: '',
         'gift_exemption_code' => getenv('SIF_AEAT_GIFT_EXEMPTION_CODE') ?: '',
-        'max_attempts' => (int) (getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3),
-        'base_retry_seconds' => (int) (getenv('SIF_AEAT_BASE_RETRY_SECONDS') ?: 60),
-        'max_retry_seconds' => (int) (getenv('SIF_AEAT_MAX_RETRY_SECONDS') ?: 3600),
+        'max_attempts' => $positiveAeatRetrySetting('SIF_AEAT_MAX_ATTEMPTS', 3),
+        'base_retry_seconds' => $positiveAeatRetrySetting('SIF_AEAT_BASE_RETRY_SECONDS', 60),
+        'max_retry_seconds' => $positiveAeatRetrySetting('SIF_AEAT_MAX_RETRY_SECONDS', 3600),
         'read_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_AEAT_READ_ROLES') ?: '')
@@ -480,6 +538,11 @@ $configuration = [
         ))),
     ],
 ];
+
+// Keep preflight and worker aligned with FiscalQueueProcessor's backoff policy.
+if ($configuration['aeat']['max_retry_seconds'] < $configuration['aeat']['base_retry_seconds']) {
+    throw new InvalidArgumentException('Invalid AEAT queue retry backoff configuration.');
+}
 
 // Check exact database name and independent credentials before any PDO
 // connection is opened; error codes never contain secret values.

@@ -41,6 +41,7 @@ try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $result['environment'] = (string) ($config['env'] ?? 'local');
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($db, $config, 'inspect-redsys-callback-queue', 'EXPORT');
 
     // Exact, case-sensitive order match, as in the production worker.
     // Only whitelisted metadata is selected: never return signed callbacks,

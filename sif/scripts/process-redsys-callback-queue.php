@@ -1,6 +1,7 @@
 <?php
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -221,6 +222,11 @@ try {
             )]
             : []),
     ]);
+    // UC-047 is strictly opt-in. OFF preserves the existing callback and
+    // WEB commercial behavior, without opening summary-writer credentials.
+    $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
+        ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
+        : null;
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
         $legacyDb,
@@ -228,13 +234,17 @@ try {
         new CourseLegacyPaymentSyncService(),
         new CoursePaymentNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
-        )
+        ),
+        $summaryWriterDb
     );
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         $processor,
         new IncidentRepository(),
-        5
+        5,
+        null,
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator()),
+        (string) ($config['env'] ?? 'local')
     );
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];

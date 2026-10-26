@@ -45,21 +45,31 @@ try {
         (int) ($api['max_clock_skew_seconds'] ?? 300)
     ))->authenticate($_SERVER, $raw, 'POST',
         (string) ($api['legacy_recovery_signed_path'] ?? '/api/payments/legacy-recovery-preview.php'));
-    $allowed = array_values(array_filter(array_map(
-        static fn (mixed $v): string => strtoupper(trim((string) $v)),
-        (array) ($api['legacy_recovery_read_roles'] ?? [])
-    )));
-    $actorRoles = array_values(array_filter(array_map(
-        static fn (mixed $v): string => strtoupper(trim((string) $v)),
-        (array) ($actor['roles'] ?? [])
-    )));
-    if ($allowed === [] || !array_intersect($allowed, $actorRoles)) {
-        throw SifException::forbidden('Reconciliation role required');
-    }
-    $payload = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
-    if (!is_array($payload)) throw SifException::validation('Invalid JSON body');
-    $legacy = ConnectionFactory::makeLegacy($config);
-    $result = (new LegacyPaymentRecoveryPreviewService())->preview($legacy, $sif, $payload);
+    $context = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config, $actor, [], 'VIEW', 'INTRANET', 'UC086_PAYMENT_REVIEW'
+    );
+    $context['changeset'] = ['scope' => 'PAYMENTS_LEGACY-RECOVERY-PREVIEW'];
+    $result = (new \Prisma\Sif\Service\PaymentActionGateway(
+        $sif, new \Prisma\Sif\Database\TransactionRunner($sif),
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())
+    ))->run($context, function () use ($sif, $config, $actor, $raw, $api): array {
+        $allowed = array_values(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            (array) ($api['legacy_recovery_read_roles'] ?? [])
+        )));
+        $actorRoles = array_values(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            (array) ($actor['roles'] ?? [])
+        )));
+        if ($allowed === [] || !array_intersect($allowed, $actorRoles)) {
+            throw SifException::forbidden('Reconciliation role required');
+        }
+        $payload = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+        if (!is_array($payload)) throw SifException::validation('Invalid JSON body');
+        $legacy = ConnectionFactory::makeLegacy($config);
+        $result = (new LegacyPaymentRecoveryPreviewService())->preview($legacy, $sif, $payload);
+        return $result;
+    });
     JsonResponse::send($result);
 } catch (\Throwable $error) {
     error_log('LEGACY_RECOVERY_PREVIEW_ERROR:' . get_class($error));

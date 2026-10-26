@@ -67,6 +67,13 @@ final class RedsysCoursePaymentIntentService
         array $input,
         int $intentTtlSeconds = 1800
     ): array {
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
+            fn():array=>$this->createForPayCheckoutInternal($sifDb,$legacyDb,$input,$intentTtlSeconds));
+    }
+
+    private function createForPayCheckoutInternal(
+        \PDO $sifDb,\PDO $legacyDb,array $input,int $intentTtlSeconds
+    ): array {
         if ($sifDb->inTransaction()) {
             throw new \LogicException('Canonical course checkout needs its own SIF transaction boundary');
         }
@@ -76,7 +83,31 @@ final class RedsysCoursePaymentIntentService
         $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        return $this->createCheckoutUsingContext($sifDb, $legacyDb, $input, $context, $confirmation, $intentTtlSeconds);
+    }
+
+    /** UC130 proof is constructed from locked, committed server records only. */
+    public function createForUc130Checkout(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        Uc130CourseCheckoutContext $proof,
+        int $intentTtlSeconds = 1800
+    ): array {
+        if ($sifDb->inTransaction() || $intentTtlSeconds < 300 || $intentTtlSeconds > 86400) {
+            throw SifException::validation('UC130 checkout requires an independent SIF transaction and valid TTL');
+        }
+        $context = $proof->context($legacyDb);
+        $input = $proof->input();
+        $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
+        return $this->createCheckoutUsingContext($sifDb, $legacyDb, $input, $context, $confirmation, $intentTtlSeconds);
+    }
+
+    /** Shared owner lock/reuse path; UC130 does not introduce a payment lifecycle. */
+    private function createCheckoutUsingContext(
+        \PDO $sifDb, \PDO $legacyDb, array $input, array $context, array $confirmation, int $intentTtlSeconds
+    ): array {
         $this->assertDocumentaryDiscountPayable($context['inscription']);
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context['confirmed_billing'] = $confirmation['billing'];
         $context['declared_payer'] = $confirmation['payer'];
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
@@ -128,6 +159,15 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('Pending course intent snapshot is unavailable');
                 }
                 CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+                if (array_key_exists('uc130_commercial_snapshot', $context)
+                    && ($this->canonicalJson($storedSnapshot['uc130_commercial_snapshot'] ?? [])
+                        !== $this->canonicalJson($context['uc130_commercial_snapshot'])
+                        || $this->canonicalJson($storedSnapshot['uc130_handoff'] ?? [])
+                        !== $this->canonicalJson($context['uc130_handoff'] ?? [])
+                        || $this->canonicalJson($storedSnapshot['uc130_checkout'] ?? [])
+                        !== $this->canonicalJson($context['uc130_checkout'] ?? []))) {
+                    throw SifException::conflict('UC130 pending intent belongs to a different commercial snapshot');
+                }
                 // Re-confirming materially identical data must not rewrite the first frozen timestamp.
                 $context['billing_confirmed_at'] = (string) ($storedSnapshot['billing_confirmed_at'] ?? '');
                 if ($context['billing_confirmed_at'] === '') {
@@ -164,7 +204,8 @@ final class RedsysCoursePaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
-        return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
+            fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null));
     }
 
     /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */
@@ -378,7 +419,8 @@ final class RedsysCoursePaymentIntentService
                 $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
                 $idpag,
                 $paidCents,
-                $totalCents
+                $totalCents,
+                isset($context['uc130_commercial_snapshot']) ? $context : null
             );
             if ($requestedCents > $balance['pending_cents']) {
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
