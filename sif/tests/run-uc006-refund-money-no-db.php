@@ -8,6 +8,7 @@ declare(strict_types=1);
  * Usage: php sif/tests/run-uc006-refund-money-no-db.php
  */
 require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/Unit/CancellationRedsysRefundEvidenceGuardTest.php';
 require_once __DIR__ . '/Unit/ManualRefundPayloadBuilderTest.php';
 require_once __DIR__ . '/Unit/EnrollmentCancellationFundReconciliationMoneyTest.php';
 require_once __DIR__ . '/Integration/ManualRefundPreproductionScriptTest.php';
@@ -15,6 +16,7 @@ require_once __DIR__ . '/Integration/ManualRefundPreviewScriptTest.php';
 require_once __DIR__ . '/Integration/Uc002PaymentApiBoundaryTest.php';
 
 $classes = [
+    \Prisma\Sif\Tests\Unit\CancellationRedsysRefundEvidenceGuardTest::class,
     \Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::class,
     \Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::class,
     \Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::class,

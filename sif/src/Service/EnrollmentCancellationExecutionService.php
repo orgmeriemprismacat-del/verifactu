@@ -128,6 +128,11 @@ final class EnrollmentCancellationExecutionService
             );
         }
 
+        // An operator checkbox is not authoritative Redsys refund evidence.
+        // Check before fiscal/reconciliation/financial side effects.
+        (new CancellationRedsysRefundEvidenceGuard())
+            ->assertExecutable($decision);
+
         $this->assertFiscalEvidence($snapshot, $decision);
 
         $invoice = $invoiceCount === 1
