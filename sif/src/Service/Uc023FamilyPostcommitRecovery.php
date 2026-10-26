@@ -95,10 +95,14 @@ final class Uc023FamilyPostcommitRecovery
             $summary = [];
             $notice = [];
             try {
+                // The projector returns an academic payment status such as
+                // PARTIALLY_PAID. UC-047 needs a distinct typed PROJECTED ACK;
+                // never overwrite the original academic result in the CLI.
+                $familyAck = array_replace($family, ['status' => 'PROJECTED']);
                 $summary = $this->applySummary !== null
-                    ? ($this->applySummary)($sif, $config, $payment, $family)
+                    ? ($this->applySummary)($sif, $config, $payment, $familyAck)
                     : (new Uc047PostcommitInvoiceSummaryRuntime())
-                        ->afterCommit($sif, $config, $payment, array_replace($family, ['status' => 'PROJECTED']));
+                        ->afterCommit($sif, $config, $payment, $familyAck);
                 if (self::verifiedSummary($summary, $payment)) {
                     ++$summaryCount;
                     $typedFamily = [
