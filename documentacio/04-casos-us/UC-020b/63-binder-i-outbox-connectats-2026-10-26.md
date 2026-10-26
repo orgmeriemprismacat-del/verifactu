@@ -83,6 +83,19 @@ Les suites de 16 runners/66 preview/67 saldo del [dossier 62](62-reconciliacio-m
 3. **Regles pendents reals de #1304.** Prova mínima/elegibilitat/exclusions/data efectiva per categoria i concessions revocables de rols/grants, inclosa la nova acció de binding; plantilla/versió/autoritat neutra i **PENDENT VALIDACIÓ FISCAL**. Les categories 5–8, TOTS amb tarifa vigent, revisió manual i fallback AP/ordinari ja estan definits; no es tornen a demanar com si fossin absents.
 4. **Retenció precisada.** La [fitxa UC116 vigent](../../06-fitxes-funcionals/uc-116.md) i `DiscountEvidenceRetentionGate` ja recullen **tres mesos des de la resolució manual**. El punt obert és final de mes, excepcions/holds i detall normatiu/document mínim, no tornar a escollir la durada. La manca de regla de final de mes bloqueja els casos de purga afectats, no tot el codi de projecció.
 
-La responsable ha estat consultada sobre referències aprovades fora de Git per als punts 1–3; mentre no constin, no s'inventen. Un encàrrec de continuar la implementació no és una aprovació d'aquests valors.
+### Aclariment de la responsable i contrast d'origen
+
+La responsable respon: **«si no esta en les decisions documentades ni en el codi origen no deuen estar»**. No aporta cap aprovació externa addicional i remet a les fonts documentades/originals. Això no aprova un emissor de consentiment, assignacions de grants o conversió al checkout. No es torna a donar per pendent una eventual aprovació externa desconeguda: els punts no recuperats queden **PENDENT DE DECISIÓ**.
+
+Contrast read-only sobre `0e52052b07c884cdac4d2b270843fc308f38e4cd`, vuit fitxers i blobs exactes a l'[evidència de fonts](../../05-proves-i-evidencies/UC-020b/2026-10-26-binder-outbox-composition/source-clarification.json):
+
+| Punt | Què consta a l'origen i què falta |
+| --- | --- |
+| Revisió, categoria i tarifa | `original/intranet/Intranet.php`, mètode `sendMsgValidatCurosDescomptes` (línia 15548): Secretaria aporta la decisió; tipus 5–8, consulta de tarifa i fallback AP/ordinària. Ja recuperat i preservat. Els textos de carnet/acreditació no són un verificador automàtic ni una política normativa completa de prova mínima. |
+| Permisos | La pàgina original usa sessió/configOk i el handler/JS transporten `idInsc` i `verificat` per GET. Aquest recorregut no especifica els nous grants per cas/acció `UC020B_*`. El codi actual els exigeix; no es dedueixen d'una casella o de l'accés a la pàgina antiga. |
+| Consentiment | El handler original rep la decisió administrativa. El template anuncia que després de confirmar s'enviaran dades de pagament, però no implementa el comprovant opac vinculat a actor, request de negoci, import i revisió que exigeix el circuit actual. No es converteix un avís o l'acceptació de mailing en consentiment de preu. |
+| IDPAG i checkout | `original/web/ajax/enviarInscripcio.php` (línies 205 i 595) calcula IDPAG abans de l'INSERT i el desa amb la inscripció. La validació posterior el reutilitza. No existeix en aquest origen una provisional amb IDPAG=0 que després es qualifiqui com a UC116_DOC. La recuperació d'aquest contracte nou continua pendent; no es porta l'assignació antiga MAX+1 ni es reescriu l'origen SIF. |
+
+No s'ha canviat codi executable en aquest aclariment ni s'han repetit proves de runtime: continuen vigents les 43 suites i els blobs del commit `f85d80836...`. El recorregut llegat de GET/SMTP no s'ha reactivat. L'encàrrec de continuar la implementació no substitueix les decisions que realment no consten a aquestes fonts.
 
 **Validació d'entorn separada i NO EXECUTADA:** MySQL 8/InnoDB/triggers/grants/dues connexions i COMMIT real; HTTP/CSRF/HMAC/TLS/navegador/SOAP; matriu física dels canals/treballadors del fence; Redsys sandbox, PAY/SIF/fraccions, SMTP sink, factura/PDF/QR/AEAT i E2E DEV/PRE. Sense merge a main, DDL, flags operatives, FTP o desplegament.
