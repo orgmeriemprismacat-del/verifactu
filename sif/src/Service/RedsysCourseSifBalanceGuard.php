@@ -25,7 +25,9 @@ final class RedsysCourseSifBalanceGuard
         int $idInsc,
         int $idpag,
         int $legacyPaidCents,
-        int $totalCents
+        int $totalCents,
+        ?array $uc130Context = null,
+        bool $initializeLock = true
     ): array {
         if (!$db->inTransaction()) {
             throw new \LogicException('Course balance reconciliation requires a SIF transaction.');
@@ -38,11 +40,13 @@ final class RedsysCourseSifBalanceGuard
 
         // An actual row lock is required: locking an empty intent result set
         // does not serialize two first checkouts for the same enrollment.
-        $this->executeRequired(
-            $db,
-            'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)',
-            [$idInsc, $idpag, $this->money($totalCents)]
-        );
+        if ($initializeLock) {
+            $this->executeRequired(
+                $db,
+                'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)',
+                [$idInsc, $idpag, $this->money($totalCents)]
+            );
+        }
         $lock = $this->executeRequired(
             $db,
             'SELECT IDPAG, CONTRACT_TOTAL FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE',
@@ -111,7 +115,7 @@ final class RedsysCourseSifBalanceGuard
         // cannot silently disappear from the available balance.
         $payments = $this->rowsRequired($this->executeRequired(
             $db,
-            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT,
+            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
                     p.TIPUS_MOVIMENT, p.METODE, p.ESTAT,
                     i.SOURCE_TYPE, i.SOURCE_ID,
                     (SELECT COALESCE(SUM(m.IMPORT), 0)
@@ -127,6 +131,9 @@ final class RedsysCourseSifBalanceGuard
             [$idInsc, $idpag]
         ));
         foreach ($payments as $payment) {
+            if ($uc130Context !== null && Uc130CourseReceiptScope::belongsToSibling($db, $payment, $uc130Context, $idInsc, $idpag)) {
+                continue;
+            }
             if (!in_array((string) $payment['TIPUS_MOVIMENT'], ['CHARGE', 'COMPENSATION'], true)
                 || $this->cents($payment['ALLOCATED']) !== $this->cents($payment['IMPORT'])
             ) {

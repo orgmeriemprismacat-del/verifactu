@@ -89,16 +89,41 @@ function copy(source, destination) {
     fs.writeFileSync(target,bytes);
     files.push({source,destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
 }
+// PACK receipt consultation is a PAY-session boundary. Its declared sources
+// may also appear in the broad WEB manifests; never promote these particular
+// handlers/helpers into the public WEB destination while completing the bundle.
+const packReturnFiles = [
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'js1619773569/pay-pack-return.js',
+    'respostaPagamentPack.php',
+];
+const privatePackReturnDependencies = new Set(packReturnFiles);
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    copy('web/'+file,'web-dev/htdocs/'+file);
+    if (!privatePackReturnDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
 }
 const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
+// A reviewed WEB helper may belong to both the catalog and PAY runtime
+// inventories. Reuse only the SAME canonical source/destination pair; the
+// strict copy() collision guard remains in force for every other collision.
+function copySharedWebRuntime(file, destination) {
+    const source = 'web/' + file;
+    const existing = files.find(item => item.destination === destination);
+    if (existing) {
+        if (existing.source !== source) throw new Error('Different sources share release destination: ' + destination);
+        return;
+    }
+    copy(source, destination);
+}
 for (const file of manifest.webRuntimeFiles || []) {
-    copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    if (!privateCourseDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
+    copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
+    if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)) {
+        copySharedWebRuntime(file,'web-dev/htdocs/'+file);
+    }
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
 const payPrefix = 'pay-dev/htdocs/private/checkout-release/';
@@ -115,6 +140,9 @@ for (const file of courseReturnFiles) {
 // Reviewed GRUP return is a PAY-only read path. It must not be copied as
 // public web-dev AJAX/JS: only the server-side checkout on PAY may query SIF.
 const groupReturnFiles = [
+    'inc/GroupedPaymentAccessToken.php',
+    'inc/GroupedPaymentLegacyCompatibility.php',
+    'inc/GroupedPaymentTokenPolicy.php',
     'inc/RedsysGroupIntentSourceIdGuard.php',
     'inc/PayGroupReturnContext.php',
     'inc/PayGroupStatusClient.php',
@@ -123,6 +151,10 @@ const groupReturnFiles = [
 ];
 for (const file of groupReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared group return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
+for (const file of packReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))

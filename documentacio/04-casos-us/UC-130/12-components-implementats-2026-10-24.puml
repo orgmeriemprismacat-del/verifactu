@@ -1,0 +1,21 @@
+@startuml
+title UC-130 · increment en branca, no circuit integrat
+class Uc130GroupProposalPreview <<pure #1310>>
+class Uc130MembershipProposalPreview <<pure>>
+class Uc130CommercialEditPolicy <<pure>>
+interface Uc130GroupReadRepository <<port sense adaptador>>
+component "Maqueta P0–P6\nHTML + dades sintètiques" as Demo
+component "Lector SIF exhaustiu\nABSENT" as SIF
+component "Coordinador transaccional\nABSENT" as Commit
+database "Model MySQL8 candidat\nNO APLICAT" as DB
+Uc130MembershipProposalPreview --> Uc130GroupProposalPreview : delega imports
+SIF ..> Uc130CommercialEditPolicy : futura cobertura autoritativa
+Commit ..> Uc130CommercialEditPolicy : futura revalidació
+Commit ..> DB : futur commit comercial únic
+Uc130GroupReadRepository ..> DB : futur adaptador revisat
+note right of Demo
+No crida PHP, SIF ni DB.
+Confirmació simulada en memòria.
+No és auditoria persistent.
+end note
+@enduml

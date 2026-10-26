@@ -6,6 +6,8 @@ declare(strict_types=1);
 // Technical SQL errors must never be mistaken for an empty payment ledger.
 require __DIR__ . '/../src/Exception/SifException.php';
 require __DIR__ . '/../src/Service/RedsysCourseSifBalanceGuard.php';
+require __DIR__ . '/../src/Service/Uc130CourseReceiptScope.php';
+require __DIR__ . '/../src/Service/Uc130CourseCheckoutContext.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\RedsysCourseSifBalanceGuard;
@@ -198,6 +200,35 @@ foreach ([[-1, 700, 0, 9000], [41, 0, 0, 9000], [41, 700, -1, 9000],
         checkThrows(fn() => (new RedsysCourseSifBalanceGuard())->reconcile($db, ...$bad), SifException::class, 422)
         && count($db->queries) === 0);
 }
+
+// Compose main's UC130 existing-lock and sibling-receipt behavior with the
+// checked PDO boundary. No queries may be silently bypassed on an SQL error.
+$withoutInsert=array_slice(steps(),1);
+$db=new Uc020BalanceDb($withoutInsert);
+$r=(new RedsysCourseSifBalanceGuard())->reconcile($db,41,700,0,9000,null,false);
+checkCase('uc130-existing-lock-no-insert',count($db->queries)===4&&!array_filter($db->queries,fn($q)=>str_contains($q,'INSERT'))&&$r['pending_cents']===9000);
+foreach(range(0,3) as $i){foreach(['prepare_false','execute_false','prepare_throw','execute_throw'] as $fault){
+    $input=$withoutInsert;$input[$i][$fault]=true;$db=new Uc020BalanceDb($input);
+    checkCase('uc130-existing-lock-pdo-'.$i.'-'.$fault,checkThrows(fn()=>(new RedsysCourseSifBalanceGuard())->reconcile($db,41,700,0,9000,null,false),SifException::class,503));
+}}
+$context=['uc130_handoff'=>['handoff_id'=>'11111111-1111-4111-8111-111111111111','payload_hash'=>str_repeat('a',64),'enrollment_ids'=>[41,42]],
+ 'uc130_commercial_snapshot'=>['group_id'=>12,'commercial_version'=>2,'company_reference'=>'EXAMPLE','recipient'=>['name'=>'Synthetic']],
+ 'confirmed_billing'=>['name'=>'Synthetic']];
+$frozen=['inscription'=>['ID'=>42,'IDPAG'=>700,'A_PAGAR'=>'90.00'],
+ 'uc130_handoff'=>['handoff_id'=>'22222222-2222-4222-8222-222222222222','payload_hash'=>str_repeat('b',64),'enrollment_ids'=>[42]],
+ 'uc130_commercial_snapshot'=>$context['uc130_commercial_snapshot']+['enrollment_ids'=>[42],'total_cents'=>9000,
+ 'lines'=>[['id_insc'=>42,'origin_idpag_reference'=>'700','commercial_cents'=>9000]]],
+ 'confirmed_billing'=>$context['confirmed_billing'],'payment'=>['amount'=>'30.00','contract_total'=>'90.00']];
+$owner=['IDPAG'=>700,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'42','CURRENCY'=>'EUR','EXPECTED_AMOUNT'=>'30.00','SNAPSHOT_JSON'=>json_encode($frozen)];
+$sibling=array_replace($receipt,['IDPAG'=>700,'SOURCE_ID'=>'42','ALLOCATED'=>'0.00']);
+$allocation=['ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>42,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>'30.00'];
+$input=steps([4=>['rows'=>[$sibling]]]);$input[]=['rows'=>[$owner]];$input[]=['rows'=>[$allocation]];
+$db=new Uc020BalanceDb($input);$r=(new RedsysCourseSifBalanceGuard())->reconcile($db,41,700,0,9000,$context);
+checkCase('uc130-verified-sibling-excluded',$r['paid_cents']===0&&$r['pending_cents']===9000&&count($db->queries)===7);
+$bad=$input;$bad[6]['rows'][0]['IMPORT']='29.00';$db=new Uc020BalanceDb($bad);
+checkCase('uc130-incomplete-sibling-blocked',checkThrows(fn()=>(new RedsysCourseSifBalanceGuard())->reconcile($db,41,700,0,9000,$context),SifException::class,409));
+$db=new Uc020BalanceDb(steps([4=>['rows'=>[array_replace($receipt,['IDPAG'=>700,'ALLOCATED'=>'0.00'])]]]));
+checkCase('uc130-current-unallocated-not-excluded',checkThrows(fn()=>(new RedsysCourseSifBalanceGuard())->reconcile($db,41,700,0,9000,$context),SifException::class,409));
 
 echo "UC-020 SIF payment balance PDO: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);
