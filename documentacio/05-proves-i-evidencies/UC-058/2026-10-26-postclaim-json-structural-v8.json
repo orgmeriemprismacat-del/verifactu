@@ -1,0 +1,40 @@
+{
+  "title": "UC-058 postclaim JSON object revalidation structural inspection",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc058-969-1020-1220-20261022",
+  "source_blobs": {
+    "sif/src/Service/ManualCourseReceiptDeliveryWorker.php": "401310e995cdb1488af4228bae70524cdf0b5256",
+    "sif/src/Service/ManualCourseReceiptMailComposer.php": "0668a9386cd3d069dc5485268b0dd69973e0e355",
+    "sif/tests/Contract/uc058-manual-postclaim-json-pure.php": "1d4d366c9fd3d47be6d8e78e8cff11fe46c005be"
+  },
+  "check_type": "source-inspection JS/V8; not PHP execution or functional proof",
+  "checks": {
+    "claim_before_reread": true,
+    "all_identity_columns_strict": true,
+    "raw_payload_bytes_excluded_from_identity_guard": true,
+    "semantic_reprepare_before_send": true,
+    "pre_send_conflict_still_terminal": true,
+    "composer_strict_sorted_json": true,
+    "composer_preserves_source_and_email_hash": true,
+    "contract_script_matches_design": true
+  },
+  "passed": 8,
+  "failed": 0,
+  "not_executed": [
+    "php -l",
+    "PHP regression runner",
+    "MySQL",
+    "SMTP",
+    "HTTP",
+    "DEV/FTP",
+    "E2E",
+    "concurrency"
+  ],
+  "constraints": [
+    "no writes to main",
+    "no flags",
+    "no invoice/payment or SMTP calls",
+    "no merge or deployment"
+  ]
+}
