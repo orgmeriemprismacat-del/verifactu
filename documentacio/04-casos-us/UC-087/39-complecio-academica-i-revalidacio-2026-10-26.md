@@ -1,5 +1,7 @@
 # UC-087/39 · Compleció dels defectes acadèmics WEB/PAY/SIF
 
+> **SUPERADA PARCIALMENT PER [dossier40](40-revisio-i-integracio-main-2026-10-26.md):** revisió final i autorització expressa d’integració. El límit anterior «DRAFT/NO MAIN» es llegeix com a fotografia prèvia; estat/SHA efectiu a PR #1307. Natives, DDL, entorn, activació i desplegament segueixen ajornats.
+
 26/10/2026. Mateixa [PR #1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307). Encàrrec «continua fins a acabar amb la implementació del cas», concretat abans del codi a [EXEC-UC087-COMPLETITUD-2026-10-26-03](../../../00-control/01-governanca/EXEC-UC087-COMPLETITUD-2026-10-26-03.md). S’apliquen les decisions existents: cinc documents acadèmics, cap verificació física ordinària, clau/locks/rebuts UC107 i receptor fiscal separat. IDOtro continua OFF.
 
 Baseline publicat `c91fef506b725860b8b4028f873b96d4307f7851`. Main `46da43261aa29de0360ac4d99bf7830c6a7c5e6a` incorporat només a la branca amb `d0dec28b609b96c6238a5abbb82f17e1244ec92e`. Tall final de codi `0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172`. Proves i autoritzacions de les UCs013/044/074/077/086 integrades al nou main no s’atribueixen a UC087.
