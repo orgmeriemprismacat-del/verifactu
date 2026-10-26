@@ -13,6 +13,9 @@ final class RedsysLegacySyncingProcessorCourseTest
 {
     public function testCourseJobProjectsConfirmedPaymentToLegacy(): void
     {
+        $previousUc047 = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+        putenv('SIF_UC047_WEB_WRITE_ENABLED=1');
+        try {
         $sif = new RedsysLegacySyncingProcessorSifPdo('95.50');
         $legacy = new RedsysLegacySyncingProcessorLegacyPdo('95.50');
         $inner = new RedsysLegacySyncingProcessorInner();
@@ -44,6 +47,10 @@ final class RedsysLegacySyncingProcessorCourseTest
         Assert::same(null, $summaryWriter->updatedPayment);
         Assert::same('VERIFIED', $result['legacy_summary_projection']['status']);
         Assert::same('PAID', $result['legacy_summary_projection']['invoices'][0]['estat_cobrament']);
+        } finally {
+            if ($previousUc047 === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+            else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $previousUc047);
+        }
     }
 }
 
