@@ -6,6 +6,7 @@ on:
       - 'sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php'
       - 'sif/src/Service/PackRecipient*.php'
       - 'sif/tests/run-uc088-confirmed-party-mysql.php'
+      - 'sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php'
       - 'web/pagina_confirmar_facturacio_pack.php'
       - '.github/workflows/uc088-confirmed-recipient.yml'
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
           php -l sif/src/Repository/PackRecipientLockedHistoryRepository.php
           php -l sif/src/Service/PackRecipientConfirmedPartyService.php
           php -l web/pagina_confirmar_facturacio_pack.php
+          php sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php
           php sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php
           php sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php
           php sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php

@@ -46,14 +46,16 @@ const cases = [
   ['Signed SIF intent response is type-checked before merchant handoff',
    pay.includes('PackIntentResponseGuard::canonicalOrder(')
    && pay.indexOf('PackIntentResponseGuard::canonicalOrder(') < pay.indexOf('$packOrder = $canonicalPackOrder;')],
-  ['One writer IDPAG integer binding, 23 preserved fields',
+  ['One writer IDPAG integer binding, 25 fields including UC087 document type',
    (() => {
      const match = writer.match(/bind_param\("([dsbi]+)"\s*,\s*\$anyEd,\s*\$mesEd,\s*\$codiCursEd,([\s\S]*?)\);/);
      if (!match) return false;
      const args = ('$anyEd,$mesEd,$codiCursEd,' + match[2]).split(',').map(s => s.trim()).filter(Boolean);
-     return args.length === 23 && match[1].length === 23
-       && args[16] === '$preuCurs' && match[1][16] === 's'
-       && args[18] === '$idPag' && match[1][18] === 'i';
+     return args.length === 25 && match[1].length === 25
+       && args[7] === '$uc087StudentType' && match[1][7] === 's'
+       && args[8] === '$uc087Issuer' && match[1][8] === 's'
+       && args[18] === '$preuCurs' && match[1][18] === 's'
+       && args[20] === '$idPag' && match[1][20] === 'i';
    })()],
   ['PACK immutable money fields and RID/RH1 reach checkout guard',
    gate.includes("'PACK_TOTAL'") && gate.includes("'PACK_DISCOUNT_PCT'")
