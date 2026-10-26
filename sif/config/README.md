@@ -1,6 +1,19 @@
 # Configuració SIF
 
 
+## Rebut manual ordinari UC-002 → UC-047 → UC-058 (candidata #1331, OFF)
+
+El connector **no** obre un endpoint nou de notificacions. Després del COMMIT del `register.php` HMAC canònic i d'una projecció WEB `PROJECTED`, el servei `Uc002OrdinaryManualReceiptPostcommitRuntime` pot reprendre el resum versionat UC-047 i la cua privada UC-058 **sense SMTP inline ni un segon cobrament**. A més dels pilots `SIF_UC002_ORDINARY_CORE_ENABLED` i `SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED`, exigeix simultàniament aquests flags independents, tots **OFF per defecte**:
+
+- `SIF_UC002_ORDINARY_POSTCOMMIT_NOTICE_ENABLED=0` (nova connexió ordinària).
+- `SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED=0` (autorització existent del rebut manual).
+- `SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED=0` (gate UC-047 exclusiu d'UC-002; no altera el gate UC-023).
+- `SIF_UC047_WEB_WRITE_ENABLED=0` (writer WEB del resum versionat, credencial pròpia).
+
+Els valors de les configuracions privades de cada entorn s'han de revisar separadament abans de qualsevol activació. La cua només confirma un missatge `PENDING`/reutilitzat: `SENT` pot denotar acceptació SMTP prèvia, **no** lliurament a la bústia. El transport manté opt-in SMTP separat i exclusivament DEV amb destinatari sink. Prohibida l'activació per navegador, fins i tot quan una PR es pugui fusionar. Dossier: [UC-058, rebut ordinari postcommit](../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). **No PHP/MySQL/HTTP/SMTP executat (#1239), sense merge ni desplegament.**
+
+
+
 > **Bases de dades (confirmació 10/10/2026):** [Bases de dades WEB/INTRANET/SIF confirmades](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
 ## Abast
