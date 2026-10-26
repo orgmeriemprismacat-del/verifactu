@@ -159,3 +159,48 @@ L'auditoria posterior a la unió del manifest PAY ha localitzat un forat de cobe
 
 **NO-GO pendent abans d'integrar a `main`:** checkout complet sobre HEAD actual i `node sif/tests/run-uc015-checkout-gates.cjs`, builder `--require-complete` amb ambdós inspectors PHP, regressió UC-047 OFF/ON preservant UC-130 i recuperació postcommit, revalidació contra main posterior. Després de merge selectiu aprovat, fer acceptació de MySQL8/Redsys TEST/SMTP/PDF/QR/AEAT a DEV separadament. **Sense merge a main, DDL, FTP, flags ni cobraments reals en aquesta represa.**
 
+
+
+## Addenda · 26/10/2026 · checkout complet i dependència UC-047 resolta en candidata
+
+Encàrrec exprés d'aquesta represa: revisar UC-015 i implementar el que falti.
+Sense nova regla fiscal o aprovació de merge/desplegament.
+Main reconciliat `46da43261aa29de0360ac4d99bf7830c6a7c5e6a`; codi conjunt provat `90b64e1c61eb4a350d51db946de41c888a8ae987`.
+SUPERATS els dos pendents del tall anterior **dins la candidata**:
+
+- `node sif/tests/run-uc015-checkout-gates.cjs` executat sobre checkout complet i net:
+  **57/57 PASS**, amb 13 controls estructurals, **28 lints PHP** i **16 scripts offline**.
+  Builder real `--require-complete`, dos inspectors PHP reals, **2.752 fitxers**, zero
+  dependències runtime absents. Paquet temporal propi eliminat en acabar.
+- UC-047 reconciliada amb main a la seva branca propietària; incorporada després
+  amb merge intern a aquesta candidata, conservant procedència i sense duplicar
+  implementacions. **247 controls core PASS** i **runner offline ampliat PASS**
+  també al checkout conjunt. Preservats UC130/DS_ORDER, USOC i auditoria CLI.
+
+Defectes trobats per execució real: `positiveInt` convertia `true` a 1 i acceptava
+floats/desbordaments; `positiveMoney` convertia valors no textuals. Ara el primer
+accepta només int/string decimal dins PHP_INT_MAX, preservant zeros inicials i
+espais legacy, i el segon exigeix DECIMAL textual exacte. El contracte existent
+passa **87/87 assertions**. Main havia afegit **16 fonts runtime fiscals** que no
+figuraven al manifest; declarades individualment segons el walker estricte,
+sense copiar dades, binaris o cap font de codi-drive/original.
+
+UC-047 ON usa una sola projecció versionada amb writer separat abans de declarar
+èxit; OFF conserva la projecció legacy. El preflight rebutja reader/writer/SIF
+compartits o transaccions actives. Tests de reconciliació protegeixen argument
+UC130 amb OFF/ON i camí CURS ordinari; USOC inclòs al preflight.
+Les proves antigues s'han ajustat al marcador per estat ja vigent a main,
+sense canviar aquella política.
+
+[Evidència exacta i blobs](../../05-proves-i-evidencies/UC-015/2026-10-26-full-checkout-composed-native.json)
+· [log íntegre gate](../../05-proves-i-evidencies/UC-015/2026-10-26-full-checkout-composed-native.log)
+· [reconciliació UC047](../UC-047/26-main-reconciliat-checkout-complet-2026-10-26.md).
+PHP **8.4.27**, Node **24.19.0**, PHP en contenidor **sense xarxa**. Aquests resultats
+són d'execució local del codi indicat, no de GitHub Actions ni de hosting.
+Els commits posteriors només registren documentació/evidències.
+
+**Estat:** desenvolupament d'aquest subrecorregut consolidat i provat offline
+**en branca candidata**, pendent integració revisada a main. No declarar tota
+UC-015 acabada: fraccions/multireceptor i variants fora d'aquest subcas conserven
+els seus gates. MySQL8, Redsys TEST, SMTP, PDF/QR, AEAT i E2E DEV no executats.
+Cap merge a main, DDL, FTP, activació de flags, correu o pagament real.
