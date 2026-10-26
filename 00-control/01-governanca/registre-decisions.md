@@ -2356,3 +2356,7 @@ SUPERADA PARCIALMENT la nota de fonts absents/outbox omès del dossier 20 segons
 ## 25/10/2026 — Continuació local i reconciliació UC130 sobre #1099
 
 La responsable confirma l’ajornament UC115 i indica «Continua amb la preparació local; connectarem DEV després». [DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09](DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md): reparacions MDL, preflight i assaig de reconciliació amb proves locals; [dossier23](../../documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md). El companion reconciliat es revisa sobre #1099 en substitució del basat en #976, sense fusionar cap PR ni canviar les branques propietàries. Cap política fiscal nova ni actuació al hosting.
+
+## 26/10/2026 — Integració del codi Intranet UC130, sense activació
+
+[DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10](DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10.md): la petició «podem fusionar doncs la branca amb main?» s’aplica únicament a #1315 com a integració de desenvolupament inactiu. Es documenta el criteri local amb CI encara no executada; merge normal amb SHA esperat, sense bypass de regles. #1099/#1319, DEV, fiscalitat postcobrament, DDL/grants/flags i desplegament continuen fora de l’abast.
