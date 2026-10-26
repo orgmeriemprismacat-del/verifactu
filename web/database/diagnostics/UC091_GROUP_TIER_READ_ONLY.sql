@@ -109,3 +109,23 @@ SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
 -- tariff query with representative ID_PREU, inspect key/range, then test
 -- concurrent tariff INSERT/UPDATE in a second connection. No synthetic
 -- EXPLAIN or the presence of an index can replace a concurrent MySQL test.
+
+-- UC-091 / UC-118 edition identity compatibility (read only).
+-- WEB UC-118 accepts MES as a 1-2 character ASCII-alphanumeric edition,
+-- not only a 01..12 calendar month. Inspect actual edition identifiers.
+SELECT CAST(MES AS CHAR) AS edition_code, COUNT(*) AS edition_rows
+  FROM curs
+ GROUP BY CAST(MES AS CHAR)
+ ORDER BY edition_code
+ LIMIT 100;
+
+-- Discover editions that do not match the shared application boundary.
+-- Do not rewrite existing MES values as a migration side effect.
+SELECT CURS, `ANY`, MES
+  FROM curs
+ WHERE MES IS NULL OR CAST(MES AS CHAR) NOT REGEXP '^[A-Za-z0-9]{1,2}$'
+ LIMIT 100;
+
+-- Course calendar dates and PRICE validity remain separate concerns:
+-- an alphanumeric MES does not authorize a course that is unpublished,
+-- closed or has an expired base price/tier at the server's DB clock.
