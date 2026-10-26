@@ -32,3 +32,13 @@ Els PDO de prova són classes simulades que representen contractes, **no** el mo
 - PHP 8.4.24: test amb PDO simulat del lector **44 PASS / 0 FAIL**; els dos lints **PASS**.
 - Cobertura negativa: hashes de snapshot/prova, canvi de regla/import/data, IDPAG o ID_INSC incongruent, cobrament no confirmat, absència de transacció i font manipulada.
 - **Total d'aquesta continuació:** 50 + 44 = **94 PASS / 0 FAIL**, **4 lints PASS** sobre dos serveis i dos tests. Blobs GitHub exactament iguals als bytes locals executats. No s'han executat MySQL ni E2E.
+
+
+## Addenda 26/10 — pont de cobrament compartit + concessió tardana
+
+- `LateDiscountPostpaymentGroupEvidenceService.php`: SHA Git `997698ddee25e379a611da4d0cec490333672f29`.
+- `LateDiscountPostpaymentGroupBindingPureTest.php`: SHA Git `d938aa395845c48d841895a5f66518fa66a636b1`.
+- PHP 8.4.24 CLI, `php -l` dels dos fitxers **PASS**; test pur `LateDiscountPostpaymentGroupBindingPureTest.php`: **40 PASS / 0 FAIL**.
+- Regressions: rebuig de grup o matrícula equivocats, pagament aliè, concessions prepagament, reemborsament/saldo preautoritzats, hash incorrecte, pagador fals, import no exacte, estats incompatibles.
+
+**Total del lot executat en aquesta conversa:** journal 50 + lector 44 + pont pur 40 = **134 PASS / 0 FAIL**, **6 lints PHP PASS**; sis PHP verificats a GitHub per blob exacte. **MySQL8, transaccions reals multibase de dades, permisos i E2E: NO EXECUTATS**.
