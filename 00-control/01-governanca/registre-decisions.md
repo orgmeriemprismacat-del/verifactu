@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-26 · UC075 — integració efectiva a main verificada
+
+[DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02](DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02.md).
+La responsable autoritza «fes» per integrar #1332. La reconsulta acredita que
+la fusió compartida UC076 ja és efectiva a main@c9c055b642; es verifica UC075
+sobre main9755 i es registra el rebut, sense refusionar codi ni alterar runtime.
+[Preservació i proves](../../documentacio/04-casos-us/UC-075/2026-10-26-integracio-main-verificada.md).
+SUPERADA la fotografia anterior «candidata/no main»; flags OFF, configuració i
+validació fiscal/entorn pendents, sense desplegament/FTP/migracions/enviaments.
+
 ## 2026-10-26 · UC-076 — fusió expressament autoritzada i tancament de la implementació
 
 [DEC-UC076-FUSIO-2026-10-26-02](DEC-UC076-FUSIO-2026-10-26-02.md), ACORDADA. Instrucció expressa de la responsable: «no, pero jo la vull tancada i implementada en main». Autoritza integració normal #1332 preservant el front UC-075; supera només la restricció de no-merge històrica d’aquest lot. Desplegament, migracions, flags, entorn ajornat i validació fiscal continuen separats. [Lliurament i proves UC-076](../../documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md).

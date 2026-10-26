@@ -1,5 +1,9 @@
 # UC-075 — Finalització de la implementació i reconciliació del recorregut
 
+**SUPERADA PARCIALMENT PER la [integració verificada](2026-10-26-integracio-main-verificada.md)**
+la fotografia «candidata/no main» d'aquest tall. UC075 ja és a main pel merge
+#1332@c9c055b642. Es conserven els SHA, proves històriques i límits d'entorn següents.
+
 ## Tall, autorització i estat
 
 Continuació de l'encàrrec «continua fins a tenir la implementació del cas acabada».

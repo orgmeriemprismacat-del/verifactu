@@ -1,5 +1,14 @@
 # UC-075 — Crear un registre d'anul·lació
 
+**IMPLEMENTACIÓ INTEGRADA A MAIN:** [PR#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332),
+merge `c9c055b642502ceab7777dc7256348061e807a30`. Verificat sobre main9755:
+14/14 fitxers crítics preservats,6 runners recuperats PASS, flags OFF.
+[Rebut, autorització i límits](2026-10-26-integracio-main-verificada.md).
+SUPERADA PARCIALMENT la fotografia «candidata/no integrada» de sota, preservada
+com a història. Configuració efectiva, validació fiscal i entorn pendents; NO DESPLEGAT.
+
+## Tall d'implementació anterior preservat
+
 **Continuació vigent sobre main `46da43261`, 26/10/2026:**
 [finalització del recorregut i reconciliació amb el circuit comú UC-074](2026-10-26-finalitzacio-implementacio.md).
 Inclou el preview/consulta i la recuperació autoritativa, la confirmació
