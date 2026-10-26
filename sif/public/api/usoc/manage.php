@@ -15,6 +15,7 @@ use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocStudentInvoiceLinkRepository;
 use Prisma\Sif\Repository\UsocValidationDecisionRepository;
@@ -33,6 +34,8 @@ use Prisma\Sif\Service\ManualPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\UsocCaseReconciler;
 use Prisma\Sif\Service\UsocEntityInvoiceService;
 use Prisma\Sif\Service\UsocEntityPaymentService;
@@ -72,6 +75,7 @@ if ($rawBody === false) {
     return;
 }
 
+$cancellationAttempt = null;
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
@@ -100,25 +104,97 @@ try {
     $readRoles = (array) ($usocConfig['read_roles'] ?? []);
     $manageRoles = (array) ($usocConfig['manage_roles'] ?? []);
 
+    if (in_array($action, ['execute_cancellation', 'cancellation_execution_status', 'cancellation_recovery_inspection'], true)) {
+        $cancellationAudit = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], $action === 'execute_cancellation' ? 'CANCEL_OPERATION' : 'VIEW', 'INTRANET', 'UC086_USOC_CANCELLATION'
+        );
+        $cancellationAudit['changeset'] = ['scope' => 'USOC_CANCELLATION_PROCESS', 'execution_boundary' => 'INDEPENDENT_COMMITS'];
+        $lifecycleRequest = $payload['request_id'] ?? null;
+        if (is_string($lifecycleRequest) && preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', trim($lifecycleRequest)) === 1) {
+            $cancellationAudit['changeset']['lifecycle_request_id'] = trim($lifecycleRequest);
+        }
+        $cancellationAttempt = (new PaymentActionGateway($db, new TransactionRunner($db),
+            new PaymentActionEventRepository(new UuidGenerator())))->begin($cancellationAudit);
+    }
+
     $cases = new UsocFinancingCaseRepository(new UuidGenerator());
 
-    if ($action === 'view') {
-        assertUsocRole($actor, array_merge($readRoles, $manageRoles), 'read');
-        $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
-        $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
-        $case = $cases->findByInscriptionAndIdpag($db, $idInsc, $idpag);
-        if ($case === null) {
-            throw SifException::conflict('USOC financing case not found');
+    if (in_array($action, ['view', 'reconcile', 'register_entity_payment'], true)) {
+        // Identity comes only from HMAC. Do not copy payment/bank data or caller
+        // correlation fields into this multipurpose endpoint's audit context.
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], match ($action) {
+                'view' => 'VIEW', 'reconcile' => 'RECONCILE', default => 'CREATE',
+            }, 'INTRANET', $action === 'register_entity_payment' ? 'UC086_USOC_ENTITY' : 'UC086_USOC_CASE'
+        );
+        $auditContext['changeset'] = ['scope' => 'USOC_FINANCING_CASE', 'operation' => $action];
+        // Record only well-formed internal target identifiers. Invalid inputs
+        // still reach the audited validation below; never copy their raw text.
+        if ($action === 'register_entity_payment') {
+            $target = $payload['uuid_entity_invoice'] ?? null;
+            if (is_string($target) && preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', trim($target)) === 1) {
+                $auditContext['changeset']['uuid_entity_invoice'] = trim($target);
+            }
+        } else {
+            foreach (['id_insc', 'idpag'] as $key) {
+                try { $auditContext['changeset'][$key] = positiveInt($payload[$key] ?? null, 'Invalid USOC target'); }
+                catch (SifException) { /* The operation records the validation rejection after REQUESTED. */ }
+            }
+        }
+        $gateway = new PaymentActionGateway(
+            $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+        );
+
+        if ($action !== 'register_entity_payment') {
+            $result = $gateway->run($auditContext, function (\PDO $db) use ($action, $actor, $readRoles, $manageRoles, $payload, $cases): array {
+                assertUsocRole($actor, $action === 'view' ? array_merge($readRoles, $manageRoles) : $manageRoles,
+                    $action === 'view' ? 'read' : 'manage');
+                $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
+                $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
+                $case = $action === 'view'
+                    ? $cases->findByInscriptionAndIdpag($db, $idInsc, $idpag)
+                    : (new UsocCaseReconciler($cases))->reconcile($db, $idInsc, $idpag);
+                if ($case === null) { throw SifException::conflict('USOC financing case not found'); }
+                $result = ['ok' => true, 'case' => $case];
+                if ($action === 'view') {
+                    $result['capabilities'] = ['read' => true, 'manage' => actorHasUsocRole($actor, $manageRoles)];
+                }
+                return $result;
+            });
+        } else {
+            // Begin before authorization/input validation, then consume this
+            // exact attempt inside the payment transaction. No nested gateway.
+            $attempt = $gateway->begin($auditContext);
+            try {
+                assertUsocRole($actor, $manageRoles, 'manage');
+                $uuidFactura = trim((string) ($payload['uuid_entity_invoice'] ?? ''));
+                $paymentInput = $payload['payment'] ?? null;
+                if ($uuidFactura === '' || !is_array($paymentInput)) {
+                    throw SifException::validation('Invalid USOC entity payment input');
+                }
+                $service = new UsocEntityPaymentService(
+                    $cases,
+                    new ManualPaymentService(
+                        new ManualPaymentInvoiceRepository(),
+                        new ManualPaymentPayloadBuilder(),
+                        new PaymentService(
+                            new TransactionRunner($db),
+                            new PaymentPayloadValidator(),
+                            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                        )
+                    ),
+                    new UsocCaseReconciler($cases)
+                );
+                $result = ['ok' => true, 'payment' => $service->registerByEntityInvoiceUuid(
+                    $db, $uuidFactura, $paymentInput, $auditContext, $attempt
+                )];
+            } catch (\Throwable $exception) {
+                $attempt->fail($exception);
+                throw $exception;
+            }
         }
 
-        JsonResponse::send([
-            'ok' => true,
-            'case' => $case,
-            'capabilities' => [
-                'read' => true,
-                'manage' => actorHasUsocRole($actor, $manageRoles),
-            ],
-        ]);
+        JsonResponse::send($result);
         return;
     }
 
@@ -284,10 +360,12 @@ try {
             throw SifException::forbidden('USOC cancellation execution belongs to another actor');
         }
 
-        JsonResponse::send([
+        $readResult = (new PaymentActionGateway($db, new TransactionRunner($db),
+            new PaymentActionEventRepository(new UuidGenerator())))->runStarted($cancellationAttempt, static fn (): array => [
             'ok' => true,
             'execution' => $execution,
         ]);
+        JsonResponse::send($readResult);
         return;
     }
 
@@ -306,11 +384,13 @@ try {
             throw SifException::forbidden('USOC cancellation execution belongs to another actor');
         }
 
-        JsonResponse::send([
+        $readResult = (new PaymentActionGateway($db, new TransactionRunner($db),
+            new PaymentActionEventRepository(new UuidGenerator())))->runStarted($cancellationAttempt, static fn (): array => [
             'ok' => true,
             'inspection' => (new UsocCancellationRecoveryInspector())
                 ->inspect($db, $requestId),
         ]);
+        JsonResponse::send($readResult);
         return;
     }
 
@@ -445,19 +525,10 @@ try {
                 requiredRequestId($payload['request_id'] ?? null),
                 (string) ($actor['actor_id'] ?? ''),
                 (array) ($actor['roles'] ?? []),
-                $input
+                $input,
+                $cancellationAudit,
+                $cancellationAttempt
             ),
-        ]);
-        return;
-    }
-
-    if ($action === 'reconcile') {
-        $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
-        $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
-
-        JsonResponse::send([
-            'ok' => true,
-            'case' => (new UsocCaseReconciler($cases))->reconcile($db, $idInsc, $idpag),
         ]);
         return;
     }
@@ -488,37 +559,9 @@ try {
         return;
     }
 
-    if ($action === 'register_entity_payment') {
-        $uuidFactura = trim((string) ($payload['uuid_entity_invoice'] ?? ''));
-        $paymentInput = $payload['payment'] ?? null;
-        if ($uuidFactura === '' || !is_array($paymentInput)) {
-            throw SifException::validation('Invalid USOC entity payment input');
-        }
-
-        $paymentService = new PaymentService(
-            new TransactionRunner($db),
-            new PaymentPayloadValidator(),
-            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-        );
-        $service = new UsocEntityPaymentService(
-            $cases,
-            new ManualPaymentService(
-                new ManualPaymentInvoiceRepository(),
-                new ManualPaymentPayloadBuilder(),
-                $paymentService
-            ),
-            new UsocCaseReconciler($cases)
-        );
-
-        JsonResponse::send([
-            'ok' => true,
-            'payment' => $service->registerByEntityInvoiceUuid($db, $uuidFactura, $paymentInput),
-        ]);
-        return;
-    }
-
     throw SifException::validation('Unknown USOC action');
 } catch (\Throwable $exception) {
+    $cancellationAttempt?->fail($exception);
     JsonResponse::fromThrowable($exception);
 }
 

@@ -38,28 +38,36 @@ try {
         $_SERVER, $raw, 'POST',
         (string) (getenv('SIF_INTERNAL_SHARED_PREVIEW_SIGNED_PATH') ?: '/api/payments/shared-receipt-preview.php')
     );
-    $roles = array_map(
-        static fn (mixed $role): string => strtoupper(trim((string) $role)),
-        (array) ($actor['roles'] ?? [])
+    $context = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config, $actor, [], 'VIEW', 'INTRANET', 'UC086_PAYMENT_REVIEW'
     );
-    $allowed = (array) (($config['payments'] ?? [])['reconcile_roles'] ?? []);
-    $allowed = array_map(
-        static fn (mixed $role): string => strtoupper(trim((string) $role)),
-        $allowed
-    );
-    if ($allowed === [] || array_intersect($roles, $allowed) === []) {
-        throw SifException::forbidden('Shared receipt preview is not authorized');
-    }
-    $payload = json_decode($raw, true);
-    if (!is_array($payload)
-        || ($payload['action'] ?? null) !== 'preview'
-        || !is_string($payload['uuid_factura'] ?? null)
-        || array_diff(array_keys($payload), ['action', 'uuid_factura']) !== []) {
-        throw SifException::validation('Invalid shared receipt preview payload');
-    }
-    JsonResponse::send(
-        (new ManualSharedReceiptPreviewService())->preview($db, $payload['uuid_factura'])
-    );
+    $context['changeset'] = ['scope' => 'PAYMENTS_SHARED-RECEIPT-PREVIEW'];
+    $result = (new \Prisma\Sif\Service\PaymentActionGateway(
+        $db, new \Prisma\Sif\Database\TransactionRunner($db),
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())
+    ))->run($context, function () use ($db, $config, $actor, $raw, $internal): array {
+        $roles = array_map(
+            static fn (mixed $role): string => strtoupper(trim((string) $role)),
+            (array) ($actor['roles'] ?? [])
+        );
+        $allowed = (array) (($config['payments'] ?? [])['reconcile_roles'] ?? []);
+        $allowed = array_map(
+            static fn (mixed $role): string => strtoupper(trim((string) $role)),
+            $allowed
+        );
+        if ($allowed === [] || array_intersect($roles, $allowed) === []) {
+            throw SifException::forbidden('Shared receipt preview is not authorized');
+        }
+        $payload = json_decode($raw, true);
+        if (!is_array($payload)
+            || ($payload['action'] ?? null) !== 'preview'
+            || !is_string($payload['uuid_factura'] ?? null)
+            || array_diff(array_keys($payload), ['action', 'uuid_factura']) !== []) {
+            throw SifException::validation('Invalid shared receipt preview payload');
+        }
+        return (new ManualSharedReceiptPreviewService())->preview($db, $payload['uuid_factura']);
+    });
+    JsonResponse::send($result);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }

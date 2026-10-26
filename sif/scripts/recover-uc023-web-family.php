@@ -43,6 +43,7 @@ try {
         throw new RuntimeException('UC023_RECOVERY_ENVIRONMENT_UNQUALIFIED');
     }
     $sif = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sif, $config, 'recover-uc023-web-family', 'SYNC_LEGACY');
     if ($list) {
         // Durable discovery of candidate enrollments; cursor is strictly
         // numeric and excludes SIF data or personally identifying details.

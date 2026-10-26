@@ -11,7 +11,9 @@ final class RedsysSignedCallbackReviewService
 {
     public function __construct(
         private RedsysSignedCallbackEvidenceRepository $journal,
-        private IncidentRepository $incidents
+        private IncidentRepository $incidents,
+        private ?\Prisma\Sif\Repository\PaymentActionEventWriter $paymentEvents = null,
+        private string $environment = 'local'
     ) {}
 
     public function quarantine(\PDO $db, string $order, string $hash, string $reason): void
@@ -30,6 +32,27 @@ final class RedsysSignedCallbackReviewService
             throw $error;
         }
 
+        if ($this->paymentEvents === null) {
+            $this->ensureIncident($db, $order, $hash, $reason);
+            return;
+        }
+        // Audit incident repair AFTER the independently durable safety barrier.
+        $context = (new PaymentAuditContextFactory())->build(
+            ['env' => $this->environment],
+            ['request_id' => (new \Prisma\Sif\Domain\UuidGenerator())->generate(),
+             'actor_id' => 'redsys-signed-review', 'roles' => ['SYSTEM']],
+            ['correlation_id' => $order], 'REDSYS_CALLBACK', 'REDSYS_CALLBACK', 'UC086_SIGNED_REVIEW'
+        );
+        $context['changeset'] = ['scope' => 'SIGNED_REVIEW_INCIDENT', 'evidence_hash' => $hash];
+        (new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db), $this->paymentEvents))
+            ->run($context, function () use ($db, $order, $hash, $reason): array {
+                return ['payment_audit_result' => $this->ensureIncident($db, $order, $hash, $reason)
+                    ? 'REUSED' : 'PARTIAL'];
+            });
+    }
+
+    private function ensureIncident(\PDO $db, string $order, string $hash, string $reason): bool
+    {
         $key = 'REDSYS_SIGNED_REVIEW|' . $order . '|' . substr($hash, 0, 32);
         $query = $db->prepare(
             'SELECT SOURCE_TYPE, SOURCE_ID, TIPUS_INCIDENCIA, DETAILS
@@ -51,7 +74,7 @@ final class RedsysSignedCallbackReviewService
             ) {
                 throw new \RuntimeException('REDSYS_REVIEW_INCIDENT_IDENTITY_CONFLICT');
             }
-            return;
+            return true;
         }
 
         // A canonical first late authorization already creates a durable
@@ -63,7 +86,7 @@ final class RedsysSignedCallbackReviewService
         if ($reason === 'SIGNED_EVIDENCE_REVIEW_REQUIRED'
             && $this->hasCanonicalLateAuthorization($db, $order, $hash)
         ) {
-            return;
+            return true;
         }
 
         $this->incidents->openDetailedWithJournal($db, [
@@ -81,6 +104,7 @@ final class RedsysSignedCallbackReviewService
             'idempotency_key' => $key,
             'reason_code' => $reason,
         ]);
+        return false;
     }
 
     private function hasCanonicalLateAuthorization(\PDO $db, string $order, string $hash): bool

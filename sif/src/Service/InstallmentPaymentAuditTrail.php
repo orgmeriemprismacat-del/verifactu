@@ -68,9 +68,9 @@ final class InstallmentPaymentAuditTrail
         ];
     }
 
-    public function requested(\PDO $db, array $context): void
+    public function requested(\PDO $db, array $context): array
     {
-        $this->paymentEvents->append($db, [
+        $uuid = $this->paymentEvents->append($db, [
             'request_id' => $context['request_id'],
             'correlation_id' => $context['correlation_id'],
             'action' => 'CREATE_REQUEST',
@@ -86,6 +86,8 @@ final class InstallmentPaymentAuditTrail
             'occurred_at' => $context['occurred_at'],
         ]);
 
+        if (trim($uuid) === '') { throw SifException::unavailable('Installment request audit was not persisted'); }
+        $context['_request_event_uuid'] = $uuid;
         $this->auditEvents->append($db, [
             'request_id' => $context['request_id'],
             'correlation_id' => $context['correlation_id'],
@@ -101,6 +103,7 @@ final class InstallmentPaymentAuditTrail
             'changeset' => $this->changeset($context),
             'occurred_at' => $context['occurred_at'],
         ]);
+        return $context;
     }
 
     public function succeeded(
@@ -265,6 +268,10 @@ final class InstallmentPaymentAuditTrail
             $event['error_code'] = $errorCode;
         }
 
+        if (isset($context['_request_event_uuid'])) {
+            $event['changeset']['rejection_reason_code'] = $reasonCode;
+            $event['reason_code'] = 'UC023_INSTALLMENT';
+        }
         $this->paymentEvents->append($db, $event);
 
         $audit = $event;
@@ -276,6 +283,7 @@ final class InstallmentPaymentAuditTrail
     private function changeset(array $context): array
     {
         return [
+            '_uc086' => ['version' => 1, 'request_event_uuid' => $context['_request_event_uuid'] ?? null],
             'inscription_id' => $context['inscription_id'],
             'amount' => $context['amount'],
             'external_receipt_hash' => $context['external_receipt_hash'],
@@ -343,7 +351,7 @@ final class InstallmentPaymentAuditTrail
 
     private function now(): string
     {
-        return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
             ->format('Y-m-d H:i:s.u');
     }
 }

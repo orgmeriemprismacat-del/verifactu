@@ -35,6 +35,7 @@ try {
         );
     }
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-manual-refund', 'EXPORT');
     $invoice = loadManualRefundInvoice($sifDb, $selector);
     $input['num_visible'] = $input['num_visible'] ?? $invoice['NUM_VISIBLE'];
     $payload = (new ManualRefundPayloadBuilder())->forExistingInvoice($invoice['UUID_FACTURA'], $input);
