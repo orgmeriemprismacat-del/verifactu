@@ -81,6 +81,7 @@ const cases = [
 const scripts = [
   ['node', 'web/tests/uc015_pack_enrollment_writer_contract.cjs'],
   ['node', 'sif/tests/run-uc015-pay-closure-no-db.cjs'],
+  ['node', 'sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs'],
   ['php', 'web/tests/uc015_pack_enrollment_money_no_db.php'],
   ['php', 'web/tests/uc015_pack_enrollment_money_property_no_db.php'],
   ['php', 'web/tests/uc015_pack_postcommit_mail_no_db.php'],
