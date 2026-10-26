@@ -59,3 +59,11 @@ Sintaxi PHP/JS i diff verificats separadament. [Evidència, manifest i logs](../
 Baixa/canvi/economia romanen als seus UC segons l'abast acordat. Les regles jurídiques de causes pendents continuen **PENDENT VALIDACIÓ FISCAL** quan correspongui; no és un problema que es resolgui només promocionant codi-drive.
 
 **NO EXECUTAT / AJORNAT:** MySQL real/locks/concurrència/rollback i confirm fiscal complet; hosting/sessió/ACL i HMAC real amb SIF; PDF final i QR òptic; AEAT/SMTP/banc i crash expressament ajornat. No s'executa TestDatabase::fresh perquè aplica migracions/truncats. Configuració/dades de prova de l'entorn es prepararan quan la responsable pengi el codi: gates/pins/rols, HMAC, URLs HTTPS i signed path, issuer i versió documental, original simple/mixt amb evidència congelada, actors diferenciats i resposta perduda. Cap valor secret, migració, activació, FTP, desplegament o merge en aquesta continuació.
+
+## Main ha avançat durant la verificació final
+
+Després de publicar el lot de composició, main observat passa a `33f16191f1d8006c94a742e011ddd04162a02a90` per merge de **#1297** (confirmat closed/merged). La integració UC-009/054 és ara **implementació integrada**, no treball només en PR. [Delta de fonts](../../05-proves-i-evidencies/UC-005/2026-10-26-composition/final-main-delta.json).
+
+Revisió estàtica del delta c9cea286→33f16191: cap coincidència amb els 51 paths runtime/tests seleccionats de #880/#1296/#1322/#1333. Canvien `sif/config/sif.php`, inventari PAY i el worker/recuperació/reintents AEAT. La configuració rebutja ara reintents buits/zero/no decimals i màxim inferior a base abans d'obrir BD; cal conservar la configuració vàlida en la futura prova d'entorn. El worker tracta la fallada tècnica de lectura separada de corrupció fiscal i usa rellotge de MySQL en recuperació. No es replica ni modifica aquesta feina integrada.
+
+Els **PASS de composició continuen fixats a c9cea286 + candidats**; no es reetiqueten com a execucions sobre 33f16191. El nou delta de dependències és revisió estàtica, no prova de worker, remissió AEAT o entorn. Cal revalidar la configuració i el recorregut conjunt sobre el main que s'aprovi per a incorporació; no s'ha fet merge, desplegament ni activació.
