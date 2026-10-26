@@ -27,3 +27,11 @@ php sif/tests/Unit/LateDiscountCanonicalOutcomeJournalFakePdoTest.php
 El resultat comprova exclusivament una **evidència de moviment canònic ja confirmat** i una recuperació immutable del seu ACK. No executa retorns de diners, no crea saldo, no certifica classificació fiscal, pagador bancari o consentiment real. Els callbacks dels runners són sintètics; falten readers autenticats reals i integració en els canals. La UC-090 continua parcial / DRAFT / NO-GO.
 
 També s'ha corregit `LateDiscountExactCreditMoneyPureTest.php` per no rebutjar l'entrada `01.25`, que el parser monetari canònic accepta i normalitza a `1.25`. Aquesta prova de saldo corregida encara no queda acreditada com executada en aquest tall.
+
+## Addenda — Import de saldo en cèntims, execució nativa parcial
+
+S'han materialitzat les fonts exactes `sif/src/Domain/DecimalAmount.php` (SHA `1cc97a4125df109da1f73664fc5b4e9bc3f22dd9`), `sif/src/Exception/SifException.php` (SHA `666b776e462322f5112b52908a178e9a026cc979`) i `sif/src/Service/CreditBalancePayloadBuilder.php` (SHA `ac07058015c96e723fa9e94bb5ace4d21c78b07c`). Hashos calculats amb `git hash-object` i comparats amb GitHub. Sintaxi `php -l` dels tres PHP verificada.
+
+Harness local independent amb els mateixos casos d'import que el nou runner de saldo: **21 PASS / 0 FAIL** a PHP CLI 8.4.24. Cobreix deu imports normalitzats, inclòs el `01.25 → 1.25`, i onze entrades negatives (zero, negatius, decimals amb precisió excessiva, notació científica i tipus no vàlids).
+
+**Límit explícit:** aquest harness només executa `CreditBalancePayloadBuilder` amb `DecimalAmount` i `SifException` originals. No s'ha executat `LateDiscountExactCreditMoneyPureTest.php` complet amb el servei `CreditBalanceService` ni les suites de regressió UC006. No confondre 21 PASS parcials amb prova del servei de saldo complet.
