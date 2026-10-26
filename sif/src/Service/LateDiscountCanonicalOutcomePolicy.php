@@ -54,6 +54,8 @@ final class LateDiscountCanonicalOutcomePolicy
         }
         $kind = $choice['choice'];
         $seen = [];
+        $externalProofs = [];
+        $creditIds = [];
         $total = 0;
         $normalized = [];
         foreach ($effects as $effect) {
@@ -61,6 +63,7 @@ final class LateDiscountCanonicalOutcomePolicy
                 || !self::uuid($effect['result_uuid'] ?? null)
                 || !is_string($effect['idempotency_key'] ?? null)
                 || preg_match('/^[A-Za-z0-9._:|-]{8,160}$/D', $effect['idempotency_key']) !== 1
+                || !str_starts_with($effect['idempotency_key'], 'UC090|CASE:' . $choice['case_id'] . '|')
                 || !is_int($effect['amount_cents'] ?? null) || $effect['amount_cents'] < 1
                 || $effect['amount_cents'] > $choice['amount_cents']
                 || ($effect['payer_party_key'] ?? null) !== $choice['payer_party_key']
@@ -83,6 +86,11 @@ final class LateDiscountCanonicalOutcomePolicy
                     || !self::sha($effect['bank_confirmation_hash'] ?? null)) {
                     throw new \DomainException('UC090 refund was not really confirmed by external payment source.');
                 }
+                $bankProof = $effect['bank_confirmation_hash'];
+                if (isset($externalProofs[$bankProof])) {
+                    throw new \DomainException('UC090 same bank confirmation cannot settle two refunds.');
+                }
+                $externalProofs[$bankProof] = true;
             } else {
                 if (($effect['movement_type'] ?? null) !== 'CREDIT_CREATE'
                     || ($effect['credit_persisted'] ?? null) !== true
@@ -90,6 +98,11 @@ final class LateDiscountCanonicalOutcomePolicy
                     || !self::uuid($effect['uuid_credit'] ?? null)) {
                     throw new \DomainException('UC090 credit was not posted to verified holder.');
                 }
+                $creditId = strtolower($effect['uuid_credit']);
+                if (isset($creditIds[$creditId])) {
+                    throw new \DomainException('UC090 same credit cannot be counted twice.');
+                }
+                $creditIds[$creditId] = true;
             }
             $total += $effect['amount_cents'];
             if ($total > $choice['amount_cents']) {
