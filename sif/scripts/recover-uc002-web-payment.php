@@ -129,7 +129,6 @@ try {
             'retry_payment' => false,
         ];
     } else {
-        $runtime = new Uc002OrdinaryManualReceiptPostcommitRuntime();
         foreach ($receipts as $original) {
             // Fields are read from the SIF persistent ledger, never browser
             // input. "idempotency_reused=true" denotes recovering the same
@@ -156,9 +155,8 @@ try {
                 'retry_payment' => false,
             ];
             try {
-                $notice = $runtime->afterCommit(
-                    $sif, $config, $originalCommand, $typedReceipt, $projectionAck
-                );
+                $notice = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                    ->afterCommit($sif, $config, $originalCommand, $typedReceipt, $projectionAck);
             } catch (\Throwable) {
                 // A failed postcommit consumer NEVER negates the WEB commit,
                 // and MUST NOT invite repetition of the original CHARGE.
