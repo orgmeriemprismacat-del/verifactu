@@ -1,6 +1,10 @@
 # Auditoria i reconstrucció del negoci Intranet — Facturació
 
-**Abast vigent, 26/10/2026:** [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Aquest front continua només amb la revisió del tractament de factures. Baixes UC-027/072 i canvis UC-006 queden als seus casos d’ús i no són requisits de tancament d’aquest front; l’auditoria dels dos mètodes es conserva per al traspàs. Les proves locals formen part del desenvolupament; la verificació d’entorn queda per quan la responsable pengi el codi.
+**Circuit comú UC-074 ratificat:** [criteri de tancament, sortides i reutilització des de la Intranet](uc074-criteri-tancament-i-processos-20261026.md), amb diagrama i correspondència correcta dels UC. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).
+
+[Lliurament documental, PDF/diagrama i estat del correu preparat](uc074-lliurament-documental-20261026.md): correu no enviat per manca de transport disponible; artefactes locals fora de Git.
+
+**Abast vigent, 26/10/2026:** [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Aquest front continua només amb la revisió del tractament de factures. Baixes UC-027/072 i canvis UC-026/071 (economia UC-006) queden als seus casos d’ús i no són requisits de tancament d’aquest front; l’auditoria dels dos mètodes es conserva per al traspàs. Les proves locals formen part del desenvolupament; la verificació d’entorn queda per quan la responsable pengi el codi.
 
 **Estat propi:** consulta dels lots 1–6 implementada i provada localment. Resta connectar fets → proposta canònica → confirmació autoritzada → execució/resultat del servei propietari, amb les proves locals corresponents. La manca d’un contracte consumible UC-074 és dependència d’implementació/integració; no és pendent del hosting. Els controls fiscals continuen deshabilitats fins a aquesta integració, sense inventar un classificador o una API nous.
 

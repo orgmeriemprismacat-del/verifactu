@@ -1,12 +1,14 @@
 ## Finalitat i abast
 
-**Abast acotat el 26/10/2026:** DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01. La implementació de baixes UC-027/072 i canvis UC-006 correspon als seus fronts i no és criteri de tancament d’aquesta PR; es preserva l’auditoria com a traspàs. La verificació d’entorn es farà quan es pengi el codi, separada de completar la implementació i les proves locals.
+**Abast acotat el 26/10/2026:** DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01. La implementació de baixes UC-027/072 i canvis UC-026/071 (economia UC-006) correspon als seus fronts i no és criteri de tancament d’aquesta PR; es preserva l’auditoria com a traspàs. La verificació d’entorn es farà quan es pengi el codi, separada de completar la implementació i les proves locals.
 
 Lots 1, 2, 3, 4, 5 i 6 de la reconstrucció de l'antiga pantalla «Anul·lar factura»: nova pantalla consumidora factura-tractament.php amb consulta immutable SIF, última classificació exposada (execució booleana/desconeguda), context canònic d’orígens/assignacions, navegació original/rectificativa amb permisos independents, documents vinculats/descàrrega PDF pel proxy existent, estats de cobrament/AEAT i divergència declarada per SIF, i esborrany temporal dels fets amb avís de sortida. El POST de lectura accepta exactament UUID o número visible. La cerca per número fixa criteri exacte i límit 2, exigeix unicitat i rerelectura autoritativa UUID/número amb permisos revalidats; no genera, classifica, aprova, rectifica o retorna diners.
 
 La resposta actual de consulta exposa una decisió ja registrada, no una proposta nova. La UI ho distingeix explícitament. Proposta/confirmació continuen bloquejades fins al contracte propietari UC-074 i permisos reals; el backend rebutja accions, rols, correccions o fets del navegador. No es modifica UC-074 ni cap fitxer propietat de #1296/#1313/#880. Inclou l'auditoria prèvia i els seus SHA, SQL, dependències i contracte de pantalles.
 
 ## Decisions del projecte
+
+Criteri de tancament del circuit comú ratificat a DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01: integració amb UC-005/075/076, UC-001/004, evidència de NO_FISCAL_EFFECT i revisió/UC-008/081; futurs iniciadors de baixa/canvi reutilitzen el mateix contracte. Aquesta PR de consulta no declara encara completa aquesta integració.
 
 - [x] AGENTS.md, registre i protocol canònic revisats.
 - [x] Decisions 02/06 i 18/06/2026 i ratificació de pantalla/rols DEC-UC074-APROVACIO-ROLS-2026-10-24-01 (#1296, encara no integrada) respectades.

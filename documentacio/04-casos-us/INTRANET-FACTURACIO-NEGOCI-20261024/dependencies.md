@@ -1,6 +1,6 @@
 # Dependències, solapaments i transferència
 
-**Abast actualitzat el 26/10/2026:** [decisió de la responsable](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Les files sobre baixa/canvi i els seus adaptadors són traspàs als UC-027/072 i UC-006, no feina pendent d’aquest front ni condició per tancar-lo. UC-074/005/075/076 continuen com a dependències del consumidor de tractament de factures. La verificació d’entorn queda per quan es pengi el codi; les mancances de contracte/codi i les proves locals es tracten abans i separadament.
+**Abast actualitzat el 26/10/2026:** [decisió de la responsable](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Les files sobre baixa/canvi i els seus adaptadors són traspàs als UC-027/072 i UC-026/071 (economia UC-006), no feina pendent d’aquest front ni condició per tancar-lo. UC-074/005/075/076 continuen com a dependències del consumidor de tractament de factures. La verificació d’entorn queda per quan es pengi el codi; les mancances de contracte/codi i les proves locals es tracten abans i separadament.
 
 Abans de crear fitxers s'han llegit els diffs de les refs de PR següents contra el `main` inspeccionat. Es preserven tots els seus fitxers. Els fitxers nous d'aquest dossier/eina/test no hi apareixen.
 
@@ -24,7 +24,7 @@ Les branques `audit/uc072-http-boundary-and-canonical-dossier-20261015`, `integr
 | P0 | `anularFactura` / `guardarDadesFactura_Factures` → retirada UC-001 | Ja 410 a classe i endpoints; preservar-los. Retirar només codi mort en un lot UC-001 posterior, mantenint les proves de crida directa i cap bypass per flags. |
 | P0 | `modalAnularFactura_Factures` → consulta UC-007 + proposta UC-074 + execució UC-005/075/076 | Reconstruir la UI segons `pantalles-i-contracte.md`; primer reconciliar #1296/#1313/#880, mapping d'actors i contracte de proposta. Cap formulari amb «A tornar» preseleccionat. |
 | P0 | AJAX/JS de baixa de `codi-drive` → `intranet` | UC-027/072, prova autoritativa d'operació per `NO_FISCAL_EFFECT`, origen fiscal revalidat, permisos/CSRF, recuperació Moodle/SMTP. Promoció selectiva, no còpia de mètodes antics. |
-| P0 | AJAX/JS de canvi de `codi-drive` → `intranet` | UC-006: completar fiscal → econòmic → acadèmic → comunicacions, esquema WEB revisat, comprovació de filiació dels imports i idempotència interhost. |
+| P0 | AJAX/JS de canvi de `codi-drive` → `intranet` | UC-026/071, amb economia UC-006: completar fiscal → econòmic → acadèmic → comunicacions, esquema WEB revisat, comprovació de filiació dels imports i idempotència interhost. |
 | P1 | dependències comunes de render/DB/Moodle/mail → components revisats | Encoding de sortida HTML, credencials fora del codi, diferència entre Moodle antic/nou, enviament comprovable i estat parcial. No desplegar wrappers amb noms de columna incompatibles. |
 | P1 | Comptador/tarifes de canvi/descomptes/promocions | Preservar traçabilitat, preu de la data de matrícula, descomptes validades, destinació dels diners i política de canvis. L'existència de texts històrics no aprova automàticament una tarifa vigent ni reobre PROMOJUL 2023. |
 
