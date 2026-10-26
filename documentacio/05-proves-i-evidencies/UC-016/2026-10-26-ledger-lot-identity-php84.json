@@ -34,10 +34,15 @@
     "interpretation": "At least 17 alias inputs were silently accepted by old cast-based checks; new policy rejects all"
   },
   "repo_runner_extension": {
-    "status": "PUBLISHED_NOT_EXECUTED_THIS_TURN",
+    "status": "PASS",
     "new_cases": 4,
     "total_cases": 16,
-    "reason": "Existing run-uc016-grup-postcommit-ledger-no-db.php additionally requires plan and adapter source; only policy class was fully materialized and run."
+    "passed": 16,
+    "failed": 0,
+    "php_lint": "PASS",
+    "runner_blob": "8b3612b225f0af3a6655089a57bd143d1395ad10",
+    "execution": "Original runner and four original production source files, exact Git hashes, minimal local autoload",
+    "further_evidence": "2026-10-26-native-four-runners-php84.json"
   },
   "limits": {
     "mysql": "NOT_EXECUTED",
@@ -48,5 +53,6 @@
     "e2e": "NOT_EXECUTED",
     "merge": "NOT_MERGED"
   },
-  "release": "DRAFT / NO-GO until owner integration and DEV acceptance"
+  "release": "DRAFT / NO-GO until owner integration and DEV acceptance",
+  "status": "EXACT GIT LEDGER POLICY AND EXACT EXTENDED REPOSITORY RUNNER PASS LOCALLY; NO DB/E2E"
 }
