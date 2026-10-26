@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
         window.dto = {group: {group_id: 'group-owner', commercial_version: 2, label: 'Grup confirmat', company_reference: 'company-1', members: [line(1), line(2)]},
             draft: null, editor: {state: 'LOCKED', can_edit: false}};
         window.requests = []; window.handoffs = []; window.receipts = []; window.journals = {};
-        window.consentAttempts = 0; window.consumeAttempts = 0; window.checkoutAvailable = true;
+        window.consentAttempts = 0; window.consumeAttempts = 0; window.checkoutAvailable = true; window.reviewHardReject = false;
         const ok = data => ({ok: true, status: 200, json: async () => ({data: structuredClone(data)})});
         const fail = () => ({ok: false, status: 503, json: async () => ({error: {code: 'UC130_OWNER_REVIEW', message: 'Cal conciliar el resultat econòmic.'}})});
         window.fetch = async (raw, options) => {
@@ -37,6 +37,7 @@ const assert = require('node:assert/strict');
                 journals[fields.request_id] = {state: 'COMMITTED', result}; return ok(result);
             }
             if (action === 'payment_prepare') {
+                if (reviewHardReject) return {ok: false, status: 409, json: async () => ({error: {code: 'UC130_HANDOFF_IN_REVIEW', message: 'Preparació bloquejada.'}})};
                 // Emulate a stale COMMITTED result while the current handoff is REVIEW.
                 if (handoffs[0]?.state === 'REVIEW') return ok({handoff: {...handoffs[0], state: 'QUEUED'}});
                 const handoff = {handoff_id: 'handoff-owner', commercial_version: 2, enrollment_ids: fields.enrollment_ids,
@@ -161,6 +162,12 @@ const assert = require('node:assert/strict');
     await page.getByRole('button', {name: 'Desar preparació comercial', exact: true}).click(); await idle();
     check((await page.locator('#uc130-notice').innerText()).includes('requereix conciliació'));
     check((await posts('payment_prepare')).length === 2);
+    await page.evaluate(() => { reviewHardReject = true; });
+    await page.getByRole('button', {name: 'Desar preparació comercial', exact: true}).click(); await idle();
+    check((await page.locator('#uc130-notice').innerText()).includes('La preparació està en revisió'));
+    check((await page.locator('#uc130-notice').innerText()).includes('no es pot reactivar automàticament'));
+    check((await posts('payment_prepare')).length === 3);
+    await page.evaluate(() => { reviewHardReject = false; });
     await page.evaluate(() => { handoffs[0].state = 'ACKNOWLEDGED'; handoffs[0].verification_state = 'REVIEW'; });
     await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
     check(await page.locator('#uc130-payment-verify-form').count() === 0);
