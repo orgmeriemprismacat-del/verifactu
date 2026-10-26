@@ -27,7 +27,7 @@ namespace Prisma\Sif\Service {
 
 namespace {
 foreach (['LateDiscountPaymentScopeReader','LateDiscountPaymentGroupBinding','LateDiscountPaymentGroupEvidenceService'] as $name) {
-    require_once __DIR__.'/'.$name.'.php';
+    require_once dirname(__DIR__, 2) . '/src/Service/' . $name . '.php';
 }
 use Prisma\Sif\Service\LateDiscountWebEnrollmentEvidenceReader;
 use Prisma\Sif\Service\LateDiscountPaymentScopeReader;
