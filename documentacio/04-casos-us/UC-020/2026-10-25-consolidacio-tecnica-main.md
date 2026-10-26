@@ -1,5 +1,7 @@
 # UC-020/020a/020b/020c/020d · Consolidació tècnica sobre main
 
+**Última implementació 26/10/2026:** [binder i outbox connectats, dossier 63](../UC-020b/63-binder-i-outbox-connectats-2026-10-26.md), codi `f85d80836d25b4a06f1bab4bf00c5b2cae9683e2`. 43 runners documentals, fàbrica real/BD simulades 59 controls, Node27/UI46 i lint15 PASS. La connexió HTTP d'outbox i del binder ja existeix; provider/emissor, grants, plantilla i contracte provisional→checkout continuen condicionats. Retenció UC116 de tres mesos ja acordada; precisions pendents al dossier. Cap actuació operativa.
+
 **Continuació 26/10/2026:** [dossier 62, main reconciliat i respostes finals](../UC-020b/62-reconciliacio-main-i-respostes-finals-2026-10-26.md). Base entrant `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`, incorporada només a la branca de treball, i codi nou `9d3280777fefc8065ffdc558cec06307c969e619`. Aquest document conserva la fotografia del primer tall; no descriu el head actual de #1317. Proves actuals: 42 runners documentals, 27 Node; reconciliació 16 runners/preview66/saldo67. Pendents privats i d'entorn detallats al dossier nou, sense nova aprovació ni merge a main.
 
 Data local: 25/10/2026 (Europe/Madrid). **Candidat per revisar i integrar; sense merge ni desplegament.**

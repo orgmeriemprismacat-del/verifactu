@@ -1,5 +1,7 @@
 # UC-020/020a–d · Reconciliació amb main i respostes finals vinculades
 
+**Continuació del mateix dia:** [dossier 63](63-binder-i-outbox-connectats-2026-10-26.md), codi `f85d80836d25b4a06f1bab4bf00c5b2cae9683e2`: binder accessible des de Secretaria i outbox connectat a l'endpoint amb política opcional i grant propi. Suite actual 43 runners, fàbrica real amb PDO simulat 59 controls i UI46. Aquest dossier conserva la fotografia anterior de 42 runners; els seus pendents de connexió i la formulació genèrica de retenció queden precisats pel dossier 63.
+
 26/10/2026. PR candidata [#1317](https://github.com/orgmeriemprismacat-del/verifactu/pull/1317), branca `integration/uc020-complete-20261025`. **IMPLEMENTAT EN BRANCA / PROVAT OFFLINE.** Sense integració a main, DDL, flags operatives, FTP o desplegament.
 
 ## Fonts immobilitzades i decisions consultades
