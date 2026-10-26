@@ -50,3 +50,8 @@ La continuació no amplia la decisió d’identitat: conserva els replays i la c
 ## Continuació UC087/36 · 26/10/2026
 
 [Dossier36](../../documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md): vinculació de recuperació a la matrícula original i lectures completes, sense verificar autenticitat física o crear identitats. Rectificació documentada de l'API num_rows. Mateixos límits d'autorització, proves ajornades i fiscalitat IDOtro OFF. Implementat només en branca #1307; cap nova decisió funcional/fiscal.
+
+
+## Continuació UC087/37 · 26/10/2026
+
+[Dossier37](../../documentacio/04-casos-us/UC-087/37-confirmacions-valides-i-replays-complets-2026-10-26.md): ACK malformat sense perdre la capacitat original, replays PACK/GRUP complets i contractes propietaris explícits. Format de transport no és autenticació ni aprovació fiscal. Mateixa regla sense revisió física del document, sense identitat nova ni IDOtro. Proves natives/d'entorn continuen ajornades; implementació només en branca #1307.

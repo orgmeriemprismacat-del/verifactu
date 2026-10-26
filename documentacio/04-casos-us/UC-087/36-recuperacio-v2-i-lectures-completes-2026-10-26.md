@@ -1,5 +1,7 @@
 # UC-087/36 · Recuperació vinculada i lectures completes
 
+> **Estat posterior parcialment SUPERAT PER [dossier37](37-confirmacions-valides-i-replays-complets-2026-10-26.md): ACK del navegador, replays de producte i contractes comercials/GRUP detallats. Els resultats d'aquest tall es conserven com a fotografia.**
+
 26/10/2026. Continuació de la mateixa [PR #1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307).
 Baseline 132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8; main c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45, reconsultats sense canvis.
 Tall de codi 70a398cbbade12cc1be94374d6421bb6be5a6e3f. Cap nova decisió funcional ni fiscal.

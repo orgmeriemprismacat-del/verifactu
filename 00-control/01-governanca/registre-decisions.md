@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-26 · UC087/37: respostes de confirmació i replays de producte
+
+Aplicació de les decisions existents UC087/UC107/UC106: no s'aprova una nova identitat, classificació fiscal o protocol criptogràfic.
+[Dos commits de codi, proves i contractes](../../documentacio/04-casos-us/UC-087/37-confirmacions-valides-i-replays-complets-2026-10-26.md): replays PACK/GRUP només amb lectura completa; respostes malformades conserven capacitats i no es reflecteixen al modal. La forma del token al navegador no acredita autenticitat o persistència.
+
+IMPLEMENTAT EN BRANCA 7a032a6c4a8cf56f367184a47d0ed5a39078af2d, PROVAT només fonts/models/JS V8. NO MAIN/ENTORN/DEPLOY; natives ajornades. Es mantenen IDOtro OFF i els owners: confirmació GRUP legacy/consumidor PACK, composició comercial PACK, participant SIF 20, identitat i fiscalitat. No s'han duplicat stagers ni adoptat gp2 per a confirmació acadèmica.
+
 ## 2026-10-26 · UC087/36: recuperació original i lectures completes
 
 La continuació de #1307 aplica les decisions UC087 sense autenticitat manual, UC107 de duplicats/V2 i UC106 d'identitat existents. No s'aprova cap nova regla acadèmica/fiscal. L'ID autenticat V2 es conserva al segon lookup; esquema/col·lisions/consulta administrativa rebutgen resultats parcials. **Rectificació tècnica:** num_rows() i la propietat num_rows són APIs PHP vàlides; s'ha corregit el diagnòstic i el test anterior amb font oficial fixada.
