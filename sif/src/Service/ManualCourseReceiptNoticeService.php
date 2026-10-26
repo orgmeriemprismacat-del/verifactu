@@ -32,8 +32,24 @@ final class ManualCourseReceiptNoticeService
             throw new \LogicException('Manual notice queue owns one SIF transaction');
         }
 
-        if (!$sif->beginTransaction()) {
-            throw SifException::unavailable('Manual receipt notice could not begin its outbox transaction');
+        // BEGIN may throw or return false *after* opening a transaction on
+        // an unreliable connection. Never leak that transaction to another
+        // operation, where a later COMMIT could accidentally persist mail.
+        try {
+            if (!$sif->beginTransaction()) {
+                throw new \RuntimeException('Manual receipt outbox BEGIN not acknowledged');
+            }
+        } catch (\Throwable) {
+            try {
+                if ($sif->inTransaction()) {
+                    $sif->rollBack();
+                }
+            } catch (\Throwable) {
+                // Connection is unsafe: caller must discard it, not retry money.
+            }
+            throw SifException::unavailable(
+                'Manual receipt notice BEGIN uncertain; inspect the original UUID_PAYMENT'
+            );
         }
         $commitAttempted = false;
         try {
