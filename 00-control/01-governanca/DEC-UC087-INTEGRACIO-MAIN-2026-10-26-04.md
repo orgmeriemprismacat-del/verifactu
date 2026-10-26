@@ -28,3 +28,11 @@ Alternatives descartades: push de runtime directe a main, absorbir branques prop
 **DOCUMENTAT / IMPLEMENTAT / PROVAT només fonts-models-JS.** Integració autoritzada i condicionada a la revisió anterior; l’estat efectiu és el de la PR. **NO VERIFICAT EN ENTORN / NO DESPLEGAT.** Migracions WEB/SIF preparades però no aplicades; proves natives i d’entorn ajornades; IDOtro OFF. Sense secrets, flags efectius, DDL, SMTP, Redsys/AEAT/PDF, FTP o desplegament.
 
 Traçabilitat: [dossier 40](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), [dossier 39](../../documentacio/04-casos-us/UC-087/39-complecio-academica-i-revalidacio-2026-10-26.md), [registre canònic](registre-decisions.md), PR #1307 i evidències d’integració versionades.
+
+## Reconciliació de main avançat durant la publicació
+
+Main ha avançat a `df6aebefdbb94ec62f85b9a6c2bb49212a71b026`, incorporant PACK/UC015, UC020 i postcommit/UC047. Es reconcilien els nou paths compartits sense sobreescriure els helpers de diners, fingerprints o mail del propietari; es conserven els guards UC087. Les proves natives dels altres fronts no amplien l’autorització d’UC087.
+
+La nova ruta DEV UC020b de matrícula pendent presenta una incompatibilitat documental: admet només el format legacy i no persisteix tipus/país. Abans de la fusió final s’adapta exclusivament aquest contracte acadèmic: noves altes tipades amb número/tipus/emissor atòmics, fingerprint i replay coherents, preflight abans de reserva i cap nova alta amb classificació absent. Les peticions antigues només poden recuperar un pending original demostrat, amb hash legacy inalterat; no es reclassifiquen files. Preus, categoria documental específica, efectes comercials, USUARI=0 de pending, gates DEV i absència de pagament/Moodle/correu romanen del propietari. No s’activa cap flag ni es fa DDL.
+
+La frontera PDO nova del propietari converteix errors d’integritat en 503. S’hi adapten només les expectatives de la fixture UC112 preparada, comprovant que un reintent posterior amb la mateixa clau reutilitza l’operació original, sense debilitar el contracte runtime del propietari. Tota verificació nova continua limitada a fonts/models/V8; no PHP/Node natius o entorn.

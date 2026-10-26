@@ -4,6 +4,10 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 
+// The shared PDO guard is co-located in the commercial repository already
+// included by the canonical PAY release manifest.
+require_once __DIR__ . '/CommercialOperationRepository.php';
+
 final class CommercialOperationPartyRepository
 {
     public function insert(\PDO $db, array $party): array
@@ -13,13 +17,14 @@ final class CommercialOperationPartyRepository
             // Also protect an incomplete replay that creates its missing party.
             CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($db, $party['nif_cif']);
         }
-        $db->prepare(
+        CommercialPdoBoundary::run(
+            $db,
             'INSERT INTO commercial_operation_party (
                 UUID_OPERATION, PARTY_KEY, PARTY_ROLE, LEGACY_PERSON_ID,
                 NIF_CIF, NOM_RAO, EMAIL, PRODUCT_CODE, PRODUCT_EDITION,
                 LINE_AMOUNT, SNAPSHOT_JSON
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
             $party['uuid_operation'],
             $party['party_key'],
             $party['party_role'],
@@ -53,11 +58,9 @@ final class CommercialOperationPartyRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidOperation, $partyKey, $partyRole]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return CommercialPdoBoundary::one(
+            CommercialPdoBoundary::run($db, $sql, [$uuidOperation, $partyKey, $partyRole])
+        );
     }
 
     public function findByOperationAndRole(
@@ -74,9 +77,9 @@ final class CommercialOperationPartyRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidOperation, $partyRole]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = CommercialPdoBoundary::all(
+            CommercialPdoBoundary::run($db, $sql, [$uuidOperation, $partyRole])
+        );
         if (count($rows) > 1) {
             throw new \RuntimeException('Commercial operation has multiple parties for the same role');
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 // boundary, PACK fingerprints and extracted replay/composition read fragments.
 // Run only after authorization: php -n web/tests/uc087_legacy_replay_no_db.php
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/PackEnrollmentRequestFingerprint.php';
 
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
@@ -76,6 +77,15 @@ $typedChangedCountry = array_replace($typed, ['pais_emissor_document' => 'DE']);
 $typedChangedType = array_replace($typed, ['tipus_document' => 'DOC_ID_ESTRANGER']);
 $check(uc015PackRequestHash($typedChangedCountry) !== $typedHash, 'typed issuing-country change conflicts on replay');
 $check(uc015PackRequestHash($typedChangedType) !== $typedHash, 'typed document-type change conflicts on replay');
+foreach ([['nom'=>['nested']], ['tipus_document'=>['nested']], ['pais_emissor_document'=>['nested']]] as $invalidShape) {
+    try {
+        uc015PackRequestHash(array_replace($typed,$invalidShape));
+        throw new LogicException('Nested typed PACK fingerprint accepted');
+    } catch (InvalidArgumentException $error) {
+        $check($error->getMessage() === 'PACK_REQUEST_FIELD_INVALID' && $error->getCode() === 422,
+            'merged owner shape guard covers legacy and typed fields before DB');
+    }
+}
 $legacyPayload = uc015PackRequestPayload($legacy);
 $check(!array_key_exists('tipus_document', $legacyPayload)
     && !array_key_exists('pais_emissor_document', $legacyPayload), 'old RH1 has no synthesized empty keys');

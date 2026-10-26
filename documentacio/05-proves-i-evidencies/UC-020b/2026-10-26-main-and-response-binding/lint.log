@@ -1,0 +1,17 @@
+No syntax errors detected in intranet/SifInternalUC020bProjectionClient.php
+No syntax errors detected in intranet/UC020bSecretaryProjectionGate.php
+No syntax errors detected in intranet/tests/uc020b-projection-curl-pure.php
+No syntax errors detected in intranet/tests/uc020b-projection-transport-pure.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionCoordinator.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionFinalizer.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountWebProjectionWriter.php
+No syntax errors detected in sif/tests/run-uc020b-authorized-projection-adapter-pure.php
+No syntax errors detected in sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-offline-suite.php
+No syntax errors detected in sif/tests/run-uc020b-postdone-notification-pure.php
+No syntax errors detected in sif/tests/run-uc020b-projection-coordinator-pure.php
+No syntax errors detected in sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-projection-finalizer-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-web-projection-writer-fakepdo.php
+PHP lint: 16 PASS / 0 FAIL

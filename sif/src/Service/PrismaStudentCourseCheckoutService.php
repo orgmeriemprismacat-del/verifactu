@@ -79,10 +79,14 @@ final class PrismaStudentCourseCheckoutService
         // Revalidate the WEB source for internal callers as well as PAY:
         // a denied UC-019 AP enrollment cannot downgrade its rule version
         // to the ordinary historic AP evaluator to bypass the frozen offer.
-        $apRoute = UsocPrismaStudentCheckoutStatePolicy::resolve(
+        $documentaryRule=DocumentaryPrismaStudentDecisionPolicy::isDocumentaryRule($trustedPriceSnapshot['price_rule_version']??null);
+        $apRoute=$documentaryRule?'DOCUMENTARY_AP':UsocPrismaStudentCheckoutStatePolicy::resolve(
             $enrollment, $trustedPriceSnapshot['price_rule_version'] ?? null
         );
-        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+        if($documentaryRule){
+            $documentaryProof=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sifDb,$legacyDb,$enrollment);
+            $decision=DocumentaryPrismaStudentDecisionPolicy::fromProof($documentaryProof,$trustedPriceSnapshot,$enrollment);
+        }elseif ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
             // UC-019 reclassification: eligibility and price were frozen at
             // the secretary DENIAL decision, not at the older DATA_INSC.
             // This proof is reread from WEB and SIF, never from browser claims.
@@ -159,9 +163,15 @@ final class PrismaStudentCourseCheckoutService
             );
             // UC116 documentary denial may now be TIPUS_DESC=1; recheck
             // its SIF and WEB provenance inside the AP/UC021 payment lock.
-            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+            $lockedDocumentary=(new DiscountEvidenceCheckoutProvenanceGuard())->verify(
                 $sifDb, $legacyDb, $enrollment
             );
+            if($documentaryRule){
+                DocumentaryPrismaStudentDecisionPolicy::fromProof($lockedDocumentary,$trustedPriceSnapshot,$enrollment);
+            }elseif(($lockedDocumentary['provenance']??null)==='UC020B_VERIFIED'
+                ||isset($lockedDocumentary['projection_sha256'])){
+                throw SifException::conflict('Documentary AP checkout cannot downgrade its reviewed price rule.');
+            }
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, $enrollmentId, (int) $enrollment['IDPAG']
             );

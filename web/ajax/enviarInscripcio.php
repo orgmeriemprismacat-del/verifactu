@@ -50,6 +50,29 @@ try {
 		echo 'Error: el tipus de descompte no es pot confirmar. Torna a calcular el preu.';
 		return;
 	}
+	// UC-020b DEV-only provisional admission is a SEPARATE no-checkout path.
+	// This is not the legacy enrollment flow: no IDPAG, recovery SMTP,
+	// payment link, course seat or fiscal record is created here. The feature
+	// remains disabled without an explicitly approved category/course policy.
+	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
+		&& getenv('SIF_ENV') === 'development'
+		&& getenv('WEB_DB_NAME') === 'web_dev'
+		&& getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1'
+		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+		require __DIR__ . '/requestSensitiveDiscountPendingEnrollment.php';
+		return;
+	}
+	// UC-020b: documentary discounts lack the authorized UC-116 case
+	// bridge. Deny before opening WEB DB, reserving IDPAG or taking UC-107 lock.
+	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
+	$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($submittedDiscountType);
+	if ($uc020bRejection !== null) {
+		http_response_code($uc020bRejection);
+		header('Cache-Control: no-store');
+		echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+		return;
+	}
+
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -417,6 +440,18 @@ try {
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
+		// Double-check the SERVER-resolved type under UC-107 lock.
+		// A denied operation must release the mutex before returning.
+		$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte);
+		if ($uc020bRejection !== null) {
+			http_response_code($uc020bRejection);
+			header('Cache-Control: no-store');
+			$uc107Scope->release();
+			$connexio->desconectarBD();
+			echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+			return;
+		}
+
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;

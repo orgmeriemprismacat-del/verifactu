@@ -12,6 +12,7 @@ final class DiscountEvidenceEnrollmentPolicy
     /** @return array{enrollment_id:int,idpag:int,discount_type:string,subject:string,course:string,edition:string} */
     public static function validate(array $row, int $idInsc, int $idpag): array
     {
+        SensitiveDiscountEconomicEffectGuard::assertNoLegacyInvoice($row['FACTURA_RELACIONADA'] ?? null);
         $rawType = (string) ($row['TIPUS_DESC'] ?? '');
         $rawStatus = (string) ($row['VALID_DESC'] ?? '');
         $rawDocument = trim((string) ($row['DNI'] ?? ''));
@@ -36,7 +37,7 @@ final class DiscountEvidenceEnrollmentPolicy
         if ($idInsc < 1 || $idpag < 1 || $id !== (string) $idInsc || $paymentId !== (string) $idpag
             || !in_array($rawType, ['5','6','7','8'], true) || $rawStatus !== '0'
             || !in_array($courseState, ['0','1'], true) || strtoupper($courseKind) === 'T'
-            || $generated !== '0' || trim((string) ($row['FACTURA_RELACIONADA'] ?? '')) !== ''
+            || $generated !== '0'
             || !preg_match('/^0+(?:\.0{1,2})?$/D', $paid)
             || (!$legacyDocumentValid && !$academicDocumentValid)
             || $course === '' || strlen($course) > 80

@@ -63,7 +63,9 @@ final class FakeDatabase extends mysqli {
         return new FakeStatement($this, $sql);
     }
     public function lookup(string $sql, array $args): array {
-        if (str_contains($sql, 'SELECT IMPORT FROM preu')) return [['120.00']];
+        if (str_contains($sql, 'SELECT IMPORT, DATAI, DATAF FROM preu')) {
+            return [['120.00', '2026-01-01 00:00:00', null]];
+        }
         if (str_contains($sql, 'FROM inscripcions') && str_contains($sql, 'CURS LIKE')) {
             return $this->journey ? [[101]] : [];
         }

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "base_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "branch_prior_head": "ccfa7dd93aec380d425d419826f75bdaaf3284bc",
+  "changes": [
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "blob": "f59f3e33e0e6e0f3bff74c25faede88f0b4c3ffa",
+      "implementation": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+      "blob": "6dd9f5f57b33127975517e2b3b7bc2051d55f484",
+      "implementation": false
+    }
+  ],
+  "static_contract_review": [
+    "\\PDO global type in namespaced service",
+    "no extension of final repositories",
+    "actual CommercialOperationRepository & CommercialOperationPartyRepository instantiated",
+    "WEB quote hash recomputed from canonical receipt and academic key",
+    "replay checks currency and discount amount",
+    "deny known fiscal/payment-ready labels"
+  ],
+  "execution_status": "NOT_EXECUTED_IN_THIS_TOOL_PASS",
+  "no_mysql_or_env_actions": true
+}

@@ -54,7 +54,18 @@ function inspectLegacyReplayCutover(sources) {
   check('PACK old RH1 omission is restricted to both absent classification keys',
     /if \(Uc087EnrollmentDocumentInput::isLegacyReplayRequest\(\$request\)\)\s*\{\s*unset\(\$payload\['tipus_document'\], \$payload\['pais_emissor_document'\]\);/.test(pack));
   check('PACK typed payload still binds type and issuing country',
-    pack.includes("'nom', 'cog', 'dni', 'tipus_document', 'pais_emissor_document'"));
+    pack.includes('$payload = PackEnrollmentRequestFingerprint::canonicalPayload($request);')
+      && pack.includes("foreach (['tipus_document', 'pais_emissor_document'] as $field)")
+      && pack.includes("throw new InvalidArgumentException('PACK_REQUEST_FIELD_INVALID', 422);"));
+  const hashStart = pack.indexOf('function uc015PackRequestHash(');
+  const hashEnd = pack.indexOf('function uc015PackConfirmationHash(', hashStart);
+  const hash = pack.slice(hashStart, hashEnd);
+  check('PACK legacy hash delegates only when both classification keys are absent',
+    /if \(Uc087EnrollmentDocumentInput::isLegacyReplayRequest\(\$request\)\)\s*\{\s*return PackEnrollmentRequestFingerprint::hash\(\$request\);/.test(hash));
+  check('PACK typed hash still encodes the full canonical typed payload',
+    hash.includes('uc015PackRequestPayload($request),')
+      && hash.includes('JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION')
+      && hash.includes("return hash('sha256', $json);"));
   const requestReplay = pack.indexOf('if ($existingId !== null) {');
   const requestReturn = pack.indexOf('echo uc015PackConfirmationHash($existingId, $keyEncr);', requestReplay);
   const packGate = pack.indexOf('Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);');
@@ -87,7 +98,9 @@ function runLegacyReplayCutoverRegression(sources) {
     [course, "$uc107Identity, 'CURS', $_POST", "$uc107Identity, 'CURS', []"],
     [course, 'echo $uc107Replay;', ''],
     [pack, 'if (Uc087EnrollmentDocumentInput::isLegacyReplayRequest($request))', 'if (true)'],
-    [pack, "'dni', 'tipus_document', 'pais_emissor_document'", "'dni'"],
+    [pack, "['tipus_document', 'pais_emissor_document']", "['tipus_document']"],
+    [pack, 'return PackEnrollmentRequestFingerprint::hash($request);', 'return "";'],
+    [pack, 'uc015PackRequestPayload($request),', 'PackEnrollmentRequestFingerprint::canonicalPayload($request),'],
     [pack, 'Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);', ''],
     [pack, 'hash_equals($existingHash, $requestHash)', 'true']
   ];
