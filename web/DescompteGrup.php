@@ -1054,6 +1054,8 @@ class DescompteGrup {
 		// Tornar a editar responsable o curs invalida la proposta anterior.
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
+		// Mostrar dades preexistents des de sessió sense executar HTML aportat pel client.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
 
       require_once 'Curs.php';
       $curs = new Curs($codi, 'ordinador');
@@ -1062,7 +1064,7 @@ class DescompteGrup {
       $this->hores = $curs->obtenirHores();
 
 		$dadesCurs = "<h2>Dades del curs</h2>
-		<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+		<p>Nom del curs: <strong>".Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText())."</strong></p>
 		<p>Total alumnes: <span id='num-alumnes' class='font-weight-bold'>".$numAlumnes."</span></p>
       ".$this->alertaInscripcio()."
 		<div class='form-dades' id='dates_curs'>
@@ -1107,7 +1109,7 @@ class DescompteGrup {
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
 				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
+					$dadesAlumnesInscrits .= "<td>".Uc118GroupSummaryHtml::escape($this->dadesGrup[$i][$j])."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
 			}
