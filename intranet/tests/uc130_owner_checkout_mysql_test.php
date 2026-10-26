@@ -158,10 +158,12 @@ try{
     $launcher=new Uc130CheckoutLaunch($key,'https://pay-test.prisma.cat');
     $withLaunch=new CommercialOwnerCheckout($i,$w,$s,$sources,$handoffs,new Uc130CourseCheckoutConsumer($owner,$key),$consents,$key,'1',['actor'=>$actor,'authorized'=>true],$launcher);
     $launched=$withLaunch->status($actor,$group)['handoffs'][0];
+    $launchToken=null;
     bridgeCheck($launched['launch_review_required']===false,'Concrete launcher mints URLs through actual consent/handoff/owner context');
     foreach($launched['owner_intents']as$receipt){
         bridgeCheck(str_starts_with($receipt['launch_url'],'https://pay-test.prisma.cat/uc130-checkout.php?access='),'Launch URL stays on canonical TEST PAY route');
         parse_str((string)parse_url($receipt['launch_url'],PHP_URL_QUERY),$parameters);$token=$parameters['access'];
+        $launchToken??=$token;
         $resolved=$launcher->resolve($s,$i,$token);
         bridgeCheck($resolved['intent']['UUID_INTENT']===$receipt['uuid_intent']&&(int)$resolved['intent']['SOURCE_ID']===$receipt['id_insc'],'Launch resolves only its actual original owner intent');
         bridgeCheck($resolved['intent']['EXPECTED_AMOUNT']===$expectedAmounts[$receipt['id_insc']===410?0:1],'Launch preserves current owner requested cents');
@@ -171,6 +173,28 @@ try{
     $launchReplay=$withLaunch->consume($actor,$consumeInput);
     bridgeCheck($launchReplay['owner_uuids']===$result['owner_uuids']&&$launchReplay['request_id']===$requestConsume,'Launch replay keeps intent/request identities while refreshing capability URLs');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,'URL mint/resolve creates no extra intents');
+    // Incident handling: preserve historical owner intents and journal,
+    // without presenting a payable checkout or minting a new capability.
+    bridgeQuery($i,"UPDATE uc130_payment_handoff SET state='REVIEW' WHERE group_id=? AND handoff_id=?",[$group,$handoff['handoff_id']]);
+    $reviewNoLauncher=$bridge->status($actor,$group)['handoffs'][0];
+    bridgeCheck($reviewNoLauncher['state']==='REVIEW'&&$reviewNoLauncher['launch_review_required']===true,
+        'REVIEW is visible without a configured launcher, not falsely OWNER_PREPARED');
+    $reviewWithLauncher=$withLaunch->status($actor,$group)['handoffs'][0];
+    bridgeCheck($reviewWithLauncher['state']==='REVIEW'&&$reviewWithLauncher['launch_review_required']===true
+        &&count($reviewWithLauncher['owner_intents'])===2
+        &&array_filter($reviewWithLauncher['owner_intents'],static fn(array $item):bool=>isset($item['launch_url']))===[],
+        'REVIEW preserves owner-intent evidence but returns no new launch URLs');
+    $reviewJournal=$withLaunch->requestStatus($actor,$group,$requestConsume,'payment_consume');
+    bridgeCheck($reviewJournal['state']==='COMMITTED'&&$reviewJournal['result']['state']==='REVIEW',
+        'Historical COMMITTED checkout journal stays readable with live REVIEW state');
+    bridgeCheck($withLaunch->consume($actor,$consumeInput)['state']==='REVIEW',
+        'Exact checkout replay cannot silently turn a reviewed handoff payable');
+    bridgeReject(fn()=>$launcher->resolve($s,$i,$launchToken),409,
+        'Previously minted launch token fails closed after handoff enters REVIEW');
+    bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,
+        'REVIEW reads and token revocation never create extra owner intents');
+    // Fixture only: no automatic REVIEW -> QUEUED in production.
+    bridgeQuery($i,"UPDATE uc130_payment_handoff SET state='QUEUED' WHERE group_id=? AND handoff_id=?",[$group,$handoff['handoff_id']]);
     $i->exec('DROP TABLE uc130_commercial_draft');
     bridgeReject(fn()=>$bridge->confirmConsent($actor,array_replace($consentInput,['request_id'=>'99999999-9999-4999-a999-999999999999'])),'42S02','Missing authoritative draft table cannot confirm new fiscal consent');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM uc130_billing_consent')->fetchColumn()===1,'Failed new consent does not add fiscal metadata');
