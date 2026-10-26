@@ -8,6 +8,8 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../../..');
 const load = p => fs.readFileSync(path.join(root, p), 'utf8');
 const service = load('sif/src/Service/Uc049PreviewAuditService.php');
+const summary = load('sif/src/Service/Uc049PreviewSummaryPolicy.php');
+const summaryTest = load('sif/tests/run-uc049-preview-summary-pure.php');
 const endpoint = load('sif/public/api/notifications/uc049-preview.php');
 const runner = load('sif/tests/run-uc049-preview-audit-no-db.php');
 let pass = 0;
@@ -56,5 +58,21 @@ check('HMAC claim before audit wrapper', endpoint.indexOf('->authenticate(') < e
 check('endpoint cannot claim notification or send SMTP', !/NotificationOutboxRepository|NotificationOutboxDeliveryService|PHPMailer|->enqueue\s*\(|->send\s*\(/.test(endpoint));
 check('runner covers first and terminal audit failures', runner.includes('audit unavailable BEFORE bytes') && runner.includes('audit unavailable AFTER bytes'));
 check('runner uses final repositories not subclasses', runner.includes('new FiscalDocumentAccessRepository(new UuidGenerator())') && runner.includes('new DocumentAccessRepository()'));
+check('preview summary is validated before successful ALLOWED audit',
+  service.includes('Uc049PreviewSummaryPolicy::assertSafe($review);')
+  && service.indexOf('Uc049PreviewSummaryPolicy::assertSafe($review);') < finished);
+check('contact evidence and fiscal scope never produce SEND permission',
+  summary.includes('UC069_OPERATOR_SNAPSHOT_CONFIRMED')
+  && summary.includes('NO_OPERATOR_CONFIRMATION_RECORD')
+  && summary.includes("'recipient_authorization'")
+  && summary.includes("'send_allowed'")
+  && summary.includes("'outbox_queued'")
+  && summaryTest.includes('sending permission')
+  && summaryTest.includes('outbox claim'));
+check('preview cannot contain HTTP/header injection or unvalidated message text',
+  summary.includes('strpbrk($subject')
+  && summary.includes('str_contains($body')
+  && summaryTest.includes('subject CRLF injection')
+  && summaryTest.includes('subject NUL injection'));
 console.log('UC049 preview audit structural: ' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);
