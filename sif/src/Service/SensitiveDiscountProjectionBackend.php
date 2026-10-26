@@ -99,8 +99,9 @@ final class SensitiveDiscountProjectionBackend
         if(!$this->caseBound($case,$op))throw SifException::conflict('UC020b commercial case binding changed.');
         $row=$this->one($this->web,'SELECT * FROM inscripcions WHERE ID=? LIMIT 2',[(int)$op['SOURCE_ID']]);
         $payer=SensitiveDiscountEconomicEffectGuard::assertUnpaidWebRow($row);
+        SensitiveDiscountEconomicEffectGuard::assertNoLegacyInvoice($row['FACTURA_RELACIONADA']??null);
         if($payer<1||(string)$row['ID']!==(string)$op['SOURCE_ID']||(string)$row['CURS']!==(string)$op['PRODUCT_CODE']||(string)$row['MES']!==(string)$op['PRODUCT_EDITION']
-            ||!in_array((string)($row['INSC CURS']??''),['0','1'],true)||(string)($row['GENERAT']??'')!=='0'||trim((string)($row['FACTURA_RELACIONADA']??''))!==''){
+            ||!in_array((string)($row['INSC CURS']??''),['0','1'],true)||(string)($row['GENERAT']??'')!=='0'){
             throw SifException::conflict('UC020b enrollment is not an unpaid unfiscalized course.');
         }
         try{$source=json_decode((string)($op['PRICE_SNAPSHOT_JSON']??''),true,32,JSON_THROW_ON_ERROR);}catch(\JsonException){$source=null;}

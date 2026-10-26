@@ -44,6 +44,9 @@ function rejects(int $code,callable $run):void{
     try{$run();throw new RuntimeException('Expected rejection');}
     catch(SifException $e){check($e->getCode()===$code&&!str_contains($e->getMessage(),'PRIVATE_'));}
 }
+foreach([null,'',0,'0'] as $relation){Guard::assertNoLegacyInvoice($relation);check(true);}
+foreach([1,'1',PHP_INT_MAX,(string)PHP_INT_MAX] as $relation)rejects(409,fn()=>Guard::assertNoLegacyInvoice($relation));
+foreach([true,false,'abc',-7,'-7','1.0',' 0','0 ',[],str_repeat('9',30)] as $relation)rejects(503,fn()=>Guard::assertNoLegacyInvoice($relation));
 foreach([0,'0',901,'901'] as $id)check(Guard::assertUnpaidWebRow(['IDPAG'=>$id,'PAGAMENT'=>'0.00'])===(int)$id);
 foreach([null,true,'1.00','-1.00','unknown'] as $paid)rejects(409,fn()=>Guard::assertUnpaidWebRow(['IDPAG'=>0,'PAGAMENT'=>$paid]));
 foreach([null,true,-1,'1junk','99999999999999'] as $id)rejects(409,fn()=>Guard::assertUnpaidWebRow(['IDPAG'=>$id,'PAGAMENT'=>'0.00']));

@@ -101,6 +101,9 @@ foreach([['APPROVED',false,'80.00'],['REJECTED',false,'100.00'],['REJECTED',true
         ok(!$sif->inTransaction()&&!$web->inTransaction(),'failed handoff releases owned read transactions');
     }
 }
+foreach([null,'',0,'0'] as $relation){$f=fixture();$f[1]->data['web']['FACTURA_RELACIONADA']=$relation;action($f,'bind-approved-amount');ok(action($f,'inspect')['proposed_net']==='80.00','canonical backend accepts documented absence marker');}
+foreach([1,'1'] as $relation){$f=fixture();$f[1]->data['web']['FACTURA_RELACIONADA']=$relation;blocked(409,fn()=>action($f,'bind-approved-amount'),'legacy invoice blocks repricing');}
+foreach(['abc','-7',' 0','9999999999999999999999999'] as $relation){$f=fixture();$f[1]->data['web']['FACTURA_RELACIONADA']=$relation;blocked(503,fn()=>action($f,'bind-approved-amount'),'invalid legacy relation fails closed');}
 foreach(['missing','ambiguous','wrong-base','wrong-document','payer','identity','paid','fiscal','boolean-tariff','overflow-tariff'] as $kind){
     $f=fixture();
     if($kind==='missing')$f[1]->data['catalogue']['base']=[];

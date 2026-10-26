@@ -9,6 +9,19 @@ use Prisma\Sif\Exception\SifException;
 /** Necessary no-effects checks; never proof of an all-channel payment fence. */
 final class SensitiveDiscountEconomicEffectGuard
 {
+    /** DEC-UC001-FACTREL-COMPARTIDA: NULL/empty/zero are legitimate absence. */
+    public static function assertNoLegacyInvoice(mixed $relation): void
+    {
+        if(in_array($relation,[null,'',0,'0'],true))return;
+        if((!is_int($relation)&&!is_string($relation))
+            ||!preg_match('/^[1-9][0-9]*$/D',(string)$relation)
+            ||strlen((string)$relation)>strlen((string)PHP_INT_MAX)
+            ||(strlen((string)$relation)===strlen((string)PHP_INT_MAX)&&strcmp((string)$relation,(string)PHP_INT_MAX)>0)){
+            throw SifException::unavailable('Documentary enrollment legacy invoice relation is invalid.');
+        }
+        throw SifException::conflict('Documentary enrollment has a legacy invoice requiring reconciliation.');
+    }
+
     public static function assertUnpaidWebRow(array $row): int
     {
         $idpag=$row['IDPAG']??null;
