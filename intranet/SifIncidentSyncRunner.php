@@ -9,6 +9,8 @@ require_once __DIR__ . '/SifIncidentNotificationBridge.php';
  *
  * @param callable(int,int):array<string,mixed> $fetchSignedPage
  *        Caller autentica la crida HTTP amb HMAC a l'API SIF.
+ * @param null|callable(mysqli):void $afterLockPreflight
+ *        Optional read-only check while holding the canonical sync lock.
  */
 final class SifIncidentSyncRunner
 {
@@ -18,7 +20,8 @@ final class SifIncidentSyncRunner
         array $authorizedUserIds,
         string $expectedSourceEnvironment,
         int $pageSize = 50,
-        int $maxPages = 10000
+        int $maxPages = 10000,
+        ?callable $afterLockPreflight = null
     ): array {
         $expectedSourceEnvironment = strtolower(trim($expectedSourceEnvironment));
         if (!in_array($expectedSourceEnvironment, ['dev', 'development', 'test', 'pre', 'preproduction', 'production'], true)) {
@@ -48,6 +51,12 @@ final class SifIncidentSyncRunner
         $pages = 0;
         $processed = 0;
         try {
+            // Validate origin mapping under this exact advisory lock, before
+            // a single remote fetch or INTRANET projection; exceptions release
+            // the lock through the pre-existing finally clause.
+            if ($afterLockPreflight !== null) {
+                $afterLockPreflight($db);
+            }
             do {
                 $response = $fetchSignedPage($after, $pageSize);
                 self::validatePage($response, $after, $pageSize, $expectedSourceEnvironment);

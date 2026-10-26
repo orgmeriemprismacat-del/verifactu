@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/NotificationAudienceResolver.php';
 require_once __DIR__ . '/SifIncidentSyncRunner.php';
+require_once __DIR__ . '/SifIncidentNotificationOriginGuard.php';
 
 /**
  * Bootstrap compartit entre execucio CLI i peticio administrativa dev.
@@ -45,6 +46,9 @@ final class SifIncidentSyncApplication
             || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
             || strtolower((string) ($parts['host'] ?? '')) !== $host
             || (string) ($parts['path'] ?? '') !== $signedPath
+            // An explicit port could silently route the signed request to
+            // an unintended service despite an exact HTTPS host/path match.
+            || isset($parts['port'])
             || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['fragment']) || isset($parts['query'])) {
             throw new RuntimeException('Unapproved SIF notification synchronization endpoint');
@@ -79,7 +83,18 @@ final class SifIncidentSyncApplication
             return $response;
         };
 
-        $summary = SifIncidentSyncRunner::run($db, $fetch, $recipients, $sourceEnv);
+        // Issue #819: inspect the UUID/numeric origin mapping while holding
+        // the runner's advisory lock, before the first projection. A conflict
+        // fails closed, never migrates data or enables a production writer.
+        $summary = SifIncidentSyncRunner::run(
+            $db,
+            $fetch,
+            $recipients,
+            $sourceEnv,
+            afterLockPreflight: static function (mysqli $lockedDb): void {
+                SifIncidentNotificationOriginGuard::assertCompatible($lockedDb);
+            }
+        );
         $summary['recipient_count'] = count($recipients);
         return $summary;
     }
