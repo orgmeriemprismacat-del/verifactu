@@ -8,8 +8,11 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/src/autoload.php';
 require __DIR__ . '/Support/AeatFixtures.php';
+require __DIR__ . '/Support/Fixtures.php';
 
 use Prisma\Sif\Aeat\RecordFactory;
+use Prisma\Sif\Aeat\FiscalMapper;
+use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Exception\SifException;
@@ -112,6 +115,9 @@ final class Uc074SourceModelPdo extends PDO
         if (preg_match('/^SELECT \* FROM fiscal_queue WHERE IDEMPOTENCY_KEY = \?(?: FOR UPDATE)?$/D', $sql)) {
             return array_values(array_filter($this->queue, static fn (array $row): bool => ($row['IDEMPOTENCY_KEY'] ?? null) === $params[0]));
         }
+        if ($sql === "SELECT * FROM factura_registres WHERE UUID_FACTURA = ? AND TIPUS_REGISTRE = 'ALTA' ORDER BY FISCAL_ORDER LIMIT 2 FOR UPDATE") {
+            return $this->record !== null && $params[0] === $this->record['UUID_FACTURA'] ? [$this->record] : [];
+        }
         if ($sql === 'SELECT * FROM fiscal_chain_state WHERE ID = 1') {
             return [['ID' => 1, 'LAST_FISCAL_ORDER' => $this->record['FISCAL_ORDER'], 'LAST_HASH' => $this->record['HASH_FACT']]];
         }
@@ -197,9 +203,32 @@ function sourceFixture(bool $exempt = false): object
         'IVA_REGIM' => $exempt ? 'EXEMPT' : 'TAXABLE', 'IVA_PCT' => $exempt ? '0.00' : '21.00',
         'IVA_IMPORT' => $exempt ? '0.00' : '21.00', 'TOTAL' => $exempt ? '100.00' : '121.00',
         'CAUSA_EXEMPCIO_NO_SUBJECTA' => $exempt ? 'E1' : null];
+    // The record is a complete immutable issued-invoice source. Synthetic
+    // hashes and an AEAT tree alone cannot attest UC075/076 origin integrity.
+    $payload = Fixtures::invoicePayload(['billing' => ['name' => $invoice['BILLING_NOM_RAO']],
+        'totals' => ['import_base' => '100.00', 'taxable_base' => '100.00',
+            'iva_regim' => $invoice['IVA_REGIM'], 'exemption_reason' => $exempt ? 'E1' : null,
+            'iva_pct' => $invoice['IVA_PCT'], 'iva_import' => $invoice['IVA_IMPORT'], 'total' => $invoice['TOTAL']],
+        'lines' => [['unit_price' => '100.00', 'base' => '100.00', 'import_base' => '100.00',
+            'taxable_base' => '100.00', 'iva_regim' => $invoice['IVA_REGIM'],
+            'exemption_reason' => $exempt ? 'E1' : null, 'iva_pct' => $invoice['IVA_PCT'],
+            'iva_import' => $invoice['IVA_IMPORT'], 'total' => $invoice['TOTAL']]]]);
+    $snapshot = ['version' => 1, 'invoice' => ['number' => $invoice['NUM_VISIBLE'], 'type' => 'F1',
+        'issued_at' => '2024-01-01T19:20:30+01:00', 'billing' => $payload['billing'],
+        'totals' => $payload['totals'], 'lines' => $payload['lines']],
+        'issuer' => ['name' => 'EMISOR TEST', 'nif' => '89890001K'],
+        'system' => ['producer_name' => 'PRODUCTOR TEST', 'producer_nif' => '89890001K',
+            'name' => 'SIF TEST', 'id' => 'PM', 'version' => 'TEST', 'installation_id' => 'SYNTHETIC']];
+    $mapped = (new FiscalMapper())->map($snapshot); $mappedFields = $mapped['aeat_fields'];
+    $aeat = (new RecordFactory())->freeze('RegistroAlta', $mapped['aeat_header'], $mappedFields, null,
+        new DateTimeImmutable('2024-01-01T19:20:30+01:00'));
+    $frozen = ['uuid_factura' => $uuid, 'num_visible' => $invoice['NUM_VISIBLE'], 'fiscal_order' => 1,
+        'type' => 'F1', 'aeat' => $aeat, 'fiscal_snapshot' => $snapshot,
+        'fiscal_snapshot_sha256' => (new \Prisma\Sif\Service\PayloadIdempotencyValidator())->calculateHash($snapshot)];
     $record = ['ID' => 21, 'UUID_FACTURA' => $uuid, 'FISCAL_ORDER' => 1,
-        'TIPUS_REGISTRE' => 'ALTA', 'ESTAT_AEAT' => 'ACCEPTED', 'HASH_FACT' => $aeat['record']['Huella'],
-        'PAYLOAD_JSON' => json_encode(['aeat' => $aeat], JSON_THROW_ON_ERROR)];
+        'TIPUS_REGISTRE' => 'ALTA', 'ESTAT_AEAT' => 'ACCEPTED',
+        'HASH_FACT' => (new HashCalculator())->calculate($frozen, null), 'HASH_FACT_ANT' => null,
+        'PAYLOAD_JSON' => json_encode($frozen, JSON_THROW_ON_ERROR)];
     $queue = [['ID' => 31, 'UUID_FACTURA' => $uuid, 'STATUS' => 'SENT', 'ATTEMPTS' => 1,
         'IDEMPOTENCY_KEY' => 'AEAT|ORIGINAL', 'PAYLOAD_JSON' => json_encode(['fiscal_order' => 1], JSON_THROW_ON_ERROR)]];
     $config = ['env' => 'test', 'fiscal_correction' => ['enabled' => true, 'workflow_enabled' => true,
@@ -214,7 +243,7 @@ function sourceFixture(bool $exempt = false): object
     $core = new FiscalCorrectionCaseService($store, $source, new FiscalCorrectionCaseExecutor($db, $config),
         'TEST', $config['fiscal_correction']['policy_version'], static fn (): int => 1000,
         static fn (): string => '30000000-0000-4000-8000-000000000001');
-    return (object) compact('db', 'source', 'store', 'core', 'config', 'aeat');
+    return (object) compact('db', 'source', 'store', 'core', 'config', 'aeat', 'mappedFields');
 }
 function sourceBuild(object $f, string $cause = 'NO_CHANGE_REVIEW', array $details = []): array
 {
@@ -362,7 +391,7 @@ $tests['accepted cancellation preview uses real AEAT factory without persistence
 $tests['accepted subsanation preview regenerates the immutable registration only'] = static function (): void {
     $f = sourceFixture(); $p = sourceBuild($f, 'REGISTRATION_SUBSANATION', ['correction_summary' => 'Review and regenerate the registration from its immutable data.']);
     sourceAssert($p['available'] === true && $p['decision'] === 'SUBSANACIO' && $p['target_uc'] === 'UC-076', 'Subsanation route');
-    sourceAssert($p['plan']['record_input']['corrected_fields'] === $f->aeat['record'], 'Corrected fields come from immutable AEAT source');
+    sourceAssert($p['plan']['record_input']['corrected_fields'] === $f->mappedFields, 'Corrected fields come from immutable AEAT source');
     $preview = sourceRecordPreview($f, $p);
     sourceAssert($preview['payload']['aeat']['type'] === 'RegistroAlta'
         && $preview['payload']['aeat']['record']['Subsanacion'] === 'S'

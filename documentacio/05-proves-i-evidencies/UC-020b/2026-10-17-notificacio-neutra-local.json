@@ -1,0 +1,37 @@
+{
+  "schema": "uc020b-neutral-notification-plan-v1",
+  "date": "2026-10-17",
+  "pr": 973,
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_sha": "252cb7514c709f800c64b14638e5df1cfabff8e3",
+  "base_branch_head": "bbb5a19293764b43e198f25e921887243e0c603c",
+  "source_sha": "8f9821858df18960085871528b67441e84448247",
+  "runner_sha": "927839a19ab5a7a8c3fdc0de24ea6b765a79ae20",
+  "runtime": "PHP 8.4.24 CLI",
+  "pure_tests": {
+    "pass": 34,
+    "fail": 0
+  },
+  "php_lint": {
+    "pass": 2,
+    "fail": 0
+  },
+  "dependency_sha": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "outcome": "Pure neutral NotificationOutboxRepository envelope; no enqueue/SMTP, payment link or PII.",
+  "offline_suite": {
+    "count": 16,
+    "subset_pass": 3,
+    "subset_failed": 0,
+    "full_suite": "NOT_EXECUTED"
+  },
+  "remaining": [
+    "approved generic email template and recipient policy",
+    "authenticated post-DONE outbox consumer",
+    "durable payment fence #996",
+    "WEB/UC116 integration",
+    "environment/E2E tests"
+  ]
+}

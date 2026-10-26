@@ -1,0 +1,9 @@
+[PASS] testResolvesAuthorizedFiscalCorrectionRole
+[PASS] testConfigurationMustContainAtLeastOneWriteRole
+[PASS] testRejectsConfiguredRoleBeyondAuditStorageLimit
+[PASS] testRejectsActorWithoutAuthorizedFiscalRole
+[PASS] testDoesNotTrustCallerProvidedScope
+[PASS] testRejectsMissingAuthenticatedActor
+[PASS] testRolesAreMatchedCaseInsensitivelyWithoutDuplication
+
+UC-074 fiscal scope: 7 passed, 0 failed

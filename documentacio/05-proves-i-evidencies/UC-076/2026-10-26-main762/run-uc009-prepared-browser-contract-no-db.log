@@ -1,0 +1,16 @@
+[PASS] UC-009 prepared UI: same maximum attempt number: no reconciliation offered
+[PASS] UC-009 prepared UI: unique terminal record can show guarded action
+[PASS] UC-009 prepared UI: unique UNCERTAIN record can show evidence action
+[PASS] UC-009 prepared UI: scientific notation cannot offer terminal action
+[PASS] UC-009 prepared UI: scientific notation in runner-up disables otherwise valid action
+[PASS] UC-009 prepared UI: decimal notation cannot offer UNCERTAIN evidence action
+[PASS] UC-009 prepared UI: null runner-up disables terminal action
+[PASS] UC-009 prepared UI: zero attempt number cannot offer terminal action
+[PASS] UC-009 prepared UI: unsafe integer must not round into a selectable attempt
+[PASS] UC-009 prepared UI: canonical leading-zero decimal remains selectable
+[PASS] UC-009 prepared UI: signed BIGINT ID survives detail and selected state
+[PASS] UC-009 prepared UI: maximum signed BIGINT ID survives detail
+[PASS] UC-009 prepared UI: leading-zero BIGINT ID is normalized without rounding
+[PASS] UC-009 prepared UI: scientific notation queue link is not requested
+[PASS] UC-009 prepared UI: out-of-range queue link is not requested
+UC-009 prepared browser contract: 15 PASS / 0 FAIL; in-memory only

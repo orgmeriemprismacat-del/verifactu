@@ -5,7 +5,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
 $workflow = ['enabled' => false, 'csrf' => ''];
 try {
@@ -15,7 +15,7 @@ try {
     }
     // UUID and all facts stay out of navigation URLs, browser history and logs.
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
-    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css'] as $asset) {
+    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css', 'js/invoice-treatment-workflow.js'] as $asset) {
         if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
@@ -28,6 +28,15 @@ try {
         }
         require_once __DIR__ . '/InvoiceFiscalCaseAccess.php';
         $workflow = InvoiceFiscalCaseAccess::bootstrap($identity);
+    }
+    $uc076Entry = getenv('SIF_UC076_INTRANET_ENABLED') === '1';
+    $uc076Csrf = '';
+    if ($uc076Entry) {
+        foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
+            if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('UC076 entry dependency unavailable', 503);
+        }
+        require_once __DIR__ . '/IntranetMutationCsrf.php';
+        $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');
     }
 } catch (Throwable $error) {
     [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);
@@ -44,16 +53,19 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
-    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=7">
-    <script src="/js/invoice-treatment-review.js?v=7" defer></script>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=8">
+    <script src="/js/invoice-treatment-review.js?v=9" defer></script>
+    <script src="/js/invoice-treatment-workflow.js?v=3" defer></script>
 <?php if ($workflow['enabled']): ?>
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
-    <script src="/js/invoice-fiscal-case.js?v=1" defer></script>
+    <script src="/js/invoice-fiscal-case.js?v=2" defer></script>
+<?php endif; ?>
+<?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
 <?php endif; ?>
 </head>
-<body><main class="invoice-treatment-review">
+<body><main id="invoice-treatment-review" class="invoice-treatment-review" data-uc076-entry-csrf="<?= htmlspecialchars($uc076Csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <a href="/alumnes/factura/">← Consulta de factures</a>
     <h1>Revisar tractament de la factura</h1>
     <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>

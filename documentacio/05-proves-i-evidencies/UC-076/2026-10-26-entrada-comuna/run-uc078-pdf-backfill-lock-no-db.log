@@ -1,0 +1,8 @@
+[PASS] historical after preview
+[PASS] NO_VERIFACTU after preview
+[PASS] MIGRACIO after preview
+[PASS] MIGRATION after preview
+[PASS] invoice deleted before lock
+[PASS] eligible but job already present
+[PASS] dry-run never acquires invoice locks
+UC-078 PDF backfill lock revalidation: 7 PASS, 0 FAIL

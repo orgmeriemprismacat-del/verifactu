@@ -16,6 +16,13 @@ abstract class InvoiceReadDatabaseConnection
     {
         $environment = getenv('SIF_ENV');
         $prefix = $this->configurationPrefix();
+        if (in_array($environment, ['preproduction', 'production'], true)) {
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
+            $settings = IntranetIdentityEnvironment::configuration($prefix);
+            $this->openReadConnection($settings['host'], $settings['user'], $settings['password'],
+                $settings['database'], $settings['port']);
+            return;
+        }
         $dsn = (string) (getenv($prefix . '_DSN') ?: '');
         if (!in_array($environment, ['development', 'test'], true) || !str_starts_with($dsn, 'mysql:')) {
             throw new RuntimeException('Connexio de lectura no preparada per aquest entorn', 503);
@@ -40,8 +47,13 @@ abstract class InvoiceReadDatabaseConnection
             || ($environment === 'test' && !in_array($host, ['127.0.0.1', 'localhost', '::1'], true))) {
             throw new RuntimeException('Connexio de lectura fora de la frontera autoritzada', 503);
         }
+        $this->openReadConnection($host, $user, (string) (getenv($prefix . '_PASSWORD') ?: ''), $expected, (int) $port);
+    }
+
+    private function openReadConnection(string $host, string $user, string $password, string $database, int $port): void
+    {
         try {
-            $connection = new mysqli($host, $user, (string) (getenv($prefix . '_PASSWORD') ?: ''), $expected, (int) $port);
+            $connection = new mysqli($host, $user, $password, $database, $port);
             $connection->set_charset('utf8mb4');
             $this->connexio = $connection;
         } catch (Throwable $exception) {

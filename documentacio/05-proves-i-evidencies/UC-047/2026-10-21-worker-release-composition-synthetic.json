@@ -1,0 +1,64 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "kind": "release composition contract",
+  "owner_pr": 946,
+  "external_owner_pr": 976,
+  "reference": {
+    "main": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+    "reconciled_candidate": "7e7856818139899a8cc72e17577ad8f652e28c39",
+    "test_commit": "2a47613d6a46fb959295442be498f1c260ea491e",
+    "workflow_commit": "8fb6694aeb7c324a1d1668b1e09bcffeff9ad861",
+    "test_path": "sif/tests/Contract/uc047-worker-release-composition-no-db.php",
+    "test_blob": "99fa2bf6345a59fea495cc497dee01720cccec6f",
+    "worker_pr_976_blob": "8d05b39845751d936058ed3b21fbce33f5613c08"
+  },
+  "execution": {
+    "engine": "PHP 8.4.24 CLI in isolated filesystem",
+    "test_exact_git_blob_verified": true,
+    "syntax_lint": "PASS",
+    "legacy_fixture": {
+      "scope": "Same five-argument constructor shape as inspected in current PR #976; synthetic worker source, not real worker execution",
+      "checks_pass": 1,
+      "checks_fail": 4,
+      "exit_code": 1,
+      "expected": true
+    },
+    "composed_fixture": {
+      "scope": "Synthetic six-argument bootstrap with distinct writer, explicit env gate and Uc047LegacyWebWriterConnection::open",
+      "checks_pass": 5,
+      "checks_fail": 0,
+      "exit_code": 0,
+      "expected": true
+    }
+  },
+  "actual_worker": "STATIC REVIEW FAIL on #976/current main: worker has five constructor arguments and no UC047 writer opt-in/open",
+  "manifest": "STATIC REVIEW FAIL: main and #976 both lack eight sifFiles and inc/SifLegacySummaryReader.php webFiles",
+  "not_executed": [
+    "real worker PHP execution",
+    "full UC047 offline suite and CI jobs",
+    "MySQL transactions and permissions",
+    "E2E Redsys, web read/checkout, SMTP/AEAT",
+    "release builder with composite sources"
+  ],
+  "ownership": {
+    "pr946": [
+      "new test contract",
+      "uc047-offline.yml release job/lint"
+    ],
+    "pr976": [
+      "sif/scripts/process-redsys-callback-queue.php",
+      "sif/config/pay-domain-deployment.json"
+    ],
+    "no_competing_edit": true
+  },
+  "no_side_effects": [
+    "no merge",
+    "no DDL",
+    "no FTP/deploy",
+    "no flags",
+    "no reconfiguration",
+    "no real payments"
+  ],
+  "overall": "OWN CODE AND RELEASE GATE PREPARED; INTEGRATION PENDING #976; NO-GO"
+}

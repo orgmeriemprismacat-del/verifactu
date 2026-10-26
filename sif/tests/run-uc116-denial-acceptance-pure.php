@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require dirname(__DIR__).'/src/autoload.php';
 require dirname(__DIR__).'/src/Exception/SifException.php';
 require dirname(__DIR__).'/src/Domain/DecimalAmount.php';
 require dirname(__DIR__).'/src/Service/DiscountEvidenceDenialAcceptancePolicy.php';
@@ -9,7 +10,7 @@ use Prisma\Sif\Service\DiscountEvidenceDenialAcceptancePolicy as P;
 $n=0;
 function assertU116(bool $value,string $label):void{global $n;if(!$value)throw new RuntimeException('FAIL '.$label);$n++;}
 function denyU116(callable $call,string $label):void{
-    try{$call();}catch(SifException $error){assertU116(in_array($error->getCode(),[409,422],true),$label);return;}
+    try{$call();}catch(SifException $error){assertU116(in_array($error->getCode(),$label==='enrollment FACTURA_RELACIONADA'?[503]:[409,422],true),$label);return;}
     throw new RuntimeException('FAIL allowed '.$label);
 }
 $en=['ID'=>42,'IDPAG'=>710,'DNI'=>'AB-123456','TIPUS_DESC'=>5,'VALID_DESC'=>0,

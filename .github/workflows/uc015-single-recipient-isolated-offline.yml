@@ -1,0 +1,76 @@
+name: UC-015 PACK one recipient isolated (no DB)
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/enviarInscripcioPack.php'
+      - 'web/inc/PackEnrollment*.php'
+      - 'web/inc/PackPayment*.php'
+      - 'web/inc/PackIntentResponseGuard.php'
+      - 'web/PagamentGrupAutomatic.php'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'web/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'sif/src/Service/RedsysPack*.php'
+      - 'sif/public/api/redsys/intents/create.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/tests/run-uc015-single-recipient-isolated-offline.cjs'
+      - 'sif/tests/run-uc015-checkout-gates.cjs'
+      - 'sif/tests/run-uc015-pay-closure-no-db.cjs'
+      - 'sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs'
+      - 'sif/src/Service/RedsysLegacySyncingProcessor.php'
+      - 'sif/src/Service/LegacySyncService.php'
+      - 'sif/src/Service/PackPaymentNotificationService.php'
+      - 'sif/scripts/process-redsys-pack.php'
+      - 'sif/src/Service/ManualCourseReceiptDeliveryWorker.php'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'web/database/bootstrap/*.sql'
+      - 'web/database/schema-next/*.sql'
+      - 'web/database/schema-candidates/*.sql'
+      - 'web/tests/uc015_pack_*.php'
+      - 'web/tests/uc015_pack_*.cjs'
+      - 'sif/tests/run-uc015-pack-*.php'
+      - 'web/inc/PayPackReturnContext.php'
+      - 'web/inc/PayPackStatusClient.php'
+      - 'web/tests/uc015_pack_view_single_recipient_no_db.php'
+      - '.github/workflows/uc015-single-recipient-isolated-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pack-one-recipient:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP lint (isolated PACK routes and helpers)
+        run: |
+          php -l web/ajax/enviarInscripcioPack.php
+          php -l web/PagamentGrupAutomatic.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php
+          php -l web/inc/PackPaymentGate.php
+          php -l web/inc/PackIntentResponseGuard.php
+          php -l web/inc/PackPaymentConfirmationPost.php
+          php -l web/inc/PackEnrollmentMoneyAllocator.php
+          php -l web/inc/PackEnrollmentRequestFingerprint.php
+          php -l web/inc/PackEnrollmentPostCommitMailer.php
+          php -l sif/src/Service/RedsysPackInvoiceService.php
+          php -l sif/src/Service/RedsysPackEvidenceVerifier.php
+          php -l sif/public/api/redsys/intents/create.php
+          php -l web/tests/uc015_pack_view_single_recipient_no_db.php
+      - name: PACK single-recipient offline regressions
+        run: |
+          node --check sif/tests/run-uc015-pay-closure-no-db.cjs
+          node --check sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs
+          node --check sif/tests/run-uc015-single-recipient-isolated-offline.cjs
+          node --check sif/tests/run-uc015-checkout-gates.cjs
+          node sif/tests/run-uc015-single-recipient-isolated-offline.cjs
+      - name: Verify disposable PAY build and PHP inspectors (strict)
+        run: node sif/tests/run-uc015-checkout-gates.cjs --builder-only

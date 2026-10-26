@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/work/uc076-current-owner/intranet/tests/test-uc076-common-entry-http.py", line 164, in <module>
+    if __name__=='__main__': main()
+                             ^^^^^^
+  File "/workspace/work/uc076-current-owner/intranet/tests/test-uc076-common-entry-http.py", line 114, in main
+    else: raise RuntimeError('Fixture server unavailable')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Fixture server unavailable

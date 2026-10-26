@@ -1,0 +1,20 @@
+[PASS] validated bootstrap identity and roles cannot be replaced by a stale legacy profile
+[PASS] executor scope remains distinct
+[PASS] menu edit cannot grant fiscal scope
+[PASS] fiscal scope cannot bypass edit permission
+[PASS] fiscal scope cannot bypass read permission
+[PASS] missing invoice permission lookup fails closed
+[PASS] empty approval_roles fails closed
+[PASS] malformed approval_roles fails closed
+[PASS] empty execution_roles fails closed
+[PASS] malformed execution_roles fails closed
+[PASS] empty reason_codes fails closed
+[PASS] malformed reason_codes fails closed
+[PASS] OFF gate fails before identity
+[PASS] explicit configured same origin accepted
+[PASS] foreign origin rejected
+[PASS] XHR header alone cannot establish origin
+[PASS] session purpose CSRF accepted
+[PASS] UC075 token scope cannot authorize UC076
+[PASS] forged CSRF rejected
+UC076 authorization: 19 PASS / 0 FAIL; synthetic users, no HTTP/DB

@@ -97,18 +97,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $_POST
                 );
 
-                $packBillingConfirmation = null;
-                if (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
-                    require_once __DIR__ . '/PackCheckoutToken.php';
-                    require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
-                    require_once __DIR__ . '/inc/PackBillingScope.php';
-                    require_once __DIR__ . '/inc/PackBillingConfirmation.php';
-                    $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
-                        PackBillingScope::fromApproved($validatedPackCheckout),
-                        (string) ($_POST['pack_checkout_token'] ?? ''),
-                        (string) ($_POST['pack_billing_nonce'] ?? '')
-                    );
+                // PACK confirmation is mandatory for a NEW bank intent.
+                // Leave historic callbacks and other channels unchanged.
+                $packBillingConfirmationEnabled = filter_var(
+                    getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                if (!$packBillingConfirmationEnabled) {
+                    $preflightDb->desconectarBD();
+                    http_response_code(503);
+                    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
                 }
+                require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
+                $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
+                require_once __DIR__ . '/PackCheckoutToken.php';
+                require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+                require_once __DIR__ . '/inc/PackBillingScope.php';
+                require_once __DIR__ . '/inc/PackBillingConfirmation.php';
+                $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
+                    PackBillingScope::fromApproved($validatedPackCheckout),
+                    $packConfirmedPost['checkout_token'],
+                    $packConfirmedPost['billing_nonce']
+                );
 
                 $packOrder = (string) random_int(100000000000, 999999999999);
                 $intent = (new SifPaymentIntentClient())->create([
@@ -123,26 +133,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'billing_confirmation' => $packBillingConfirmation,
                 ]);
 
-                $canonicalPackOrder = trim((string) ($intent['ds_order'] ?? ''));
-                if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $canonicalPackOrder) !== 1) {
-                    throw new RuntimeException('PACK_INTENT_ORDER_MISMATCH');
-                }
-                // DS_ORDER may be reused canonically by SIF; never trust the
-                // remaining contract of an intent until all fields match.
-                $amountFromSif = trim((string) ($intent['expected_amount'] ?? ''));
-                $packContractValid =
-                    trim((string) ($intent['uuid_intent'] ?? '')) !== ''
-                    && (int) ($intent['idpag'] ?? 0) === (int) $validatedPackCheckout['idpag']
-                    && strtoupper(trim((string) ($intent['source_type'] ?? ''))) === 'PACK'
-                    && (string) ($intent['source_id'] ?? '') === (string) $validatedPackCheckout['source_id']
-                    && preg_match('/^\d{1,10}\.\d{2}$/D', $amountFromSif) === 1
-                    && $amountFromSif === (string) $validatedPackCheckout['payment_amount']
-                    && strtoupper(trim((string) ($intent['currency'] ?? ''))) === 'EUR'
-                    && (string) ($intent['terminal'] ?? '') === $packTerminal
-                    && strtoupper(trim((string) ($intent['status'] ?? ''))) === 'PENDING';
-                if (!$packContractValid) {
-                    throw new RuntimeException('PACK_INTENT_CONTRACT_MISMATCH');
-                }
+                // Validate the entire signed SIF response, not just DS_ORDER,
+                // before bank handoff or any PAY return capability.
+                require_once __DIR__ . '/inc/PackIntentResponseGuard.php';
+                $canonicalPackOrder = PackIntentResponseGuard::canonicalOrder(
+                    $intent,
+                    (int) $validatedPackCheckout['idpag'],
+                    (string) $validatedPackCheckout['source_id'],
+                    (string) $validatedPackCheckout['payment_amount'],
+                    $packTerminal
+                );
 
                 $packOrder = $canonicalPackOrder;
 

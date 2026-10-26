@@ -1,0 +1,41 @@
+[FAIL] committed response echoes verified business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed response requires expected request
+[FAIL] committed response echoes verified business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed response requires expected request
+[FAIL] committed response echoes verified business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed phase rejects foreign or missing business request
+[FAIL] committed response requires expected request
+[FAIL] notification recovery requires explicit verified case binding
+[PASS] transport remains disabled without explicit DEV flag
+[PASS] production cannot enable projection
+[PASS] unsigned HTTP destination refused
+[PASS] production PAY destination refused
+[PASS] transport accepts only signed case/action/request identifiers
+[PASS] roles deduplicated before HMAC
+[PASS] HMAC matches the server canonical request contract
+[PASS] proof prohibited on inspection
+[PASS] reject consent control byte 0
+[PASS] reject consent control byte 13
+[PASS] reject consent control byte 10
+[PASS] Secretary and HMAC payloads share the same allowlist
+[PASS] browser cannot supply a price
+[PASS] internal reason never leaves projected price response
+[PASS] matching pending request accepted
+[PASS] pending response without expected business id rejected
+[PASS] cross-business pending response rejected
+[PASS] server-confirmed replay accepted for same ID
+[PASS] unconfirmed READY without true replay blocked
+[PASS] acknowledge bound to same journal accepted
+[PASS] acknowledge response from other business journal rejected
+
+Warning: Undefined array key "request_id" in /workspace/work/oct26-binding-baseline/intranet/tests/uc020b-projection-transport-pure.php on line 103
+
+Warning: Undefined array key "request_id" in /workspace/work/oct26-binding-baseline/intranet/tests/uc020b-projection-transport-pure.php on line 103
+
+Warning: Undefined array key "request_id" in /workspace/work/oct26-binding-baseline/intranet/tests/uc020b-projection-transport-pure.php on line 103
+UC020b projection transport: 21 PASS / 13 FAIL

@@ -1,0 +1,142 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "scope": "Fail-closed operational SIF revision cursor before any WEB summary projection",
+  "owner_pr": 946,
+  "main_at_test": "38b9f05253c668960c848f3a91224ff63683ff0a",
+  "source_changes": {
+    "revision_repository": {
+      "path": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "before_blob": "f5586836d5d28f53d3e332eb2e2ea056da226d33",
+      "after_blob": "c7096619f940d34a4e06998727a3d3f745f37e82",
+      "commit": "f9c2d536278408e2c5f80e955f5fa258fa21d42b",
+      "invariant": "After UPDATE, re-read VERSION_NO and SNAPSHOT_HASH FOR UPDATE; fail 409/rollback before COMMIT if missing or divergent"
+    },
+    "pdo_fixture": {
+      "path": "sif/tests/Support/Uc047JournalPdo.php",
+      "before_blob": "7309ecfc5f8f4c140d4da3a50a997deac51e5b74",
+      "after_blob": "6639584b26c6236f5d853a0273cf66d2d846922e",
+      "commit": "17aac0e9fe5d3c2d1f936aa057e91ea0ace728a3",
+      "mutation": "dropRevisionUpdate returns true without persistence"
+    },
+    "test": {
+      "path": "sif/tests/Contract/uc047-revision-postconditions-no-db.php",
+      "blob": "bcaa15af8875891df552d982937b4fb7ffd5da88",
+      "commit": "be0f505f23886a944065f14a11bae0d078329bd0"
+    },
+    "runner": {
+      "path": "sif/tests/run-uc047-contracts-no-db.php",
+      "blob": "cd82a8357ba5e3e6028f41aa7af6870675ef7647",
+      "commit": "186359bfe7f2518bd99c1e091c4f9680e022dc22"
+    },
+    "canonical_offline_runner": {
+      "path": "sif/tests/run-uc047-offline.php",
+      "new_blob": "9e5e9047c13edde4db5bcbe49527594caed690f0",
+      "commit": "4a083306cf574d8e9b294fb17d626a66188d22e5"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc047-offline.yml",
+      "new_blob": "701c78c02e669e14f23ec7e71deae1d080b5ef03",
+      "commit": "c478bfde7779d0f7fd5a44ecf75d9f0531f42b3"
+    }
+  },
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "source_check": "All source files for test and core runner copied byte-for-byte from GitHub and compared with git hash-object",
+    "baseline": {
+      "passed": 12,
+      "failed": 3,
+      "exit_code": 1,
+      "expected_detection": true
+    },
+    "fixed": {
+      "passed": 15,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "suite": {
+      "command": "php sif/tests/run-uc047-contracts-no-db.php",
+      "passed": 167,
+      "failed": 0,
+      "exit_code": 0,
+      "stdout_sha256": "752912daa61e9b6ca530b5374460e1c9f7338a443aa8b9ab2b6b20a6622e1ecb"
+    },
+    "cases": [
+      "initial revision 1",
+      "stored version/hash matches",
+      "same revision idempotent",
+      "state change increments revision",
+      "revision 2 durable state",
+      "silent update rejects (409)",
+      "rollback keeps preceding cursor",
+      "retry after fix advances once",
+      "silent initial insert/update rejects",
+      "initial rollback leaves no cursor",
+      "corrupt revision rejects",
+      "corrupt cursor not reset",
+      "active SIF transaction rejected",
+      "failed update returns 503",
+      "SQL failure rolls back"
+    ],
+    "sources_verified": [
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+      },
+      {
+        "path": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+        "git_blob": "c7096619f940d34a4e06998727a3d3f745f37e82"
+      },
+      {
+        "path": "sif/tests/Support/Uc047JournalPdo.php",
+        "git_blob": "6639584b26c6236f5d853a0273cf66d2d846922e"
+      },
+      {
+        "path": "sif/tests/Contract/uc047-revision-postconditions-no-db.php",
+        "git_blob": "bcaa15af8875891df552d982937b4fb7ffd5da88"
+      },
+      {
+        "path": "sif/tests/run-uc047-contracts-no-db.php",
+        "git_blob": "cd82a8357ba5e3e6028f41aa7af6870675ef7647"
+      }
+    ]
+  },
+  "ci": {
+    "head": "c478bfde7779d0f7fd5a44ecf75d9f0531f42b3b",
+    "run_id": 39620177327,
+    "jobs": [
+      {
+        "name": "uc047-release",
+        "conclusion": "failure",
+        "steps_executed": 0
+      },
+      {
+        "name": "uc047-offline",
+        "conclusion": "failure",
+        "steps_executed": 0
+      }
+    ],
+    "description": "No PHP workflow steps executed; cannot use GitHub Actions as PHP PASS/FAIL"
+  },
+  "not_executed": [
+    "Full canonical offline runner on complete GitHub checkout",
+    "Physical MySQL8 InnoDB/GET_LOCK and multi-session transactions",
+    "Real WEB mysqli and PAY HTTP/checkout",
+    "Redsys bank callback worker",
+    "DEV/PRE/PROD, SMTP/AEAT"
+  ],
+  "integration_dependencies": [
+    "PR #976 manifest 8 SIF + 1 WEB paths",
+    "PR #976 worker separate sixth summary writer PDO",
+    "commercial CURS/PACK/GRUP writer privileges"
+  ],
+  "operations_not_performed": [
+    "merge to main",
+    "DDL/migrations",
+    "deploy/FTP",
+    "flags/secrets/grants/cron",
+    "real fiscal processing"
+  ],
+  "classification": "IMPLEMENTED_AND_PHP_FOCALLY_TESTED_IN_PR_946; GLOBAL_RELEASE_NO_GO"
+}

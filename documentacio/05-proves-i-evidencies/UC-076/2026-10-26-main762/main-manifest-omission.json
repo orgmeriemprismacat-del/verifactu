@@ -1,0 +1,17 @@
+{
+  "main": "76261957de7c39f780273b360e017fcf69965779",
+  "proof": "static set of all main src/public-api PHP and migration SQL versus main sifFiles; no code/migration executed",
+  "main_missing": [
+    "database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+    "public/api/fact-relations/manage.php",
+    "src/Contract/FactRelationMaintenanceStore.php",
+    "src/Repository/PdoFactRelationMaintenanceStore.php",
+    "src/Service/FactRelationAuditPolicy.php",
+    "src/Service/FactRelationMaintenancePolicy.php",
+    "src/Service/FactRelationMaintenanceService.php"
+  ],
+  "candidate_missing": [],
+  "action": "add seven existing canonical main paths to metadata; bytes unchanged",
+  "main_count": 1083,
+  "candidate_count": 1110
+}

@@ -1,0 +1,42 @@
+PASS direct original to rectification preserves approved read fields only
+PASS querying the rectification accepts its original endpoint
+PASS full multi-hop family is accepted when querying root
+PASS full multi-hop family is accepted when querying middle
+PASS full multi-hop family is accepted when querying leaf
+PASS sibling rectification remains part of the family without touching current invoice
+PASS duplicates retain their source order rather than being hidden
+PASS connected graph does not classify fiscal legality or grant actions
+PASS uppercase UUIDs normalize without altering visible numbers
+PASS unrelated injected edge rejects the entire family
+PASS nonempty graph that omits queried invoice fails closed
+PASS self-loop is rejected even if connected to queried invoice
+PASS malformed family collection or row #0 fails closed
+PASS malformed family collection or row #1 fails closed
+PASS malformed family collection or row #2 fails closed
+PASS malformed family collection or row #3 fails closed
+PASS malformed family collection or row #4 fails closed
+PASS malformed family collection or row #5 fails closed
+PASS malformed family collection or row #6 fails closed
+PASS malformed family collection or row #7 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICADA fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICATIVA fails closed
+PASS missing or null family is unavailable 'missing'
+PASS missing or null family is unavailable NULL
+PASS empty family is an empty projection not proof no rectifications exist
+PASS raw relations and history cannot substitute for absent family
+PASS absent or malformed optional descriptions remain unknown without inference
+PASS real canonical MINIMAL policy preserves redacted family as neutral empty projection
+PASS family projection does not alter existing relation and movement availability
+Invoice treatment fiscal family: 41 PASS / 0 FAIL; pure graph projection, no DB or HTTP

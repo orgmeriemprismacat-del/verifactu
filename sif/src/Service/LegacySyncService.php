@@ -215,6 +215,9 @@ final class LegacySyncService
                 $numVisible, $estatCobrament, $uuidPayment
             );
         }
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+            throw SifException::conflict('UC-047 summary requires committed SIF context');
+        }
         foreach ($relations as $relation) {
             $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
             if (!isset($relation['source_id'])) {

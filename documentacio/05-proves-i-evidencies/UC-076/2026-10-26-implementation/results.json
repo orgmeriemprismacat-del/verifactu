@@ -1,0 +1,115 @@
+{
+  "scope": "current main plus reviewed UC074/UC076 files, no merge or deployment",
+  "runners": [
+    {
+      "runner": "sif/tests/run-uc076-offline.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS][static-source-contract] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync",
+        "32 PASS, 0 FAIL; MySQL/HTTP/AEAT/hosting NO EXECUTAT"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc076-implementation.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] testInconsistentTerminalDeliveryCannotProduceAProposal",
+        "UC076 implementation: 22 PASS / 0 FAIL; SQLite memory fixture, no MySQL/HTTP/AEAT"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] socket override rejected",
+        "UC-074 legacy CLI: 18 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] UC005-only permissions do not grant record approval",
+        "UC-074 fiscal record approval gates: 11 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] test label forged from non-test runtime denied",
+        "UC-074 default-deny service: 8 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] missing AEAT invoice identity",
+        "UC-074 bound AEAT ALTA: 14 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] runtime switched from test to production denied",
+        "UC-074 live PDO test-capability gate: 7 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] forged execution role denied",
+        "UC-074 fiscal record signed API: 15 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] UC-074 subsanation source missing -> 503, no DB/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc055-invoice-queue-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "UC-055 producer-to-queue contract: 5/5 PASS (no database)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc055-document-queue-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "UC-055 document queue boundary: 29/29 PASS (no database)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc069-persistence-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] real TransactionRunner keeps evidence unchanged on bad replay",
+        "UC-069 persistence seam: 23 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc078-pdf-backfill-lock-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "[PASS] dry-run never acquires invoice locks",
+        "UC-078 PDF backfill lock revalidation: 7 PASS, 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+      "exit_code": 0,
+      "tail": [
+        "PASS UC087 boundary: original payload and frozen identity remain immutable",
+        "UC087 issuance boundaries no-DB: 254 PASS"
+      ]
+    }
+  ],
+  "inspector_exit": 0
+}

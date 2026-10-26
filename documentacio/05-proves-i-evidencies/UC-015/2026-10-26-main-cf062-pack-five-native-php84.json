@@ -1,0 +1,98 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "scope": "PACK íntegre, un receptor fiscal; proves PHP pures sense BD/SMTP/Redsys",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reference_branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "source_head": "39867029c4e72f79567fa0a8d71efb730937e245",
+  "main_parent": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "node": "22.16.0",
+  "php": "8.4.24",
+  "source_verification": "Tots els 10 fitxers PHP de proves i helpers coincideixen byte a byte amb els blobs de la PR, comprovats amb git hash-object al directori temporal local abans d'executar-los.",
+  "files": {
+    "web/inc/PackIntentResponseGuard.php": "f65c591d7c63a5c878452317f7ac3e6559ce5e15",
+    "web/inc/PackPaymentConfirmationPost.php": "853f7db488e13302d6d529c91c25794c876fb55b",
+    "web/inc/PackEnrollmentPostCommitMailer.php": "0ded50f3ec02866a225011615ba5488b4166cb4c",
+    "web/inc/PackEnrollmentMoneyAllocator.php": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32",
+    "web/inc/PackEnrollmentRequestFingerprint.php": "7752a841766dbedbe59a71321e6ffc7ad95a9de4",
+    "web/tests/uc015_pack_intent_post_contract_no_db.php": "779874f66effe990de32eaed4a243694446d39ac",
+    "web/tests/uc015_pack_postcommit_mail_no_db.php": "ce5044007eba4654a4beea2f6f1d1c3bb96b9423",
+    "web/tests/uc015_pack_enrollment_money_no_db.php": "5a6ad132e2b8d03136981aa0af1cc2d17f79dfe8",
+    "web/tests/uc015_pack_request_fingerprint_no_db.php": "80d80ee9c533f296f1a8d39c2c2fd794818d0141",
+    "web/tests/uc015_pack_enrollment_money_property_no_db.php": "3a75914b762b3934a7ceff79e4eb89cf645d34b1"
+  },
+  "executed": [
+    {
+      "command": "php -l (10 exact source files)",
+      "passed": 10,
+      "total": 10,
+      "fail": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_intent_post_contract_no_db.php",
+      "passed": 47,
+      "total": 47,
+      "fail": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_postcommit_mail_no_db.php",
+      "passed": 20,
+      "total": 20,
+      "fail": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_enrollment_money_no_db.php",
+      "passed": 44,
+      "total": 44,
+      "fail": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_request_fingerprint_no_db.php",
+      "passed": 2024,
+      "total": 2024,
+      "fail": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_enrollment_money_property_no_db.php",
+      "passed": 10000,
+      "total": 10000,
+      "fail": 0
+    }
+  ],
+  "native_focal_total": 12135,
+  "native_focal_failed": 0,
+  "source_only_closure": {
+    "manifest_sha": "1ad77f9ef315668542ba57094462fd507c3ba7d5",
+    "git_recursive_tree_sha": "c37f75771374e4966d1e4f5017528983377e7c50",
+    "sif_files": 1079,
+    "web_files": 128,
+    "web_runtime": 683,
+    "pay_private": 83,
+    "required_sif_runtime": 861,
+    "undeclared": 0,
+    "missing": 0,
+    "duplicate": 0,
+    "nonregular": 0
+  },
+  "limitations": {
+    "complete_checkout": false,
+    "all_16_offline_scripts_executed": false,
+    "php_inspectors_executed": false,
+    "pay_builder_require_complete_executed": false,
+    "mysql8_executed": false,
+    "redsys_test_executed": false,
+    "aeat_executed": false,
+    "real_smtp_executed": false,
+    "e2e_executed": false,
+    "github_clone": "Not possible from container (DNS github.com unavailable); focal exact blobs were copied into an isolated temporary tree."
+  },
+  "production_effects": {
+    "merge_main": false,
+    "ftp": false,
+    "ddl": false,
+    "flags": false,
+    "bank_charge": false,
+    "mail_send": false
+  },
+  "result": "NATIVE_FOCAL_PASS_ONLY; NOT_READY_FOR_RELEASE"
+}

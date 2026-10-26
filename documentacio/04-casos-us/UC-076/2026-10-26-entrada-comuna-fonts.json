@@ -1,0 +1,330 @@
+{
+  "main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "source_1316": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+  "source_1333": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+  "scope": "UC076 entry plus reviewed common read/workflow consumer dependencies only",
+  "files": [
+    {
+      "path": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "0b78b5335a9652b1f1062fdb97c01df87cad5819",
+      "candidate_blob": "b5043ad6407a9fde8959500e7de6b7eb5043defd",
+      "classification": "ADAPTAT_PRESERVA_ADDENDES"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "86ebcfcb84b02cdbec371f7636324b8892b4b95e",
+      "candidate_blob": "98253d0f8c59b41178bf67c6792c09bbf52ee8cc",
+      "classification": "ADAPTAT_PRESERVA_REGISTRE_MAIN"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/08-entrada-comuna-2026-10-26.md",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "996bbfab67a91610749fcf2210603c9888b6a7bd",
+      "candidate_blob": "996bbfab67a91610749fcf2210603c9888b6a7bd",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "9ffe957b92d35e1756d8e0357819b83913f7d369",
+      "candidate_blob": "989fd6a081482e1512d7e16788ef6371207819c4",
+      "classification": "ADAPTAT_INDEX_HISTORIC"
+    },
+    {
+      "path": "intranet/Uc076InvoiceSelection.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "candidate_blob": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "73d93c2405fd1e240c0a0961fd9fade32b22b5d2",
+      "candidate_blob": "73d93c2405fd1e240c0a0961fd9fade32b22b5d2",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-invoice-selection.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "8931b018f921b331554beaa663585d95030691bd",
+      "candidate_blob": "8931b018f921b331554beaa663585d95030691bd",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "8da367efaf2a65e70644fb8e11311c1d865d9fad",
+      "candidate_blob": "8da367efaf2a65e70644fb8e11311c1d865d9fad",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/js/uc076-invoice-selection.js",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "446c78577067f07c69b17d6e450b5e220c7a6959",
+      "candidate_blob": "446c78577067f07c69b17d6e450b5e220c7a6959",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/js/uc076-registre-subsanacio.js",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "117c8b90c521436d2dbc8b56310bce518aa790c1",
+      "candidate_blob": "117c8b90c521436d2dbc8b56310bce518aa790c1",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-browser.cjs",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "91018ebc51101213352daa4ded94ef5d88807298",
+      "candidate_blob": "91018ebc51101213352daa4ded94ef5d88807298",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "5bf9071adff251665a1f3b3f857be425e2334354",
+      "candidate_blob": "5bf9071adff251665a1f3b3f857be425e2334354",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "f8fdcda793e96362879796adb01e664305bad302",
+      "candidate_blob": "f8fdcda793e96362879796adb01e664305bad302",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "5765d03e5fb90738f2a0c71d06e1b309b627c03e",
+      "candidate_blob": "5765d03e5fb90738f2a0c71d06e1b309b627c03e",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "234f4058c0ad1cb964ffcc099d6eb63eb29d0668",
+      "candidate_blob": "234f4058c0ad1cb964ffcc099d6eb63eb29d0668",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "efeb330799f48090614b35b40c0f501e6c7843a9",
+      "candidate_blob": "efeb330799f48090614b35b40c0f501e6c7843a9",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "source_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "source_blob": "b8d5f8e25b093b36b2b8d8f0de4f4ca169f17516",
+      "candidate_blob": "b8d5f8e25b093b36b2b8d8f0de4f4ca169f17516",
+      "classification": "PROMOGUT_IDENTIC_1316"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentContextProjection.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "candidate_blob": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "candidate_blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReviewRuntime.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "candidate_blob": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "candidate_blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "candidate_blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830",
+      "candidate_blob": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifTractamentFactura.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "fbff3e8fab33593fedade4b00875153d64609b29",
+      "candidate_blob": "fbff3e8fab33593fedade4b00875153d64609b29",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifTractamentFacturaAccio.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "45698b9a3bedb0f13892d7cd767914ff6b57d95d",
+      "candidate_blob": "45698b9a3bedb0f13892d7cd767914ff6b57d95d",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/css/invoice-treatment-review.css",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "770e1e1f375e88362f47ae0f019abb633f2735ca",
+      "candidate_blob": "770e1e1f375e88362f47ae0f019abb633f2735ca",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "32680745a928a9e2dac652789fc13511d4166e23",
+      "candidate_blob": "32680745a928a9e2dac652789fc13511d4166e23",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "ba9dc99e21f6bbe0965551af89847f1338bb48e6",
+      "candidate_blob": "ba9dc99e21f6bbe0965551af89847f1338bb48e6",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-workflow.js",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "5261eb4a949f54584f85f6737fdf52fd17e2096e",
+      "candidate_blob": "5261eb4a949f54584f85f6737fdf52fd17e2096e",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "36b7cf102b535512800bb2972c98105652793a8b",
+      "candidate_blob": "36b7cf102b535512800bb2972c98105652793a8b",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-review.test.cjs",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "38ed207ad5c7197558e34e9090144b916779f202",
+      "candidate_blob": "38ed207ad5c7197558e34e9090144b916779f202",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-status.test.cjs",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "4e9e2583fb1639408604b3583f2b034be242ed63",
+      "candidate_blob": "4e9e2583fb1639408604b3583f2b034be242ed63",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "403d3e8165870235bd11bb3c0bd21a6496be54c2",
+      "candidate_blob": "403d3e8165870235bd11bb3c0bd21a6496be54c2",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-workflow.test.cjs",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "d0ffc76f6763e293f300733bdf8a9a094ee5097b",
+      "candidate_blob": "d0ffc76f6763e293f300733bdf8a9a094ee5097b",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-context.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "a98b0ae23a3e9736906bbd5aa6b745b9b440c1b0",
+      "candidate_blob": "a98b0ae23a3e9736906bbd5aa6b745b9b440c1b0",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-documents.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "03588b41202c64af698623f5cd6fe86fe6b94a3a",
+      "candidate_blob": "03588b41202c64af698623f5cd6fe86fe6b94a3a",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-family.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "ed8e22c1521d6b1dae6fefd707a06a9cb18d8722",
+      "candidate_blob": "ed8e22c1521d6b1dae6fefd707a06a9cb18d8722",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-review-http.py",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "67368571f9a67203fadd88b5a7b30ec9c8e7d6c9",
+      "candidate_blob": "67368571f9a67203fadd88b5a7b30ec9c8e7d6c9",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-review.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "af9e273e082390519187b706b0b0d70575408277",
+      "candidate_blob": "af9e273e082390519187b706b0b0d70575408277",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-status.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "638379a4ab06ee29e2d9bbf2983fe3c3282826a1",
+      "candidate_blob": "638379a4ab06ee29e2d9bbf2983fe3c3282826a1",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-workflow-http.py",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "4e14612a799ff72d23835b4c11d05deffd79c9a9",
+      "candidate_blob": "4e14612a799ff72d23835b4c11d05deffd79c9a9",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-workflow.php",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "9b13c98011906d4e8f8f68e02f220b678b25eb8b",
+      "candidate_blob": "9b13c98011906d4e8f8f68e02f220b678b25eb8b",
+      "classification": "PROMOGUT_IDENTIC_1333"
+    },
+    {
+      "path": "documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc076-entrada-context-20261026.md",
+      "source_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "source_blob": "f9a1844d4f59e8dc79072d934a5b6585c50fdb01",
+      "candidate_blob": "f9a1844d4f59e8dc79072d934a5b6585c50fdb01",
+      "classification": "PROMOGUT_IDENTIC_DOCUMENT_REVALIDAT"
+    }
+  ],
+  "not_promoted_unrelated_audit_tools": [
+    "intranet/tests/test-business-method-source-inventory.php",
+    "intranet/tools/business-method-audit/SourceInventory.php",
+    "intranet/tools/business-method-audit/inventory.php",
+    "intranet/tools/business-method-audit/uc074-reader-contract.php"
+  ],
+  "general_uc005_backend": "#1296 a00494e5add99ebae0158dedba7fb972e7f64c55 remains in owner front; UC076 independent",
+  "runtime_sources_are_canonical": true,
+  "concurrent_1333_preserved": "3278c3e854edbda0258063f21e18cfb0b0f4a031",
+  "local_tree_equivalence": {
+    "1316": {
+      "local_commit": "3b8c887d5eab34cf22f7385de746d050b601edc1",
+      "published_commit": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "exact_tree": "931790ea809888068f937a1e8cb182c40212f291"
+    },
+    "1333": {
+      "local_commit": "72558455a57b24d8bd457db2e6f40b597186f88c",
+      "published_commit": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+      "exact_tree": "46b0a06d0457fd5b1530d266813dbb3dd0cf3928"
+    }
+  }
+}
