@@ -1,6 +1,12 @@
 # Proves locals SIF (PHP/MySQL)
 
 
+## Regressió UC-002/047/058, rebut manual ordinari (candidata #1331)
+
+`php sif/tests/run-uc002-ordinary-postcommit-notice-no-db.php` és un **runner preparat** amb PDO sentinella i callbacks purs. Cobreix flags OFF, ACK de CHARGE original, validació de referència de transferència, import i assignació exactes, un sol receptor, resum UC-047 versionat, replay `SENT` sense SMTP, rebut `SENDING` inconsistent i aïllament d'excepcions postcommit. `php sif/tests/run-uc002-manual-notice-offline.php` incorpora també F1/A ordinària i factura rectificada. `php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprova el manifest i ordre del consumidor. **Tots tres pendents d'execució PHP nativa** a la fase conjunta #1239; les comprovacions estructurals per lectura de GitHub no són prova funcional ni acreditació de correu.
+
+
+
 ## Contracte de composició UC-002/023/047/058 (candidata #1331)
 
 `php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` és **un contracte només de codi**, sense connexió SQL ni cap efecte econòmic. Quan es reprenguin les proves sota #1239, ha de verificar ruta Intranet→SIF HMAC, recuperació original→resum→outbox, manifest PAY i barreres 503. No autoritza retirar-les. `php sif/tests/run-uc023-family-postcommit-recovery-no-db.php` prepara les regressions PDO fake d'IDPAG/UUID/DECIMAL i els replays. **Execució PHP de tots dos runners ajornada**, no un PASS. La [traça de font actual](../../documentacio/05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json) només acredita 24 predicats JS/V8 verificats amb els SHA originals.
