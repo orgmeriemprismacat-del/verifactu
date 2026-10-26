@@ -47,6 +47,8 @@ $check($queued['enrollment_ids']===[1,2]&&$queued['total_cents']===16000,'confir
 // explicitly after testing so that all existing happy-path cases still run.
 $intra->prepare("UPDATE uc130_payment_handoff SET state='REVIEW' WHERE handoff_id=?")
     ->execute([$queued['handoff_id']]);
+$check($handoff->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1)==$queued,
+    'REVIEW allows exact historical prepare replay without authorizing a new action');
 $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'review-new-request',1),409,
     'REVIEW outbox cannot be reused for a new prepare request');
 $reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
@@ -145,6 +147,16 @@ $sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTEN
 $verified=$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-1');
 $check($verified['state']==='ACKNOWLEDGED'&&$verified['owner_snapshot_verified']===true&&$verified['payment_authorized']===false,'actual owner snapshot exact match durably verified');
 $check($handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-1')==$verified,'owner verification replay exact');
+$intra->prepare("UPDATE uc130_payment_handoff SET state='REVIEW' WHERE handoff_id=?")
+    ->execute([$queued['handoff_id']]);
+$check($handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-1')==$verified,
+    'REVIEW keeps the previously committed verification journal recoverable');
+$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='REVIEW',
+    'historical verification replay cannot reopen a reviewed handoff');
+$reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-review-new'),409,
+    'REVIEW rejects a new owner verification even when old ACK proof exists');
+$intra->prepare("UPDATE uc130_payment_handoff SET state='ACKNOWLEDGED' WHERE handoff_id=?")
+    ->execute([$queued['handoff_id']]);
 $check($offline->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-1')==$verified,'known verify result survives owner outage');
 $check($offline->status('secretaria',$groupId,$queued['handoff_id'])['owner_snapshot_verified']===false,'fresh status fails closed during owner outage');
 $sif->prepare('UPDATE redsys_payment_intent SET SNAPSHOT_JSON=? WHERE UUID_INTENT=?')->execute([json_encode($wrong),$intent]);
