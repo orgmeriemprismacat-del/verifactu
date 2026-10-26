@@ -45,3 +45,8 @@ Les fotografies anteriors de captura limitada a CURS/USOC/PACK i els pendents d�
 ## Continuació tècnica posterior UC087/33 · 25/10/2026
 
 La continuació no amplia la decisió d’identitat: conserva els replays i la conversió històrica d’USUARI, valida rang/metadades abans de nous efectes i no crea username per als documents no representables. Normalització de consultes, composició dels helpers, revocació de nonce i control d’ack específic de titulació són correccions tècniques sota aquesta decisió. [Codi, evidències i dependències vigents](../../documentacio/04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md). No s’autentiquen físicament documents ni s’activa IDOtro; no proves natives, entorn o desplegament.
+
+
+## Continuació UC087/36 · 26/10/2026
+
+[Dossier36](../../documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md): vinculació de recuperació a la matrícula original i lectures completes, sense verificar autenticitat física o crear identitats. Rectificació documentada de l'API num_rows. Mateixos límits d'autorització, proves ajornades i fiscalitat IDOtro OFF. Implementat només en branca #1307; cap nova decisió funcional/fiscal.

@@ -1,5 +1,7 @@
 # UC-087/34 · Continuació: validació, events i recuperació
 
+> **Estat posterior:** [dossier36](36-recuperacio-v2-i-lectures-completes-2026-10-26.md) fixa les correccions de recuperació/lectura i la rectificació de num_rows(). Aquesta fotografia conserva els resultats del seu tall.
+
 > **RECTIFICACIÓ 26/10/2026:** mysqli_stmt admet tant la propietat num_rows com el mètode num_rows(). La qualificació anterior del mètode com a defecte era incorrecta. El canvi de sintaxi no és una correcció funcional; sí que es manté la del doble tancament. El test rectificat accepta ambdues formes i rebutja l'absència de la comprovació de files. [Font oficial i evidència](../../05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json). Els 716 del tall anterior són històrics; la suite rectificada passa717.
 
 26/10/2026. Mateixa PR [#1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307), sense implementació paral·lela.

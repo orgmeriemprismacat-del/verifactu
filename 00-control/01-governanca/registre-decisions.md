@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-26 · UC087/36: recuperació original i lectures completes
+
+La continuació de #1307 aplica les decisions UC087 sense autenticitat manual, UC107 de duplicats/V2 i UC106 d'identitat existents. No s'aprova cap nova regla acadèmica/fiscal. L'ID autenticat V2 es conserva al segon lookup; esquema/col·lisions/consulta administrativa rebutgen resultats parcials. **Rectificació tècnica:** num_rows() i la propietat num_rows són APIs PHP vàlides; s'ha corregit el diagnòstic i el test anterior amb font oficial fixada.
+
+[Dossier36, quatre commits de codi, evidències i límits](../../documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md). IMPLEMENTAT EN BRANCA 70a398cbbade12cc1be94374d6421bb6be5a6e3f; NO MAIN/ENTORN/DEPLOY. Només fonts/models/JS aïllat; PHP/Node i proves natives/d'entorn continuen ajornades. Les noves denegacions controlades eviten el renderer SMTP; altres excepcions mantenen el fallback. SIF 20, UC106, #1314 i owners fiscals/UC111/UC130 continuen pendents.
+
 ## 2026-10-26 · UC087/34: continuació tècnica i preservació de main
 
 La nova instrucció «continua» manté l'abast i els límits autoritzats de #1307. Aplicació de DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 i DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: majúscules ASCII, listeners de captura, lector d'historial i errors recuperables. **Cap nova decisió d'identitat/fiscalitat ni autorització de proves natives.** Main c9cea286 es porta a la branca amb merge0535247, preservant les decisions UC130/UC115; no s'escriu a main. Codi b4d94aeed07d63003df6f1106b9bb6a9a27aa933.
