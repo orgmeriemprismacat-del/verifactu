@@ -48,3 +48,24 @@ La configuració nova d'Intranet és OFF amb allowlists buides, sense canviar la
 configuració efectiva de cap entorn. Proves locals noves: 79 PASS segons el
 dossier. Hosting, MySQL, HMAC real i AEAT queden NO EXECUTATS / AJORNATS segons
 l'encàrrec. No s'autoritza merge, FTP, desplegament, migracions ni flags.
+
+## Continuació de consolidació a la candidata existent
+
+Després del lliurament del consumidor, la responsable torna a indicar «continua».
+S'executa la consolidació ja encomanada a **la mateixa #1332**, sense crear una
+segona candidata: #1316 `2ee892600b5adea43c48f55e31f81acf25d29fad` i els dos
+commits de precisió BIGINT de #1297 fins a
+`17016214f71e90b0eaa3a065fe5babfab5690ba0`.
+Es preserven autories, procedència `cherry-pick -x`, millores del candidat
+anterior i tots els guards. Només es compon el manifest; no es reimplementen
+els serveis. [Tall, matriu i estat](../../documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md).
+
+**SUPERADA PARCIALMENT PER aquesta consolidació** la dependència anterior que
+deixava UC-076 fora de #1332. Les fonts continuen sent propietat de les seves PR;
+no s'han fusionat. La connexió comuna UC-076 continua al front #1333, que ara
+ofereix UC-005; el classificador general i la sessió compartida no es dupliquen.
+
+La proposta operativa `PROP-UC054-QUEUE-HEAD-2026-10-18-01` segueix **PENDENT DE
+RATIFICACIÓ**, amb el mateix abast i regla de la candidata anterior. «Continua»
+autoritza seguir desenvolupant/consolidant, sense autoritzar merge, SQL, FTP,
+hosting, enviament AEAT o flags. Verificacions d'entorn i gate #1309 ajornats.

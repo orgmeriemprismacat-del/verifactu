@@ -1,5 +1,12 @@
 # UC-075 — Candidata conjunta sobre main, 26/10/2026
 
+**Fotografia històrica `fff23b69d13cfc0bbbf27d2b228605492c64052f`. SUPERADA
+PARCIALMENT PER** l'[actualització UC-076 de la mateixa candidata #1332](../UC-076/06-integracio-candidata-2026-10-26.md):
+incorpora #1316 `2ee8926` i #1297 `1701621`, afegeix les cinc fonts UC-076
+al manifest i revalida el checkout conjunt. La menció de «UC-076 sense font 503»
+de sota només descriu aquest tall anterior. Es preserven les prohibicions i la
+ratificació UC-054 pendent; no s'ha fet merge ni activació.
+
 **Preparada per revisió. No fusionada ni activada.** La responsable ha indicat
 «fes» després del lliurament d'implementació. Aquesta passada concreta la
 integració de fonts; l'autorització explícita del merge a main es demana sobre

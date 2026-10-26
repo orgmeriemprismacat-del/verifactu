@@ -13,6 +13,13 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 
 ## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
 
+**Consolidació a la candidata existent #1332:** per continuació expressa de
+l'encàrrec, es recull el codi #1316 `2ee8926` i l'actualització AEAT #1297
+`1701621`, mantenint els propietaris, els SHA i els guardes. [Regla d'integració,
+resolucions i proves](../../documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md).
+No hi ha nou executor ni ratificació implícita de
+`PROP-UC054-QUEUE-HEAD-2026-10-18-01`; continuen OFF, sense merge, BD o desplegament.
+
 **Continuació de l'encàrrec:** consumidor Intranet específic sobre el mateix
 contracte i executor, amb confirmació i recuperació duradora de la mateixa
 operació. [Rutes, procedència i dependències de codi](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).

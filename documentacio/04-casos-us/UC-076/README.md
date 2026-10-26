@@ -1,5 +1,12 @@
 # UC-076 — Crear un registre de subsanació
 
+**Consolidació posterior en la candidata #1332:** el backend i consumidor de
+#1316 `2ee8926` es recopilen amb el front AEAT #1297 `1701621` sobre main
+`c9cea28`. [Composició, fonts i límits actualitzats](06-integracio-candidata-2026-10-26.md).
+**SUPERADA PARCIALMENT PER aquesta consolidació** la manca del delta UC-076
+a #1332 indicada al lliurament anterior. L'entrada comuna #1333, les decisions
+materials, l'entorn i la integració efectiva a main continuen separats.
+
 **Continuació Intranet 26/10/2026:** consumidor específic implementat sobre el
 contracte real de #1316: proposta, confirmació, execució, consulta i recuperació
 després de pèrdua de resposta/sessió. 79 comprovacions noves PASS (38 SQL,
