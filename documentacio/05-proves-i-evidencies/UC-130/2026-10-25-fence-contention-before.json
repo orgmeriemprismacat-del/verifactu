@@ -1,0 +1,63 @@
+{
+    "suite": "UC130 cross-schema wait bounds and contention review",
+    "result": "BASELINE_OBSERVATION",
+    "checks": 0,
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "metadata": [
+        {
+            "kind": "web",
+            "configured_timeout_seconds": 1,
+            "inherited_metadata_timeout_seconds": 3,
+            "elapsed_ms": 3052.976,
+            "callback_entered": false,
+            "error": {
+                "class": "Prisma\\Intranet\\Uc130\\Uc130Error",
+                "code": 503,
+                "message": "UC130_WEB_FENCE_REVIEW"
+            },
+            "restored_timeouts": {
+                "row_timeout": 7,
+                "metadata_timeout": 3
+            },
+            "source_transaction_released": true,
+            "sif_transaction_released": true,
+            "admission_released": true,
+            "concurrent_sif_writer": {
+                "write_ms": 3006.507158279419,
+                "written": true
+            }
+        },
+        {
+            "kind": "intra",
+            "configured_timeout_seconds": 1,
+            "inherited_metadata_timeout_seconds": 3,
+            "elapsed_ms": 3034.505,
+            "callback_entered": false,
+            "error": {
+                "class": "PDOException",
+                "code": "HY000",
+                "message": "SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction"
+            },
+            "restored_timeouts": {
+                "row_timeout": 7,
+                "metadata_timeout": 3
+            },
+            "source_transaction_released": true,
+            "sif_transaction_released": true,
+            "admission_released": true,
+            "concurrent_sif_writer": {
+                "write_ms": 3006.659984588623,
+                "written": true
+            }
+        }
+    ],
+    "contention": [],
+    "scope": "actual UC130 fence/triggers and WEB/INTRA adapters; synthetic minimal schemas, independent PHP processes on one disposable MySQL; no fiscal/bank/hosting/load-SLA acceptance",
+    "limits": [
+        "Not a real-host capacity forecast",
+        "The global mutex serializes unrelated protected writers by design",
+        "Successful bounded workers do not prove fairness under sustained arrivals",
+        "Configured waits bound individual lock acquisitions, not the whole distributed request"
+    ]
+}

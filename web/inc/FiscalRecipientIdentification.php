@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 // Exact promoted copies of the SIF UC087 boundary and its two dependencies.
 // PAY is deployed separately; it must not read another application's filesystem.
-foreach ([
-    'Prisma\\Sif\\Exception\\SifException' => 'SifException.php',
-    'Prisma\\Sif\\Aeat\\AeatRecipientCountryCatalog' => 'AeatRecipientCountryCatalog.php',
-    'Prisma\\Sif\\Service\\FiscalRecipientIdentificationBoundary' => 'FiscalRecipientIdentificationBoundary.php',
-] as $class => $file) {
-    if (!class_exists($class)) require_once __DIR__ . '/uc087/' . $file;
+// Keep the three fixed promotion dependencies literal for the release audit.
+// The same class_exists guards preserve the original autoload/require behavior.
+if (!class_exists('Prisma\\Sif\\Exception\\SifException')) {
+    require_once __DIR__ . '/uc087/SifException.php';
+}
+if (!class_exists('Prisma\\Sif\\Aeat\\AeatRecipientCountryCatalog')) {
+    require_once __DIR__ . '/uc087/AeatRecipientCountryCatalog.php';
+}
+if (!class_exists('Prisma\\Sif\\Service\\FiscalRecipientIdentificationBoundary')) {
+    require_once __DIR__ . '/uc087/FiscalRecipientIdentificationBoundary.php';
 }
 
 final class FiscalRecipientIdentification

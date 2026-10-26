@@ -444,3 +444,7 @@ Les proves no inclouen MySQL real, HTTP, certificat ni enviament AEAT. Es manté
 ## Regla preexistent confirmada i rectificació · 26/10/2026
 
 [Regla vigent de tres intents de cua i incidència](2026-10-26-regla-vigent-reintents.md). **SUPERADA PARCIALMENT** la conclusió del dictamen global anterior que exigia una nova decisió per aquest recorregut: es manté el contracte ja documentat i no es promou la proposta d'alertes a nou requisit essencial. La família fiscal posterior #723 segueix independent; vegeu el nou dictamen de composició per al resultat actual de certificació i merge.
+
+## Dictamen vigent de desenvolupament · 26/10/2026
+
+[Certificació completa de la implementació UC054 i autorització condicional d'integració complerta](2026-10-26-certificacio-implementacio-completa.md). **SUPERADA PER aquest dictamen** la conclusió global negativa anterior: regla de tres intents ja documentada, fronteres amb correcció fiscal posterior traçades, fallada de lectura SQL corregida i composició amb main reconciliada. UC054 completa en el codi candidat compost; integració efectiva a main segons l'estat verificable de #1297. Entorn/activació i altres UC segueixen separats; 503 i PROD OFF preservats.

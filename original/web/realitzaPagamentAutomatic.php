@@ -427,10 +427,7 @@
 						ja teniu. En cas que no els recordeu, podeu clicar <a target='_blank'
 						href='https://campus.prisma.cat/login/forgot_password.php'
 						itle='Has oblidat la contrasenya?'>aquí</a> per	demanar-nos-els.</li>
-					</ul>
-					<p>Quan entris al campus amb el teu <strong>usuari</strong> i
-					<strong>contrasenya</strong>, trobaràs
-					el curs al bloc «Els meus cursos».</p>";
+					</ul>";
 			}
 
 			if ( !$cursHaComencat || ($cursHaComencat && $inscripcioOberta) ) {
