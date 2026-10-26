@@ -36,18 +36,19 @@ $reject = static function (callable $run, int $code, string $label) use ($check)
 };
 $config = ['enabled' => true, 'approval_roles' => ['APPROVER'], 'execution_roles' => ['EXECUTOR'], 'reason_codes' => ['TEST']];
 $user = new Uc076UserDouble(); $menu = new Uc076MenuDouble();
+$user->roles = ['APPROVER']; $menu->roles = 'EXECUTOR';
 $actor = Uc076SubsanationAccess::resolve($user, $menu, $config);
-$check($actor['actor_id'] === 'synthetic-server-actor' && $actor['can_approve'] && !$actor['can_execute'], 'server identity and refreshed approver scope');
-$menu->roles = 'EXECUTOR'; $actor = Uc076SubsanationAccess::resolve($user, $menu, $config);
+$check($actor['actor_id'] === 'synthetic-server-actor' && $actor['can_approve'] && !$actor['can_execute'], 'validated bootstrap identity and roles cannot be replaced by a stale legacy profile');
+$user->roles = ['EXECUTOR']; $actor = Uc076SubsanationAccess::resolve($user, $menu, $config);
 $check(!$actor['can_approve'] && $actor['can_execute'], 'executor scope remains distinct');
-$menu->roles = 'OTHER';
+$user->roles = ['OTHER'];
 $reject(fn () => Uc076SubsanationAccess::resolve($user, $menu, $config), 403, 'menu edit cannot grant fiscal scope');
-$menu->roles = 'APPROVER'; $user->edit = false;
+$user->roles = ['APPROVER']; $user->edit = false;
 $reject(fn () => Uc076SubsanationAccess::resolve($user, $menu, $config), 403, 'fiscal scope cannot bypass edit permission');
 $user->edit = true; LegacyInvoiceReadAuthorization::$allowed = false;
 $reject(fn () => Uc076SubsanationAccess::resolve($user, $menu, $config), 403, 'fiscal scope cannot bypass read permission');
 LegacyInvoiceReadAuthorization::$allowed = true;
-$reject(fn () => Uc076SubsanationAccess::resolve($user, new stdClass(), $config), 503, 'missing role refresh fails closed');
+$reject(fn () => Uc076SubsanationAccess::resolve($user, new stdClass(), $config), 503, 'missing invoice permission lookup fails closed');
 foreach (['approval_roles', 'execution_roles', 'reason_codes'] as $key) {
     $bad = $config; $bad[$key] = [];
     $reject(fn () => Uc076SubsanationConfig::assertReady($bad), 503, 'empty ' . $key . ' fails closed');
