@@ -384,3 +384,17 @@ S'han actualitzat els PHP i fixtures `web/inc/Uc091GroupQuoteAcceptance.php`, `w
 **Verificat aquest torn:** **28/28 comprovacions estàtiques** sobre els blobs GitHub exactes, inclosa l'existència del hash UC-118 al resum i la comprovació al POST, i fonts PHP noves amb delimitadors estructurals equilibrats. Evidència `documentacio/05-proves-i-evidencies/UC-091/2026-10-25-commercial-vs-enrollment-two-digests-static.json`. **No s'ha executat encara** el paquet PHP natiu d'aquesta revisió A+B, ni `php -l` de tots els PHP modificats, ni MySQL8/browser/SMTP/Redsys; no traslladar els antics 148 PASS de SHA anteriors a aquest HEAD. Manté **NO-GO** funcional fins que #1287 connecti el gate real de pantalla i el bridge al COMMIT, #1099/#976 connectin el preflight SIF amb cobertura bloquejada, i es comprovin permisos/DDL/índexs/concurrència.
 
 **Cap merge, migració aplicada, FTP, flags ni desplegament.**
+
+## 26/10 — contracte d'edició UC-118: `MES` no és necessàriament un mes del calendari
+
+**Defecte de codi corregit i publicat a PR #1291 (encara DRAFT):** `Uc091GroupTierQuoteReader::preview` rebutjava qualsevol `MES` fora de 01–12, mentre el guard executable de la UC-118 `assertSelectedEdition` accepta **codis d'edició alfanumèrics ASCII d'1–2 caràcters**. Això podia bloquejar una matrícula GRUP amb una edició que el WEB considerava vàlida, abans de disposar de cap prova bancària o fiscal.
+
+- `web/inc/Uc091GroupTierQuoteReader.php`: admet `MES` `^[A-Za-z0-9]{1,2}$`, el conserva **com a string sense conversió**, fixa any 2000–2199 i continua exigint curs `PUBLIC=1`, `ESTAT` no `0/T`, tarifa única i trams amb imports decimals exactes i locks.
+- `web/inc/Uc091GroupTierQuoteSeal.php` i `sif/src/Service/Uc091FrozenGroupQuoteContract.php`: afegeixen defensa de l'identificador d'edició i de l'any per impedir que un altre consumidor segelli o tramiti un codi inconsistent.
+- `web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php`: nous casos de `MES='A'/'B2'/'00'` vàlids i `MES='AAA'/'é'/'A;'` invàlids, i anys 1999/2200 rebutjats abans d'SQL; comprova `PUBLIC=1` i curs no tancat.
+- `web/tests/uc091_group_tier_quote_seal_pure.php` i `sif/tests/run-uc091-frozen-group-quote-pure.php`: regressions del segell WEB i SIF amb edicions alfanumèriques i rebuig d'anys/edicions fora de contracte.
+- `web/database/diagnostics/UC091_GROUP_TIER_READ_ONLY.sql`: consultes de només lectura per veure els valors `MES` reals i els que no respecten el contracte; **no executades** a la base WEB.
+
+**Evidència correcta:** [registre JSON](../../05-proves-i-evidencies/UC-091/2026-10-26-uc118-alphanumeric-edition-alignment.json), SHAs de GitHub de cada font i de UC-118, 13/13 controls estàtics i 6/6 inspeccions de delimitadors PASS. També 11/11 casos PHP del **patró PCRE aïllat**, no de les classes PHP reals. **NO executats sobre aquests nous blobs** el runner PHP complet del reader, segell o SIF, MySQL8 real ni preflight concurrency. No atribuir els 148 PASS dels blobs antics a la revisió del 26/10.
+
+**Sense canviar les decisions funcionals**: grup WEB continua una única edició/curs; UC-130 multi-curs queda separat, IDPAG compartit per inscripcions continua vàlid, receptor fiscal per pagament i fracció/cobertura original/recobrament segueixen exigibles. #1287 i #1099 encara han de connectar els punts de control reals. **NO-GO** fins a proves PHP, WEB-DEV, PAY-DEV/SIF, MySQL i Redsys TEST; no merge, FTP, DDL aplicada, flags ni desplegament.
