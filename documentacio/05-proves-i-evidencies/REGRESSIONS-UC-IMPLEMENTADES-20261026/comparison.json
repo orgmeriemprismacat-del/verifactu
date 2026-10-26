@@ -1,0 +1,1698 @@
+{
+  "date": "2026-10-26",
+  "execution_id": "EXEC-UC-IMPLEMENTADES-2026-10-26-01",
+  "branch": "fix/implemented-uc-regressions-20261026",
+  "parent_candidate": "75b89d23d81886e301f5793a71d0bd14c64bf62f",
+  "main_in_parent": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "parent_pr": 1329,
+  "comparison_method": "Compare exact per-case names/status in the committed parent full-suite log and this complete full-suite run; no test name removed. Parent was already compared to main with the same isolated-file harness. The parent full suite was not rerun in this increment.",
+  "environment": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "synthetic_only": true,
+    "databases": [
+      "sif_test",
+      "sif_legacy_test",
+      "sif_legacy_intranet_test"
+    ]
+  },
+  "full_before": {
+    "passed": 2963,
+    "failed": 389,
+    "exit_code": 1
+  },
+  "full_after": {
+    "passed": 3085,
+    "failed": 270,
+    "exit_code": 1
+  },
+  "resolved_count": 119,
+  "new_failure_count": 0,
+  "resolved_by_test_class": {
+    "FiscalIssuerAddressSnapshotTest": 1,
+    "InvoicePayloadValidatorTest": 21,
+    "LegacyCourseInvoicePayloadBuilderTest": 6,
+    "LegacyCourseSnapshotRepositoryTest": 1,
+    "ManualCourseInvoicePayloadBuilderTest": 2,
+    "PrismaStudentCommercialSnapshotImmutabilityTest": 1,
+    "PrismaStudentCourseCheckoutServiceTest": 9,
+    "RedsysCancelledCourseStatusReadOnlyTest": 5,
+    "RedsysCourseInvoiceServiceTest": 1,
+    "RedsysCoursePaymentIntentPrismaStudentTest": 6,
+    "RedsysCoursePaymentIntentServiceTest": 21,
+    "RedsysPaymentIntentRecoveryUnitTest": 23,
+    "Uc112CoursePaymentStatusExpiryTest": 1,
+    "Uc112CourseUsocExpiryTest": 8,
+    "Uc112RedsysIntentExpiryTest": 13
+  },
+  "resolved_cases": [
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyCourseSnapshot",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testFreezesPromotionalCodeDiscountSnapshotOnCourseLine",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testFreezesTemporaryPromotionDiscountIdFromSnapshot",
+      "before_message": "Temporal course fiscal origin/type mismatch"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testPersistsPromotionalCodeDiscountFieldsWhenIssuedWithRedsys",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testPropagatesCommercialOperationContextFromTrustedSnapshot",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualTransferHasNoReference",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualCourseTransfer",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCommercialSnapshotImmutabilityTest::testAcceptedPriceSnapshotCannotBeSilentlyRewritten",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testCurrentEnrollmentCannotSelfAccreditEvenWhenGenerated",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testEquivalentRetryReusesOperationValidationAndIntent",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testHistoryAfterEnrollmentTimestampCannotAccreditRetroactively",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testIneligibleEnrollmentCreatesNoCommercialState",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedCanonicalParticipantKey",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedParticipantSnapshot",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testRetryWithAnotherDsOrderCannotReplaceLinkedIntent",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testStagesValidationOperationAndIntentFromSingleAuthoritativeSnapshot",
+      "before_message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PrismaStudentCourseCheckoutServiceTest::testTrustedPriceMustMatchRealEnrollmentNet",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testIssuesFromFrozenIntentSnapshotWithoutLegacyConnection",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutIgnoresFutureTariffAndUsesEnrollmentSnapshot",
+      "before_message": "SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsAmbiguousHistoricalDiscountPrice",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentEnrollmentStagesCommercialDecisionBeforeIntent",
+      "before_message": "SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentFractionCreatesFrozenPartialReceiptIntent",
+      "before_message": "SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testAllowsPartialAmountWhenEnrollmentIsFractional",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCanonicalPayDoesNotReviveReviewedOrExpiredOrders",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedBillingOnRetry",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsConflictingTerminalAndExplicitOrder",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCanonicalPayReusesPendingDsOrderAcrossTwoRequests",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCourseRetryRejectsNonPendingIntentEvenWithoutCallback",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testCreatesIntentFromAuthoritativePendingBalance",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testFractionalCourseUsesPendingStateAsCommercialEventIdentity",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testReconciledFractionCreatesNewCommercialPaymentEvent",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testRejectsAmountAboveAuthoritativePendingBalance",
+      "before_message": "Expected exception code 422, got 409"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testRejectsCourseOrderThatDoesNotMatchRedsysContract",
+      "before_message": "Expected exception code 422, got 409"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testSecondOrderCannotExceedRemainingConfirmedSifBalance",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testUsesExactCentsForDecimalPendingBalance",
+      "before_message": "UC116 checkout enrollment identity is missing."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\FiscalIssuerAddressSnapshotTest::testIssuerPostalAddressIsFrozenAndDoesNotFollowLaterEnvironmentChanges",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine",
+      "before_message": "Expected 'Invoice requires at least one line', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsBlankLineConcept",
+      "before_message": "Expected 'Invalid invoice line concept 0', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid",
+      "before_message": "Expected 'Commercial operation line requires commercial operation UUID', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines",
+      "before_message": "Expected 'Invoice discount does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines",
+      "before_message": "Expected 'Invoice import_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines",
+      "before_message": "Expected 'Invoice taxable_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines",
+      "before_message": "Expected 'Invoice total does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines",
+      "before_message": "Expected 'Invoice iva_import does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf",
+      "before_message": "Expected string to contain 'totals.iva_regim'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf",
+      "before_message": "Expected string to contain 'iva_import'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation",
+      "before_message": "Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount",
+      "before_message": "Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses",
+      "before_message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\LegacyCourseSnapshotRepositoryTest::testLoadsCourseSnapshotByIdpag",
+      "before_message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysCancelledCourseStatusReadOnlyTest::testCancelledWithoutCallbackIsNeverPending",
+      "before_message": "Course payment status not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysCancelledCourseStatusReadOnlyTest::testLateAuthorizedCallbackOnCancelledIntentRequiresReview",
+      "before_message": "Course payment status not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysCancelledCourseStatusReadOnlyTest::testPendingIntentWithoutCallbackRemainsPending",
+      "before_message": "Course payment status not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysCancelledCourseStatusReadOnlyTest::testPreviouslyReviewedIntentIsNeverPending",
+      "before_message": "Course payment status not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysCancelledCourseStatusReadOnlyTest::testUnknownNonPendingIntentRequiresReview",
+      "before_message": "Course payment status not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testBankOrderBoundaryLengthsCanCreateFreshIntents",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testChangedFrozenSnapshotBecomesConflict409",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderAfterInsertRaceIsConflict409",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderFoundInitiallyIsConflict409",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDifferentSqlFailurePropagatesWithoutRetry",
+      "before_message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDivergentDuplicateBecomesConflict409",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDuplicateCodeWithNonIntegritySqlStatePropagates",
+      "before_message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay",
+      "before_message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testEquivalentDuplicateReusesCommittedWinner",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testEuroAndBankTerminalBoundariesAcceptedForFreshIntents",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testEveryMaterialIdentityChangeConflictsOnBothReadPaths",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testExistingIntentOnFirstSelectNeverInserts",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testExpiredPendingInitialReadRequiresReconciliation",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testForeignKeyIntegrityErrorDoesNotRecover",
+      "before_message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testFutureDeadlineMayBeReusedOnBothReadPaths",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testInvalidStoredSnapshotConflictsOnBothReadPaths",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testListOrderIsMaterialOnBothReadPaths",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testNonPendingFirstReadRequiresReconciliation",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testNonPendingRaceWinnerRequiresReconciliation",
+      "before_message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testOtherUniqueViolationPreservesOriginalException",
+      "before_message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testPendingReplayReturnsContractWithoutPrivateSnapshot",
+      "before_message": "Invalid original group checkout IDPAG"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CoursePaymentStatusExpiryTest::testPublicCourseProducerRejectsWhitespaceBeforeReadingOrStaging",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReusePreservesHistoricalNullDeadline",
+      "before_message": "Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsExpiredDeadline",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsImpossibleCalendarDate",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseReturnsFrozenOperationReferences",
+      "before_message": "Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReusePreservesHistoricalNullDeadline",
+      "before_message": "Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExpiredDeadline",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsImpossibleCalendarDate",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseReturnsFrozenOrder",
+      "before_message": "Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testCaseDistinctDsOrderNeverReusesAnIndexedMatch",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testConcurrentFutureEquivalentWinnerReusesIdempotently",
+      "before_message": "Prisma\\Sif\\Tests\\Unit\\Uc112ExpiryStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testDistinctFrozenSnapshotStillConflictsForPendingOrder",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testFreshFutureOrderInsertsSuccessfully",
+      "before_message": "Prisma\\Sif\\Tests\\Unit\\Uc112ExpiryStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testFuturePendingEquivalentOrderStillReusesSnapshot",
+      "before_message": "Prisma\\Sif\\Tests\\Unit\\Uc112ExpiryPdo object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testHistoricalNullDeadlineDoesNotAcquireInventedExpiry",
+      "before_message": "Prisma\\Sif\\Tests\\Unit\\Uc112ExpiryPdo object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testNewNullDeadlineIsStillCompatibleWithLegacyCallers",
+      "before_message": "Prisma\\Sif\\Tests\\Unit\\Uc112ExpiryStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testRejectsExpiredPendingReplayBeforeReturningPaymentTerms",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testRejectsMalformedPendingReplayBeforeReturningPaymentTerms",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testRejectsNewAlreadyExpiredOrderBeforeInsert",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testRejectsNewMalformedDeadlineBeforeInsert",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\Uc112RedsysIntentExpiryTest::testReviewIntentIsNeverOfferedAsPendingReplay",
+      "before_message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    }
+  ],
+  "new_failures": [],
+  "removed_cases": [],
+  "added_cases": [
+    "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testFailedEvidenceReadCannotBecomeAnEquivalentReplay",
+    "Prisma\\Sif\\Tests\\Unit\\RedsysPaymentIntentRecoveryUnitTest::testReplayRejectsEvidenceInEachCanonicalBankSource",
+    "Prisma\\Sif\\Tests\\Unit\\Uc112CoursePaymentStatusExpiryTest::testBothProducersRejectMalformedOrdersBeforeOwnershipSql"
+  ],
+  "remaining_failures": [
+    {
+      "case": "Prisma\\Sif\\Tests\\Database\\MigrationInfrastructureTest::testMigrationCliAllowsDevelopmentAndStillBlocksProduction",
+      "message": "Expected 0, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Database\\MigrationInfrastructureTest::testRunnerRejectsConcurrentSuiteAndProductionBeforeResettingData",
+      "message": "Expected string to contain 'Destructive test actions require SIF_ENV=test.'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testClaimChannelReconcilesSameBankReceiptInsteadOfDuplicatingCharge",
+      "message": "UC002 bank transfer replay differs from original bank"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testProviderRefIsGloballyClaimedAcrossDifferentIdempotencyKeys",
+      "message": "External receipt already exists with different invoice allocation semantics"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testHistoricalBankRefClaimAliasStillProtectsSameReceipt",
+      "message": "UC002 bank transfer replay differs from original bank"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentInternalApiContractTest::testSignedClaimPaymentApiKeepsIdentityAndAuditServerSide",
+      "message": "Expected string to contain 'registerByNumVisibleInTransaction'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testCanonicalFinalClaimUsesEconomicOnlyWriter",
+      "message": "Expected string to contain 'SIF_DEBT_CLAIM_LIFECYCLE_ENABLED'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testCanonicalFinalClaimTemplateDoesNotAssertAcademicAction",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testFinalClaimTutorMailDoesNotOverrideRecipientWithDebugAddress",
+      "message": "Expected false, got true"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testSortedClaimTablesKeepInscriptionIdentityForSifPaymentButton",
+      "message": "Expected string to contain 'data-id-insc='"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testLegacyClaimMutationEndpointsUseSharedSecurityGuard",
+      "message": "Unable to read ClaimLegacyMutationGuard.php"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testLegacyClaimMutationJavascriptSendsCsrfToken",
+      "message": "Expected string to contain 'function claimCsrfToken'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testLegacyClaimPagesLoadDurableMutationHelper",
+      "message": "Expected string to contain '/js/claim-legacy-mutation.js'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testLegacyClaimJavascriptSendsDurableRequestId",
+      "message": "Expected string to contain 'requestId'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ClaimPaymentLegacyBoundaryTest::testLegacyClaimMutationEndpointsUseDurableSifExecutor",
+      "message": "Expected string to contain 'ClaimLegacyMutationExecutor::execute'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testFingerprintCoversHolderAndSourceFunds",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerPaidMismatchBlocksBeforeCourseChangeEvent",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteRejectsLedgerDriftAfterConfirmation",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteReallocatesFundsBeforeAcademic",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerBackedExcessCreatesCreditWithoutSifInvoice",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testCourseChangeBankRefundPersistsEvidenceClaimAndExactProvenance",
+      "message": "Expected 'b2a2152c-a457-4548-9bf5-02246006e538', got ''"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSameIdempotencyKeyCannotChangeExcessResolution",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSecondChangeIsBlockedWhileFirstEventIsPending",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testCreditCompensationBindsReplacementInvoiceToTarget",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\CreditBalanceServiceTest::testAllowsTwoLegitimateSameAmountCompensationsWithDifferentExplicitKeys",
+      "message": "External receipt is already claimed by another payment"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\DebtClaimInternalApiContractTest::testIntranetBridgeUsesAuthenticatedServerActor",
+      "message": "Unable to read debt claim intranet bridge"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\EnrollmentCancellationFinalizeServiceTest::testMoodleFailureBecomesRecoverableAcademicReview",
+      "message": "SQLSTATE[22001]: String data, right truncated: 1406 Data too long for column 'ACTION' at row 1"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionApprovalServiceTest::testHumanApprovalProducesReusableBoundUc074Evidence",
+      "message": "UC-074 approval request reused with different evidence"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionApprovalServiceTest::testExplicitBusinessKeyCanBeReusedWithDifferentSignedTransportIds",
+      "message": "UC-074 approval request reused with different evidence"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionClassifierTest::testAuthorizedHumanApprovalPersistsExecutableUc74Decision",
+      "message": "Expected array ("
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionClassifierTest::testRejectsR5ForF1AndBlocksF2UntilAccredited",
+      "message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionUc005EndToEndTest::testAuthorizedUc74DecisionFeedsUc005PreviewAndAtomicConfirm",
+      "message": "UC-074 approval lacks a valid original source fingerprint"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionUc005EndToEndTest::testSubstitutionPersistsCorrectedBillingWithoutMutatingOriginal",
+      "message": "UC-074 approval lacks a valid original source fingerprint"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalCorrectionUc005EndToEndTest::testConfirmRollsBackWhenAeatStateChangesAfterPreview",
+      "message": "Expected 0, got 1"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest::testBatteryRectification",
+      "message": "Expected 2, got 1"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\FiscalRecordCliTest::testProductionGuardRejectsBeforeReadingInputOrConnecting",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testPreproductionGiftBuildsOfficialAeatSnapshotAndPersistsIt",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testQualifiedRedsysGiftKeepsCommercialCoverageAndReplay",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testConfiguredManualGiftComposesWithCentralMapper",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testMissingRuntimeIdentityCannotBeSuppliedByGiftConfiguration",
+      "message": "Expected string to contain 'SIF_ISSUER_NIF'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftCheckoutWebCutoverBoundaryTest::testLegacyWwwBrowserReturnsFailClosedAfterCutoverAndEscapeLegacyEmail",
+      "message": "Expected string to contain 'SIF_REDSYS_GIFT_CUTOVER_ENABLED'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftLegacySyncProjectionTest::testGiftSyncAppendsOperationalMarkerWithoutInventingLegacyInvoice",
+      "message": "Expected array ("
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftLegacySyncProjectionTest::testCandidatePaymentPageRecognisesSifPaidProjection",
+      "message": "Expected string to contain 'SIF\\\\s+\\\\S+\\\\s+PAID'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GiftPaymentNotificationServiceTest::testEnqueuesBuyerNotificationWithoutRawGiftCode",
+      "message": "SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`sif_test`.`notification_outbox`, CONSTRAINT `fk_notification_invoice` FOREIGN KEY (`UUID_FACTURA`) REFERENCES `factura` (`UUID_FACTURA`))"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\GoNoGoPreproductionScriptTest::testExecutableRejectsMissingExtensionTableAndProductionEnvironment",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentConcurrencyTest::testConcurrentSameAssignmentIdempotencyKeyCreatesOneActionAndReusesIt",
+      "message": "Class \"Prisma\\Sif\\Tests\\Integration\\PDO\" not found"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentLifecycleTest::testOpenOnlyRoleCanReportButCannotManageIncident",
+      "message": "SQLSTATE[42S02]: Base table or view not found: 1146 Table 'sif_test.incident_action' doesn't exist"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentNotificationSyncPageTest::testKeysetPagesAreExhaustiveAndContainOnlyAdministrativeFields",
+      "message": "Incident correlation_id is required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentOpenJournalAtomicTest::testManagedOpenPersistsEffectiveActorAndOneOpenJournal",
+      "message": "Incident correlation_id is required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentPanelE2eScriptTest::testE2eRefusesProductionBeforeAnyHttpCall",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentPanelE2eScriptTest::testPreproductionE2eRejectsProductionOrUnexpectedHostBeforeHttpCall",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentPanelManagerE2ePreparationScriptTest::testPrepareRefusesProductionBeforeMutation",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentPanelPreproductionVerificationScriptTest::testVerifierRefusesProductionBeforeChildChecks",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentReadProjectionTest::testReadOnlyAndManagerCannotSeeInternalIdempotencyFields",
+      "message": "Incident correlation_id is required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\IncidentReadProjectionTest::testFilteredListHidesIdempotencyAndKeepsOperationalColumns",
+      "message": "Incident correlation_id is required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\InvoiceBeforePaymentLegacyPreparationServiceTest::testBuildsAuthoritativePreviewFromLegacyIdsAndEntityId",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\InvoiceFiscalFamilyQueryTest::testMultiParticipantRectificationSearchStillHonoursResolvedInvoiceScope",
+      "message": "Expected '0,0', got ''"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\InvoiceQueryScriptTest::testQueryInvoiceCliRefusesProductionMode",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\InvoiceTypeCoverageAuditServiceTest::testReportsF3AbsentWhenThereAreNoF3Invoices",
+      "message": "Historical invoice requires one consistent legacy invoice ID"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\InvoiceTypeCoverageAuditServiceTest::testDetectsF3WithoutChangingAnyInvoice",
+      "message": "Historical invoice requires one consistent legacy invoice ID"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGiftInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyGiftSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGiftInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGiftInvoicePayloadBuilderTest::testDistinctRedsysOrderCannotCreateSecondGiftInvoiceOrCharge",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGroupInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyGroupSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGroupInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGroupPaymentProjectionTest::testCumulativeProjectionIsIdempotentAndActivatesMorososOnlyWhenFullyPaid",
+      "message": "Prisma\\Sif\\Service\\LegacySyncService::syncGroupPaymentProjection(): Argument #2 ($legacyDb) must be of type PDO, array given, called in /workspace/work/uc044/sif/tests/Integration/LegacyGroupPaymentProjectionTest.php on line 39"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyGroupPaymentProjectionTest::testProjectionFailsClosedWhenLegacyIsAheadOfSif",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got TypeError"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyPackInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyPackSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyPackInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyPrismaStudentCourseChangeBoundaryTest::testPostEconomicLegacyFailureOpensIdempotentIncident",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyRelationsTest::testLegacySyncRunsOnlyWhenCalledAfterSifSuccess",
+      "message": "Expected 1, got 2"
+    },
+    {
+      "case": "LOAD Integration/LegacyUsocCourseChangePricingResolverTest.php",
+      "message": "Failed opening required '/workspace/work/uc044/codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php' (include_path='.:/usr/local/lib/php')"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocDiscountValidationSecurityTest::testAlreadyAppliedActiveUsocCannotSkipSifReconciliation",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocDiscountValidationSecurityTest::testLegacyDiscountValidationUsesPostCsrfAndEditPermission",
+      "message": "Expected string to contain 'consultaRolsEdiicio(\\'/alumnes/validar-descomptes/\\')'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsStudentPayloadFromValidatedUsocSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testComposesStudentPayloadWithValidatedRedsysNotificationAndPayment",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsEntityPayloadWithExplicitUsocBillingData",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsInvalidExemptionReasonCode",
+      "message": "Expected 'Invalid exemption reason', got 'Full ES invoice recipient requires billing.province'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGiftInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGiftTransferById",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGiftInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGiftTransferByCode",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGiftPreproductionScriptTest::testScriptBuildsManualPreproductionGiftProcessor",
+      "message": "Manual gift processor must not sync legacy FACT_REL in this cut."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualGroupTransfer",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualGroupTransferHasNoReference",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGroupTransfer",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualInstallmentIntranetContractTest::testPaymentsWorkspaceRoutesInstallmentsThroughCanonicalSifPaymentFlow",
+      "message": "Expected string to contain 'Cal indicar una referència bancària estable'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualInstallmentPaymentServiceTest::testReconcilesExistingTransferInsteadOfCreatingSecondManualCharge",
+      "message": "UC002 replay payment source or method changed"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualInstallmentPaymentServiceTest::testReconcilesExistingRedsysLikeDsOrderInsteadOfCreatingSecondCharge",
+      "message": "UC002 replay payment source or method changed"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualPackTransfer",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualPackTransferHasNoReference",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualPackTransfer",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualRectificationPreproductionScriptTest::testScriptBuildsRectificationProcessorWithoutPaymentsOrLegacySync",
+      "message": "Expected string to contain 'SIF_ENV=production'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualRectificationPreviewScriptTest::testPreviewBuildsRectificationPayloadWithoutIssuingInvoice",
+      "message": "Expected string to contain 'SIF_ENV=production'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualRectificationServiceTest::testRectificationUsesCurrentIssueYearInsteadOfOriginalInvoiceYear",
+      "message": "Expected 'A2025/000123', got NULL"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualRefundServiceTest::testSameExternalRefundReferenceReusesAcrossDifferentKeys",
+      "message": "Expected 1, got 0"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\NovicePromotionPostPaymentFlowTest::testPartialThenFullPaymentThenDuplicateCallbackKeepsOneGrantAndOneCode",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\NovicePromotionPreproductionBoundaryTest::testPreflightCoversRequiredUc111RuntimeSurfaces",
+      "message": "Expected string to contain '\\'commercial_operation_table\\''"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PackCheckoutBoundaryTest::testPackCheckoutUsesServerAuthoritativeHolderAndEscapesPostedHtml",
+      "message": "Expected string to contain '$redsysPaymentUrl = $validatedPackCheckout !== null'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\PackDocumentationConsistencyTest::testIntegratedPackDocumentationMatchesExecutablePackNContract",
+      "message": "Could not load UC-015 documentation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReadinessExecutionTest::testGoNoGoRejectsMissingExtensionsAndNeverAuthorizesProduction",
+      "message": "Syntax error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationCommandServiceTest::testPreviewAndConfirmPersistAuditAndOperationalTrace",
+      "message": "Expected 3, got 5"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationCommandServiceTest::testEquivalentRetryReusesSameRectificationAfterOriginalBecomesRectified",
+      "message": "Expected 3, got 5"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationCommandServiceTest::testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal",
+      "message": "Expected 3, got 5"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationCommandServiceTest::testConfirmRejectsChangedPayloadBeforeIssuing",
+      "message": "Expected 0, got 1"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationHttpEndpointTest::testEndpointIsSignedScopedAndDisabledByDefault",
+      "message": "UC-005 endpoint must not trust inline fiscal classification from the request body"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RectificationIntranetProxyContractTest::testIntegratedPageAndJavascriptExposeOnlyCsrfAndPreviewConfirmContract",
+      "message": "Expected string to contain 'SIF_UC005_RECTIFICATION_UI_ENABLED'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysAsyncFlowTest::testAuthorizedCallbackIsProcessedAsynchronouslyFromSnapshot",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseEndToEndSimulatedTest::testFullPaymentAndDuplicateCallbackStayIdempotentThroughLegacySync",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseEndToEndSimulatedTest::testLateDuplicateAfterBrowserReturnDoesNotCreateAnotherChargeOrInvoice",
+      "message": "Expected 1, got 0"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseEndToEndSimulatedTest::testPartialThenCompletePaymentProjectsConfirmedLedgerTotalToLegacy",
+      "message": "Expected 'PARTIALLY_PAID', got NULL"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseEndToEndSimulatedTest::testDecimalCentsRemainExactThroughPartialThenCompleteFlow",
+      "message": "Expected '0.10', got NULL"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysCourseNotification",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testValidatedNotificationKeepsSmallAmountExact",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testIssuesCourseInvoiceWithExplicitPromotionalDiscountSnapshot",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys",
+      "message": "WEB USOC payment model is absent or ambiguous"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRetryReusesCanonicalIntent",
+      "message": "WEB USOC payment model is absent or ambiguous"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePreproductionBoundaryTest::testVerifierFailsClosedOutsideTestOrPreproduction",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGiftInvoiceServiceTest::testIssuesGiftInvoiceAndPaymentFromValidatedNotificationById",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGiftInvoiceServiceTest::testIssuesGiftInvoiceFromValidatedNotificationByCode",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationFreezesRecipientAndDeclaredPayer",
+      "message": "Gift retry changed the original confirmed gift scope"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGiftPreproductionScriptTest::testScriptBuildsManualPreproductionGiftProcessor",
+      "message": "Gift processor must not sync legacy FACT_REL in this cut."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGiftWorkerEndToEndTest::testGiftCallbackWorkerAndReplayKeepInvoicePaymentAndEntitlementIdempotent",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysGroupNotification",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupInvoiceServiceTest::testSecondRedsysOrderCannotCreateSecondInvoiceForSameGroup",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupPaymentIntentServiceTest::testDevOptInFirstGroupFractionUsesSifBalanceAndReusesPendingOrder",
+      "message": "Atomic GRUP checkout requires SIF-validated PAY fiscal confirmation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupPaymentIntentServiceTest::testBeforePaymentGroupInvoiceIsReusedForFirstRedsysCharge",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupPaymentIntentServiceTest::testSignedGroupPreinvoiceUsesLockedSifCoverageBeforePayment",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupPaymentIntentServiceTest::testPartialBeforePaymentCoverageBlocksGroupCheckout",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupPaymentIntentServiceTest::testLinkedBeforePaymentInvoiceRequiresLegacyAndSifPaidProjectionToMatch",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysGroupWorkerEndToEndTest::testFullyCoveredGroupWorkerReplayDoesNotDuplicateFiscalOrEconomicEffects",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysIngressRecoveryTest::testRetiredKeyQuarantineIsVisibleAtFirstCommit",
+      "message": "REDSYS_SIGNED_EVIDENCE_COLLISION"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysIngressRecoveryTest::testRetiredKeyReplayEscalatesWithoutOverwritingSignedBytes",
+      "message": "REDSYS_SIGNED_EVIDENCE_COLLISION"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testPackFullPaymentProjectsEachInscriptionBeforeJobCompletion",
+      "message": "PACK legacy WEB projection has no SIF payment UUID"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testVerifiesCompletePackEvidenceWithoutExposingPersonalData",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testFailsClosedWhenCommercialLineEvidenceIsMissing",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testRejectsCompensatingCommercialLineAmountErrors",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testFailsClosedWhenPaymentIdpagDiffersFromIntent",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testFailsClosedWhenPackRelationIdpagDiffersFromIntent",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackEvidenceVerifierTest::testFailsClosedWhenPackOutboxEvidenceIsMissing",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysPackNotification",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackInvoiceServiceTest::testIntentSnapshotCreatesOneDurableNotificationAcrossRetry",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackPaymentIntentServiceTest::testOptInFractionalPackReusesPendingOrderThenAdvancesAfterSifCharge",
+      "message": "Atomic PACK checkout requires the SIF fiscal confirmation cutover"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackPaymentIntentServiceTest::testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays",
+      "message": "Atomic PACK checkout requires the SIF fiscal confirmation cutover"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackPaymentIntentServiceTest::testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites",
+      "message": "Atomic PACK checkout requires the SIF fiscal confirmation cutover"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackPreproductionBoundaryTest::testVerifierFailsClosedOutsideTestOrPreproduction",
+      "message": "Expected 1, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackPreproductionBoundaryTest::testVerifierRequiresTargetedWorkerBeforeAnyPreflight",
+      "message": "Expected string to contain 'if ( && )'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysPackWorkerEndToEndTest::testPackWorkerReplayKeepsFiscalEconomicAndOutboxEffectsIdempotent",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysSignedCallbackEvidenceTest::testSignedOldOrderIsPreservedWithoutAnyPaymentOrInvoice",
+      "message": "REDSYS_SIGNED_EVIDENCE_COLLISION"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysSignedCallbackEvidenceTest::testMultipleSignedOutcomesForOneOrderNeverOverwrite",
+      "message": "REDSYS_SIGNED_EVIDENCE_COLLISION"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testSnapshotEntryRejectsMissingEntityAmountBeforeBuildingPayload",
+      "message": "Expected 'Invalid Redsys USOC entity amount snapshot', got 'Invalid Redsys USOC entity amount snapshot: exact cents required'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testCourseIntentApiBuildsUsocSplitServerSide",
+      "message": "Expected string to contain '\\'idpag\\' => $payload[\\'idpag\\'] ?? null'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testUsocPriceResolverUsesLegacyPriceAndDiscountTables",
+      "message": "Expected string to contain 'INNER JOIN descomptes d'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testRealPrismaStudentCheckoutDiscountFiftyThenForty",
+      "message": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testRealNormalCourseFiftyThenFortyAndDelayedCallbackReplay",
+      "message": "Expected 'ADVANCE', got NULL"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testCommercialCursObligationSupportsTwoReceipts",
+      "message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testMixedReceiptThirtyExistingTwentyNewReplaysExactly",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testMixedReceiptAliasFailureThenReplayPreservesFiscalAndEconomicFacts",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testCollectionAcrossTwoExistingInvoicesCreatesOneReceipt",
+      "message": "Installment payment requires exactly one invoice allocation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testFailureInFundLedgerRollsBackInvoiceReceiptAndLinks",
+      "message": "Expected exception PDOException, got Prisma\\Sif\\Exception\\SifException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt",
+      "message": "Expected 'RETRY', got 'INCIDENT'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testMixedReceiptFundFailureRollsBackAllNewAssignments",
+      "message": "Invalid payment field source_channel"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testConcurrentDuplicateReceiptIsExactlyOnce",
+      "message": "Expected 0, got 1"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testConcurrentDifferentReceiptsCannotOverpayContract",
+      "message": "Expected 1, got 0"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testTamperedFiscalAllocationReplayFailsWithoutMutation",
+      "message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ReviewedCourseReceiptSettlementTest::testTamperedReplayCannotCreateAnotherReceipt",
+      "message": "Missing mandatory full invoice recipient field: billing.address"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testThreeFractionsHaveThreeF1AndOneChargeEachWithoutDuplicates",
+      "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testMixedThirtyPreviouslyIssuedPlusTwentyNewUsesOneCharge",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testOptInWorkerNeedsVerifiedOwnerRecordsAndReturnsRetryableSifResult",
+      "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testUnverifiedOwnershipRollsBackInvoiceNumberPaymentAndFunds",
+      "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SifVersionServiceTest::testPreflightReturnsOnlyMinimalBackupEvidenceProjection",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SifVersionServiceTest::testEvidenceTraceMustBeSingleAndMatchActivationJournal",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\SifVersionServiceTest::testConcurrentActivationsAreSerializedAcrossTwoRealConnections",
+      "message": "UC-010 concurrency worker a failed: PDOException: SQLSTATE[HY000]: General error: 1267 Illegal mix of collations (utf8mb4_unicode_ci,IMPLICIT) and (utf8mb4_0900_ai_ci,IMPLICIT) for operation '<=>'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc002LegacyPaymentBoundaryTest::testInvoiceBeforePaymentCannotCreateAnotherInvoice",
+      "message": "Expected string to contain '\\'resolution\\' => \\'INVOICE_ISSUED_WITH_INITIAL_PAYMENT\\''"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc002ReconciledReceiptSavepointTest::testInvalidEconomicsCannotClaimNewAliases",
+      "message": "Expected exception code 409, got 422"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testPendingEnrollmentIsResolvedWithoutAnyPayment",
+      "message": "SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testAmbiguousIdpagFailsClosedBeforeCreatingAnyPayment",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testInactiveSiblingStillMakesIdpagAmbiguous",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testOldUnpaidEnrollmentDoesNotExpireAutomaticallyOnRead",
+      "message": "SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testInactiveEnrollmentCannotBePaidAsNormalCourse",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testMissingIdpagCannotCreateEnrollmentOnLookup",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\Uc106UnpaidEnrollmentLookupTest::testUniqueTallerCannotEnterCourseRoute",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got PDOException"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationExecutesPerPayerAndRetryDoesNotDuplicateFiscalOrEconomicEffects",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsInvalidatedUc074SourceFingerprint",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRectificationWithoutValidFiscalAltaPayload",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRefundDifferingFromRecordedDecision",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsMultipleOriginalInvoiceLinksForOneUsocRectification",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsWrongPaymentAllocationType",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorCatchesIncorrectRefundAllocationEvenWhenFundSourcesBalance",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsGloballyOverConsumedOriginalFundLot",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsUnconfirmedOriginalCharge",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRefundExitInWrongCurrency",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsProvenanceLotWithWrongCurrency",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation",
+      "message": "Expected exactly one invoice line attribution for enrollment allocation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testEmptyFiscalCauseCannotUseApprovedEvent",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074DecisionIsMandatoryPerPayerBeforeAnyInvoiceOrRefund",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAValidDecisionFromTheWrongPayerInvoice",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAnAmountChangedAfterApprovalBeforeAnyFiscalMutation",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsRefundBeyondEntityRealFundsBeforeAnyMutation",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRequiresReasonWhenRealFundsAreExplicitlyNotRefunded",
+      "message": "UC-074 actor, request and invoice identity are required"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testValidatedUsocUsesServerSidePricingAndExactFrozenTarget",
+      "message": "Could not read USOC course change pricing boundary"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testLegacyProjectionDoesNotCopyRealPaidFunds",
+      "message": "Expected true, got false"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testDestinationInvoicesAreValidatedBeforeSourceRectification",
+      "message": "Could not read official AEAT course-change contract files"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testCompensationUsesExactAuditableFunds",
+      "message": "Expected string to contain 'use Prisma\\\\Sif\\\\Domain\\\\DecimalAmount;'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testSifManagedCourseChangeQueuesCommunicationAfterLegacyHandoff",
+      "message": "Expected string to contain 'mb_strtolower(trim((string) $source[\\'email\\']), \\'UTF-8\\')'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testSifModelsEntityPartAsIndependentUsocAmount",
+      "message": "Expected string to contain '$baseCents = $studentCents + $discountCents;'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testBindsReservedDestinationToRequestedCheckpoint",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testRetryReusesSameDestinationBinding",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testRetryAfterLegacyCompletedDoesNotDowngradeBinding",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testDifferentDestinationForSameCheckpointConflicts",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testDifferentDestinationIdpagForSameCheckpointConflicts",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testAmountDifferentFromFrozenPreviewConflicts",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testPersistsRequestedCheckpointWithoutApplyingEffects",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRectifiedSourcePersistsReviewRequiredCheckpoint",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryReusesSameRequestedCheckpoint",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testDifferentRequestIdCannotOverlapSameActiveEnrollment",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryWithSameTargetInDifferentKeyOrderReusesCheckpoint",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testSameRequestIdWithDifferentTargetConflicts",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testExecutesRectificationReissueAndPerPayerCompensationIdempotently",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testLowerTargetKeepsExcessExplicitWithoutFabricatingRefundOrCredit",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testInvalidNotificationRecipientFailsBeforeFiscalEffects",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testAeatConfigurationFailureHappensBeforeSourceRectification",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testRejectsExecutionBeforeDurableLegacyHandoff",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testRejectsDifferentTargetOnCompletedRetry",
+      "message": "Call to undefined method Prisma\\Sif\\Repository\\UsocLifecycleExecutionRepository::findActiveCourseChange()"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffContractTest::testCurrentLegacyAdapterIsWrappedByDurableUsocHandoff",
+      "message": "Could not read UC-013 course-change handoff files"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testPendingLegacySourceKeepsExecutionReadyWithoutApplyingEffects",
+      "message": "USOC financing case disappeared before cancellation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testClosedLegacySourceAdvancesDurableHandoffAndRetryReusesIt",
+      "message": "USOC financing case disappeared before cancellation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testClosedSourceWithoutAcademicCompletionMarkerRequiresReview",
+      "message": "USOC financing case disappeared before cancellation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testPartialLegacyClosureBecomesDurableReviewRequired",
+      "message": "USOC financing case disappeared before cancellation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testDestinationMismatchFailsBeforeAdvancingCheckpoint",
+      "message": "USOC financing case disappeared before cancellation"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreflightScriptTest::testPreflightChecksCourseChangeRuntimeWithoutExecutingEffects",
+      "message": "USOC course change preflight must stay read-only: OfficialAeatInvoicePayloadPolicy::class"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreviewBoundaryTest::testIntranetPreviewIsPostCsrfAuthorizedAndServerPriced",
+      "message": "Could not read USOC course change preview boundary files"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testStudentRetryEntityRetryPartialAndFinalPaymentReachSingleReconciledCase",
+      "message": "Prisma\\Sif\\Tests\\Integration\\UsocEndToEndLegacySpyStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testIssuesPendingEntityInvoiceFromExplicitBillingInput",
+      "message": "Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testEntityInvoiceRetryPreservesPartialPaymentState",
+      "message": "Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsSameIdempotencyKeyWithDifferentEntityAmount",
+      "message": "Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsSameIdempotencyKeyWithDifferentEntityRecipient",
+      "message": "Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testRuntimePreflightValidatesActualIntranetConfigurationWithoutExposingSecrets",
+      "message": "Could not read intranet USOC runtime preflight"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocLegacyLifecycleSecurityTest::testCourseChangeAndCancellationArePostCsrfAndFailClosedForUsoc",
+      "message": "Expected string to contain 'if ($status >= 500)'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testBeginCreatesRequestedAndRetryAfterLegacyMutationAutoCommitsWithoutReapply",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteCommitsOnlyAfterLegacyReachedDesiredState",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testConflictingLegacyDecisionMovesRequestToReviewRequired",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocCommitsAfterLegacyReclassifiesDiscountType",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testRetryOfDeniedUsocReconcilesExistingDecisionAfterLegacyReclassification",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocWithUnexpectedLegacyTypeRequiresReview",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testApprovedUsocStillRequiresLegacyTypeToRemainUsoc",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedUsocDecisionRejectsIncompatibleLegacyTypeDrift",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSameRequestIdCannotBeReusedForDifferentDecision",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDifferentRequestCannotRaceSamePendingInscription",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSecondMysqlConnectionCannotOwnSamePendingUsocInscription",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testNonUsocDiscountIsNotTrackedAndMayContinueLegacyFlow",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedDecisionDetectsLaterLegacyDrift",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteRejectsAnotherActor",
+      "message": "Tests require an explicitly named sif_test* database on localhost."
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\VersionPanelUiContractTest::testControlledPreproductionE2eHasExplicitTargetMutationGuards",
+      "message": "Expected string to contain 'in_array(\\'--execute\\', , true)'"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\GroupBillingConfirmationPolicyTest::testRejectsDuplicateEnrollmentAndNonCanonicalId",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException was not thrown"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\GroupBillingConfirmationPolicyTest::testReconfirmingWithDifferentRecipientOrScopeNeedsReconciliation",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException was not thrown"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\GroupSchoolDebtReadServiceBoundaryTest::testReadServiceMatchesCanonicalThreeArgumentReader",
+      "message": "Expected 3, got 4"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\LegacyPackSnapshotRepositoryTest::testLoadsPackSnapshotByIdpag",
+      "message": "Full ES invoice recipient requires billing.province"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\PaymentLinkSourceBlockGuardTest::testRevokedOriginalEnrollmentPreventsNewDsOrder",
+      "message": "Expected exception Prisma\\Sif\\Exception\\SifException, got Error"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\PaymentLinkSourceBlockGuardTest::testNonrevokedEnrollmentIsNotBlocked",
+      "message": "Prisma\\Sif\\Tests\\Unit\\LinkBlockGuardFakePdo object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\PaymentLinkSourceBlockGuardTest::testOffFeatureDoesNotQueryUnmigratedDatabase",
+      "message": "Prisma\\Sif\\Tests\\Unit\\LinkBlockGuardFakePdo object is uninitialized"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\RuntimeSecretsConfigTest::testSifConfigLoadsPrivateRuntimeSecretsFile",
+      "message": "Expected 0, got 255"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Unit\\SharedEnrollmentOrderedMixedReceiptTest::testGlobalFundGuardAcceptsExactMixedAttribution",
+      "message": "Mixed PACK/GRUP fund assignment skips an earlier pending enrollment"
+    }
+  ],
+  "selected_before": {
+    "passed": 78,
+    "failed": 126,
+    "exit_code": 1
+  },
+  "selected_after": {
+    "passed": 200,
+    "failed": 7,
+    "exit_code": 1
+  },
+  "selected_remaining": [
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer",
+      "message": "Full ES invoice recipient requires billing.province",
+      "followup": "Legacy direct producer: complete and explicitly confirmed fiscal recipient must be supplied by the responsible intake; no province invented"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot",
+      "message": "Full ES invoice recipient requires billing.province",
+      "followup": "Legacy direct producer: complete and explicitly confirmed fiscal recipient must be supplied by the responsible intake; no province invented"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysCourseNotification",
+      "message": "Full ES invoice recipient requires billing.province",
+      "followup": "Legacy direct producer: complete and explicitly confirmed fiscal recipient must be supplied by the responsible intake; no province invented"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testValidatedNotificationKeepsSmallAmountExact",
+      "message": "Full ES invoice recipient requires billing.province",
+      "followup": "Legacy direct producer: complete and explicitly confirmed fiscal recipient must be supplied by the responsible intake; no province invented"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCourseInvoiceServiceTest::testIssuesCourseInvoiceWithExplicitPromotionalDiscountSnapshot",
+      "message": "Full ES invoice recipient requires billing.province",
+      "followup": "Legacy direct producer: complete and explicitly confirmed fiscal recipient must be supplied by the responsible intake; no province invented"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys",
+      "message": "WEB USOC payment model is absent or ambiguous",
+      "followup": "USOC commercial payment model"
+    },
+    {
+      "case": "Prisma\\Sif\\Tests\\Integration\\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRetryReusesCanonicalIntent",
+      "message": "WEB USOC payment model is absent or ambiguous",
+      "followup": "USOC commercial payment model"
+    }
+  ],
+  "additional_guard_checks": {
+    "passed": 329,
+    "failed": 0,
+    "runner_exits": {
+      "sif/tests/run-uc069-central-entry-no-db.php": 0,
+      "sif/tests/run-uc069-issue-gate-no-db.php": 0,
+      "sif/tests/run-uc069-sif-http-consent-no-db.php": 0,
+      "sif/tests/run-uc116-checkout-provenance-pure.php": 0,
+      "sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php": 0,
+      "sif/tests/run-uc116-documentary-payment-gate-pure.php": 0,
+      "sif/tests/run-uc112-generic-bank-custody-replay-no-db.php": 0
+    }
+  },
+  "changed_source_manifest": "source-manifest.json",
+  "changed_sources_unchanged_during_final_suites": true,
+  "log_sha256": {
+    "before.log": "bc44bbb7718b83f2e42e450281dc75eba89198626837fcde42e01dada05b97e7",
+    "final-selected.log": "85da1a70fb80bddeca0cc7c570169f8a46a249bfbb23a4d90a166b1af3c118f6",
+    "full-after.log": "c265572695c969c2408acf9bf5747df521565c60f4a56589d8e8e0b7d1db0786",
+    "guards.log": "b7203a1ca6f0c803fc8e82eed4ad13a3e149f712185b5fe4ad18778e92da86f5",
+    "lint.log": "86320389538c8fa144779d48f79a9faeb7285235711921c8efe64a32a4b9af8e"
+  },
+  "baseline_log": {
+    "path": "documentacio/05-proves-i-evidencies/UC-044/2026-10-26-full-suite-candidate.log",
+    "sha256": "22619cb1dc739e391fd49d4ec24403a8119560ec345bd0e6b065b1c9c0dbfae1"
+  },
+  "open_uc112_pr_contrasted": {
+    "number": 1096,
+    "head": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+    "base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "source_replaced_from_old_branch": false
+  },
+  "original_or_codi_drive_modified": false,
+  "hosting_accessed": false,
+  "deployed": false,
+  "global_suite_pass": false
+}

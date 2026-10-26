@@ -28,7 +28,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             'student:canonical:12345678Z',
             $this->price(),
             [
-                'ds_order' => 'UC020ORDER1',
+                'ds_order' => '202020ORDER1',
                 'terminal' => '1',
                 'created_by' => 'web-checkout',
                 // Deliberately untrusted/conflicting fields: service must overwrite them.
@@ -70,7 +70,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(PrismaStudentDiscountPolicy::RULE_VERSION, $validation['RULE_VERSION']);
         Assert::same('30.00', (string) $validation['RESULT_DISCOUNT_AMOUNT']);
 
-        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, 'UC020ORDER1');
+        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '202020ORDER1');
         $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
         Assert::same('CURS', $intent['SOURCE_TYPE']);
         Assert::same('200', (string) $intent['SOURCE_ID']);
@@ -88,7 +88,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDER2',
+            'ds_order' => '202020ORDER2',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -122,7 +122,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             200,
             'student:canonical:12345678Z',
             $this->price(),
-            ['ds_order' => 'UC020ORDER2A', 'terminal' => '1', 'created_by' => 'web-checkout']
+            ['ds_order' => '20200ORDER2A', 'terminal' => '1', 'created_by' => 'web-checkout']
         );
 
         $price = $this->price();
@@ -133,12 +133,12 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER2B', 'terminal' => '1', 'created_by' => 'web-checkout']
+                ['ds_order' => '20200ORDER2B', 'terminal' => '1', 'created_by' => 'web-checkout']
             );
         }, 409);
 
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
-        Assert::same('UC020ORDER2A', (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
+        Assert::same('20200ORDER2A', (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
     }
 
     public function testRetryRejectsChangedParticipantSnapshot(): void
@@ -146,7 +146,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDERPARTY1',
+            'ds_order' => '2020ERPARTY1',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -185,7 +185,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDERPARTY2',
+            'ds_order' => '2020ERPARTY2',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -226,7 +226,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER3', 'terminal' => '1']
+                ['ds_order' => '202020ORDER3', 'terminal' => '1']
             );
         }, 409);
 
@@ -251,7 +251,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020SELF01', 'terminal' => '1']
+                ['ds_order' => '202020SELF01', 'terminal' => '1']
             );
         }, 409);
 
@@ -278,7 +278,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020FUTURE1', 'terminal' => '1']
+                ['ds_order' => '20200FUTURE1', 'terminal' => '1']
             );
         }, 409);
 
@@ -300,7 +300,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER4', 'terminal' => '1']
+                ['ds_order' => '202020ORDER4', 'terminal' => '1']
             );
         }, 409);
 
@@ -321,8 +321,12 @@ final class PrismaStudentCourseCheckoutServiceTest
     private function fixture(bool $withEligibleHistory): \PDO
     {
         $db = TestDatabase::fresh();
+        $db->exec('DROP TABLE IF EXISTS inscripcions');
+        register_shutdown_function(static function () use ($db): void {
+            $db->exec('DROP TABLE IF EXISTS inscripcions');
+        });
         $db->exec(
-            'CREATE TEMPORARY TABLE inscripcions (
+            'CREATE TABLE inscripcions (
                 ID INT PRIMARY KEY,
                 IDPAG INT NULL,
                 ANY INT NOT NULL,
@@ -332,6 +336,11 @@ final class PrismaStudentCourseCheckoutServiceTest
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(20) NOT NULL,
+                USOC_PAYMENT_MODEL VARCHAR(30) NULL,
+                ENTITAT BIGINT NULL,
+                TIPUS_INSC VARCHAR(4) NOT NULL DEFAULT "I",
+                TIPUS_DESC INT NOT NULL DEFAULT 1,
+                VALID_DESC INT NOT NULL DEFAULT 1,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 OBSERVACIONS VARCHAR(255) NULL,

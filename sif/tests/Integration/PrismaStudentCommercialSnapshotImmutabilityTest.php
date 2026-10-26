@@ -28,7 +28,7 @@ final class PrismaStudentCommercialSnapshotImmutabilityTest
         );
 
         $request = [
-            'ds_order' => 'UC020SNAP001',
+            'ds_order' => '20200SNAP001',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -94,6 +94,11 @@ final class PrismaStudentCommercialSnapshotImmutabilityTest
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(20) NOT NULL,
+                USOC_PAYMENT_MODEL VARCHAR(30) NULL,
+                ENTITAT BIGINT NULL,
+                TIPUS_INSC VARCHAR(4) NOT NULL DEFAULT "I",
+                TIPUS_DESC INT NOT NULL DEFAULT 1,
+                VALID_DESC INT NOT NULL DEFAULT 1,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 OBSERVACIONS VARCHAR(255) NULL,

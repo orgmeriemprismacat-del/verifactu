@@ -1,0 +1,198 @@
+UC-069 central entry: 18 PASS / 0 FAIL (no invoice/DB)
+RUNNER_EXIT sif/tests/run-uc069-central-entry-no-db.php 0
+[PASS] No callback blocked in (empty)
+[PASS] No callback blocked in local
+[PASS] No callback blocked in development
+[PASS] No callback blocked in dev
+[PASS] No callback blocked in preproduction
+[PASS] No callback blocked in production
+[PASS] Isolated test synthetic compatibility
+[PASS] Isolated testing synthetic compatibility
+[PASS] Isolated TEST synthetic compatibility
+[PASS] Explicit confirmation writer accepted in development
+[PASS] Explicit confirmation writer accepted in production
+[PASS] Real InvoiceBeforePaymentService entry point rejects no callback
+UC-069 UC004 consent gate: 12 PASS / 0 FAIL
+RUNNER_EXIT sif/tests/run-uc069-issue-gate-no-db.php 0
+[PASS] SIF rejects consent missing
+[PASS] SIF rejects consent bool:false
+[PASS] SIF rejects consent int:0
+[PASS] SIF rejects consent int:1
+[PASS] SIF rejects consent string:"true"
+[PASS] SIF rejects consent array:{"confirmed":true}
+[PASS] SIF accepts signed explicit boolean consent
+[PASS] Preview is still read-only without consent
+[PASS] V1 remains available only for read-only draft previews
+[PASS] V2 protects fiscal acceptance against downgrade
+[PASS] V2 protects fiscal acceptance against missing-country
+[PASS] SIF accepts 500 Unicode characters with no dependency on mbstring
+[PASS] SIF denies 501 Unicode characters before fiscal preparation
+[PASS] SIF denies invalid UTF-8 observations before fiscal preparation
+[PASS] SIF rejects numeric-key JSON object despite associative decode to a list
+[PASS] SIF permits an actual JSON inscription array
+[PASS] SIF rejects JSON object with named inscription keys
+UC-069 SIF HMAC consent: 17 PASS / 0 FAIL
+RUNNER_EXIT sif/tests/run-uc069-sif-http-consent-no-db.php 0
+UC116 checkout provenance pure: 82 PASS / 0 FAIL
+RUNNER_EXIT sif/tests/run-uc116-checkout-provenance-pure.php 0
+UC116 checkout provenance gate: 45/45 PASS (fake PDO, no MySQL)
+RUNNER_EXIT sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php 0
+PASS WEB type=5 status=0
+PASS create type=5 status=0
+PASS createForPayCheckout type=5 status=0
+PASS WEB type=5 status="0"
+PASS create type=5 status="0"
+PASS createForPayCheckout type=5 status="0"
+PASS WEB type=5 status=2
+PASS create type=5 status=2
+PASS createForPayCheckout type=5 status=2
+PASS WEB type=5 status=null
+PASS create type=5 status=null
+PASS createForPayCheckout type=5 status=null
+PASS WEB type=5 status="UNKNOWN"
+PASS create type=5 status="UNKNOWN"
+PASS createForPayCheckout type=5 status="UNKNOWN"
+PASS WEB type=5 status=true
+PASS create type=5 status=true
+PASS createForPayCheckout type=5 status=true
+PASS WEB type=5 status="1junk"
+PASS create type=5 status="1junk"
+PASS createForPayCheckout type=5 status="1junk"
+PASS WEB type=5 status=1.5
+PASS create type=5 status=1.5
+PASS createForPayCheckout type=5 status=1.5
+PASS WEB type=5 status=1
+PASS create type=5 status=1
+PASS createForPayCheckout type=5 status=1
+PASS WEB type=5 status="1"
+PASS create type=5 status="1"
+PASS createForPayCheckout type=5 status="1"
+PASS WEB type=6 status=0
+PASS create type=6 status=0
+PASS createForPayCheckout type=6 status=0
+PASS WEB type=6 status="0"
+PASS create type=6 status="0"
+PASS createForPayCheckout type=6 status="0"
+PASS WEB type=6 status=2
+PASS create type=6 status=2
+PASS createForPayCheckout type=6 status=2
+PASS WEB type=6 status=null
+PASS create type=6 status=null
+PASS createForPayCheckout type=6 status=null
+PASS WEB type=6 status="UNKNOWN"
+PASS create type=6 status="UNKNOWN"
+PASS createForPayCheckout type=6 status="UNKNOWN"
+PASS WEB type=6 status=true
+PASS create type=6 status=true
+PASS createForPayCheckout type=6 status=true
+PASS WEB type=6 status="1junk"
+PASS create type=6 status="1junk"
+PASS createForPayCheckout type=6 status="1junk"
+PASS WEB type=6 status=1.5
+PASS create type=6 status=1.5
+PASS createForPayCheckout type=6 status=1.5
+PASS WEB type=6 status=1
+PASS create type=6 status=1
+PASS createForPayCheckout type=6 status=1
+PASS WEB type=6 status="1"
+PASS create type=6 status="1"
+PASS createForPayCheckout type=6 status="1"
+PASS WEB type=7 status=0
+PASS create type=7 status=0
+PASS createForPayCheckout type=7 status=0
+PASS WEB type=7 status="0"
+PASS create type=7 status="0"
+PASS createForPayCheckout type=7 status="0"
+PASS WEB type=7 status=2
+PASS create type=7 status=2
+PASS createForPayCheckout type=7 status=2
+PASS WEB type=7 status=null
+PASS create type=7 status=null
+PASS createForPayCheckout type=7 status=null
+PASS WEB type=7 status="UNKNOWN"
+PASS create type=7 status="UNKNOWN"
+PASS createForPayCheckout type=7 status="UNKNOWN"
+PASS WEB type=7 status=true
+PASS create type=7 status=true
+PASS createForPayCheckout type=7 status=true
+PASS WEB type=7 status="1junk"
+PASS create type=7 status="1junk"
+PASS createForPayCheckout type=7 status="1junk"
+PASS WEB type=7 status=1.5
+PASS create type=7 status=1.5
+PASS createForPayCheckout type=7 status=1.5
+PASS WEB type=7 status=1
+PASS create type=7 status=1
+PASS createForPayCheckout type=7 status=1
+PASS WEB type=7 status="1"
+PASS create type=7 status="1"
+PASS createForPayCheckout type=7 status="1"
+PASS WEB type=8 status=0
+PASS create type=8 status=0
+PASS createForPayCheckout type=8 status=0
+PASS WEB type=8 status="0"
+PASS create type=8 status="0"
+PASS createForPayCheckout type=8 status="0"
+PASS WEB type=8 status=2
+PASS create type=8 status=2
+PASS createForPayCheckout type=8 status=2
+PASS WEB type=8 status=null
+PASS create type=8 status=null
+PASS createForPayCheckout type=8 status=null
+PASS WEB type=8 status="UNKNOWN"
+PASS create type=8 status="UNKNOWN"
+PASS createForPayCheckout type=8 status="UNKNOWN"
+PASS WEB type=8 status=true
+PASS create type=8 status=true
+PASS createForPayCheckout type=8 status=true
+PASS WEB type=8 status="1junk"
+PASS create type=8 status="1junk"
+PASS createForPayCheckout type=8 status="1junk"
+PASS WEB type=8 status=1.5
+PASS create type=8 status=1.5
+PASS createForPayCheckout type=8 status=1.5
+PASS WEB type=8 status=1
+PASS create type=8 status=1
+PASS createForPayCheckout type=8 status=1
+PASS WEB type=8 status="1"
+PASS create type=8 status="1"
+PASS createForPayCheckout type=8 status="1"
+UC-116 documentary payment gate: 120 PASS / 0 FAIL (synthetic PDO, no MySQL/HTTP/Redsys)
+RUNNER_EXIT sif/tests/run-uc116-documentary-payment-gate-pure.php 0
+[PASS] Ordinary replay returns original signed intent
+[PASS] Ordinary replay uses current row lock after first read
+[PASS] Five bank evidence queries are executed
+[PASS] Bank evidence reads are locking and byte-exact
+[PASS] Claim uses exact DS_ORDER key
+[PASS] Queue uses immutable UUID intent
+[PASS] Owned replay commits one transaction without inserting
+[PASS] Normal replay refuses redsys_signed_callback_evidence
+[PASS] Normal replay refuses redsys_notifications
+[PASS] Normal replay refuses payment_transaction
+[PASS] Normal replay refuses payment_external_receipt_claim
+[PASS] Normal replay refuses redsys_callback_queue
+[PASS] MySQL 1062 winner replay uses same guarded result
+[PASS] 1062 recovery performs locking current read after failed INSERT
+[PASS] 1062 replay commits its own transaction
+[PASS] 1062 recovery refuses redsys_signed_callback_evidence
+[PASS] 1062 recovery refuses redsys_notifications
+[PASS] 1062 recovery refuses payment_transaction
+[PASS] 1062 recovery refuses payment_external_receipt_claim
+[PASS] 1062 recovery refuses redsys_callback_queue
+[PASS] A different unique-key collision preserves original PDO exception
+[PASS] Fresh nonduplicate intent still uses its original insert path
+[PASS] Existing bank amount mismatch cannot reuse signed order
+[PASS] Explicit blank TTL is not historical SQL NULL
+[PASS] Review status cannot become a new bank authorization
+[PASS] Expired legacy bank order cannot be reissued
+[PASS] Missing signed evidence table fails closed as 503 and rolls back
+[PASS] Signed bank prepare_false fails closed on regular replay
+[PASS] Signed bank prepare_false fails closed on 1062 replay
+[PASS] Signed bank execute_false fails closed on regular replay
+[PASS] Signed bank execute_false fails closed on 1062 replay
+[PASS] Signed bank fetch_false fails closed on regular replay
+[PASS] Signed bank fetch_false fails closed on 1062 replay
+[PASS] Already owned transaction is never committed by the helper
+[PASS] Owner transaction failure is left to caller for rollback
+UC-112 generic bank custody (real create + PDO fake): 35 PASS / 0 FAIL
+RUNNER_EXIT sif/tests/run-uc112-generic-bank-custody-replay-no-db.php 0

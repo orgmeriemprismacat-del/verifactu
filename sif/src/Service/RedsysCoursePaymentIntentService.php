@@ -67,6 +67,7 @@ final class RedsysCoursePaymentIntentService
         array $input,
         int $intentTtlSeconds = 1800
     ): array {
+        self::assertExplicitBankOrder($input);
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
             fn():array=>$this->createForPayCheckoutInternal($sifDb,$legacyDb,$input,$intentTtlSeconds));
     }
@@ -204,8 +205,18 @@ final class RedsysCoursePaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        self::assertExplicitBankOrder($input);
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
             fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null));
+    }
+
+    private static function assertExplicitBankOrder(array $input): void
+    {
+        $order = $input['ds_order'] ?? null;
+        if ($order !== null && $order !== '' && (!is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1)) {
+            throw SifException::validation('Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits');
+        }
     }
 
     /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */

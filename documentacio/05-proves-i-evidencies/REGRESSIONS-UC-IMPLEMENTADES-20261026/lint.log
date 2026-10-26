@@ -1,0 +1,16 @@
+No syntax errors detected in sif/src/Service/RedsysCoursePaymentIntentService.php
+No syntax errors detected in sif/tests/Integration/LegacyCourseInvoicePayloadBuilderTest.php
+No syntax errors detected in sif/tests/Integration/ManualCourseInvoicePayloadBuilderTest.php
+No syntax errors detected in sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php
+No syntax errors detected in sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php
+No syntax errors detected in sif/tests/Integration/RedsysCourseInvoiceServiceTest.php
+No syntax errors detected in sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php
+No syntax errors detected in sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php
+No syntax errors detected in sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php
+No syntax errors detected in sif/tests/Unit/InvoicePayloadValidatorTest.php
+No syntax errors detected in sif/tests/Unit/LegacyCourseSnapshotRepositoryTest.php
+No syntax errors detected in sif/tests/Unit/RedsysCancelledCourseStatusReadOnlyTest.php
+No syntax errors detected in sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php
+No syntax errors detected in sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php
+No syntax errors detected in sif/tests/Unit/Uc112CourseUsocExpiryTest.php
+No syntax errors detected in sif/tests/Unit/Uc112RedsysIntentExpiryTest.php

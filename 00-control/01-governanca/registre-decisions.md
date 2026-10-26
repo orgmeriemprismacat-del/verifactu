@@ -2413,3 +2413,30 @@ candidata 2.963 PASS / 389 FAIL; main amb la mateixa infraestructura de proves
 del runner PASS. **SUPERADA PARCIALMENT** l'aturada abans dels tests registrada
 a EXEC-UC044-2026-10-26-02, però suite global encara FAIL i hosting sense accés.
 Implementat/provat localment; sense merge, activació, hosting o desplegament.
+
+## 2026-10-26 — Regressions dels casos d'ús implementats
+
+**Traçabilitat:** EXEC-UC-IMPLEMENTADES-2026-10-26-01. La responsable encarrega
+«mira de solucionar la fallada del uc-001 / uc-069 ja que aquests casos d'us
+estan implementats. El de la uc-014/uc-063/uc-112 també. El de UC-020 / UC-116
+també. La resta diria que encara estem treballant». És manteniment dels
+contractes existents de receptor confirmat, custòdia/replay bancari, saldo i
+descompte; no una decisió fiscal nova ni l'aprovació dels altres fronts.
+
+[Abast, alternatives descartades, fonts i evidència](../../documentacio/05-proves-i-evidencies/REGRESSIONS-UC-IMPLEMENTADES-20261026/README.md).
+Validació d'ordre explícita abans de SQL al productor CURS; actualització de
+fixtures i dobles als contractes integrats, preservant el guard UC130 actual.
+Es descarten relaxar l'adreça fiscal, inventar província en resultats legacy,
+retirar comprovacions bancàries o importar serveis antics de #1096.
+
+119 fallades resoltes i cap de nova respecte de la candidata pare UC044
+`75b89d2`: 3.085 PASS / 270 FAIL globals, 200 PASS / 7 FAIL focals i
+329 comprovacions addicionals PASS. Cinc vies directes llegades sense dades
+fiscals confirmades i dos casos USOC romanen FAIL explícits dins la selecció.
+**SUPERADA PARCIALMENT** la fotografia 2.963/389 d'EXEC-UC044-2026-10-26-03
+per aquest increment separat; l'evidència històrica es conserva.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca acompanyant
+`fix/implemented-uc-regressions-20261026`, dependent de #1329 i preparada per
+revisió separada a la PR esborrany [#1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337).
+Suite global encara FAIL; sense merge, hosting o desplegament.

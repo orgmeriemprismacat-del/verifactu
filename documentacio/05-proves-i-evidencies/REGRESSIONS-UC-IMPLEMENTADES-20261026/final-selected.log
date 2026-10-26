@@ -1,0 +1,240 @@
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsF3ForAllEntryChannelsAndSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testMissingRequiredInvoiceFieldThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvalidInvoiceSeriesThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsRectificationTypeInOrdinarySeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOrdinaryTypeInRectificationSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOutOfScopeRectificationTypesInEveryChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankIdempotencyKey
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsIdempotencyKeyLongerThanDatabaseColumn
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankSourceChannel
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsWhitespaceBillingIdentity
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankLineConcept
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationLineUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOversizedOrNonCanonicalTraceMetadata
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingExemptionAtHeaderAndLine
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsExemptNonZeroVatWithoutRounding
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsEvenWholeValuedFloatMoneyAtTheFiscalBoundary
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt
+
+SIF_TEST_FILE_RESULT:{"passed":38,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testIssuerPostalAddressIsFrozenAndDoesNotFollowLaterEnvironmentChanges
+[PASS] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testPreproductionBlocksInvoiceIssueWithoutIssuerFiscalAddress
+[PASS] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testPreproductionRequiresFullRecipientAddressButAllowsSimplifiedF2
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFrozenConfirmedBillingOverridesLegacyInvoiceRecipient
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testIncompleteFrozenBillingFailsClosedInsteadOfFallingBackToLegacy
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyCourseSnapshot
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testPropagatesCommercialOperationContextFromTrustedSnapshot
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFreezesPromotionalCodeDiscountSnapshotOnCourseLine
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testPersistsPromotionalCodeDiscountFieldsWhenIssuedWithRedsys
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFreezesTemporaryPromotionDiscountIdFromSnapshot
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testRequiresInscriptionIdentifier
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testRequiresCurrentPaymentAmount
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFiscalYearIsIndependentFromAcademicEditionYear
+
+SIF_TEST_FILE_RESULT:{"passed":11,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualCourseTransfer
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualTransferHasNoReference
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testRejectsMissingManualCourseIdpag
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":0}
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testRejectsInvalidIdpagBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesFromFrozenIntentSnapshotWithoutLegacyConnection
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysCourseNotification: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testValidatedNotificationKeepsSmallAmountExact: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":3}
+[PASS] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testLoadsCourseSnapshotByIdpag
+[PASS] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testRejectsMissingInscription
+[PASS] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testRejectsMissingCourse
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCreatesIntentFromAuthoritativePendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testFractionalCourseUsesPendingStateAsCommercialEventIdentity
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryRejectsNonPendingIntentEvenWithoutCallback
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testReconciledFractionCreatesNewCommercialPaymentEvent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testProductionRejectsUnmigratedLegacyOpeningBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderCannotExceedRemainingConfirmedSifBalance
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys: WEB USOC payment model is absent or ambiguous
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRetryReusesCanonicalIntent: WEB USOC payment model is absent or ambiguous
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRejectsBrowserAmountDifferentFromAuthoritativeDiscount
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsocCheckoutRejectsUnvalidatedOrResumedInscription
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsPartialAmountWhenEnrollmentIsNotFractional
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testAllowsPartialAmountWhenEnrollmentIsFractional
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsesExactCentsForDecimalPendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsMissingOrInvalidTerminal
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsCourseOrderThatDoesNotMatchRedsysContract
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsAmountAboveAuthoritativePendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayReusesPendingDsOrderAcrossTwoRequests
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayDoesNotReviveReviewedOrExpiredOrders
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsConflictingTerminalAndExplicitOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedBillingOnRetry
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRequiresBillingBeforeCreatingAnIntent
+
+SIF_TEST_FILE_RESULT:{"passed":27,"failed":2}
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEquivalentDuplicateReusesCommittedWinner
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDivergentDuplicateBecomesConflict409
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentSqlFailurePropagatesWithoutRetry
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDuplicateCodeWithNonIntegritySqlStatePropagates
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testForeignKeyIntegrityErrorDoesNotRecover
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testChangedFrozenSnapshotBecomesConflict409
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testPendingReplayReturnsContractWithoutPrivateSnapshot
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExistingIntentOnFirstSelectNeverInserts
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderFoundInitiallyIsConflict409
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderAfterInsertRaceIsConflict409
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNonPendingFirstReadRequiresReconciliation
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNonPendingRaceWinnerRequiresReconciliation
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEveryMaterialIdentityChangeConflictsOnBothReadPaths
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidStoredSnapshotConflictsOnBothReadPaths
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testListOrderIsMaterialOnBothReadPaths
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testOtherUniqueViolationPreservesOriginalException
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExpiredPendingInitialReadRequiresReconciliation
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNewIntentWithPastDeadlineRejectedBeforeInsert
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testMalformedDeadlineRejectedBeforeInsert
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testFutureDeadlineMayBeReusedOnBothReadPaths
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankOrderNeverReachesDatabase
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testBankOrderBoundaryLengthsCanCreateFreshIntents
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankTerminalsRejectedBeforeDatabase
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEuroAndBankTerminalBoundariesAcceptedForFreshIntents
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankIdentityCannotReachGiftCommercialLedger
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testReplayRejectsEvidenceInEachCanonicalBankSource
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testFailedEvidenceReadCannotBecomeAnEquivalentReplay
+
+SIF_TEST_FILE_RESULT:{"passed":31,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsExpiredPendingReplayBeforeReturningPaymentTerms
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsMalformedPendingReplayBeforeReturningPaymentTerms
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testFuturePendingEquivalentOrderStillReusesSnapshot
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testHistoricalNullDeadlineDoesNotAcquireInventedExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsNewAlreadyExpiredOrderBeforeInsert
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsNewMalformedDeadlineBeforeInsert
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testFreshFutureOrderInsertsSuccessfully
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testNewNullDeadlineIsStillCompatibleWithLegacyCallers
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testConcurrentFutureEquivalentWinnerReusesIdempotently
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testCaseDistinctDsOrderNeverReusesAnIndexedMatch
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testDistinctFrozenSnapshotStillConflictsForPendingOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testReviewIntentIsNeverOfferedAsPendingReplay
+
+SIF_TEST_FILE_RESULT:{"passed":13,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsImpossibleCalendarDate
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsExpiredDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsMissingDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsReviewState
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsBankIncompatibleOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayPreservesValidUtcDeadlineWithNonUtcHost
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsUnnormalizedIsoTimestamp
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsImpossibleCalendarDate
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsExpiredDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReusePreservesHistoricalNullDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseReturnsFrozenOperationReferences
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsNotifiedIntent
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsImpossibleCalendarDate
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExpiredDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReusePreservesHistoricalNullDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseReturnsFrozenOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsSnapshotTampering
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsReviewState
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExistingNotification
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsWhitespaceInStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsMalformedStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsMalformedStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseProducerDoesNotTrimSuppliedBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseProducerPreservesValidCaseExactOrder
+
+SIF_TEST_FILE_RESULT:{"passed":24,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testExpiredUnnotifiedIntentRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testImpossibleCalendarDateRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testMalformedExpiryRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testFutureUnnotifiedIntentIsPending
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testHistoricalNullHasNoInventedExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testEmptyExplicitDeadlineRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testUtcDoesNotFollowHostTimezone
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testCaseInsensitiveSqlMatchDoesNotDiscloseOtherOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testWhitespaceIsNotStrippedFromSignedOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testMismatchedIdpagDoesNotDiscloseOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testWrongSourceDoesNotDiscloseOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testStudentUsocUsesTheSameStatusCapability
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testCancelledWithoutNotificationStaysCancelled
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testReviewWithoutNotificationStaysReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testAuthorizedBeforeExpiryStillConfirmsAfterExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testValidatedUnqueuedReceiptRemainsProcessing
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testValidatedQueuedReceiptRemainsProcessing
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testLateAuthorizationReviewIsNotReopened
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testBankRejectionRemainsAuthoritativeAfterExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testIncidentRemainsReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testIncompleteProcessedReceiptNeverConfirms
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testPublicCourseProducerRejectsWhitespaceBeforeReadingOrStaging
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testBothProducersRejectMalformedOrdersBeforeOwnershipSql
+
+SIF_TEST_FILE_RESULT:{"passed":23,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testCancelledWithoutCallbackIsNeverPending
+[PASS] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testLateAuthorizedCallbackOnCancelledIntentRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testPreviouslyReviewedIntentIsNeverPending
+[PASS] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testPendingIntentWithoutCallbackRemainsPending
+[PASS] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testUnknownNonPendingIntentRequiresReview
+
+SIF_TEST_FILE_RESULT:{"passed":5,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testStagesValidationOperationAndIntentFromSingleAuthoritativeSnapshot
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testEquivalentRetryReusesOperationValidationAndIntent
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryWithAnotherDsOrderCannotReplaceLinkedIntent
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedParticipantSnapshot
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedCanonicalParticipantKey
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testIneligibleEnrollmentCreatesNoCommercialState
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testCurrentEnrollmentCannotSelfAccreditEvenWhenGenerated
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testHistoryAfterEnrollmentTimestampCannotAccreditRetroactively
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testTrustedPriceMustMatchRealEnrollmentNet
+
+SIF_TEST_FILE_RESULT:{"passed":9,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\PrismaStudentCommercialSnapshotImmutabilityTest::testAcceptedPriceSnapshotCannotBeSilentlyRewritten
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentEnrollmentStagesCommercialDecisionBeforeIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentFractionCreatesFrozenPartialReceiptIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutIgnoresFutureTariffAndUsesEnrollmentSnapshot
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsAmbiguousHistoricalDiscountPrice
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":0}
+200 passed, 7 failed

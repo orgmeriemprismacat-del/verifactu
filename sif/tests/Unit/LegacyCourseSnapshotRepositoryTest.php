@@ -53,6 +53,16 @@ final class LegacyCourseSnapshotRepositoryTest
         Assert::same('Gestio emocional', $snapshot['course']['NOM_CURS']);
         Assert::same('120.00', $snapshot['payment']['amount']);
 
+        // The legacy SELECT has no province/confirmed recipient. The fiscal
+        // boundary must reject that incomplete header until UC-069 supplies it.
+        Assert::throws(SifException::class, static function () use ($snapshot): void {
+            (new InvoicePayloadValidator())->validate((new LegacyCourseInvoicePayloadBuilder())->build($snapshot));
+        },422);
+        $snapshot['confirmed_billing']=[
+            'name'=>'Maria Exemple','nif'=>'12345678Z','address'=>'Carrer Exemple 1',
+            'cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona','country'=>'ES',
+            'email'=>'maria@example.test',
+        ];
         $payload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
         (new InvoicePayloadValidator())->validate($payload);
 

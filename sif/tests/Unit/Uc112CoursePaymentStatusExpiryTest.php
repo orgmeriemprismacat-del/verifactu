@@ -165,6 +165,19 @@ final class Uc112CoursePaymentStatusExpiryTest
         Assert::same([], $db->queries);
     }
 
+    public function testBothProducersRejectMalformedOrdersBeforeOwnershipSql(): void
+    {
+        foreach (['create','createForPayCheckout'] as $entry) {
+            foreach ([' 1120StatusA','1120StatusA ',12345678,false,'ABCD1234','1234-invalid','1234567890123'] as $order) {
+                $service=(new \ReflectionClass(RedsysCoursePaymentIntentService::class))->newInstanceWithoutConstructor();
+                $db=$this->database(null);
+                Assert::throws(SifException::class,fn()=>$service->$entry($db,$db,
+                    ['idpag'=>42,'terminal'=>'1','ds_order'=>$order]),422);
+                Assert::same([],$db->queries);
+            }
+        }
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(

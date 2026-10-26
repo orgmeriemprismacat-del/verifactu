@@ -125,7 +125,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
         Assert::same('existing-uuid', $reused['uuid_intent']);
         Assert::same(true, $reused['idempotency_reused']);
         Assert::same(0, $db->insertsAttempted);
-        Assert::same(0, $db->lockingReads);
+        Assert::same(1, $db->lockingReads);
     }
 
     public function testDifferentCaseDsOrderFoundInitiallyIsConflict409(): void
@@ -139,7 +139,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
             $this->service()->create($db, $this->input());
         }, 409);
         Assert::same(0, $db->insertsAttempted);
-        Assert::same(0, $db->lockingReads);
+        Assert::same(1, $db->lockingReads);
     }
 
     public function testDifferentCaseDsOrderAfterInsertRaceIsConflict409(): void
@@ -165,7 +165,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
             }, 409);
             Assert::same('Redsys payment intent is not pending; reconcile before retry', $error->getMessage());
             Assert::same(0, $db->insertsAttempted);
-            Assert::same(0, $db->lockingReads);
+            Assert::same(1, $db->lockingReads);
         }
     }
 
@@ -326,7 +326,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
             Assert::same('PENDING', $result['status']);
             Assert::same(true, $result['idempotency_reused']);
             Assert::same($firstRead ? 0 : 1, $db->insertsAttempted);
-            Assert::same($firstRead ? 0 : 1, $db->lockingReads);
+            Assert::same(1, $db->lockingReads);
         }
     }
 
@@ -459,7 +459,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
         }, 409);
         Assert::same('Redsys payment intent DS_ORDER already exists with different data', $error->getMessage());
         Assert::same($db->initialVisible ? 0 : 1, $db->insertsAttempted);
-        Assert::same($db->initialVisible ? 0 : 1, $db->lockingReads);
+        Assert::same(1, $db->lockingReads);
     }
 
     private function assertPublicContract(array $result): void
@@ -470,12 +470,31 @@ final class RedsysPaymentIntentRecoveryUnitTest
         sort($expected);
         sort($actual);
         Assert::same($expected, $actual);
-        Assert::same(null, $result['idpag']);
+        Assert::same(42, $result['idpag']);
         Assert::same('GRUP', $result['source_type']);
         Assert::same('42', $result['source_id']);
         Assert::same('12.30', $result['expected_amount']);
         Assert::same('EUR', $result['currency']);
         Assert::same('1', $result['terminal']);
+    }
+
+    public function testReplayRejectsEvidenceInEachCanonicalBankSource(): void
+    {
+        foreach(['redsys_signed_callback_evidence','redsys_notifications','payment_transaction',
+            'payment_external_receipt_claim','redsys_callback_queue'] as $source) {
+            $db=$this->raceDb();$db->initialVisible=true;$db->evidenceSource=$source;
+            Assert::throws(SifException::class,fn()=>$this->service()->create($db,$this->input()),409);
+            Assert::same(0,$db->insertsAttempted);
+            Assert::same(false,$db->inTransaction());
+        }
+    }
+
+    public function testFailedEvidenceReadCannotBecomeAnEquivalentReplay(): void
+    {
+        $db=$this->raceDb();$db->initialVisible=true;$db->evidenceReadError=true;
+        Assert::throws(SifException::class,fn()=>$this->service()->create($db,$this->input()),503);
+        Assert::same(0,$db->insertsAttempted);
+        Assert::same(false,$db->inTransaction());
     }
 
     private function service(): RedsysPaymentIntentService
@@ -491,6 +510,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
         return [
             'ds_order' => '0630Race0001',
             'source_type' => 'GRUP',
+            'idpag' => 42,
             'source_id' => '42',
             'expected_amount' => '12.30',
             'currency' => 'EUR',
@@ -507,7 +527,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
             'UUID_INTENT' => 'existing-uuid',
             'DS_ORDER' => '0630Race0001',
             'STATUS' => 'PENDING',
-            'IDPAG' => null,
+            'IDPAG' => 42,
             'SOURCE_TYPE' => 'GRUP',
             'SOURCE_ID' => '42',
             'EXPECTED_AMOUNT' => '12.30',
@@ -525,6 +545,8 @@ final class RedsysPaymentIntentRecoveryUnitTest
 final class Uc063RacePdo extends \PDO
 {
     public ?array $winner = null;
+    public ?string $evidenceSource=null;
+    public bool $evidenceReadError=false;
     public string $sqlState = '23000';
     public int $driverCode = 1062;
     public int $lockingReads = 0;
@@ -534,8 +556,17 @@ final class Uc063RacePdo extends \PDO
     public array $insertParams = [];
     public ?\PDOException $lastInsertException = null;
 
+    private bool $transaction=false;
     public function __construct() {}
+    public function inTransaction(): bool {return $this->transaction;}
+    public function beginTransaction(): bool {$this->transaction=true;return true;}
+    public function commit(): bool {$this->transaction=false;return true;}
+    public function rollBack(): bool {$this->transaction=false;return true;}
 
+    public function query(string $query,?int $fetchMode=null,mixed ...$args): \PDOStatement|false {
+        if($query!=='SELECT DATABASE()') throw new \LogicException('Unexpected database query');
+        return new Uc063RaceStatement($this,$query);
+    }
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         return new Uc063RaceStatement($this, $query);
@@ -546,8 +577,16 @@ final class Uc063RaceStatement extends \PDOStatement
 {
     public function __construct(private Uc063RacePdo $db, private string $sql) {}
 
+    public function errorCode(): ?string {return $this->db->evidenceReadError?'HY000':'00000';}
+    public function fetchColumn(int $column=0): mixed {
+        if($this->sql==='SELECT DATABASE()') return 'sif_test';
+        if(str_contains($this->sql,'information_schema.TABLES')) return 0;
+        if(preg_match('/^SELECT 1 FROM (redsys_signed_callback_evidence|redsys_notifications|payment_transaction|payment_external_receipt_claim|redsys_callback_queue)\\b/',$this->sql,$source)) return $this->db->evidenceSource===$source[1]?1:false;
+        throw new \LogicException('Unexpected scalar query');
+    }
     public function execute(?array $params = null): bool
     {
+        if(str_contains($this->sql,'information_schema.TABLES') || preg_match('/^SELECT 1 FROM (redsys_signed_callback_evidence|redsys_notifications|payment_transaction|payment_external_receipt_claim|redsys_callback_queue)\\b/',$this->sql)) return true;
         if (str_starts_with($this->sql, 'INSERT INTO redsys_payment_intent')) {
             $this->db->insertsAttempted++;
             $this->db->insertParams = $params ?? [];

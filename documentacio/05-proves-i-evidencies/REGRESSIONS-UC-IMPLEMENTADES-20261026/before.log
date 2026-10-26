@@ -1,0 +1,237 @@
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses: Missing mandatory full invoice recipient field: billing.address
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsF3ForAllEntryChannelsAndSeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testMissingRequiredInvoiceFieldThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvalidInvoiceSeriesThrowsValidationError
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsRectificationTypeInOrdinarySeries
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOrdinaryTypeInRectificationSeries
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries: Missing mandatory full invoice recipient field: billing.address
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOutOfScopeRectificationTypesInEveryChannel
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly: Missing mandatory full invoice recipient field: billing.address
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf: Expected string to contain 'iva_import'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf: Expected string to contain 'totals.iva_regim'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine: Expected 'Invoice requires at least one line', got 'Missing mandatory full invoice recipient field: billing.address'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel: Missing mandatory full invoice recipient field: billing.address
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankIdempotencyKey
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsIdempotencyKeyLongerThanDatabaseColumn
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines: Expected 'Invoice total does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines: Expected 'Invoice discount does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines: Expected 'Invoice taxable_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankSourceChannel
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines: Expected 'Invoice import_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines: Expected 'Invoice iva_import does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsWhitespaceBillingIdentity
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept: Missing mandatory full invoice recipient field: billing.address
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsBlankLineConcept: Expected 'Invalid invoice line concept 0', got 'Missing mandatory full invoice recipient field: billing.address'
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationLineUuid
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid: Expected 'Commercial operation line requires commercial operation UUID', got 'Missing mandatory full invoice recipient field: billing.address'
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationUuid
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid: Missing mandatory full invoice recipient field: billing.address
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsOversizedOrNonCanonicalTraceMetadata
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata: Missing mandatory full invoice recipient field: billing.address
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsMissingExemptionAtHeaderAndLine
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsExemptNonZeroVatWithoutRounding
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility: Missing mandatory full invoice recipient field: billing.address
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount: Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation: Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney
+[PASS] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testRejectsEvenWholeValuedFloatMoneyAtTheFiscalBoundary
+[FAIL] Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt: Missing mandatory full invoice recipient field: billing.address
+
+SIF_TEST_FILE_RESULT:{"passed":17,"failed":21}
+[FAIL] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testIssuerPostalAddressIsFrozenAndDoesNotFollowLaterEnvironmentChanges: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testPreproductionBlocksInvoiceIssueWithoutIssuerFiscalAddress
+[PASS] Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::testPreproductionRequiresFullRecipientAddressButAllowsSimplifiedF2
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFrozenConfirmedBillingOverridesLegacyInvoiceRecipient
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testIncompleteFrozenBillingFailsClosedInsteadOfFallingBackToLegacy
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyCourseSnapshot: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testPropagatesCommercialOperationContextFromTrustedSnapshot: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFreezesPromotionalCodeDiscountSnapshotOnCourseLine: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testPersistsPromotionalCodeDiscountFieldsWhenIssuedWithRedsys: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFreezesTemporaryPromotionDiscountIdFromSnapshot: Temporal course fiscal origin/type mismatch
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testRequiresInscriptionIdentifier
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testRequiresCurrentPaymentAmount
+[PASS] Prisma\Sif\Tests\Integration\LegacyCourseInvoicePayloadBuilderTest::testFiscalYearIsIndependentFromAcademicEditionYear
+
+SIF_TEST_FILE_RESULT:{"passed":5,"failed":6}
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualCourseTransfer: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualTransferHasNoReference: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoicePayloadBuilderTest::testRejectsMissingManualCourseIdpag
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testRejectsInvalidIdpagBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesFromFrozenIntentSnapshotWithoutLegacyConnection: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysCourseNotification: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testValidatedNotificationKeepsSmallAmountExact: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":4}
+[FAIL] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testLoadsCourseSnapshotByIdpag: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testRejectsMissingInscription
+[PASS] Prisma\Sif\Tests\Unit\LegacyCourseSnapshotRepositoryTest::testRejectsMissingCourse
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCreatesIntentFromAuthoritativePendingBalance: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testFractionalCourseUsesPendingStateAsCommercialEventIdentity: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryRejectsNonPendingIntentEvenWithoutCallback: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testReconciledFractionCreatesNewCommercialPaymentEvent: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts: UC116 checkout enrollment identity is missing.
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testProductionRejectsUnmigratedLegacyOpeningBalance
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderCannotExceedRemainingConfirmedSifBalance: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys: WEB USOC payment model is absent or ambiguous
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRetryReusesCanonicalIntent: WEB USOC payment model is absent or ambiguous
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRejectsBrowserAmountDifferentFromAuthoritativeDiscount
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsocCheckoutRejectsUnvalidatedOrResumedInscription
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsPartialAmountWhenEnrollmentIsNotFractional
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testAllowsPartialAmountWhenEnrollmentIsFractional: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsesExactCentsForDecimalPendingBalance: UC116 checkout enrollment identity is missing.
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsMissingOrInvalidTerminal
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsCourseOrderThatDoesNotMatchRedsysContract: Expected exception code 422, got 409
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsAmountAboveAuthoritativePendingBalance: Expected exception code 422, got 409
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayReusesPendingDsOrderAcrossTwoRequests: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayDoesNotReviveReviewedOrExpiredOrders: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsConflictingTerminalAndExplicitOrder: UC116 checkout enrollment identity is missing.
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedBillingOnRetry: UC116 checkout enrollment identity is missing.
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRequiresBillingBeforeCreatingAnIntent
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":23}
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEquivalentDuplicateReusesCommittedWinner: Invalid original group checkout IDPAG
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDivergentDuplicateBecomesConflict409: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentSqlFailurePropagatesWithoutRetry: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDuplicateCodeWithNonIntegritySqlStatePropagates: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testForeignKeyIntegrityErrorDoesNotRecover: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testChangedFrozenSnapshotBecomesConflict409: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testPendingReplayReturnsContractWithoutPrivateSnapshot: Invalid original group checkout IDPAG
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExistingIntentOnFirstSelectNeverInserts: Invalid original group checkout IDPAG
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderFoundInitiallyIsConflict409: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testDifferentCaseDsOrderAfterInsertRaceIsConflict409: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNonPendingFirstReadRequiresReconciliation: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNonPendingRaceWinnerRequiresReconciliation: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEveryMaterialIdentityChangeConflictsOnBothReadPaths: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidStoredSnapshotConflictsOnBothReadPaths: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testListOrderIsMaterialOnBothReadPaths: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract: Invalid original group checkout IDPAG
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testOtherUniqueViolationPreservesOriginalException: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExpiredPendingInitialReadRequiresReconciliation: Expected exception code 409, got 422
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh: Expected exception code 409, got 422
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testNewIntentWithPastDeadlineRejectedBeforeInsert
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testMalformedDeadlineRejectedBeforeInsert
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testFutureDeadlineMayBeReusedOnBothReadPaths: Invalid original group checkout IDPAG
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankOrderNeverReachesDatabase
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testBankOrderBoundaryLengthsCanCreateFreshIntents: Invalid original group checkout IDPAG
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankTerminalsRejectedBeforeDatabase
+[FAIL] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testEuroAndBankTerminalBoundariesAcceptedForFreshIntents: Invalid original group checkout IDPAG
+[PASS] Prisma\Sif\Tests\Unit\RedsysPaymentIntentRecoveryUnitTest::testInvalidBankIdentityCannotReachGiftCommercialLedger
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":23}
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsExpiredPendingReplayBeforeReturningPaymentTerms: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsMalformedPendingReplayBeforeReturningPaymentTerms: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testFuturePendingEquivalentOrderStillReusesSnapshot: Prisma\Sif\Tests\Unit\Uc112ExpiryPdo object is uninitialized
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testHistoricalNullDeadlineDoesNotAcquireInventedExpiry: Prisma\Sif\Tests\Unit\Uc112ExpiryPdo object is uninitialized
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsNewAlreadyExpiredOrderBeforeInsert: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testRejectsNewMalformedDeadlineBeforeInsert: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testFreshFutureOrderInsertsSuccessfully: Prisma\Sif\Tests\Unit\Uc112ExpiryStatement object is uninitialized
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testNewNullDeadlineIsStillCompatibleWithLegacyCallers: Prisma\Sif\Tests\Unit\Uc112ExpiryStatement object is uninitialized
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testConcurrentFutureEquivalentWinnerReusesIdempotently: Prisma\Sif\Tests\Unit\Uc112ExpiryStatement object is uninitialized
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testCaseDistinctDsOrderNeverReusesAnIndexedMatch: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testDistinctFrozenSnapshotStillConflictsForPendingOrder: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112RedsysIntentExpiryTest::testReviewIntentIsNeverOfferedAsPendingReplay: Expected exception Prisma\Sif\Exception\SifException, got Error
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":13}
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsImpossibleCalendarDate
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsExpiredDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsMissingDeadline
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsReviewState
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsBankIncompatibleOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayPreservesValidUtcDeadlineWithNonUtcHost
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsUnnormalizedIsoTimestamp
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsImpossibleCalendarDate: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsExpiredDeadline: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReusePreservesHistoricalNullDeadline: Typed property Prisma\Sif\Service\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseReturnsFrozenOperationReferences: Typed property Prisma\Sif\Service\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsNotifiedIntent
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsImpossibleCalendarDate: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExpiredDeadline: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReusePreservesHistoricalNullDeadline: Typed property Prisma\Sif\Service\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseReturnsFrozenOrder: Typed property Prisma\Sif\Service\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsSnapshotTampering
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsReviewState
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExistingNotification
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testPrePayRejectsWhitespaceInStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseReuseRejectsMalformedStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testUsocReuseRejectsMalformedStoredBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseProducerDoesNotTrimSuppliedBankOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CourseUsocExpiryTest::testCourseProducerPreservesValidCaseExactOrder
+
+SIF_TEST_FILE_RESULT:{"passed":16,"failed":8}
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testExpiredUnnotifiedIntentRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testImpossibleCalendarDateRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testMalformedExpiryRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testFutureUnnotifiedIntentIsPending
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testHistoricalNullHasNoInventedExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testEmptyExplicitDeadlineRequiresReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testUtcDoesNotFollowHostTimezone
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testCaseInsensitiveSqlMatchDoesNotDiscloseOtherOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testWhitespaceIsNotStrippedFromSignedOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testMismatchedIdpagDoesNotDiscloseOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testWrongSourceDoesNotDiscloseOrder
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testStudentUsocUsesTheSameStatusCapability
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testCancelledWithoutNotificationStaysCancelled
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testReviewWithoutNotificationStaysReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testAuthorizedBeforeExpiryStillConfirmsAfterExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testValidatedUnqueuedReceiptRemainsProcessing
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testValidatedQueuedReceiptRemainsProcessing
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testLateAuthorizationReviewIsNotReopened
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testBankRejectionRemainsAuthoritativeAfterExpiry
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testIncidentRemainsReview
+[PASS] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testIncompleteProcessedReceiptNeverConfirms
+[FAIL] Prisma\Sif\Tests\Unit\Uc112CoursePaymentStatusExpiryTest::testPublicCourseProducerRejectsWhitespaceBeforeReadingOrStaging: Expected exception Prisma\Sif\Exception\SifException, got Error
+
+SIF_TEST_FILE_RESULT:{"passed":21,"failed":1}
+[FAIL] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testCancelledWithoutCallbackIsNeverPending: Course payment status not found
+[FAIL] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testLateAuthorizedCallbackOnCancelledIntentRequiresReview: Course payment status not found
+[FAIL] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testPreviouslyReviewedIntentIsNeverPending: Course payment status not found
+[FAIL] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testPendingIntentWithoutCallbackRemainsPending: Course payment status not found
+[FAIL] Prisma\Sif\Tests\Unit\RedsysCancelledCourseStatusReadOnlyTest::testUnknownNonPendingIntentRequiresReview: Course payment status not found
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":5}
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testStagesValidationOperationAndIntentFromSingleAuthoritativeSnapshot: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testEquivalentRetryReusesOperationValidationAndIntent: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryWithAnotherDsOrderCannotReplaceLinkedIntent: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedParticipantSnapshot: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testRetryRejectsChangedCanonicalParticipantKey: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testIneligibleEnrollmentCreatesNoCommercialState: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testCurrentEnrollmentCannotSelfAccreditEvenWhenGenerated: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testHistoryAfterEnrollmentTimestampCannotAccreditRetroactively: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCourseCheckoutServiceTest::testTrustedPriceMustMatchRealEnrollmentNet: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":9}
+[FAIL] Prisma\Sif\Tests\Integration\PrismaStudentCommercialSnapshotImmutabilityTest::testAcceptedPriceSnapshotCannotBeSilentlyRewritten: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'TIPUS_DESC' in 'field list'
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentEnrollmentStagesCommercialDecisionBeforeIntent: SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentFractionCreatesFrozenPartialReceiptIntent: SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutIgnoresFutureTariffAndUsesEnrollmentSnapshot: SQLSTATE[HY000]: General error: 1137 Can't reopen table: 'inscripcions'
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentPrismaStudentTest::testPrismaStudentCheckoutRejectsAmbiguousHistoricalDiscountPrice: Expected exception Prisma\Sif\Exception\SifException, got PDOException
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":6}
+78 passed, 126 failed
