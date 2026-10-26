@@ -20,6 +20,9 @@ final class Uc091GroupTierQuoteReader
         int $serverMemberCount,
         bool $lockTariffs = false
     ): array {
+        // MES is an academic edition code, not necessarily a calendar
+        // month. Mirror UC-118::assertSelectedEdition (1-2 ASCII
+        // alphanumeric characters); do not coerce it to an integer.
         if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $courseCode)
             || $year < 2000 || $year > 2199
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $month)
