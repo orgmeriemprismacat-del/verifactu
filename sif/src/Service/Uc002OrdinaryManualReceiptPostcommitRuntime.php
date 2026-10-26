@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Domain\ExactSqlDecimal;
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
@@ -79,6 +81,16 @@ final class Uc002OrdinaryManualReceiptPostcommitRuntime
                 || !is_array($allocations[0])
                 || ($allocations[0]['allocation_type'] ?? null) !== 'INVOICE_PAYMENT') {
                 throw new \LogicException('Ordinary receipt allocation must be unique');
+            }
+            // This is only a postcommit observer: still require the exact
+            // textual cents of the original authenticated monetary command,
+            // including the single allocation, before any WEB journal write.
+            $amount = StrictMoneyCents::parse(ExactSqlDecimal::normalize($command['amount'] ?? null));
+            $allocated = StrictMoneyCents::parse(
+                ExactSqlDecimal::normalize($allocations[0]['amount'] ?? null)
+            );
+            if ($amount <= 0 || $allocated !== $amount) {
+                throw new \LogicException('UC002 ordinary notice amount mismatch');
             }
             $invoice = $allocations[0]['uuid_factura'] ?? null;
             if (!self::uuid($invoice)
