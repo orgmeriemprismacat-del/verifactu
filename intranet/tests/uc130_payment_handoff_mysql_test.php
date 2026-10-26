@@ -55,8 +55,10 @@ $reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
     'REVIEW outbox cannot be exported to the owner');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'review-owner-verify'),409,
     'REVIEW outbox cannot turn itself into ACKNOWLEDGED');
-$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='REVIEW',
-    'REVIEW is still visible read-only to authorized staff');
+$reviewStatus=$handoff->status('secretaria',$groupId,$queued['handoff_id']);
+$check($reviewStatus['state']==='REVIEW'&&$reviewStatus['verification_state']==='REVIEW'
+    &&$reviewStatus['owner_snapshot_verified']===false,
+    'REVIEW is explicit in state and verification status, without live owner proof');
 $check($handoff->requestStatus('secretaria',$groupId,'prepare-1')['state']==='COMMITTED',
     'original journal remains recoverable after an operator review flag');
 $check((int)$intra->query('SELECT COUNT(*) FROM uc130_payment_handoff_request')->fetchColumn()===1,
@@ -151,8 +153,10 @@ $intra->prepare("UPDATE uc130_payment_handoff SET state='REVIEW' WHERE handoff_i
     ->execute([$queued['handoff_id']]);
 $check($handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-1')==$verified,
     'REVIEW keeps the previously committed verification journal recoverable');
-$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='REVIEW',
-    'historical verification replay cannot reopen a reviewed handoff');
+$ackReview=$handoff->status('secretaria',$groupId,$queued['handoff_id']);
+$check($ackReview['state']==='REVIEW'&&$ackReview['verification_state']==='REVIEW'
+    &&$ackReview['owner_snapshot_verified']===false,
+    'historical verification replay cannot reopen reviewed handoff or retain live owner verification');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'verify-review-new'),409,
     'REVIEW rejects a new owner verification even when old ACK proof exists');
 $intra->prepare("UPDATE uc130_payment_handoff SET state='ACKNOWLEDGED' WHERE handoff_id=?")
