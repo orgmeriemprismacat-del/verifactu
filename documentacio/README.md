@@ -1,6 +1,8 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Continuació vigent · 26/10/2026:** [58 correccions addicionals a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rebuts/README.md): compensacions, replay Redsys, cancel·lacions i proves de rebuts. **3.217 PASS / 144 FAIL**, cap fallada nova; 125 correccions acumulades a la PR.
+**Continuació vigent · 26/10/2026:** [25 correccions addicionals a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rectificacio/README.md): aprovació/confirmació de rectificatives, CLI i projeccions. **3.244 PASS / 119 FAIL**, cap fallada nova; 150 correccions acumulades a la PR. Defecte d'empremta reproduït amb el codi anterior i rebutjat amb la correcció.
+
+**Continuació anterior · 26/10/2026:** [58 correccions a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rebuts/README.md): compensacions, replay Redsys, cancel·lacions i proves de rebuts. Fotografia de 3.217 PASS / 144 FAIL.
 
 **Continuació anterior · 26/10/2026:** [37 correccions a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-cli/README.md): CLI, payloads sintètics, evidència UC010 i proves UC008. Fotografia de 3.158 PASS / 202 FAIL.
 

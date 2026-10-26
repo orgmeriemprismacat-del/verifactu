@@ -166,14 +166,15 @@ final class FiscalCorrectionUc005EndToEndTest
         Assert::same(
             3,
             (int) $db->query(
-                "SELECT COUNT(*) FROM document_job WHERE STATUS = 'PENDING'"
+                "SELECT COUNT(*) FROM document_job WHERE STATUS = 'PENDING'
+                 AND GENERATOR_VERSION = 'uc005-e2e-documents-v1'"
             )->fetchColumn()
         );
         Assert::same(
             'PDF,QR,XML',
             (string) $db->query(
                 "SELECT GROUP_CONCAT(DOCUMENT_TYPE ORDER BY DOCUMENT_TYPE SEPARATOR ',')
-                 FROM document_job"
+                 FROM document_job WHERE GENERATOR_VERSION = 'uc005-e2e-documents-v1'"
             )->fetchColumn()
         );
 
@@ -409,7 +410,8 @@ final class FiscalCorrectionUc005EndToEndTest
         );
         Assert::same(
             0,
-            (int) $db->query('SELECT COUNT(*) FROM document_job')
+            (int) $db->query("SELECT COUNT(*) FROM document_job
+                WHERE GENERATOR_VERSION = 'uc005-e2e-documents-v1'")
                 ->fetchColumn()
         );
     }

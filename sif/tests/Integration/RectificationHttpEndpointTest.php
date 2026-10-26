@@ -37,11 +37,18 @@ final class RectificationHttpEndpointTest
         Assert::stringContainsString('SIF_UC005_RECTIFICATION_ENABLED', $config);
         Assert::stringContainsString("?: '0'", $config);
 
-        if (str_contains($endpoint, "\$payload['classification']")) {
+        // The shared endpoint also has a separately scoped UC-074 approval
+        // action, which accepts a HUMAN classification and returns early.
+        // UC-005 execution must always resolve its recorded decision.
+        $executionStart = strpos($endpoint, '$actor = (new InternalRectificationScopeResolver(');
+        Assert::same(true, $executionStart !== false);
+        $execution = substr($endpoint, $executionStart);
+        Assert::stringContainsString('$classification = (new FiscalCorrectionDecisionResolver(', $execution);
+        if (str_contains($execution, "\$payload['classification']")) {
             Assert::fail('UC-005 endpoint must not trust inline fiscal classification from the request body');
         }
-        if (str_contains($endpoint, "\$payload['aeat_fields']")
-            || str_contains($endpoint, "\$payload['aeat_header']")
+        if (str_contains($execution, "\$payload['aeat_fields']")
+            || str_contains($execution, "\$payload['aeat_header']")
         ) {
             Assert::fail('UC-005 endpoint must not trust inline AEAT fields from the request body');
         }

@@ -8,6 +8,28 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class FiscalCorrectionDecisionGuardTest
 {
+    public function testPreservesOriginalSourceBindingAndRejectsMalformedFingerprints(): void
+    {
+        $classification = [
+            'decision' => 'RECTIFICATION', 'source_uc' => 'UC-74',
+            'reason_code' => 'AMOUNT_DECREASE', 'policy_version' => '2026-10',
+            'invoice_type' => 'R1', 'rectification_mode' => 'DIFERENCIES',
+            'source_fingerprint' => str_repeat('A', 64),
+        ];
+        $guard = new FiscalCorrectionDecisionGuard();
+        Assert::same(str_repeat('a', 64), $guard->assertRectification(
+            $classification, ['mode' => 'DIFERENCIES']
+        )['source_fingerprint']);
+        foreach ([null, '', 'invalid', str_repeat('a', 63), str_repeat('a', 65),
+            str_repeat('g', 64), ['hash' => str_repeat('a', 64)]] as $invalid) {
+            $changed = $classification;
+            $changed['source_fingerprint'] = $invalid;
+            Assert::throws(SifException::class, fn () => $guard->assertRectification(
+                $changed, ['mode' => 'DIFERENCIES']
+            ), 409);
+        }
+    }
+
     public function testAcceptsUc74RectificationWithMatchingMode(): void
     {
         $result = (new FiscalCorrectionDecisionGuard())->assertRectification([

@@ -2538,3 +2538,48 @@ BANK→CLAIM, replay manual, assignacions CURS mixtes i doble legacy E2E USOC.
 DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
 dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
 activació, DDL operativa, correu/banc/AEAT reals ni desplegament.
+
+## 2026-10-26 — Continuació: aprovació i confirmació de rectificatives
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-04. La responsable indica
+«continua», mantenint l'encàrrec de reparació a #1338.
+[Abast, alternatives i evidències](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rectificacio/README.md).
+S'apliquen els contractes UC-074/005, DEC-UC005-2026-10-12-01 i
+DEC-MANUAL-SHARED-ORDER-2026-10-12-01; cap decisió fiscal nova.
+
+La classificació d'aprovació es compara independentment de l'ordre JSON de
+MySQL, conservant valors/tipus, actor, factura, política, justificació i
+empremtes. El guard UC005 conserva source_fingerprint validat fins a la
+confirmació, que revalida la font original bloquejada dins la transacció.
+Abans, la vinculació es perdia: els callers amb empremta obligatòria fallaven
+i els antics opcionals podien saltar la comprovació. No es relaxa l'exigència
+ni es reescriuen aprovacions. CLI de rectificació aplica política amb secrets
+privats carregats abans de credencials/BD; parseig i opt-in vigents preservats.
+
+Les proves s'alineen amb els contractes actuals: jobs per versió, bateria
+rectificativa amb productor preview/confirm, F3 només com a auditat històric,
+ACL MINIMAL per família sense copiar participants, aprovació UC074 separada
+de l'execució UC005, flag UI al gate, projecció GRUP des del saldo SIF real
+tot i totals de transport antics i atribució neta ordenada. Les negatives de
+payload, classificació, saldo, ordre, permisos i evidència continuen actives.
+
+**25 FAIL→PASS addicionals, zero fallades noves; 3.244 PASS / 119 FAIL globals.**
+Selecció final 138/8, 22 lints PASS i 2.801 hashes SIF/Intranet estables.
+Dos mètodes nous PASS: set empremtes malformades i rebuig d'empremta divergent
+inclús amb caller antic opcional. Reproducció específica amb el guard de
+9cac467 muntat de només lectura: 11 PASS/2 FAIL; mateixos fitxers candidats
+amb el guard corregit: 13 PASS/0 FAIL. El guard antic arribava a confirmar
+sense rebutjar la discrepància; l'overlay no modifica fonts del workspace.
+Les 13 entrades CLI cobreixen 52 denegacions amb DSN invàlid.
+
+Suite completa del pare no reexecutada: log 9cac467 verificat contra Git/hash,
+mateixos PHP8.4.27/MySQL8.4.13 i col·lació utf8mb4_unicode_ci. Cap canvi de nom
+nou ni cas omès. Owners #1331@89e62c69, #1333@c98f7388 i #1316@95cbe982
+consultats, sense importar-ne serveis. Els rebuts mixtos CURS i replays de
+canal/tipus diferents continuen pendents; relaxar els seus guards es descarta.
+
+SUPERADA PARCIALMENT la fotografia 3.217/144 de -03: #1338 acumula 150 fallades
+resoltes; 119 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials.
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, DDL operativa, correu/banc/AEAT reals ni desplegament.

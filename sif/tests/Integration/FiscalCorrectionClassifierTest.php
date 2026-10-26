@@ -77,7 +77,11 @@ final class FiscalCorrectionClassifierTest
             '/^[a-f0-9]{64}$/',
             (string) ($changeset['source_fingerprint'] ?? '')
         );
-        Assert::same($correction, $changeset['correction']);
+        $expectedCorrection = $correction;
+        $storedCorrection = $changeset['correction'];
+        ksort($expectedCorrection, SORT_STRING);
+        ksort($storedCorrection, SORT_STRING);
+        Assert::same($expectedCorrection, $storedCorrection);
 
         $resolved = (new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(),
@@ -565,7 +569,7 @@ final class FiscalCorrectionClassifierTest
                 $this->correction(),
                 $r5
             ),
-            409
+            422
         );
 
         $f2 = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
@@ -582,7 +586,7 @@ final class FiscalCorrectionClassifierTest
                     $this->correction(),
                     $f2Approval
                 ),
-                409
+                $f2Approval['invoice_type'] === 'R5' ? 422 : 409
             );
         }
     }

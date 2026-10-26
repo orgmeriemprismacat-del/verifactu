@@ -58,6 +58,12 @@ final class InvoiceTypeCoverageAuditServiceTest
         );
 
         $service->importHistoricalInvoice([
+            'legacy_id' => (int) substr($visible, -6),
+            'relations' => [[
+                'source_type' => 'HISTORIC_WEB_FACTURES',
+                'source_id' => (int) substr($visible, -6),
+                'relation_type' => 'HISTORIC_LINK',
+            ]],
             'num_visible' => $visible,
             'type' => $type,
             'issue_date' => '2024-01-15 10:00:00',

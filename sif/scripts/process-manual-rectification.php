@@ -29,10 +29,10 @@ try {
     if ($selector === null) {
         usage('process');
     }
-    $config = require dirname(__DIR__) . '/config/sif.php';
+    require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
     (new RectificationCliExecutionPolicy())->assertAllowed(
-        (string) ($config['env'] ?? 'unknown'),
+        (string) (getenv('SIF_ENV') ?: 'local'),
         $input,
         true,
         filter_var(
@@ -40,6 +40,7 @@ try {
             FILTER_VALIDATE_BOOLEAN
         )
     );
+    $config = require dirname(__DIR__) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),

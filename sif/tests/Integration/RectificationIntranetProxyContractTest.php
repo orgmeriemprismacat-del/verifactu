@@ -63,7 +63,10 @@ final class RectificationIntranetProxyContractTest
             $root . '/intranet/js/alumnes-factura.js'
         );
 
-        Assert::stringContainsString('SIF_UC005_RECTIFICATION_UI_ENABLED', $page);
+        $gate = (string) file_get_contents($root . '/intranet/Uc001InvoicePageCutoverGate.php');
+        Assert::stringContainsString('SIF_UC005_RECTIFICATION_UI_ENABLED', $gate);
+        Assert::stringContainsString('Uc001InvoicePageCutoverGate::inspect(', $page);
+        Assert::stringContainsString("\$preflight['rectification_enabled'] === true", $page);
         Assert::stringContainsString('SifRectificationAccess::csrfToken()', $page);
         Assert::stringContainsString('window.sifUc005RectificationConfig', $page);
 

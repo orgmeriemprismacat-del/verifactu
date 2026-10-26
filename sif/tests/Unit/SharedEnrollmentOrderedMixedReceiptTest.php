@@ -114,6 +114,8 @@ final class SharedEnrollmentOrderedMixedReceiptTest
     public function testGlobalFundGuardAcceptsExactMixedAttribution(): void
     {
         $coverage = $this->fundCoverage();
+        // 20.00 already paid on 501 leaves 80.00 before funding 502.
+        $coverage[1]['paid_before'] = '20.00';
         (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
             $coverage, [
                 $this->attribution(self::INV_B, 102, 502, '20.00'),

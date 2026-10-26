@@ -1,0 +1,40 @@
+{
+  "baseline_source_commit": "9cac467c4f8870a6edc2a873eda30baf77c8bbbb",
+  "baseline_guard_git_blob": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+  "baseline_guard_sha256": "a32491c57f9776267b3fe66240151ba57fbdfc482d6e26d31856ff177d15c6e9",
+  "candidate_guard_sha256": "0f72b7c1d5483531065cdd5b0a2f85d1bc6764ce12541314ab7f4c88b6313521",
+  "read_only_container_overlay": true,
+  "workspace_source_modified_by_overlay": false,
+  "same_candidate_tests": true,
+  "before": {
+    "passed": 11,
+    "failed": 2
+  },
+  "candidate": {
+    "passed": 13,
+    "failed": 0
+  },
+  "new_security_methods": {
+    "Prisma\\Sif\\Tests\\Integration\\RectificationCommandServiceTest::testConfirmRejectsWrongApprovedSourceEvenForLegacyCallerWithoutMandatoryBinding": {
+      "before": {
+        "status": "FAIL",
+        "message": "Expected exception Prisma\\Sif\\Exception\\SifException was not thrown"
+      },
+      "candidate": {
+        "status": "PASS",
+        "message": ""
+      }
+    },
+    "Prisma\\Sif\\Tests\\Unit\\FiscalCorrectionDecisionGuardTest::testPreservesOriginalSourceBindingAndRejectsMalformedFingerprints": {
+      "before": {
+        "status": "FAIL",
+        "message": "Expected 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', got NULL"
+      },
+      "candidate": {
+        "status": "PASS",
+        "message": ""
+      }
+    }
+  },
+  "log_sha256": "10d80200f57b1241de00a45428257de71389a4f721558ba2bc2dd4c274781957"
+}

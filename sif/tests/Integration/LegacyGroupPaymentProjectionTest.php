@@ -6,11 +6,14 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class LegacyGroupPaymentProjectionTest
 {
     public function testCumulativeProjectionIsIdempotentAndActivatesMorososOnlyWhenFullyPaid(): void
     {
+        [$sifDb, $uuidInvoice] = $this->confirmedGroupInvoice();
         $db = new GroupProjectionFakePdo([
             751 => [
                 'ID' => 751,
@@ -37,11 +40,13 @@ final class LegacyGroupPaymentProjectionTest
         ];
 
         $service->syncGroupPaymentProjection(
+            $sifDb,
             $db,
             $relations,
-            '80.00',
+            '200.00', // Stale transport total must not replace the fresh 80.00 SIF balance.
             '2026-10-08 10:00:00',
-            950
+            950,
+            $uuidInvoice
         );
 
         Assert::same('80.00', $db->rows[751]['PAGAMENT']);
@@ -51,23 +56,28 @@ final class LegacyGroupPaymentProjectionTest
 
         $writesAfterFirst = $db->paymentWrites;
         $service->syncGroupPaymentProjection(
+            $sifDb,
             $db,
             $relations,
             '80.00',
             '2026-10-08 10:00:00',
-            950
+            950,
+            $uuidInvoice
         );
 
         Assert::same($writesAfterFirst, $db->paymentWrites);
         Assert::same('80.00', $db->rows[751]['PAGAMENT']);
         Assert::same('0.00', $db->rows[752]['PAGAMENT']);
 
+        $this->confirmReceipt($sifDb, $uuidInvoice, '120.00', 'final');
         $service->syncGroupPaymentProjection(
+            $sifDb,
             $db,
             $relations,
-            '200.00',
+            '80.00', // Fresh SIF balance is now 200.00 despite the older transport snapshot.
             '2026-10-09 11:00:00',
-            950
+            950,
+            $uuidInvoice
         );
 
         Assert::same('120.00', $db->rows[751]['PAGAMENT']);
@@ -80,6 +90,7 @@ final class LegacyGroupPaymentProjectionTest
 
     public function testProjectionFailsClosedWhenLegacyIsAheadOfSif(): void
     {
+        [$sifDb, $uuidInvoice] = $this->confirmedGroupInvoice();
         $db = new GroupProjectionFakePdo([
             751 => [
                 'ID' => 751,
@@ -99,9 +110,10 @@ final class LegacyGroupPaymentProjectionTest
             ],
         ]);
 
-        Assert::throws(SifException::class, function () use ($db): void {
+        Assert::throws(SifException::class, function () use ($sifDb, $uuidInvoice, $db): void {
             (new LegacySyncService(new LegacySyncRepository()))
                 ->syncGroupPaymentProjection(
+                    $sifDb,
                     $db,
                     [
                         ['source_type' => 'INSCRIPCIO', 'source_id' => 751],
@@ -109,13 +121,45 @@ final class LegacyGroupPaymentProjectionTest
                     ],
                     '80.00',
                     '2026-10-08 10:00:00',
-                    950
+                    950,
+                    $uuidInvoice
                 );
         }, 409);
 
         Assert::same(true, $db->rolledBack);
         Assert::same('90.00', $db->rows[751]['PAGAMENT']);
         Assert::same(0, $db->paymentWrites);
+    }
+
+    private function confirmedGroupInvoice(): array
+    {
+        $db = TestDatabase::fresh();
+        $line = Fixtures::invoicePayload()['lines'][0];
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'GROUP-PROJECTION-ORIGINAL', 'emesa_abans_cobrament' => 1,
+            'totals' => ['import_base' => '200.00', 'taxable_base' => '200.00', 'total' => '200.00'],
+            'lines' => [array_replace($line, ['source_id' => 751]),
+                array_replace($line, ['source_id' => 752, 'unit_price' => '80.00',
+                    'base' => '80.00', 'import_base' => '80.00', 'taxable_base' => '80.00', 'total' => '80.00'])],
+            'relations' => [
+                ['source_type' => 'GRUP', 'source_id' => 950, 'idpag' => 950, 'ds_order' => null],
+                ['source_type' => 'INSCRIPCIO', 'source_id' => 751, 'idpag' => 950],
+                ['source_type' => 'INSCRIPCIO', 'source_id' => 752, 'idpag' => 950],
+            ],
+        ]));
+        $this->confirmReceipt($db, $invoice['uuid_factura'], '80.00', 'initial');
+        return [$db, $invoice['uuid_factura']];
+    }
+
+    private function confirmReceipt(\PDO $db, string $uuidInvoice, string $amount, string $key): void
+    {
+        RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'GROUP-PROJECTION-' . $key,
+            'movement_type' => 'CHARGE', 'method' => 'MANUAL', 'source_channel' => 'INTRANET',
+            'amount' => $amount, 'movement_date' => '2026-10-08 10:00:00',
+            'provider_ref' => 'GROUP-PROJECTION-' . $key, 'idpag' => 950,
+            'allocations' => [['uuid_factura' => $uuidInvoice, 'amount' => $amount, 'allocation_type' => 'INVOICE_PAYMENT']],
+        ]);
     }
 }
 

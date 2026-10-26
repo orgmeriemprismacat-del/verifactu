@@ -44,6 +44,8 @@ final class CliEnvironmentRejectionTest
             'scripts/query-invoice.php' => [],
             'scripts/preview-fiscal-record.php' => [],
             'scripts/process-fiscal-record.php' => [],
+            'scripts/preview-manual-rectification.php' => $this->rectificationArguments(),
+            'scripts/process-manual-rectification.php' => $this->rectificationArguments(),
             'scripts/run-migrations.php' => [],
             'scripts/go-no-go-preproduction.php' => [],
             'scripts/e2e-incidents-panel.php' => [],
@@ -53,6 +55,12 @@ final class CliEnvironmentRejectionTest
             'scripts/verify-redsys-pack-preproduction.php' => ['BOUNDARY00001'],
             'tests/run-tests.php' => [],
         ];
+    }
+
+    private function rectificationArguments(): array
+    {
+        return ['--uuid-factura=11111111-1111-4111-8111-111111111111', '-1.00',
+            '--reason=TEST', '--mode=DIFERENCIES', '--type=R1', '--reference=TEST-CLI'];
     }
 
     private function assertRejected(string $script, array $arguments, array $environment): void
@@ -66,7 +74,12 @@ final class CliEnvironmentRejectionTest
         if ($result['stdout'] !== '') {
             $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
             Assert::same(false, $json['ok']);
-            Assert::same('production', $json['environment']);
+            if (str_contains($script, 'manual-rectification.php')) {
+                Assert::same('Legacy rectification CLI is disabled outside LOCAL/DEV/TEST: use UC-074/UC-005', $json['error']);
+                Assert::same(403, $json['code']);
+            } else {
+                Assert::same('production', $json['environment']);
+            }
             Assert::same(false, isset($json['errors']));
         } else {
             Assert::same(true, $result['stderr'] !== '');

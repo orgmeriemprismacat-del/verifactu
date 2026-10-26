@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
@@ -19,6 +20,30 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RectificationCommandServiceTest
 {
+    public function testConfirmRejectsWrongApprovedSourceEvenForLegacyCallerWithoutMandatoryBinding(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|WRONG-APPROVED-SOURCE',
+        ]));
+        $commands = $this->commands($db);
+        $input = $this->input();
+        $classification = $this->classification();
+        $classification['source_fingerprint'] = str_repeat('f', 64);
+        $preview = $commands->preview(
+            $this->actor('uc005-source-preview'), $original['uuid_factura'], $input, $classification
+        );
+        $error = Assert::throws(SifException::class, fn () => $commands->confirm(
+            $this->actor('uc005-source-confirm'), $original['uuid_factura'], $input,
+            $classification, $preview['fingerprint']
+        ), 409);
+        Assert::same('UC-074 approved original fiscal source changed before commit', $error->getMessage());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R'")->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(false, $db->inTransaction());
+    }
+
     public function testPreviewAndConfirmPersistAuditAndOperationalTrace(): void
     {
         $db = TestDatabase::fresh();
@@ -81,13 +106,14 @@ final class RectificationCommandServiceTest
             'SELECT STATUS FROM operational_event WHERE OPERATION_TYPE = "RECTIFICATION" LIMIT 1'
         )->fetchColumn());
         Assert::same(3, (int) $db->query(
-            'SELECT COUNT(*) FROM document_job WHERE STATUS = "PENDING"'
+            'SELECT COUNT(*) FROM document_job WHERE STATUS = "PENDING"
+             AND GENERATOR_VERSION = "uc005-test-documents-v1"'
         )->fetchColumn());
         Assert::same(
             'PDF,QR,XML',
             (string) $db->query(
                 'SELECT GROUP_CONCAT(DOCUMENT_TYPE ORDER BY DOCUMENT_TYPE SEPARATOR ",")
-                 FROM document_job'
+                 FROM document_job WHERE GENERATOR_VERSION = "uc005-test-documents-v1"'
             )->fetchColumn()
         );
     }
@@ -170,7 +196,8 @@ final class RectificationCommandServiceTest
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = "RECTIFICATION_CONFIRM" AND RESULT = "REUSED"'
         )->fetchColumn());
-        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM document_job
+            WHERE GENERATOR_VERSION = "uc005-test-documents-v1"')->fetchColumn());
     }
 
     public function testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal(): void
@@ -214,7 +241,7 @@ final class RectificationCommandServiceTest
             'SELECT COUNT(*) FROM factura_rectificacio'
         )->fetchColumn());
         Assert::same(3, (int) $db->query(
-            'SELECT COUNT(*) FROM document_job'
+            'SELECT COUNT(*) FROM document_job WHERE GENERATOR_VERSION = "uc005-test-documents-v1"'
         )->fetchColumn());
     }
 
@@ -253,7 +280,8 @@ final class RectificationCommandServiceTest
 
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM document_job
+            WHERE GENERATOR_VERSION = "uc005-test-documents-v1"')->fetchColumn());
     }
 
     private function commands(\PDO $db): RectificationCommandService

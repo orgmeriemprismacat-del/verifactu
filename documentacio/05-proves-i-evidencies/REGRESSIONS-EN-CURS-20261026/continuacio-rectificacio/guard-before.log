@@ -1,0 +1,20 @@
+[FAIL] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testConfirmRejectsWrongApprovedSourceEvenForLegacyCallerWithoutMandatoryBinding: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testPreviewAndConfirmPersistAuditAndOperationalTrace
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testSubstitutionPreviewDoesNotMistakeFinalTotalForRefund
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testEquivalentRetryReusesSameRectificationAfterOriginalBecomesRectified
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testConfirmRejectsChangedPayloadBeforeIssuing
+
+SIF_TEST_FILE_RESULT:{"passed":5,"failed":1}
+
+Warning: Undefined array key "source_fingerprint" in /workspace/work/uc044/sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php on line 22
+[FAIL] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testPreservesOriginalSourceBindingAndRejectsMalformedFingerprints: Expected 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', got NULL
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testAcceptsUc74RectificationWithMatchingMode
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testRejectsR2AndR5EvenWithApprovedUc74Classification
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testRejectsDecisionThatIsNotRectification
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testRejectsUntrustedClassificationSource
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testRejectsMissingRectificationInvoiceType
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionDecisionGuardTest::testRejectsModeDifferentFromUc74Decision
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":1}
+11 passed, 2 failed
