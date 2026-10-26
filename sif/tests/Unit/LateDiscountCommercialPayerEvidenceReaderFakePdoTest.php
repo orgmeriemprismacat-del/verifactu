@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR, 2) . '/src/Service/LateDiscountCommercialPayerEvidenceReader.php';
+require dirname(__DIR__, 2) . '/src/Service/LateDiscountCommercialPayerEvidenceReader.php';
 
 use Prisma\Sif\Service\LateDiscountCommercialPayerEvidenceReader;
 
