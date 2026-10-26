@@ -1,0 +1,61 @@
+{
+  "audited_date": "2026-10-26",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "source_blobs": {
+    "sif/src/Service/Uc023FamilyPostcommitRecovery.php": "42f931b201304cdae41f777de5f4dfa0691e8ddf",
+    "sif/scripts/recover-uc023-web-family.php": "4496b3a323d286fa274df3f145ca318ddf6f0585",
+    "sif/tests/run-uc023-family-postcommit-recovery-no-db.php": "bdaa85f1579e0cc0ea6ffe9464fa771a229c6607",
+    "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php": "4f7b40d964964a14847be78c349d1e6733651b7c",
+    "sif/src/Service/Uc047PostcommitInvoiceSummaryRuntime.php": "f1175de84ee35b44b31b750837b6e122eac9073b",
+    "sif/config/pay-domain-deployment.json": "1895bdd06ce36d061e703670dd67d7a55eb7c776",
+    "intranet/alumnes-pagaments.php": "5cab3ddbbc212f5787933335ddcd4eb8abdfc355",
+    "intranet/ajax/alumnes/efectuarPagament.php": "53f33abbaad228a314784f9623ef79434beee384",
+    "intranet/ajax/alumnes/uc023FirstManualSettlement.php": "c398b90f551dee86e5c6f8322793290615518678",
+    "sif/public/api/payments/uc023-first-manual-settlement.php": "66862384727193500812ab58420f0f2f84caff81"
+  },
+  "category": "static source and cross-file wiring checks only; NOT PHP functional test, MySQL, HTTP, SMTP, deployment or E2E",
+  "checks": {
+    "family-IDPAG-required-before-source": true,
+    "persistent-payment-IDPAG-checked": true,
+    "source-IDPAG-checked-before-UC047": true,
+    "aggregate-receipts-bounded-by-WEB-ACK": true,
+    "positive-monetary-string-only": true,
+    "source-invoice-list-membership": true,
+    "one-allocation-and-one-fund": true,
+    "manual-confirmed-F1-origin": true,
+    "one-invoice-summary-proof": true,
+    "verified-summary-before-notice": true,
+    "typed-original-payment-forwarded": true,
+    "original-SIF-SELECT-bounded": true,
+    "postcommit-does-not-issue-money-or-email": true,
+    "no-automatic-resend-of-ambiguous-status": true,
+    "CLI-recover-after-WEB-commit": true,
+    "CLI-ack-gated": true,
+    "CLI-no-repeat-payment": true,
+    "new-negative-PDO-fake-regressions": true,
+    "summary-and-outbox-flag-fences": true,
+    "manifest-preserves-original-recovery-CLI": true,
+    "intranet-page-503-before-requires": true,
+    "ordinary-payment-503-before-requires": true,
+    "intranet-first-F1-503-before-requires": true,
+    "SIF-first-F1-503-before-autoload": true
+  },
+  "result": {
+    "passed": 24,
+    "failed": 0
+  },
+  "native_php_executed": false,
+  "github_source_php_lint_executed": false,
+  "mysql_executed": false,
+  "http_executed": false,
+  "smtp_executed": false,
+  "deployment_executed": false,
+  "remaining": [
+    "UC-002/023/047/058 further consumer and UI wiring review",
+    "Other UC047 integrations in #946",
+    "Separate SAVE_SEND policy/consumer #1237",
+    "Native tests and DEV/FTP acceptance #1239"
+  ],
+  "release": "DRAFT/NO-GO, preserves 503/410 and flags OFF"
+}
