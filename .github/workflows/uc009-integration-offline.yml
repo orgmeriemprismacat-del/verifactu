@@ -1,0 +1,180 @@
+name: UC-009 consolidated offline gate
+
+on:
+  pull_request:
+    paths:
+      - "intranet/sif-registres-aeat.php"
+      - "intranet/ajax/sif/sifAeat.php"
+      - "intranet/SifAeatAccess.php"
+      - "intranet/SifAeatMenuDiscovery.php"
+      - "intranet/preflight-sif-registres-aeat-menu.php"
+      - "intranet/js/sif-registres-aeat.js"
+      - "intranet/css/sif-registres-aeat.css"
+      - "intranet/tests/*uc009*"
+      - "sif/src/Aeat/AeatReleaseGate.php"
+      - "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql"
+      - "sif/scripts/run-uc009-offline.php"
+      - "sif/tests/run-uc009-offline-gate-selftest.php"
+      - "sif/src/Service/Aeat*Reconciliation*.php"
+      - "sif/src/Service/AeatTerminalResponseConsistency.php"
+      - "sif/src/Service/AeatQueueIdInput.php"
+      - "sif/src/Service/AeatQueueHeadJsonProjection.php"
+      - "sif/src/Service/AeatLatestSubmissionAttemptGuard.php"
+      - "sif/src/Service/AeatReconciliationRecordGuard.php"
+      - "sif/src/Service/AeatQueueOperationalAlerts.php"
+      - "sif/src/Repository/FiscalQueueMetricsRepository.php"
+      - "sif/tests/run-uc054-queue-head-no-db.php"
+      - "sif/tests/run-uc054-release-manifest-no-db.cjs"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/src/Service/RedsysSignedCallbackReviewService.php"
+      - "sif/public/api/redsys/pack-status.php"
+      - "sif/src/Service/PackReturn*Policy.php"
+      - "sif/src/Service/RedsysPackPaymentStatusService.php"
+      - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/config/pay-web-routes.php"
+      - "web/ajax/consultar_estat_pagament_pack.php"
+      - "web/inc/PayPack*.php"
+      - "web/respostaPagamentPack.php"
+      - "web/js1619773569/pay-pack-return.js"
+      - "sif/src/Service/DocumentDownloadId.php"
+      - "sif/config/pay-web-dependencies.json"
+      - "web/inc/FiscalRecipientIdentification.php"
+      - "web/inc/uc087/**"
+      - "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs"
+      - "sif/tests/run-pay-main-manifest-parity-no-db.cjs"
+      - "documentacio/04-casos-us/UC-054/**"
+      - "documentacio/05-proves-i-evidencies/UC-054/**"
+      - "sif/public/api/aeat/operations.php"
+      - "sif/scripts/preflight-aeat-worker.php"
+      - "sif/src/Repository/AeatOperationsReadRepository.php"
+      - "sif/tests/run-uc009-*.php"
+      - "sif/tests/run-uc054-*.php"
+      - "sif/config/environments/*.runtime-secrets.example.ini"
+      - "documentacio/04-casos-us/UC-009/**"
+      - "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
+      - "documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json"
+      - "documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php"
+      - ".github/workflows/uc009-integration-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc009-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, mysqli, pdo_mysql, curl, openssl, dom
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax of integrated PHP and JavaScript
+        run: |
+          php -l intranet/sif-registres-aeat.php
+          php -l intranet/ajax/sif/sifAeat.php
+          php -l intranet/SifAeatAccess.php
+          php -l intranet/SifAeatMenuDiscovery.php
+          php -l intranet/preflight-sif-registres-aeat-menu.php
+          php -l sif/src/Aeat/AeatReleaseGate.php
+          php -l sif/src/Service/AeatTerminalResponseConsistency.php
+          php -l sif/src/Service/AeatQueueIdInput.php
+          php -l sif/src/Service/AeatQueueHeadJsonProjection.php
+          php -l sif/tests/run-uc009-head-json-pure.php
+          php -l sif/tests/run-uc009-queue-id-pure.php
+          php -l sif/public/api/aeat/operations.php
+          php -l sif/src/Service/AeatReconciliationRecordGuard.php
+          php -l sif/tests/run-uc009-record-binding-pdo-no-db.php
+          php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
+          php -l sif/src/Service/AeatQueueOperationalAlerts.php
+          php -l sif/src/Service/RedsysSignedCallbackReviewService.php
+          php -l sif/public/api/redsys/pack-status.php
+          php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php
+          php -l sif/src/Service/PackReturnReceiptStatusPolicy.php
+          php -l sif/src/Service/RedsysPackPaymentStatusService.php
+          php -l sif/src/Repository/RedsysPaymentIntentRepository.php
+          php -l sif/config/pay-web-routes.php
+          php -l web/ajax/consultar_estat_pagament_pack.php
+          php -l web/inc/PayPackReturnContext.php
+          php -l web/inc/PayPackStatusClient.php
+          php -l web/respostaPagamentPack.php
+          php -l sif/src/Service/DocumentDownloadId.php
+          php -l web/inc/FiscalRecipientIdentification.php
+          php -l web/inc/uc087/AeatRecipientCountryCatalog.php
+          php -l web/inc/uc087/FiscalRecipientIdentificationBoundary.php
+          php -l web/inc/uc087/SifException.php
+          php -l sif/src/Repository/FiscalQueueMetricsRepository.php
+          php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
+          php -l sif/tests/run-uc054-queue-head-no-db.php
+          php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php
+          php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php -l sif/tests/run-uc054-worker-bootstrap-no-db.php
+          php -l sif/src/Service/AeatReviewReconciliationService.php
+          php -l sif/src/Service/AeatEvidenceReconciliationService.php
+          php -l sif/src/Repository/AeatOperationsReadRepository.php
+          php -l sif/public/api/aeat/operations.php
+          php -l sif/scripts/preflight-aeat-worker.php
+          php -l sif/scripts/run-uc009-offline.php
+          php -l sif/tests/run-uc009-offline-gate-selftest.php
+          php -l sif/tests/run-uc054-queue-alerts-pure.php
+          php -l documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
+          php -l sif/tests/Integration/AeatOperationsReadRepositoryTest.php
+          php -l sif/tests/Integration/AeatIntranetUiContractTest.php
+          php -l intranet/tests/test-uc009-panel-static.php
+          node --check intranet/js/sif-registres-aeat.js
+          node --check web/js1619773569/pay-pack-return.js
+          node --check intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
+          node --check sif/tests/run-uc054-release-manifest-no-db.cjs
+          node --check sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs
+          node --check sif/tests/run-pay-main-manifest-parity-no-db.cjs
+          python3 -m py_compile intranet/tests/uc009_prepared_bridge_test.py
+
+      - name: Verify UC-009 offline gate failure propagation (synthetic subprocesses only)
+        run: php sif/tests/run-uc009-offline-gate-selftest.php
+
+      - name: Verify pinned source blobs, adaptations and closed cutover
+        run: php documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php --uc077-candidate
+
+      - name: Intranet disabled boundary and prepared-context tests
+        run: |
+          php intranet/tests/run-uc009-panel-disabled.php
+          php intranet/tests/test-uc009-panel-static.php
+          node intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
+          php intranet/tests/run-uc009-client-boundary-pure.php
+          php intranet/tests/test-uc009-access-context.php
+          php intranet/tests/test-uc009-menu-discovery.php
+          php intranet/tests/test-uc009-prepared-page.php
+          python3 intranet/tests/uc009_prepared_bridge_test.py
+
+      - name: Verify PAY runtime files required by AEAT guards and UC054
+        run: |
+          node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test
+          node sif/tests/run-uc054-release-manifest-no-db.cjs --check-current
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --self-test
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --require-sources
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs --self-test
+
+      - name: SIF no-database release, queue and reconciliation tests
+        run: |
+          php sif/tests/run-uc009-release-controls-no-db.php
+          php sif/tests/run-uc009-terminal-response-pure.php
+          php sif/tests/run-uc009-queue-id-pure.php
+          php sif/tests/run-uc009-head-json-pure.php
+          php sif/tests/run-uc009-record-binding-pure.php
+          php sif/tests/run-uc009-record-binding-pdo-no-db.php
+          php sif/tests/run-uc009-latest-attempt-pure.php
+          php sif/tests/run-uc009-evidence-pure.php
+          php sif/tests/run-uc009-ledger-pure.php
+          php sif/tests/run-uc009-release-gate-pure.php
+          php sif/tests/run-uc054-queue-alerts-pure.php
+          php sif/tests/run-uc054-queue-head-no-db.php
+          php sif/tests/run-uc054-metrics-fail-closed-no-db.php
+          php sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php sif/tests/run-uc054-worker-bootstrap-no-db.php
+          php sif/tests/run-uc054-preflight-contract-no-db.php

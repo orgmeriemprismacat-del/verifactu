@@ -42,19 +42,22 @@ final class FiscalLifecycleCoverageTest
         $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'BATTERY|RECTIFICATION|ORIGINAL',
         ]));
-        $rectification = $this->rectificationService($db)->issueByUuid(
-            $db,
-            $original['uuid_factura'],
-            [
-                'amount' => '-40.00',
-                'reason' => 'DEVOLUCIO_PARCIAL',
-                'mode' => 'DIFERENCIES',
-            ]
-        );
-
+        // Confirm the original first, then use the audited UC005 command.
+        // Creating an R through the legacy issuer alone is intentionally held by the send guard.
+        $accepted = $this->processor($db, $this->terminalTransport('ACCEPTED'))->processNext();
+        Assert::same('ACCEPTED', $accepted['aeat_status']);
+        $commands = $this->rectificationCommands($db);
+        $actor = ['actor_id'=>'battery-operator','roles'=>['FACTURACIO'],
+            'request_id'=>'battery-rectification-preview','source_channel'=>'INTERNAL_API',
+            'rectification_role'=>'FACTURACIO','rectification_scope'=>['preview'=>true,'issue'=>true]];
+        $input = ['amount'=>'-40.00','reason'=>'DEVOLUCIO_PARCIAL','mode'=>'DIFERENCIES'];
+        $classification = ['decision'=>'RECTIFICATION','source_uc'=>'UC-74','reason_code'=>'AMOUNT_DECREASE',
+            'policy_version'=>'2026-10','invoice_type'=>'R1','rectification_mode'=>'DIFERENCIES'];
+        $preview = $commands->preview($actor,$original['uuid_factura'],$input,$classification);
+        $actor['request_id'] = 'battery-rectification-confirm';
+        $rectification = $commands->confirm($actor,$original['uuid_factura'],$input,$classification,$preview['fingerprint']);
         $batch = $this->processor($db, $this->terminalTransport('ACCEPTED'))->processBatch(10);
-
-        Assert::same(2, $batch['processed']);
+        Assert::same(2, 1 + $batch['processed']);
         Assert::same('R2026/000001', $rectification['num_visible']);
         Assert::same(
             'R1',
@@ -192,6 +195,8 @@ final class FiscalLifecycleCoverageTest
     public function testBatteryRecoveryReconcilesBeforeContinuingChain(): void
     {
         $db = TestDatabase::fresh();
+        // The fixed 04/10 Madrid DATETIME fixture is UTC+02:00.
+        $db->exec("SET time_zone = '+02:00'");
         IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'BATTERY|RECOVERY|FIRST',
         ]));
@@ -282,13 +287,18 @@ final class FiscalLifecycleCoverageTest
         );
     }
 
-    private function rectificationService(\PDO $db): ManualRectificationService
+    private function rectificationCommands(\PDO $db): \Prisma\Sif\Service\RectificationCommandService
     {
-        return new ManualRectificationService(
-            new ManualPaymentInvoiceRepository(),
-            new RectificationRepository(),
-            new ManualRectificationPayloadBuilder(),
-            IssueInvoiceTest::serviceFor($db)
+        $invoices = new ManualPaymentInvoiceRepository();
+        $builder = new ManualRectificationPayloadBuilder();
+        return new \Prisma\Sif\Service\RectificationCommandService(
+            $db,$invoices,$builder,
+            new ManualRectificationService($invoices,new RectificationRepository(),$builder,IssueInvoiceTest::serviceFor($db)),
+            new \Prisma\Sif\Service\FiscalCorrectionDecisionGuard(),
+            new \Prisma\Sif\Service\PayloadIdempotencyValidator(),
+            new \Prisma\Sif\Repository\SifAuditEventRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+            new \Prisma\Sif\Repository\OperationalEventRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+            'test'
         );
     }
 }

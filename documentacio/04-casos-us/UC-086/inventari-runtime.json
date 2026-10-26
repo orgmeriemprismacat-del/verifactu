@@ -79,7 +79,7 @@
     {
       "path": "sif/public/api/usoc/manage.php",
       "classification": "AUDITED",
-      "sha256": "efbdbd24f18d9b6b53c36a3cc6873d3a294f18d2fa708196c8ab73d287b62f92"
+      "sha256": "ff9024eee1ff4347d88d32f686d168fc3ff058e0cc559ad7cf0385cb094201a6"
     },
     {
       "path": "sif/scripts/import-uc023-independent-receipt.php",
@@ -159,7 +159,7 @@
     {
       "path": "sif/scripts/preview-redsys-usoc.php",
       "classification": "AUDITED",
-      "sha256": "4a01030039916b803ac5bdd2e5b490b608e5813d65d2e0e49ce2bf8f050f455f"
+      "sha256": "d610cfaafcc8ef8aa8828ae2b70694146f16b27d86c94c67683a0a14ed33d2e3"
     },
     {
       "path": "sif/scripts/process-claim-payment.php",
@@ -169,7 +169,7 @@
     {
       "path": "sif/scripts/process-course-notification-outbox.php",
       "classification": "NOTIFICATION_PRECONDITION_ONLY",
-      "sha256": "55049b4758bfea2e2e80a3904c97b1850d989229d6c5f1748f1621248f4bebe0"
+      "sha256": "77ce05ff0decb6e9b67e79a52192ba9e594903ee903532d7a97eb578c3ab37a1"
     },
     {
       "path": "sif/scripts/process-credit-balance.php",
@@ -259,12 +259,12 @@
     {
       "path": "sif/scripts/process-redsys-usoc.php",
       "classification": "AUDITED",
-      "sha256": "4d63be95b6bdac64dd8247462e4f5c6b269aefe8ebad136e5e4382b2b62431e7"
+      "sha256": "6152b84688415e1bf7a3ec5ab2be82d7a8f8803b6de282424973fd4b9ec00c67"
     },
     {
       "path": "sif/scripts/process-usoc-entity-payment.php",
       "classification": "AUDITED_CONTEXT_DELEGATION",
-      "sha256": "0db967ea0afb5200352c3c6ab2f95cd1ef2c83bddac91da844d4ecd6f311165a"
+      "sha256": "0800b10c6af32ed2114138629895d4bdc1687093004ab2811239f2a98a1ef30d"
     },
     {
       "path": "sif/scripts/queue-uc002-manual-receipt-notice.php",
@@ -333,8 +333,10 @@
     }
   ],
   "inactive_services": {
-    "UsocCourseChangeExecutionService": "only preflight class_exists; no operative caller",
     "NovicePromotionRootRefundExecutionService": "no operative caller; handles promotional consequences after a separately verified refund, not bank refund creation"
   },
-  "interpretation": "AUDITED includes declared independent-commit process boundaries; notification predicate is an internal UC058 sendability check, not payment data returned to an actor. Schema/environment preflights do not represent payment commands."
+  "interpretation": "AUDITED includes declared independent-commit process boundaries; notification predicate is an internal UC058 sendability check, not payment data returned to an actor. Schema/environment preflights do not represent payment commands.",
+  "activated_since_previous_cut": {
+    "UsocCourseChangeExecutionService": "UC013 PR1341 adds operative factory/API caller; reconciled UC086 process and atomic compensation adapters in this integration"
+  }
 }

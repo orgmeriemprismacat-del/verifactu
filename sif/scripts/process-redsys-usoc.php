@@ -119,16 +119,19 @@ function parseRedsysUsocArgs(array $args): array
 
 function amount(mixed $value): string
 {
-    if ($value === null || $value === '' || !is_numeric($value)) {
-        throw SifException::validation('Invalid USOC entity amount');
+    $message = 'Invalid USOC entity amount';
+    if (!is_string($value) && !is_int($value)) {
+        throw SifException::validation($message);
     }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid USOC entity amount');
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+    } catch (\InvalidArgumentException) {
+        throw SifException::validation($message);
     }
-
-    return number_format($amount, 2, '.', '');
+    if ($cents <= 0) {
+        throw SifException::validation($message);
+    }
+    return \Prisma\Sif\Domain\DecimalAmount::format($cents);
 }
 
 function usage(string $script): void

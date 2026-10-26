@@ -4,7 +4,7 @@
 
 **ACORDADA EXPRESSAMENT per la responsable:** «doncs integrala», després d'informar que UC-086 és implementada/provada localment però encara sense commit ni integració a main. S'autoritza versionar el treball revisat, publicar la candidata, reconciliar els canvis recents de main i fusionar la PR pel circuit normal amb SHA esperat. Aquesta autorització supera exclusivament el límit anterior de no-fusió de DEC-UC086-IMPLEMENTACIO-2026-10-26-01; no autoritza desplegament, flags, dades reals, SMTP, Redsys ni AEAT.
 
-Abast: codi/tests/manifest/dossier UC-086 de l'arbre local validat, preservant els canvis UC-013 i d'altres fronts incorporats a main. La PR històrica #927 continua draft i divergent; no se'n fusiona la branca en bloc ni s'atribueixen els seus components no promocionats a aquesta candidata. Alternatives descartades: push directe a main, forçar proteccions, substituir fitxers compartits amb versions antigues o declarar hosting validat a partir del merge. Traçabilitat i evidència de reconciliació a `documentacio/04-casos-us/UC-086/09-integracio-main-2026-10-26.md`. **DOCUMENTAT; candidata d'integració en preparació.** Proves prèvies:262 mètodes dirigits correctes; la candidata reconciliada tindrà evidència separada. Sense canvi de política fiscal.
+Abast: codi/tests/manifest/dossier UC-086 de l'arbre local validat, preservant els canvis UC-013 i d'altres fronts incorporats a main. La PR històrica #927 continua draft i divergent; no se'n fusiona la branca en bloc ni s'atribueixen els seus components no promocionats a aquesta candidata. Alternatives descartades: push directe a main, forçar proteccions, substituir fitxers compartits amb versions antigues o declarar hosting validat a partir del merge. Traçabilitat i evidència de reconciliació a `documentacio/04-casos-us/UC-086/09-integracio-main-2026-10-26.md`. **DOCUMENTAT; candidata d'integració en preparació.** Proves prèvies: 262 mètodes dirigits correctes; la candidata reconciliada tindrà evidència separada. Sense canvi de política fiscal.
 
 
 ## 2026-10-26 · DEC-UC086-IMPLEMENTACIO-2026-10-26-01 — continuació de l'auditoria de pagaments
@@ -2408,3 +2408,269 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+
+
+## 26/10/2026 — UC-008: implementació local del contracte existent
+
+Traça d’encàrrec **UC008-IMPLEMENTACIO-2026-10-26**: «implementa el cas d'us uc-008».
+S’apliquen els requisits del dossier UC-008 i #733: obertura manual al SIF,
+permisos/CSRF existents, journal i conflicte de replay després de reobertura
+o criteri divergent. Sense decisió fiscal nova ni aprovació d’activació.
+[Abast, alternatives i dependència #864, proves i límits](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md).
+Canvis locals; CI, integració i acceptació d’entorn no acreditades.
+
+
+### Continuació UC008-IMPLEMENTACIO-2026-10-26
+
+«fes»: reconciliació local del front #864 amb l'obertura manual existent,
+57 regressions Node natives PASS i navegador PASS. Contrastada #1176 com
+candidata separada, sense absorbir ni aprovar el seu ledger experimental.
+[Procedència, SHA, control negatiu i bloqueig de hosting](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md#continuació-reconciliació-864-sobre-el-panell-local).
+Hosting no verificat: xarxa no permet hosts PrisMa i no hi ha credencials
+configurades. Sense merge, flags, DDL, FTP o desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Port selectiu del contracte existent
+
+«continua»: preparar revisió a GitHub i avançar proves de #1176. Es reutilitzen
+els tres components del propietari #920 via #1176, amb traçabilitat exacta i
+regressions de journal/col·lació/callers. Substitueix el guard local mínim del
+dossier 15; no aprova el ledger experimental ni modifica criteris fiscals.
+[Fonts, alternatives, proves i límits](../../documentacio/04-casos-us/UC-008/26-consolidacio-core-i-proves-natives-2026-10-26.md).
+Proposta de codi en branca per revisió; no merge ni activació.
+
+
+### UC008-CONTINUACIO-2026-10-26 — HTTP local i error boundary
+
+Nova continuació expressa «continua»: prova del consumidor de launch i del
+circuit HTTP amb sessió/rol/CSRF reals sobre fixtures locals; 17/17 PASS.
+Reproduït i corregit el retorn de diagnòstics interns de PDO al panell; es
+conserven les denegacions funcionals i s'emet 503 genèric per errors inesperats.
+Cap regla fiscal o aprovació del ledger durable; mateix encàrrec d'implementació.
+[Control negatiu, cobertura i límits](../../documentacio/04-casos-us/UC-008/27-http-sessio-csrf-i-errors-2026-10-26.md).
+Sense merge, configuració operativa ni desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Recuperació: prova i proposta, no aprovació
+
+Lectura d'identitat #1176 provada amb MySQL real: 7/7 PASS, sense acreditació
+de payload. [Contracte concret de binding/transacció](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+**PROPOSAT / PENDENT DE DECISIÓ**. Les continuacions autoritzen preparar i
+revisar la proposta, no aprovar ni activar el ledger.
+[Fonts i abast exacte](../../documentacio/04-casos-us/UC-008/28-revisio-recuperacio-i-decisio-2026-10-26.md).
+
+
+## 26/10/2026 — UC008: comprovació de resposta incerta aprovada per a local
+
+La responsable respon «si m'agrada aquesta comprovacio» a l'explicació del
+cas «Resoldre» amb connexió tallada i a la petició d'implementar/provar només
+en local. [DEC-UC008-RECOVERY-BINDING-2026-10-26](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+passa a ACORDADA per a aquest desenvolupament i proves sintètiques. SUPERADA
+la seva marca PENDENT només en aquest abast. Mantenir bloqueig davant manca
+de prova i cap reintent automàtic. La proposta antiga de #1176 no s'activa
+ni se n'aprova el DDL del hosting; retenció operativa i desplegament separats.
+
+
+### Implementació local de la comprovació UC008 aprovada
+
+[Increment 29](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md):
+reserva mínima, marca conservadora d'intent, claim/mutació/journal/binding/
+finalització amb un PDO i una transacció, OPEN inclòs. Consulta de contingut
+exacte i bloqueig de resultats no acreditats, sense reintent automàtic.
+22 MySQL + 10 HTTP de recuperació PASS; 124 regressions anteriors PASS.
+La migració nova només s'ha aplicat a fixtures. Cap flag/configuració del
+hosting, SQL històric, merge o desplegament. Retenció i cutover operatius pendents.
+
+## 2026-10-26 · DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01 — regla preexistent de tres intents i incidència
+
+Confirmació expressa de la responsable de la regla documentada a UC077: retry limitat de cua (3 intents totals per defecte segons contracte existent) i, en esgotar-lo, incidència/revisió; resultats remots incerts no s'autoreenvien. [Regla, procedència i rectificació del dictamen](../../documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md). **SUPERAT PARCIALMENT** el bloqueig del dictamen anterior que exigia tornar a decidir la política de reintents a partir d'una proposta d'alertes. No s'alteren els llindars ni s'aproven salts de cadena, reobertura de DEAD_LETTER, flags, entorn o desplegament. La integració de #1297 queda autoritzada per la responsable si la certificació de tota la UC054 és positiva; no és una autorització operativa AEAT.
+
+
+### UC008 — reconciliació de main i verificació de concurrència
+
+Main `33f16191f` incorporat només a la branca #1336, preservant la decisió
+UC054. Deadlock S→X d'actor reproduït i corregit amb lock X directe i ordre
+uniforme, sense retries de mutació. Normalització de zeros fraccionaris PDO
+per al rellotge MySQL de segons i fixture UC005 pel camí auditat; cap guard
+fiscal relaxat. 22 proves atòmiques i 152 regressions ampliades PASS.
+[Detall, control negatiu i abast](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md).
+Sense fusió de #1336 a main ni actuacions al hosting.
+
+
+## 26/10/2026 — DEC-UC008-INTEGRACIO-INACTIVA-2026-10-26
+
+**ACORDADA.** La responsable indica expressament «revisa i fusiona la pr doncs»,
+referida a #1336. Autoritza revisar i integrar a main el codi inactiu d'UC008.
+SUPERADA només la limitació anterior de no fusionar #1336; continuen pendents
+l'activació, retenció operativa, DDL del hosting i desplegament. No es modifica
+cap criteri fiscal ni s'integra el prototip de #1176. Alternativa descartada:
+deixar el codi revisat indefinidament en esborrany malgrat l'encàrrec explícit.
+
+Revisió del codi 524cbe785: transacció compartida, permisos/CSRF, identitat i
+integritat del rebut, bloqueig conservador, migració additiva i flag OFF.
+Sense conflictes amb main 33f16191f ni comentaris de revisió pendents.
+Reexecució local: 22/22 atòmiques i 57/57 panell; regressions ampliades segons
+l'informe UC008/29 i reexecució prèvia a la fusió. CI HTTP 40298958394, job
+121491834073: failure sense passos ni logs, causa no determinada. La fusió
+normal queda condicionada a les regles que GitHub apliqui; sense bypass ni
+modificació de proteccions. Estat: DOCUMENTAT, IMPLEMENTAT i PROVAT local;
+no acreditat per CI ni VERIFICAT al hosting ni DESPLEGAT.
+
+## 26/10/2026 — UC-077: implementació local de cua, reintents i dead-letter
+
+Encàrrec exprés «implementa el cas d'us uc-077». [DEC-UC077-WORKER-2026-10-26-01](DEC-UC077-WORKER-2026-10-26-01.md): contracte tècnic proposat i implementat localment per revisió, sense inventar aprovació fiscal. REJECTED → DEAD_LETTER amb resposta conservada; retry només acreditadament anterior al transport; errors desconeguts/SQL a REVIEW; incidents, journal i event d'alerta PENDING atòmics i deduplicats. [Dossier i proves](../../documentacio/04-casos-us/UC-077/README.md). PHP/SQLite locals; MySQL/AEAT/hosting pendents. No merge, activació, DDL operativa, SMTP ni deploy.
+
+### Continuació UC-077 del 26/10/2026 — consumidor de panell i MySQL local
+
+Resposta expressa «continua», mateix [DEC-UC077-WORKER-2026-10-26-01](DEC-UC077-WORKER-2026-10-26-01.md). Projecció d'events al panell amb rols explícits i auditoria, dry-run i flag OFF; sense SMTP ni nous rebuts UC-058. 109 migracions en MySQL8 temporal, 59 tests PASS, dos processos i crash forçat abans de resposta amb transport sintètic. [Dossier i límits](../../documentacio/04-casos-us/UC-077/02-validacio-mysql-i-alertes-panell-2026-10-26.md). SUPERADA PARCIALMENT la fotografia inicial de MySQL i consumidor pendents; no equival a AEAT/hosting verificat, CI GitHub executada, main integrat o desplegament.
+
+### Continuació UC-077 del 26/10/2026 — preflight coherent i paquet verificat
+
+Nou «continua», mateix DEC-UC077-WORKER-2026-10-26-01. Reconciliació selectiva de la dependència #924 OPEN/DRAFT per REVIEW, capçal DEAD_LETTER, HOLD i rellotge MySQL; font i adaptacions registrades. 71 proves MySQL/HTTP local PASS, política 45/45 i head 6/6; paquet passiu de 2.690 fitxers amb dependències/sintaxi verificades. [Dossier](../../documentacio/04-casos-us/UC-077/03-preflight-i-paquet-local-2026-10-26.md). Sense nova ratificació operativa, AEAT/hosting/CI verificats, merge, flags o deploy.
+
+### Continuació UC-077 del 26/10/2026 — reintent amb rellotge BD i reposició idempotent d'alerta
+
+Mateix encàrrec «continua» i DEC-UC077-WORKER-2026-10-26-01: data RETRY calculada amb MySQL, i event absent recuperable en reutilitzar la petició original d'una incidència, sense duplicar OPEN o substituir evidència corrupta. 75 casos MySQL/HTTP PASS i paquet reconstruït/verificat. [Dossier i límits](../../documentacio/04-casos-us/UC-077/04-recuperacio-alertes-i-retry-clock-2026-10-26.md). Credencials DEV/AEAT no disponibles en aquesta tasca; sense reparació massiva, reprocessament DLQ, merge, flags o deploy.
+
+### Continuació UC-077 del 26/10/2026 — coherència de reconciliació d'evidències
+
+Mateix «continua» i DEC-UC077-WORKER-2026-10-26-01: resposta/traça del camí d'evidència alineades amb SENT/DEAD_LETTER i incidència terminal oberta; projecció dels bloquejos UC005 del worker amb vincle de cua. 89 casos locals PASS, 13 d'evidència, sense permisos fiscals nous. [Dossier i evidència](../../documentacio/04-casos-us/UC-077/05-reconciliacio-evidencies-i-projeccio-2026-10-26.md). Paquet verificat, sense main, AEAT/hosting real, activació o desplegament.
+
+### Continuació UC-077 del 26/10/2026 — preservar HOLD amb resultat/termini incert
+
+Mateix «continua» i DEC-UC077-WORKER-2026-10-26-01: només AeatNotSentException permet el delay ordinari; resultat remot o espera invàlids conserven HOLD, sense perdre un resultat fiscal conegut. La reconciliació no allibera el bloqueig global. 92 casos locals PASS i paquet verificat. [Dossier](../../documentacio/04-casos-us/UC-077/06-hold-i-respostes-incertes-2026-10-26.md). No nova aprovació de desbloqueig, activació o desplegament.
+
+## Integració sobre main actual — 26/10/2026
+
+Mateix encàrrec de continuació. Base cf062bc, preservant UC009/054 (#1297) i UC008. La comprovació del claim d'enviament se separa de la integritat immutable per permetre la reconciliació en REVIEW amb el registre exacte bloquejat. La lectura PDO prèvia a SOAP manté el retry acotat de main; el nou contracte d'excepció certificada només afecta el transport. Concreció tècnica PROPOSADA/PENDENT DE DECISIÓ, sense ratificació ni alteració fiscal aprovada. Es conserva la validació de fraccions de zeros del rellotge incorporada a main.
+
+[Dossier final i límits](../../documentacio/04-casos-us/UC-077/07-integracio-main-i-lliurament-2026-10-26.md). El gate de procedència UC009 continua NO-GO (fotografia anterior), encara que les proves funcionals passen. Sense merge, desplegament ni activació.
+
+## Continuació de procedència i confirmació d'entorn — 26/10/2026
+
+Confirmació expressa de la responsable: «de moment no tens cap entorn per utilitzar. quan tingui tot el proces de compra implementat, penjare el codi i despres et donare acces a l'entorn». Estat ACORDAT per a la seqüència de treball: validació d'entorn ajornada fins a completar compra, pujada del codi per la responsable i accés posterior. No demanar novament credencials ni interpretar-ho com aprovació de merge, activació o desplegament.
+
+Revisió tècnica local de procedència de la candidata mitjançant capa additiva, manifest històric immutable, hashes d'origen/main/candidata i comprovació completa de fonts declarades. Mode explícit --uc077-candidate; default històric preservat. Eina tècnica de revisió PROPOSADA sota DEC-UC077-WORKER-2026-10-26-01, sense ratificació fiscal ni autorització operativa. [Dossier i evidències](../../documentacio/04-casos-us/UC-077/08-procedencia-candidata-i-validacio-ajornada-2026-10-26.md). 25/25 controls locals, 16/16 mutacions negatives i 8/8 self-test del runner. CI anterior fallida sense passos/runner en les mostres inspeccionades; cap PASS de CI atribuït.
+
+## Tancament de cobertura d'implementació UC077 — 26/10/2026
+
+Encàrrec exprés «continua finss a tenir tot el cas dus implementat». Completar revisió de tots els requisits i límits autoritzats, sense inventar validació d'entorn. Correcció tècnica local: flags desconeguts/duplicats rebutjats abans de bootstrap al worker; publicador amb duplicats rebutjats i diagnòstic fix que no exposa advertiments INI ni detalls d'excepcions. Proposta tècnica dins DEC-UC077-WORKER-2026-10-26-01; no és nova ratificació fiscal ni aprovació operativa. [Matriu completa, ordres i dependències](../../documentacio/04-casos-us/UC-077/09-cobertura-completa-implementacio-2026-10-26.md). Validació d'entorn continua ajornada per la responsable.
+
+## UC077 — aprovació expressa d'integració a main (26/10/2026)
+
+[DEC-UC077-MERGE-2026-10-26-01](DEC-UC077-MERGE-2026-10-26-01.md), **ACORDADA**. La responsable ordena «fusiona'l amb el main» sobre la PR #1340 després de conèixer implementació, proves i pendents. Autoritza integrar el codi revisat inactiu; SUPERADA només la prohibició/ratificació pendent de merge de DEC-UC077-WORKER-2026-10-26-01 i dossiers previs. Cap aprovació fiscal externa, flags, migracions operatives o deploy. CI sense proves executades en els jobs inspeccionats; no s'inventa PASS ni es poden eludir proteccions GitHub. Main revisat cf062bc, capçal de codi 486d611e. Gate candidat repetit després del registre; resultat de fusió pendent de la resposta de GitHub. Entorn ajornat segons la responsable.
+
+## 2026-10-26 — Traçabilitat d'execució UC-044 sobre contracte vigent
+
+La responsable demana «acabem la implementació del cas d’ús uc-044» en la
+sessió Codex del 26/10/2026. Es completa el manteniment del mapping documental
+segons el contracte WEB↔SIF d'11/10 (vigència aclarida 14/10), sense nova regla
+fiscal ni ampliació de permisos sobre factures o matrícules. El bloqueig
+compartit `FOR SHARE` materialitza aquests permisos mínims; es descarta
+concedir UPDATE fiscal per satisfer un `FOR UPDATE` de consulta.
+
+[Abast, procedència de #930, proves, manifest i límits](../../documentacio/04-casos-us/UC-044/08-consolidacio-main-i-proves-natives-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT LOCALMENT: 125 PASS;
+VERIFICAT AL HOSTING: NO; DESPLEGAT: NO. La petició no aprova migracions
+operatives, flags, desplegament ni la resolució del front compartit #1293.
+És traçabilitat d'execució del contracte existent, no una decisió fiscal nova.
+
+
+## 2026-10-26 — Continuació UC-044: revisió i correcció de la dependència #1293
+
+**ID de traçabilitat:** EXEC-UC044-2026-10-26-02. La resposta «fes» continua
+la revisió d'integració, la resolució del #1293 i la comprovació d'accés al hosting
+explicitades al lliurament anterior. **SUPERADA PARCIALMENT** la limitació de
+l'entrada anterior sobre #1293: el defecte compartit es corregeix a la candidata
+consolidada després de contrastar els paths de #997; no es reescriu #930 ni
+el seu worker. El contracte grup-document, els grups legacy tots absents i els
+permisos fiscals es conserven; no s'aprova una regla fiscal nova.
+
+[Dossier, prova negativa reproduïda, 138 PASS focals i bloquejos](../../documentacio/04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT focalment. Suite global: loader
+USOC de main bloquejat; hosting: sense accés. No s'infereix aprovació operativa
+ni es declaren migracions, flags, hosting o desplegament executats.
+
+
+## 2026-10-26 — Continuació UC-044: diagnòstic de regressió global
+
+**Traçabilitat:** EXEC-UC044-2026-10-26-03. «continua» manté l'encàrrec de
+completar i revisar UC044. El carregador aïlla cada fitxer en un procés PHP,
+conserva els guards/lock de test i registra errors sense aturar la resta. Una
+dependència de doble PDO de prova UC112 es declara explícitament, amb les
+mateixes assercions. No es promocionen les versions històriques USOC pendents
+#826 ni es canvia la regla o el servei de negoci per satisfer tests.
+
+[Comparació, manifest i límits](../../documentacio/04-casos-us/UC-044/10-suite-global-aillada-i-comparacio-main-2026-10-26.md):
+candidata 2.963 PASS / 389 FAIL; main amb la mateixa infraestructura de proves
+2.960 PASS / 389 FAIL. Mateix conjunt de fallades, cap de nova; 12 contractes
+del runner PASS. **SUPERADA PARCIALMENT** l'aturada abans dels tests registrada
+a EXEC-UC044-2026-10-26-02, però suite global encara FAIL i hosting sense accés.
+Implementat/provat localment; sense merge, activació, hosting o desplegament.
+
+## 2026-10-26 — UC-044: autorització expressa de fusió a main
+
+**EXEC-UC044-2026-10-26-04.** La responsable indica «fusiona'l amb el main si esta
+implementada». Autoritza la integració del codi UC044 implementat, amb les
+proves i límits acreditats; cap desplegament, activació ni DDL al hosting.
+[Dossier de fusió i evidències](../../documentacio/04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md).
+
+La candidata #1329 es reconcilia amb main cf062bcf0 (inclou #1336), mitjançant
+ddfc9ebdb. Únic conflicte al registre: tot el text de main es conserva com a
+prefix, amb l'històric UC044 afegit. Runtime UC044 sense conflictes ni deltes
+respecte del codi revisat. Contracte grup↔document i immutabilitat fiscal/econòmica
+vigents, sense nova regla fiscal. No s'importen #997 ni serveis històrics;
+#1337/#1338 continuen separades d'aquesta fusió.
+
+**Proves repetides: 138 PASS focals/0 FAIL**, inclosos 20 MySQL/HTTP natius;
+12 contractes del runner PASS, 26 PHP amb sintaxi correcta, JS/CJS i YAML PASS.
+2.900 hashes de fonts estables. Comparació global amb instàncies independents:
+main instrumentat 3.050 PASS/383 FAIL; candidata 3.053 PASS/383 FAIL. Mateixes
+fallades, zero de noves, tres proves de #1293 afegides PASS i cap cas omès.
+La instrumentació de main és només de quatre fitxers de proves, sense canviar
+la seva aplicació. No es declara PASS de la suite global.
+
+Els jobs remots anteriors UC044 fallen amb steps=[]; no és execució de tests
+acreditada. La prova local es documenta separadament de CI. Fusió ordinària de
+GitHub amb SHA esperat i controls del repositori vigents, sense bypass.
+SUPERADA PER aquesta autorització la limitació anterior «DRAFT, sense merge»;
+no substitueix els pendents de hosting. Estat efectiu i SHA de fusió a #1329.
+DOCUMENTAT/IMPLEMENTAT/PROVAT LOCALMENT; integració a main autoritzada.
+HOSTING VERIFICAT/DESPLEGAT: NO. Cap canvi operatiu als entorns PrisMa,
+flags, SMTP, banc o AEAT reals.
+
+**Addenda a EXEC-UC044-2026-10-26-04:** main ha avançat durant la preparació a
+688bbd705 (#1340/UC077). Integrat a la candidata mitjançant fb2b3ee86, preservant
+la totalitat del registre main i els seus canvis AEAT/configuració/cua. Els
+paths runtime UC044 continuen byte-idèntics a la font 75b89d23d. Repetits 138
+PASS focals i 12 del carregador sobre l'última combinació, 2.912 hashes estables.
+El resultat global 3.053/383 vs 3.050/383 es manté com a fotografia de cf062bcf0;
+no és una reexecució global després d'UC077. Sense ampliació d'abast operatiu.
+
+
+## 2026-10-26 · UC-013: recuperació tècnica i execució sota decisions vigents
+
+Continuació autoritzada «fes i resol el bloqueig». [Implementació, límits i evidències](../../documentacio/04-casos-us/UC-013/2026-10-26-desbloqueig-execucio.md): bootstrap additiu anterior al SQL amb FK incompatible, fitxer/hash històrics preservats; checkpoint/handoff verificat i emissió via les aprovacions UC-074 i UC-005 existents; traspassos limitats a la factura de cada pagador. Aplica DEC-SIF-2026-10-12, DEC-FRAC-2026-10-11-04/05 i DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01. Correcció tècnica dins l'encàrrec, no una nova aprovació de tarifa, qualificació tributària o desplegament. Gates OFF; PENDENT VALIDACIÓ FISCAL dels supòsits reals. Proves locals acotades amb MySQL; la suite general conserva fallades diagnosticades i no acredita GO.
+
+Continuació tècnica del mateix encàrrec: [regressions UC-013 i preflight canònic](../../documentacio/04-casos-us/UC-013/2026-10-26-regressions-preflight.md). Normalització de metadades MySQL 8.4 amb contracte estricte conservat; comprovadors read-only de codi/configuració actuals. Mateixes decisions i límits: sense autorització nova de negoci, fiscal o desplegament.
+
+**UC-013, continuació acadèmica/Moodle (26/10/2026):** instrucció expressa de completar la integració amb el codi original disponible. [Adaptació selectiva i proves](../../documentacio/04-casos-us/UC-013/2026-10-26-academic-moodle.md): mateix recorregut acadèmic, autorització SIF prèvia, seqüència IDPAG compartida, comprovació de dos campus i reintent durable; aprovació/vigència de tarifa preservades. Correcció i connexió de codi dins les decisions vigents, sense nova regla de negoci/fiscal ni desplegament. SUPERADA PER aquest increment la qualificació del tram acadèmic com a codi pendent; validació real d’entorn continua separada.
+
+**UC-013, continuació checkout/callback (26/10/2026):** [worker, projecció per factura d’alumne i replays de JSON MySQL](../../documentacio/04-casos-us/UC-013/2026-10-26-checkout-callback.md). Mateixes decisions: 10 EUR alumne i resta entitat, origen dels diners separat, sense activació acadèmica des del rebut. Correccions tècniques dins l’encàrrec; signatura/custòdia bancàries estrictes i gate UC-047 preservats. Proves locals amb claus/dades sintètiques; no autorització de TPV real, qualificació fiscal o deploy.
+
+**UC-013, continuació fiscal a la intranet (26/10/2026):** [formulari, aprovació humana per pagador i execució recuperable](../../documentacio/04-casos-us/UC-013/2026-10-26-finalitzacio-fiscal-intranet.md). Reutilitza UC-074/UC-005, comprova la font fiscal sota bloqueig i conserva classificació explícita i gates independents OFF. Correcció tècnica dins l’encàrrec i les decisions vigents, sense nova política tributària ni aprovació de desplegament. Evidències locals sintètiques acotades; PENDENT VALIDACIÓ FISCAL dels casos reals.
+
+**UC-013, consumidor del rebut d’alumne (26/10/2026):** [vincle fiscal USOC, quota de 10 EUR i recuperació d’enviament](../../documentacio/04-casos-us/UC-013/2026-10-26-notificacio-rebut-alumne.md). Correcció tècnica sota DEC-FRAC-2026-10-11-04/05: el pagament d’alumne no acredita el de l’entitat ni tota l’obligació del curs. Mateix consumidor COURSE, gates SMTP i propietat separada de PACK/GRUP/REGAL; cap política nova de tarifa, destinatari o enviament. Transport simulat i bases sintètiques, sense activació o desplegament.
+
+**UC-013, paquet PAY i recuperació d’emissió (26/10/2026):** [dependències declarades i proves MySQL d’emissió/reintent](../../documentacio/04-casos-us/UC-013/2026-10-26-paquet-recuperacio-emissio.md). Correcció de lliurament de nou serveis canònics ja implementats sota les decisions vigents; cap nova tarifa, regla de rectificació o autorització de desplegament. Prova de fallada entre factura i expedient, receptor immutable i absència de duplicats. Diagnòstic ampliat de proves antigues conservat, sense declarar la suite global verda.
+
+**UC-013, reconciliació de la bateria completa (26/10/2026):** [27 fallades pendents resoltes i 292 PASS / 0 FAIL en 51 fitxers](../../documentacio/04-casos-us/UC-013/2026-10-26-reconciliacio-bateria-completa.md). Manteniment tècnic de proves segons contractes vigents, amb més casos negatius de custòdia, actor, pagador i tarifa. No s’afebleixen guards ni es modifica el codi productiu; runner sense exclusions a CI. No equival a suite SIF global verda, validació fiscal o desplegament.
+
+**UC-013, completitud dels canals vigents (26/10/2026):** [matriu i increment integrat](../../documentacio/04-casos-us/UC-013/2026-10-26-implementacio-integral.md). Encàrrec exprés de continuar fins a implementar el cas. Connexió de comunicació USOC al worker privat amb exclusió de canvi genèric; baixa acadèmica després de COMPLETED propietari, mateix SQL/estats originals i retirades Moodle verificades, sense modificar diners ni correus des del writer. No hi ha nova regla fiscal, tarifa o política de quotes zero/excessos. Gates OFF, validació fiscal/entorn i desplegament independents.
+
+**UC-013, recuperació de baixa (26/10/2026):** [font acadèmica congelada i estat de recuperació](../../documentacio/04-casos-us/UC-013/2026-10-26-recuperacio-baixa.md). Correcció tècnica del circuit vigent: el reintent posterior a efectes Moodle només pot reprendre la mateixa identitat; consulta absent no equival a absència de diners. Mateix request i controls d’actor/operació, sense nova regla de negoci, canvi fiscal, activació o desplegament.
+
+## 2026-10-26 · EXEC-UC013-INTEGRACIO-2026-10-26-01: integrar el codi implementat
+
+**ACORDADA per Meriem**, al fil de treball, després de confirmar l'absència del codi a main: «llavors l'hauriem dintegrar no?». Autoritza integrar la implementació UC-013 al repositori, amb conciliació de main i comprovació de la PR. [Abast, composició selectiva, alternativa descartada i proves](../../documentacio/04-casos-us/UC-013/2026-10-26-integracio-main.md). Es descarta fusionar implícitament les branques anteriors d'auditoria/circuit comú UC-074; es promociona el delta propi i es conserven els avanços concurrents. No s'aprova cap nova tarifa, qualificació fiscal, política de quotes zero/excessos, desplegament, DDL de hosting, activació o operació real. Mateixes decisions vigents; PENDENT VALIDACIÓ FISCAL dels casos reals. Integració, proves locals, CI remot i desplegament són estats independents; aquesta entrada registra l'autorització, no un merge encara no comprovat.

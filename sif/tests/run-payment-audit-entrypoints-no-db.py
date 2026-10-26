@@ -14,7 +14,7 @@ for base in ['sif/public/api', 'sif/scripts']:
         source = path.read_text()
         if 'PaymentCliReportAudit::start' in source:
             assert not re.search(r'fwrite\s*\(\s*STDOUT|php://(?:stdout|output)|ob_(?:end_flush|end_clean|flush|clean)\s*\(', source, re.I), f'CLI report bypasses output barrier: {path}'
-        if re.search(r'new (?:PaymentService|ManualPaymentService|ManualRefundService|CreditBalanceService|EnrollmentFundTransferService)|FROM payment_transaction|FROM payment_allocation|PaymentCliReportAudit|PaymentEvidenceExportAudit|PaymentActionGateway|PaymentProcessPhaseAudit|StudentEconomicReadService|ManualCourseReceiptNoticeService|InstallmentPaymentAuditTrail|PaymentActionReconciliationService', source, re.I):
+        if re.search(r'new (?:PaymentService|ManualPaymentService|ManualRefundService|CreditBalanceService|EnrollmentFundTransferService)|FROM payment_transaction|FROM payment_allocation|PaymentCliReportAudit|PaymentEvidenceExportAudit|PaymentActionGateway|PaymentProcessPhaseAudit|StudentEconomicReadService|ManualCourseReceiptNoticeService|InstallmentPaymentAuditTrail|PaymentActionReconciliationService|UsocCourseChangeServiceFactory', source, re.I):
             relative = str(path.relative_to(root))
             observed.add(relative)
             assert relative in declared, f'Unreviewed entrypoint: {relative}'

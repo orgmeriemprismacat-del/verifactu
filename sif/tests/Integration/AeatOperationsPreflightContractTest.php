@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Service\AeatQueueOperationalAlerts;
 
 /**
  * Read-only source contract; real auth, DB, and UI tests must run in preproduction.
@@ -36,15 +37,217 @@ final class AeatOperationsPreflightContractTest
         Assert::same(true, $schema < $scope && $scope < $response);
     }
 
+    public function testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect AEAT queue preflight API.');
+        }
+
+        foreach ([
+            'new FiscalQueueMetricsRepository()',
+            'new AeatQueueOperationalAlerts()',
+            'SIF_AEAT_STALE_LOCK_SECONDS',
+            'SIF_AEAT_DEAD_LETTER_ALERT',
+            'SIF_AEAT_DUE_ALERT',
+            "'queue_operationally_ready'",
+            "'queue_alerts' => \$queueAlerts",
+            "'queue_head' => \$queueHead",
+            '&& $queueReady',
+            "['schema_ready', 'declared_invoice_scope_valid', 'queue_operationally_ready']",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+
+        $metrics = strpos($source, 'new FiscalQueueMetricsRepository()');
+        $policy = strpos($source, 'new AeatQueueOperationalAlerts()');
+        $ready = strpos($source, '&& $queueReady');
+        Assert::same(true, $metrics !== false && $policy !== false && $ready !== false);
+        Assert::same(true, $metrics < $policy && $policy < $ready);
+
+        foreach (['new SerialWorker(', 'new SoapTransport(', '->migrate(', '->send('] as $forbidden) {
+            if (str_contains($source, $forbidden)) {
+                Assert::fail('AEAT operations preflight must not send, migrate or process fiscal records.');
+            }
+        }
+    }
+
+    public function testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $source = file_get_contents($root . '/src/Repository/FiscalQueueMetricsRepository.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect fiscal queue metrics repository.');
+        }
+
+        foreach ([
+            'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT',
+            "WHERE STATUS <> 'SENT'",
+            'ORDER BY ID LIMIT 1',
+            "\$id = \$this->nonNegativeInteger(\$headRow['ID'] ?? null);",
+            "\$attempts = \$this->nonNegativeInteger(\$headRow['ATTEMPTS'] ?? null);",
+            "'queue_id' => \$id",
+            "'attempts' => \$attempts",
+            "if (\$status === 'PROCESSING'",
+            "\$headRow['LOCKED_AT'] === null || \$attempts < 1",
+            "'head' => \$head",
+            "'flow_control_hold' => \$this->hasFlowControlHold(\$db)",
+            'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1',
+            'LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)',
+            '$stale->execute([$staleLockSeconds]);',
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+        if (preg_match('/\\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\\s+(?:INTO|FROM|TABLE|fiscal_queue)\\b/i', $source) === 1) {
+            Assert::fail('AEAT operational metrics must remain read-only.');
+        }
+        if (str_contains($source, "LOCKED_AT < ?")
+            || str_contains($source, "DateTimeImmutable('now')")) {
+            Assert::fail('Stale AEAT locks must use the database clock.');
+        }
+        if (str_contains($source, 'SELECT *') || str_contains($source, 'UUID_FACTURA')) {
+            Assert::fail('Queue head snapshot must not expose fiscal payload or payer identifiers.');
+        }
+    }
+
+    public function testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode(): void
+    {
+        // Check the real integration-test source without opening MySQL.
+        // A previous escaped "\\n" inside a // comment swallowed the saved
+        // timezone assignment, so php -l alone could not catch the defect.
+        $source = (string) file_get_contents(__DIR__ . '/FiscalQueueMetricsRepositoryTest.php');
+        if (str_contains($source, "clock\\n")) {
+            Assert::fail('Escaped newline must not swallow the timezone initializer.');
+        }
+
+        $executable = '';
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $executable .= is_array($token) ? $token[1] : $token;
+        }
+        foreach ([
+            '$previousTimezone = date_default_timezone_get();',
+            "date_default_timezone_set('Pacific/Honolulu');",
+            'date_default_timezone_set($previousTimezone);',
+            'LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND)',
+            'testStaleLocksUseDatabaseClockAcrossPhpTimezone'
+        ] as $required) {
+            Assert::stringContainsString($required, $executable);
+        }
+        Assert::same(true,
+            strpos($executable, '$previousTimezone = date_default_timezone_get();')
+                < strpos($executable, "date_default_timezone_set('Pacific/Honolulu');"));
+        Assert::stringContainsString('finally {', $executable);
+        Assert::stringContainsString('->snapshot($db, 900)', $executable);
+    }
+
+    public function testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatQueueOperationalAlerts.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect AEAT operational alert policy.');
+        }
+        foreach ([
+            'AEAT_REVIEW_REQUIRED',
+            'AEAT_DEAD_LETTER_HEAD_BLOCKED',
+            'AEAT_FLOW_CONTROL_HOLD',
+            "\$headStatus === 'DEAD_LETTER'",
+            "\$metrics['flow_control_hold']",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+    }
+
+    public function testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $policy = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+        Assert::stringContainsString('public static function positiveThreshold(', $policy);
+
+        $policySource = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+        Assert::stringContainsString('public static function staleLockSeconds(', $policySource);
+        Assert::stringContainsString('if ($seconds < 60)', $policySource);
+        $cliSource = (string) file_get_contents($root . '/scripts/preflight-aeat-worker.php');
+        Assert::same(true, strpos($cliSource, 'staleLockSeconds(getenv(')
+            < strpos($cliSource, 'ConnectionFactory::make($config)'));
+
+        foreach ([
+            $root . '/scripts/preflight-aeat-worker.php',
+            $root . '/public/api/aeat/operations.php',
+        ] as $path) {
+            $source = file_get_contents($path);
+            if (!is_string($source)) {
+                Assert::fail('Cannot inspect AEAT threshold consumer.');
+            }
+            foreach ([
+                'SIF_AEAT_STALE_LOCK_SECONDS' => 900,
+                'SIF_AEAT_DEAD_LETTER_ALERT' => 1,
+                'SIF_AEAT_DUE_ALERT' => 100,
+            ] as $name => $default) {
+                $expectedCall = $name === 'SIF_AEAT_STALE_LOCK_SECONDS'
+                    ? "AeatQueueOperationalAlerts::staleLockSeconds(getenv('" . $name . "'))"
+                    : "AeatQueueOperationalAlerts::positiveThreshold(getenv('" . $name . "'), " . $default . ")";
+                Assert::stringContainsString($expectedCall, $source);
+                if (str_contains($source, "getenv('" . $name . "') ?:")) {
+                    Assert::fail('AEAT threshold must not silently default an explicit zero: ' . $name);
+                }
+            }
+        }
+    }
+
+    public function testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $cli = (string) file_get_contents($root . '/scripts/preflight-aeat-worker.php');
+        $api = (string) file_get_contents($root . '/public/api/aeat/operations.php');
+        $worker = (string) file_get_contents($root . '/scripts/run-aeat-worker.php');
+        $policy = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+
+        Assert::stringContainsString("\$aeat['max_attempts']", $worker);
+        Assert::stringContainsString('$maxAttempts = $config[\'aeat\'][\'max_attempts\'] ?? 3;', $cli);
+        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)', $cli);
+        Assert::stringContainsString("\$config['aeat']['max_attempts'] ?? 3", $api);
+        Assert::stringContainsString('AEAT_HEAD_ATTEMPTS_EXHAUSTED', $policy);
+
+        $snapshot = [
+            'counts' => [
+                'PENDING' => 1, 'PROCESSING' => 0, 'RETRY' => 0,
+                'REVIEW' => 0, 'SENT' => 0, 'DEAD_LETTER' => 0,
+            ],
+            'due' => 1,
+            'stale_locks' => 0,
+            'head' => [
+                'queue_id' => 1, 'status' => 'PENDING', 'attempts' => 3,
+                'next_retry_at' => null, 'locked_at' => null,
+            ],
+            'flow_control_hold' => false,
+        ];
+        $alerts = new AeatQueueOperationalAlerts();
+        Assert::same(['AEAT_HEAD_ATTEMPTS_EXHAUSTED'], $alerts->evaluate($snapshot, 1, 100, 3));
+        Assert::same([], $alerts->evaluate($snapshot, 1, 100, 4));
+    }
+
     public function testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets(): void
     {
         $src = (string) file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
-        Assert::stringContainsString('catch (SifException $exception)', $src);
-        Assert::stringContainsString("'SIF AEAT operation failed'", $src);
-        if (str_contains($src, 'JsonResponse::fromThrowable($exception);')
-            && !str_contains($src, 'catch (SifException $exception)')
-        ) {
-            Assert::fail('Generic internal exceptions cannot return their original messages.');
+        // Do not confuse the legitimate typed SifException handler with the
+        // final unexpected Throwable handler. The former can use fromThrowable;
+        // the latter must not expose any exception content or release paths.
+        $typedCatch = strpos($src, '} catch (SifException $exception) {');
+        $genericMarker = '} catch (\\Throwable $exception) {';
+        $genericCatch = strpos($src, $genericMarker);
+        Assert::same(true, $typedCatch !== false && $genericCatch !== false
+            && $typedCatch < $genericCatch);
+        $genericBody = substr($src, $genericCatch + strlen($genericMarker));
+        Assert::stringContainsString('JsonResponse::send([', $genericBody);
+        Assert::stringContainsString("'error' => 'SIF AEAT operation failed'", $genericBody);
+        Assert::stringContainsString('], 500);', $genericBody);
+        foreach (['$exception', 'JsonResponse::fromThrowable(', 'getMessage(', 'getTrace(', 'print_r('] as $forbidden) {
+            if (str_contains($genericBody, $forbidden)) {
+                Assert::fail('Unexpected AEAT API errors must remain redacted: ' . $forbidden);
+            }
         }
     }
 }

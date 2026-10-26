@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+php sif/tests/run-uc044-policy-smoke-no-db.php
+php sif/tests/run-uc044-maintenance-no-db.php
+php intranet/tests/uc044-access.php
+php sif/tests/run-uc044-entry-gates-no-db.php
+php sif/tests/run-uc044-fact-rels-no-db.php
+php sif/tests/run-uc044-cli-no-db.php
+php sif/tests/run-web-invoice-relation-writer-no-db.php
+php sif/tests/run-web-sif-bridge-no-db.php
+php sif/tests/run-test-runner-no-db.php
+
+node intranet/tests/uc044-ui-state.test.cjs
+# Offline PHP: docker run --rm --network uc044-merge-tests -v /workspace:/workspace -w /workspace/work/uc044-merge -e SIF_RUNTIME_SECRETS_FILE=/nonexistent-uc044-merge.ini -e SIF_UC044_ENABLED=0 -e SIF_UC044_UI_ENABLED=0 verifactu-php:8.4 sh work/merge-validation/offline.sh
+# Native fixture: fresh mysql:8.4 container with network alias uc044-mysql. No existing sif_dev/web_dev schemas accepted.
+docker run --rm --network uc044-merge-tests -v /workspace:/workspace -w /workspace/work/uc044-merge verifactu-php:8.4 php sif/tests/run-uc044-mysql.php --disposable-container
+sh work/merge-validation/run-candidate.sh sif/tests/run-tests.php
+# The four instrumented test files are recorded in main-instrumentation.json; all main application files preserved.
+sh /workspace/work/uc044-merge/work/merge-validation/run-main.sh sif/tests/run-tests.php
+# 26 changed PHP files checked with php -l; node --check on both UC044 JS/CJS, workflow YAML parsed.

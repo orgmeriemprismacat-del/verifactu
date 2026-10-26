@@ -29,7 +29,7 @@ try {
         'UsocPaymentAuditHttpTest', 'UsocInternalApiContractTest', 'UsocCaseReconcilerTest',
         'PaymentRegistrationHttpAuditTest', 'Uc002PaymentApiBoundaryTest', 'BankReceiptPaymentContractTest',
         'CompositePaymentAuditTest', 'CourseChangeCommandServiceTest', 'EnrollmentCancellationPreviewServiceTest',
-        'UsocCancellationAuditTest', 'UsocCancellationExecutionServiceTest', 'PaymentClosureAuditTest', 'InternalInstallmentPaymentGatewayTest'] as $name) {
+        'UsocCancellationAuditTest', 'UsocCancellationExecutionServiceTest', 'PaymentClosureAuditTest', 'InternalInstallmentPaymentGatewayTest', 'UsocCourseChangeAuditTest', 'UsocCourseChangeExecutionServiceTest'] as $name) {
         require_once __DIR__ . '/Integration/' . $name . '.php';
         $class = 'Prisma\\Sif\\Tests\\Integration\\' . $name;
         $test = new $class();

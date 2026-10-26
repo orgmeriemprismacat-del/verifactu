@@ -1,5 +1,7 @@
 # UC-086 · Auditar accions sobre pagaments
 
+**Integració autoritzada sobre el main nou:** [reconciliació UC-013, compensacions, manifest i proves](09-integracio-main-2026-10-26.md). La fotografia d’inactivitat del canvi de curs USOC del tall08 queda superada; la nova ruta està connectada a l’auditoria. Hosting i desplegament separats.
+
 Revisió del 26/10/2026. **Desenvolupament UC-086 completat per al perímetre
 operatiu PAY inventariat i provat localment; sense desplegament.**
 

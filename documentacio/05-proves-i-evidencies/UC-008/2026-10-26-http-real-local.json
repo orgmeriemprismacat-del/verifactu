@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-26",
+  "scope": "local_http_session_hmac_csrf_mysql",
+  "previous_head": "49b7d2a2539cbe52947e3d60fb2f9b01896d5301",
+  "pr": 1336,
+  "files": {
+    "sif/public/sif/incidencies/actions.php": "05ac7ab33d807c5657618b36de917858aeb60be8e02d3963a70b2b0b28b1ba70",
+    "sif/tests/browser/incident-panel-http.cjs": "fbc5a5d199efccc57f733eb398d2d1a64bd2188ae64c4deebfd37b1c2cb011ee",
+    ".github/workflows/uc008-http.yml": "88add6024b55d9335a48acd3edc02861455924d8e5d65a9f5bb33f890349fb3d"
+  },
+  "result": {
+    "passed": 17,
+    "failed": 0
+  },
+  "negative_control": {
+    "completed_checks_passed": 13,
+    "first_failure": "PDO connection failure returned 500 instead of required generic 503"
+  },
+  "mocks": {
+    "http": false,
+    "session": false,
+    "database": false,
+    "signed_launch_producer": "synthetic actor and key, real HMAC algorithm"
+  },
+  "database": {
+    "engine": "MySQL 8.4.13",
+    "name": "sif_test_uc008_http",
+    "data": "synthetic only"
+  },
+  "transport": "loopback HTTP",
+  "hosting_validated": false,
+  "tls_validated": false,
+  "intranet_login_rbac_validated": false,
+  "github_workflow_executed": false,
+  "durable_protocol_enabled": false,
+  "merged": false,
+  "deployed": false
+}

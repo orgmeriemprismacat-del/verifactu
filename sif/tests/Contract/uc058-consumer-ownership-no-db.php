@@ -214,7 +214,10 @@ $checks = [
         str_contains($source['runner'], 'new PrivatePaymentNotificationWorker(')
         && !str_contains($source['runner'], 'process-course-notification-outbox.php'),
     'delivery claim uses transaction and row lock' => $deliveryClaim !== ''
-        && str_contains($deliveryClaim, '$db->beginTransaction();')
+        && str_contains($deliveryClaim, 'self::beginConfirmed($db);')
+        && str_contains($source['delivery'], 'if (!$db->beginTransaction())')
+        && str_contains($deliveryClaim, 'self::commitConfirmed($db);')
+        && str_contains($source['delivery'], 'if (!$db->commit())')
         && str_contains($deliveryClaim, 'FOR UPDATE'),
     'every terminal state is a no-send path with its own reason' => $terminalsProtected,
     'future PENDING is not claimed before NEXT_ATTEMPT_AT' => $futurePendingProtected,

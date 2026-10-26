@@ -702,6 +702,7 @@ final class UsocCancellationExecutionService
 
     private function normalizeRequest(array $input, bool $requireFiscalApproval = true): array
     {
+        if (!is_string($input['reason_code'] ?? null) || !is_string($input['effective_at'] ?? null)) throw SifException::validation('Cancellation reason/date must be text');
         $reason = strtoupper(trim((string) ($input['reason_code'] ?? '')));
         $effectiveAt = trim((string) ($input['effective_at'] ?? ''));
 
@@ -751,6 +752,7 @@ final class UsocCancellationExecutionService
             throw SifException::validation('Missing USOC cancellation decision for ' . $role);
         }
 
+        foreach ($value as $field) if (is_array($field) || is_object($field) || is_bool($field)) throw SifException::validation('Cancellation payer values must be scalar text or exact money');
         $fiscalAction = strtoupper(trim((string) ($value['fiscal_action'] ?? '')));
         if (!in_array($fiscalAction, ['RECTIFY', 'NO_FISCAL_EFFECT', 'DEFER_FISCAL'], true)) {
             throw SifException::validation('Invalid USOC fiscal action for ' . $role);

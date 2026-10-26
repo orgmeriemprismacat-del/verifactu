@@ -58,6 +58,17 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             $this->maybeProjectSummary($sifDb, $result);
             return $result;
         }
+        if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'USOC_ALUMNE') {
+            $snapshot=json_decode((string)($job['SNAPSHOT_JSON'] ?? ''),true);
+            if (!is_array($snapshot)) throw SifException::conflict('Missing frozen USOC student projection snapshot');
+            $result['legacy_payment_sync']=(new UsocStudentLegacyPaymentSyncService())->sync(
+                $sifDb,$this->legacyDb,(string)$job['DS_ORDER'],$snapshot,$result);
+            $result['legacy_sync_executed']=true;
+            $this->maybeProjectSummary($sifDb,$result);
+            if ($this->courseNotifications!==null) $result['notification_outbox']=$this->courseNotifications->enqueue(
+                $sifDb,(string)$job['DS_ORDER'],$snapshot,$result,$result['legacy_payment_sync']);
+            return $result;
+        }
         $sync = $result['legacy_sync'] ?? null;
 
         if (!is_array($sync)) {

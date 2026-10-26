@@ -91,7 +91,7 @@ final class IncidentConcurrencyTest
             'SELECT ESTAT, SEVERITY, ASSIGNED_TO
              FROM errors_verifactu
              WHERE ID = ' . (int) $opened['incident_id']
-        )->fetch(PDO::FETCH_ASSOC);
+        )->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('IN_PROGRESS', $incident['ESTAT']);
         Assert::same('HIGH', $incident['SEVERITY']);

@@ -6,6 +6,7 @@
 
 **UC-086 · auditoria i reconciliació de pagaments (26/10/2026):** [contracte, cobertura, CLI i proves locals MySQL/HTTP](04-casos-us/UC-086/README.md). Parelles exactes REQUESTED–terminal, incidències idempotents i adopció en callback canònic, TPV, consulta econòmica i CLI manual/reclamació. [Canals USOC](04-casos-us/UC-086/04-canals-usoc-2026-10-26.md), [validacions HTTP](04-casos-us/UC-086/05-validacions-http-2026-10-26.md) i [execució econòmica composta de canvi/baixa: 188 proves dirigides correctes](04-casos-us/UC-086/06-executors-compostos-2026-10-26.md). Tall històric ampliat pel dossier08; hosting pendent, sense desplegament. [Controls UC-002/023 revalidats: 22/22 correctes](04-casos-us/UC-086/03-resolucio-controls-composicio-2026-10-26.md).
 
+**UC-044 · fusió autoritzada 26/10/2026:** [reconciliació amb main 688bbd705, 138 PASS focals repetits i comparació global al tall cf062bcf0](04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md). UC077 preservada; comparació global 3.053/383 davant 3.050/383 sense fallades noves. Integració autoritzada a #1329; estat/SHA efectius a la PR. Hosting i desplegament pendents.
 
 > **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
 
