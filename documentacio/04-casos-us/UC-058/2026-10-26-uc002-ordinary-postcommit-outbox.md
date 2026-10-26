@@ -1,0 +1,31 @@
+# UC-002 → UC-047 → UC-058 · Rebut ordinari després del COMMIT (26/10/2026)
+
+## Problema i decisió aplicada
+
+La PR [#1243](https://github.com/orgmeriemprismacat-del/verifactu/pull/1243) proposava afegir `SifInternalApiClient::queueManualReceiptNotice()` apuntant a `/api/payments/manual-notice.php`, sense un endpoint canònic present al SIF de `main`. La seva importació per si sola crea una crida HTTP inoperativa, no un rebut fiable. Existeixen, però, l'API HMAC **canònica** `sif/public/api/payments/register.php`, la projecció UC-002 de WEB després del COMMIT, el journal versionat UC-047 i el servei privat/worker de rebut manual UC-058.
+
+**Decisió d'implementació (sense regla funcional nova):** reutilitzar **aquests** serveis i connectar un consumidor postcommit en la mateixa API SIF existent, només per un CHARGE manual ordinari amb **una sola factura F1/A, una inscripció i un moviment de fons original**. No crear cap endpoint `manual-notice.php`, segona factura, segon CHARGE, SMTP inline, canvi de receptor o sortida de la barrera 503 d'Intranet. Aplica la decisió vigent [DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01](../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md), mantenint els tipus de notificació diferents de les notes `SAVE_SEND`.
+
+## Implementació exclusiva en candidata #1331
+
+1. `register.php` continua executant **un sol** `PaymentActionGateway::run`. Només dins la branca `$uc002Pilot`, després del COMMIT, crida l'únic projector monetari `Uc002WebPaymentProjectionRuntime` i un nou **orquestrador sense propietat monetària**, `Uc002OrdinaryManualReceiptPostcommitRuntime`. Qualsevol `Throwable` posterior al COMMIT retorna estat de notificació `PENDING` i el cobrament original continua confirmat.
+2. L'orquestrador només treballa sota SIF `development|test|preproduction` i `SIF_UC002_ORDINARY_POSTCOMMIT_NOTICE_ENABLED=1`, `SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED=1`, `SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED=1` i `SIF_UC047_WEB_WRITE_ENABLED=1`. **Cap flag s'ha activat.** El pilot ordinari i la projecció WEB segueixen tenint les seves pròpies barreres.
+3. Abans de tocar el journal: verifica l'ACK SIF original, `UUID_PAYMENT` canònic, identitat d'idempotència servidor `INTRANET|PAGAMENT|COMMAND:...`, tipus CHARGE, origen i referència bancaris/manuals, una assignació `INVOICE_PAYMENT`, factura idèntica al resultat WEB, imports decimals exactes sense duplicar i **una sola inscripció projectada** amb import positiu.
+4. Per no duplicar UC-047, `Uc047PostcommitInvoiceSummaryRuntime` permet un *flow gate* constant i restringit. Manté el flag UC-023 anterior com a predeterminat, però accepta només el nou `SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED` per a aquesta ruta. Reutilitza `LegacySyncService::refreshPaymentSummaries` i exigeix el **`UUID_PAYMENT` original** i exactament un resum `VERIFIED`. No es canvia la font ni la semàntica del journal.
+5. Només després, `ManualCourseReceiptNoticeService::queue` resol amb compte WEB **SELECT-only** el destinatari, revalida CHARGE, assignació, `enrollment_fund_movement`, factura F1/A i receptor/hash original; reutilitza `NotificationOutboxRepository` idempotent. Resultat només `QUEUED_OR_REUSED` (no enviat) o `PENDING`; `SENDING/SENT` reutilitzats no impliquen nou SMTP.
+6. `SifInternalApiClient` d'Intranet **no necessita una nova ruta**. Manté el POST de cobrament existent i les barreres HTTP 503/410/flags OFF. `SAVE_SEND` de notes continua `HOLD_POLICY`, separat.
+
+## Codi i proves preparades
+
+- `sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php`: orquestració sense escriptor fiscal o SMTP.
+- `sif/public/api/payments/register.php`: consumidor després de l'ACK de WEB i del COMMIT SIF, envoltat d'un `catch (\\Throwable)` específic.
+- `sif/src/Service/Uc047PostcommitInvoiceSummaryRuntime.php`: gate UC-002 restringit sense alterar l'UC-023 predeterminat.
+- `sif/config/pay-domain-deployment.json`: un fitxer executable nou afegit al paquet PAY sense eliminar-ne cap altre.
+- `sif/tests/run-uc002-ordinary-postcommit-notice-no-db.php`: proves preparades amb PDO sentinella i callbacks injectats: flags OFF, una sola matrícula, import/cobertura, UUID originals, resum UC-047 `VERIFIED`, `SENT` reutilitzat, `SENDING` fals, excepcions i no SMTP/CHARGE.
+- `sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php`: regressió estructural del cablejat i manifest.
+
+**NO EXECUTAT:** lint i proves natives PHP, 24 suites UC-002, MySQL8/DDL, HTTP/HMAC/ACL, concurrència, SMTP sink, DEV/FTP o E2E. L'evidència estàtica de GitHub, si és verda, només verifica predicats de font; no prova la integració econòmica. Proves d'entorn ajornades per [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## Dependències i límits
+
+Aquesta composició tanca **el cablejat de codi candidat** del rebut manual ordinari, però no totes les variants de UC-058, ni l'operativa activa d'UC-002, ni `SAVE_SEND` (#1237), ni les candidates divergents de #946. Provar després dues sessions, mateixa clau idempotent, ACK perdut, import mixt, multiinscripció, nota sense SMTP, resposta de resum parcial i outbox `SENDING` ambigu. No fusionar fins a reconciliació selectiva amb `main`, comprovacions i autorització explícita; cap modificació de `original/` o `codi-drive/`.
