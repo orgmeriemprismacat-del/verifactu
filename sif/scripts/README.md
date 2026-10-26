@@ -3,6 +3,10 @@
 # Scripts operatius del SIF
 
 
+> **UC-002 ordinària · recuperació postcommit 26/10, candidata #1331:** `recover-uc002-web-payment.php` conserva `--list` / consulta com a SELECT-only. Amb `UUID_FACTURA --apply`, després de confirmar la projecció WEB, fa una represa idempotent dels resums UC-047 i intents d'outbox UC-058 amb l'`UUID_PAYMENT` ORIGINAL, reutilitzant `Uc002OrdinaryManualReceiptPostcommitRuntime` i els flags privats OFF. No registra un altre CHARGE/F1 ni envia SMTP. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). No executat sobre MySQL/DEV (#1239), 503/410 intactes.
+
+
+
 ## Recuperació UC-023 → UC-047 → UC-058 · candidata conjunta #1331 (26/10)
 
 `recover-uc023-web-family.php` és **l'únic CLI privat** del recorregut: `--list` i consulta ID_INSC continuen inspect-only; `ID_INSC --apply` requereix opt-in i un WEB `sync()` confirmat abans de provar resums UC-047 i outbox UC-058 del mateix rebut SIF. `Uc023FamilyPostcommitRecovery` revalida IDPAG, F1/A, assignació de fons única i import acumulat contra el pagament WEB reconegut; si hi ha incertesa retorna `PENDING_OR_REVIEW`, `retry_payment=false`. **No és un segon recuperador, un reintent bancari o un enviament SMTP.** Codi en PR #1331, no integrat a main ni provat PHP/MySQL/SMTP/DEV (#1239); mantenir 503/410 i flags OFF. [Dossier](../../documentacio/04-casos-us/UC-002/2026-10-26-recuperacio-postcommit-uc023-047-058.md).
