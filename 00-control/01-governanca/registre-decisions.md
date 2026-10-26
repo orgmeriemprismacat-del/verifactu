@@ -2738,3 +2738,5 @@ Aplicació de DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01 i conservació de
 ## 2026-10-26 · UC087: continuació fins a completar la implementació
 
 La responsable indica «continua fins a acabar amb la implementació del cas». [EXEC-UC087-COMPLETITUD-2026-10-26-03](EXEC-UC087-COMPLETITUD-2026-10-26-03.md) concreta les correccions dins les decisions existents: replay documental USOC, lectures completes, ACK de participant GRUP, NIE Z a PAY/CURS i propagació acadèmica del canvi USOC integrat. Sense nova identitat o fiscalitat; proves natives, BD, merge a main i deploy ajornats. Main46da432 incorporat només a la brancaUC087, preservant-ne totes les millores.
+
+**Execució UC087 completitud (26/10):** sis lots de codi, tall `0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172`. [Dossier39](../../documentacio/04-casos-us/UC-087/39-complecio-academica-i-revalidacio-2026-10-26.md) i manifest de 31 fitxers. 18 suites V8 sobre 81 fonts i 31 tests Python de fonts/models; natives, BD i entorn ajornats. DOCUMENTAT/IMPLEMENTAT EN BRANCA, NO MAIN/DEPLOY. Es corregeixen les incompatibilitats acadèmiques identificades sense nova identitat, fiscalitat o còpies de documents.

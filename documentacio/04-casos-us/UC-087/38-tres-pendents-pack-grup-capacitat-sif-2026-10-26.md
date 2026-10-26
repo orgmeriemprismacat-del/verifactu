@@ -1,5 +1,7 @@
 # UC-087/38 · Composició PACK, confirmació GRUP i capacitat acadèmica SIF
 
+> **SUPERADA PARCIALMENT PER [dossier39](39-complecio-academica-i-revalidacio-2026-10-26.md):** la comparació immutable del participant USOC ja està corregida a la mateixa branca, amb còpia/classificació i altres correccions acadèmiques. Es conserva la fotografia històrica; fiscalitat, decisions, migracions i proves natives/entorn segueixen separades.
+
 26/10/2026. Continuació real de [PR #1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307), mateixa branca. Encàrrec acotat registrat abans del codi a [DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02](../../../00-control/01-governanca/DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02.md). La resposta literal «fes» es refereix als tres pendents enumerats; no amplia les autoritzacions de proves, fiscalitat, identitat o desplegament.
 
 Baseline publicat `fdb63b80c817f4620f36345b3b9e535139e92606`. Main reconsultat `cf062bcf0260d551f0c0f2d6dfd4471adfbc718c` (#1336, UC008), incorporat **a la branca** per `a598476ad0fe62c4c68b92a1fd67385a87045c71`. Tall final de codi `ed47df4becd1542c22854cdd368171d625e1c83d`. Cap merge a main.
