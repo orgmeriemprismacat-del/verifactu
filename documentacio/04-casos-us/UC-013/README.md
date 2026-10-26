@@ -1,5 +1,7 @@
 # UC-013 — entrada al dossier i consolidació del 14/10/2026
 
+> **Integració de codi autoritzada, 26/10/2026:** [candidata selectiva sobre main, conciliació i verificació](2026-10-26-integracio-main.md). EXEC-UC013-INTEGRACIO-2026-10-26-01 supera exclusivament la manca d'autorització de merge indicada en les fotografies anteriors. No autoritza desplegament o activació; PENDENT VALIDACIÓ FISCAL dels casos reals.
+
 > **Recuperació de baixa reforçada, 26/10/2026:** [identitat acadèmica congelada, fallada després de Moodle i recuperació de la mateixa referència](2026-10-26-recuperacio-baixa.md). Consulta d’estat tipada i protecció contra respostes d’una altra operació/selecció. Sense desplegament.
 
 > **Implementació del circuit vigent, 26/10/2026:** [matriu completa d’entrades, baixa acadèmica/canal canònic i comunicació del canvi](2026-10-26-implementacio-integral.md). Codi en branca, proves sintètiques i gates OFF; validació fiscal/d’entorn i desplegament separats.
