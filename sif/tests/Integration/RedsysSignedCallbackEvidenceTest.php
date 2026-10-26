@@ -37,6 +37,16 @@ final class RedsysSignedCallbackEvidenceTest
         ];
     }
 
+    public function testDuplicateJournalStillRejectsChangedRawSignatureWithSamePayloadHash(): void
+    {
+        $db=TestDatabase::fresh(); $journal=new RedsysSignedCallbackEvidenceRepository();
+        $signed=$this->signed('1234SAME128','10.00','0000'); $journal->archiveVerified($db,$signed);
+        $changed=$signed; $changed['redsys']['received_signature']=base64_encode(str_repeat('B',32));
+        Assert::throws(\RuntimeException::class,fn()=>$journal->archiveVerified($db,$changed));
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM redsys_signed_callback_evidence')->fetchColumn());
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testSignedOldOrderIsPreservedWithoutAnyPaymentOrInvoice(): void
     {
         $db = TestDatabase::fresh();

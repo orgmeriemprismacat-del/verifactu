@@ -124,7 +124,7 @@ final class CoursePaymentNotificationService
             'uuid_payment' => $uuidPayment,
             'correlation_id' => 'REDSYS|' . $dsOrder,
             'payload' => [
-                'source_type' => 'CURS',
+                'source_type' => ($snapshot['usoc_checkout_model'] ?? null) === UsocCheckoutModelPolicy::ENTITY_FINANCING ? 'USOC_ALUMNE' : 'CURS',
                 'ds_order' => $dsOrder,
                 'idpag' => $idpag,
                 'inscription_id' => $idInsc,
@@ -146,6 +146,10 @@ final class CoursePaymentNotificationService
         // message must remain frozen: never replace its PAID/remaining snapshot
         // with the current total on replay. Let the outbox repository compare
         // every other field, UUID, recipient and correlation strictly.
+        if (($message['payload']['source_type'] ?? null) === 'USOC_ALUMNE') {
+            UsocStudentPaymentNoticeVerifier::assertPayload($message['payload']);
+        }
+
         $existing = $this->outbox->findByIdempotencyKey(
             $db, (string) $message['idempotency_key']
         );
@@ -161,6 +165,9 @@ final class CoursePaymentNotificationService
                     throw SifException::conflict('Stored course notification snapshot is incomplete');
                 }
                 $message['payload'][$aggregateField] = $storedPayload[$aggregateField];
+            }
+            if (($message['payload']['source_type'] ?? null) === 'USOC_ALUMNE') {
+                UsocStudentPaymentNoticeVerifier::assertPayload($message['payload']);
             }
         }
 

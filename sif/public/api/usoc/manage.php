@@ -56,6 +56,13 @@ use Prisma\Sif\Service\InternalRectificationScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\AeatRectificationMapper;
+use Prisma\Sif\Repository\UsocCourseChangePricingReader;
+use Prisma\Sif\Service\UsocCourseChangeCommandService;
+use Prisma\Sif\Service\UsocCourseChangePreviewService;
+use Prisma\Sif\Service\UsocCourseChangeExecutionPreparationService;
+use Prisma\Sif\Service\UsocCourseChangeTargetResolver;
+use Prisma\Sif\Service\UsocCourseChangeFundPlanService;
+
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -123,6 +130,102 @@ try {
     }
 
     assertUsocRole($actor, $manageRoles, 'manage');
+
+    if ($action === 'course_change_notification_recipient') {
+        $status=buildUsocCourseChangeCommands($db,$cases)->status((string)$actor['actor_id'],requiredRequestId($payload['request_id'] ?? null));
+        $execution=$status['execution'];
+        if (($execution['state'] ?? '')!=='REQUESTED' || ($execution['phase'] ?? '')!=='LEGACY_COMPLETED') throw SifException::conflict('Complete academic handoff before selecting notification');
+        $web=ConnectionFactory::makeLegacy($config);
+        $stmt=$web->prepare('SELECT CORREU FROM inscripcions WHERE ID IN (?,?)');
+        $stmt->execute([$execution['id_insc'],$execution['result']['destination_id_insc'] ?? 0]);
+        $emails=$stmt->fetchAll(\PDO::FETCH_COLUMN);
+        $emails=array_map(static fn($email)=>strtolower(trim((string)$email)),$emails);
+        if (count($emails)!==2 || $emails[0]!==$emails[1] || !filter_var($emails[0],FILTER_VALIDATE_EMAIL)) throw SifException::conflict('Course change notification recipient requires review');
+        JsonResponse::send(['ok'=>true,'recipient'=>['recipient_type'=>'STUDENT','recipient_hash'=>hash('sha256',$emails[0])]]); return;
+    }
+
+    if (in_array($action, ['bind_course_change_destination', 'confirm_course_change_legacy_handoff',
+        'course_change_fiscal_proposal', 'execute_course_change', 'course_change_academic_authorization', 'course_change_approve_fiscal', 'course_change_fiscal_approval_status'], true)) {
+        $requestId = requiredRequestId($payload['request_id'] ?? null);
+        // Every mutating phase belongs to the same authenticated operator.
+        $status = buildUsocCourseChangeCommands($db,$cases)->status((string)$actor['actor_id'],$requestId);
+        $execution = $status['execution'];
+        if (in_array($action,['course_change_approve_fiscal','course_change_fiscal_approval_status'],true)) {
+            JsonResponse::send((new \Prisma\Sif\Service\UsocCourseChangeFiscalApprovalService($db,$config))
+                ->handle($actor,$execution,$payload,$action==='course_change_fiscal_approval_status'));
+            return;
+        }
+        if ($action === 'course_change_fiscal_proposal') {
+            JsonResponse::send(['ok'=>true,'proposal'=>\Prisma\Sif\Service\UsocCourseChangeServiceFactory::create($db,$config,false)
+                ->fiscalProposal($db,$requestId,(string)$actor['actor_id'])]);
+            return;
+        }
+        (new \Prisma\Sif\Service\UsocCourseChangeExecutionScopeGuard())->assertAllowed($actor,$usocConfig);
+        if ($action === 'course_change_academic_authorization') {
+            if ($execution['state'] !== 'REQUESTED' || !in_array($execution['phase'],['REQUESTED','DESTINATION_RESERVED','LEGACY_COMPLETED'],true)) {
+                throw SifException::conflict('USOC academic operation requires an active preparation checkpoint');
+            }
+            JsonResponse::send(['ok'=>true,'academic_authorized'=>true,'request_id'=>$requestId]);
+        } elseif ($action === 'bind_course_change_destination') {
+            $pricing = $execution['pricing'];
+            if (!is_array($pricing)) throw SifException::conflict('USOC frozen target is missing');
+            $total = (new UsocCourseChangeTargetResolver())->resolve($pricing)['target_student_total'];
+            $marker = $payload['reservation_marker'] ?? null;
+            if (!is_string($marker)) throw SifException::validation('Missing USOC reservation marker');
+            JsonResponse::send(['ok'=>true,'binding'=>(new \Prisma\Sif\Service\UsocCourseChangeDestinationBindingService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                ->bind($db,$requestId,$execution['id_insc'],$execution['idpag'],
+                    positiveInt($payload['destination_id_insc'] ?? null,'Invalid USOC destination inscription'),
+                    positiveInt($payload['destination_idpag'] ?? null,'Invalid USOC destination IDPAG'),$marker,$total)]);
+        } elseif ($action === 'confirm_course_change_legacy_handoff') {
+            JsonResponse::send(['ok'=>true,'handoff'=>(new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id'])]);
+        } else {
+            if (!is_array($payload['input'] ?? null)) throw SifException::validation('Missing USOC execution input');
+            // Revalidate the real WEB handoff/quote at first execution. A
+            // COMPLETED replay remains independent from WEB availability.
+            if ($execution['state'] === 'REQUESTED' && ($execution['phase'] ?? '') === 'LEGACY_COMPLETED') {
+                (new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                    ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id']);
+            }
+            JsonResponse::send(['ok'=>true,'execution'=>\Prisma\Sif\Service\UsocCourseChangeServiceFactory::create($db,$config,true)
+                ->execute($db,$execution['id_insc'],$execution['idpag'],$requestId,(string)$actor['actor_id'],(array)$actor['roles'],
+                    positiveInt($payload['destination_id_insc'] ?? null,'Invalid USOC destination inscription'),$payload['input'])]);
+        }
+        return;
+    }
+
+    if ($action === 'course_change_execution_status') {
+        $requestId = requiredRequestId($payload['request_id'] ?? null);
+        $status=buildUsocCourseChangeCommands($db, $cases)->status((string)$actor['actor_id'],$requestId);
+        $status['execution']['capabilities']=\Prisma\Sif\Service\UsocCourseChangeCapabilities::forActor($actor,$config,$status['execution']);
+        JsonResponse::send($status);
+        return;
+    }
+
+    if (in_array($action, ['course_change_preview', 'prepare_course_change'], true)) {
+        $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
+        $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
+        if (!is_array($payload['target'] ?? null)) {
+            throw SifException::validation('Invalid USOC course change target');
+        }
+        $target = UsocCourseChangePricingReader::targetRequest($payload['target']);
+        $web = ConnectionFactory::makeLegacy($config);
+        $intranet = $target['change_number'] === 4 ? ConnectionFactory::makeLegacyIntranet($config) : null;
+        $commands = buildUsocCourseChangeCommands($db, $cases);
+        if ($action === 'course_change_preview') {
+            JsonResponse::send($commands->preview($web, $intranet, $idInsc, $idpag, $target));
+        } else {
+            if (!is_string($payload['expected_pricing_fingerprint'] ?? null)) {
+                throw SifException::validation('Missing USOC preview pricing fingerprint');
+            }
+            JsonResponse::send($commands->prepare(
+                $web, $intranet, $idInsc, $idpag,
+                requiredRequestId($payload['request_id'] ?? null), (string) $actor['actor_id'],
+                (array) $actor['roles'], $target, $payload['expected_pricing_fingerprint']
+            ));
+        }
+        return;
+    }
 
     if ($action === 'lifecycle_guard') {
         $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
@@ -278,12 +381,14 @@ try {
             ->findByRequestId($db, $requestId);
 
         if ($execution === null) {
-            throw SifException::conflict('USOC cancellation execution not found');
+            JsonResponse::send(['ok'=>true,'resolution'=>'NOT_FOUND','request_id'=>$requestId,'execution'=>null]);
+            return;
         }
         if ((string) $execution['ACTOR_ID'] !== (string) ($actor['actor_id'] ?? '')) {
             throw SifException::forbidden('USOC cancellation execution belongs to another actor');
         }
 
+        if (strtoupper((string)$execution['OPERATION'])!=='CANCELLATION') throw SifException::conflict('Request belongs to another lifecycle operation');
         JsonResponse::send([
             'ok' => true,
             'execution' => $execution,
@@ -563,6 +668,7 @@ function desiredValidDesc(mixed $value): int
 
 function requiredRequestId(mixed $value): string
 {
+    if (!is_string($value)) throw SifException::validation('Invalid USOC request id');
     $requestId = trim((string) $value);
     if (
         $requestId === ''
@@ -602,5 +708,18 @@ function buildInvoiceService(\PDO $db): InvoiceService
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
         new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+    );
+}
+
+function buildUsocCourseChangeCommands(\PDO $db, UsocFinancingCaseRepository $cases): UsocCourseChangeCommandService
+{
+    $executions = new UsocLifecycleExecutionRepository(new UuidGenerator());
+    $previews = new UsocCourseChangePreviewService(
+        new UsocLifecyclePlanService($cases, new UsocLifecycleGuardService($cases)),
+        new UsocCourseChangeTargetResolver(), new UsocCourseChangeFundPlanService()
+    );
+    return new UsocCourseChangeCommandService(
+        $db, new UsocCourseChangePricingReader(), $cases, $executions, $previews,
+        new UsocCourseChangeExecutionPreparationService($previews, $executions)
     );
 }

@@ -322,6 +322,9 @@ $configuration = [
         ))),
         // A generic USOC management permission must never silently enable
         // issuance of fiscal documents or registration of money movements.
+        'aeat_exemption_reason' => strtoupper(trim(getenv('SIF_USOC_AEAT_EXEMPTION_REASON') ?: '')),
+        'course_change_execution_enabled' => filter_var(getenv('SIF_USOC_COURSE_CHANGE_EXECUTION_ENABLED') ?: '0', FILTER_VALIDATE_BOOL),
+        'course_change_write_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_USOC_COURSE_CHANGE_WRITE_ROLES') ?: '')))),
         'cancellation_enabled' => filter_var(
             getenv('SIF_USOC_CANCELLATION_EXECUTION_ENABLED') ?: '0',
             FILTER_VALIDATE_BOOL

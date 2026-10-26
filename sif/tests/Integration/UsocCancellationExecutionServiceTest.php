@@ -179,7 +179,7 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
         Assert::same(6, (int) $db->query(
             "SELECT COUNT(*) FROM document_job
-             WHERE DOCUMENT_TYPE IN ('PDF','QR','XML')"
+             WHERE DOCUMENT_TYPE = 'PDF'"
         )->fetchColumn());
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R4'"
@@ -1078,6 +1078,8 @@ final class UsocCancellationExecutionServiceTest
                     'total' => '75.00',
                 ],
                 'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 880,
                     'unit_price' => '75.00',
                     'base' => '75.00',
                     'import_base' => '75.00',
@@ -1116,6 +1118,8 @@ final class UsocCancellationExecutionServiceTest
                     'total' => '25.00',
                 ],
                 'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 880,
                     'unit_price' => '25.00',
                     'base' => '25.00',
                     'import_base' => '25.00',
@@ -1224,7 +1228,7 @@ final class UsocCancellationExecutionServiceTest
             $actor = (new InternalFiscalCorrectionScopeResolver(['ADMIN']))->resolve([
                 'actor_id' => 'secretaria-test',
                 'roles' => ['ADMIN'],
-                'request_id' => 'UC074|' . $requestId . '|' . $role,
+                'request_id' => 'UC074.' . hash('sha256', $requestId) . '.' . $role,
             ]);
             $approval = $approvalService->approve(
                 $db,
@@ -1291,6 +1295,17 @@ final class UsocCancellationExecutionServiceTest
                 new InternalRectificationScopeResolver(['ADMIN'])
             )
         );
+    }
+
+    public function testStructuredReasonAndDateValuesFailBeforePersistence(): void
+    {
+        $service=(new \ReflectionClass(UsocCancellationExecutionService::class))->newInstanceWithoutConstructor();
+        $normalize=new \ReflectionMethod(UsocCancellationExecutionService::class,'normalizeRequest');
+        foreach (['reason_code','effective_at','fiscal_reason','economic_reason'] as $field) {
+            $input=$this->executionInput();
+            if(in_array($field,['reason_code','effective_at'],true)) $input[$field]=['invalid'];else $input['student'][$field]=['invalid'];
+            Assert::throws(SifException::class,fn()=> $normalize->invoke($service,$input,false),422);
+        }
     }
 
     private function executionInput(): array

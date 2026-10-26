@@ -81,6 +81,9 @@ final class UsocCourseChangeExecutionPreparationService
                 );
             }
 
+            if (trim((string) ($execution['RESULT_JSON'] ?? '')) !== '') {
+                throw SifException::conflict('USOC course change has advanced beyond preparation; consult execution status');
+            }
             return $this->result($execution, $storedPlan, true);
         }
 
@@ -201,7 +204,16 @@ final class UsocCourseChangeExecutionPreparationService
                     'Missing USOC course change target field: ' . $field
                 );
             }
+            if (!is_string($result[$field]) && !is_int($result[$field])) {
+                throw SifException::validation('Invalid exact USOC target field: ' . $field);
+            }
             $result[$field] = trim((string) $result[$field]);
+            try {
+                $cents = \Prisma\Sif\Domain\DecimalAmount::cents(str_replace(',', '.', $result[$field]));
+            } catch (\InvalidArgumentException) {
+                throw SifException::validation('Invalid exact USOC target field: ' . $field);
+            }
+            if ($cents < 0) throw SifException::validation('Negative USOC target field: ' . $field);
         }
 
         foreach (['year', 'month', 'course', 'kind', 'title'] as $field) {
@@ -211,8 +223,13 @@ final class UsocCourseChangeExecutionPreparationService
         }
 
         if (array_key_exists('price_id', $result)) {
+            if (!is_string($result['price_id']) && !is_int($result['price_id'])) {
+                throw SifException::validation('Invalid USOC course change target price id');
+            }
             $priceId = trim((string) $result['price_id']);
-            if (preg_match('/^[1-9]\d{0,18}$/D', $priceId) !== 1) {
+            if ((!is_string($result['price_id']) && !is_int($result['price_id']))
+                || preg_match('/^[1-9]\d{0,18}$/D', $priceId) !== 1
+                || filter_var($priceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
                 throw SifException::validation(
                     'Invalid USOC course change target price id'
                 );

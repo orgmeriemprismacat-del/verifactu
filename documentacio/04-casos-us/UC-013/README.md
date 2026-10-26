@@ -1,5 +1,29 @@
 # UC-013 — entrada al dossier i consolidació del 14/10/2026
 
+> **Recuperació de baixa reforçada, 26/10/2026:** [identitat acadèmica congelada, fallada després de Moodle i recuperació de la mateixa referència](2026-10-26-recuperacio-baixa.md). Consulta d’estat tipada i protecció contra respostes d’una altra operació/selecció. Sense desplegament.
+
+> **Implementació del circuit vigent, 26/10/2026:** [matriu completa d’entrades, baixa acadèmica/canal canònic i comunicació del canvi](2026-10-26-implementacio-integral.md). Codi en branca, proves sintètiques i gates OFF; validació fiscal/d’entorn i desplegament separats.
+
+> **Bateria completa USOC reconciliada, 26/10/2026:** [27 fallades resoltes, 292 PASS / 0 FAIL en 51 fitxers i runner complet a CI](2026-10-26-reconciliacio-bateria-completa.md). Fonts canòniques i fixtures vigents; sense canvis als controls productius ni desplegament.
+
+> **Paquet PAY i recuperació d’emissió, 26/10/2026:** [nou dependències afegides al manifest, paquet aïllat i recuperació després del commit fiscal](2026-10-26-paquet-recuperacio-emissio.md). Diagnòstic ampliat separat dels PASS acotats; sense desplegament.
+
+> **Rebut d’alumne i consumidor de notificacions, 26/10/2026:** [verificació fiscal/bancària específica USOC i text de la quota de 10 EUR](2026-10-26-notificacio-rebut-alumne.md). Proves locals amb transport inert, sense correus reals ni desplegament.
+
+> **Tram fiscal a la intranet, 26/10/2026:** [aprovació humana per pagador, recuperació i execució del canvi de curs](2026-10-26-finalitzacio-fiscal-intranet.md). Font fiscal comprovada sota bloqueig; interfície oculta per defecte i gates independents. Proves locals acotades; sense desplegament.
+
+> **Checkout i callback connectats, 26/10/2026:** [confirmació fiscal, signatura HTTP real local, worker CLI i projecció separada dels 10 EUR de l'alumne](2026-10-26-checkout-callback.md). Corregits dos replays JSON a MySQL; provada la conciliació completa d'entitat. Sense TPV real ni desplegament.
+
+> **Tram acadèmic i Moodle implementat, 26/10/2026:** [adaptació del codi original, reserva idempotent, Moodle nou/antic, API signada i continuació fiscal](2026-10-26-academic-moodle.md). Provat amb quatre bases MySQL sintètiques; aquesta nota supera el pendent de codi acadèmic anterior. Sense activació o desplegament.
+
+> **Regressions i preflight canònic, 26/10/2026:** [compatibilitat MySQL 8.4, baixa, validació i comprovadors actuals](2026-10-26-regressions-preflight.md). 63 proves específiques recuperades/verificades, sense afeblir validacions. Suite global i E2E de canals pendents; sense activació ni desplegament.
+
+> **Bloqueig resolt i execució backend, 26/10/2026:** [recuperació de 110 migracions, UC-074/UC-005, handoff verificat, fons per pagador i proves finals](2026-10-26-desbloqueig-execucio.md). La suite general ja es pot executar però no és verda; s'hi separa el diagnòstic dels PASS acotats. Sense desplegament ni activació.
+
+> **Continuació de canvi de curs 26/10/2026:** [preparació, tarifa de conveni al servidor, status propi, HTTP/HMAC i concurrència MySQL](2026-10-26-preparacio-canvi-curs.md). Execució fiscal/handoff encara pendents; suite global bloquejada per una migració preexistent incompatible.
+
+> **Continuació local 26/10/2026:** [canal de finançament Intranet, precisió de cobrament/CLI, proves i pendents](2026-10-26-continuacio-financament-intranet.md). Dos proxies i JS canònics implementats; el client signat ja era present. SUPERADA PER aquesta nota la descripció d'absència d'aquests paths al tall antic. UC global encara oberta; canvi de curs, integració i validació fiscal pendents. Sense desplegament.
+
 **Estat: auditoria parcial amb correccions executables; UC NO TANCADA.**
 Tall nou, no reutilització d'una auditoria anterior. No s'ha completat el rastreig transitiu de tots els canals ni una execució E2E. Cap autorització de merge, desplegament, FTP, migració de BD o activació de flags.
 
