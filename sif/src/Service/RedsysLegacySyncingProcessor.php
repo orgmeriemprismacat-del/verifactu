@@ -26,7 +26,10 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $uc047Enabled = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1';
         $projects = is_array($result['legacy_sync'] ?? null) || is_array($result['shared_receipt_sync'] ?? null)
             || $source === 'WITHDRAWN_COURSE_DEBT' || ($source === 'CURS' && $this->coursePaymentSync !== null);
-        if ($projects && (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
+        // The extra SIF-success/UUID preflight belongs to the versioned
+        // projector. The legacy OFF path keeps its existing per-channel
+        // checks, rather than unexpectedly rejecting historic callbacks.
+        if ($uc047Enabled && $projects && (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
             || !is_string($result['uuid_factura'] ?? null) || trim($result['uuid_factura']) === ''
             || !is_string($result['uuid_payment'] ?? null) || trim($result['uuid_payment']) === '')) {
             throw SifException::conflict('UC-047 projection requires committed invoice/payment success');
