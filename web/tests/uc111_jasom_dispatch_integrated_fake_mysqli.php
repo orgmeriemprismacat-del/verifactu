@@ -92,6 +92,17 @@ final class Uc111JasomStageSessionGuard {
             throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
     }
 }
+// Deterministic witness of persisted academic facts; real SQL reader is
+// independently covered by uc111_jasom_enrollment_facts_fake_mysqli.php.
+final class Uc111JasomEnrollmentFacts {
+    public static int $reads=0;
+    public static int $changeAt=0;
+    public static function witness(mysqli $db,int $id):array {
+        ++self::$reads;
+        return ['sha256'=>self::$reads===self::$changeAt
+            ?str_repeat('b',64):str_repeat('a',64),'idpag'=>90];
+    }
+}
 require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
 function sortAll(mixed $v):mixed {
     if(!is_array($v))return $v;
@@ -154,7 +165,7 @@ final class StageClientFake {
 $passed=0;
 function yes(bool $x,string $msg):void {global $passed;if(!$x)throw new RuntimeException('FAILED '.$msg);++$passed;}
 function denied(callable $fn,string $msg):void {global $passed;try{$fn();}catch(Throwable $e){++$passed;return;}throw new RuntimeException('Unexpected acceptance '.$msg);}
-function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');Uc111JasomStageSessionGuard::$checks=0;Uc111JasomStageSessionGuard::$failAt=0;}
+function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');Uc111JasomStageSessionGuard::$checks=0;Uc111JasomStageSessionGuard::$failAt=0;Uc111JasomEnrollmentFacts::$reads=0;Uc111JasomEnrollmentFacts::$changeAt=0;}
 // The public BatchProcessor has a DEV/TEST guard, but a direct caller can
 // instantiate this coordinator. Both entrypoints must reject non-test env
 // before source/authority/claim, never send a signed PAY request.
@@ -192,6 +203,7 @@ yes($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ACK');
 yes($db->state==='ACKNOWLEDGED'&&$db->token===null,'DB terminal');
 yes($source->calls===3&&$client->calls===1,'three authority reads, one PAY call');
 yes(Uc111JasomStageSessionGuard::$checks===3,'three clean-session checks before read, PAY and ACK');
+yes(Uc111JasomEnrollmentFacts::$reads===3,'three academic witnesses before and after PAY');
 yes(count($db->sql)===7,'five source reads two CAS updates');
 yes(count(array_filter($db->sql,static fn($s)=>str_contains($s,'SELECT o.SOURCE_KIND')))===5,'source reads');
 yes(array_reduce($db->statements,static fn($a,$st)=>$a&&$st->closed,true),'all statements closed');
@@ -209,6 +221,16 @@ resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageCl
 Uc111JasomStageSessionGuard::$failAt=3;
 denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened after PAY');
 yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1,'post-PAY transaction drift never ACKs');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomEnrollmentFacts::$changeAt=2;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'legacy academic facts changed before PAY');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===0,
+    'academic drift before PAY requires review and zero transport');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomEnrollmentFacts::$changeAt=3;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'legacy academic facts changed after PAY');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1,
+    'academic drift after PAY requires review and never ACK');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$source->unavailable=true;$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 denied(static fn()=>$sut->dispatch($db,77),'not verified');
 yes($db->state==='PENDING'&&$client->calls===0,'no send before authority');
