@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - 'web/inc/Uc111*.php'
+      - 'web/inc/CourseRegistrationPriceGuard.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/scripts/process-uc111-jasom-stage.php'
       - 'web/tests/uc111*.php'
-      - 'web/tests/support/Uc111JasomDispatchFixtures.php'
+      - 'web/tests/support/Uc111Jasom*.php'
+      - 'web/tests/course_registration_price_guard*'
+      - 'web/tests/uc020d_base_tariff*'
+      - 'web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql'
       - '.github/workflows/uc111-jasom-academic-witness-offline.yml'
   workflow_dispatch:
 
@@ -35,7 +39,7 @@ jobs:
           coverage: none
       - name: Syntax check actual source and runner files
         run: |
-          for file in web/inc/Uc111*.php web/scripts/process-uc111-jasom-stage.php web/ajax/enviarInscripcio.php web/tests/uc111*.php web/tests/support/Uc111JasomDispatchFixtures.php; do
+          for file in web/inc/Uc111*.php web/inc/CourseRegistrationPriceGuard.php web/scripts/process-uc111-jasom-stage.php web/ajax/enviarInscripcio.php web/tests/uc111*.php web/tests/support/Uc111Jasom*.php; do
             php -n -l "$file"
           done
       - name: All standalone WEB UC111 offline runners
@@ -46,6 +50,14 @@ jobs:
           done
       - name: Real coordinator with pinned HMAC client and simulated I/O
         run: php -n web/tests/uc111_jasom_stage_hmac_composition_offline.php --client-file=work/uc111-pr1018/web/inc/SifNoviceEnrollmentStageClient.php
+      - name: Shared pricing regressions (no database)
+        run: |
+          php -n web/tests/course_registration_price_guard_test.php
+          php -n web/tests/uc020d_base_tariff_proof_test.php
+          php -n web/tests/uc020d_pricing_rollback_pure_test.php
+          php -n web/tests/uc020d_unique_promotion_note_pure_test.php
+          node web/tests/course_registration_price_guard_wiring_test.cjs
+          node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
       - name: SIF pure journal and recipient gates (no SMTP)
         run: |
           php sif/tests/run-uc111-pure-tests.php

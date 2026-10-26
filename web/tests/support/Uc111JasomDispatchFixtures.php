@@ -20,6 +20,8 @@ class mysqli {
     public bool $badFingerprint=false;
     public bool $changeIntentAtAck=false;
     public bool $ackCommittedThenError=false;
+    public ?string $commercialJson=null;
+    public bool $changeCommercialAtAck=false;
     public string $sourceId='77';
     public bool $noviceApproved=false;
     public array $sql=[];
@@ -27,6 +29,8 @@ class mysqli {
     public function prepare(string $sql): MockUc111Statement|false {
         if ($this->changeIntentAtAck && str_contains($sql,"SET STATUS='ACKNOWLEDGED'"))
             $this->badFingerprint=true;
+        if ($this->changeCommercialAtAck && str_contains($sql,"SET STATUS='ACKNOWLEDGED'"))
+            $this->commercialJson.=' changed';
         $this->sql[]=$sql;
         $stmt=new MockUc111Statement($this,$sql);
         $this->statements[]=$stmt;
@@ -64,7 +68,9 @@ final class MockUc111Statement {
             $currentFingerprint=$this->db->badFingerprint?str_repeat('b',64):hash('sha256','uc111:stage-intent:v1|77|90');
             $this->affected_rows=(!$this->db->failAck && $this->db->state==='PROCESSING'
                 && $this->db->token===$values[2] && $this->db->sourceId===$values[3]
-                && $currentFingerprint===$values[4])?1:0;
+                && $currentFingerprint===$values[4]
+                && (!isset($values[5]) || ($this->db->commercialJson!==null
+                    && hash('sha256',$this->db->commercialJson)===$values[5])))?1:0;
             if($this->affected_rows===1){$this->db->state='ACKNOWLEDGED';$this->db->token=null;}
             if($this->affected_rows===1 && $this->db->ackCommittedThenError)
                 throw new RuntimeException('simulated lost ACK confirmation after commit');
@@ -146,11 +152,18 @@ final class TrustedContextFake implements Uc111JasomStageTrustedContextSource {
     public bool $changeSecond=false;
     public bool $changeThird=false;
     public ?array $personOverride=null;
+    public ?string $priceSourceRefOverride=null;
     public function resolve(mysqli $db,int $enrollmentId,int $idpag,string $eventFingerprint):array {
         ++$this->calls;
         if($this->unavailable)throw new RuntimeException('no authority');
         $ctx=trusted($enrollmentId,$idpag,$eventFingerprint);
         if($this->personOverride!==null)$ctx['person']=$this->personOverride;
+        if($this->priceSourceRefOverride!==null) {
+            $ctx['price']['price_source_ref']=$this->priceSourceRefOverride;
+            $snapshot=$ctx['price'];unset($snapshot['frozen_snapshot_sha256']);
+            $ctx['price']['frozen_snapshot_sha256']=hash('sha256','uc111:approved-fiscal-snapshot:v1|'
+                .json_encode(sortAll($snapshot),JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES));
+        }
         if($this->changeSecond&&$this->calls===2)$ctx['person']['party_key']='person:verified-but-different';
         if($this->changeThird&&$this->calls===3)$ctx['person']['party_key']='person:verified-but-different';
         return $ctx;

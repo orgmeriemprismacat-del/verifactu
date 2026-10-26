@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC111-FONT-PREU-2026-10-26-02
+
+Encàrrec exprés **«fes»** per completar la font de preu JASOM. Conservar el
+càlcul existent del servidor i la seva procedència a l'outbox, dins de la
+transacció UC107; lector del snapshot original i factory de context real.
+No inferir IVA/exempció, no executar la migració preparada ni activar flags.
+[Contracte tècnic, alternatives i límit fiscal](DEC-UC111-FONT-PREU-2026-10-26-02.md).
+
 ## 2026-10-26 · DEC-UC111-IDENTITAT-DOCUMENT-COMPLET-2026-10-26-01
 
 **ACORDADA expressament:** «Sí, el DNI/NIE complet identifica la mateixa persona»,

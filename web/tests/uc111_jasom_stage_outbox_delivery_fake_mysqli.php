@@ -79,6 +79,11 @@ uc111Check(str_contains($db->sql[0],'ACK_RESOURCE_UUID IS NULL'),'ack no replace
 uc111Check(str_contains($db->sql[0],'CAST(SNAPSHOT_SHA256 AS BINARY)=?')
     && str_contains($db->sql[0],'CAST(SOURCE_ID AS BINARY)=?'),'ACK pins exact source bytes');
 uc111Check($db->statements[0]->closed,'ack statement closed');
+$pinned=new mysqli([['affected'=>1]]);
+Uc111JasomStageOutboxDelivery::acknowledge($pinned,77,$token,$operation,90,str_repeat('a',64));
+uc111Check(str_contains($pinned->sql[0],'SHA2(SOURCE_SNAPSHOT_JSON,256)=?'),'ACK pins canonical price bytes');
+uc111Check($pinned->statements[0]->inputs['types']==='ssssss'
+    &&$pinned->statements[0]->inputs['values'][5]===str_repeat('a',64),'price digest is bound, not SQL interpolated');
 foreach ([['affected'=>0],['affected'=>2],['execute_ok'=>false],['prepare_ok'=>false],['bind_ok'=>false]] as $fault) {
     $x=new mysqli([$fault]);
     uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge($x,77,$token,$operation,90),'UC111_STAGE_ACK_REVIEW_REQUIRED');

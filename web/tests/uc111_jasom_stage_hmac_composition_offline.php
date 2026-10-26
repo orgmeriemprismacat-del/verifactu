@@ -142,4 +142,17 @@ foreach ([['person_ref'=>'WEB:INSCRIPCIO:78'],['party_key'=>'person:invented']] 
     refused(static fn()=>$coordinator->dispatch($db,77),'unbound persisted-document context');
     composed($db->state==='PENDING'&&$GLOBALS['uc111_requests']===[],'bad document provenance never claimed or posted');
 }
+foreach ([false,true] as $changeAtAck) {
+    [$db,$source,$coordinator]=setupComposition($success);
+    $db->commercialJson='{"synthetic-commercial-snapshot":"original"}';
+    $source->priceSourceRefOverride='WEB:JASOM:77:'.hash('sha256',$db->commercialJson);
+    $db->changeCommercialAtAck=$changeAtAck;
+    if($changeAtAck) {
+        refused(static fn()=>$coordinator->dispatch($db,77),'commercial snapshot edited at ACK');
+        composed($db->state==='REVIEW_REQUIRED','altered quote never ACKed');
+    } else {
+        composed($coordinator->dispatch($db,77)['ok']===true,'unchanged quote can ACK');
+    }
+    composed(count($GLOBALS['uc111_requests'])===1,'price CAS never issues second PAY POST');
+}
 echo "UC111 #1109 + #1018 HMAC composition: {$pass} PASS / 0 FAIL; client blob {$expectedBlob}; fake cURL/mysqli only.\n";

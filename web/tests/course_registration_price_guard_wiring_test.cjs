@@ -29,7 +29,8 @@ check(send.includes('bind_param("dsssssssssssdssdssddssdds"'), 'A_PAGAR remains 
 check(guard.includes('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE'), 'credit cannot be charged as a discount');
 check(guard.includes('CourseRegistrationPromotionGuard::validate'), 'promo must be derived from server database');
 check(promo.includes('COURSE_PROMOTION_REQUIRES_INNODB'), 'unique code requires transactional WEB tables');
-check(promo.includes('UPDATE promocions SET USED = 1 WHERE ID = ? AND CODI_DESCOMPTE = ?'), 'unique code conditional update');
+check(/UPDATE promocions SET USED\s*=\s*1\s+WHERE ID\s*=\s*\?\s+AND CODI_DESCOMPTE\s*=\s*\?\s+AND USED\s*=\s*0\s+AND ACUM\s*=\s*\?/.test(promo),
+  'unique code conditional update preserves owner, unused state and accumulation guard');
 check(send.includes('CourseRegistrationPromotionGuard::claimUnique'), 'one-use promotion claimed in write transaction');
 check(send.includes('$connexio->beginTransaction();') && send.includes('$connexio->commitTransaction();')
   && send.includes('$connexio->rollbackTransaction();'), 'atomic promotion claim and enrollment');
@@ -55,8 +56,9 @@ check(ajax.includes("if (this.id === 'aplicar_saldo_credit')"), 'credit checkbox
 check(ajax.includes("if ($('#aplicar_saldo_credit').is(':checked'))"), 'simulated saldo must block real submission');
 const pricingBranchStart = send.indexOf("if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(");
 check(pricingBranchStart >= 0, 'Carnet Jove must use price guard even with the global price cutover OFF');
-const nextWriter = send.slice(pricingBranchStart,
-  send.indexOf("\n\t} else {\n\t\t// Preserve the previously integrated Alumne PrisMa verification"));
+const pricingBranchEnd = send.indexOf('\n\t} else {', pricingBranchStart);
+check(pricingBranchEnd > pricingBranchStart, 'locate the actual pricing branch boundary');
+const nextWriter = send.slice(pricingBranchStart, pricingBranchEnd);
 check(send.includes("CourseRegistrationDevActivation::pricingFromEnvironment()"),
   'pricing enabled automatically only for WEB-DEV; explicit opt-out retained');
 check(send.includes("$cnsApHistoric") && send.includes("$tipusDescompte == 1"),

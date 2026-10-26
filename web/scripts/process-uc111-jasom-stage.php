@@ -52,6 +52,16 @@ if (!is_file($factoryPath) || !is_file($payClientPath)) {
     fwrite(STDERR, "UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE\n");
     exit(3);
 }
+try {
+    require_once $factoryPath;
+    if (!class_exists('Uc111JasomApprovedSourceFactory',false)
+        || !Uc111JasomApprovedSourceFactory::isAvailable()) {
+        throw new RuntimeException('UC111_STAGE_FISCAL_POLICY_UNAVAILABLE');
+    }
+} catch (Throwable $ignored) {
+    fwrite(STDERR, "UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE\n");
+    exit(3);
+}
 
 $db = null;
 $exitStatus = 3;

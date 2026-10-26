@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/Uc111JasomCommercialPriceSnapshot.php';
+
 /**
  * UC-111 A111-01: durable WEB->SIF staging *intent*, not a fiscal snapshot.
  * Preflight under the existing UC107 academic mutex, before durable IDPAG/SMTP.
@@ -66,7 +68,7 @@ final class Uc111JasomStageOutbox
         $stmt = $db->prepare(
             'SELECT REQUEST_UUID,SOURCE_KIND,SOURCE_ID,EVENT_KIND,IDEMPOTENCY_KEY,' .
             'SNAPSHOT_SHA256,STATUS,ATTEMPTS,NEXT_ATTEMPT_AT,CLAIM_TOKEN,' .
-            'ACK_RESOURCE_UUID,LAST_ERROR_CODE,CREATED_AT,UPDATED_AT ' .
+            'ACK_RESOURCE_UUID,LAST_ERROR_CODE,CREATED_AT,UPDATED_AT,SOURCE_SNAPSHOT_JSON ' .
             'FROM web_sif_integration_outbox LIMIT 0'
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_OUTBOX_SCHEMA_REQUIRED');
@@ -99,10 +101,13 @@ final class Uc111JasomStageOutbox
      * It must never be passed to SIF as the authorized price/tax snapshot.
      * Unique key conflict is an exceptional rollback, not an ACK or replay.
      */
-    public static function enqueue(mysqli $db, int $idInsc, int $idpag): void
+    public static function enqueue(mysqli $db, int $idInsc, int $idpag, ?string $commercialSnapshot = null): void
     {
         $key = self::idempotencyKey($idInsc);
         if ($idpag <= 0) throw new RuntimeException('UC111_STAGE_OUTBOX_ID_INVALID');
+        if ($commercialSnapshot!==null) {
+            Uc111JasomCommercialPriceSnapshot::read($commercialSnapshot,$idInsc,$idpag);
+        }
         $sourceId = (string)$idInsc;
         $uuid = self::uuidV4();
         $kind = self::SOURCE_KIND;
@@ -111,11 +116,11 @@ final class Uc111JasomStageOutbox
         $stmt = $db->prepare(
             "INSERT INTO web_sif_integration_outbox " .
             "(REQUEST_UUID,SOURCE_KIND,SOURCE_ID,EVENT_KIND,IDEMPOTENCY_KEY," .
-            "SNAPSHOT_SHA256,STATUS) VALUES (?,?,?,?,?,?,'PENDING')"
+            "SNAPSHOT_SHA256,SOURCE_SNAPSHOT_JSON,STATUS) VALUES (?,?,?,?,?,?,?,'PENDING')"
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_OUTBOX_WRITE_FAILED');
         try {
-            if (!$stmt->bind_param('ssssss', $uuid, $kind, $sourceId, $event, $key, $digest)
+            if (!$stmt->bind_param('sssssss', $uuid, $kind, $sourceId, $event, $key, $digest, $commercialSnapshot)
                 || !$stmt->execute() || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('UC111_STAGE_OUTBOX_WRITE_FAILED');
             }

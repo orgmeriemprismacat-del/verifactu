@@ -154,8 +154,13 @@ final class Uc111JasomStageDispatchCoordinator
             // Never stage an ACK in an implicit transaction opened by the
             // final post-PAY source/authority verification.
             Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
+            $commercialHash=null;
+            if (preg_match('/^WEB:JASOM:'.$idInsc.':([a-f0-9]{64})$/D',
+                $checked['price']['price_source_ref'],$sourceRefMatch)===1) {
+                $commercialHash=$sourceRefMatch[1];
+            }
             Uc111JasomStageOutboxDelivery::acknowledge(
-                $webDb,$idInsc,$token,$operation,$first['idpag']
+                $webDb,$idInsc,$token,$operation,$first['idpag'],$commercialHash
             );
         } catch (Throwable $failure) {
             // ACK might have committed before the connection failed. Do not

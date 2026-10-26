@@ -140,7 +140,8 @@ foreach ([1,2] as $n) {
     $db=new mysqli([['affected'=>1]]);
     Uc111JasomStageOutbox::enqueue($db,$n,90);
     $params=$db->statements[0]->inputs;
-    uc111Check($params['types'] === 'ssssss', 'typed insert');
+    uc111Check($params['types'] === 'sssssss', 'typed insert');
+    uc111Check($params['values'][6] === null, 'legacy technical intent does not invent a price');
     uc111Check($params['values'][1] === 'INSCRIPCIO', 'source kind');
     uc111Check($params['values'][2] === (string)$n, 'source id');
     uc111Check($params['values'][3] === 'NOVICE_JASOM_STAGE_REQUESTED', 'event');

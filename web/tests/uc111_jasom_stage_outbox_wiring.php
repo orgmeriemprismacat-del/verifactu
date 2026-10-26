@@ -13,6 +13,7 @@ $checks = [
     'begin' => '$connexio->beginTransaction();',
     'novice_link' => 'Uc111JasomEnrollmentLink::insertPending(',
     'outbox_enqueue' => 'Uc111JasomStageOutbox::enqueue(',
+    'price_freeze' => 'Uc111JasomCommercialPriceSnapshot::freeze(',
     'receipt_complete' => '$uc107Attempt->complete(',
     'commit' => '$connexio->commitTransaction();',
     'confirm' => '$uc107Scope->confirmPersisted((int) $idInserit);',
@@ -35,7 +36,11 @@ function uc111AssertOrder(bool $good): void
 uc111AssertOrder($positions['preflight'] < $positions['receipt_begin']);
 uc111AssertOrder($positions['begin'] < $positions['novice_link']);
 uc111AssertOrder($positions['novice_link'] < $positions['outbox_enqueue']);
-uc111AssertOrder($positions['outbox_enqueue'] < $positions['receipt_complete']);
+uc111AssertOrder($positions['outbox_enqueue'] < $positions['price_freeze']
+    && $positions['price_freeze'] < $positions['receipt_complete']);
+uc111AssertOrder(str_contains($writer,'UC111_STAGE_AUTHORITATIVE_PRICE_REQUIRED'));
+uc111AssertOrder(str_contains($writer,'|| $uc111NeedsLink)'));
+uc111AssertOrder(str_contains(file_get_contents(dirname(__DIR__).'/inc/Uc111JasomStageOutbox.php'),'SOURCE_SNAPSHOT_JSON'));
 uc111AssertOrder($positions['receipt_complete'] < $positions['commit']);
 uc111AssertOrder($positions['commit'] < $positions['confirm']);
 uc111AssertOrder($positions['receipt_begin'] < $positions['replay_outbox']

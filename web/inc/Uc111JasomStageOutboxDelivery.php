@@ -67,7 +67,8 @@ final class Uc111JasomStageOutboxDelivery
      * a concurrent outbox edit after the final inspection must not be ACKed.
      */
     public static function acknowledge(
-        mysqli $db, int $idInsc, string $claimToken, array $operation, int $expectedIdpag
+        mysqli $db, int $idInsc, string $claimToken, array $operation, int $expectedIdpag,
+        ?string $commercialSnapshotHash = null
     ): void
     {
         self::validateToken($claimToken);
@@ -77,6 +78,9 @@ final class Uc111JasomStageOutboxDelivery
         if ($expectedIdpag < 1) throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
         $sourceId = (string)$idInsc;
         $fingerprint = hash('sha256', 'uc111:stage-intent:v1|' . $sourceId . '|' . $expectedIdpag);
+        if ($commercialSnapshotHash!==null && preg_match('/^[a-f0-9]{64}$/D',$commercialSnapshotHash)!==1) {
+            throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
+        }
         $stmt = $db->prepare(
             "UPDATE web_sif_integration_outbox SET STATUS='ACKNOWLEDGED', " .
             "ACK_RESOURCE_UUID=?,CLAIM_TOKEN=NULL,LAST_ERROR_CODE=NULL, " .
@@ -85,11 +89,15 @@ final class Uc111JasomStageOutboxDelivery
             "AND SOURCE_KIND='INSCRIPCIO' " .
             "AND EVENT_KIND='NOVICE_JASOM_STAGE_REQUESTED' " .
             "AND CAST(SOURCE_ID AS BINARY)=? AND CAST(SNAPSHOT_SHA256 AS BINARY)=? " .
-            "AND ACK_RESOURCE_UUID IS NULL"
+            "AND ACK_RESOURCE_UUID IS NULL" .
+            ($commercialSnapshotHash===null?'':' AND SHA2(SOURCE_SNAPSHOT_JSON,256)=?')
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
         try {
-            if (!$stmt->bind_param('sssss',$uuid,$key,$claimToken,$sourceId,$fingerprint) || !$stmt->execute()
+            $bound=$commercialSnapshotHash===null
+                ? $stmt->bind_param('sssss',$uuid,$key,$claimToken,$sourceId,$fingerprint)
+                : $stmt->bind_param('ssssss',$uuid,$key,$claimToken,$sourceId,$fingerprint,$commercialSnapshotHash);
+            if (!$bound || !$stmt->execute()
                 || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
             }

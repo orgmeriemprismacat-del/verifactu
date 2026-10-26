@@ -31,7 +31,7 @@ final class Uc111JasomStageOutboxDelivery {
         self::$events[]='validate-ack';
         if(($result['status']??null)!=='PENDING_VALIDATION')throw new RuntimeException('bad reply');
     }
-    public static function acknowledge(mysqli $db,int $id,string $token,array $result,int $idpag): void {
+    public static function acknowledge(mysqli $db,int $id,string $token,array $result,int $idpag,?string $commercialHash=null): void {
         if ($idpag!==90) throw new RuntimeException('wrong acknowledged source');
         self::$events[]='ack';if(self::$denyAck)throw new RuntimeException('ack uncertain');
     }

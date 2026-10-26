@@ -1,5 +1,10 @@
 # UC-111 #1109 — identitat DNI/NIE aprovada i ACK vinculat a l'intent
 
+**Continuació posterior:** [imports congelats, factory implementada i límit
+concret de la regla d'IVA encara no confirmada](2026-10-26-font-preu-congelada-i-factory.md).
+Les mancances de codi de la font d'imports/factory descrites al tall següent són
+històriques; no s'ha inventat ni aprovat una regla fiscal en resoldre-les.
+
 Continuació expressa de 26/10/2026. Base del lot anterior
 `3fb7af0919263d70f7b0b68c1ef2164237e00fcc`. Main consultat
 `46da43261aa29de0360ac4d99bf7830c6a7c5e6a`: 40 commits posteriors al tall anterior.

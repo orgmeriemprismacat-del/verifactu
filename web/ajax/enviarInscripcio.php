@@ -329,6 +329,11 @@ try {
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
 	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	if ($uc111NeedsLink && !$uc020dPricingEnabled) {
+		// Do not freeze a browser/legacy amount as a trusted JASOM quote.
+		// Requires the existing authoritative-pricing gate, never enables it.
+		throw new RuntimeException('UC111_STAGE_AUTHORITATIVE_PRICE_REQUIRED');
+	}
 	$temporalOffer = false;
 	$temporalPreviewProof = null;
 	$temporalLockedProof = null;
@@ -348,7 +353,7 @@ try {
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
 		$uc020dPricingEnabled,
 		$tipusDescompte
-	) || $submittedDiscountType === 4) {
+	) || $submittedDiscountType === 4 || $uc111NeedsLink) {
 		// Preserve main UC019: never restore browser-priced affiliation
 		// merely because the broader WEB pricing rollout was disabled.
 		// Authoritative pre-INSERT price: browser values are only compared, never
@@ -385,6 +390,9 @@ try {
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
 					'COURSE_CARNET_JOVE_RESPONSE_INVALID',
+					'COURSE_BASE_PRICE_QUERY_FAILED',
+					'COURSE_DISCOUNT_QUERY_FAILED',
+					'COURSE_DISCOUNT_HISTORY_QUERY_FAILED',
 				], true);
 			error_log('UC020A COURSE_PRICE_REJECTED ' .
 				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));
@@ -1075,7 +1083,12 @@ try {
 			$connexio->connexio, (int) $idInserit
 		);
 		Uc111JasomStageOutbox::enqueue(
-			$connexio->connexio, (int) $idInserit, (int) $idPag
+			$connexio->connexio, (int) $idInserit, (int) $idPag,
+			Uc111JasomCommercialPriceSnapshot::freeze(
+				$approvedPrice, (int) $idInserit, (int) $idPag,
+				(int) $any, (string) $edicioBD,
+				Uc111JasomFiscalPolicy::currentOrNull()
+			)
 		);
 	}
 	$uc107Scope->assertOwned();
