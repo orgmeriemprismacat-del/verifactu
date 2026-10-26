@@ -53,11 +53,11 @@ final class FiscalQueueMetricsRepositoryTest
         ]));
         $ids = $db->query('SELECT ID FROM fiscal_queue ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN);
         $db->prepare(
-            "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+            "UPDATE fiscal_queue SET STATUS = 'PROCESSING', ATTEMPTS = 1,
                  LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
         )->execute([3600, $ids[0]]);
         $db->prepare(
-            "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+            "UPDATE fiscal_queue SET STATUS = 'PROCESSING', ATTEMPTS = 1,
                  LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
         )->execute([60, $ids[1]]);
 

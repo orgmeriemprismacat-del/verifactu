@@ -1,3 +1,5 @@
+> **Candidata UC-077 (26/10/2026):** [implementació, integració sobre main cf062bc i límits de lliurament](07-integracio-main-i-lliurament-2026-10-26.md). Històric de main conservat a continuació. Sense activació.
+
 # UC-077 · Operació d'enviament AEAT, reintents i `DEAD_LETTER`
 
 **Auditoria tècnica i consolidació selectiva — 15/10/2026**  

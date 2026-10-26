@@ -1079,7 +1079,11 @@
     "src/Service/AeatReconciliationRecordGuard.php",
     "src/Service/AeatTerminalResponseConsistency.php",
     "src/Service/AeatQueueIdInput.php",
-    "src/Service/AeatQueueHeadJsonProjection.php"
+    "src/Service/AeatQueueHeadJsonProjection.php",
+    "src/Repository/FiscalQueueIncidentRepository.php",
+    "src/Exception/AeatNotSentException.php",
+    "src/Service/AeatOperationalAlertPublisher.php",
+    "scripts/publish-aeat-alerts.php"
   ],
   "webFiles": [
     ".htaccess",

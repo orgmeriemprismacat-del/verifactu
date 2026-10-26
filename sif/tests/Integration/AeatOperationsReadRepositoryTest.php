@@ -105,6 +105,36 @@ final class AeatOperationsReadRepositoryTest
         }
     }
 
+    public function testWorkerSourceHoldsAndIntegrityConflictsAreVisibleWithoutUnrelatedIncidents(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC077|ALL-WORKER-INCIDENTS|READ',
+        ]));
+        $queueId = (int) $db->query('SELECT ID FROM fiscal_queue')->fetchColumn();
+        $incidents = new \Prisma\Sif\Repository\IncidentRepository();
+        $expected = ['AEAT_DEAD_LETTER', 'FISCAL_PAYLOAD_CONFLICT', 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'];
+        foreach (array_merge($expected, ['UNRELATED_COMMERCIAL_INCIDENT']) as $type) {
+            $worker = $type !== 'UNRELATED_COMMERCIAL_INCIDENT';
+            $incidents->openDetailedWithJournal($db, [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'resource_type' => $worker ? 'FISCAL_QUEUE' : 'INVOICE',
+                'resource_id' => $worker ? (string) $queueId : $invoice['uuid_factura'],
+                'source_type' => $worker ? 'AEAT_WORKER' : 'INTRANET',
+                'source_id' => $worker ? (string) $queueId : 'synthetic-commercial-source',
+                'type' => $type, 'message' => 'Synthetic projection test',
+                'severity' => 'HIGH', 'correlation_id' => 'UC077-READ',
+                'idempotency_key' => 'UC077|READ|' . $type, 'reason_code' => $type,
+            ]);
+        }
+        $repository = new AeatOperationsReadRepository();
+        Assert::same(3, $repository->summary($db)['open_incidents']);
+        $types = array_column($repository->detail($db, $queueId)['incidents'], 'TIPUS_INCIDENCIA');
+        sort($types); sort($expected);
+        Assert::same($expected, $types);
+        Assert::same(0, (int) $db->query('SELECT ATTEMPTS FROM fiscal_queue')->fetchColumn());
+    }
+
     public function testRejectsUnknownStatusAndMissingQueueItem(): void
     {
         $db = TestDatabase::fresh();
