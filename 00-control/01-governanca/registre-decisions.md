@@ -2452,3 +2452,23 @@ per al rellotge MySQL de segons i fixture UC005 pel camí auditat; cap guard
 fiscal relaxat. 22 proves atòmiques i 152 regressions ampliades PASS.
 [Detall, control negatiu i abast](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md).
 Sense fusió de #1336 a main ni actuacions al hosting.
+
+
+## 26/10/2026 — DEC-UC008-INTEGRACIO-INACTIVA-2026-10-26
+
+**ACORDADA.** La responsable indica expressament «revisa i fusiona la pr doncs»,
+referida a #1336. Autoritza revisar i integrar a main el codi inactiu d'UC008.
+SUPERADA només la limitació anterior de no fusionar #1336; continuen pendents
+l'activació, retenció operativa, DDL del hosting i desplegament. No es modifica
+cap criteri fiscal ni s'integra el prototip de #1176. Alternativa descartada:
+deixar el codi revisat indefinidament en esborrany malgrat l'encàrrec explícit.
+
+Revisió del codi 524cbe785: transacció compartida, permisos/CSRF, identitat i
+integritat del rebut, bloqueig conservador, migració additiva i flag OFF.
+Sense conflictes amb main 33f16191f ni comentaris de revisió pendents.
+Reexecució local: 22/22 atòmiques i 57/57 panell; regressions ampliades segons
+l'informe UC008/29 i reexecució prèvia a la fusió. CI HTTP 40298958394, job
+121491834073: failure sense passos ni logs, causa no determinada. La fusió
+normal queda condicionada a les regles que GitHub apliqui; sense bypass ni
+modificació de proteccions. Estat: DOCUMENTAT, IMPLEMENTAT i PROVAT local;
+no acreditat per CI ni VERIFICAT al hosting ni DESPLEGAT.

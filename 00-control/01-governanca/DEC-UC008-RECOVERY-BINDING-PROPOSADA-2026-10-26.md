@@ -103,3 +103,11 @@ No s'afegeix una via d'alliberament forçat.
 SUPERADA per aquest increment la manca de binding/transacció del prototip
 antiquat de #1176 en l'abast local; la seva activació i DDL operativa no queden
 aprovades. La branca font antiga es conserva sense modificar.
+
+
+### Ampliació d'abast: integració de codi inactiu
+
+La instrucció posterior «revisa i fusiona la pr doncs» autoritza la fusió de
+#1336 després de revisió. SUPERADA la limitació anterior de no merge només
+per aquesta PR; es mantenen tots els límits operatius i de desplegament.
+Traça: DEC-UC008-INTEGRACIO-INACTIVA-2026-10-26 al registre canònic.
