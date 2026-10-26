@@ -39,6 +39,7 @@ final class CommercialPaymentHandoff
             if ($q->fetchColumn()!==false) throw new Uc130Error('UC130_HANDOFF_UNCONFIRMED_DRAFT',409);
             $id=CommercialValue::uuid('UC130-HANDOFF:'.$built['payload_hash']);
             $row=$this->row($groupId,$id,true,false);
+            if ($row!==null) self::assertLiveState($row);
             if ($row!==null&&!hash_equals($row['payload_hash'],$built['payload_hash'])) throw new Uc130Error('UC130_HANDOFF_SNAPSHOT_CONFLICT',409);
             if ($row===null) {
                 $s=$built['snapshot'];
@@ -76,6 +77,7 @@ final class CommercialPaymentHandoff
         return $this->commercial->transaction(function()use($actor,$groupId,$handoffId):array {
             $group=$this->authorized($actor,$groupId,true);
             $row=$this->row($groupId,$handoffId,true);
+            self::assertLiveState($row);
             if ((int)$row['commercial_version']!==$group['commercial_version'])
                 throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
             $draft=$this->query("SELECT draft_id FROM uc130_commercial_draft WHERE group_id=? AND state='DRAFT' LIMIT 1 FOR UPDATE",[$groupId]);
@@ -114,6 +116,7 @@ final class CommercialPaymentHandoff
             $group=$this->authorized($actor,$groupId,true);
             $replay=$this->replay($actor,$groupId,$requestId,$hash);if ($replay!==null) return $replay;
             $row=$this->row($groupId,$handoffId,true);
+            self::assertLiveState($row);
             if ((int)$row['commercial_version']!==$group['commercial_version']) throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
             $snapshot=$this->frozen($row);
             $owner=$this->ownerIntent($intentUuid);
@@ -145,6 +148,19 @@ final class CommercialPaymentHandoff
             if ($expectedAction!==null&&!hash_equals($row['operation'],$expectedAction)) throw new Uc130Error('UC130_REQUEST_OPERATION_CONFLICT',409);
             return ['state'=>'COMMITTED','result'=>json_decode($row['result_json'],true,64,JSON_THROW_ON_ERROR),'request_id'=>$requestId,'operation'=>$row['operation']];
         });
+    }
+
+    /**
+     * REVIEW is an operator-only incident state, never a reusable owner
+     * preparation. Do not silently revive it on an idempotent new request or
+     * accept an ACK against a row already placed under review.
+     * Historical journal replays and read-only status remain available.
+     */
+    private static function assertLiveState(array $row): void
+    {
+        if (!in_array($row['state']??null,['QUEUED','ACKNOWLEDGED'],true)) {
+            throw new Uc130Error('UC130_HANDOFF_IN_REVIEW',409);
+        }
     }
 
     private function authorized(string $actor,string $groupId,bool $lock=false): array
