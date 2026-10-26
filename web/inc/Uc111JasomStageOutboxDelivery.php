@@ -61,13 +61,22 @@ final class Uc111JasomStageOutboxDelivery
         return $token;
     }
 
-    /** Accept only a verified positive response from #1018 PAY stage API. */
-    public static function acknowledge(mysqli $db, int $idInsc, string $claimToken, array $operation): void
+    /**
+     * Accept only a verified positive response from #1018 PAY stage API.
+     * Pin the exact technical intent checked before/after PAY in the ACK CAS;
+     * a concurrent outbox edit after the final inspection must not be ACKed.
+     */
+    public static function acknowledge(
+        mysqli $db, int $idInsc, string $claimToken, array $operation, int $expectedIdpag
+    ): void
     {
         self::validateToken($claimToken);
         self::assertSuccessfulStageResult($operation);
         $uuid = $operation['uuid_operation'];
         $key = Uc111JasomStageOutbox::idempotencyKey($idInsc);
+        if ($expectedIdpag < 1) throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
+        $sourceId = (string)$idInsc;
+        $fingerprint = hash('sha256', 'uc111:stage-intent:v1|' . $sourceId . '|' . $expectedIdpag);
         $stmt = $db->prepare(
             "UPDATE web_sif_integration_outbox SET STATUS='ACKNOWLEDGED', " .
             "ACK_RESOURCE_UUID=?,CLAIM_TOKEN=NULL,LAST_ERROR_CODE=NULL, " .
@@ -75,11 +84,12 @@ final class Uc111JasomStageOutboxDelivery
             "WHERE IDEMPOTENCY_KEY=? AND CLAIM_TOKEN=? AND STATUS='PROCESSING' " .
             "AND SOURCE_KIND='INSCRIPCIO' " .
             "AND EVENT_KIND='NOVICE_JASOM_STAGE_REQUESTED' " .
+            "AND CAST(SOURCE_ID AS BINARY)=? AND CAST(SNAPSHOT_SHA256 AS BINARY)=? " .
             "AND ACK_RESOURCE_UUID IS NULL"
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
         try {
-            if (!$stmt->bind_param('sss',$uuid,$key,$claimToken) || !$stmt->execute()
+            if (!$stmt->bind_param('sssss',$uuid,$key,$claimToken,$sourceId,$fingerprint) || !$stmt->execute()
                 || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('UC111_STAGE_ACK_REVIEW_REQUIRED');
             }

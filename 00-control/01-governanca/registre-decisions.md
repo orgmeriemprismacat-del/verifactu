@@ -1,5 +1,14 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC111-IDENTITAT-DOCUMENT-COMPLET-2026-10-26-01
+
+**ACORDADA expressament:** «Sí, el DNI/NIE complet identifica la mateixa persona»,
+encara que variïn correu o compte del campus. Reutilitzar el document complet
+persistit i la clau `legacy-dni-sha256` ja existent; no deduir DNI des d'USUARI,
+ni crear un directori o vinculació manual de Secretaria. Supera només l'exigència
+interpretada de directori independent per a #1173/#1109; preu/fiscalitat segueixen
+pendents de font/fase autoritzada. [Decisió, abast i traça](DEC-UC111-IDENTITAT-DOCUMENT-COMPLET-2026-10-26-01.md).
+
 ## 2026-10-26 · DEC-UC074-FUSIO-2026-10-26-03 — integrar la branca a main
 
 **ACORDADA per la responsable:** després de confirmar la fusió tècnicament viable, corregeix «llavors hauries d’haver fet el merge no?». S’executa la fusió i publicació de `feat/uc074-common-workflow-20261026` a `main`, mantenint flags OFF i verificació d’entorn ajornada. **SUPERADA PER aquesta decisió només la restricció anterior de merge**; desplegament, FTP, migracions i activacions continuen sense autorització. [Autorització, fonts i evidències](DEC-UC074-FUSIO-2026-10-26-03.md).

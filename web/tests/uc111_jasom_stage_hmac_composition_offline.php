@@ -24,6 +24,7 @@ if (!is_string($contents) || sha1('blob '.strlen($contents)."\0".$contents)!==$e
 require $clientFile;
 require __DIR__.'/support/Uc111JasomDispatchFixtures.php';
 require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryAssessment.php';
+require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPersonSource.php';
 foreach (['CURLOPT_POST','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER','CURLOPT_CONNECTTIMEOUT',
     'CURLOPT_TIMEOUT','CURLOPT_FOLLOWLOCATION','CURLOPT_SSL_VERIFYPEER','CURLOPT_SSL_VERIFYHOST',
     'CURLOPT_HTTPHEADER','CURLINFO_RESPONSE_CODE'] as $index=>$name) define($name,100+$index);
@@ -124,4 +125,21 @@ $lookup=(new SifNoviceEnrollmentStageClient())->lookupCommitted(77);
 composed(Uc111JasomStageRecoveryAssessment::classify($lookup,'REVIEW_REQUIRED',null)
     ==='PAY_FOUND_WEB_UNCERTAIN_MANUAL_REVIEW','real signed lookup remains manual review');
 composed(count($GLOBALS['uc111_requests'])===2&&$db->state==='ACKNOWLEDGED','lookup does not ACK or restage');
+// The newly approved persisted-document source composes with the actual
+// #1018 client. Price is still an explicitly synthetic, separately supplied
+// fixture; approving identity never manufactures fiscal authority.
+$person=Uc111JasomEnrollmentPersonSource::fromPersistedRow([
+    'id'=>77,'idpag'=>90,'document'=>'12345678Z','course'=>'JASOM','state'=>0,
+    'novice'=>0,'receipt_channel'=>'CURS','receipt_status'=>'COMMITTED','receipt_idpag'=>90,
+],77,90,hash('sha256','uc111:stage-intent:v1|77|90'));
+[$db,$source,$coordinator]=setupComposition($success);$source->personOverride=$person;
+composed($coordinator->dispatch($db,77)['ok']===true,'approved document source composes with real HMAC client');
+$posted=json_decode($GLOBALS['uc111_requests'][0]->options[CURLOPT_POSTFIELDS],true);
+composed($posted['canonical_party_key']===$person['party_key'],'existing SIF key passes unchanged');
+composed(!str_contains(json_encode($posted),'12345678Z'),'no source document disclosed to transport');
+foreach ([['person_ref'=>'WEB:INSCRIPCIO:78'],['party_key'=>'person:invented']] as $delta) {
+    [$db,$source,$coordinator]=setupComposition($success);$source->personOverride=array_replace($person,$delta);
+    refused(static fn()=>$coordinator->dispatch($db,77),'unbound persisted-document context');
+    composed($db->state==='PENDING'&&$GLOBALS['uc111_requests']===[],'bad document provenance never claimed or posted');
+}
 echo "UC111 #1109 + #1018 HMAC composition: {$pass} PASS / 0 FAIL; client blob {$expectedBlob}; fake cURL/mysqli only.\n";

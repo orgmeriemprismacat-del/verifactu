@@ -69,21 +69,24 @@ foreach ([
     uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::assertSuccessfulStageResult(array_replace($operation,$change)),'UC111_STAGE_REMOTE_RESULT_UNTRUSTED');
 }
 $db = new mysqli([['affected'=>1]]);
-Uc111JasomStageOutboxDelivery::acknowledge($db,77,$token,$operation);
-uc111Check($db->statements[0]->inputs['types']==='sss','ack binds typed');
+Uc111JasomStageOutboxDelivery::acknowledge($db,77,$token,$operation,90);
+uc111Check($db->statements[0]->inputs['types']==='sssss','ack binds typed');
 uc111Check($db->statements[0]->inputs['values']===[
-    $operation['uuid_operation'],'UC111|JASOM|INSCRIPCIO:77',$token,
+    $operation['uuid_operation'],'UC111|JASOM|INSCRIPCIO:77',$token,'77',$source[3],
 ],'ack exact UUID/idempotency/claim');
 uc111Check(str_contains($db->sql[0],"STATUS='PROCESSING'"),'ack only owned processing');
 uc111Check(str_contains($db->sql[0],'ACK_RESOURCE_UUID IS NULL'),'ack no replacement');
+uc111Check(str_contains($db->sql[0],'CAST(SNAPSHOT_SHA256 AS BINARY)=?')
+    && str_contains($db->sql[0],'CAST(SOURCE_ID AS BINARY)=?'),'ACK pins exact source bytes');
 uc111Check($db->statements[0]->closed,'ack statement closed');
 foreach ([['affected'=>0],['affected'=>2],['execute_ok'=>false],['prepare_ok'=>false],['bind_ok'=>false]] as $fault) {
     $x=new mysqli([$fault]);
-    uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge($x,77,$token,$operation),'UC111_STAGE_ACK_REVIEW_REQUIRED');
+    uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge($x,77,$token,$operation,90),'UC111_STAGE_ACK_REVIEW_REQUIRED');
     if ($x->statements!==[]) uc111Check($x->statements[0]->closed,'ack failure closes');
 }
-uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge(new mysqli([]),77,'invalid',$operation),'UC111_STAGE_CLAIM_TOKEN_INVALID');
-uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge(new mysqli([]),77,$token,['status'=>'FAILED']),'UC111_STAGE_REMOTE_RESULT_UNTRUSTED');
+uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge(new mysqli([]),77,'invalid',$operation,90),'UC111_STAGE_CLAIM_TOKEN_INVALID');
+uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge(new mysqli([]),77,$token,['status'=>'FAILED'],90),'UC111_STAGE_REMOTE_RESULT_UNTRUSTED');
+uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::acknowledge(new mysqli([]),77,$token,$operation,0),'UC111_STAGE_ACK_REVIEW_REQUIRED');
 foreach (['NETWORK_OUTCOME_UNKNOWN','PAY_RESULT_UNTRUSTED','TRUSTED_CONTEXT_MISSING','SOURCE_CHANGED','REMOTE_REJECTED'] as $code) {
     $x=new mysqli([['affected'=>1]]);
     Uc111JasomStageOutboxDelivery::requireReview($x,77,$token,$code);

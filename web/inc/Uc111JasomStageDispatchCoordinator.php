@@ -154,7 +154,9 @@ final class Uc111JasomStageDispatchCoordinator
             // Never stage an ACK in an implicit transaction opened by the
             // final post-PAY source/authority verification.
             Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
-            Uc111JasomStageOutboxDelivery::acknowledge($webDb,$idInsc,$token,$operation);
+            Uc111JasomStageOutboxDelivery::acknowledge(
+                $webDb,$idInsc,$token,$operation,$first['idpag']
+            );
         } catch (Throwable $failure) {
             // ACK might have committed before the connection failed. Do not
             // claim a successful receipt or issue a second request.

@@ -18,10 +18,15 @@ class mysqli {
     public bool $failAck=false;
     public bool $failReview=false;
     public bool $badFingerprint=false;
+    public bool $changeIntentAtAck=false;
+    public bool $ackCommittedThenError=false;
+    public string $sourceId='77';
     public bool $noviceApproved=false;
     public array $sql=[];
     public array $statements=[];
     public function prepare(string $sql): MockUc111Statement|false {
+        if ($this->changeIntentAtAck && str_contains($sql,"SET STATUS='ACKNOWLEDGED'"))
+            $this->badFingerprint=true;
         $this->sql[]=$sql;
         $stmt=new MockUc111Statement($this,$sql);
         $this->statements[]=$stmt;
@@ -55,10 +60,17 @@ final class MockUc111Statement {
                 $this->db->state='PROCESSING';$this->db->token=$this->inputs['values'][0];$this->db->attempts++;
             }
         }elseif(str_contains($this->sql,"SET STATUS='ACKNOWLEDGED'")){
-            $this->affected_rows=$this->db->failAck?0:1;
+            $values=$this->inputs['values'];
+            $currentFingerprint=$this->db->badFingerprint?str_repeat('b',64):hash('sha256','uc111:stage-intent:v1|77|90');
+            $this->affected_rows=(!$this->db->failAck && $this->db->state==='PROCESSING'
+                && $this->db->token===$values[2] && $this->db->sourceId===$values[3]
+                && $currentFingerprint===$values[4])?1:0;
             if($this->affected_rows===1){$this->db->state='ACKNOWLEDGED';$this->db->token=null;}
+            if($this->affected_rows===1 && $this->db->ackCommittedThenError)
+                throw new RuntimeException('simulated lost ACK confirmation after commit');
         }elseif(str_contains($this->sql,"SET STATUS='REVIEW_REQUIRED'")){
-            $this->affected_rows=$this->db->failReview?0:1;
+            $this->affected_rows=(!$this->db->failReview && $this->db->state==='PROCESSING'
+                && $this->db->token===$this->inputs['values'][2])?1:0;
             if($this->affected_rows===1){$this->db->state='REVIEW_REQUIRED';$this->db->token=null;}
         }
         return true;
@@ -71,7 +83,7 @@ final class MockUc111Statement {
         $digest=hash('sha256','uc111:stage-intent:v1|77|90');
         if($this->db->badFingerprint)$digest=str_repeat('b',64);
         $row=[
-            'INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED',$digest,
+            'INSCRIPCIO',$this->db->sourceId,'NOVICE_JASOM_STAGE_REQUESTED',$digest,
             $this->db->state,$this->db->token,null,$this->db->attempts,
             'JASOM',$idpag,'0',$this->db->noviceApproved?1:0,
             'CURS','COMMITTED',90,
@@ -133,10 +145,12 @@ final class TrustedContextFake implements Uc111JasomStageTrustedContextSource {
     public bool $unavailable=false;
     public bool $changeSecond=false;
     public bool $changeThird=false;
+    public ?array $personOverride=null;
     public function resolve(mysqli $db,int $enrollmentId,int $idpag,string $eventFingerprint):array {
         ++$this->calls;
         if($this->unavailable)throw new RuntimeException('no authority');
         $ctx=trusted($enrollmentId,$idpag,$eventFingerprint);
+        if($this->personOverride!==null)$ctx['person']=$this->personOverride;
         if($this->changeSecond&&$this->calls===2)$ctx['person']['party_key']='person:verified-but-different';
         if($this->changeThird&&$this->calls===3)$ctx['person']['party_key']='person:verified-but-different';
         return $ctx;

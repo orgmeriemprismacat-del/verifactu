@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 /**
  * Strict consumer boundary: labels and hashes are necessary but insufficient;
- * the implementing resolver MUST prove them by querying verified private
- * records. This class neither manufactures a person key nor fiscal figures.
+ * the implementing resolver MUST query the approved persisted sources.
+ * The complete enrollment DNI/NIE source is approved by DEC-UC111-IDENTITAT-
+ * DOCUMENT-COMPLET-2026-10-26-01; a directory is not a prerequisite for it.
+ * This class neither manufactures source authority nor fiscal figures.
  */
 final class Uc111JasomStageTrustedContext
 {
@@ -21,12 +23,19 @@ final class Uc111JasomStageTrustedContext
         }
         $person = $raw['person'];
         self::exactKeys($person, ['party_key','authority','person_ref','verification_sha256'], 'PERSON');
-        if ($person['authority'] !== 'VERIFIED_PERSON_DIRECTORY'
+        if (!in_array($person['authority'], [
+                'VERIFIED_PERSON_DIRECTORY','PERSISTED_WEB_ENROLLMENT_DOCUMENT',
+            ], true)
             || !is_string($person['party_key'])
             || !preg_match('/^[A-Za-z0-9][A-Za-z0-9:_-]{0,99}$/D', $person['party_key'])
             || !is_string($person['person_ref'])
             || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,119}$/D', $person['person_ref'])
             || !self::hashFormat($person['verification_sha256'])) {
+            self::deny();
+        }
+        if ($person['authority'] === 'PERSISTED_WEB_ENROLLMENT_DOCUMENT'
+            && ($person['person_ref'] !== 'WEB:INSCRIPCIO:'.$idInsc
+                || preg_match('/^legacy-dni-sha256:[a-f0-9]{64}$/D',$person['party_key']) !== 1)) {
             self::deny();
         }
         $price = $raw['price'];

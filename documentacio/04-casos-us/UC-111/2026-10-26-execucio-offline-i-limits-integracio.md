@@ -1,5 +1,11 @@
 # UC-111 #1109 — execució PHP i límit d'integració (26/10/2026)
 
+**SUPERADA PARCIALMENT la necessitat d'un directori independent per persona:**
+la responsable aprova DNI/NIE complet com a identificador entre matrícules.
+[Decisió aplicada, proveïdor i proves posteriors](2026-10-26-identitat-dni-nie-i-ack-cas.md).
+El pendent de preu/fiscalitat continua; els resultats de sota pertanyen al tall
+anterior i es conserven com a evidència històrica.
+
 Branca propietària `fix/uc111-jasom-enrollment-atomicity-20261017`, HEAD inicial
 `d2f1dd8ba6d75a6961255e080894b5c864805c7a`, sobre
 `main@cf062bcf0260d551f0c0f2d6dfd4471adfbc718c` (0 commits darrere).

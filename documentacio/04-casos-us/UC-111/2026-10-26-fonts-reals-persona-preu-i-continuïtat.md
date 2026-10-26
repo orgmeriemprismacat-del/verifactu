@@ -1,5 +1,10 @@
 # UC-111 A111-01 · contrast de fonts originals i continuïtat acadèmica (26/10/2026)
 
+**Criteri de persona posterior ja aprovat i implementat:** [DNI/NIE complet
+persistit, sense directori ni vinculació manual](2026-10-26-identitat-dni-nie-i-ack-cas.md).
+Aquesta precisió supera la part del bloqueig d'identitat d'aquest tall històric;
+no acredita el preu/fiscalitat pendent.
+
 **Continuació posterior amb execució PHP real:** [runner corregit, testimoni v2,
 guard transaccional, proves amb #1018 i qualificació d'`external_identity_link`](2026-10-26-execucio-offline-i-limits-integracio.md).
 Les indicacions «NO EXECUTAT» de sota descriuen els talls històrics corresponents;

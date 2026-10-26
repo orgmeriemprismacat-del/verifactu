@@ -1,6 +1,11 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
-**Continuació executable #1109 · 26/10/2026:** [correccions, fonts reals,
+**Tall posterior · identitat desbloquejada per la responsable:** [DNI/NIE complet,
+proveïdor implementat, ACK CAS i 35 lints/18 runners executats](2026-10-26-identitat-dni-nie-i-ack-cas.md).
+Ja no és requisit crear/acreditar un directori independent per al titular inicial.
+Resta el component autoritzat de preu/fiscalitat i la integració corresponent.
+
+**Tall anterior #1109 · 26/10/2026:** [correccions, fonts reals,
 proves PHP executades i contractes pendents](2026-10-26-execucio-offline-i-limits-integracio.md).
 33 lints, 17 runners WEB (inclosa composició amb el client real #1018), gates
 SIF i proves de dependència executats offline. Inclou el candidat existent

@@ -6,6 +6,16 @@ require __DIR__.'/support/Uc111JasomDispatchFixtures.php';
 $passed=0;
 function yes(bool $x,string $msg):void {global $passed;if(!$x)throw new RuntimeException('FAILED '.$msg);++$passed;}
 function denied(callable $fn,string $msg):void {global $passed;try{$fn();}catch(Throwable $e){++$passed;return;}throw new RuntimeException('Unexpected acceptance '.$msg);}
+foreach (['changeIntentAtAck','ackCommittedThenError'] as $race) {
+    resetRun();$db=new mysqli();$db->$race=true;
+    $source=new TrustedContextFake();$client=new StageClientFake();
+    $sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+    denied(static fn()=>$sut->dispatch($db,77),'late ACK race '.$race);
+    yes($db->state===($race==='changeIntentAtAck'?'REVIEW_REQUIRED':'ACKNOWLEDGED'),
+        'changed intent cannot ACK and committed ACK cannot be downgraded');
+    denied(static fn()=>$sut->dispatch($db,77),'no redispatch after uncertain ACK');
+    yes($client->calls===1&&$db->attempts===1,'exactly one POST despite ACK race');
+}
 
 // The public BatchProcessor has a DEV/TEST guard, but a direct caller can
 // instantiate this coordinator. Both entrypoints must reject non-test env
