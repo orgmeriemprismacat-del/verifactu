@@ -1,5 +1,7 @@
 # UC020b/UC116 · Correccions de validació, IDPAG i retenció
 
+**ACTUALITZACIÓ POSTERIOR — SUPERADA PARCIALMENT PER [dossier 65](65-provider-canonical-lliurament-i-barrera-cobrament-2026-10-26.md)** la manca de provider i lliurament executable, i l’antic main de referència. Codi completat/provat `9c128ec3…` sobre main `33f16191…`; aquest dossier 64 conserva la fotografia del seu SHA. La comprovació de dades antigues i les validacions físiques continuen pendents, sense decisions de negoci noves.
+
 **Regla aprovada:** [DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03](../../../00-control/01-governanca/DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03.md). **Codi:** `3b7cef6d9dc2a0f739ac882c1b6697d889148bb2`, PR [#1317](https://github.com/orgmeriemprismacat-del/verifactu/pull/1317). Base `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`; candidat anterior `278fe7bfc1c5c673a645cb395a423537661fca8d`. Main reconsultat i sense canvis. No integrat ni desplegat.
 
 La responsable confirma que l’alumne s’inscriu com sempre; la denegació aplica AP/ordinària i s’informa, sense acceptar una nova oferta. Si després no vol fer el curs, es tramita la baixa habitual. Ella concedeix i revoca els permisos; els justificants ja consten a l’origen. La retenció és de tres mesos des de la resolució, sempre, i confirma «Sí, l’últim dia del tercer mes» quan no existeix el dia homòleg.
