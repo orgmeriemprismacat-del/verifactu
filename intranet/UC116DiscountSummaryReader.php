@@ -10,9 +10,9 @@ final class UC116DiscountSummaryReader
     {
         if ($id < 1) throw new RuntimeException('UC116_INVALID_INSCRIPTION', 422);
         $stmt = $web->prepare('SELECT ' . self::COLUMNS . ' FROM inscripcions WHERE ID=? LIMIT 2');
-        $stmt->bind_param('i', $id);
-        $stmt->execute();
-        $stmt->store_result();
+        if (!$stmt->bind_param('i', $id) || !$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('UC116_WEB_READ_UNAVAILABLE', 503);
+        }
         if ($stmt->num_rows !== 1) throw new RuntimeException('UC116_WEB_INSCRIPTION_MISSING_OR_AMBIGUOUS', 409);
         $rows = $this->readRows($stmt, 1);
         if (count($rows) !== 1) {
@@ -31,9 +31,9 @@ final class UC116DiscountSummaryReader
         $sql = 'SELECT ' . self::COLUMNS . ' FROM inscripcions '
             . 'WHERE TIPUS_DESC IN (5,6,7,8) AND ID<? ORDER BY ID DESC LIMIT 51';
         $stmt = $web->prepare($sql);
-        $stmt->bind_param('i', $before);
-        $stmt->execute();
-        $stmt->store_result();
+        if (!$stmt->bind_param('i', $before) || !$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('UC116_WEB_READ_UNAVAILABLE', 503);
+        }
         $rows = array_map(
             static fn(array $row): array => UC116DiscountSummary::present($row),
             $this->readRows($stmt, 50)
@@ -56,9 +56,9 @@ final class UC116DiscountSummaryReader
         // Scope to exactly one document and bound the result. Never echo DNI.
         $stmt = $web->prepare('SELECT ' . self::COLUMNS
             . ' FROM inscripcions WHERE DNI=? ORDER BY ID DESC LIMIT 21');
-        $stmt->bind_param('s', $document);
-        $stmt->execute();
-        $stmt->store_result();
+        if (!$stmt->bind_param('s', $document) || !$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('UC116_WEB_READ_UNAVAILABLE', 503);
+        }
         $rows = $this->readRows($stmt, 20);
         $entries = [];
         foreach ($rows as $row) {
@@ -94,19 +94,38 @@ final class UC116DiscountSummaryReader
     /** @return list<array<string,mixed>> */
     private function readRows(mysqli_stmt $stmt, int $limit): array
     {
+        // SQL returns at most one look-ahead row beyond the visible page.
+        // Read that bounded result completely, including EOF: a false fetch
+        // or a premature end must not become a successful partial list.
+        $expected = $stmt->num_rows;
+        if (!is_int($expected) || $expected < 0 || $expected > $limit + 1) {
+            throw new RuntimeException('UC116_WEB_READ_COUNT_INVALID', 503);
+        }
         // Bind once before iterating the stored result. Rebinding on every
         // fetch could invalidate reference storage on some mysqli versions.
         $id=$idpag=$course=$year=$month=$type=$status=$payable=$paid=null;
         if (!$stmt->bind_result($id,$idpag,$course,$year,$month,$type,$status,$payable,$paid)) {
             throw new RuntimeException('UC116_WEB_READ_BINDING_FAILED', 503);
         }
-        $rows=[];
-        while (count($rows) < $limit && $stmt->fetch()) {
-            $rows[]=[
-                'ID'=>$id,'IDPAG'=>$idpag,'CURS'=>$course,'ANY'=>$year,
-                'MES'=>$month,'TIPUS_DESC'=>$type,'VALID_DESC'=>$status,
-                'A_PAGAR'=>$payable,'PAGAMENT'=>$paid,
-            ];
+        $rows=[]; $seen=0;
+        while (($fetched = $stmt->fetch()) !== null) {
+            if ($fetched !== true || $seen >= $expected) {
+                throw new RuntimeException('UC116_WEB_READ_FETCH_FAILED', 503);
+            }
+            ++$seen;
+            if (count($rows) < $limit) {
+                $rows[]=[
+                    'ID'=>$id,'IDPAG'=>$idpag,'CURS'=>$course,'ANY'=>$year,
+                    'MES'=>$month,'TIPUS_DESC'=>$type,'VALID_DESC'=>$status,
+                    'A_PAGAR'=>$payable,'PAGAMENT'=>$paid,
+                ];
+            }
+        }
+        if ($stmt->errno !== 0) {
+            throw new RuntimeException('UC116_WEB_READ_FETCH_FAILED', 503);
+        }
+        if ($seen !== $expected) {
+            throw new RuntimeException('UC116_WEB_READ_INCOMPLETE', 503);
         }
         return $rows;
     }

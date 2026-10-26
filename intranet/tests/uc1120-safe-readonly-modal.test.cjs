@@ -62,4 +62,13 @@ check(page.includes('minlength="3" maxlength="30"') &&
 check(js.includes('/^[A-Za-z0-9 .\\/-]{3,30}$/'), 'Browser lookup permits academic separators without stripping them');
 check(api.includes('UC116DiscountSummaryReader::documentQuery(') &&
     reader.includes('$document = self::documentQuery($document);'), 'API and direct reader share academic query validation');
+check((reader.match(/!\$stmt->execute\(\) \|\| !\$stmt->store_result\(\)/g) || []).length === 3,
+    'Every read rejects failed execution or result storage');
+check(reader.includes('while (($fetched = $stmt->fetch()) !== null)') &&
+    reader.includes('$fetched !== true || $seen >= $expected'), 'False fetch is not a successful end of data');
+check(reader.includes('if ($seen !== $expected)') &&
+    reader.includes("'UC116_WEB_READ_INCOMPLETE', 503"), 'Truncated stored result rejects the whole read');
+check(reader.includes('if ($stmt->errno !== 0)'), 'Terminal driver error cannot masquerade as normal EOF');
+check(reader.includes('if (count($rows) < $limit)') && reader.includes('++$seen;'),
+    'Look-ahead row is verified without expanding the visible result');
 console.log(`UC1120 static contract: ${count} PASS / 0 FAIL`);
