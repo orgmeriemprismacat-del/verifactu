@@ -60,6 +60,9 @@ function fixture(options, test) {
             'js1619773569/pay-pack-return.js',
         ];
         for (const file of returnPaths) put('web/' + file, '// synthetic, not executed\n');
+        for (const file of [...(options.extraWebFiles || []), ...(options.extraWebRuntimeFiles || [])]) {
+            put('web/' + file, '// additional broad-manifest fixture, never executed\n');
+        }
         // .php doubles are executed by Node, not included by the application.
         put('sif/scripts/inspect-web-pay-release.php', inspector('web'));
         put('sif/scripts/inspect-sif-code-release.php', inspector('sif'));
@@ -67,7 +70,8 @@ function fixture(options, test) {
         put('sif/config/pay-web-dependencies.json', JSON.stringify([...returnPaths, ...(options.dependencies || ['index.php'])]));
         put('sif/config/pay-domain-deployment.json', JSON.stringify({sifFiles:[
             'src/Fixture.php', 'scripts/inspect-web-pay-release.php', 'scripts/inspect-sif-code-release.php',
-        ], webFiles:['index.php', ...(options.extraWebFiles || [])], webRuntimeFiles:[]}));
+        ], webFiles:['index.php', ...(options.extraWebFiles || [])],
+            webRuntimeFiles:[...(options.extraWebRuntimeFiles || [])]}));
         put(guideRelative, options.guide ?? '# Synthetic release\n\nNot authorized for activation.\n');
         if (options.missingGuide) fs.unlinkSync(path.join(source, guideRelative));
         if (options.guideLink) {
@@ -161,6 +165,39 @@ check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => 
         assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
         assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
         assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+    }
+}));
+const packReturnPrivatePaths = [
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'respostaPagamentPack.php',
+    'js1619773569/pay-pack-return.js',
+];
+for (const [catalog, option] of [
+    ['broad webFiles', 'extraWebFiles'],
+    ['broad webRuntimeFiles', 'extraWebRuntimeFiles'],
+]) check('PACK private return cannot leak through ' + catalog, () =>
+    fixture({[option]:packReturnPrivatePaths}, ({result, output}) => {
+        assert.equal(result.status, 0, result.stderr);
+        for (const file of packReturnPrivatePaths) {
+            assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+        }
+    })
+);
+check('same canonical URL helper in two WEB manifests copies once', () => fixture({
+    extraWebFiles:['inc/PrismaPayUrls.php'],
+    extraWebRuntimeFiles:['inc/PrismaPayUrls.php'],
+}, ({result, output, read}) => {
+    assert.equal(result.status, 0, result.stderr);
+    const records = read('manifest.json').files;
+    for (const destination of [
+        'pay-dev/htdocs/private/checkout-release/inc/PrismaPayUrls.php',
+        'web-dev/htdocs/inc/PrismaPayUrls.php',
+    ]) {
+        assert.equal(records.filter(x => x.destination === destination).length, 1, destination);
+        assert.ok(fs.existsSync(path.join(output, destination)), destination);
     }
 }));
 check('existing output is never overwritten', () => fixture({outputExists:true}, ({result, output}) => {
