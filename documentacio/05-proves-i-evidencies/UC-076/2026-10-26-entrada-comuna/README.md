@@ -58,3 +58,5 @@ Revalidació documental: 374 destinacions relatives inspeccionades, 370 presents
 cap enllaç nou o promogut trencat. Quatre enllaços ja trencats a main es
 registren amb fitxer/prova i propietari UC130/UC001 a [la comprovació](document-links.json),
 sense modificar aquells fronts. Àncores, URLs remotes i Mermaid no s’han renderitzat.
+
+CI observat al commit publicat `0cf89f42dc4ad4a67d6876c3d2aafe6819f06614`: 36 runs en failure. Cinc jobs UC009/UC054/UC005/SIF inspeccionats amb `steps=[]`; mostra de log 404/BlobNotFound. Causa no exposada; cap error de codi executat acreditat ni PASS de CI. [IDs i observació](ci-observation.json). No es fa rerun del gate ajornat ni es modifiquen workflows.
