@@ -1,0 +1,90 @@
+name: UC-014 PlantUML render and safe offline contracts
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/render-uc014-plantuml.py'
+      - '.github/workflows/uc014-plantuml-offline.yml'
+      - 'documentacio/04-casos-us/UC-014/**'
+      - 'documentacio/05-proves-i-evidencies/UC-014/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plantuml-render:
+    name: PlantUML SVG 15/15 and evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact GitHub SHA
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install local PlantUML and Graphviz (no SaaS)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends plantuml graphviz
+          plantuml -version
+          dot -V
+      - name: Render 15 diagrams and record results
+        run: python3 .github/scripts/render-uc014-plantuml.py --output-dir uc014-plantuml-artifacts
+      - name: Publish render summary
+        if: always()
+        shell: bash
+        run: |
+          if test -f uc014-plantuml-artifacts/render-result.md; then
+            cat uc014-plantuml-artifacts/render-result.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'UC-014 PlantUML: no render report (runner/bootstrap blocked)' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Retain source SVG and SHA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uc014-plantuml-svg-and-evidence
+          path: uc014-plantuml-artifacts/
+          retention-days: 30
+          if-no-files-found: warn
+
+  safe-offline-contracts:
+    name: UC-014 no-DB / no-Redsys functional contracts
+    needs: plantuml-render
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SIF_ENV: test
+      SIF_REDSYS_COURSE_CUTOVER_ENABLED: '0'
+      SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED: '0'
+      WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openssl
+          coverage: none
+      - name: Offline PHP and Node regression checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '# UC-014 offline checks (no DB/network/checkout)'
+            php -n web/tests/uc014_course_intent_client_contract_test.php
+            php -n sif/tests/run-course-billing-confirmation-pure.php
+            php web/tests/uc014_course_checkout_token_test.php
+            node web/tests/uc014_billing_checkout_wiring_test.cjs
+            node web/tests/pay_course_return_frontend_test.cjs
+            php sif/tests/run-uc014-prior-invoice-no-db.php
+          } 2>&1 | tee uc014-offline-tests.log
+      - name: Retain reproducible offline test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uc014-offline-tests-log
+          path: uc014-offline-tests.log
+          retention-days: 30
+          if-no-files-found: warn
