@@ -1,6 +1,12 @@
 # Proves locals SIF (PHP/MySQL)
 
 
+## Contracte de composició UC-002/023/047/058 (candidata #1331)
+
+`php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` és **un contracte només de codi**, sense connexió SQL ni cap efecte econòmic. Quan es reprenguin les proves sota #1239, ha de verificar ruta Intranet→SIF HMAC, recuperació original→resum→outbox, manifest PAY i barreres 503. No autoritza retirar-les. `php sif/tests/run-uc023-family-postcommit-recovery-no-db.php` prepara les regressions PDO fake d'IDPAG/UUID/DECIMAL i els replays. **Execució PHP de tots dos runners ajornada**, no un PASS. La [traça de font actual](../../documentacio/05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json) només acredita 24 predicats JS/V8 verificats amb els SHA originals.
+
+
+
 > **Bases de dades (confirmació 10/10/2026):** [Matriu de bases de dades per entorn](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
 > Les bases de dades `sif_legacy_test` i `sif_legacy_intranet_test` citades més avall són fixtures locals de la suite SIF, **no** bases WEB/INTRANET TEST de l'arquitectura desplegada.
