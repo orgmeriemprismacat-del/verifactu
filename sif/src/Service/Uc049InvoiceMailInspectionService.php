@@ -140,30 +140,13 @@ final class Uc049InvoiceMailInspectionService
         if (!is_string($path) || trim($path) === '') {
             throw SifException::conflict('UC049 document storage path is invalid');
         }
-        // When the fiscal contact reader is wired, pin *all* issuer-facing
-        // recipient identity fields to the immutable ALTA, not just the email.
-        // Invoice rows can be edited independently of frozen fiscal records;
-        // such a divergence must be rejected before custody bytes are opened.
-        // The private QA CLI without the reader preserves its review-only
-        // compatibility path; it never enables delivery.
+        // Compare the mutable invoice row with the immutable fiscal receiver
+        // before any private PDF read; this is NOT mailbox authorization.
         $frozenBilling = $frozen['payload']['billing'] ?? null;
         if ($this->contactEvidenceReader !== null) {
-            $currentFiscalName = $invoice['BILLING_NOM_RAO'] ?? null;
-            $currentFiscalNif = $invoice['BILLING_NIF_CIF'] ?? null;
-            $frozenFiscalName = is_array($frozenBilling) ? ($frozenBilling['name'] ?? null) : null;
-            $frozenFiscalNif = is_array($frozenBilling) ? ($frozenBilling['nif'] ?? null) : null;
-            if (!is_string($currentFiscalName) || trim($currentFiscalName) === ''
-                || !is_string($currentFiscalNif) || trim($currentFiscalNif) === ''
-                || !is_string($frozenFiscalName) || trim($frozenFiscalName) === ''
-                || !is_string($frozenFiscalNif) || trim($frozenFiscalNif) === ''
-                || !hash_equals(trim($frozenFiscalName), trim($currentFiscalName))
-                || !hash_equals(
-                    strtoupper(trim($frozenFiscalNif)),
-                    strtoupper(trim($currentFiscalNif))
-                )
-            ) {
-                throw SifException::conflict('UC049 current fiscal receiver differs from immutable ALTA');
-            }
+            Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(
+                $invoice, $frozenBilling
+            );
         }
         // An operator-confirmed UC069 fiscal snapshot is useful evidence,
         // but even a perfect match is NOT proof of mailbox ownership or a
