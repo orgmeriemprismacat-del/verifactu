@@ -1,0 +1,555 @@
+UC-082 resolver compatibility — local verification 2026-10-16 UTC
+Main ac7ca979e6e9019bf425f60054038c9f60a8b6d4
+#992 parent e7c07ff22e5a0e74122a7c9aed23389de1baa876
+#918 83c09190fd998131f7d7dea368efbc1c64392b7c (exact remote bytes)
+#926 c6ebaaa49a3158c29a49a6f3156fe6d5890ec281
+#997 acceptance 49e38d1521d84c2ed9323e99760f66605958e68d (consumed only)
+Baseline UC082-JSON-ORDER-01: owner #918 compatibility on #992 e7c07ff: 2 PASS / 1 FAIL.
+Final below. No DB/network/flag activation. PDO fixtures are not MySQL verification.
+Roundtrip repeats 66 baseline checks; only 6 additional cases.
+
+$ php test-runtime/sif/tests/run-uc082-batch-no-db.php
+exit=0
+PASS interruption surfaces after two committed items
+PASS partial run remains resumable
+PASS partial run has one UC081 incident and opening journal
+PASS retry completes same run without duplicate items
+PASS confirmed UC053 resolution preserved
+PASS completed replay idempotent
+PASS completed replay preserves original incident reference
+PASS replay never reopens a closed UC081 incident
+PASS authorized status includes evidence for UC053 handoff
+PASS completion never asserts economic resolution
+PASS same key different scope rejected
+PASS conflict preserves original run
+PASS new key preserves old history
+PASS unauthorized role rejected
+PASS permission checked before persistence
+PASS cross environment run rejected
+PASS cross environment status rejected
+PASS incomplete capture rejected before run
+PASS consumer rejects unsupported submicrosecond precision
+PASS descriptor cursor must bind real snapshot bytes
+PASS corrupted evidence prevents successful replay
+PASS completed run missing an item is not silently repaired
+PASS duplicate semantic item is detected without pretending schema uniqueness
+PASS audit failure blocks run creation
+PASS audit and ledger creation share rollback
+PASS audit failure also rolls back incident and opening journal
+PASS failed commit never reports success
+PASS failed commit rolls back fixture
+PASS incident unavailable blocks untracked run
+PASS incident failure leaves no orphan run
+PASS real capture service composes with real dependency inspector
+PASS fiscal line origin exposes an invoice even when fact_rels bridge is absent
+PASS source transactions closed after capture
+PASS source capture executes no data mutations
+PASS second source failure returns no partial bundle
+PASS failed source capture rolled back
+PASS source database pair mismatch rejected
+PASS duplicate scope rejected
+PASS empty scope rejected
+PASS out of range enrollment rejected
+PASS out of scope WEB rows rejected
+PASS production actor rejected
+PASS later captures create a separately traced revalidation
+PASS revalidation preserves all previous items and resolutions
+PASS revalidation link is idempotent
+PASS status exposes subsequent capture history
+PASS old captures cannot be presented as a fresh revalidation
+PASS a run cannot revalidate itself
+PASS operator list uses bounded keyset pagination
+PASS next page does not repeat the preceding run
+PASS read role can inspect a run
+PASS read role cannot create or resume a run
+PASS authenticated operator controller returns authorized status
+PASS read controller cannot route a write action
+PASS read controller rejects a string cursor
+PASS empty read role configuration denies access
+PASS V2 persists unlinked SIF invoice and WEB enrollment plus financial gap
+PASS full inventory coverage is explicit
+PASS V1 input keeps historical comparator semantics
+PASS revalidation cannot silently downgrade inventory coverage
+PASS V1 lot can be revalidated by a new traced V2 lot
+PASS operator page never includes another environment
+PASS recheck audit failure is surfaced
+PASS failed recheck link preserves its independently completed capture
+PASS recheck link can be recovered without another capture
+PASS TPV run cannot be reused by UC082
+UC082_LOCAL_FIXTURES_COMPLETE; MYSQL_AND_CROSS_HOST_NOT_EXECUTED
+
+$ php test-runtime/sif/tests/run-uc082-evidence-order-no-db.php
+exit=0
+PASS original frozen item remains valid after resolution
+PASS object member ordering is immaterial at every depth
+PASS ordered scope list cannot be reordered
+PASS JSON object cannot replace an ordered list
+PASS numeric string cannot become integer
+PASS boolean cannot become integer
+PASS single cent evidence change rejected
+PASS unknown field rejected even when null
+PASS missing evidence field rejected
+PASS changed frozen hash rejected
+PASS changed expected plan cannot reuse old hash
+UC082_EVIDENCE_ORDER: 11 PASS / 0 FAIL; no MySQL or transaction test
+
+$ php test-runtime/sif/tests/run-uc082-uc053-roundtrip-no-db.php
+exit=0
+PASS interruption surfaces after two committed items
+PASS partial run remains resumable
+PASS partial run has one UC081 incident and opening journal
+PASS retry completes same run without duplicate items
+PASS confirmed UC053 resolution preserved
+PASS completed replay idempotent
+PASS completed replay preserves original incident reference
+PASS replay never reopens a closed UC081 incident
+PASS authorized status includes evidence for UC053 handoff
+PASS completion never asserts economic resolution
+PASS same key different scope rejected
+PASS conflict preserves original run
+PASS new key preserves old history
+PASS unauthorized role rejected
+PASS permission checked before persistence
+PASS cross environment run rejected
+PASS cross environment status rejected
+PASS incomplete capture rejected before run
+PASS consumer rejects unsupported submicrosecond precision
+PASS descriptor cursor must bind real snapshot bytes
+PASS corrupted evidence prevents successful replay
+PASS completed run missing an item is not silently repaired
+PASS duplicate semantic item is detected without pretending schema uniqueness
+PASS audit failure blocks run creation
+PASS audit and ledger creation share rollback
+PASS audit failure also rolls back incident and opening journal
+PASS failed commit never reports success
+PASS failed commit rolls back fixture
+PASS incident unavailable blocks untracked run
+PASS incident failure leaves no orphan run
+PASS real capture service composes with real dependency inspector
+PASS fiscal line origin exposes an invoice even when fact_rels bridge is absent
+PASS source transactions closed after capture
+PASS source capture executes no data mutations
+PASS second source failure returns no partial bundle
+PASS failed source capture rolled back
+PASS source database pair mismatch rejected
+PASS duplicate scope rejected
+PASS empty scope rejected
+PASS out of range enrollment rejected
+PASS out of scope WEB rows rejected
+PASS production actor rejected
+PASS later captures create a separately traced revalidation
+PASS revalidation preserves all previous items and resolutions
+PASS revalidation link is idempotent
+PASS status exposes subsequent capture history
+PASS old captures cannot be presented as a fresh revalidation
+PASS a run cannot revalidate itself
+PASS operator list uses bounded keyset pagination
+PASS next page does not repeat the preceding run
+PASS read role can inspect a run
+PASS read role cannot create or resume a run
+PASS authenticated operator controller returns authorized status
+PASS read controller cannot route a write action
+PASS read controller rejects a string cursor
+PASS empty read role configuration denies access
+PASS V2 persists unlinked SIF invoice and WEB enrollment plus financial gap
+PASS full inventory coverage is explicit
+PASS V1 input keeps historical comparator semantics
+PASS revalidation cannot silently downgrade inventory coverage
+PASS V1 lot can be revalidated by a new traced V2 lot
+PASS operator page never includes another environment
+PASS recheck audit failure is surfaced
+PASS failed recheck link preserves its independently completed capture
+PASS recheck link can be recovered without another capture
+PASS TPV run cannot be reused by UC082
+UC082_LOCAL_FIXTURES_COMPLETE; MYSQL_AND_CROSS_HOST_NOT_EXECUTED
+PASS roundtrip UC053 accepts actual V2 frozen item despite member order
+PASS roundtrip real UC053 service resolves supported simple case after two reads
+PASS roundtrip batch replay preserves real UC053 resolution
+PASS roundtrip neither repository changes the frozen evidence
+PASS roundtrip resolver retry reuses durable intent and terminal receipt
+PASS roundtrip individual resolution neither closes global financial gap nor duplicates incident
+UC082_UC053_ROUNDTRIP: 6 PASS / 0 FAIL after 66 baseline checks; PDO doubles, synthetic source, no MySQL/E2E
+
+$ php owner918-live/sif/tests/run-uc053-uc082-compatibility-no-db.php review/sif
+exit=0
+PASS #992 validator accepts immutable evidence after UC-053 resolution
+PASS #992 validator detects forbidden changes to frozen evidence
+UC-053/UC-082 compatibility: 3 PASS / 0 FAIL (owner validator only, no MySQL).
+
+$ php test-runtime/sif/tests/run-uc082-query-no-dependencies.php
+exit=0
+PASS query works without loading runtime comparators
+PASS empty inventory is a valid authorized page
+PASS neither #926 nor #918 class loaded for read actions
+PASS resolution cannot be routed by a read controller
+PASS invalid UUID rejected before query
+PASS oversized page rejected before query
+PASS negative cursor rejected before query
+PASS payload cannot inject actor metadata
+PASS rejected read actions never reach the persistence port
+PASS unlisted authenticated role denied
+QUERY_CONTRACT_ONLY; NO MYSQL_OR_HTTP_AUTHENTICATION_EXECUTED
+
+$ python review/sif/tests/uc082-route-boundaries.py
+exit=0
+PASS public/api/reconciliation/legacy-batch.php GET -> 405 before configuration/PDO
+PASS public/api/reconciliation/legacy-batch.php POST -> 503 before configuration/PDO
+PASS public/sif/reconciliacio/actions.php GET -> 405 before configuration/PDO
+PASS public/sif/reconciliacio/actions.php POST -> 503 before configuration/PDO
+PASS public/sif/reconciliacio/index.php GET -> 503 before configuration/PDO
+PASS public/sif/reconciliacio/index.php POST -> 405 before configuration/PDO
+6 PASS / 0 FAIL; PHP GUARDS ONLY
+
+$ php owner926/sif/tests/Unit/Uc082RunIdentityTest.php
+exit=0
+PASS new snapshot candidate
+PASS no false atomic or persistence GO
+PASS stable identity
+PASS new is not replay
+PASS same key equivalent snapshot replay candidate
+PASS changed content same key conflict
+PASS new cursor same key conflict
+PASS rule change same key conflict
+PASS new key new input
+PASS time mismatch exposed
+PASS incomplete source never claims zero differences
+PASS missing WEB descriptor rejected
+PASS timezone-less cursor rejected
+PASS boolean completeness mandatory
+PASS empty source rejected
+PASS untrusted previous fingerprint rejected
+PASS impossible calendar date rejected
+PASS JSON object ordering independent
+PASS idempotency conflict not masked by partial input
+PASS equivalent timezones not flagged as different instant
+PASS same key different scope is conflict
+PASS actor change does not redefine source identity
+PASS oversized snapshot rejected
+PASS integer completeness rejected
+PASS empty idempotency key rejected
+PASS submicrosecond precision rejected instead of silent truncation
+PASS six digit capture precision preserved exactly
+
+$ python review/sif/tests/Contract/uc082_cli_contract_test.py --target-root owner926
+exit=0
+TARGET RunIdentity.php git_blob=39e9b2dd0191b8d61b3a30a18e10535444af6c40
+TARGET inspect-run.php git_blob=ff37798aea3980abc290cbc06f8381d7e440ed3a
+test_changed_content_same_key_is_conflict (__main__.CliContract.test_changed_content_same_key_is_conflict) ... ok
+test_different_capture_instants_are_exposed (__main__.CliContract.test_different_capture_instants_are_exposed) ... ok
+test_empty_and_oversized_snapshot_rejected (__main__.CliContract.test_empty_and_oversized_snapshot_rejected) ... ok
+test_incomplete_source_does_not_claim_complete (__main__.CliContract.test_incomplete_source_does_not_claim_complete) ... ok
+test_invalid_previous_metadata_rejected (__main__.CliContract.test_invalid_previous_metadata_rejected) ... ok
+test_missing_source_metadata_rejected (__main__.CliContract.test_missing_source_metadata_rejected) ... ok
+test_nominal_does_not_claim_go_or_disclose_snapshot_records (__main__.CliContract.test_nominal_does_not_claim_go_or_disclose_snapshot_records) ... ok
+test_non_boolean_completeness_rejected (__main__.CliContract.test_non_boolean_completeness_rejected) ... ok
+test_replay_is_only_a_candidate (__main__.CliContract.test_replay_is_only_a_candidate) ... ok
+test_submicrosecond_metadata_must_not_alias_a_replay (__main__.CliContract.test_submicrosecond_metadata_must_not_alias_a_replay) ... ok
+test_symlink_snapshot_rejected (__main__.CliContract.test_symlink_snapshot_rejected) ... ok
+test_timestamp_without_timezone_or_impossible_date_rejected (__main__.CliContract.test_timestamp_without_timezone_or_impossible_date_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.267s
+
+OK
+
+$ php test-runtime/sif/tests/run-uc053-snapshot-no-db.php
+exit=0
+UC-053 snapshot inspection: 15 PASS, 0 FAIL (offline PHP)
+UC-053 expanded inventory: 19 PASS, 0 FAIL (offline PHP)
+
+$ php test-runtime/sif/tests/run-uc053-inspector-compatibility-no-db.php
+exit=0
+PASS concurrent FULL output: base
+PASS frozen historical mode: base
+PASS concurrent FULL output: missing
+PASS frozen historical mode: missing
+PASS concurrent FULL output: duplicate
+PASS frozen historical mode: duplicate
+PASS concurrent FULL output: family
+PASS frozen historical mode: family
+PASS concurrent FULL output: unlinked
+PASS frozen historical mode: unlinked
+UC-053 inspector compatibility: 10 PASS / 0 FAIL.
+
+$ php test-runtime/sif/tests/run-uc053-workflow-no-db.php
+exit=0
+PASS preview never creates a competing UC-082 run or item
+PASS unauthorized preview rejected
+PASS denied preview never reads source
+PASS existing batch item remains pending before recheck
+PASS unauthorized resolution rejected before intent
+PASS denied resolution cannot create durable intent
+PASS two-source stable recheck resolves supported dimensions
+PASS intent and terminal evidence recorded
+PASS resolve replay never repeats action
+PASS same request incompatible decision rejected
+PASS stale item version rejected
+PASS item inspection preserves recorded resolution
+PASS new disagreement reopens with new append-only evidence
+PASS state change between reads blocks resolution
+PASS source outage not called resolved
+PASS interrupted intent remains recoverable
+PASS same request recovers interrupted read
+PASS intent failure blocks external repair
+PASS no WEB mutation before durable intent
+PASS journal failure after WEB commit remains visible
+PASS repair performed once, no false terminal
+PASS postcommit retry rechecks rather than repeating repair
+PASS repair receipt idempotent
+PASS amount conflict cannot use summary repair
+PASS group conflict cannot use summary repair
+PASS stale summary state cannot use summary repair
+PASS shared funds cannot use summary repair
+PASS lifecycle history cannot use summary repair
+PASS unverified bridge cannot use summary repair
+PASS SIF state conflicts with balance cannot use summary repair
+PASS overpaid amount without classification cannot use summary repair
+PASS absent #946 dependency stays pending
+PASS source hash mismatch rejected
+PASS invalid source never persisted
+PASS coverage reports invoice and enrollment without bridges
+PASS explicit missing identities are retained
+PASS WEB-only bridge is visible without inventing its invoice
+PASS duplicate snapshot relation visible for per-item review
+PASS cent difference exact at large values
+PASS floating monetary input rejected
+PASS ambiguous enrollment ID rejected
+PASS unbounded scan rejected
+PASS unknown scope rejected
+UC-053 workflow: 43 PASS / 0 FAIL (in-memory store, synthetic two-source adapter).
+
+$ php test-runtime/sif/tests/run-uc053-pdo-boundaries-no-db.php
+exit=0
+PASS separate source read transactions finish
+PASS enrollment scope expands to linked invoice
+PASS free-text notes never escape source adapter
+PASS unpaid issued invoice and zero legacy payment are coherent
+PASS source state hash covers exact minimized snapshot
+PASS reader performs no data mutations
+PASS source cannot join fiscal transaction
+PASS source rejects same SIF/WEB session
+PASS nontransactional source rejected
+PASS missing source tables rejected
+PASS read outage surfaces
+PASS both reads roll back on source outage
+PASS truncated relation export never complete
+PASS existing UC-082 identity item is consumed unchanged
+PASS item provides explicit source scope
+PASS JSON member order does not invalidate UC-053 source evidence
+PASS journal writes require owned transaction
+PASS journal lock cannot join fiscal transaction
+PASS journal named-lock lifecycle and commit execute
+PASS journal callback failure surfaces
+PASS journal callback failure rolls back
+PASS occupied named lock fails closed
+PASS journal commit failure surfaces
+PASS failed commit rolls back operational transaction
+PASS actual repository writes intent and terminal audit
+PASS resolution state reloads from immutable audit event
+PASS mutation restricted to per-item state/audit: sif_audit_event
+PASS UC-082 frozen evidence is never updated
+PASS mutation restricted to per-item state/audit: reconciliation_item
+PASS UC-082 frozen evidence is never updated
+PASS mutation restricted to per-item state/audit: sif_audit_event
+PASS UC-082 frozen evidence is never updated
+PASS foreign environment item rejected
+PASS batch plan evidence hash unchanged after UC-053 resolution
+UC-053 PDO boundaries: 34 PASS / 0 FAIL (PDO doubles, no MySQL).
+
+$ php owner918/sif/tests/acceptance/uc053-inventory-coverage.php owner918-live/sif/src/Service/LegacyDivergenceSnapshotInspector.php
+exit=0
+PASS diagnostic safety contract and unchanged input
+PASS diagnostic safety contract and unchanged input
+PASS COV-01: nonempty inventories without bridges must expose a review item
+PASS diagnostic safety contract and unchanged input
+PASS COV-02: extra unlinked invoice must be visible for scope/history review
+PASS diagnostic safety contract and unchanged input
+PASS COV-03: extra unlinked enrollment must be visible for scope/history review
+PASS diagnostic safety contract and unchanged input
+PASS incomplete export cannot establish a missing legacy row
+PASS diagnostic safety contract and unchanged input
+PASS multiple fiscal documents retain identity and require history, not duplicate charge
+UC-053 acceptance: 11 PASS / 0 FAIL; synthetic offline, no environment certification.
+
+No syntax errors detected in review/sif/public/api/reconciliation/legacy-batch.php
+
+No syntax errors detected in review/sif/public/sif/reconciliacio/actions.php
+
+No syntax errors detected in review/sif/public/sif/reconciliacio/index.php
+
+No syntax errors detected in review/sif/scripts/reconcile-sif-legacy-batch.php
+
+No syntax errors detected in review/sif/src/Contract/LegacyReconciliationStore.php
+
+No syntax errors detected in review/sif/src/Http/LegacyReconciliationReadController.php
+
+No syntax errors detected in review/sif/src/Repository/LegacyReconciliationRunRepository.php
+
+No syntax errors detected in review/sif/src/Service/LegacyReconciliationBatchPlan.php
+
+No syntax errors detected in review/sif/src/Service/LegacyReconciliationBatchService.php
+
+No syntax errors detected in review/sif/src/Service/LegacyReconciliationQueryService.php
+
+No syntax errors detected in review/sif/src/Service/LegacyReconciliationSnapshotCapture.php
+
+No syntax errors detected in review/sif/tests/run-uc082-batch-mysql.php
+
+No syntax errors detected in review/sif/tests/run-uc082-batch-no-db.php
+
+No syntax errors detected in review/sif/tests/run-uc082-evidence-order-no-db.php
+
+No syntax errors detected in review/sif/tests/run-uc082-query-no-dependencies.php
+
+No syntax errors detected in review/sif/tests/run-uc082-uc053-roundtrip-no-db.php
+
+node --check review/sif/public/sif/reconciliacio/app.js exit=0
+
+node --check review/sif/tests/uc082-panel-ui.test.cjs exit=0
+
+NO EXECUTAT: MySQL/InnoDB/concurrency, actual two-host capture, positive HTTP/HMAC/session/CSRF, browser (Chromium absent), recovery #946, hosting/SMTP/AEAT/PDF/CI/E2E. No environment activated.
+Git blob SHA1 of candidate sources and exact consumed dependency source:
+
+e822b1801bda1aab7dde2cb3fb5c43e85a276914 review/sif/public/api/reconciliation/legacy-batch.php
+
+b26fd9f0fad629b05de369e7ecbe0cfc9866c732 review/sif/public/sif/reconciliacio/actions.php
+
+d894014a15685c7cad66856c9b5a942a799397f8 review/sif/public/sif/reconciliacio/app.js
+
+5dc2f0599ca556df17268684c08ad3886d3c6e60 review/sif/public/sif/reconciliacio/index.php
+
+eff921af4f3709bc1e1b3a807f675fb570b109cf review/sif/public/sif/reconciliacio/style.css
+
+ab083e7f0055508b6fca6bfcaf4f2ef87f816d8b review/sif/scripts/reconcile-sif-legacy-batch.php
+
+426fb80d9b31249215deb9477ab30d2ac4870ac0 review/sif/src/Contract/LegacyReconciliationStore.php
+
+c9facba4dbcc7415d6019a1e54b5741c0f4a407b review/sif/src/Http/LegacyReconciliationReadController.php
+
+048ddab75d5de42b0b4e3ca7cb290d693b15aa13 review/sif/src/Repository/LegacyReconciliationRunRepository.php
+
+f25592c71d5245cc111b989e4ae61dda1e0a9b7f review/sif/src/Service/LegacyReconciliationBatchPlan.php
+
+994899823a80cda59837f4561dff4dee781bc2c1 review/sif/src/Service/LegacyReconciliationBatchService.php
+
+162404a3d3f2980ee4bc7fc1b96d8dec7b190aa2 review/sif/src/Service/LegacyReconciliationQueryService.php
+
+df123d2ec783b1584ce0a5d1d48ef617aefbde96 review/sif/src/Service/LegacyReconciliationSnapshotCapture.php
+
+7ffc736efb30692e5ff981ad2b51319cec3c83ca review/sif/tests/Contract/uc082_cli_contract_test.py
+
+a5392238c68e496634dbd15f8f73cd431eb80844 review/sif/tests/run-uc082-batch-mysql.php
+
+7f3aaa059518bd30484d50e5f77003d043c995ad review/sif/tests/run-uc082-batch-no-db.php
+
+e0803ebba4633be91cbc9d9ba04912e96d2ca79e review/sif/tests/run-uc082-evidence-order-no-db.php
+
+c2afebd3b38c3aea7dc89465a59d678bc4fbf48b review/sif/tests/run-uc082-query-no-dependencies.php
+
+8b32c045e1d113d379ad4fc075148eccccc222f9 review/sif/tests/run-uc082-uc053-roundtrip-no-db.php
+
+1cb617596c05d77050664f8fdee69d52d5c8b973 review/sif/tests/uc082-panel-ui.test.cjs
+
+8d6265ebef86cb829103e5489ee764cc2aa87b4a review/sif/tests/uc082-route-boundaries.py
+
+426fb80d9b31249215deb9477ab30d2ac4870ac0 test-runtime/sif/src/Contract/LegacyReconciliationStore.php
+
+68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a test-runtime/sif/src/Contract/PayloadIdempotencyValidatorInterface.php
+
+1cc97a4125df109da1f73664fc5b4e9bc3f22dd9 test-runtime/sif/src/Domain/DecimalAmount.php
+
+2bd641d8d7e251a1f8e4bc916786293b07b1e53c test-runtime/sif/src/Domain/PaymentStatusCalculator.php
+
+7576a02193023ac92b6385964a7a40986fac3d23 test-runtime/sif/src/Domain/UuidGenerator.php
+
+666b776e462322f5112b52908a178e9a026cc979 test-runtime/sif/src/Exception/SifException.php
+
+c9facba4dbcc7415d6019a1e54b5741c0f4a407b test-runtime/sif/src/Http/LegacyReconciliationReadController.php
+
+285e01c16ac21b2cdb6be0cccb8007c9e4598203 test-runtime/sif/src/Repository/IncidentActionRepository.php
+
+83812c081f6a68509af86a91faa70a171a2ce19f test-runtime/sif/src/Repository/IncidentRepository.php
+
+49da9dfafb9df21f69dda52c411ed8913b847fe2 test-runtime/sif/src/Repository/LegacyDivergenceStore.php
+
+048ddab75d5de42b0b4e3ca7cb290d693b15aa13 test-runtime/sif/src/Repository/LegacyReconciliationRunRepository.php
+
+90315cf8e2649474abc2eb649fe4b53bc7ea2077 test-runtime/sif/src/Repository/PdoLegacyDivergenceStore.php
+
+38a7ece70b50caf514ad508cef122f5808651f3c test-runtime/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php
+
+891bd4b330bf9160367253c9297ed79c70eb28d1 test-runtime/sif/src/Service/LegacyDivergenceContract.php
+
+f9200dd3b362d171d632bfbe63a19298e44653a0 test-runtime/sif/src/Service/LegacyDivergenceSnapshotInspector.php
+
+59888ae06f4d66714fbde280123de47ec9b87915 test-runtime/sif/src/Service/LegacyDivergenceSource.php
+
+c65ca2fce6fa72986d1a8f3e9cccfa89fe9db456 test-runtime/sif/src/Service/LegacyDivergenceSummaryRecovery.php
+
+f25592c71d5245cc111b989e4ae61dda1e0a9b7f test-runtime/sif/src/Service/LegacyReconciliationBatchPlan.php
+
+994899823a80cda59837f4561dff4dee781bc2c1 test-runtime/sif/src/Service/LegacyReconciliationBatchService.php
+
+162404a3d3f2980ee4bc7fc1b96d8dec7b190aa2 test-runtime/sif/src/Service/LegacyReconciliationQueryService.php
+
+df123d2ec783b1584ce0a5d1d48ef617aefbde96 test-runtime/sif/src/Service/LegacyReconciliationSnapshotCapture.php
+
+6d2403e986e3e9e552bab898b6eaa24a7e13d109 test-runtime/sif/src/Service/PayloadIdempotencyValidator.php
+
+4dc257902e607cd911c1fca7c5e03410f2a626e4 test-runtime/sif/src/Service/PdoLegacyDivergenceSource.php
+
+ebe948a8be4931385a8377ae886ae90b7f74a36e test-runtime/sif/src/Service/SifLegacyReconciliationService.php
+
+a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf test-runtime/sif/src/Service/WebInvoiceRelationWriter.php
+
+f2fbf7f8abc49144b42f2d922f33ee16c8b11666 test-runtime/sif/src/Service/WebSifInvoiceBridgePlanner.php
+
+90a706911186688d3f4e81cdcd3ef137dddadbd8 test-runtime/sif/src/autoload.php
+
+39e9b2dd0191b8d61b3a30a18e10535444af6c40 owner926/sif/tools/uc082/RunIdentity.php
+
+ff37798aea3980abc290cbc06f8381d7e440ed3a owner926/sif/tools/uc082/inspect-run.php
+
+ca747ecd9a2103e16c350fc5014acf8799bd82bc owner918-live/sif/scripts/diagnose-uc053-offline.php
+
+a867060f47913d0aa5c3fd391af2464aea2ef2d1 owner918-live/sif/scripts/reconcile-legacy-divergences.php
+
+1cc97a4125df109da1f73664fc5b4e9bc3f22dd9 owner918-live/sif/src/Domain/DecimalAmount.php
+
+2bd641d8d7e251a1f8e4bc916786293b07b1e53c owner918-live/sif/src/Domain/PaymentStatusCalculator.php
+
+666b776e462322f5112b52908a178e9a026cc979 owner918-live/sif/src/Exception/SifException.php
+
+49da9dfafb9df21f69dda52c411ed8913b847fe2 owner918-live/sif/src/Repository/LegacyDivergenceStore.php
+
+90315cf8e2649474abc2eb649fe4b53bc7ea2077 owner918-live/sif/src/Repository/PdoLegacyDivergenceStore.php
+
+38a7ece70b50caf514ad508cef122f5808651f3c owner918-live/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php
+
+891bd4b330bf9160367253c9297ed79c70eb28d1 owner918-live/sif/src/Service/LegacyDivergenceContract.php
+
+f9200dd3b362d171d632bfbe63a19298e44653a0 owner918-live/sif/src/Service/LegacyDivergenceSnapshotInspector.php
+
+59888ae06f4d66714fbde280123de47ec9b87915 owner918-live/sif/src/Service/LegacyDivergenceSource.php
+
+c65ca2fce6fa72986d1a8f3e9cccfa89fe9db456 owner918-live/sif/src/Service/LegacyDivergenceSummaryRecovery.php
+
+4dc257902e607cd911c1fca7c5e03410f2a626e4 owner918-live/sif/src/Service/PdoLegacyDivergenceSource.php
+
+ebe948a8be4931385a8377ae886ae90b7f74a36e owner918-live/sif/src/Service/SifLegacyReconciliationService.php
+
+90a706911186688d3f4e81cdcd3ef137dddadbd8 owner918-live/sif/src/autoload.php
+
+ee5a952deca2bd8f41854e1efe02819601d17f2e owner918-live/sif/tests/Contract/uc053_cli_contract_test.py
+
+3423a105f32fdeaf937eba49ad45c6cdfe62440a owner918-live/sif/tests/fixtures/uc053-inspector-v1.json
+
+c9518eb2c43a721b6b52211c704409c22641cfed owner918-live/sif/tests/run-uc053-inspector-compatibility-no-db.php
+
+0366d3f0e44c247fb72d2d4df6ac822bb730df11 owner918-live/sif/tests/run-uc053-pdo-boundaries-no-db.php
+
+d6762f7f0570ab99da0bcf5ba9053a6e944ab854 owner918-live/sif/tests/run-uc053-snapshot-no-db.php
+
+0315e903560cf91b349f6bcc747ecfbcecc26ab8 owner918-live/sif/tests/run-uc053-uc082-compatibility-no-db.php
+
+f71cf1fe041b49edab58942cb6b5976d9b75c075 owner918-live/sif/tests/run-uc053-workflow-no-db.php

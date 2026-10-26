@@ -1,0 +1,46 @@
+UC-082 RECHECK PREDECESSOR COMPLETED GUARD — 2026-10-18
+OWNER PR: #992 (OPEN/DRAFT), branch audit/uc082-cli-contract-reaudit-20261016
+Main initially consulted: 6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6
+Latest main rechecked during continuation: 59e0ef56ade92a3cc46469a287441e8de6736ce9
+#992 base SHA historical: ac7ca979e6e9019bf425f60054038c9f60a8b6d4
+No merge, FTP, deploy, DDL, flag activation or live MySQL.
+
+ROOT CAUSE UC082-RECHECK-PREVIOUS-PARTIAL-01:
+Before: both service and repository failed to require previous run STATUS=COMPLETED.
+After: service checks BEFORE creating new plan/run; repository checks again under
+transaction/lock before linking any revalidation event.
+
+PUBLISHED SOURCE BLOBS:
+12cd4fdb297eb595ad9792a5aa441c20af46d3ac sif/src/Service/LegacyReconciliationBatchService.php
+fe4f92dd5a41a0d4c86f55c54d92833a251d566f sif/src/Repository/LegacyReconciliationRunRepository.php
+e107c33f53fee441eeb441c656356165f98785c7 sif/tests/run-uc082-batch-no-db.php
+3793302bb7c91d3ee7cabc80c73d05b2971eb47d sif/tests/run-uc082-recheck-predecessor-pure.php
+Pure suite source matches locally executed source via git hash-object.
+
+EXACT LOCAL RUN with PHP 8.4.24:
+php sif/tests/run-uc082-recheck-predecessor-pure.php
+PASS incomplete predecessor rejected before planning or opening another run
+PASS completed predecessor uses the normal recheck path and never repairs
+UC082_PREDECESSOR_PURE: 2 PASS / 0 FAIL; fake planner/store, real service and query
+php -l sif/tests/run-uc082-recheck-predecessor-pure.php
+No syntax errors detected.
+Result: 2/2 PASS and lint PASS.
+
+The targeted runner uses the exact REAL batch service, query and store
+contract; planner/store are fakes. Consequently the pure test DOES NOT
+exercise MySQL locks, the repository link insert, SQL rollback or the exact
+expanded run-uc082-batch-no-db.php runner.
+
+ADDITIONAL SIX TEST ASSERTIONS PUBLISHED inside existing batch runner:
+- RUNNING previous cannot pass service revalidate;
+- RUNNING previous cannot pass repository direct link;
+- no new audit event for rejected prior run;
+- completed predecessor still permits idempotent lookup of old link;
+- incomplete previous blocks first-time new link;
+- no audit event recorded for first-time blocked new pair.
+RESULT: NOT EXECUTED in this continuation; no PASS attributed.
+
+NO EXECUTAT: full #992 batch runner, MySQL/InnoDB, live SQL,
+two independent hosts/sessions, retries/locks under concurrency,
+HMAC/CSRF/browser, external SMTP/PDF/AEAT, CI/E2E, hosting.
+UC-082 remains PARTIAL/NO-GO. Code in PR #992, NOT MAIN integrated.
