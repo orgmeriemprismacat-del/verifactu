@@ -55,17 +55,19 @@
             }
             summary.replaceChildren();
             if (work) {
+                var business = work.business_summary || work.input;
                 detail('Estat de l’operació', phaseNames[work.state] || 'Estat pendent de revisió');
                 detail('UUID de factura', work.uuid_factura);
                 detail('Número de factura', work.invoice_summary && work.invoice_summary.num_visible);
                 detail('Total de la factura', work.invoice_summary && work.invoice_summary.total);
-                detail('Motiu fiscal', work.input && work.input.reason);
-                detail('Modalitat verificada', work.input && work.input.subsanation_kind);
-                detail('Detall', work.input && work.input.detail);
+                detail('Motiu fiscal', business && business.reason);
+                detail('Modalitat verificada', business && business.subsanation_kind);
+                detail('Detall', business && business.detail);
                 detail('Base jurídica', work.approval_evidence && work.approval_evidence.legal_basis);
                 detail('Fets', work.approval_evidence && work.approval_evidence.business_facts);
                 detail('SHA de la proposta', work.proposal_fingerprint);
                 detail('Decisió UC-074', work.classification_event_uuid);
+                detail('Aprovador registrat', work.approved_by);
                 detail('Ordre fiscal', work.result && work.result.fiscal_order);
                 detail('Estat de remissió', work.result && work.result.delivery_status);
                 detail('Resposta de l’AEAT', work.result && work.result.aeat_status);

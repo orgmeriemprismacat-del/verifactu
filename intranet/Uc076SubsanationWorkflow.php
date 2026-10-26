@@ -181,6 +181,17 @@ final class Uc076SubsanationWorkflow
         if (!$this->remoteOk($remote) || ($remote['decision_event_uuid'] ?? null) !== $work['classification_event_uuid']) {
             throw new RuntimeException('No es pot confirmar el resultat fiscal', 503);
         }
+        $review = $remote['approved_review'] ?? null;
+        if (!is_array($review) || ($review['invoice']['uuid_factura'] ?? null) !== $work['uuid_factura']
+            || !in_array($review['subsanation_kind'] ?? null, self::MODES, true)) {
+            throw new RuntimeException('No es poden consultar els fets aprovats', 503);
+        }
+        $work['invoice_summary'] = ['uuid_factura' => $work['uuid_factura'],
+            'num_visible' => self::text($review['invoice'], 'num_visible', 1, 100), 'total' => self::text($review['invoice'], 'total', 1, 80)];
+        $work['business_summary'] = ['reason' => self::text($review, 'reason', 1, 80), 'subsanation_kind' => $review['subsanation_kind']];
+        if (($review['detail'] ?? null) !== null) $work['business_summary']['detail'] = self::text($review, 'detail', 1, 2000);
+        $work['approval_evidence'] = $this->evidence($review['approval_evidence'] ?? null);
+        $work['approved_by'] = self::text($review, 'approved_by', 1, 120);
         $record = $remote['fiscal_record'] ?? null;
         if (($remote['state'] ?? null) === 'APPROVED_PENDING_EXECUTION' && $record === null) {
             // Absence during a concurrent execution cannot prove that nothing committed.

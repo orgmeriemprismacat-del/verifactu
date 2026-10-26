@@ -175,7 +175,7 @@ final class FiscalSubsanationWorkflow
             || !hash_equals($data['request_fingerprint'], (new FiscalRecordUc074Fingerprint())->calculate('SUBSANACIO', $input))) {
             throw SifException::conflict('Subsanation approval has no recoverable approved command');
         }
-        return ['event' => $event, 'input' => $input];
+        return ['event' => $event, 'input' => $input, 'evidence' => $data['approval_evidence'] ?? null];
     }
 
     private function status(array $request, FiscalRecordRepository $records,
@@ -194,8 +194,15 @@ final class FiscalSubsanationWorkflow
             'invoice' => $invoice['UUID_FACTURA'], 'type' => 'SUBSANACIO', 'input' => $input,
         ]);
         $result = $records->findQueuedResult($this->db, $key, false, $requestHash, $request['classification_event_uuid']);
+        // A separate executor must review authoritative approved facts, never a
+        // browser-supplied handoff narrative. Do not expose native fiscal trees.
         $response = ['ok' => true, 'decision_event_uuid' => $request['classification_event_uuid'],
-            'state' => $result === null ? 'APPROVED_PENDING_EXECUTION' : 'QUEUED', 'fiscal_record' => $result];
+            'state' => $result === null ? 'APPROVED_PENDING_EXECUTION' : 'QUEUED', 'fiscal_record' => $result,
+            'approved_review' => [
+                'invoice' => ['uuid_factura' => $invoice['UUID_FACTURA'], 'num_visible' => $invoice['NUM_VISIBLE'], 'total' => $invoice['TOTAL']],
+                'reason' => $input['reason'], 'subsanation_kind' => $input['subsanation_kind'], 'detail' => $input['detail'] ?? null,
+                'approval_evidence' => $approval['evidence'], 'approved_by' => $approval['event']['ACTOR_ID'],
+            ]];
         if ($result !== null) {
             $stmt = $this->db->prepare('SELECT STATUS, ATTEMPTS FROM fiscal_queue WHERE IDEMPOTENCY_KEY = ? AND UUID_FACTURA = ?');
             $stmt->execute([$result['queue_idempotency_key'], $invoice['UUID_FACTURA']]);

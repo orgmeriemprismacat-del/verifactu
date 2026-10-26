@@ -41,6 +41,6 @@ La candidata #1332 conserva una versió anterior de #1316 i ha de recollir aques
 increment al seu front; no es crea una candidata competidora.
 
 La configuració nova d'Intranet és OFF amb allowlists buides, sense canviar la
-configuració efectiva de cap entorn. Proves locals noves: 78 PASS segons el
+configuració efectiva de cap entorn. Proves locals noves: 79 PASS segons el
 dossier. Hosting, MySQL, HMAC real i AEAT queden NO EXECUTATS / AJORNATS segons
 l'encàrrec. No s'autoritza merge, FTP, desplegament, migracions ni flags.
