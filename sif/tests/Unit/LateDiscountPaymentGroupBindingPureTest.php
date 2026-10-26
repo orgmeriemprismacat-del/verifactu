@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__.'/LateDiscountPaymentGroupBinding.php';
+require_once dirname(__DIR__, 2).'/src/Service/LateDiscountPaymentGroupBinding.php';
 use Prisma\Sif\Service\LateDiscountPaymentGroupBinding;
 
 $web=[
