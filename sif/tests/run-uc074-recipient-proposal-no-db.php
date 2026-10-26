@@ -32,7 +32,8 @@ final class ProposalStatement extends PDOStatement {
   }
   if(str_contains($this->sql,'FROM sif_audit_event')){
    foreach(array_reverse($this->db->events) as $e){$c=json_decode($e['CHANGESET_JSON'],true);
-    if(str_contains($this->sql,'WHERE CAUSATION_ID'))$match=$e['CAUSATION_ID']===$p[0]&&$e['ACTOR_ID']===$p[1]&&$e['RESOURCE_ID']===$p[2]&&in_array($e['ACTION'],['FISCAL_CORRECTION_CLASSIFIED','FISCAL_CORRECTION_CLASSIFICATION_REUSED'],true);
+    if(str_contains($this->sql,"ACTION = 'RECTIFICATION_CONFIRM'"))$match=$e['ACTION']==='RECTIFICATION_CONFIRM'&&in_array($e['RESULT'],['SUCCEEDED','REUSED'],true)&&($c['classification']['decision_event_uuid']??'')===$p[0];
+    elseif(str_contains($this->sql,'WHERE CAUSATION_ID'))$match=$e['CAUSATION_ID']===$p[0]&&$e['ACTOR_ID']===$p[1]&&$e['RESOURCE_ID']===$p[2]&&in_array($e['ACTION'],['FISCAL_CORRECTION_CLASSIFIED','FISCAL_CORRECTION_CLASSIFICATION_REUSED'],true);
     elseif(str_contains($this->sql,'WHERE UUID_EVENT'))$match=$e['UUID_EVENT']===$p[0]&&$e['ACTION']==='FISCAL_CORRECTION_PROPOSED';
     elseif(str_contains($this->sql,'JSON_UNQUOTE'))$match=$e['ACTION']==='FISCAL_CORRECTION_CLASSIFIED'&&$e['RESOURCE_ID']===$p[0]&&$e['REASON_CODE']===$p[1]&&$e['SOURCE_ENVIRONMENT']===$p[2]&&$c['correction_fingerprint']===$p[3]&&$c['source_fingerprint']===$p[4]&&$c['classification']['policy_version']===$p[5]&&$c['classification']['invoice_type']===$p[6]&&$c['classification']['rectification_mode']===$p[7];
     else $match=$e['ACTION']==='FISCAL_CORRECTION_PROPOSED'&&$e['RESOURCE_ID']===$p[0]&&$e['ACTOR_ID']===$p[1]&&$e['SOURCE_ENVIRONMENT']===$p[2];
@@ -87,4 +88,15 @@ $mixedDb->record['PAYLOAD_JSON']=json_encode(['aeat'=>$mixedAeat,'lines'=>$mixed
 $mix=classifier($mixedDb)->proposeRecipientCorrection($actor,$uuid,$billing,'Fets documentats de comprovació.');
 $mixStatus=classifier($mixedDb)->proposalStatus($actor,$uuid);
 check($mixStatus['correction']['fiscal_lines']===$mixedLines&&$mix['totals']['total']==='144.20','mixed proposal preserves explicitly classified immutable original lines');
+// Another operator's later decision must not hide this proposal's committed audit.
+$terminal=(new SifAuditEventRepository(new UuidGenerator()))->append($db,[
+ 'request_id'=>'terminal-fixture','correlation_id'=>'fixture','action'=>'RECTIFICATION_CONFIRM','result'=>'SUCCEEDED',
+ 'resource_type'=>'FACTURA','resource_id'=>'44444444-4444-4444-8444-444444444444','source_environment'=>'TEST',
+ 'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+ 'changeset'=>['classification'=>['decision_event_uuid'=>$a['decision_event_uuid']]],
+]);
+$recovery=$c->proposalStatus($actor,$uuid);
+check(($recovery['execution']['decision_event_uuid']??null)===$a['decision_event_uuid']&&($recovery['execution']['audit_event_uuid']??null)===$terminal,'recover exact proposal execution from canonical audit lookup');
+$db->events[array_key_last($db->events)]['RESULT']='REQUESTED';
+check(!isset($c->proposalStatus($actor,$uuid)['execution']),'requested confirmation does not prove a committed execution');
 echo "UC074 recipient proposal: $pass passed, $fail failed (real service, FakePDO; no MySQL/HTTP)\n";exit($fail?1:0);

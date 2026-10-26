@@ -873,8 +873,21 @@ final class FiscalCorrectionClassifier
             'classification' => $stored['classification'], 'correction' => $stored['correction'], 'facts' => $stored['facts']];
         if (is_array($approval)) {
             $changes = json_decode($approval['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
-            return array_merge($base, ['state' => 'APPROVED',
-                'decision_event_uuid' => $changes['decision_event_uuid'] ?? $approval['UUID_EVENT']]);
+            $decisionUuid = $changes['decision_event_uuid'] ?? $approval['UUID_EVENT'];
+            $result = array_merge($base, ['state' => 'APPROVED', 'decision_event_uuid' => $decisionUuid]);
+            // The invoice read model exposes its latest decision, which can belong
+            // to another operator. Recover this proposal's exact execution instead.
+            $execution = (new \Prisma\Sif\Repository\InvoiceReadRepository())
+                ->findRectificationExecutionByDecisionEvent($this->db, $decisionUuid);
+            if ($execution !== null) {
+                $result['execution'] = [
+                    'decision_event_uuid' => $decisionUuid,
+                    'audit_event_uuid' => strtolower((string) $execution['UUID_EVENT']),
+                    'result' => strtoupper((string) $execution['RESULT']),
+                    'uuid_factura_rectificativa' => strtolower((string) $execution['RESOURCE_ID']),
+                ];
+            }
+            return $result;
         }
         return array_merge($base, ['state' => ($stored['classification']['policy_version'] ?? '') === $this->policyVersion
             && is_int($stored['expires_at'] ?? null) && $stored['expires_at'] >= time() ? 'PROPOSED' : 'EXPIRED']);
