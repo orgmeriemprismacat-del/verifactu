@@ -1,0 +1,38 @@
+[
+  {
+    "path": "sif/tests/Integration/IncidentConcurrencyTest.php",
+    "source_pr": 1336,
+    "source_commit": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+    "source_blob": "274a5226170a63b41e90a5582287b6df84669046",
+    "candidate_blob": "274a5226170a63b41e90a5582287b6df84669046",
+    "byte_identical": true,
+    "scope": "Test typo/context hunks only; no lifecycle method or production service imported"
+  },
+  {
+    "path": "sif/tests/Integration/IncidentLifecycleTest.php",
+    "source_pr": 1336,
+    "source_commit": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+    "source_blob": "38ea77677e4e401cf69146d54d255ccba5c1103c",
+    "candidate_blob": "a6bf86f51b2455177ab6d2b32a88eea2bc8eb760",
+    "byte_identical": false,
+    "scope": "Test typo/context hunks only; no lifecycle method or production service imported"
+  },
+  {
+    "path": "sif/tests/Integration/IncidentOpenJournalAtomicTest.php",
+    "source_pr": 1336,
+    "source_commit": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+    "source_blob": "b3ee45ad2c866e5667bc62372c296260b85e536f",
+    "candidate_blob": "b3ee45ad2c866e5667bc62372c296260b85e536f",
+    "byte_identical": true,
+    "scope": "Test typo/context hunks only; no lifecycle method or production service imported"
+  },
+  {
+    "path": "sif/tests/Integration/IncidentReadProjectionTest.php",
+    "source_pr": 1336,
+    "source_commit": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+    "source_blob": "5807b5a1694a77a0d89279a0364ee69eb4187678",
+    "candidate_blob": "5807b5a1694a77a0d89279a0364ee69eb4187678",
+    "byte_identical": true,
+    "scope": "Test typo/context hunks only; no lifecycle method or production service imported"
+  }
+]

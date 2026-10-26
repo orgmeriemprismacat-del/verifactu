@@ -2470,3 +2470,27 @@ DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca separada
 [#1338](https://github.com/orgmeriemprismacat-del/verifactu/pull/1338), dependent de #1337 i #1329. Triatge complet
 no equival a auditoria funcional acabada de les 23 UC. Sense merge, actuació al
 hosting, DDL operativa, activació ni desplegament.
+
+## 2026-10-26 — Continuació de correccions: CLI, payloads i versions
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-02. «no pots arrefkar mes?»
+continua expressament l'encàrrec de reparació sobre la mateixa candidata #1338.
+[Abast, contractes, alternatives i evidència](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-cli/README.md).
+Els bloquejos d'entorn CLI precedeixen credencials/connexions amb l'entorn privat
+ja carregat; es manté el rebuig de DEV sobre BD TEST. El verificador UC010
+reconstrueix l'ordre del resum autoritatiu de backup només amb contingut idèntic,
+sense reescriure hashes/journal. Fixtures fiscals explícites completes i hunks
+de proves UC008 de #1336, sense importar el seu lifecycle. Cap regla fiscal nova.
+
+37 fallades addicionals resoltes, zero de noves; 3.158 PASS / 202 FAIL globals,
+136/0 focals, 12 contractes de runner i 21 de credencials PASS, 26 lints PASS.
+Un test de migracions canvia explícitament nom/contracte i queda correlacionat;
+dos mètodes nous cobreixen 44 denegacions CLI i precedència dels secrets privats.
+SUPERADA PARCIALMENT la fotografia de 3.119/239 de l'increment -01: la PR #1338
+acumula 67 correccions; el cas d'entorn UC010 segueix separat de reparacions.
+S'actualitza també el pendent de cinc proves UC008: hunks petits contrastats i
+provats amb el servei actual, sense substituir la implementació de #1336.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa branca #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, migració operativa ni desplegament.

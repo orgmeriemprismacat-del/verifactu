@@ -11,6 +11,10 @@ final class TestDatabase
 {
     public static function connect(): \PDO
     {
+        require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
+        if ((string) getenv('SIF_ENV') !== 'test') {
+            throw new \RuntimeException('Destructive test actions require SIF_ENV=test.');
+        }
         $config = require dirname(__DIR__, 2) . '/config/sif.php';
         self::assertSafeTestConfig($config);
         $db = ConnectionFactory::make($config);

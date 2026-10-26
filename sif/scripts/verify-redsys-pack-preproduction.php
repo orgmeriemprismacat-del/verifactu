@@ -8,8 +8,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $baseDir = dirname(__DIR__);
-$config = require $baseDir . '/config/sif.php';
-$environment = (string) ($config['env'] ?? 'local');
+require_once $baseDir . '/config/load-runtime-secrets.php';
+$environment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
 
 $args = array_slice($argv, 1);
 $execute = in_array('--execute', $args, true);

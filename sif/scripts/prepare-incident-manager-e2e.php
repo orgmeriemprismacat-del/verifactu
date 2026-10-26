@@ -28,8 +28,19 @@ if (
 }
 
 $baseDir = dirname(__DIR__);
+require_once $baseDir . '/config/load-runtime-secrets.php';
+$environment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+if (!in_array($environment, ['test', 'preproduction'], true)) {
+    output([
+        'ok' => false, 'scope' => 'uc-008-manager-e2e-prepare',
+        'production_authorized' => false, 'environment' => $environment,
+        'run_id' => $runId, 'mutation_scope' => 'synthetic_incident_only',
+        'fiscal_or_payment_mutation_allowed' => false,
+        'checks' => ['environment_not_production' => false],
+        'failed' => ['environment_not_production'],
+    ], 1);
+}
 $config = require $baseDir . '/config/sif.php';
-$environment = (string) ($config['env'] ?? 'local');
 $incidentConfig = (array) ($config['incidents'] ?? []);
 $readRoles = normalizeRoles((array) ($incidentConfig['read_roles'] ?? []));
 $manageRoles = normalizeRoles((array) ($incidentConfig['manage_roles'] ?? []));

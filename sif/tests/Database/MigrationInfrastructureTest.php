@@ -279,14 +279,20 @@ final class MigrationInfrastructureTest
         TestDatabase::assertSafeTestConfig(['env'=>'test', 'db'=>['dsn'=>'mysql:host=localhost;dbname=sif_test']]);
     }
 
-    public function testMigrationCliAllowsDevelopmentAndStillBlocksProduction(): void
+    public function testMigrationCliPreservesTestDataAndRejectsMismatchedDevelopmentAndProduction(): void
     {
         $db = TestDatabase::fresh();
         $db->exec('UPDATE fiscal_chain_state SET LAST_FISCAL_ORDER=91 WHERE ID=1');
 
-        $development = ScriptRunner::run('scripts/run-migrations.php', ['SIF_ENV' => 'development']);
-        Assert::same(0, $development['exit_code']);
-        Assert::stringContainsString('Skipped ', $development['stdout']);
+        $test = ScriptRunner::run('scripts/run-migrations.php');
+        Assert::same(0, $test['exit_code']);
+        Assert::stringContainsString('Skipped ', $test['stdout']);
+        $development = ScriptRunner::run('scripts/run-migrations.php', [
+            'SIF_ENV' => 'development',
+            'SIF_DB_PASSWORD' => 'synthetic-development-fixture-only',
+        ]);
+        Assert::same(1, $development['exit_code']);
+        Assert::stringContainsString('SIF_DB_WRONG_ENVIRONMENT_DB', $development['stderr']);
         Assert::same(91, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state WHERE ID=1')->fetchColumn());
 
         $production = ScriptRunner::run('scripts/run-migrations.php', ['SIF_ENV' => 'production']);

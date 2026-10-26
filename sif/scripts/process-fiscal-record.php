@@ -15,11 +15,13 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-if (($config['env'] ?? 'local') === 'production') {
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+$environment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+if ($environment === 'production') {
     fwrite(STDERR, "Refusing to process fiscal records with SIF_ENV=production.\n");
     exit(1);
 }
+$config = require dirname(__DIR__) . '/config/sif.php';
 
 try {
     [$recordType, $selector, $input] = (new \Prisma\Sif\Cli\FiscalRecordArguments())->parse(array_slice($argv, 1));

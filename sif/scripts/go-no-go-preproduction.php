@@ -15,8 +15,21 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $baseDir = dirname(__DIR__);
+require_once $baseDir . '/config/load-runtime-secrets.php';
+$env = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+if (!in_array($env, ['test', 'preproduction'], true)) {
+    echo json_encode([
+        'ok' => false,
+        'scope' => 'technical_preflight_only',
+        'production_authorized' => false,
+        'go_no_go_decision' => 'NO-GO',
+        'environment' => $env,
+        'checks' => ['environment_not_production' => false],
+        'failed' => ['environment_not_production'],
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+}
 $config = require $baseDir . '/config/sif.php';
-$env = (string) ($config['env'] ?? 'local');
 $incidentReadRoles = normalizeRoles((array) ($config['incidents']['read_roles'] ?? []));
 $incidentManageRoles = normalizeRoles((array) ($config['incidents']['manage_roles'] ?? []));
 $giftCutoverEnabled = filter_var(

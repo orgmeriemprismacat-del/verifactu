@@ -1,0 +1,11 @@
+#!/bin/sh
+exec docker run --rm --network container:cli-regression-mysql -v /workspace:/workspace -w "$PWD" -e SIF_ENV=test -e SIF_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4' -e SIF_DB_USER=root -e SIF_DB_PASSWORD= -e SIF_LEGACY_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4' -e SIF_LEGACY_DB_USER=root -e SIF_LEGACY_DB_PASSWORD= -e SIF_LEGACY_INTRANET_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_intranet_test;charset=utf8mb4' -e SIF_LEGACY_INTRANET_DB_USER=root -e SIF_LEGACY_INTRANET_DB_PASSWORD= verifactu-php:8.4 php "$@"
+
+
+sh work/cli-regressions/run.sh sif/tests/run-tests.php
+sh work/cli-regressions/run.sh work/cli-regressions/run-selected.php work/cli-regressions/selected.json
+sh work/cli-regressions/run.sh sif/tests/run-test-runner-no-db.php
+sh work/cli-regressions/run.sh sif/tests/database-credentials-environment.test.php
+
+MySQL8.4.13 with --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci; sif_test / sif_legacy_test / sif_legacy_intranet_test explicitly created with utf8mb4_unicode_ci. PHP8.4.27.
+Lint each path in source-manifest.json with php -l.

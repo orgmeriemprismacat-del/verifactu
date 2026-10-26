@@ -1,0 +1,18 @@
+{
+  "method": "Diagnostic copy of the two original methods, logging only failed boolean checks; canonical test/source unchanged during diagnosis.",
+  "checks": [
+    {
+      "stage": "evidence",
+      "failed_checks": [
+        "audit_snapshot_hashes_match_activation",
+        "operational_snapshot_hashes_match_activation"
+      ]
+    },
+    {
+      "stage": "restored",
+      "failed_checks": [
+        "runtime_complete"
+      ]
+    }
+  ]
+}

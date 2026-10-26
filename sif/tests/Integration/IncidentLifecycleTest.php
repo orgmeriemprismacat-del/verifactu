@@ -261,7 +261,7 @@ final class IncidentLifecycleTest
 
         $actionRole = (string) $db->query(
             "SELECT ACTOR_ROLE
-             FROM incident_action
+             FROM sif_incident_action
              WHERE ACTION_TYPE = 'OPEN'
              ORDER BY ID DESC
              LIMIT 1"

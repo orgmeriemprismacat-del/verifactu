@@ -173,6 +173,7 @@ final class ManualPackInvoicePayloadBuilderTest
             'ADRECA' => 'Carrer Exemple 1',
             'Codi_Postal' => '08001',
             'Poblacio' => 'Barcelona',
+            'Provincia' => 'Barcelona',
             'FACTURA_RELACIONADA' => $facturaRelacionada,
             'A_PAGAR' => $amount,
             'IMPORT_BASE' => $base,

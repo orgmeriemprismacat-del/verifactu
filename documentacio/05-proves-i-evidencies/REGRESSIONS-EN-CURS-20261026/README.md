@@ -1,5 +1,7 @@
 # Revisió de regressions de les UC en curs — 26/10/2026
 
+**Actualització posterior:** [37 correccions més: CLI, payloads, evidència UC010 i proves UC008](continuacio-cli/README.md). Resultat actual **3.158 PASS / 202 FAIL**, 67 correccions acumulades a #1338. El cos següent conserva la primera fotografia d'aquest dossier.
+
 **Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-01.
 
 La responsable indica «doncs fes-ho» a la proposta de revisar les UC encara en
