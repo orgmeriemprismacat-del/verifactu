@@ -1,0 +1,50 @@
+[PASS] stages WEB pending enrollment into SIF
+[PASS] one operation and one beneficiary
+[PASS] both transactions committed
+[PASS] locks and transactions closed
+[PASS] never grants payment fiscal or evidence case
+[PASS] source and pending state bound
+[PASS] exact WEB receipt commercial amounts
+[PASS] price snapshot excludes person email
+[PASS] beneficiary join key is stable
+[PASS] identical SIF operation reused
+[PASS] replay rejects changed currency
+[PASS] replay rejects changed discount amount
+[PASS] replay does not duplicate rows
+[PASS] unapproved stage role denied
+[PASS] invalid receipt digest denied
+[PASS] wrong SIF schema cannot stage
+[PASS] production WEB schema cannot stage
+[PASS] nontransactional WEB enrollment denied
+[PASS] SIF schema fetch PDOException fails closed
+[PASS] failed SIF fetch has no writes
+[PASS] WEB schema fetchAll PDOException fails closed
+[PASS] failed WEB fetchAll has no SIF writes
+[PASS] reserved IDPAG not staged
+[PASS] existing WEB payment not staged
+[PASS] already approved WEB enrollment not staged
+[PASS] receipt from another browser capability denied
+[PASS] missing price snapshot hash denied
+[PASS] valid-looking but corrupted WEB quote hash rejected
+[PASS] academic key must match WEB identity
+[PASS] identity mutation no longer matches immutable academic receipt
+[PASS] unapproved documentary category denied
+[PASS] WEB amount drift blocked
+[PASS] invalid beneficiary email blocked
+[PASS] WEB read BEGIN false blocks
+[PASS] SIF stage BEGIN false blocks
+[PASS] SIF stage COMMIT false not acknowledged
+[PASS] SIF commit false rolled back operation
+[PASS] WEB read COMMIT false not acknowledged
+[PASS] WEB read commit failure does not erase committed SIF case
+[PASS] another SIF commercial operation already covers enrollment
+[PASS] all-course TOTS policy stages valid WEB receipt without fiscal entitlement
+[PASS] missing explicit staging policy denied
+[PASS] fiscal BILLABLE staging policy denied
+[PASS] payment ready staging policy denied
+[PASS] noncanonical stage policy REJECTED denied
+[PASS] noncanonical stage policy CANCELLED denied
+[PASS] noncanonical stage policy FAILED denied
+[PASS] noncanonical stage policy PENDING_PAYMENT denied
+[PASS] noncanonical stage policy PENDING_REVIEW denied
+UC020b WEB to SIF stager: 49 PASS / 0 FAIL

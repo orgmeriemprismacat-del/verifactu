@@ -120,6 +120,10 @@ final class InvoiceRepository
 
     public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
     {
+        $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
+            &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
+            &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
+        if($enrollmentOrigins!==[])\Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$enrollmentOrigins);
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
         $numVisible = sprintf('%s%d/%06d', $payload['series'], $year, $seq);

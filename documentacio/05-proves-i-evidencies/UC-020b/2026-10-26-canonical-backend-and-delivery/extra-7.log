@@ -1,0 +1,305 @@
+sif/tests/run-uc116-enrollment-policy-pure.php: exit=0
+UC116 enrollment policy: 26 PASS / 0 FAIL
+sif/tests/run-uc116-denial-acceptance-pure.php: exit=0
+UC116 denied offer acceptance policy: 30 PASS / 0 FAIL
+sif/tests/run-uc112-specialized-bank-reuse-no-db.php: exit=0
+[PASS] synthetic PDOStatement has initialized success SQLSTATE for new owner repository
+[PASS] CURS clean and locked intent is reusable
+[PASS] CURS forbids redsys_signed_callback_evidence
+[PASS] CURS forbids redsys_notifications
+[PASS] CURS forbids payment_transaction
+[PASS] CURS forbids payment_external_receipt_claim
+[PASS] CURS forbids redsys_callback_queue
+[PASS] CURS SQL error does not mean no bank evidence
+[PASS] CURS fail-closed redsys_signed_callback_evidence/prepare_false
+[PASS] CURS fail-closed redsys_signed_callback_evidence/prepare_throw
+[PASS] CURS fail-closed redsys_signed_callback_evidence/execute_false
+[PASS] CURS fail-closed redsys_signed_callback_evidence/execute_throw
+[PASS] CURS fail-closed redsys_signed_callback_evidence/fetch_false
+[PASS] CURS fail-closed redsys_signed_callback_evidence/fetch_throw
+[PASS] CURS fail-closed redsys_signed_callback_evidence/fetch_null
+[PASS] CURS fail-closed redsys_signed_callback_evidence/fetch_missing_state
+[PASS] CURS fail-closed redsys_signed_callback_evidence/errorcode_throw
+[PASS] CURS fail-closed redsys_notifications/prepare_false
+[PASS] CURS fail-closed redsys_notifications/prepare_throw
+[PASS] CURS fail-closed redsys_notifications/execute_false
+[PASS] CURS fail-closed redsys_notifications/execute_throw
+[PASS] CURS fail-closed redsys_notifications/fetch_false
+[PASS] CURS fail-closed redsys_notifications/fetch_throw
+[PASS] CURS fail-closed redsys_notifications/fetch_null
+[PASS] CURS fail-closed redsys_notifications/fetch_missing_state
+[PASS] CURS fail-closed redsys_notifications/errorcode_throw
+[PASS] CURS fail-closed payment_transaction/prepare_false
+[PASS] CURS fail-closed payment_transaction/prepare_throw
+[PASS] CURS fail-closed payment_transaction/execute_false
+[PASS] CURS fail-closed payment_transaction/execute_throw
+[PASS] CURS fail-closed payment_transaction/fetch_false
+[PASS] CURS fail-closed payment_transaction/fetch_throw
+[PASS] CURS fail-closed payment_transaction/fetch_null
+[PASS] CURS fail-closed payment_transaction/fetch_missing_state
+[PASS] CURS fail-closed payment_transaction/errorcode_throw
+[PASS] CURS fail-closed payment_external_receipt_claim/prepare_false
+[PASS] CURS fail-closed payment_external_receipt_claim/prepare_throw
+[PASS] CURS fail-closed payment_external_receipt_claim/execute_false
+[PASS] CURS fail-closed payment_external_receipt_claim/execute_throw
+[PASS] CURS fail-closed payment_external_receipt_claim/fetch_false
+[PASS] CURS fail-closed payment_external_receipt_claim/fetch_throw
+[PASS] CURS fail-closed payment_external_receipt_claim/fetch_null
+[PASS] CURS fail-closed payment_external_receipt_claim/fetch_missing_state
+[PASS] CURS fail-closed payment_external_receipt_claim/errorcode_throw
+[PASS] CURS fail-closed redsys_callback_queue/prepare_false
+[PASS] CURS fail-closed redsys_callback_queue/prepare_throw
+[PASS] CURS fail-closed redsys_callback_queue/execute_false
+[PASS] CURS fail-closed redsys_callback_queue/execute_throw
+[PASS] CURS fail-closed redsys_callback_queue/fetch_false
+[PASS] CURS fail-closed redsys_callback_queue/fetch_throw
+[PASS] CURS fail-closed redsys_callback_queue/fetch_null
+[PASS] CURS fail-closed redsys_callback_queue/fetch_missing_state
+[PASS] CURS fail-closed redsys_callback_queue/errorcode_throw
+[PASS] CURS five-source bank gate recovers after PDO failures
+[PASS] CURS rejects mismatched payer
+[PASS] CURS rejects altered snapshot
+[PASS] CURS rejects switched UUID
+[PASS] CURS rejects mismatched status
+[PASS] CURS forbids reuse outside transaction
+[PASS] CURS rejects malformed bank identity
+[PASS] USOC_ALUMNE clean and locked intent is reusable
+[PASS] USOC_ALUMNE forbids redsys_signed_callback_evidence
+[PASS] USOC_ALUMNE forbids redsys_notifications
+[PASS] USOC_ALUMNE forbids payment_transaction
+[PASS] USOC_ALUMNE forbids payment_external_receipt_claim
+[PASS] USOC_ALUMNE forbids redsys_callback_queue
+[PASS] USOC_ALUMNE SQL error does not mean no bank evidence
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/prepare_false
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/prepare_throw
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/execute_false
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/execute_throw
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/fetch_false
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/fetch_throw
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/fetch_null
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/fetch_missing_state
+[PASS] USOC_ALUMNE fail-closed redsys_signed_callback_evidence/errorcode_throw
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/prepare_false
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/prepare_throw
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/execute_false
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/execute_throw
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/fetch_false
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/fetch_throw
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/fetch_null
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/fetch_missing_state
+[PASS] USOC_ALUMNE fail-closed redsys_notifications/errorcode_throw
+[PASS] USOC_ALUMNE fail-closed payment_transaction/prepare_false
+[PASS] USOC_ALUMNE fail-closed payment_transaction/prepare_throw
+[PASS] USOC_ALUMNE fail-closed payment_transaction/execute_false
+[PASS] USOC_ALUMNE fail-closed payment_transaction/execute_throw
+[PASS] USOC_ALUMNE fail-closed payment_transaction/fetch_false
+[PASS] USOC_ALUMNE fail-closed payment_transaction/fetch_throw
+[PASS] USOC_ALUMNE fail-closed payment_transaction/fetch_null
+[PASS] USOC_ALUMNE fail-closed payment_transaction/fetch_missing_state
+[PASS] USOC_ALUMNE fail-closed payment_transaction/errorcode_throw
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/prepare_false
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/prepare_throw
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/execute_false
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/execute_throw
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/fetch_false
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/fetch_throw
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/fetch_null
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/fetch_missing_state
+[PASS] USOC_ALUMNE fail-closed payment_external_receipt_claim/errorcode_throw
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/prepare_false
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/prepare_throw
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/execute_false
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/execute_throw
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/fetch_false
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/fetch_throw
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/fetch_null
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/fetch_missing_state
+[PASS] USOC_ALUMNE fail-closed redsys_callback_queue/errorcode_throw
+[PASS] USOC_ALUMNE five-source bank gate recovers after PDO failures
+[PASS] USOC_ALUMNE rejects mismatched payer
+[PASS] USOC_ALUMNE rejects altered snapshot
+[PASS] USOC_ALUMNE rejects switched UUID
+[PASS] USOC_ALUMNE rejects mismatched status
+[PASS] USOC_ALUMNE forbids reuse outside transaction
+[PASS] USOC_ALUMNE rejects malformed bank identity
+[PASS] existingIntentResult checks five-source guard before reused return
+[PASS] reuseUsocIntent checks five-source guard before reused return
+[PASS] specialized expiry legacy SQL NULL preserved
+[PASS] specialized expiry valid future UTC deadline
+[PASS] specialized expiry missing deadline denied
+[PASS] specialized expiry explicit empty deadline denied
+[PASS] specialized expiry whitespace deadline denied
+[PASS] specialized expiry expired deadline denied
+[PASS] specialized expiry malformed calendar denied
+[PASS] specialized expiry non-UTC format denied
+[PASS] specialized expiry boolean deadline denied
+[PASS] specialized expiry numeric deadline denied
+[PASS] specialized expiry padded deadline denied
+[PASS] existingIntentResult checks explicit expiry before reuse
+[PASS] reuseUsocIntent checks explicit expiry before reuse
+[PASS] USOC operation guard both absent
+[PASS] USOC operation guard both SQL NULL
+[PASS] USOC operation guard both empty
+[PASS] USOC operation guard already paid, invoice pending
+[PASS] USOC operation guard already invoiced
+[PASS] USOC operation guard paid and invoiced
+[PASS] USOC operation guard blank-padded payment
+[PASS] USOC operation guard blank-padded invoice
+[PASS] USOC operation guard verified retirement permits READY_FOR_PAYMENT
+[PASS] USOC operation guard active intent permits INTENT_CREATED
+[PASS] USOC operation guard REVIEW without payment pointer still denied
+[PASS] USOC operation guard CANCELLED commercial operation denied
+[PASS] USOC operation guard unknown commercial state denied
+[PASS] USOC operation guard INTENT_CREATED with absent pointer denied
+[PASS] USOC operation guard INTENT_CREATED with blank pointer denied
+[PASS] USOC operation guard READY_FOR_INVOICE with stale pointer denied
+[PASS] USOC operation guard READY_FOR_PAYMENT with stale pointer denied
+[PASS] USOC denies confirmed payment before any existing intent reuse
+[PASS] no unsettled course bank order permits first checkout
+[PASS] matching CURS pending order may reach custody replay guard
+[PASS] new CURS event cannot bypass a prior unnotified CURS order
+[PASS] another linked CURS UUID cannot be substituted
+[PASS] matching USOC pending order may reach custody replay guard
+[PASS] new CURS event cannot bypass an unnotified USOC order
+[PASS] PENDING matching UUID of a different payer is denied
+[PASS] REVIEW must be reconciled, not silently reused
+[PASS] CANCELLED without verified retirement cannot be reused
+[PASS] two cross-channel unnotified attempts require reconciliation
+[PASS] already notified old receipt is left for SIF balance reconciliation
+[PASS] unnotified lookup requires an active enrollment transaction
+[PASS] no bank SQL outside the transaction
+[PASS] empty caller UUID is rejected
+[PASS] unnotified enrollment SQL error is normalized to 503
+[PASS] verified retired USOC with five empty bank sources can reopen
+[PASS] READY_FOR_PAYMENT without verified retirement is denied
+[PASS] verified retired USOC denies late redsys_signed_callback_evidence
+[PASS] verified retired USOC denies late redsys_notifications
+[PASS] verified retired USOC denies late payment_transaction
+[PASS] verified retired USOC denies late payment_external_receipt_claim
+[PASS] verified retired USOC denies late redsys_callback_queue
+[PASS] retirement ledger SQL failure is 503
+[PASS] historical bank payment read SQL failure is 503
+[PASS] retirement proof refuses mismatched IDPAG
+[PASS] retirement proof refuses mismatched SOURCE_ID
+[PASS] retirement proof refuses mismatched DS_ORDER
+[PASS] retirement proof refuses mismatched SOURCE_TYPE
+[PASS] retirement proof refuses mismatched UUID_INTENT
+[PASS] retirement evidence denies invalid SNAPSHOT_SHA256=0000000000000000000000000000000000000000000000000000000000000000
+[PASS] retirement evidence denies invalid BANK_EVIDENCE_SHA256=malformed-bank-digest
+[PASS] retirement evidence denies invalid BANK_REFERENCE=  
+[PASS] retirement evidence denies invalid VERIFIED_BY=
+[PASS] retirement evidence denies invalid BANK_VERIFIED_AT=2025-12-31 23:59:59
+[PASS] retirement evidence denies invalid BANK_VERIFIED_AT=2099-01-01 00:00:00
+[PASS] retirement evidence denies invalid BANK_VERIFIED_AT=invalid
+[PASS] retired intent must still be CANCELLED
+[PASS] verified retired order requires transaction
+[PASS] one late receipt claim in second retired order blocks all renewal
+[PASS] reconciled retired order remains eligible after clean replay
+[PASS] verified retired CURS order with no evidence can reopen
+[PASS] late signed CURS callback prevents reissue
+[PASS] late CURS payment prevents reissue
+[PASS] CURS state alone without verified retirement is insufficient
+[PASS] CURS retirement must bind original snapshot digest
+[PASS] verified retired CURS remains eligible after clean recheck
+[PASS] new enrollment without historical retirement is allowed
+[PASS] same enrollment with verified retired CURS order is allowed
+[PASS] late CURS payment blocks different operation or USOC checkout
+[PASS] scope detects prior USOC retirement when checkout switches to CURS
+[PASS] USOC late queued callback prevents different CURS checkout
+[PASS] multiple retirement records for same operation still safe
+[PASS] retirement scope SQL failure is 503
+[PASS] retirement source scan requires enrollment transaction
+[PASS] retirement enrollment prepare_false fails closed as 503
+[PASS] retirement proof prepare_false fails closed as 503
+[PASS] retirement enrollment execute_false fails closed as 503
+[PASS] retirement proof execute_false fails closed as 503
+[PASS] retirement enrollment fetch_false fails closed as 503
+[PASS] retirement proof fetch_false fails closed as 503
+[PASS] retirement enrollment prepare_throw fails closed as 503
+[PASS] retirement proof prepare_throw fails closed as 503
+[PASS] retirement enrollment execute_throw fails closed as 503
+[PASS] retirement proof execute_throw fails closed as 503
+[PASS] retirement enrollment fetch_throw fails closed as 503
+[PASS] retirement proof fetch_throw fails closed as 503
+[PASS] retirement enrollment clean after SQL failure recovery
+[PASS] retirement proof clean after SQL failure recovery
+[PASS] verified retirement checked after state and before bank reuse
+[PASS] CURS checks verified bank retirement before reuse or new order
+[PASS] CURS audits all retired enrollment orders before commercial staging
+[PASS] USOC audits all retired enrollment orders before commercial staging
+[PASS] direct CURS checks unnotified enrollment intent before reusing or creating DS_ORDER
+[PASS] direct USOC checks unnotified enrollment intent before reusing or creating DS_ORDER
+[PASS] unnotified scope locks both source channels and excludes only verified retirements
+[PASS] AP native method first AP checkout with no previous order
+[PASS] AP native method matching CURS PENDING retry
+[PASS] AP native method different CURS PENDING requires reconciliation
+[PASS] AP native method previous CURS confirmed receipt allows next installment
+[PASS] AP native method USOC pending blocks AP
+[PASS] AP native method USOC validated but invoice REVIEW blocks AP
+[PASS] AP native method unverified cancelled USOC blocks AP
+[PASS] AP native method verified cancelled USOC with no later bank evidence permits AP preflight
+[PASS] AP native method verified cancelled USOC with late notification still blocks AP
+[PASS] AP native method verified cancelled USOC with late CHARGE still blocks AP
+[PASS] AP native method verified cancelled CURS is distinguished from unverified
+[PASS] AP native method cancelled unverified CURS blocks a different bank order
+[PASS] AP native method same DS_ORDER with unverified CANCELLED status is denied
+[PASS] AP native method same DS_ORDER with REVIEW status is denied
+[PASS] AP native method older CURS REVIEW with confirmed CHARGE is still denied
+[PASS] AP native method older unverified CANCELLED with confirmed CHARGE is denied
+[PASS] AP native method old confirmed signed CURS charge with NULL legacy notification IDPAG is allowed
+[PASS] AP native method old confirmed CURS charge with invalid callback signature is rejected
+[PASS] AP native method old confirmed CURS charge with missing callback signature is rejected
+[PASS] AP native method old confirmed CURS charge with different callback payer is rejected
+[PASS] AP native method old confirmed CURS charge with noncanonical callback payer is rejected
+[PASS] AP native method foreign payer bank attempt is blocked
+[PASS] AP native method unknown bank source fails closed
+[PASS] AP bank scope SQL failure must not mean empty ledger
+[PASS] AP bank scope prepare_false fails closed as 503
+[PASS] AP bank scope execute_false fails closed as 503
+[PASS] AP bank scope fetch_false fails closed as 503
+[PASS] AP bank scope prepare_throw fails closed as 503
+[PASS] AP bank scope execute_throw fails closed as 503
+[PASS] AP bank scope fetch_throw fails closed as 503
+[PASS] AP audits retired CURS/USOC bank orders inside the enrollment lock before staging
+[PASS] AP checks unresolved cross-channel orders before staging
+[PASS] AP reconciles USOC notifications and terminal retired records under lock
+[PASS] AP only accepts signed byte-exact bank identity and canonical payer on settled fraction
+[PASS] canonical generic service owns the one shared immutable retirement guard
+UC-112 specialized bank custody: 262 PASS / 0 FAIL (synthetic PDO only)
+sif/tests/run-uc003-notification-order-exact-no-db.php: exit=0
+[PASS] exact notification identity is found
+[PASS] lookup requires binary DS_ORDER predicate
+[PASS] lookup binds identical signed order twice
+[PASS] case-insensitive collation cannot return another signed order
+[PASS] exact locking lookup still reads the order
+[PASS] locking lookup retains FOR UPDATE
+[PASS] locking lookup preserves exact parameters
+[PASS] locking lookup rejects case variant
+[PASS] exact duplicate of signed notification remains idempotent
+[PASS] colliding case variant cannot be classified as an exact duplicate
+[PASS] only the two simulated INSERT attempts reach the write boundary
+UC-003 notification DS_ORDER: 11 passed, 0 failed
+sif/tests/run-uc130-pay-package-routes-pure.php: exit=0
+UC130 PAY package routes/dependencies: 25 PASS (actual router/loader; no runtime handlers)
+sif/tests/run-uc130-fiscal-projection-pure.php: exit=0
+[PASS] testConfirmedAgreedPriceMarksPaidWithoutRewritingHistoricalPrice
+[PASS] testReceiptBelowFrozenCommercialTotalRemainsPartiallyPaid
+[PASS] testConfirmedCommercialIncreaseIsNotCappedAtHistoricalPrice
+[PASS] testProjectionRejectsOriginalIdpagMismatch
+[PASS] testProjectionRejectsUnsettledOrUnallocatedReceipt
+[PASS] testProjectionRejectsChangedHistoricalWebPrice
+[PASS] testProjectionRejectsExistingDifferentFrozenSifObligation
+[PASS] testProjectionRejectsUnprovenSharedReceipt
+[PASS] testSharedIdpagCountsOnlyExactFundedCurrentEnrollment
+[PASS] testProjectionRejectsSiblingFromAnotherGroupVersionOrRecipient
+[PASS] testSiblingFromAnotherSubsetOfSameFrozenGroupDoesNotInflatePayment
+[PASS] testProjectionRejectsSiblingWithoutExclusiveFullEnrollmentFunding
+[PASS] testProjectionRejectsUnattributedCurrentEnrollmentReceipt
+[PASS] testProjectionRejectsCorruptOrMissingOwnerSnapshot
+[PASS] testProjectionRejectsReceiptDifferentFromImmutableIntent
+[PASS] testGroupEnrollmentCallbackBuildsInvoiceFromFrozenCommercialPrice
+[PASS] testCanonicalInvoiceWorkerProjectionRemainsAConfirmedReceipt
+[PASS] testDamagedWorkerProjectionCannotBecomeConfirmed
+UC130 frozen fiscal projection: 18 PASS / 0 FAIL
+sif/tests/run-uc130-checkout-launch-pure.php: exit=0
+PASS UC130 native checkout launch: 20 offline checks; no bank calls

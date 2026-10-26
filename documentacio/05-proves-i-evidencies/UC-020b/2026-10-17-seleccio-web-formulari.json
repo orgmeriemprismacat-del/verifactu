@@ -1,0 +1,31 @@
+{
+  "schema": "uc020b-web-selection-offline-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "parent_head": "a2457703eb8840ea7d5da852bce1355f301b04f5",
+  "main_sha": "b34fd91cb226e69cd621e8b52eb0a2aaa853eeb0",
+  "files": {
+    "web/inc/UC020bPendingSelectionGuard.php": "864e5fda6621d64c51c49ad34e9c8e6e9a2caeb2",
+    "web/tests/uc020b_pending_selection_pure.php": "b5307353920aec5b056ce0192202966f244a8df7",
+    "web/inc/UC020bPendingEnrollmentWriter.php": "a26f49a286668fd612279c473e3994a27d63df9d",
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": "6414fe2728f6bf26fb72bdb95db817f50d5fc7ce",
+    "intranet/SifInternalSensitiveDiscountIntakeClient.php": "832e81347795fd8f799cfa62e545fe1449902145",
+    "intranet/tests/uc020b-signed-case-intake-pure.php": "e07e0776ab5f9cece0f94721d08fe7a15e6491ba"
+  },
+  "executed": {
+    "php": "8.4.24",
+    "pure_cases_pass": 51,
+    "pure_cases_fail": 0,
+    "php_lints_pass": 2,
+    "git_exact": true
+  },
+  "not_executed": [
+    "full WEB FakePDO writer",
+    "INTRANET signed client runner",
+    "MySQL/HTTP/HMAC/Browser/DEV/E2E"
+  ],
+  "default_activation": "OFF",
+  "policy_decisions": "not invented"
+}

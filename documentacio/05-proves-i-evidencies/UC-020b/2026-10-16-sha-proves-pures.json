@@ -1,0 +1,101 @@
+{
+  "schema": "uc020b-evidence-v1",
+  "date": "2026-10-16",
+  "source_pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "pr_head_under_test": "d8baed5cdc3ec05df37853e4081b536af7f27a19",
+  "main_baseline_at_start": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "runtime": {
+    "php": "8.4.24",
+    "mode": "isolated_cli_no_db_no_http_no_smtp"
+  },
+  "tests": [
+    {
+      "path": "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "runner_blob_sha": "16e8834a259d3ce6c62250d1d4f32b960b9e9b6f",
+      "policy_blob_sha": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "test_blob_sha": "1a98abcd6d922934bab5aa7cb3db0c7d1b3afefb",
+      "support_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "bootstrap_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "passes": 7,
+      "failures": 0,
+      "runner_executed": true,
+      "source_hashes_matched": true
+    },
+    {
+      "path": "web/tests/uc020b_sensitive_admission_pure.php",
+      "runner_blob_sha": "b09df6f4529950a1ccdc3f9245c2da60fbae55a9",
+      "policy_blob_sha": "7e8f5f2d8423d9a71438c5353f2303fcca435e44",
+      "passes": 20,
+      "failures": 0,
+      "runner_executed": true,
+      "source_hashes_matched": true,
+      "writer_wiring_test": "SKIP in isolated sandbox; tested separately as remote exact-source position check before DB, reserveIdPag, SMTP",
+      "rerun_latest_blob": true
+    }
+  ],
+  "lint_php": {
+    "status": "PASS",
+    "count": 5,
+    "paths": [
+      "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php",
+      "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "web/inc/UC020bSensitiveDiscountAdmission.php",
+      "web/tests/uc020b_sensitive_admission_pure.php"
+    ]
+  },
+  "remote_static": {
+    "path": "web/ajax/enviarInscripcio.php",
+    "blob_sha": "9f7cfb4a84bf6fe2717ab6790530efd1388430fe",
+    "status": "PASS",
+    "observations": [
+      "first guard before ConnexioBBDDSTMT constructor",
+      "second guard after server repricing but before reserveIdPag() and first SMTP constructor",
+      "writer minus exactly two UC-020b guard snippets byte-identical to main bdf5e99a683c0d89a1effe1ff4e4435807e0b052"
+    ],
+    "note": "Post-reconciliation branch writer; all inspected strings are present in the exact remote blob, no HTTP execution."
+  },
+  "not_executed": [
+    "full web writer php-lint",
+    "full repo bootstrap",
+    "MySQL and dual-worker locking",
+    "HTTP browser and role checks",
+    "SMTP fake and delivery",
+    "PDF and portal/export leakage tests",
+    "Redsys/AEAT",
+    "DEV/PRE/PROD hosting",
+    "migration, deployment and flags"
+  ],
+  "caveat": "Pure PASS proves do not establish UC-020b business eligibility, custody, approval or E2E.",
+  "reconciliation": {
+    "main_at_reconciliation": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+    "main_writer_blob_sha": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052",
+    "branch_writer_blob_sha": "9f7cfb4a84bf6fe2717ab6790530efd1388430fe",
+    "branch_commit_sha": "ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b",
+    "source_writer_changed_by_main_since_original_base": true,
+    "status": "PASS_STATIC",
+    "exact_main_after_removing_two_added_guard_snippets": true,
+    "retained_main_features": [
+      "USOC_PAYMENT_MODEL / AFFILIATE_DISCOUNT",
+      "Novell registration: place not reserved"
+    ]
+  },
+  "ci_at_postreconciliation": {
+    "git_commit": "ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b",
+    "workflow_runs_failure": 11,
+    "jobs_inspected": 12,
+    "jobs_with_steps": 0,
+    "qualification": "NO_EXECUTAT: eleven workflow runs conclusion failure; all 12 jobs inspected steps=[]; no GitHub Actions tests counted"
+  },
+  "later_main_reconciliation_2026_10_16": {
+    "main_head": "1253b53091fbee6b62f107f80cffe83199d0d39b",
+    "main_writer_blob": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
+    "branch_writer_blob": "5e8d0d98d4e6823309c927ac7243968e553501c1",
+    "outcome": "PASS_STATIC",
+    "evidence": "branch writer minus two UC020b guards byte-identical to current main; new main includes PublicWebMutationAuthorization and UC107 enrollment write scope",
+    "writer_php_lint": "NO EXECUTAT",
+    "writer_http_mysql_smtp": "NO EXECUTAT",
+    "note": "Original remote_static.blob_sha is an older historical branch blob, not the last reconciled writer."
+  }
+}

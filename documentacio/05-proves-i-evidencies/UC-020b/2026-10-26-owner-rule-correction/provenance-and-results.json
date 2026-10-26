@@ -1,0 +1,1101 @@
+{
+  "date_utc": "2026-10-26T07:10:41.774882+00:00",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1317,
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "previous_candidate": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+  "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+  "source_pr_heads": {
+    "1306": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+    "973": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+    "963": "cbabaa3d10c30be4e70b32dcc460872098e84fce",
+    "1156": "8cb306089d8b4476172d1a5b325287c3265eff58",
+    "1162": "bb73e3e330c904f2614a8deb45179236418a817c",
+    "1292": "5d960c4dfee07c889afe6f91632eac177f4a9323"
+  },
+  "decision": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03",
+  "runtime": {
+    "php": "8.4.27",
+    "node": "24.19.0",
+    "php_network": "none",
+    "SIF_ENV": "test",
+    "business_credentials_used": false
+  },
+  "results": {
+    "documentary_runners": {
+      "pass": 44,
+      "fail": 0,
+      "factory_assertions": 86,
+      "writer_assertions": 105,
+      "payload_assertions": 30,
+      "reviewed_ap_assertions": 22
+    },
+    "integration_runners": {
+      "pass": 16,
+      "fail": 0,
+      "preview_assertions": 66,
+      "balance_assertions": 67,
+      "balance_properties": 4000
+    },
+    "uc116_runners": {
+      "pass": 12,
+      "fail": 0,
+      "assertions": 355
+    },
+    "node_runners": {
+      "pass": 27,
+      "fail": 0,
+      "commercial_ui_assertions": 38,
+      "manual_review_ui_assertions": 22
+    },
+    "php_lint": {
+      "pass": 65,
+      "fail": 0
+    }
+  },
+  "files": [
+    {
+      "path": "00-control/01-governanca/DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03.md",
+      "previous_blob": null,
+      "candidate_blob": "d290ee76f7e387761a5ec97fd2ca75f224b2343c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "approved-decision",
+        "governance-link-check"
+      ],
+      "status": "DOCUMENTED",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous_blob": "4b53526191f71b3f1062b8f424681f4b0c89f7d0",
+      "candidate_blob": "e8cce260d177f4846db0bd40c892f545390dd9a7",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "approved-decision",
+        "governance-link-check"
+      ],
+      "status": "DOCUMENTED",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "previous_blob": "f183d3402e4d4aa817e63a111f9d582a3ea63fb7",
+      "candidate_blob": "85b46d20e6654b7b4ee197d529f16b0f36719152",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "previous_blob": "9941a75241fea7d296a1cea6986a09b8d456650f",
+      "candidate_blob": "85ade303bd50fe48a54149d4b3a4b06079cdd633",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/js/uc020b-price-projection.js",
+      "previous_blob": "db874a12f844f789f3cac8b3ec386ce7ec268312",
+      "candidate_blob": "4c038fe8745b6d264647fe2db1287a7223eb031e",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "node27"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "previous_blob": "345cb9a1ae21e8890fe12706812c22558fb6458e",
+      "candidate_blob": "21c1f64a9ed77f87748c5dd8d208ab6fbc881936",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "node27"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-curl-pure.php",
+      "previous_blob": "11520f4266086fb41bd012525c9f1333248c24bf",
+      "candidate_blob": "a8af9c0b44c9e362b2bfe46f2c7b321fc69cf138",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "previous_blob": "424191a9c042ffffda03016c0c37ea8bdcbf52e7",
+      "candidate_blob": "309c6217134c0455fe023799b5f804bc9a4c2e49",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-page-static.php",
+      "previous_blob": "9fb5f3e4cbf206ab6b4a4757eca818d655f40ef8",
+      "candidate_blob": "d1fa14fe614546aad8708608ca762d8ad9e1eba2",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "intranet/validar-descomptes-sensibles.php",
+      "previous_blob": "6b87dfb8318296b13ca91e78793799c7798fc7bb",
+      "candidate_blob": "523976e4edcf8eae12abe171f184a81ba4081835",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:intranet",
+        "node27:ui38-or-source-contract",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "previous_blob": "7c5830bd20f4dcc659adee56f1b1e37a731d7b87",
+      "candidate_blob": "2917f8025095ccf0bf93d4d7311040c4191ce6d1",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:manifest8",
+        "manifest-main-entry-preservation"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "previous_blob": "3221ab06d251863be05dfab9b546312a371d150e",
+      "candidate_blob": "c32fc1732263618a6e884a42fd5648eb6c2aa393",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/config/uc020b-projection.php",
+      "previous_blob": "0b048e22b8021334e27ba6d6dd64a89e8ebc6c9c",
+      "candidate_blob": "582df043a15d1461e0ccf223d4f5480f7fff74a1",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/scripts/grant-discount-evidence.php",
+      "previous_blob": "8f81ca0b497b850456bf879173535b31fa9d4356",
+      "candidate_blob": "594229f180a56ec037d6961cf73987cd5c028f3b",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:grants28",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php",
+      "previous_blob": "c250a0e6420c35afbb72ba3b3013b9a955ef006a",
+      "candidate_blob": "e6f92bf42fb50d9739119c6b6fa4bce2c8b2488c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "previous_blob": "a0937871a3dac0c55f54301c7fabef2b6630ae0c",
+      "candidate_blob": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "previous_blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "candidate_blob": "c75d5364d445fc2c1a39fbefd19bc9ca039266eb",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "previous_blob": "4172f04e93555b3d14af714378aa857580df0b71",
+      "candidate_blob": "50d2c1c60ce3c877218231b96a05be7afca4e334",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "previous_blob": "e067b8721b1eebde4f9fd48a80fb1d70f319277d",
+      "candidate_blob": "63dee3a3f086b5d859afd47dddbdcfa5e48831de",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:grants28",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticePlan.php",
+      "previous_blob": "54b5c9bd93d99a12475496ee77641868931e527b",
+      "candidate_blob": "cbdffb0d909146bfa16efa34a0bb5f5c79edf405",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "previous_blob": "b4c65baba8679c0c0d8f22ac6241e8691195a509",
+      "candidate_blob": "ca72d8e9b7fe5a9a26776af0dd61d90e2f17f62c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:retention37-lifecycle27-purge-cli8",
+        "documentary44:factory86-erasure",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "previous_blob": "34ca55dafa8a8ef7634ad05c66ddc31c5465857a",
+      "candidate_blob": "13234959a5744bd8e39b729c9e179647e611332c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:retention37-lifecycle27-purge-cli8",
+        "documentary44:factory86-erasure",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+      "previous_blob": "cba0e54466aa39833d7687b029031d76f8e31791",
+      "candidate_blob": "5b0de3f11e66bfed204d66af19ad55ed8be40196",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:retention37-lifecycle27-purge-cli8",
+        "documentary44:factory86-erasure",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "previous_blob": null,
+      "candidate_blob": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612",
+        "documentary44:factory86",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/DocumentaryPrismaStudentDecisionPolicy.php",
+      "previous_blob": null,
+      "candidate_blob": "d77ef7075c788b3388cf3d4613ff54151559b300",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:reviewedAP22-factory86",
+        "uc11612:provenance90",
+        "node27:source-contracts",
+        "lint65",
+        "integrated-bank-checkout:NOT_EXECUTED"
+      ],
+      "status": "IMPLEMENTED_NATIVE_COMPONENT_TESTED; integrated bank NOT_EXECUTED",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "previous_blob": "2eda2cef8e9e93d2de567f2accf1e2140abb29f1",
+      "candidate_blob": "9895600b75758f09ad01bb7f553e61256b6070f9",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:reviewedAP22-factory86",
+        "uc11612:provenance90",
+        "node27:source-contracts",
+        "lint65",
+        "integrated-bank-checkout:NOT_EXECUTED"
+      ],
+      "status": "IMPLEMENTED_NATIVE_COMPONENT_TESTED; integrated bank NOT_EXECUTED",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "previous_blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a",
+      "candidate_blob": "62c9aa9b1575dbb429ca47f95741a2f076bcaf6e",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:reviewedAP22-factory86",
+        "uc11612:provenance90",
+        "node27:source-contracts",
+        "lint65",
+        "integrated-bank-checkout:NOT_EXECUTED"
+      ],
+      "status": "IMPLEMENTED_NATIVE_COMPONENT_TESTED; integrated bank NOT_EXECUTED",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "previous_blob": "8868c79343555f97232e7d550dd13c547676c132",
+      "candidate_blob": "886f69067a6284df04567cdc745926d7808d6358",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php",
+      "previous_blob": "ce68f21ef5009fc1ef547c0e21cfbbd61d3f0518",
+      "candidate_blob": "2477f95e6f7bb7eea3b0583dbd7e5c3c36770ca3",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+      "previous_blob": null,
+      "candidate_blob": "095198494186745b869a74caefd72c1b21360fd9",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php",
+      "previous_blob": "d490c242c58ec36abbaca4a70c09097294da614f",
+      "candidate_blob": "5b63eba019965421faf9580828eb20d5c9a07c8d",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "previous_blob": "74d7b7f2165812ee30c6bbc3b0df4786411efafc",
+      "candidate_blob": "36374632b64880f65777eaaf526356cdc4a29013",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php",
+      "previous_blob": "8e3db172b29df698c08ef600939259bc2997d59b",
+      "candidate_blob": "18afeb2d1615fb7d427ad11c7601c4d709ff0cca",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionApplication.php",
+      "previous_blob": "87edcc1c9ef6ec1639979df799d392fa72db5f47",
+      "candidate_blob": "3c52c8361a90653fc1079f22065b8aa0f42ab0b6",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCoordinator.php",
+      "previous_blob": "f49cc0b419d729434ad39868360dfe30155a436e",
+      "candidate_blob": "7d0c2a156c917b89eb658ef3eb991760966afd2e",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "previous_blob": "2df43784cf9ae47455104938c685bcc54a405161",
+      "candidate_blob": "b1b5df6d5235498e70f7ad139d60c495a07adbf7",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "previous_blob": "97d1c929c124b74bf6b9ad771488eb4643420bfb",
+      "candidate_blob": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "previous_blob": "d1d12d08f7ca817e106b4ed5f909fadb8f10c3af",
+      "candidate_blob": "782e77f41cbfc2254c77f3a1c19cbb9ad65a2eaf",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php",
+      "previous_blob": "16a84209d2b24841b0d2a6dee4e939a08f6d9998",
+      "candidate_blob": "d07baa50cd399fc9be573caca3b6c21909c2c52d",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "previous_blob": "773e4aab7ef51d4b3e5e2ac8e31d5846151d7f09",
+      "candidate_blob": "746e8511d8429bb3f59aa47414e7870394a4e045",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceiptVerifier.php",
+      "previous_blob": "ac72e26a252fb4bb2dc1d382e6dde2ed3e7be665",
+      "candidate_blob": "66129bc0a56bba0d89ed5e631e92f56008c3a487",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/src/Service/Uc116ReleaseManifestGuard.php",
+      "previous_blob": "7ace5cd9fc19d3d096d48d273451b027cdf01ef3",
+      "candidate_blob": "acde5020e681f073f0eeb645a2a254040f5a9eac",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:manifest8",
+        "manifest-main-entry-preservation"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "previous_blob": "3d7f288861da8090a7ad9aadc1f0c518f3950999",
+      "candidate_blob": "32cd5693d757bafcc33082acb39a65b7b818cba4",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "previous_blob": "85b34003e379ff09ec6ce77c4cb9957390bbad17",
+      "candidate_blob": "8fb977cb26007b1ddc804d29f7cb88ff8c970900",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-documentary-ap-decision-pure.php",
+      "previous_blob": null,
+      "candidate_blob": "f23a2b48a9b284a3e970a7808784dbe6132c9a61",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+      "previous_blob": "1fb2106cda2e4aebed224083b004ad6d96430d0e",
+      "candidate_blob": "378bcfdd0731f732daf3209d57f21ecc263254df",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "previous_blob": "5e3b02ea8938c6a9d0dda1af607b5606283007e2",
+      "candidate_blob": "adfb9c4f2643a1cb9bdcc48305a870645d2a99c1",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "previous_blob": "620863a849c096768ec0d99c679966999bbc6f4b",
+      "candidate_blob": "4d6febd4b9b084e4981d617d0a249028b3dc7509",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-receipt-integrity-pure.php",
+      "previous_blob": "79c0bc1792536557648c5f618016bf6529173bb0",
+      "candidate_blob": "e2db08dc4de10e7506f443e2c413f0168e026add",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php",
+      "previous_blob": "5976c19d8b0c6bad184dad191244af109bee0496",
+      "candidate_blob": "746fadf8b82ae09396de92dd8e9e7e137cacea35",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+      "previous_blob": "00a4197f09b4753f1195ee5dfd0d2bd688222f76",
+      "candidate_blob": "a9cc12759545c6c59ff27352311c3410b0618d2f",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-payload-pure.php",
+      "previous_blob": "89eb0c13ac981d96e53114587372f4b8e10c0332",
+      "candidate_blob": "958fa713741d6097ff389617045be3c2f3624c1d",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-preflight-fakepdo.php",
+      "previous_blob": "64bb2477a30d714c0ef18b6dfe2d5c610e0ffed8",
+      "candidate_blob": "d494f8edc0365adcb2e63dde15bf800b230389e2",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php",
+      "previous_blob": "1694ea08322a30c96b0b803c45505d84f2ae18e4",
+      "candidate_blob": "2578e1e27cfffed1c980f156249a41181f12be7a",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-route-config-offline.php",
+      "previous_blob": "2a677899962f99496eb2b4500755ec3030ed8347",
+      "candidate_blob": "1186fe102f1712a0db03d17195f464219a44d063",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+      "previous_blob": "5a566b42797c697288ace7d342982fb215128cd0",
+      "candidate_blob": "c0d1e0572c5b4ed18c05373bc23d02958567481c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "previous_blob": "94f4fc3b585007eb1d05a2e1fb6585c8f9709da8",
+      "candidate_blob": "9791fa6965386de9e90802af375e2dc953cf6347",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php",
+      "previous_blob": "1e504b24e00d4fc09db7ff0e9885ee4e99fb45be",
+      "candidate_blob": "dfbfbdf49a1f5825b36c3825e33cab63207ad00b",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-checkout-provenance-pure.php",
+      "previous_blob": "7af4f881dfcb4bf3bf19aae4defa6c41ee1647d1",
+      "candidate_blob": "8da80370e3829f0207992392a479dedc9bcb1d52",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-commercial-projection-fakepdo.php",
+      "previous_blob": "b7dfdd57730de17192a2f6f7baaf94b2342e4579",
+      "candidate_blob": "b719e14bf3a2b9d47a87dc891a9a9206ab2c4293",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-commercial-projection-policy-pure.php",
+      "previous_blob": "63e09de6d886eb3c3a0b8ca136373f437b4758df",
+      "candidate_blob": "7e902a980492f8f18d4930a84fae88a6cfb5a28c",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-lifecycle-fakepdo.php",
+      "previous_blob": "d80599aca04aa860f063e999ca6e5edc53fd50a4",
+      "candidate_blob": "8741869ed315d863cfda9e9f3b1209d31e695181",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:retention37-lifecycle27-purge-cli8",
+        "documentary44:factory86-erasure",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-release-manifest-guard-pure.php",
+      "previous_blob": "e3637f77c039dc7006ec85456194d89fd3844adc",
+      "candidate_blob": "b5fdd363b966aed4a0f16761096c27e571466a99",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:manifest8",
+        "manifest-main-entry-preservation"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-review-retention-pure.php",
+      "previous_blob": "c6640e507255b7d602ab5aea8d5e0b0d98096f1f",
+      "candidate_blob": "a2457c59cfaa9a4434cd02c65ec57d41d21c084e",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:retention37-lifecycle27-purge-cli8",
+        "documentary44:factory86-erasure",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/run-uc116-secretary-grants-fakepdo.php",
+      "previous_blob": "165362a326c12b0964ff08e5097f800d4a7d8896",
+      "candidate_blob": "f9f6b986407efdf1596a68e86568a2b5173684b9",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "uc11612:grants28",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "sif/tests/uc020b_approved_amount_evidence_integrity_contract.test.cjs",
+      "previous_blob": "fd33ae0f4f51e0cbd6d7c4971ca2d0d2a3500554",
+      "candidate_blob": "530604853eaa13db2e0cd91b9ba3180c2e2239fa",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44",
+        "node27:source-contracts",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "web/ajax/requestSensitiveDiscountPendingEnrollment.php",
+      "previous_blob": "0053f70ed0d4833cb058a9803784dd901fa90718",
+      "candidate_blob": "5cbee64889505b2da12243f5ee84f661ca9aa517",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "web/inc/UC020bPendingEnrollmentWriter.php",
+      "previous_blob": "95c13ab720e023d763af2a07f4d1a4989796bfa2",
+      "candidate_blob": "2463969cd834754d97786a0f5dbddd46090cae1b",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "web/inc/UC020bPendingStageRecovery.php",
+      "previous_blob": "66aff94ef1c80742e47ee277dbd1593b6d463034",
+      "candidate_blob": "158a51e13e2bf01a839b1a0bce44bc3e1ee74331",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+      "previous_blob": "8ff3657ab95e6fddd08eb0749b747cc40f81e986",
+      "candidate_blob": "6c126be6de31583607834ef6986be1f829f264de",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    },
+    {
+      "path": "web/tests/uc020b_pending_stage_recovery_fakepdo.php",
+      "previous_blob": "e5ef429b271b4da85467fd42e69bf4f1985055b3",
+      "candidate_blob": "69f0aaf31394f781aae4811cc622e27204d4ff36",
+      "code_commit": "3b7cef6d9dc2a0f739ac882c1b6697d889148bb2",
+      "verification": [
+        "documentary44:writer105-integrity33-stager68-recovery",
+        "lint65"
+      ],
+      "status": "IMPLEMENTED_NATIVE_TESTED_WITH_DECLARED_SCOPE",
+      "environment_verified": false,
+      "deployed": false
+    }
+  ],
+  "main_manifest_preservation": {
+    "sifFiles": {
+      "main_count": 1071,
+      "candidate_count": 1110,
+      "all_main_entries_preserved": true
+    },
+    "webFiles": {
+      "main_count": 128,
+      "candidate_count": 128,
+      "all_main_entries_preserved": true
+    },
+    "webRuntimeFiles": {
+      "main_count": 678,
+      "candidate_count": 685,
+      "all_main_entries_preserved": true
+    }
+  },
+  "protected_paths": {
+    "total": 49,
+    "unchanged": 40,
+    "changed_under_approved_decision": 9,
+    "details": "preservation.json"
+  },
+  "business_decisions_pending_from_owner_clarification": [],
+  "technical_work_pending": [
+    "Concrete six-hook backend provider; deny-all example is not an implementation",
+    "Connect UC020b notice delivery to existing worker with verified recipient and lineage",
+    "Reconcile any actual pre-V2 WAITING/READY or IDPAG=0 records after their presence/state is established"
+  ],
+  "environment_checks_not_executed": [
+    "MySQL8 sequence/two connections/InnoDB/triggers/grants/locks/CAS/COMMIT/concurrency",
+    "All-channel physical payment-fence matrix",
+    "HTTP/HMAC/nonces/CSRF/TLS/browser",
+    "SMTP sink and actual worker handoff",
+    "Redsys sandbox/PAY/installments/invoice/PDF/QR/AEAT",
+    "Real private storage purge/absence/restoration"
+  ],
+  "not_performed": [
+    "merge-main",
+    "DDL",
+    "operational-flags",
+    "operational-grants",
+    "FTP",
+    "deployment",
+    "real-document-purge"
+  ],
+  "artifact_sha256": {
+    "baseline-run-uc116-review-retention-pure.php.log": "46d0a288f8a43c48258d9dced6beef64d3ea6da059ffeb179fc4af908a1095ad",
+    "ui-38.log": "fee47650370cb3b287222e73e1982d21d949c89459b3020565f3c07583c114c0",
+    "preservation.json": "055bdf08309a334962765ed43dae797e894bf67728f512cf9479a16d766c7365",
+    "integration-16.log": "e9aeb40f3be8e57d6aac6b7fdf73c9b04b4116cca1290e9bc422284f9e42ca0c",
+    "uc116-12.log": "8c67f3269e13f94c2520f426c21156b1e2b2197d58f957987f18a8061f83eec6",
+    "baseline-run-uc116-commercial-projection-policy-pure.php.log": "3f32aa00350927d23b601174ee140acdd07a66de252562e6aecfb8d8452df14f",
+    "node-27.json": "040e0489a12cbe7bdc663b52ea762d01d0470dc7b1fde6f78f69fa535203b162",
+    "baseline-uc020b_pending_enrollment_writer_fakepdo.php.log": "5c1d6290cb76ac48917a5705e77d03cd410ba134571ce81671e47f513feada86",
+    "documentary-44.log": "145683358da7ecdfa0ecb7801d36552c1da65a87c06145cb4f929bf6e8196497",
+    "baseline-results.json": "a299ffbcc8fad9bc80e2ea27aa236ce6d61a83eeff3b6fd67b91a940d8bed440",
+    "lint-65.log": "e49dde3af22951b77e3074676347e18e9e7afdc2ec43aee5d73cbfb52c615c42"
+  }
+}
