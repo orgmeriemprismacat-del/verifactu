@@ -14,6 +14,16 @@ on:
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/tests/run-uc015-single-recipient-isolated-offline.cjs'
+      - 'sif/tests/run-uc015-pay-closure-no-db.cjs'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'web/database/bootstrap/*.sql'
+      - 'web/database/schema-next/*.sql'
+      - 'web/database/schema-candidates/*.sql'
+      - 'web/tests/uc015_pack_*.php'
+      - 'web/tests/uc015_pack_*.cjs'
+      - 'sif/tests/run-uc015-pack-*.php'
+      - 'web/inc/PayPackReturnContext.php'
+      - 'web/inc/PayPackStatusClient.php'
       - 'web/tests/uc015_pack_view_single_recipient_no_db.php'
       - '.github/workflows/uc015-single-recipient-isolated-offline.yml'
   workflow_dispatch:
@@ -50,5 +60,6 @@ jobs:
           php -l web/tests/uc015_pack_view_single_recipient_no_db.php
       - name: PACK single-recipient offline regressions
         run: |
+          node --check sif/tests/run-uc015-pay-closure-no-db.cjs
           node --check sif/tests/run-uc015-single-recipient-isolated-offline.cjs
           node sif/tests/run-uc015-single-recipient-isolated-offline.cjs
