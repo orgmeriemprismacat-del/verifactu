@@ -227,10 +227,13 @@ try{
     bridgeReject(fn()=>$launcher->resolve($s,$i,$launchToken),409,
         'existing PAY capability is revoked by a DIFFERENT overlapping REVIEW handoff');
     $crossReviewOwner=$withLaunch->status($actor,$group)['handoffs'][0];
-    bridgeCheck($crossReviewOwner['state']==='OWNER_PREPARED'
+    bridgeCheck($crossReviewOwner['state']==='REVIEW'
         &&$crossReviewOwner['launch_review_required']===true
+        &&count($crossReviewOwner['owner_intents'])===2
         &&array_filter($crossReviewOwner['owner_intents'],static fn(array $line):bool=>isset($line['launch_url']))===[],
-        'historical owner receipt remains visible but overlapping REVIEW prevents fresh links');
+        'historical owner receipt preserves intents but overlapping REVIEW is explicit and prevents fresh links');
+    bridgeCheck($withLaunch->consume($actor,$consumeInput)['state']==='REVIEW',
+        'historical committed checkout replay reflects an independent reviewed handoff');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,
         'overlapping REVIEW prevents new bank intents');
     // Synthetic-only deletion; no production REVIEW is ever cleared here.
