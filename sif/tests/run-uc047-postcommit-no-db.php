@@ -1,6 +1,13 @@
 <?php
 // Direct executable regression on the UC-047 verifier (no SQL server).
 // Run: php sif/tests/run-uc047-postcommit-no-db.php
+// These assertions exercise the new versioned projector with UC-047 ON.
+$previousUc047 = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+putenv('SIF_UC047_WEB_WRITE_ENABLED=1');
+register_shutdown_function(static function () use ($previousUc047): void {
+    if ($previousUc047 === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+    else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $previousUc047);
+});
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__) . '/src/Repository/LegacySummaryRevisionRepository.php';
