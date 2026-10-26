@@ -1,0 +1,68 @@
+{
+  "schema": "UC047_WEB_READER_HISTORY_ORPHAN_OFFLINE_v1",
+  "date": "2026-10-18",
+  "branch": "audit/uc-047-postcommit-legacy-20261016",
+  "scope": "Offline isolated PHP runtime; exact Git source blobs; no MySQL, HTTP, network calls, feature flags, deployments or schema application",
+  "source": {
+    "reader": {
+      "path": "web/inc/SifLegacySummaryReader.php",
+      "blob_sha": "c975d17abf2205d75d5fcdb107ee0e1c6042af19"
+    },
+    "runner": {
+      "path": "sif/tests/Contract/uc047-web-orphan-history-no-db.php",
+      "blob_sha": "224330bbb1903ec4ad58f1ee523a016ad0f612ff"
+    }
+  },
+  "runtime": "PHP 8.4.24 CLI",
+  "executed": [
+    {
+      "command": "php -l web/inc/SifLegacySummaryReader.php",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "php -l sif/tests/Contract/uc047-web-orphan-history-no-db.php",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/Contract/uc047-web-orphan-history-no-db.php",
+      "status": "PASS",
+      "exit_code": 0,
+      "assertions_passed": 18,
+      "assertions_failed": 0
+    }
+  ],
+  "regression_baseline": {
+    "reader_blob_sha": "782bc2a5c16d9f93f771f110b473761b8c696b81",
+    "runner_blob_sha": "5ff059adf2aba2fd86db6b695000fe21392ac781",
+    "status": "FAIL reproduced",
+    "assertions_passed": 1,
+    "assertions_failed": 3,
+    "exit_code": 1
+  },
+  "covered": [
+    "No current state and no history falls back only after successful history read",
+    "REGAL and INSCRIPCIO with orphan history reject with 409",
+    "History query uses parameterized SOURCE_TYPE/SOURCE_ID with LIMIT 1",
+    "History prepare/bind/execute/store failures or exceptions become sanitized 503",
+    "Existing valid structured state remains readable without history query",
+    "Invalid source type rejected before database query"
+  ],
+  "static_only": [
+    "sif/tests/run-uc047-offline.php includes contract runner",
+    ".github/workflows/uc047-offline.yml lints contract runner",
+    "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql declares history source index; not applied"
+  ],
+  "not_executed": [
+    "Full UC-047 offline aggregate on complete checkout",
+    "GitHub Actions PHP steps",
+    "MySQL8 / DDL / indexes / storage-engine validation",
+    "Real WEB ConnexioBBDDSTMT HTTP",
+    "Redsys callback worker",
+    "Concurrent source/state changes",
+    "DEV/PRE/PROD E2E"
+  ],
+  "status": "FOCUSED_PASS_ONLY_UC047_NO_GO",
+  "safeguards": "No changes to original/, codi-drive/, PAY worker #976, data, schema, credentials, flags, SMTP or fiscal ledger"
+}

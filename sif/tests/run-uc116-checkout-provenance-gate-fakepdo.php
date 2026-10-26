@@ -29,6 +29,7 @@ namespace {
     class FakeStatement extends \PDOStatement {
         public array $args = [];
         public function __construct(private FakePdo $parent, private bool $web = false, private ?array $rows = null) {}
+        public function errorCode():?string{return '00000';}
         public function execute(?array $params = null): bool { $this->args = $params ?? []; return true; }
         public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows ?? ($this->web ? $this->parent->enrollments : $this->parent->operations); }
     }
@@ -46,6 +47,7 @@ namespace {
         public function beginTransaction(): bool { if ($this->active) throw new \LogicException('already active'); $this->active = true; ++$this->begun; return true; }
         public function rollBack(): bool { $this->active = false; ++$this->rolled; return true; }
         public function prepare(string $query, array $options = []): \PDOStatement|false {
+            if (str_contains($query, "o.SOURCE_TYPE='INSCRIPCIO'"))return new FakeStatement($this,false,[]);
             if (str_contains($query, 'FROM information_schema.TABLES')) {
                 return new FakeStatement($this, false, $this->schema);
             }

@@ -1,0 +1,66 @@
+{
+  "reference_commit": "0e52052b07c884cdac4d2b270843fc308f38e4cd",
+  "date": "2026-10-26",
+  "user_clarification": "si no esta en les decisions documentades ni en el codi origen no deuen estar",
+  "interpretation": "No additional external approval supplied; decisions and original code remain sources of truth. Not approval for new grants, consent issuer or checkout conversion.",
+  "files_read": [
+    {
+      "path": "original/web/ajax/enviarInscripcio.php",
+      "git_blob": "2c730d9193ff36b698d341e329a8f77273e3f089",
+      "unchanged": true
+    },
+    {
+      "path": "original/intranet/Intranet.php",
+      "git_blob": "2aa4eeb9ced56f196c6119463623752e74c73356",
+      "unchanged": true
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "git_blob": "69258e6048c7128a39120ce1519308b5595ae26a",
+      "unchanged": true
+    },
+    {
+      "path": "original/intranet/js/alumnes-validar-descomptes.js",
+      "git_blob": "4788bb36937e30ac68ec8ac1311d515fc02db9a2",
+      "unchanged": true
+    },
+    {
+      "path": "original/web/templates/inscripcions/enviamentInscripcioAmbDescompte.php",
+      "git_blob": "a0bd78de08416f7cba01c01700326bf405866fd1",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php",
+      "git_blob": "a1f88fd59555b6a89533444b8f8ef47337cf873c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php",
+      "git_blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "git_blob": "3221ab06d251863be05dfab9b546312a371d150e",
+      "unchanged": true
+    }
+  ],
+  "recovered_rules": [
+    "manual administrative approval or rejection",
+    "documentary categories 5-8 and server tariff lookup",
+    "rejection fallback to AP when eligible, otherwise ordinary",
+    "original positive IDPAG allocated before enrollment insertion",
+    "payment instructions sent after manual validation"
+  ],
+  "not_recovered": [
+    "UC020B_* action grant assignments",
+    "opaque authenticated consent bound to actor/request/quote revision",
+    "INSCRIPCIO with IDPAG=0 to canonical UC116_DOC checkout qualification"
+  ],
+  "execution": "read-only source comparison; no runtime tests repeated",
+  "runtime_changes": false,
+  "ddl": false,
+  "flags": false,
+  "merge_to_main": false,
+  "deployment": false
+}

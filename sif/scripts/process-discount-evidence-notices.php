@@ -25,7 +25,7 @@ try{
         throw new RuntimeException('UC116 notification schemas are not DEV.');
     }
     $stmt=$sif->query("SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS='PENDING' "
-        ."AND TEMPLATE_CODE='UC116_REVIEW_COMPLETED_ALUMNE' "
+        ."AND TEMPLATE_CODE IN ('UC116_REVIEW_COMPLETED_ALUMNE','COURSE_PRICE_UPDATED_ALUMNE') "
         .'AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT<=CURRENT_TIMESTAMP(6)) '
         .'ORDER BY CREATED_AT,ID LIMIT 1');
     $uuid=$stmt->fetchColumn();
@@ -47,7 +47,7 @@ try{
         'port'=>(int)(getenv('SIF_SMTP_PORT')?:587),
         'dev_test_recipient'=>$qa,
     ]);
-    $message=DiscountEvidenceNoticeContent::build($verified['email']);
+    $message=DiscountEvidenceNoticeContent::build($verified['email'],$verified['review_result']??null);
     $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim=$delivery->claim($sif,$uuid,'SMTP');
     if(($claim['should_send']??false)!==true){
@@ -55,14 +55,16 @@ try{
     }
     try{
         $fresh=$source->load($sif,$web,$uuid);
-        if($fresh['plan']!==$verified['plan']||$fresh['email']!==$verified['email']){
+        if($fresh['plan']!==$verified['plan']||$fresh['email']!==$verified['email']
+            ||($fresh['review_result']??null)!==($verified['review_result']??null)){
             throw new RuntimeException('UC116 notification source changed.');
         }
     }catch(Throwable){
         $delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],false,null,'PRE_SEND_CONFLICT');
         echo '{"ok":false,"status":"FAILED","reason":"PRE_SEND_CONFLICT"}',PHP_EOL;exit(2);
     }
-    try{$messageId=$transport->send($message,'UC116|REVIEW|ID:'.$uuid);}
+    $messageKey=($verified['notification']['TEMPLATE_CODE']==='COURSE_PRICE_UPDATED_ALUMNE'?'UC020B|PRICE|ID:':'UC116|REVIEW|ID:').$uuid;
+    try{$messageId=$transport->send($message,$messageKey);}
     catch(Throwable){
         // The SMTP service may have accepted this message. Leave SENDING:
         // do not issue a second attempt until reconciled by a human.

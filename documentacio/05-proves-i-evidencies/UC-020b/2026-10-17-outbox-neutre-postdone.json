@@ -1,0 +1,53 @@
+{
+  "schema": "uc020b-outbox-producer-2026-10-17-v1",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_sha_at_review": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "parent_branch_sha": "300597c35275a5a6cfc5d3ab37d359c145881561",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php": "b64ea811742bc5c2c9c5a170aa8f684a475dd577",
+    "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php": "104450d91262b98b1290b99a911552d3e1b97071",
+    "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php": "d490c242c58ec36abbaca4a70c09097294da614f",
+    "sif/tests/run-uc020b-neutral-notification-plan-pure.php": "77e0e7c2b65e3e7a9e82b1a600d4b260cb6c0c7c",
+    "sif/tests/run-uc020b-offline-suite.php": "126ad0cebe10a35c1430af79f22e46d98ef6e8a1"
+  },
+  "php_version": "8.4.24",
+  "tests": [
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "pass": 32,
+      "fail": 0,
+      "mode": "PDO fake, actual new outbox service and plan/web verifier; stub NotificationOutboxRepository and projection payload"
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+      "pass": 37,
+      "fail": 0,
+      "mode": "pure, actual plan"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php --only=...",
+      "pass_processes": 4,
+      "fail_processes": 0,
+      "asserts": 155
+    }
+  ],
+  "lint_php_files": 5,
+  "lint_failed": 0,
+  "git_sha_exact": true,
+  "not_executed": [
+    "full 17 runner suite",
+    "PDO MySQL/real NotificationOutboxRepository and projection payload",
+    "authenticated HTTP client and recipient worker",
+    "SMTP/Redsys/AEAT/PDF/E2E/DEV-PRE",
+    "payment fence #996",
+    "DDL/deployment"
+  ],
+  "policy": [
+    "explicit case authorization callback required",
+    "explicitly approved template version callback required",
+    "no default notification, no SMTP"
+  ],
+  "status": "PARTIAL_DRAFT_NO_GO"
+}

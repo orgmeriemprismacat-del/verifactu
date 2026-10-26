@@ -1,0 +1,243 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1317,
+  "baseline": "f991ed90ea298e9c47cd227d9ccea80f637181c7",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "code_commit": "f85d80836d25b4a06f1bab4bf00c5b2cae9683e2",
+  "php": "8.4.27",
+  "node": "24.19.0",
+  "execution": "PHP container --network none, SIF_ENV=test; synthetic PDO and private policy doubles, no database/business credentials",
+  "source_facts_at_baseline": {
+    "application_did_not_invoke_existing_binder": true,
+    "factory_did_not_construct_existing_outbox": true
+  },
+  "changed_files": [
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "baseline_blob": "f40a01c8b25b33c38e6887efc2ada8217792bf19",
+      "code_blob": "f183d3402e4d4aa817e63a111f9d582a3ea63fb7",
+      "tests": [
+        "intranet/tests/uc020b-projection-curl-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "baseline_blob": "7e608174485306cc96f9c48f5cea52b40da50246",
+      "code_blob": "9941a75241fea7d296a1cea6986a09b8d456650f",
+      "tests": [
+        "intranet/tests/uc020b-projection-transport-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/js/uc020b-price-projection.js",
+      "baseline_blob": "e664e36c3aea7203319945a90bc691356652e529",
+      "code_blob": "db874a12f844f789f3cac8b3ec386ce7ec268312",
+      "tests": [
+        "intranet/tests/uc020b-price-projection-ui.test.cjs"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "baseline_blob": "964de55cf65e6e33ef83e33dfb3950a4872fb491",
+      "code_blob": "345cb9a1ae21e8890fe12706812c22558fb6458e",
+      "tests": [
+        "intranet/tests/uc020b-price-projection-ui.test.cjs"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-curl-pure.php",
+      "baseline_blob": "5911fc9da4e35394a25e0324fd0f610bf7cd1266",
+      "code_blob": "11520f4266086fb41bd012525c9f1333248c24bf",
+      "tests": [
+        "intranet/tests/uc020b-projection-curl-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "baseline_blob": "6e845b25e2dcf39532b9bf22ecd86eceebb5faa3",
+      "code_blob": "424191a9c042ffffda03016c0c37ea8bdcbf52e7",
+      "tests": [
+        "intranet/tests/uc020b-projection-transport-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-page-static.php",
+      "baseline_blob": "3c9fa049cb0d646292ca097cd5ee92b0d686034e",
+      "code_blob": "9fb5f3e4cbf206ab6b4a4757eca818d655f40ef8",
+      "tests": [
+        "intranet/tests/uc020b-secretaria-page-static.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/validar-descomptes-sensibles.php",
+      "baseline_blob": "3c8a6c2060992807ed129456e4815c40f6b3329d",
+      "code_blob": "6b87dfb8318296b13ca91e78793799c7798fc7bb",
+      "tests": [
+        "intranet/tests/uc020b-secretaria-page-static.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "baseline_blob": "37e7633d05cc90297dd949515bbc327b127dc588",
+      "code_blob": "7c5830bd20f4dcc659adee56f1b1e37a731d7b87",
+      "tests": [
+        "web/tests/uc020_consolidated_runtime_contract.test.cjs"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "baseline_blob": "92f0ec6d2f5279318ba576d0bc24fbd2ad2dfa1e",
+      "code_blob": "3221ab06d251863be05dfab9b546312a371d150e",
+      "tests": [
+        "sif/tests/run-uc020b-projection-route-config-offline.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/config/uc020b-projection.php",
+      "baseline_blob": "9653042b1f5cf5af5288b0050119bff225cbc6a3",
+      "code_blob": "0b048e22b8021334e27ba6d6dd64a89e8ebc6c9c",
+      "tests": [
+        "sif/tests/run-uc020b-projection-route-config-offline.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountQuoteSource.php",
+      "baseline_blob": null,
+      "code_blob": "79606d64297e40d473b1e93c63570d00cfb84c4b",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionApplication.php",
+      "baseline_blob": "e9283337ebf5e8cb13ff38e37494e1b772cbdb8d",
+      "code_blob": "87edcc1c9ef6ec1639979df799d392fa72db5f47",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+        "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php",
+      "baseline_blob": "5364c6dc16b2e753373be9607e7435506e36a167",
+      "code_blob": "a1f88fd59555b6a89533444b8f8ef47337cf873c",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+        "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php",
+      "baseline_blob": "67f14c1ae5ad22b1fc1c6af5155cd92298fa7c9f",
+      "code_blob": "16a84209d2b24841b0d2a6dee4e939a08f6d9998",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+        "sif/tests/run-uc020b-projection-route-config-offline.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "baseline_blob": null,
+      "code_blob": "3d7f288861da8090a7ad9aadc1f0c518f3950999",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+      "baseline_blob": null,
+      "code_blob": "1fb2106cda2e4aebed224083b004ad6d96430d0e",
+      "tests": [
+        "sif/tests/run-uc020b-factory-flow-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "baseline_blob": "f6ea20814599fa2213adb31a4bd3c44048f2a604",
+      "code_blob": "620863a849c096768ec0d99c679966999bbc6f4b",
+      "tests": [
+        "sif/tests/uc020b_offline_runner_selftest.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    }
+  ],
+  "results": {
+    "documentary_runners": {
+      "pass": 43,
+      "fail": 0,
+      "log": "documentary-43.log"
+    },
+    "real_factory_flow_checks": {
+      "pass": 59,
+      "fail": 0,
+      "included_in_documentary_suite": true
+    },
+    "gate_checks": {
+      "pass": 41,
+      "fail": 0
+    },
+    "curl_checks": {
+      "pass": 25,
+      "fail": 0
+    },
+    "node_runners": {
+      "pass": 27,
+      "fail": 0,
+      "log": "node-27.json"
+    },
+    "commercial_ui_checks": {
+      "pass": 46,
+      "fail": 0,
+      "included_in_node": true
+    },
+    "php_lint": {
+      "pass": 15,
+      "fail": 0,
+      "log": "lint-15.log"
+    },
+    "runner_selftest": {
+      "pass": 7,
+      "fail": 0,
+      "log": "runner-selftest.log"
+    }
+  },
+  "fixture_initial_failures": {
+    "logs": [
+      "attempts/fixture-first.log",
+      "attempts/fixture-second.log"
+    ],
+    "reason": "new test fixture tried to clone PDO; three expected error codes were wrong (existing contracts use 409). Fixed fixture and assertions, no relaxation of production error behavior."
+  },
+  "not_executed": [
+    "real MySQL/InnoDB/grants/trigger/concurrency/network commit",
+    "HTTP/CSRF/HMAC/TLS/browser/SOAP",
+    "real all-channel fence",
+    "Redsys/SMTP/fiscal PDF-QR/AEAT/E2E"
+  ],
+  "restrictions": {
+    "merged_to_main": false,
+    "ddl_executed": false,
+    "operational_flags_changed": false,
+    "ftp": false,
+    "deployed": false
+  },
+  "still_conditioned": "authorized private seven-hook provider and authenticated consent issuer; action grant assignments; documentary proof policy and month-end/exception retention rules; provisional-to-checkout qualification; approved neutral template/version/per-case approval and fiscal validation",
+  "notification_runtime_wiring": "implemented; explicit reconcile-notification action only, with own case grant and optional approved notification provider. No automatic enqueue on complete/reconcile."
+}

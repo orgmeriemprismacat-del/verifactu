@@ -1,0 +1,171 @@
+[PASS] sif/tests/run-uc020b-sensitive-invoice-projection-pure.php
+[PASS] sif/tests/run-uc020b-case-registration-fakepdo.php
+[PASS] sif/tests/run-uc020b-approved-amount-fakepdo.php
+[PASS] sif/tests/run-uc020b-denial-offer-pure.php
+[PASS] sif/tests/run-uc020b-projection-preflight-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-payload-pure.php
+[PASS] sif/tests/run-uc020b-projection-journal-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-recovery-pure.php
+[PASS] sif/tests/run-uc020b-web-projection-writer-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-finalizer-fakepdo.php
+[PASS] sif/tests/run-uc020b-public-line-pure.php
+[PASS] sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-coordinator-pure.php
+[PASS] sif/tests/run-uc020b-authorized-projection-adapter-pure.php
+[PASS] sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-route-config-offline.php
+[PASS] sif/tests/run-uc020b-postdone-notification-pure.php
+[PASS] sif/tests/run-uc020b-neutral-notification-plan-pure.php
+[PASS] sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php
+[PASS] intranet/tests/uc020b-secretaria-evidence-gate-pure.php
+[FAIL] intranet/tests/uc020b-secretaria-page-static.php exit=1
+[FAIL] resolve keeps one stable requestId
+[PASS] page gates DEV before HTML
+[PASS] page revalidates credential session
+[PASS] page checks current intake or preview role
+[PASS] page mints session CSRF
+[PASS] nonce CSP limits inline scripts
+[PASS] page connects same-origin only
+[PASS] page has no GET mutation
+[PASS] page uses safe DOM textContent
+[PASS] page never injects HTML
+[PASS] page has no browser persistence
+[PASS] download gated by preview hash
+[PASS] content hash validated in browser
+[PASS] explicit review checkbox before decision
+[PASS] download object URL revoked
+[PASS] handler forces attachment disposition
+[PASS] handler validates downloaded SHA
+[PASS] preview required to decide
+[PASS] submit keeps one stable requestId
+[PASS] no original filename sent
+[PASS] handler checks feature gate
+[PASS] handler checks POST
+[PASS] handler uses current session roles
+[PASS] handler checks CSRF
+[PASS] handler signs via UC116 client
+[PASS] handler strips private output
+[PASS] handler sends no private exception text
+[PASS] case intake UI exists
+[PASS] case intake keeps stable request id
+[PASS] case intake has no price fields
+[PASS] case intake refuses payment
+[PASS] handler independently requests case-scoped signed preview
+[PASS] handler checks preview before binary download
+[PASS] handler rejects mismatched preview before decoding document
+[PASS] handler binds resolve response to submitted decision
+[PASS] handler does not activate P05 legacy
+[PASS] projection fieldset has a stable case-bound request id
+[PASS] projection cannot collect raw sensitive category or price
+[PASS] projection phases begin disabled
+[PASS] projection JS uses CSP nonce and local path
+UC020b secretary page static: 39 PASS / 1 FAIL
+[PASS] sif/tests/run-uc020b-case-intake-authority-fakepdo.php
+[PASS] sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php
+[FAIL] sif/tests/run-uc020b-intake-surface-static.php exit=1
+[FAIL] evidence endpoint refuses new action
+
+Warning: Undefined variable $decode in /workspace/work/uc020/sif/tests/run-uc020b-intake-surface-static.php on line 32
+
+Warning: Undefined variable $action in /workspace/work/uc020/sif/tests/run-uc020b-intake-surface-static.php on line 48
+[PASS] API DEV-only feature
+[PASS] API HMAC signature
+[PASS] API fixed canonical route
+[PASS] API allowlisted payload
+[PASS] API only creates pending case
+[PASS] API never grants payment
+[PASS] API generic error
+[PASS] API confirms RFC4122 UUID4 shape
+[PASS] policy has no default approved rules
+[PASS] policy requires explicit actor role
+[PASS] policy requires operation grant
+[PASS] policy checks revocation/expiry
+[PASS] policy locks scope
+[PASS] policy requires product code
+[PASS] policy returns only request rule
+[PASS] DDL no default grants
+[PASS] DDL FK uses operation collation
+[PASS] client strict HTTPS host
+[PASS] client HMAC header
+[PASS] client uses separate business request
+[PASS] INTRA endpoint credential recheck
+[PASS] INTRA endpoint checks CSRF
+[PASS] INTRA endpoint uses distinct action role
+[PASS] INTRA endpoint refuses amounts
+[PASS] page opens pending case via POST
+[PASS] page reuses business request id
+[PASS] page never sends prices
+[PASS] page fills returned validation uuid
+UC020b intake wiring: 28 PASS / 1 FAIL
+[PASS] intranet/tests/uc020b-signed-case-intake-pure.php
+[PASS] web/tests/uc020b_sensitive_admission_pure.php
+[FAIL] web/tests/uc020b_pending_enrollment_writer_fakepdo.php exit=1
+[FAIL] unapproved sensitive category blocked code 409
+[PASS] receipt is pending SIF, not a payment
+[PASS] only one pending WEB enrollment
+[PASS] enrollment and receipt committed in same transaction
+[PASS] academic named lock and transaction released on success
+[PASS] no payment intent or IDPAG issued
+[PASS] no Moodle account or private reason created
+[PASS] opaque receipt stores no plaintext PII
+[PASS] matching request replay safe
+[PASS] replay creates no duplicate rows
+[PASS] replay with another email rejected code 409
+[PASS] different request for same academic key rejected code 409
+[PASS] production schema not accepted in DEV code 503
+[PASS] MyISAM enrollment blocked code 503
+[PASS] missing receipt DDL blocked code 503
+[PASS] unknown category tariff blocked code 409
+[PASS] ambiguous tariff blocked code 409
+[PASS] unknown academic edition blocked code 409
+[PASS] subsidized course not sensitive code 409
+[PASS] discount does not reduce base code 409
+[PASS] client price cannot override quote code 409
+[PASS] USOC stacking blocked code 409
+[PASS] other sensitive category stacking blocked code 409
+[PASS] promotion stacking blocked code 409
+[PASS] fractional checkout blocked code 409
+[PASS] Carnet Jove cannot stack with sensitive pending case code 409
+[PASS] novell discount cannot stack with sensitive pending case code 409
+[PASS] accepted alternate non-fractional spelling does not start payment
+[PASS] zero request capability denied code 422
+[PASS] academic lock unavailable code 409
+[PASS] WEB BEGIN false does not write code 503
+[PASS] enrollment insert failure surfaced code 503
+[PASS] enrollment failure rolls back
+[PASS] receipt insert failure surfaced code 503
+[PASS] receipt failure rolls back enrollment
+[PASS] WEB COMMIT false requires reconciliation code 409
+[PASS] COMMIT false triggers best-effort rollback
+[PASS] academic lock release failure never reports success code 409
+[PASS] missing student name blocked code 422
+[PASS] mail injection blocked code 422
+[PASS] boolean identity blocked code 422
+[PASS] TOTS category uses existing WEB course price row without a per-course grant
+[PASS] TOTS cannot invent a missing active course tariff code 409
+[PASS] empty commercial catalog not approved code 503
+UC020b pending WEB enrollment writer: 43 PASS / 1 FAIL
+[PASS] web/tests/uc020b_pending_selection_pure.php
+[PASS] web/tests/uc020b_pending_stage_recovery_fakepdo.php
+[PASS] web/tests/uc020b_pending_stage_recovery_cli_offline.php
+[PASS] web/tests/uc020b_schema_readiness_fakepdo.php
+[PASS] web/tests/uc020b_schema_readiness_cli_offline.php
+[FAIL] sif/tests/run-uc020b-web-commercial-stager-fakepdo.php exit=255
+
+Fatal error: Uncaught Error: Uc020bStageFakeStmt object is uninitialized in /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php:387
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(387): PDOStatement->errorCode()
+#1 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(330): Prisma\Sif\Repository\CommercialPdoBoundary::assertNoSqlError(Object(Uc020bStageFakeStmt))
+#2 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(288): Prisma\Sif\Repository\CommercialPdoBoundary::one(Object(Uc020bStageFakeStmt))
+#3 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(11): Prisma\Sif\Repository\CommercialOperationRepository->findOne(Object(Uc020bStageFakeDb), 'SELECT * FROM c...', Array, true)
+#4 /workspace/work/uc020/sif/src/Service/SensitiveDiscountPendingCommercialStager.php(160): Prisma\Sif\Repository\CommercialOperationRepository->findByIdempotencyKey(Object(Uc020bStageFakeDb), 'UC020B|WEB_PEND...', true)
+#5 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(153): Prisma\Sif\Service\SensitiveDiscountPendingCommercialStager->stage(Object(Uc020bStageFakeDb), Object(Uc020bStageFakeDb), 'web-server', Array, 712, 'aaaaaaaaaaaaaaa...')
+#6 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(155): run(Array)
+#7 {main}
+  thrown in /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php on line 387
+[PASS] sif/tests/run-uc020b-pending-receipt-integrity-pure.php
+[PASS] web/tests/uc020b_web_stage_hmac_pure.php
+[PASS] web/tests/uc020b_pending_ui_static.php
+[PASS] intranet/tests/uc020b-projection-transport-pure.php
+UC020b offline suite: 34 runners PASS / 4 FAIL

@@ -30,6 +30,7 @@ final class EnrollmentFundTransferService
         }
 
         $payload = $this->builder->build($input);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
 
         return $this->funds->insertOrReuseInternalTransfer($db, $payload);
     }

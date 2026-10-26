@@ -1,0 +1,48 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "objective": "One-command offline checkout tests and strict PAY release builder, no hosted side effects",
+  "branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "source_commit_at_test": "92d21a2cf63f28f84bdf353fa35cb721d362b056",
+  "files": {
+    "sif/tests/run-uc015-checkout-gates.cjs": "464e62c92a38d7c0c45653cbf24993756dd380cc"
+  },
+  "runtime": {
+    "node": "v22.16.0",
+    "php_available": "8.4.24"
+  },
+  "actual_native_execution": {
+    "copied_exact_file_git_blob_match": true,
+    "git_hash_object": "464e62c92a38d7c0c45653cbf24993756dd380cc",
+    "node_check": "PASS",
+    "help_command": "PASS",
+    "negative_missing_checkout_preflight": "PASS (reports missing AGENTS.md, exit 2)",
+    "positive_synthetic_builder": "PASS (reports success with stub only)",
+    "negative_synthetic_builder": "PASS (rejects false inspection reports, exit 1)"
+  },
+  "explicit_limits": {
+    "real_full_checkout_available": false,
+    "clone_failed": "No DNS for github.com in container; remote GitHub connector used for reading only",
+    "full_repo_16_script_runner_executed": false,
+    "real_overlay_builder_executed": false,
+    "real_php_inspectors_executed": false,
+    "mysql_executed": false,
+    "redsys_executed": false,
+    "smtp_executed": false,
+    "ftp_executed": false,
+    "aeat_executed": false,
+    "main_merged": false
+  },
+  "gate": {
+    "command": "node sif/tests/run-uc015-checkout-gates.cjs",
+    "builder_only_option": "--builder-only",
+    "scratch": "Owned mkdtemp in system temp directory; removed in finally",
+    "no_network_or_deploy": true
+  },
+  "prior_php_evidence": {
+    "preserved_git_blob_sha_count": 8,
+    "original_executed_php_assertions": 12115,
+    "new_head_reexecution": false
+  },
+  "status": "OFFLINE_GATE_SCRIPT_SYNTAX_AND_FAKE_BUILDER_BEHAVIOR_VERIFIED; FULL_CODE_GATE_PENDING"
+}

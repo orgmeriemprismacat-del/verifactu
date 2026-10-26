@@ -1,0 +1,92 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "scope": "PACK full single fiscal recipient; source-only postcommit dependency audit",
+  "branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "candidate_at_inspection": "69715241a242abb4c555a2dca0a7ccfab657a014",
+  "base_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "evidence_type": "READ_ONLY_GITHUB_SOURCE_AND_LOCAL_NODE_SYNTAX",
+  "native_repo_runner_executed": false,
+  "native_node_syntax_check": {
+    "file": "sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs",
+    "local_git_blob_sha": "bf495b40587112e152f4e6db711e3544f08aeb65",
+    "github_blob_sha": "bf495b40587112e152f4e6db711e3544f08aeb65",
+    "result": "PASS",
+    "command": "node --check (byte-identical source)"
+  },
+  "source_checks": {
+    "passed": 10,
+    "total": 10,
+    "performed_on_actual_github_file_contents": true,
+    "native_node_repo_execution": false
+  },
+  "sources": {
+    "sif/src/Service/RedsysPackInvoiceService.php": "bf9d8326e30408025315d5a06086dbe15789303c",
+    "sif/src/Service/PackPaymentNotificationService.php": "54d48c0d029279e9d244cdd4e16baa08c2abb0ad",
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "f05578c22790bea12f3dc08a3070034a0610460a",
+    "sif/src/Service/LegacySyncService.php": "5f87e33f7d334f02ab6fd336b1dbac0d99d792c0",
+    "sif/scripts/process-redsys-pack.php": "b663880423de5348840cf1be3ea671f4496cf84d",
+    "sif/src/Service/ManualCourseReceiptDeliveryWorker.php": "940c3c286b2223b1b7b97988e0027d254da45199"
+  },
+  "pay_manifest": {
+    "sha": "e28490d443911f3baecc3937485be9a7e3054d18",
+    "private_sha": "f5efe0d8ecef59d927f31f71e73bd6e5bebba5cc",
+    "counts": {
+      "sifFiles": 1071,
+      "webFiles": 128,
+      "webRuntimeFiles": 683,
+      "payPrivate": 83,
+      "requiredSifRuntime": 853
+    },
+    "missingDeclared": 0,
+    "duplicates": 0,
+    "unlistedRequiredSifRuntime": 0,
+    "nonRegularFiles": 0,
+    "checked_against_git_recursive_tree": true,
+    "tree_sha": "760bcb3d2dd7d9f4a39cfcf918ea459d854cff20",
+    "strict_builder_executed": false,
+    "php_inspectors_executed": false
+  },
+  "owner_uc047_issue": {
+    "pr": 946,
+    "head": "ad1cd95e12013554069e59195584e9f6846e1314",
+    "source_blob": "dbf9ebbc0f7c61c29f5e8ef59df9cdd5fb7eb8ff",
+    "finding": "Potential regression: summaryWriter() called for any projectable receipt even when SIF_UC047_WEB_WRITE_ENABLED=0, unlike main",
+    "handoff_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/946#issuecomment-6408781031",
+    "fix_owned_by": "UC-047/#946",
+    "merged_into_uc015": false
+  },
+  "uc058_scope": "ManualCourseReceiptDeliveryWorker accepts only MANUAL_COURSE_RECEIPT / MANUAL_INSTALLMENT_RECEIPT; PACK receipts use dedicated PackPaymentNotificationService. Do not gate UC-015 on UC-058 manual SMTP.",
+  "ci": {
+    "workflow_run_id": 40272315125,
+    "conclusion": "failure",
+    "runner_id": 0,
+    "executed_steps": 0,
+    "interpretation": "INFRASTRUCTURE_NOT_EXECUTED; not a functional test fail",
+    "run_attempt": 2,
+    "rerun_requested": true,
+    "rerun_status": "completed",
+    "rerun_conclusion": "failure",
+    "rerun_runner_id": 0,
+    "rerun_executed_steps": 0,
+    "rerun_interpretation": "Retried in GitHub Actions; infrastructure failure before any job step"
+  },
+  "not_executed": [
+    "full checkout offline suite (16 scripts, PHP lint)",
+    "builder --require-complete",
+    "WEB/SIF PHP inspectors",
+    "MySQL8 / two-session idempotency",
+    "Redsys TEST real callback and worker",
+    "SMTP",
+    "AEAT",
+    "FTP"
+  ],
+  "mutations": {
+    "main_merged": false,
+    "flags_enabled": false,
+    "sql_applied": false,
+    "payment_made": false,
+    "emails_sent": false,
+    "ftp_deployed": false
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "uc": "UC-047",
+  "id": "UC047-JOURNAL-CHECKPOINT-POSTCONDITION-2026-10-19",
+  "date": "2026-10-19",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source_branch": "audit/uc-047-postcommit-legacy-20261016",
+  "target_pr": 946,
+  "source_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "checkpoints": {
+    "old_journal_sha": "699821c837b904647d00c38954ae3bf1e5edca7d",
+    "new_journal_sha": "3e727c200042d8608b9b56f824870a5896037cc7",
+    "journal_commit": "f5065d7c422252a9a4e820925f6d088bd53411fe",
+    "new_test_path": "sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php",
+    "new_test_blob": "90db6f5bba27b454bc802f08620973f485e7224f",
+    "test_commit": "50b8817ddc65bd44f8df5e9cf6cae65e2543bd6b",
+    "test_double_blob": "1b282ce53dfa946272e4ecb5c61a4d54362b7988",
+    "test_double_commit": "8d11bd1409ab94215c6fac807a1a93bd781a1213"
+  },
+  "test_execution": {
+    "runtime": "PHP 8.4.24 (CLI), local isolated exact-method harness; no SQL driver required",
+    "source_fingerprint": {
+      "method": "LegacySummaryProjectionJournal::finish()",
+      "source_git_blob": "3e727c200042d8608b9b56f824870a5896037cc7",
+      "extracted_method_bytes": 3314,
+      "fnv1a64": "e12830010e859d1b",
+      "local_method_bytes": 3314,
+      "local_method_fnv1a64": "e12830010e859d1b",
+      "matches": true
+    },
+    "commands": [
+      "php -l /tmp/uc047-method/check.php",
+      "php /tmp/uc047-method/check.php",
+      "php -l /tmp/uc047-method/old.php",
+      "php /tmp/uc047-method/old.php"
+    ],
+    "new_method": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "old_method": {
+      "pass": 2,
+      "fail": 4,
+      "exit_code": 1
+    },
+    "note": "The local harness uses the exact extracted PHP finish() body from the GitHub source, but uses a hand-authored transaction/query/load/event surrogate and fake PDO. It is NOT the full repository's official test runner."
+  },
+  "test_coverage": [
+    "valid VERIFIED checkpoint, all items and terminal event",
+    "item UPDATE success/no mutation rejected as 409",
+    "item failure rolls back header and event",
+    "header UPDATE success/no mutation rejected as 409",
+    "header failure rolls back items and event",
+    "RETRY checkpoint preserves DEPENDENCY_UNAVAILABLE"
+  ],
+  "static_wiring": {
+    "offline_runner": "sif/tests/run-uc047-offline.php",
+    "ci_workflow": ".github/workflows/uc047-offline.yml",
+    "status": "the new official contract test is included but has not been executed on the complete repo checkout"
+  },
+  "not_executed": [
+    "official UC047 contract test on complete checkout",
+    "offline aggregate test on current branch SHA",
+    "CI Actions PHP",
+    "MySQL 8 transactions/locks, race/crash recovery, database migrations",
+    "HTTP REGAL and actual Redsys worker",
+    "DEV/PRE/PROD"
+  ],
+  "ownership": {
+    "owner_946": [
+      "LegacySummaryProjectionJournal.php",
+      "Uc047JournalPdo.php",
+      "new contract test",
+      "offline runner and workflow"
+    ],
+    "other_fronts_not_modified": [
+      "sif/config/pay-domain-deployment.json (PR #976)",
+      "sif/scripts/process-redsys-callback-queue.php (PR #976)",
+      "original/",
+      "codi-drive/"
+    ]
+  },
+  "status": "IMPLEMENTED IN PR #946 / METHOD-ONLY TEST PASS / UC047 GLOBAL NO-GO"
+}
