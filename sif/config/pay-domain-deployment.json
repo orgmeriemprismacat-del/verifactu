@@ -1041,6 +1041,7 @@
     "src/Service/Uc023FiscalApprovalRecorder.php",
     "public/api/payments/uc023-first-manual-settlement.php",
     "src/Service/Uc023FirstManualSettlementDispatcher.php",
+    "src/Service/Uc023FamilyPostcommitRecovery.php",
     "src/Service/Uc023PostcommitManualNoticeRuntime.php",
     "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php",
     "public/uc130-checkout.php",
