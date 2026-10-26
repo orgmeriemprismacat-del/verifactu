@@ -71,12 +71,17 @@ function parseArgs(array $args): array
     if ($uuidFactura === null || $amount === null || $movementDate === null) {
         usage();
     }
-    if (!is_numeric($amount) || (float) $amount <= 0.0) {
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($amount);
+    } catch (\InvalidArgumentException) {
+        throw SifException::validation('Invalid USOC entity payment amount');
+    }
+    if ($cents <= 0) {
         throw SifException::validation('Invalid USOC entity payment amount');
     }
 
     $input = [
-        'amount' => number_format((float) $amount, 2, '.', ''),
+        'amount' => \Prisma\Sif\Domain\DecimalAmount::format($cents),
         'movement_date' => $movementDate,
         'method' => optionValue($args, ['--method=', '--metode=']) ?? 'TRANSFERENCIA',
     ];

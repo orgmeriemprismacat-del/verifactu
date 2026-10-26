@@ -256,6 +256,20 @@ final class FiscalCorrectionApprovalServiceTest
         Assert::same(true, $second['idempotency_reused']);
     }
 
+    public function testHumanReviewFingerprintIsRecheckedUnderInvoiceLockBeforeApproval(): void
+    {
+        $db=TestDatabase::fresh();
+        $invoice=IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload(['idempotency_key'=>'UC074|EXPECTED|SOURCE']));
+        $actor=$this->fiscalActor('uc074-expected-source'); $service=$this->service();
+        Assert::throws(SifException::class,fn()=>$service->approve($db,$actor,$invoice['uuid_factura'],
+            $this->correction(),$this->classification(),$this->evidence(),'expected-source-key',str_repeat('0',64)),409);
+        Assert::same(0,(int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FISCAL_CORRECTION_CLASSIFIED'")->fetchColumn());
+        $repo=new ManualPaymentInvoiceRepository();
+        $fingerprint=(new FiscalCorrectionSourceFingerprint())->calculate($repo->findByUuid($db,$invoice['uuid_factura']),$repo->findLatestFiscalRecordByUuid($db,$invoice['uuid_factura']));
+        $approved=$service->approve($db,$actor,$invoice['uuid_factura'],$this->correction(),$this->classification(),$this->evidence(),'expected-source-key',$fingerprint);
+        Assert::same(true,$approved['ok']);
+    }
+
     private function fiscalActor(string $requestId): array
     {
         return (new InternalFiscalCorrectionScopeResolver(['RESPONSABLE_FISCAL']))

@@ -80,6 +80,22 @@ final class CoursePaymentNotificationContractTest
         Assert::same(1, $db->queries);
     }
 
+    public function testFundedStudentNoticeCannotDescribeWholeCourseOrEntityBalanceBeforeSql(): void
+    {
+        foreach (['contract','payment','confirmed','projected','status'] as $changed) {
+            [$snapshot,$invoice,$legacy] = $this->fixture();
+            $snapshot['usoc_checkout_model'] = 'ENTITY_FINANCING';
+            $snapshot['inscription']['A_PAGAR'] = '10.00';
+            $legacy['status'] = 'PAID';
+            if ($changed === 'contract') { $snapshot['inscription']['A_PAGAR'] = '100.00'; $legacy['status']='PARTIALLY_PAID'; }
+            if ($changed === 'payment') $snapshot['payment']['amount'] = '90.00';
+            if ($changed === 'confirmed') $legacy['confirmed_amount'] = '90.00';
+            if ($changed === 'projected') $legacy['projected_payment'] = '100.00';
+            if ($changed === 'status') $legacy['status'] = 'PARTIALLY_PAID';
+            $this->assertFailsBeforeSql('1234Course01',$snapshot,$invoice,$legacy);
+        }
+    }
+
     private function assertFailsBeforeSql(
         string $order,
         array $snapshot,

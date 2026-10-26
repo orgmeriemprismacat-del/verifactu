@@ -1,0 +1,237 @@
+{
+  "date": "2026-10-26",
+  "baseline": "802fb3dc22f81853226f51580f6bd13f5c78f785",
+  "scope": "Local PHP 8.4 Docker, HTTP localhost with session/client fixtures; real input, actor and origin/edit authorization classes. No MySQL, real SIF HTTP, SMTP, Redsys, PDF/AEAT or hosting execution.",
+  "passed": true,
+  "results": [
+    {
+      "command": [
+        "php",
+        "-v"
+      ],
+      "exit_code": 0,
+      "stdout": "PHP 8.4.27 (cli) (built: Oct 21 2026 15:53:07) (NTS)\nCopyright (c) The PHP Group\nBuilt by https://github.com/docker-library/php\nZend Engine v4.4.27, Copyright (c) Zend Technologies\n    with Zend OPcache v8.4.27, Copyright (c), by Zend Technologies\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "intranet/tests/test-uc013-financing-boundary.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 intranet boundary: 55 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-decimal-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testParsesAndFormatsExactCentsWithoutFloatArithmetic\n[PASS] testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues\nUC-013 DecimalAmount no-DB: 2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-entity-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites\n[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testParsesAndFormatsExactCentsWithoutFloatArithmetic\n[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues\n21 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-payment-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 payment/CLI input: 23 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-permissions-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testExplicitCancellationRoleAllowsNoRefundExecution\n[PASS] testGenericUsocManagementRoleCannotExecuteCancellation\n[PASS] testCancellationDisabledByDefaultEvenForWriteRole\n[PASS] testRefundRequiresIndependentFlagAndRole\n[PASS] testBothSpecificRolesAllowRefundWithoutFiscalRole\n[PASS] testMissingPayerDecisionIsRejected\n[PASS] testMalformedEconomicActionFailsClosed\nUC-013 cancellation/refund authorization: 7 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-usoc-s-mode-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] I student\n[PASS] I entity\n[PASS] S signed delta denied\n[PASS] S lowercase denied\n[PASS] unknown mode\n[PASS] empty mode\n[PASS] missing reason\n[PASS] one decimal exact normalization\n[PASS] overprecision fiscal delta rejected\n[PASS] fiscal scientific notation rejected\n[PASS] fiscal zero rejected\n[PASS] fiscal overflow rejected\n[PASS] fiscal floating input rejected\n[PASS] overprecision refund rejected\n[PASS] refund negative rejected\n[PASS] missing fiscal cause\n[PASS] missing UC074 approval UUID\n[PASS] invalid UC074 approval UUID\n[PASS] approval cannot authorize deferred decision\n[PASS] no fiscal effect\n[PASS] deferred\n[PASS] unknown fiscal action\nUC-013 USOC S/I request guard: 22 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-claim-boundary-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: source identity invalid\nPASS: nested transaction refused\nPASS: busy source lock refused\nPASS: unknown lock result refused\nPASS: claim released when preparation absent\nPASS: durable interrupted marker blocks replay before fiscal services\nUC013 claim boundary: 6 PASS / 0 FAIL; PDO fixtures, no fiscal execution\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/LegacyUsocContext.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/LegacyUsocContext.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/UsocInput.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/UsocInput.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/alumnes-usoc-financament.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/alumnes-usoc-financament.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/ajax/alumnes/sifUsoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/sifUsoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/ajax/alumnes/usocFinancament.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/usocFinancament.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/tests/test-uc013-financing-boundary.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/tests/test-uc013-financing-boundary.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocEntityPaymentService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocEntityPaymentService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/preview-usoc-entity.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/preview-usoc-entity.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/preview-redsys-usoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/preview-redsys-usoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/process-redsys-usoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/process-redsys-usoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/process-usoc-entity-payment.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/process-usoc-entity-payment.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-payment-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-payment-input-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/alumnes-mostrar-alumne-usoc.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/alumnes-usoc-financament.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "sha256": {
+    "intranet/LegacyUsocContext.php": "0d5cc5494593734595f80fbc7a4e2eb0d70eacd7c9e80e50f3a90bed3123d995",
+    "intranet/UsocInput.php": "c4c5045404cf0c8f53896ac16bc1fa74aeffa91a6c33113e8aeb4b26139ce0f6",
+    "intranet/alumnes-usoc-financament.php": "06e74002188dac2971478f1751274e9465783186e87dca1ad06eb12afcbea791",
+    "intranet/ajax/alumnes/sifUsoc.php": "52c56f2eb8dfcc5666407bf3f46e268bb4c3cd4bd836af6ee02867b62cdc3140",
+    "intranet/ajax/alumnes/usocFinancament.php": "29753fd8acb4f3bd58e38ec0a2cbb34c5a7b154a7a2f855feca9b267d33ff847",
+    "intranet/tests/test-uc013-financing-boundary.php": "5c3f05b8249f93ce9aff25208d87f2047248302d31f15db52f09e7356a54703c",
+    "sif/src/Service/UsocEntityPaymentService.php": "cb76f7aa587ce7ba19b0aca3e76169a60cbfe93ce3a64a26692174f639827d74",
+    "sif/scripts/preview-usoc-entity.php": "415128b0401c48d999da121f2de0b0d798b44d46b8ea908eefdb36cb26eb8254",
+    "sif/scripts/preview-redsys-usoc.php": "306b2fc34e15ba1efe2ca854e64706d9388bff470ca3493d9be0621232e4f75c",
+    "sif/scripts/process-redsys-usoc.php": "d432b5cb8e09514375629dc4a4dd9023a64c7eeaa45a36eb73f668611f08bdac",
+    "sif/scripts/process-usoc-entity-payment.php": "b1e7ec202a4f3ab9dcc3ccc7a8b00b2504c9375de73660d55ea9f0921bf51448",
+    "sif/tests/run-uc013-payment-input-no-db.php": "1419456600c42ad2b7508557246f5fb838128c9ce5bf5fa52f473cfd3e654395",
+    "intranet/js/alumnes-mostrar-alumne-usoc.js": "575ccd8c2df0ec93159e0cbbc560b89ff97113f563d82aa1d8f36b0c3cd5dfa3",
+    "intranet/js/alumnes-usoc-financament.js": "78b0dff9a36d0262f9b6e4f2b128cfc77b88d61279f0d8f1e82978924710d7bb",
+    ".github/workflows/uc013-intranet-offline.yml": "4c0255997892112241baf14ba00a7aae988a5a1be814a5a82f21d2fc961ff5e1"
+  }
+}
