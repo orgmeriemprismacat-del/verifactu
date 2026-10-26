@@ -37,6 +37,10 @@ a `7b29731d544cb33d945731b5d9a22ca4e6efe74a`, inclosa la seva
 No es duplica la seva pantalla ni el classificador de #1296. La connexió d'entrada
 des d'aquella pantalla és una dependència de codi, identificada amb fitxer i
 prova al [dossier del consumidor](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+Reconsulta final: aquella branca ha avançat a
+`756858770288101617bcbf0338956fb5245917f4` i s'ha publicat a #1333 amb proposta,
+aprovació i execució UC-005 per destinatari. **SUPERADA PER aquesta reconsulta**
+la fotografia de només lectura de `7b29731`; la connexió UC-076 hi continua absent.
 La candidata #1332 conserva una versió anterior de #1316 i ha de recollir aquest
 increment al seu front; no es crea una candidata competidora.
 

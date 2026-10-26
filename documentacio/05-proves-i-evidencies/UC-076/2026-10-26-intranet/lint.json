@@ -1,0 +1,67 @@
+[
+  {
+    "file": "intranet/Uc076SubsanationAccess.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationAccess.php\n"
+  },
+  {
+    "file": "intranet/Uc076SubsanationConfig.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationConfig.php\n"
+  },
+  {
+    "file": "intranet/Uc076SubsanationSessionTransport.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationSessionTransport.php\n"
+  },
+  {
+    "file": "intranet/Uc076SubsanationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationWorkflow.php\n"
+  },
+  {
+    "file": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/ajax/alumnes/uc076-registre-subsanacio.php\n"
+  },
+  {
+    "file": "intranet/js/uc076-registre-subsanacio.js",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "file": "intranet/tests/test-uc076-entrypoint-gates.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-entrypoint-gates.php\n"
+  },
+  {
+    "file": "intranet/tests/test-uc076-session-durability.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-session-durability.php\n"
+  },
+  {
+    "file": "intranet/tests/test-uc076-subsanation-access.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-subsanation-access.php\n"
+  },
+  {
+    "file": "intranet/tests/test-uc076-subsanation-browser.cjs",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "file": "intranet/tests/test-uc076-subsanation-workflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-subsanation-workflow.php\n"
+  },
+  {
+    "file": "intranet/uc076-registre-subsanacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/uc076-registre-subsanacio.php\n"
+  },
+  {
+    "file": "sif/src/Service/FiscalSubsanationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationWorkflow.php\n"
+  }
+]

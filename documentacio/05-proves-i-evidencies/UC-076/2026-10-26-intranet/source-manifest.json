@@ -1,0 +1,374 @@
+{
+  "code_commit": "90981ed7c4efa9aaaf81d587e8f1e84255a9a95c",
+  "base": "a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "uc074_1296": "5c9619d01917a5c5add5e2d7e65481f49c760158",
+  "integration_1332": "fff23b69d13cfc0bbbf27d2b228605492c64052f",
+  "aeat_1297": "4271969d83e6fa1f475a0d3ba25d32f34f935bda",
+  "files": [
+    {
+      "path": "intranet/Uc076SubsanationAccess.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "dcb924d1299b91828fe0b7ed701b17e35b7764432dfe86771c7208da2e8b7e0e",
+      "git_blob": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "4eb014d92ad84b4f10e579121da885afd8957ffba3604f71c2f1c8f58c94c865",
+      "git_blob": "ae6b5c1116caa1b05ed57ae822f8f8f1f72645a3",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/Uc076SubsanationSessionTransport.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "c0f53655995ecab8245276325a651e33bb704c024957161d13c42797c1749959",
+      "git_blob": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "9be1f43eaffea8a3b31b353bfc463126d3e73d5cbf60da96f1e1fc6a02e82796",
+      "git_blob": "283fcb834030a9791913284644cf62ee3a9da9fd",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "9da7279c88a408f337b3d56f0a24f130710155beb66337c559b51b84b85635d6",
+      "git_blob": "0d517235ab1e7fe2b370339d82006e305120bf87",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/css/uc076-registre-subsanacio.css",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "70b6f919ecd81d331e4646290e98f69c27f02293669018d34ce18a92919fc66a",
+      "git_blob": "8f2ac0b337638ed7a5dc821b7c02917c65e08431",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/js/uc076-registre-subsanacio.js",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "f05369fad62f841d96a089b858edf52459546c9e7ad95bb07a1423e37cb62aea",
+      "git_blob": "37dde9faae866b8843f044116e2ddf1107683e31",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "49f629961ebe75b1396c51e888c07493d6eb80411d221125e7143a5d79731c2d",
+      "git_blob": "9d1e4b818f3dc36d011f72d21f5b49cfedfb0bb1",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/tests/test-uc076-session-durability.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "22723dc2273cd58e06d9d357deb4c06b864b0c34d5c2de80c4ab36355645a769",
+      "git_blob": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-access.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "f325942e0b704dc893b68cbae5acd91bed574b43e9049d51b7097ef312276648",
+      "git_blob": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "968e5784a895d957febcf40c1825456a1f42130937f0618c2b3459a54663dca9",
+      "git_blob": "1edc511efe8736cafe51a52ec6ae758ff99b0598",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "c21b1419a1a597a00a909ae7bce44d6add473e1d819203297ecc14321e3ae423",
+      "git_blob": "00c4a09d50351888af11fe37fe47ad629f011aef",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "state": "ADAPTAT_IMPLEMENTACIO_NOVA",
+      "sha256": "4ac4e32c6875b1d206643dc4ef900efa13db566cba6cb5ffb148ac3610c91f9c",
+      "git_blob": "7585f251bffe07fe7b5aeab59ff9d999bc32a010",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "state": "ADAPTAT_PROJECCIO_CANONICA_LECTURA",
+      "sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff",
+      "git_blob": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": false
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "83df0a8573ec0acb80844bd10968dc43c734614e799457c2b4825e0db86b5c20",
+      "git_blob": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/SifInternalApiClient.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "56cc2046404b250f6a159e40220f6aeee605d248afb988fc2150f3d13a8247fd",
+      "git_blob": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/LegacyInvoiceReadContext.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "450f5fe89e29ad0519b6e8368b76ce78ce8e5d36236ebe9796a98763891dc5c9",
+      "git_blob": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/LegacyInvoiceReadAuthorization.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537",
+      "git_blob": "214e56495463059d426261cc20d1877fa2601944",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6",
+      "git_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/SifAuthenticatedActor.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "76c5e25034600144bc8b443d50b834e17f7d4725afe1541a00e1acf182276d63",
+      "git_blob": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "c9a9f3b9b27a4c4d277199bc9e9b71201ca93df874cae71603a5ba954dd96b9e",
+      "git_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/ConnexioIntranet.php",
+        "codi-drive/intranet-alumne-actual/ConnexioIntranet.php",
+        "codi-drive/intranet-collaboradors/ConnexioIntranet.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/ConnexioIntranet.php",
+        "original/intranet-alumne/ConnexioIntranet.php",
+        "original/intranet-tutor/ConnexioIntranet.php",
+        "original/intranet/ConnexioIntranet.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273",
+      "git_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/ConnexioWeb.php",
+        "codi-drive/intranet-alumne-actual/ConnexioWeb.php",
+        "codi-drive/intranet-collaboradors/ConnexioWeb.php",
+        "codi-drive/pay-prisma-cat-canvis-verifactu/ConnexioWeb.php",
+        "original/intranet-alumne/ConnexioWeb.php",
+        "original/intranet-tutor/ConnexioWeb.php",
+        "original/intranet/ConnexioWeb.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31",
+      "git_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/Text.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde",
+      "git_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/Text.php",
+        "codi-drive/intranet-alumne-actual/Text.php",
+        "codi-drive/intranet-collaboradors/Text.php",
+        "codi-drive/old-intranet/Text.php",
+        "codi-drive/old-intranet/intranet/dompdf/lib/php-svg-lib/src/Svg/Tag/Text.php",
+        "codi-drive/old-intranet/intranet/dompdf/src/FrameDecorator/Text.php",
+        "codi-drive/old-intranet/intranet/dompdf/src/FrameReflower/Text.php",
+        "codi-drive/old-intranet/intranet/dompdf/src/Renderer/Text.php",
+        "codi-drive/web-actual/Text.php",
+        "original/intranet-alumne/Text.php",
+        "original/intranet-tutor/Text.php",
+        "original/intranet/Text.php",
+        "original/intranet/lib/_dompdf/lib/php-svg-lib/src/Svg/Tag/Text.php",
+        "original/intranet/lib/_dompdf/src/FrameDecorator/Text.php",
+        "original/intranet/lib/_dompdf/src/FrameReflower/Text.php",
+        "original/intranet/lib/_dompdf/src/Renderer/Text.php",
+        "original/intranet/lib/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Text.php",
+        "original/intranet/lib/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Text.php",
+        "original/intranet/lib/dompdf/vendor/dompdf/dompdf/src/Renderer/Text.php",
+        "original/intranet/lib/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Text.php",
+        "original/web/Text.php",
+        "original/web/regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Text.php",
+        "original/web/regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Text.php",
+        "original/web/regal/dompdf/vendor/dompdf/dompdf/src/Renderer/Text.php",
+        "original/web/regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Text.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "7101ecc3bb11fe815b9f612fcb9725a2e48b66c01eeee4937df4ff9166781b97",
+      "git_blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/Usuari.php",
+        "codi-drive/intranet-alumne-actual/Usuari.php",
+        "original/intranet-alumne/Usuari.php",
+        "original/intranet/Usuari.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+      "git_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/Intranet.php",
+        "codi-drive/intranet-nova-canvis-verifactu/Intranet.php",
+        "original/intranet/Intranet.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "3b58fdb3e999a58e9d7a199c1613b8bace56de5669a2710beaedf2fa14c3c7ec",
+      "git_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/IntranetProva.php",
+        "original/intranet/IntranetProva.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "31d168a474f71daf121ccaed86e49ab9a19c76d3ad9657615c0d3c46969adb82",
+      "git_blob": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "origin_name_matches": [],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "state": "JA_CONSOLIDAT_EN_1316_SENSE_CANVIS",
+      "sha256": "be25895149c1a7578dde2a12245188be475fe6e10a5d0872a6954823ff767ddd",
+      "git_blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "origin_name_matches": [
+        "codi-drive/intranet-actual/inc/comprovarSessio.php",
+        "codi-drive/intranet-alumne-actual/inc/comprovarSessio.php",
+        "original/intranet-alumne/inc/comprovarSessio.php",
+        "original/intranet/inc/comprovarSessio.php"
+      ],
+      "source_basis": "UC076 canonical contract and UC075 channel pattern at a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+      "unchanged_from_base": true
+    }
+  ],
+  "protected_paths": {
+    "original": {
+      "base": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "code": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d"
+    },
+    "codi-drive": {
+      "base": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "code": "162bed8e8165308b0efb216d61ef85427d1901dd"
+    },
+    "sif/database": {
+      "base": "8780f33bd19036b4d0a90c93f258d4404685cc50",
+      "code": "8780f33bd19036b4d0a90c93f258d4404685cc50"
+    },
+    "sif/config": {
+      "base": "7284634cc38c2464fb66363f1f647f8a1b396949",
+      "code": "7284634cc38c2464fb66363f1f647f8a1b396949"
+    },
+    "intranet/Uc075CancellationWorkflow.php": {
+      "base": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "code": "734be96f028ed5de5e5555dd98913c05c8571f70"
+    },
+    "intranet/SifInternalApiClient.php": {
+      "base": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "code": "194b799b2aa2f44de7f9074526a8f4cb9647c111"
+    }
+  },
+  "runtime_added": 8,
+  "new_runtime_and_test_files": 13,
+  "sif_src_delta": [
+    "sif/src/Service/FiscalSubsanationWorkflow.php"
+  ],
+  "common_intranet_front_initial": "7b29731d544cb33d945731b5d9a22ca4e6efe74a",
+  "common_intranet_front_reviewed_latest": "756858770288101617bcbf0338956fb5245917f4",
+  "common_intranet_pr": 1333
+}
