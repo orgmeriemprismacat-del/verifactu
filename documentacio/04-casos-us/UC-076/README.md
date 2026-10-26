@@ -1,5 +1,16 @@
 # UC-076 — Crear un registre de subsanació
 
+**Continuació Intranet 26/10/2026:** consumidor específic implementat sobre el
+contracte real de #1316: proposta, confirmació, execució, consulta i recuperació
+després de pèrdua de resposta/sessió. 78 comprovacions noves PASS (37 SQL,
+19 autorització, 7 sessió, 4 gates i 11 DOM/fetch). Sense nou classificador ni
+canvis als fitxers de la pantalla comuna d'un altre front. **SUPERADA PARCIALMENT
+PER aquesta continuació** la manca de consumidor específic; l'enllaç des de la
+pantalla comuna i la consolidació de #1332 continuen pendents d'integració.
+
+- [Consumidor vigent, rutes, fonts, dependències i proves](05-consumidor-intranet-2026-10-26.md).
+- [Evidència d'aquest increment](../../05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md).
+
 **Implementació backend 26/10/2026:** font real des del snapshot immutable,
 preview → aprovació UC-074 → executor existent → consulta/recuperació, a #1316.
 **22 casos SQL PASS**, 32 comprovacions prèvies PASS i regressions dels consumidors.

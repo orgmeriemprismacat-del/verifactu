@@ -1,5 +1,11 @@
 # UC-076 — reconciliació amb el nou recorregut UC-075
 
+**Fotografia preservada. SUPERADA PARCIALMENT PER** el
+[consumidor específic posterior](05-consumidor-intranet-2026-10-26.md)
+quant a l'absència de consumidor UC-076. Els fitxers UC-075/client HMAC es
+continuen preservant byte a byte; s'afegeixen fitxers UC-076 separats. Els
+24 runners descrits aquí pertanyen al tall reconciliat, no al nou increment.
+
 **Base propietària observada abans de publicar:**
 `74c68f2ac2fe41f70fd0d4446c9455f7d9e5469f`, que afegeix UC-075 a #1316.
 **Implementació UC-076 reconciliada:** `de479894352dc6b3d0e8036d987b1a198352bb9b`.
