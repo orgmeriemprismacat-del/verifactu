@@ -1,0 +1,21 @@
+[PASS] actual read and status find no proposal
+[PASS] actual producer consumed with authoritative totals
+[PASS] actual approval accepted without browser snapshot
+[PASS] public reader accepts the actual dedicated approval
+[PASS] reader and private channel reference the same decision
+[PASS] actual strict resolver and command preview preserve zero fiscal delta
+[PASS] zero delta does not erase substitution final total
+[PASS] preview performs no invoice/payment/document fiscal write
+[PASS] actual resolver rejects changed original
+[PASS] failed refresh cannot use older preview
+[PASS] terminal audit fixture plus lost response yields UNKNOWN
+[PASS] unknown is retained before recovery
+[PASS] no blind retry before status
+[PASS] unknown retry never reaches gateway
+[PASS] another operator has an independent later approval
+[PASS] latest read decision is not the executed decision A
+[FAIL] recover exact proposal execution even when a later decision is visible
+[FAIL] recover correct rectification from persisted terminal audit fixture
+[FAIL] known recovery does not send another fiscal confirm
+[PASS] no real fiscal issue was exercised or simulated as a PASS
+UC005 composed recipient producer-reader-resolver-preview/recovery: 17 passed, 3 failed (actual services; synthetic SQL and terminal audit, no fiscal issue/HTTP/MySQL)

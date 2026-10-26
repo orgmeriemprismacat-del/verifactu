@@ -1,0 +1,182 @@
+{
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "local_main": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+  "prs": [
+    {
+      "number": 880,
+      "head": "ce3f64160f71cb7ff30f89475e36744d76fcb600",
+      "branch": "fix/uc005-audit-exact-money-20261014",
+      "state": "open",
+      "merged": false,
+      "merge_sha": null,
+      "files": [
+        ".github/workflows/uc005-money-boundaries.yml",
+        ".github/workflows/uc087-rectification-identity-no-db.yml",
+        "documentacio/04-casos-us/UC-005/2026-10-14-auditoria-consolidacio-i-fronteres-monetaries.md",
+        "documentacio/04-casos-us/UC-005/2026-10-14-money-boundaries-manifest.json",
+        "documentacio/04-casos-us/UC-005/2026-10-16-uc087-identificacio-original.md",
+        "documentacio/04-casos-us/UC-005/README-historic-78e6878c.md",
+        "documentacio/04-casos-us/UC-005/README.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-uc005-money-boundaries.log",
+        "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-connexion-rect.json",
+        "intranet/ajax/alumnes/sifRectificarFactura.php",
+        "sif/scripts/preview-manual-rectification.php",
+        "sif/scripts/process-manual-rectification.php",
+        "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+        "sif/src/Service/ManualRectificationPayloadBuilder.php",
+        "sif/tests/run-uc005-money-boundaries-no-db.php",
+        "sif/tests/run-uc087-rectification-identity-no-db.php"
+      ]
+    },
+    {
+      "number": 1296,
+      "head": "77adaea33b8486e056159073189d4f3dee6d2c5c",
+      "branch": "audit/uc074-policy-boundary-20261024",
+      "state": "open",
+      "merged": false,
+      "merge_sha": "768523541e36347394e0f7c34ca31b5a14eee435",
+      "files": [
+        "00-control/01-governanca/DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md",
+        "documentacio/04-casos-us/UC-074/2026-10-24-auditoria-consolidacio.md",
+        "documentacio/04-casos-us/UC-074/README.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-policy-version-pure.log",
+        "sif/public/api/factures/rectify.php",
+        "sif/src/Service/FiscalCorrectionPolicyVersionGuard.php",
+        "sif/tests/run-uc074-policy-version-no-db.php"
+      ]
+    },
+    {
+      "number": 1313,
+      "head": "7039d528ede10dc7e7fee99a364fef8d7d8ed7d2",
+      "branch": "feat/uc074-no-fiscal-effect-producer-20261024",
+      "state": "open",
+      "merged": false,
+      "merge_sha": "a98da0337ec227f1639e11e9c5f8d53a69b5519b",
+      "files": [
+        "documentacio/04-casos-us/UC-074/2026-10-24-02-no-fiscal-effect-producer.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-no-effect-pure.log",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-source-evidence-guard.log",
+        "sif/config/sif.php",
+        "sif/public/api/factures/classify-correction.php",
+        "sif/src/Service/FiscalNoEffectApprovalPolicy.php",
+        "sif/src/Service/FiscalNoEffectApprovalService.php",
+        "sif/src/Service/FiscalNoEffectSourceEvidenceGuard.php",
+        "sif/src/Service/FiscalNoEffectSourceUnavailableVerifier.php",
+        "sif/src/Service/FiscalNoEffectSourceVerifier.php",
+        "sif/src/Service/InternalFiscalNoEffectScopeResolver.php",
+        "sif/tests/Integration/FiscalNoEffectApprovalServiceTest.php",
+        "sif/tests/run-uc074-no-effect-mysql.php",
+        "sif/tests/run-uc074-no-effect-no-db.php",
+        "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"
+      ]
+    },
+    {
+      "number": 1316,
+      "head": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "branch": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "state": "open",
+      "merged": false,
+      "merge_sha": "fd0b2cd603c12dacd5a59075b5385fe062425265",
+      "files": [
+        "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+        "documentacio/04-casos-us/UC-074/2026-10-24-04-api-registres-signada.md",
+        "documentacio/04-casos-us/UC-074/2026-10-25-05-guard-aeat-i-cli-legacy.md",
+        "documentacio/04-casos-us/UC-074/2026-10-25-06-identitat-aeat-original.md",
+        "documentacio/04-casos-us/UC-074/2026-10-25-07-subsanacio-font-autoritativa.md",
+        "documentacio/04-casos-us/UC-074/2026-10-25-08-legacy-service-default-deny.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-25-legacy-service-capability.md",
+        "sif/config/uc074-fiscal-record.php",
+        "sif/public/api/factures/fiscal-record-correction.php",
+        "sif/scripts/process-fiscal-record.php",
+        "sif/src/Repository/FiscalRecordRepository.php",
+        "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "sif/src/Service/FiscalRecordService.php",
+        "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "sif/tests/Integration/FiscalRecordCliTest.php",
+        "sif/tests/Integration/FiscalRecordServiceTest.php",
+        "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+        "sif/tests/run-uc074-aeat-origin-no-db.php",
+        "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+        "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+        "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+        "sif/tests/run-uc074-record-approval-mysql.php",
+        "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+        "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+        "sif/tests/run-uc074-subsanation-source-no-db.php"
+      ]
+    },
+    {
+      "number": 1288,
+      "head": "cf83a7342489aebb0f5b21fe64afca345a5ce0a9",
+      "branch": "test/uc078-offline-gates-main-20261024",
+      "state": "open",
+      "merged": false,
+      "merge_sha": "c3e4b8a14aa27f59158fe4f94705d60ca414d00b",
+      "files": [
+        ".github/workflows/uc078-composed-offline.yml",
+        "documentacio/04-casos-us/UC-078/14-tancament-branca-proves-2026-10-20.md",
+        "documentacio/04-casos-us/UC-078/15-qa-reconciliacio-main-2026-10-24.md",
+        "documentacio/05-proves-i-evidencies/UC-078/2026-10-19-postmerge-qa-main-exact-php.json",
+        "documentacio/05-proves-i-evidencies/UC-078/2026-10-20-exact-preflight-negative-controls.json",
+        "documentacio/05-proves-i-evidencies/UC-078/2026-10-20-qa-source-and-workflow-preflight.json",
+        "documentacio/05-proves-i-evidencies/UC-078/2026-10-21-revalidacio-main-i-branca-tests.json",
+        "documentacio/05-proves-i-evidencies/UC-078/2026-10-24-preflight-40-negative-6.json",
+        "sif/tests/run-uc078-download-composed-no-db.php",
+        "sif/tests/uc078-composed-preflight-mutations.test.cjs",
+        "sif/tests/uc078-composed-runtime-preflight.test.cjs"
+      ]
+    },
+    {
+      "number": 838,
+      "head": "2294b6a53b8c63a63d15b04d63a4830c9ca9afa6",
+      "branch": "fix/web-sif-fact-rels-durable-writer-20261014",
+      "state": "closed",
+      "merged": true,
+      "merge_sha": "9539fa74eddb3e400434df3e6d68ed56f3698fe5"
+    },
+    {
+      "number": 852,
+      "head": "4b14f7a7c016f7e52ac2d64016604b11a07f6e65",
+      "branch": "feat/f03-school-assumption-atomic-guard-20261014",
+      "state": "closed",
+      "merged": false,
+      "merge_sha": "b29e199df904a9bf77fb4df5a9058bf5b1d24abb"
+    },
+    {
+      "number": 824,
+      "head": "66e60fd347dc8190dc18315b6b5cf505e39357f4",
+      "branch": "integration/fiscal-e1-usoc-501-815-20261013",
+      "state": "closed",
+      "merged": true,
+      "merge_sha": "d619fc2798acc1c7f5d3587a9f06c7b6df1bb61f"
+    },
+    {
+      "number": 1170,
+      "head": "8f647addb9b88fbb18e38e137e0eaeff656d78fd",
+      "branch": "integration/uc087-uc078-pdf-custody-main-20261018",
+      "state": "closed",
+      "merged": true,
+      "merge_sha": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b"
+    },
+    {
+      "number": 1177,
+      "head": "3f8c4efcb4c92d2fd4a527bbe7f4b745937983c2",
+      "branch": "integration/uc087-uc078-secure-download-20261018",
+      "state": "closed",
+      "merged": true,
+      "merge_sha": "1a584036647f73aec9477973264df85e5ef63125"
+    }
+  ]
+}

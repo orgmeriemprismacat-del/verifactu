@@ -1,5 +1,7 @@
 # UC-005/UC-087 · Rectificativa amb identificació fiscal de l'ALTA original (18/10/2026)
 
+> **SUPERADA PARCIALMENT PER LA REVALIDACIÓ 26/10:** [nou tall](2026-10-26-auditoria-consolidacio.md). Els quatre PHP i regressions d’aquesta promoció ja existeixen a main, així com PDF/custòdia i descàrrega segura de #1170/#1177. Els runners d’imports i identitat s’han reexecutat (111 i 30 PASS). La nota següent conserva l’estat històric de la candidata, no el main actual. MySQL/entorn continuen NO EXECUTATS / AJORNATS.
+
 > **ESTAT: CODE PROMOGUT EN CANDIDATA; NO A MAIN NI DESPLEGAT.** Abast acotat a conservar l'elecció immutable AEAT NIF/IDOtro, evitar suplantacions de receptor i validar imports monetaris exactes en el builder, CLI i proxy INTRANET. No implementa devolucions bancàries, cap nova figura fiscal ni autoritza emissió internacional. **IDOtro OFF** per defecte, prova integral PHP/MySQL/AEAT/entorn ajornada.
 
 ## 1. Font canònica, decisió i SHAs
