@@ -180,5 +180,24 @@
       "Native Node builder --require-complete",
       "MySQL/Redsys/SMTP/AEAT/E2E"
     ]
+  },
+  "last_ci_and_wiring_review": {
+    "workflow_source_sha": "0158f18d28104e4a8364a8fc92443a7691255e3a",
+    "lint_checks_added": [
+      "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php"
+    ],
+    "actions_run_id": 40288843347,
+    "actions_status": "failure",
+    "actions_job_id": 121458868598,
+    "actions_job_steps": 0,
+    "classification": "NOT_EXECUTED_INFRASTRUCTURE_NOT_PHP_FAILURE",
+    "native_php_lint": "NOT_EXECUTED",
+    "source_repo_review": {
+      "Uc130LegacyCheckoutOwnershipGuard.php": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+      "LegacyGroupSnapshotRepository.php": "24bd57703f21971dc90acb8e16094463e3b3aef1",
+      "RedsysGroupPaymentIntentService.php": "18fc016743e961f0869e9c1e83b0e83cfa89048c",
+      "result": "UC130 wrapper uses WEB read transaction and lock; LegacyGroupSnapshotRepository loads without beginning a nested transaction. Needs real MySQL concurrency verification."
+    }
   }
 }
