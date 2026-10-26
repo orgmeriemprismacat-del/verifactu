@@ -574,11 +574,13 @@
             operation.addEventListener('input', markDirty);
             facts.addEventListener('input', markDirty);
             draft.append(operationLabel, operation, factsLabel, facts);
+            var workflowController = null;
             var cancel = element('button', 'Descarta l’esborrany', 'treatment-secondary');
             cancel.type = 'button';
             cancel.id = 'treatment-discard';
             cancel.addEventListener('click', function () {
                 if (!mayDiscard()) return;
+                if (workflowController && !workflowController.discard()) return;
                 operation.value = '';
                 facts.value = '';
                 setDirty(false);
@@ -596,6 +598,13 @@
                 button.setAttribute('aria-describedby', unavailable.id);
                 draft.appendChild(button);
             });
+            if (win.InvoiceTreatmentWorkflow) {
+                unavailable.remove();
+                Array.from(draft.querySelectorAll('#treatment-request-proposal, #treatment-confirm-classification')).forEach(function (node) { node.remove(); });
+                draft.querySelector('p').textContent = 'Els fets es mantenen localment fins que demanes una proposta. El SIF en conserva després l’evidència; descartar el text no esborra l’auditoria.';
+                operationLabel.hidden = true; operation.hidden = true; operation.disabled = true;
+                workflowController = win.InvoiceTreatmentWorkflow.mount(draft, {uuid:currentUuid,billing:view.invoice.billing,facts:facts,dirty:setDirty});
+            }
             result.appendChild(draft);
             var link = element('a', 'Obrir la consulta de factures i el circuit autoritzat disponible');
             link.id = 'treatment-query-link';
@@ -645,7 +654,7 @@
                     return;
                 }
                 render(view);
-                setStatus('Consulta carregada. La proposta fiscal i la seva confirmació continuen pendents del circuit autoritzat.', 'ready');
+                setStatus('Consulta carregada. Les accions disponibles es validen separadament amb el servei fiscal.', 'ready');
             } catch (error) {
                 if (requestGeneration !== generation) return;
                 resetResult();

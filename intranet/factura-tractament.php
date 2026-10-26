@@ -14,7 +14,7 @@ try {
     }
     // UUID and all facts stay out of navigation URLs, browser history and logs.
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
-    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css'] as $asset) {
+    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css', 'js/invoice-treatment-workflow.js'] as $asset) {
         if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
@@ -35,7 +35,8 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
     <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=6">
-    <script src="/js/invoice-treatment-review.js?v=6" defer></script>
+    <script src="/js/invoice-treatment-review.js?v=7" defer></script>
+    <script src="/js/invoice-treatment-workflow.js?v=1" defer></script>
 </head>
 <body><main class="invoice-treatment-review">
     <a href="/alumnes/factura/">← Consulta de factures</a>

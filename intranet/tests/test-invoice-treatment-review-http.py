@@ -29,7 +29,7 @@ def main():
                      'Uc001ReadChannelGate.php', 'LegacyInvoiceMutationAuthorization.php',
                      'SifAuthenticatedActor.php', 'ajax/alumnes/sifDocument.php',
                      'factura-tractament.php', 'Uc001InvoicePageView.php', 'ajax/alumnes/sifTractamentFactura.php',
-                     'js/invoice-treatment-review.js', 'css/invoice-treatment-review.css']:
+                     'js/invoice-treatment-review.js', 'js/invoice-treatment-workflow.js', 'css/invoice-treatment-review.css']:
             (fixture / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, fixture / name)
         (fixture / 'invoice-query-fixture.php').write_text(
@@ -392,8 +392,8 @@ const assert = require('node:assert/strict');
     await page.locator('button[type=submit]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
     assert.match(await page.locator('#treatment-result').textContent(), /A2026\/42/);
-    assert.equal(await page.locator('#treatment-request-proposal').isDisabled(), true);
-    assert.equal(await page.locator('#treatment-confirm-classification').isDisabled(), true);
+    assert.equal(await page.locator('#treatment-workflow-propose').isDisabled(), true);
+    assert.equal(await page.locator('#treatment-workflow-approve').isDisabled(), true);
     await page.setExtraHTTPHeaders({'X-Test-Actor':'reader', 'X-Test-Upstream':'minimal'});
     await page.locator('button[type=submit]').click();
     await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready');
@@ -402,7 +402,7 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#treatment-aeat-divergence').count(), 0);
     assert.match(await page.locator('#treatment-fiscal-record').textContent(), /no està exposat/i);
     assert.equal(await page.locator('#treatment-fiscal-record dl').count(), 0);
-    assert.equal(await page.locator('#treatment-request-proposal').isDisabled(), true);
+    assert.equal(await page.locator('#treatment-workflow-propose').isDisabled(), true);
     assert.equal(await page.locator('main').evaluate(n => getComputedStyle(n).maxWidth), '1024px');
     assert.deepEqual(errors, []);
     console.log('PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream');

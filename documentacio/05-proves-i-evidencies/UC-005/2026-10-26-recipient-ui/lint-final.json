@@ -1,0 +1,62 @@
+[
+  {
+    "root": "uc005-ui",
+    "file": "intranet/InvoiceTreatmentWorkflow.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/ajax/alumnes/sifTractamentFacturaAccio.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/tests/test-invoice-treatment-workflow.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/factura-tractament.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/public/api/factures/rectify.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/src/Service/FiscalCorrectionApprovalService.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/src/Service/InvoiceQueryService.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+    "exit": 0
+  }
+]

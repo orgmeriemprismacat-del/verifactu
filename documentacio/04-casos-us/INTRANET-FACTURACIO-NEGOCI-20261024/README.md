@@ -1,3 +1,5 @@
+> **Increment UC005, destinatari (26/10):** [circuit implementat, proves i límits](uc005-destinatari-20261026.md). Proposta/aprovació al front #1296, execució canònica UC005; només aquest cas, en candidata. SUPERADA PARCIALMENT la manca de consumidor dels lots previs; resta del circuit general pendent.
+
 # Auditoria i reconstrucció del negoci Intranet — Facturació
 
 **Circuit comú UC-074 ratificat:** [criteri de tancament, sortides i reutilització des de la Intranet](uc074-criteri-tancament-i-processos-20261026.md), amb diagrama i correspondència correcta dels UC. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).
