@@ -1,0 +1,47 @@
+UC-023 READ-ONLY SQL DIAGNOSTIC REGRESSION, 21/10/2026
+Scope: synthetic SQLite :memory: only; NO connection to PAY/SIF databases
+Runtime: Python 3.13.5, SQLite 3.46.1
+SQL Git blob: c9f3accb0d63a54800bb533b88caf06ad221b59a
+Test Git blob: 988fa959158eaabfe8270769cae4a7923214ea49
+Commands: git hash-object <two paths>; python3 -m py_compile sif/tests/uc023_workspace_ledger_offline_test.py; python3 sif/tests/uc023_workspace_ledger_offline_test.py
+Source byte identity verified before publication; Python bytecode compilation exit 0.
+Negative mutation: removing correlated duplicate-reference guards triggers AssertionError: workspace-duplicate-external-receipt: expected ['A'], got [].
+Green exact-source result:
+PASS 01 workspace-valid: none
+PASS 02 workspace-zero-eur: A
+PASS 03 workspace-negative-eur: A
+PASS 04 workspace-no-reference: A
+PASS 05 workspace-wrong-channel: A
+PASS 06 workspace-wrong-type: A
+PASS 07 workspace-unequal-charge: A
+PASS 08 workspace-extra-allocation: A
+PASS 09 workspace-duplicate-external-receipt: A
+PASS 10 workspace-other-payment-unconfirmed: none
+PASS 11 workspace-no-fund: B
+PASS 12 workspace-two-funds: B
+PASS 13 workspace-orphan-line: C
+PASS 14 workspace-wrong-origin-line: C
+PASS 15 workspace-null-origin-line: C
+PASS 16 workspace-wrong-enrollment: C
+PASS 17 direct-valid: none
+PASS 18 direct-zero-eur: D
+PASS 19 direct-no-reference: D
+PASS 20 direct-synthetic-reference: D
+PASS 21 direct-whitespace-reference: D
+PASS 22 direct-fabricated-ds-order: D
+PASS 23 direct-whitespace-ds-order: D
+PASS 24 direct-trailing-reference: D
+PASS 25 direct-duplicate-external-receipt: D
+PASS 26 direct-other-payment-separate-reference: none
+PASS 27 direct-no-allocation: D
+PASS 28 direct-no-fund: D
+PASS 29 direct-wrong-amount: D
+PASS 30 direct-wrong-channel: D
+PASS 31 direct-orphan-line: E
+PASS 32 direct-wrong-origin-line: E
+PASS 33 direct-null-origin-line: E
+PASS 34 direct-wrong-enrollment: E
+PASS 35 non-UC023-key-excluded: none
+PASS 36 unconfirmed-excluded: none
+UC-023 read-only workspace ledger: 36 PASS / 0 FAIL (SQLite synthetic)
+NOTE: MySQL 8, HTTP/HMAC, actual bank evidence, CI and production not verified.
