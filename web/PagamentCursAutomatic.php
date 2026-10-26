@@ -24,7 +24,10 @@ class PagamentCursAutomatic {
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
-   public function __construct($idPag) {
+   public function __construct($idPag, ?int $expectedEnrollmentId = null) {
+      if ($expectedEnrollmentId !== null && $expectedEnrollmentId < 1) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID', 409);
+      }
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
@@ -33,13 +36,26 @@ class PagamentCursAutomatic {
          AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
                          WHERE other.IDPAG = inscripcions.IDPAG
                            AND other.ID <> inscripcions.ID)";
+      // Keep a V2 confirmation bound to the authenticated enrollment across
+      // the reader's lookup and this separate database connection.
+      if ($expectedEnrollmentId !== null) $cnsInsc .= " AND ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("s", $idPag);
-		$stmt->execute();
-		$stmt->store_result();
+      $lookupIdpag = (string) $idPag;
+      if ($stmt === false
+          || !($expectedEnrollmentId === null
+               ? $stmt->bind_param('s', $lookupIdpag)
+               : $stmt->bind_param('si', $lookupIdpag, $expectedEnrollmentId))
+          || !$stmt->execute() || !$stmt->store_result()) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+      }
+      if ($expectedEnrollmentId !== null && $stmt->num_rows !== 1) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+      }
 		if ( $stmt->num_rows == 1 ) {
-			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
-			$stmt->fetch();
+         if (!$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc)
+             || $stmt->fetch() !== true) {
+            throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+         }
          require_once 'Text.php';
          require_once 'Numero.php';
          if ($idInsc!=null and $idInsc!='')

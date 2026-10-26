@@ -28,19 +28,39 @@ class PagamentTallerAutomatic {
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
-   public function __construct($idPag) {
+   public function __construct($idPag, ?int $expectedEnrollmentId = null) {
+      if ($expectedEnrollmentId !== null && $expectedEnrollmentId < 1) {
+         throw new RuntimeException('UC107_TALLER_CONFIRMATION_ENROLLMENT_INVALID', 409);
+      }
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC
-      FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
+      FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND TIPUS_INSC='T'
+         AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
+                         WHERE other.IDPAG = inscripcions.IDPAG
+                           AND other.ID <> inscripcions.ID)";
+      // A V2 confirmation must remain bound to its authenticated enrollment,
+      // even if IDPAG changes between the reader and this second connection.
+      if ($expectedEnrollmentId !== null) $cnsInsc .= " AND ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idPag);
-		$stmt->execute();
-		$stmt->store_result();
+      $lookupIdpag = (string) $idPag;
+      if ($stmt === false
+          || !($expectedEnrollmentId === null
+               ? $stmt->bind_param('s', $lookupIdpag)
+               : $stmt->bind_param('si', $lookupIdpag, $expectedEnrollmentId))
+          || !$stmt->execute() || !$stmt->store_result()) {
+         throw new RuntimeException('UC107_TALLER_CONFIRMATION_UNAVAILABLE', 503);
+      }
+      if ($expectedEnrollmentId !== null && $stmt->num_rows() !== 1) {
+         throw new RuntimeException('UC107_TALLER_CONFIRMATION_UNAVAILABLE', 503);
+      }
 		if ( $stmt->num_rows() == 1 ) {
-			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
-			$stmt->fetch();
+         if (!$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc)
+             || $stmt->fetch() !== true) {
+            throw new RuntimeException('UC107_TALLER_CONFIRMATION_UNAVAILABLE', 503);
+         }
          require_once 'Text.php';
          require_once 'Numero.php';
          if ($idInsc!=null and $idInsc!='')
@@ -110,7 +130,6 @@ class PagamentTallerAutomatic {
          }
 		}
       else if ( $stmt->num_rows() > 1 ) {
-        echo $idPag;
          throw new Exception('',1512);
 		}
       else {
