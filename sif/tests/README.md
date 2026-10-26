@@ -1,5 +1,7 @@
 # Proves locals SIF (PHP/MySQL)
 
+> **UC-058 · gate de codi (26/10/2026):** `php sif/tests/run-uc058-implementation-offline.php` agrega 12 scripts per separat, només contractes de font i PDO simulat. Inclou la nova [matriu de propietat de plantilles](Contract/uc058-active-template-coverage-no-db.php) i els contracts UC-047 ja integrats. **Preparat però NO EXECUTAT en PHP** en aquest tall; 23/23 controls de font JS/V8 no substitueixen la prova nativa. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-tancament-implementacio-candidata.md).
+
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
