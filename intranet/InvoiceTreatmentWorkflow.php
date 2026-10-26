@@ -10,7 +10,7 @@ final class InvoiceTreatmentWorkflow
         $allowed = match ($action) {
             'propose' => ['action', 'uuid_factura', 'billing', 'facts'],
             'approve', 'confirm' => ['action', 'uuid_factura', 'confirmed', 'view_token'],
-            'context', 'status' => ['action', 'uuid_factura'],
+            'context', 'status', 'load_approved' => ['action', 'uuid_factura'],
             'preview' => ['action','uuid_factura','view_token'],
             default => throw new InvalidArgumentException('Unknown treatment action', 422),
         };
@@ -26,7 +26,22 @@ final class InvoiceTreatmentWorkflow
             throw new RuntimeException('Review changed in another tab; reload status',409);
         }
         if (in_array($action, ['context', 'status'], true)) {
-            $remote = self::response($gateway(['action' => 'proposal_status', 'uuid_factura' => $uuid]));
+            $request = ['action' => 'proposal_status', 'uuid_factura' => $uuid];
+            if (($state['context_kind'] ?? '') === 'APPROVED_RECTIFICATION') {
+                $request = ['action' => 'approved_rectification_context', 'uuid_factura' => $uuid,
+                    'classification_event_uuid' => $state['approved']['decision_event_uuid']];
+            }
+            $reply = $gateway($request);
+            if ($request['action'] === 'proposal_status' && ($reply['_http_status'] ?? 200) === 403) {
+                // An executor need not also be a UC074 approver. Read an already
+                // approved context through the separate UC005 scope instead.
+                $fallback = ['action'=>'approved_rectification_context','uuid_factura'=>$uuid];
+                if (isset($state['approved']['decision_event_uuid'])) {
+                    $fallback['classification_event_uuid'] = $state['approved']['decision_event_uuid'];
+                }
+                $reply = $gateway($fallback);
+            }
+            $remote = self::response($reply);
             self::accept($state, $remote);
             $decision = $invoiceView['fiscal_correction_decision'] ?? null;
             if (isset($state['approved']['decision_event_uuid']) && is_array($decision)
@@ -38,7 +53,11 @@ final class InvoiceTreatmentWorkflow
             return self::publicState($state, $canExecute);
         }
         if (($state['phase'] ?? '') === 'UNKNOWN') throw new RuntimeException('Check execution status first',409);
-        if (($state['phase'] ?? '') === 'COMMITTED' && $action !== 'propose') return self::publicState($state,$canExecute);
+        if (($state['phase'] ?? '') === 'COMMITTED' && !in_array($action,['propose','load_approved'],true)) return self::publicState($state,$canExecute);
+        if ($action === 'load_approved') {
+            self::accept($state,self::response($gateway(['action'=>'approved_rectification_context','uuid_factura'=>$uuid])));
+            return self::publicState($state,$canExecute);
+        }
         if ($action === 'propose') {
             if (($state['phase'] ?? '') === 'UNKNOWN') throw new RuntimeException('Check execution status first', 409);
             if (!is_array($input['billing'] ?? null) || !is_string($input['facts'] ?? null)) {
@@ -103,12 +122,16 @@ final class InvoiceTreatmentWorkflow
     {
         $phase = $remote['state'] ?? null;
         if (!in_array($phase, ['NONE', 'PROPOSED', 'APPROVED', 'EXPIRED'], true)
-            || ($phase !== 'NONE' && !self::uuid($remote['proposal_uuid'] ?? null))) {
+            || ($phase !== 'NONE' && !self::uuid($remote['proposal_uuid'] ?? null)
+                && !($phase === 'APPROVED' && ($remote['context_kind'] ?? '') === 'APPROVED_RECTIFICATION'
+                    && self::uuid($remote['approval_context_uuid'] ?? null)
+                    && ($remote['approval_context_uuid'] === ($remote['decision_event_uuid'] ?? null))))) {
             throw new RuntimeException('Invalid canonical proposal state', 502);
         }
         $next = ['phase' => $phase];
         if ($phase === 'NONE') { $state = $next; return; }
-        $next['proposal_uuid'] = $remote['proposal_uuid'];
+        if (isset($remote['proposal_uuid'])) $next['proposal_uuid'] = $remote['proposal_uuid'];
+        if (($remote['context_kind'] ?? '') === 'APPROVED_RECTIFICATION') $next['context_kind'] = 'APPROVED_RECTIFICATION';
         $next['expires_at'] = $remote['expires_at'] ?? null;
         $next['classification'] = $remote['classification'] ?? null;
         $next['facts'] = is_string($remote['facts'] ?? null) ? $remote['facts'] : null;
@@ -139,7 +162,7 @@ final class InvoiceTreatmentWorkflow
     private static function publicState(array &$state, bool $canExecute): array
     {
         $state['view_token'] ??= bin2hex(random_bytes(32));
-        return ['ok' => true, 'view_token' => $state['view_token'], 'state' => $state['phase'] ?? 'NONE', 'can_execute' => $canExecute,
+        return ['ok' => true, 'context_kind' => $state['context_kind'] ?? 'RECIPIENT_PROPOSAL', 'view_token' => $state['view_token'], 'state' => $state['phase'] ?? 'NONE', 'can_execute' => $canExecute,
             'classification' => $state['classification'] ?? null, 'facts' => $state['facts'] ?? null, 'billing' => $state['billing'] ?? null,
             'totals' => $state['totals'] ?? null, 'expires_at' => $state['expires_at'] ?? null,
             'preview' => $state['preview'] ?? null, 'execution' => $state['execution'] ?? null];

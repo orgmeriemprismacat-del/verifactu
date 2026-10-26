@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
    if(url.pathname==='/ajax/alumnes/sifTractamentFactura.php')return route.fulfill({json:{ok:true,invoice:{uuid,number:'A2026/1',billing:{name:'Original',nif:'12345678Z'},total:'120.00'},lines:[],decision:null}});
    assert.equal(url.pathname,'/ajax/alumnes/sifTractamentFacturaAccio.php');
    if(p.action==='confirm'&&lost){lost=false;phase='COMMITTED';return route.fulfill({status:502,json:{ok:false,error:'Resultat incert'}});}
-   if(p.action==='propose')phase='PROPOSED';if(p.action==='approve')phase='APPROVED';if(p.action==='preview')phase='PREVIEWED';
+   if(p.action==='load_approved')phase='APPROVED';if(p.action==='propose')phase='PROPOSED';if(p.action==='approve')phase='APPROVED';if(p.action==='preview')phase='PREVIEWED';
    return route.fulfill({json:{ok:true,csrf:'a'.repeat(64),view_token:'b'.repeat(64),state:phase,can_execute:true,classification:{decision:'RECTIFICATION',invoice_type:'R4',rectification_mode:'SUBSTITUCIO'},billing:{name:'<img src=x onerror=alert(1)>',nif:'12345678Z'},totals:{total:'120.00'},preview:phase==='PREVIEWED'?{totals:{total:'120.00'},fiscal_effect:{amount:'0.00'}}:null,execution:phase==='COMMITTED'?{num_visible:'R2026/1'}:null}});
   });
   await page.goto('http://invoice-treatment.synthetic/');
@@ -39,7 +39,9 @@ const {chromium}=require('playwright');
   for(const c of calls.filter(x=>['approve','preview','confirm'].includes(x.p.action))){
    assert.equal(c.headers['x-csrf-token'],'a'.repeat(64));assert.ok(!('correction'in c.p)&&!('expected_fingerprint'in c.p)&&!('classification_event_uuid'in c.p));checks+=2;
   }
-  assert.deepEqual(calls.filter(x=>x.p.action).map(x=>x.p.action),['context','propose','propose','approve','preview','confirm','status']);checks++;
+  await page.click('#treatment-workflow-load_approved');await page.waitForFunction(()=>!document.getElementById('treatment-workflow-preview').disabled);checks++;
+  assert.equal(calls.filter(x=>x.p.action==='confirm').length,1);checks++;
+  assert.deepEqual(calls.filter(x=>x.p.action).map(x=>x.p.action),['context','propose','propose','approve','preview','confirm','status','load_approved']);checks++;
   console.log(JSON.stringify({suite:'actual Chromium treatment workflow',checks,result:'PASS',scope:'real parent/module DOM; intercepted synthetic HTTP only; no PHP/DB/issue'}));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

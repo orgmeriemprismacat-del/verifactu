@@ -36,7 +36,7 @@ header('Content-Type: text/html; charset=utf-8');
     <title>Revisar tractament de la factura · PrisMa</title>
     <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=6">
     <script src="/js/invoice-treatment-review.js?v=7" defer></script>
-    <script src="/js/invoice-treatment-workflow.js?v=1" defer></script>
+    <script src="/js/invoice-treatment-workflow.js?v=2" defer></script>
 </head>
 <body><main class="invoice-treatment-review">
     <a href="/alumnes/factura/">← Consulta de factures</a>

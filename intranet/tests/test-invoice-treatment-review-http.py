@@ -376,8 +376,10 @@ const assert = require('node:assert/strict');
     await page.locator('#treatment-facts').fill('');
     const B = '22222222-2222-4222-8222-222222222222';
     await page.locator('#treatment-fiscal-family button[data-uuid="'+B+'"]').click();
-    await page.waitForFunction(() => document.querySelector('#treatment-status').dataset.state === 'ready'
-      && document.querySelector('#treatment-result').textContent.includes('R2026/7'));
+    await page.waitForFunction(target => document.querySelector('#treatment-status').dataset.state === 'ready'
+      && document.querySelector('#treatment-criterion').value === 'uuid_factura'
+      && document.querySelector('#treatment-uuid').value === target
+      && document.querySelector('#treatment-result').textContent.includes('R2026/7'), B);
     assert.equal(await page.locator('#treatment-criterion').inputValue(), 'uuid_factura');
     assert.equal(await page.locator('#treatment-uuid').inputValue(), B);
     await page.setExtraHTTPHeaders({'X-Test-Actor':'reader', 'X-Test-Upstream':'deny-related'});

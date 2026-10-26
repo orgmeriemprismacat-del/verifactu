@@ -3,12 +3,13 @@ declare(strict_types=1);
 require dirname(__DIR__).'/InvoiceTreatmentWorkflow.php';
 $uuid='11111111-1111-4111-8111-111111111111';$proposal='22222222-2222-4222-8222-222222222222';$decision='33333333-3333-4333-8333-333333333333';$r='44444444-4444-4444-8444-444444444444';
 $correction=['amount'=>'120.00','mode'=>'SUBSTITUCIO','reason'=>'RECIPIENT_CORRECTION','billing'=>['name'=>'Corrected','nif'=>'12345678Z'],'fiscal'=>['total'=>'120.00']];
-$phase='NONE';$requests=[];$lost=false;$deny=false;$executed=false;$badPreview=false;$remoteExecution=null;
+$phase='NONE';$requests=[];$lost=false;$deny=false;$executed=false;$badPreview=false;$remoteExecution=null;$denyProposalRead=false;
 $view=function($id)use(&$deny,&$executed,$decision,$r){if($deny)return ['ok'=>false,'_http_status'=>403];return ['ok'=>true,'invoice'=>['uuid_factura'=>$id],'fiscal_correction_decision'=>['event_uuid'=>$decision,'executed'=>$executed,'execution'=>['uuid_factura_rectificativa'=>$r]]];};
-$gateway=function($p)use(&$requests,&$phase,&$lost,&$badPreview,&$remoteExecution,$proposal,$decision,$correction,$uuid,$r){$requests[]=$p;switch($p['action']){
+$gateway=function($p)use(&$requests,&$phase,&$lost,&$badPreview,&$remoteExecution,&$denyProposalRead,$proposal,$decision,$correction,$uuid,$r){$requests[]=$p;switch($p['action']){
  case 'propose_recipient_correction':$phase='PROPOSED';return ['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'classification'=>['invoice_type'=>'R4','rectification_mode'=>'SUBSTITUCIO'],'totals'=>['total'=>'120.00']];
  case 'approve_proposal':$phase='APPROVED';return ['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction];
- case 'proposal_status':return $phase==='NONE'?['ok'=>true,'state'=>'NONE']:['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction]+($remoteExecution===null?[]:['execution'=>$remoteExecution]);
+ case 'approved_rectification_context':return ['ok'=>true,'state'=>'APPROVED','context_kind'=>'APPROVED_RECTIFICATION','approval_context_uuid'=>$decision,'decision_event_uuid'=>$decision,'correction'=>$correction];
+ case 'proposal_status':if($denyProposalRead)return ['ok'=>false,'_http_status'=>403];return $phase==='NONE'?['ok'=>true,'state'=>'NONE']:['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction]+($remoteExecution===null?[]:['execution'=>$remoteExecution]);
  case 'preview':if($badPreview)return ['ok'=>false,'_http_status'=>409];return ['ok'=>true,'uuid_factura_rectificada'=>$uuid,'fingerprint'=>str_repeat('a',64),'totals'=>['total'=>'120.00'],'fiscal_effect'=>['amount'=>'0.00','refund_amount'=>null]];
  case 'confirm':if($lost)throw new RuntimeException('Response lost',502);return ['ok'=>true,'uuid_factura_rectificada'=>$uuid,'uuid_factura'=>$r,'num_visible'=>'R2026/1','document_status'=>'PENDING'];
  default:throw new RuntimeException('Unexpected request');
@@ -45,4 +46,14 @@ reject(fn()=>$run('status'),502,'a mismatched execution cannot mark this proposa
 check($state['phase']==='UNKNOWN','invalid recovery cannot clear uncertain state');
 $remoteExecution['decision_event_uuid']=$decision;$remoteExecution['result']='REQUESTED';
 reject(fn()=>$run('status'),502,'requested audit is not committed execution');
+$remoteExecution=null;$run('status');
+$loaded=$run('load_approved');check($loaded['state']==='APPROVED'&&$loaded['context_kind']==='APPROVED_RECTIFICATION','explicitly load existing canonical approval without creating a proposal');
+check(!isset($loaded['approval_context_uuid'],$loaded['correction'],$loaded['decision_event_uuid']),'existing approval context remains private');
+$run('status');check(end($requests)['action']==='approved_rectification_context'&&end($requests)['classification_event_uuid']===$decision,'resume the selected existing approval instead of latest unrelated proposal');
+reject(fn()=>$run('load_approved',['classification_event_uuid'=>$decision]),422,'browser cannot choose a fiscal approval identifier');
+reject(fn()=>$run('approve',['confirmed'=>true]),422,'loading an approved context cannot fabricate a new proposal approval');
+$state=[];$denyProposalRead=true;
+check($run('context')['state']==='APPROVED'&&end($requests)['action']==='approved_rectification_context','UC005 executor can initialize without UC074 approval capability');
+unset($state['context_kind']);$state['phase']='UNKNOWN';
+$run('context');check((end($requests)['classification_event_uuid']??null)===$decision,'permission-change fallback keeps the uncertain decision pinned');
 echo "Invoice treatment workflow: $pass passed, $fail failed (gateway fixtures; no HTTP/SIF issue)\n";exit($fail?1:0);

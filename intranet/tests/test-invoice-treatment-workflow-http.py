@@ -27,6 +27,9 @@ class Sif(http.server.BaseHTTPRequestHandler):
   elif p['action']=='confirm':
    assert p['expected_fingerprint']=='a'*64 and p['correction']['amount']=='120.00'
    base.update(uuid_factura_rectificada=U,uuid_factura=R,num_visible='R2026/1',document_status='PENDING')
+  elif p['action']=='approved_rectification_context':
+   phase='APPROVED';base.update(context_kind='APPROVED_RECTIFICATION',approval_context_uuid=D);base.pop('proposal_uuid',None)
+   assert 'classification_event_uuid' not in p or p['classification_event_uuid']==D
   elif p['action']!='proposal_status':raise AssertionError('Unexpected gateway action')
   base['state']=phase
   if phase=='APPROVED':base.update(decision_event_uuid=D,correction={'amount':'120.00','reason':'RECIPIENT_CORRECTION','mode':'SUBSTITUCIO','billing':{'name':'Corrected','nif':'12345678Z'},'fiscal':{'total':'120.00'}})
@@ -107,6 +110,10 @@ return false;
     result=request('confirm',extra={'confirmed':True},headers=h);assert result['state']=='COMMITTED';checks+=1
     before=len(calls);request('confirm',extra={'confirmed':True},headers=h);assert len(calls)==before;checks+=1
     assert sum(p['action']=='confirm' for p in calls)==1;checks+=1
+    request('load_approved',403,headers={'X-CSRF-Token':'b'*64})
+    result=request('load_approved',headers=h);assert result['state']=='APPROVED' and result['context_kind']=='APPROVED_RECTIFICATION' and 'approval_context_uuid' not in result;checks+=1
+    request('load_approved',422,extra={'classification_event_uuid':D},headers=h)
+    request('status',headers=h);assert calls[-1]['action']=='approved_rectification_context' and calls[-1]['classification_event_uuid']==D;checks+=1
     print(json.dumps({'suite':'actual PHP workflow route + real HMAC transport','checks':checks,'result':'PASS','signed_requests':len(calls),'fiscal_confirm_gateway_calls':1,'scope':'loopback; fixture session/read authority and SIF responses; no DB, bank, AEAT or fiscal issue'}))
    finally:server.terminate();server.wait(timeout=10)
  finally:sif.shutdown();sif.server_close();thread.join(timeout=5)

@@ -27,6 +27,7 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
   let state;
   switch(body.action){
    case 'context':state='NONE';break;
+   case 'load_approved':state='APPROVED';break;
    case 'propose':state='PROPOSED';break;
    case 'approve':state='APPROVED';break;
    case 'preview':state='PREVIEWED';break;
@@ -41,7 +42,8 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
    preview:state==='PREVIEWED'?{totals:{total:'120.00'},fiscal_effect:{amount:'0.00'}}:null,
    execution:state==='COMMITTED'?{num_visible:'R2026/1'}:null})};
  };
- const ui=api.mount(panel,{uuid,fetch,confirm:()=>confirm,billing:{name:'Original',nif:'12345678Z'}});
+ const dirtyEvents=[];
+ const ui=api.mount(panel,{uuid,fetch,confirm:()=>confirm,dirty:v=>dirtyEvents.push(v),billing:{name:'Original',nif:'12345678Z'}});
  await settle();ok(calls.length===1&&calls[0].body.action==='context','initial load is read/recovery only');
  ok(ui.buttons.propose.disabled===false&&ui.buttons.confirm.disabled===true,'execution requires an approved preview');
  ui.buttons.propose.click();await settle();
@@ -61,5 +63,9 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  ok(calls.filter(c=>c.body.action==='confirm').length===confirms,'recovery never resends confirm');
  ok(ui.buttons.confirm.disabled,'known success cannot be confirmed again');
  ui.fields.address.value='New address';ui.fields.address.input();ok(ui.buttons.approve.disabled&&ui.buttons.confirm.disabled,'edited facts invalidate local proposal controls');
+ ui.buttons.load_approved.click();await settle();ok(calls.at(-1).body.action==='load_approved'&&Object.keys(calls.at(-1).body).length===2,'existing approval is requested without client-selected snapshot or ID');
+ ok(ui.buttons.preview.disabled===false&&ui.buttons.confirm.disabled===true,'existing approval still needs a fresh explicit preview');
+ ui.fields.address.value='';facts.value='';facts.input();ok(dirtyEvents.at(-1)===false,'clearing facts with unchanged billing clears the unsaved-draft marker');
+ pendingRelease=true;const pending=ui.request('status');await settle();panel.isConnected=false;const beforeLate=dirtyEvents.length;pendingRelease();await pending;ok(dirtyEvents.length===beforeLate,'late detached response cannot change the next invoice draft marker');
  console.log(`Invoice treatment browser workflow: ${checks} PASS (DOM/fetch fixtures; no real HTTP)`);
 })().catch(e=>{console.error(e);process.exit(1);});

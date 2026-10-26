@@ -15,15 +15,15 @@
         var fields = {}, buttons = {};
         var factsNode = options.facts || doc.getElementById('treatment-facts');
         function el(tag, text) { var n = doc.createElement(tag); if (text !== undefined) n.textContent = text; return n; }
-        var title = el('h4', 'Correcció de dades del destinatari');
-        var help = el('p', 'Aquest recorregut aplica la regla de correcció de destinatari ja disponible al SIF. El servei determina tipus, mode i imports. Altres causes requereixen el circuit fiscal corresponent.');
+        var title = el('h4', 'Rectificació fiscal');
+        var help = el('p', 'Pots reprendre una rectificació ja aprovada per UC-074 o sol·licitar una proposta de correcció del destinatari. El SIF valida tipus, mode, imports i font; cada emissió requereix confirmació expressa.');
         panel.append(title, help);
         [['name','Nom o raó social'],['nif','NIF'],['address','Adreça fiscal'],['cp','Codi postal'],
             ['city','Població'],['province','Província'],['country','País'],['email','Correu']].forEach(function (item) {
             var label = el('label', item[1]), input = el('input');
             input.type = item[0] === 'email' ? 'email' : 'text'; input.maxLength = 180;
             input.id = 'treatment-billing-' + item[0]; label.htmlFor = input.id;
-            input.value = item[0] === 'country' ? 'ES' : ((options.billing || {})[item[0]] || '');
+            input.value = (options.billing || {})[item[0]] || (item[0] === 'country' ? 'ES' : '');
             input.autocomplete = 'off'; fields[item[0]] = input;
             input.addEventListener('input', invalidate); panel.append(label, input);
         });
@@ -38,8 +38,16 @@
             buttons.preview.disabled = busy || phase !== 'APPROVED' || !canExecute;
             buttons.confirm.disabled = busy || phase !== 'PREVIEWED' || !canExecute;
             buttons.status.disabled = busy || !csrf;
+            buttons.load_approved.disabled = busy || !csrf || phase === 'UNKNOWN';
         }
-        function invalidate() { serial++; phase = 'NONE'; summary.textContent = ''; if (options.dirty) options.dirty(true); enabled(); }
+        var initialBilling = {};
+        Object.keys(fields).forEach(function (key) { initialBilling[key] = fields[key].value; });
+        function invalidate() {
+            serial++; phase = 'NONE'; summary.textContent = '';
+            var changed = (factsNode && factsNode.value !== '') || Object.keys(fields).some(function (key) { return fields[key].value !== initialBilling[key]; });
+            if (options.dirty) options.dirty(Boolean(changed));
+            enabled();
+        }
         function render(data) {
             phase = data.state; canExecute = data.can_execute === true;
             summary.textContent = '';
@@ -51,7 +59,7 @@
             row('Fets de la proposta registrada', data.facts);
             row('Destinatari', billing.name); row('NIF', billing.nif);
             row('Adreça fiscal', [billing.address,billing.cp,billing.city,billing.province,billing.country].filter(Boolean).join(', '));
-            row('Total fiscal preservat', totals.total);
+            row('Total fiscal aprovat', totals.total);
             if (data.preview) {
                 row('Total de la rectificativa', (data.preview.totals || {}).total);
                 row('Efecte fiscal net, separat de devolucions', (data.preview.fiscal_effect || {}).amount);
@@ -70,7 +78,7 @@
                     headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest',
                         'X-CSRF-Token':csrf || ''},body:JSON.stringify(Object.assign({action:action,uuid_factura:uuid},extra || {}))});
                 var data = await response.json();
-                if (requestSerial !== serial && action !== 'context') return;
+                if (panel.isConnected === false || (requestSerial !== serial && action !== 'context')) return;
                 if (!response.ok || !data || data.ok !== true) {
                     var upstreamError = new Error(data && typeof data.error === 'string' ? data.error : 'El servei fiscal no ha confirmat el resultat.');
                     upstreamError.safe = true; throw upstreamError;
@@ -84,15 +92,16 @@
                 viewToken = data.view_token;
                 render(data);
             } catch (error) {
-                if (requestSerial !== serial && action !== 'context') return;
+                if (panel.isConnected === false || (requestSerial !== serial && action !== 'context')) return;
                 if (action === 'confirm') phase = 'UNKNOWN';
                 message.textContent = (error.safe === true ? error.message : 'No s’ha pogut confirmar la resposta del servei fiscal.') + ' No es reenvia automàticament; consulta l’estat.';
             } finally { busy = false; enabled(); }
         }
-        [['propose','Sol·licitar proposta'],['approve','Confirmar classificació'],['preview','Previsualitzar rectificativa'],
+        [['load_approved','Revisar rectificació ja aprovada per UC-074'],['propose','Sol·licitar proposta de destinatari'],['approve','Confirmar classificació'],['preview','Previsualitzar rectificativa'],
             ['confirm','Confirmar i emetre'],['status','Consultar estat / reprendre']].forEach(function (item) {
             var b = el('button',item[1]); b.type = 'button'; b.id = 'treatment-workflow-' + item[0]; buttons[item[0]] = b; panel.appendChild(b);
         });
+        buttons.load_approved.addEventListener('click',function () { request('load_approved'); });
         buttons.propose.addEventListener('click',function () {
             var billing = {}; Object.keys(fields).forEach(function (key) { billing[key] = fields[key].value.trim(); });
             request('propose',{billing:billing,facts:factsNode ? factsNode.value : ''});
@@ -106,7 +115,7 @@
         function discard() {
             if (busy) return false;
             serial++; phase = 'NONE'; summary.textContent = '';
-            Object.keys(fields).forEach(function (key) { fields[key].value = key === 'country' ? 'ES' : ((options.billing || {})[key] || ''); });
+            Object.keys(fields).forEach(function (key) { fields[key].value = initialBilling[key]; });
             message.textContent = 'Esborrany descartat. Les propostes ja registrades al SIF es poden consultar amb l’acció d’estat.';
             enabled(); return true;
         }
