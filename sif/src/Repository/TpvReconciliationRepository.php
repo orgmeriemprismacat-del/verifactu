@@ -77,10 +77,10 @@ final class TpvReconciliationRepository
             'SELECT ID, DS_ORDER, IDPAG, IMPORT, RESPONSE_CODE, STATUS,
                     SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH, CREATED_AT, UPDATED_AT
              FROM redsys_notifications
-             WHERE DS_ORDER = ?
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              LIMIT 1'
         );
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$dsOrder, $dsOrder]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
@@ -96,10 +96,10 @@ final class TpvReconciliationRepository
         $stmt = $db->prepare(
             'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, SIGNATURE_VERSION, STATUS
              FROM redsys_signed_callback_evidence
-             WHERE DS_ORDER = ?
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              ORDER BY ID ASC LIMIT 51'
         );
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$dsOrder, $dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         return is_array($rows) ? $rows : [];
     }
@@ -110,10 +110,10 @@ final class TpvReconciliationRepository
             'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
                     IMPORT, DATA_MOVIMENT, DS_ORDER, IDPAG, ESTAT
              FROM payment_transaction
-             WHERE DS_ORDER = ?
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              ORDER BY ID ASC'
         );
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$dsOrder, $dsOrder]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         return is_array($rows) ? $rows : [];

@@ -1,0 +1,25 @@
+{
+  "uc": "UC-025a",
+  "date": "2026-10-21",
+  "base_main_sha": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+  "pr_before_sha": "2b4a0166f26cd846bbbf2e0afbfd90c179a5c842",
+  "runner": "intranet/tests/uc025a-response-guard-no-db.php",
+  "class": "intranet/IdpagInspectionResponseGuard.php",
+  "php_runtime": "8.4.24",
+  "passed": 21,
+  "failed": 0,
+  "accept_cases": 4,
+  "reject_cases": 17,
+  "lints_passed": 2,
+  "local_sha_class": "880b08ae29ed80d7c4d141619a09bb75d9c6ab50",
+  "local_sha_runner": "f276f41ff9a153056af473f80330e2c70f900a29",
+  "execution": "Native php -l and php runner on local files; no DB/network/browser",
+  "non_executed": [
+    "full AJAX HTTP route",
+    "real HMAC sessions and role access",
+    "MySQL and WEB data",
+    "UC-086 composition",
+    "DEV/PRE hosting E2E"
+  ],
+  "restrictions": "No merge, deploy, FTP, migrations, flags"
+}

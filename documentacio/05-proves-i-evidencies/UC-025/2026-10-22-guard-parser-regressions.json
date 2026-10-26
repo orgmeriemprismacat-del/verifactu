@@ -1,0 +1,43 @@
+{
+  "uc": "UC-025/UC-025a",
+  "date": "2026-10-22",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "base_branch_sha": "69ad678c1f0994cd8fd7f9e9d0a2a39af136d7f8",
+  "php_runtime": "PHP 8.4.24 CLI",
+  "tests": [
+    {
+      "scope": "IDPAG response field allowlist",
+      "runner": "intranet/tests/uc025a-response-guard-no-db.php",
+      "runner_sha": "fb97cc2157e3f629710dc9968e6ecc222de82c60",
+      "source": "intranet/IdpagInspectionResponseGuard.php",
+      "source_sha": "19c497020252cb8f7cf5320ce221bb6a64ace032",
+      "byte_exact": true,
+      "passed": 25,
+      "failed": 0,
+      "details": "4 accepted / 21 fail-closed 502; full published class; php -l passed both"
+    },
+    {
+      "scope": "REDSYS13-EXACT-V3 EUR/amount parser",
+      "runner": "intranet/tests/uc025-parser-currency-no-db.php",
+      "runner_sha": "66f6757f9354e76c54cc4b96951a67993f81411e",
+      "source": "intranet/TpvStatementParser.php",
+      "source_sha": "5ded59113c241bfc2f9d6faee1d16b88de74961f",
+      "byte_exact": true,
+      "passed": 13,
+      "failed": 0,
+      "details": "3 accepted / 10 rejected; full parser; php -l passed both; runner-only mbstring UTF-8 shims"
+    }
+  ],
+  "total_passed": 38,
+  "total_failed": 0,
+  "lint_files_passed": 4,
+  "no_executat": [
+    "Full SIF PHP suite and PDO SQLite/MySQL integration",
+    "Native mbstring without test shims",
+    "Bank real export profile and settlement",
+    "HMAC, anti-replay, ACL, sessions on hosting",
+    "Composition #927 and release manifest #976",
+    "Browser DEV/PRE E2E and migrations"
+  ],
+  "safety": "No real payments, invoices, DDL, FTP, merge, deployment or flag activation."
+}

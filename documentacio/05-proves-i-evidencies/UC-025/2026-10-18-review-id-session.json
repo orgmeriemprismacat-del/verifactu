@@ -1,0 +1,41 @@
+{
+  "scope": "UC025 review_id continuity across authenticated PHP session reload",
+  "date": "2026-10-18",
+  "main_base": "f6bb6fc926494f4ce4bb77bff9c37a749f186116",
+  "pr916_parent": "a727976921fb13b46be932b6b38a6ac44d9168a8",
+  "checks": {
+    "code_review": {
+      "status": "PASS",
+      "type": "static",
+      "scope": "session owner, review validation, recovery paths"
+    },
+    "php_full_runtime": {
+      "status": "NO EXECUTAT"
+    },
+    "browser": {
+      "status": "NO EXECUTAT"
+    },
+    "mysql_or_hosting": {
+      "status": "NO EXECUTAT"
+    },
+    "isolated_exact_review_method": {
+      "status": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "method_characters": 1740,
+      "method_fnv32": "178fb4b7",
+      "source_blob": "30b591d48fcf1ae81369102819793b828e1c7057",
+      "scope": "Isolated copy of exact reviewId() method with synthetic PHP sessions; no HTTP or complete app bootstrap",
+      "php_lint": "PASS"
+    }
+  },
+  "effects": {
+    "merge": false,
+    "ftp": false,
+    "db_changes": false,
+    "flags": false,
+    "deployment": false,
+    "real_data": false
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "scope": "UC-025/025a strict CSV header and stale IDPAG cursor, synthetic/offline only",
+  "date": "2026-10-18",
+  "main_ref": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "pr": 916,
+  "pr_head_before": "56cafe0c94d859fcd4e4032b12e0aaf35843c721",
+  "code_commits": [
+    "62086fc0b3d2deb591b4d6a9af97997ca5d04c3a",
+    "e33b709a791f4b6191992f58becf0dc6ad984f14"
+  ],
+  "pr927_head_at_review": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+  "checks": {
+    "php_parser_lint": {
+      "result": "PASS",
+      "verified_exact_blob": "9f6a1465b328e8979a53ff876a6816cad9dfb3c0",
+      "runtime": "PHP 8.4.24"
+    },
+    "php_parser_synthetic": {
+      "result": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "mbstring": "local iconv-backed compatibility shim, not native mbstring",
+      "mysql": false
+    },
+    "ui_v8_dom_stub": {
+      "result": "PASS",
+      "passed": 7,
+      "failed": 0,
+      "exact_blob": "c3c486a3be8a7a9dca0ec66ba3a0ca859c3c0b23",
+      "chromium": false
+    },
+    "native_no_browser_node_runner": {
+      "result": "PASS",
+      "passed": 7,
+      "failed": 0,
+      "environment": "Node 22.16.0",
+      "scope": "Exact files copied into isolated subtree; DOM stub, no Chromium or network",
+      "js_blob": "c3c486a3be8a7a9dca0ec66ba3a0ca859c3c0b23",
+      "test_blob": "38cfe730f27d225eb8fa5a8d36ecca5b9d2898af",
+      "source_identity_verified_by": "git hash-object",
+      "node_check": "PASS, both JS files"
+    },
+    "browser_playwright": {
+      "result": "NO_EXECUTAT"
+    },
+    "mysql_http_hosting": {
+      "result": "NO_EXECUTAT"
+    },
+    "pr927_current_composition": {
+      "result": "NO_EXECUTAT"
+    }
+  },
+  "effects": {
+    "merged": false,
+    "deployed": false,
+    "ftp": false,
+    "db_migrated": false,
+    "flags_activated": false,
+    "bank_or_fiscal_mutations": false
+  },
+  "limits": [
+    "Bank header is an unverified synthetic fixture",
+    "No production banking settlement proof",
+    "No current #927 end-to-end composition proof",
+    "PR remains diverged from main"
+  ]
+}

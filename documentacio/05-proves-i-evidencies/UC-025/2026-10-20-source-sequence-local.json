@@ -1,0 +1,39 @@
+{
+  "uc": "UC-025",
+  "date": "2026-10-20",
+  "code_commit": "2f4b1dbdb051a49382696ef717864752d6b2aacb",
+  "main_reviewed": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "runner": {
+    "path": "sif/tests/run-uc025-source-sequence-no-db.php",
+    "git_blob": "eb911f11adb81776f52a8724e24cfc0c8c75382d",
+    "local_hash_object_matches": true
+  },
+  "service": {
+    "path": "sif/src/Service/TpvReconciliationService.php",
+    "git_blob": "9f396dfc1d9259b0dfdb1c8129cff8d7a7727131",
+    "test_mode": "extracted method in minimal PHP class; full service not executed"
+  },
+  "environment": {
+    "php_version": "8.4.24",
+    "mbstring": false,
+    "pdo_sqlite": false
+  },
+  "results": {
+    "source_sequence_cases": {
+      "pass": 10,
+      "fail": 0
+    },
+    "php_lint_reduced_files": {
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "no_executat": [
+    "PHP full unit runner",
+    "SQLite/MySQL integrated workflow",
+    "SIF HTTP HMAC",
+    "real bank CSV and hosting",
+    "cross-PR composition with UC-086"
+  ],
+  "limits": "No merge, rebase, migration, deployment, FTP, flags or real economic operation."
+}

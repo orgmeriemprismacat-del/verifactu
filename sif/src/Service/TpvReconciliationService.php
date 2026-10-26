@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\TpvReconciliationRepository;
 
@@ -20,6 +21,38 @@ final class TpvReconciliationService
         string $actorId,
         string $correlationId,
         array $rows
+    ): array {
+        // UC-086 runService supplies a single-use TransactionRunner. Never
+        // open a second transaction in the same audited request after a
+        // rolled-back deadlock, lock timeout or run-key collision. A fresh
+        // signed request with the SAME review/idempotency key may recover it.
+        // Commit/after-commit failures are not retryable here.
+        $operationCompleted = false;
+        try {
+            return $this->reconcileAttempt($inputHash, $idempotencyKey, $actorId, $correlationId, $rows, $operationCompleted);
+        } catch (\PDOException $error) {
+            if ($operationCompleted) {
+                throw $error;
+            }
+            $driverCode = (int) ($error->errorInfo[1] ?? 0);
+            $runKeyRace = $driverCode === 1062
+                && str_contains(strtoupper($error->getMessage()), 'IDEMPOTENCY_KEY');
+            if ($runKeyRace || in_array($driverCode, [1213, 1205], true)) {
+                throw SifException::unavailable(
+                    'TPV reconciliation is busy; submit a new signed request with the same review key'
+                );
+            }
+            throw $error;
+        }
+    }
+
+    private function reconcileAttempt(
+        string $inputHash,
+        string $idempotencyKey,
+        string $actorId,
+        string $correlationId,
+        array $rows,
+        bool &$operationCompleted
     ): array {
         $inputHash = strtolower(trim($inputHash));
         $idempotencyKey = trim($idempotencyKey);
@@ -42,12 +75,27 @@ final class TpvReconciliationService
             throw SifException::validation('TPV reconciliation requires 1 to 5000 rows');
         }
 
+        // Validate the full normalized batch before writes and before any
+        // replay: a client-supplied file hash is not proof of row identity.
+        if (!array_is_list($rows)) {
+            throw SifException::validation('TPV reconciliation rows must be a list');
+        }
+        $normalizedRows = [];
+        foreach ($rows as $index => $row) {
+            if (!is_array($row)) {
+                throw SifException::validation('Invalid TPV reconciliation row ' . ($index + 1));
+            }
+            $normalizedRows[] = $this->normalizeRow($row, $index);
+        }
+        $this->assertSourceLineSequence($normalizedRows);
+
         return $this->transactions->run(function (\PDO $db) use (
             $inputHash,
             $idempotencyKey,
             $actorId,
             $correlationId,
-            $rows
+            $normalizedRows,
+            &$operationCompleted
         ): array {
             $existing = $this->reconciliations->findRunByIdempotencyKey(
                 $db,
@@ -55,6 +103,13 @@ final class TpvReconciliationService
                 true
             );
             if ($existing !== null) {
+                if (($existing['RECONCILIATION_TYPE'] ?? '') !== 'TPV_FILE'
+                    || ($existing['SOURCE_SYSTEM'] ?? '') !== 'REDSYS') {
+                    throw SifException::conflict('Reconciliation key belongs to another source');
+                }
+                // A review key is scoped to the actor who originally started it.
+                // Matching hashes and rows cannot authorize cross-actor disclosure.
+                $this->assertReplayOwner($existing, $actorId);
                 if (!hash_equals(
                     strtolower((string) $existing['INPUT_HASH']),
                     $inputHash
@@ -64,11 +119,15 @@ final class TpvReconciliationService
                     );
                 }
 
-                return $this->projection(
-                    $db,
-                    $existing,
-                    true
-                );
+                if ((string) ($existing['STATUS'] ?? '') !== 'COMPLETED') {
+                    throw SifException::conflict('TPV reconciliation run is not complete');
+                }
+
+                $projection = $this->projection($db, $existing, true);
+                $this->assertReplayMatches($normalizedRows, $projection['items']);
+
+                $operationCompleted = true;
+                return $projection;
             }
 
             $run = $this->reconciliations->createRun(
@@ -87,9 +146,16 @@ final class TpvReconciliationService
                 'missing_source' => 0,
             ];
 
-            foreach ($rows as $index => $row) {
-                $normalized = $this->normalizeRow($row, $index);
-                $item = $this->reconcileRow($db, $normalized);
+            $orderCounts = [];
+            foreach ($normalizedRows as $row) {
+                $identity = $row['ds_order'] . '|' . $row['movement_type'];
+                $orderCounts[$identity] = ($orderCounts[$identity] ?? 0) + 1;
+            }
+            foreach ($normalizedRows as $row) {
+                $identity = $row['ds_order'] . '|' . $row['movement_type'];
+                $item = $orderCounts[$identity] > 1
+                    ? $this->item($row, 'CONFLICT', 'MULTIPLE_FILE_MOVEMENTS_FOR_ORDER', 'REVIEW_SOURCE')
+                    : $this->reconcileRow($db, $row);
                 $this->reconciliations->appendItem(
                     $db,
                     (string) $run['uuid_run'],
@@ -114,7 +180,7 @@ final class TpvReconciliationService
                 $summary
             );
 
-            return [
+            $result = [
                 'ok' => true,
                 'idempotency_reused' => false,
                 'uuid_run' => $run['uuid_run'],
@@ -126,7 +192,27 @@ final class TpvReconciliationService
                 'creates_payments' => false,
                 'creates_invoices' => false,
             ];
+            $operationCompleted = true;
+            return $result;
         });
+    }
+
+    /**
+     * The canonical 13-column parser reads at most 5000 CSV records after
+     * the header. Ignored CSV records may leave gaps, but no source position
+     * can be repeated, reordered or fabricated beyond record 5001.
+     * Validate before any diagnostic write, including on replay requests.
+     */
+    private function assertSourceLineSequence(array $rows): void
+    {
+        $previous = 0;
+        foreach ($rows as $row) {
+            $line = $row['source_line'] ?? null;
+            if (!is_int($line) || $line <= $previous || $line > 5001) {
+                throw SifException::validation('Invalid TPV source record sequence');
+            }
+            $previous = $line;
+        }
     }
 
     private function reconcileRow(\PDO $db, array $row): array
@@ -306,6 +392,33 @@ final class TpvReconciliationService
         }
 
         $payment = $payments[0];
+        // A confirmed payment with the same DS_ORDER and amount is not
+        // necessarily the payment represented by this Redsys notification.
+        // Never mark it MATCHED when the authoritative IDPAG differs or is absent.
+        if (!$this->sameIdpag($notification['IDPAG'] ?? null, $payment['IDPAG'] ?? null)) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_IDPAG_MISMATCH',
+                'REVIEW_PAYMENT_IDENTITY',
+                ['automatic_settlement_allowed' => false],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+        // A DS_ORDER, IDPAG and amount match must not disguise a manual
+        // transfer or an unrelated SIF channel as a Redsys capture.
+        // Confirmed Redsys writers use both METODE and SOURCE_CHANNEL REDSYS.
+        if (strtoupper(trim((string) ($payment['METODE'] ?? ''))) !== 'REDSYS'
+            || strtoupper(trim((string) ($payment['SOURCE_CHANNEL'] ?? ''))) !== 'REDSYS') {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_ORIGIN_NOT_REDSYS',
+                'REVIEW_PAYMENT_ORIGIN',
+                ['automatic_settlement_allowed' => false],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
         if (!$this->sameMoney((string) $payment['IMPORT'], $row['amount'])) {
             return $this->item(
                 $row,
@@ -346,6 +459,34 @@ final class TpvReconciliationService
             );
         }
 
+        // An allocation row alone does not prove that the payment is fully
+        // attributed. Fail closed on malformed, non-positive or unequal sums.
+        $remaining = DecimalAmount::cents($row['amount']);
+        $coverageValid = true;
+        foreach ($allocations as $allocation) {
+            try {
+                $assigned = DecimalAmount::cents((string) ($allocation['IMPORT_ASSIGNAT'] ?? ''));
+            } catch (\InvalidArgumentException $exception) {
+                $coverageValid = false;
+                break;
+            }
+            if ($assigned <= 0 || $assigned > $remaining) {
+                $coverageValid = false;
+                break;
+            }
+            $remaining -= $assigned;
+        }
+        if (!$coverageValid || $remaining !== 0) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_ALLOCATION_AMOUNT_MISMATCH',
+                'REVIEW_ALLOCATION',
+                ['allocation_count' => count($allocations)],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+
         $invoiceUuids = array_values(array_unique(array_map(
             static fn (array $allocation): string =>
                 (string) ($allocation['UUID_FACTURA'] ?? ''),
@@ -380,24 +521,45 @@ final class TpvReconciliationService
 
     private function normalizeRow(array $row, int $index): array
     {
-        $order = trim((string) ($row['ds_order'] ?? ''));
-        if ($order === '' || mb_strlen($order, 'UTF-8') > 40) {
-            throw SifException::validation(
-                'Invalid DS_ORDER in TPV row ' . ($index + 1)
-            );
+        // The signed SIF endpoint is a second trust boundary. Validate each
+        // normalized field independently of the INTRANET CSV parser, so a
+        // privileged or malfunctioning caller cannot persist malformed
+        // immutable diagnostic rows.
+        $rawOrder = $row['ds_order'] ?? null;
+        if (!is_string($rawOrder)) {
+            throw SifException::validation('Invalid DS_ORDER in TPV row ' . ($index + 1));
+        }
+        $order = trim($rawOrder);
+        if (preg_match('/^[A-Za-z0-9]{1,40}$/D', $order) !== 1) {
+            throw SifException::validation('Invalid DS_ORDER in TPV row ' . ($index + 1));
         }
 
-        $movementType = strtoupper(trim((string) ($row['movement_type'] ?? '')));
+        $rawMovementType = $row['movement_type'] ?? null;
+        if (!is_string($rawMovementType)) {
+            throw SifException::validation('Invalid movement type in TPV row ' . ($index + 1));
+        }
+        $movementType = strtoupper(trim($rawMovementType));
         if (!in_array($movementType, ['CHARGE', 'REFUND'], true)) {
-            throw SifException::validation(
-                'Invalid movement type in TPV row ' . ($index + 1)
-            );
+            throw SifException::validation('Invalid movement type in TPV row ' . ($index + 1));
         }
 
         $amount = $this->money($row['amount'] ?? null);
-        $sourceLine = (int) ($row['source_line'] ?? ($index + 1));
-        if ($sourceLine <= 0) {
+        $sourceLineValue = $row['source_line'] ?? ($index + 1);
+        if ((!is_int($sourceLineValue) && !is_string($sourceLineValue))
+            || filter_var($sourceLineValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+        ) {
             throw SifException::validation('Invalid source line in TPV reconciliation');
+        }
+        $sourceLine = (int) $sourceLineValue;
+
+        $movementDate = $row['movement_date'] ?? null;
+        if (!is_string($movementDate)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $movementDate) !== 1) {
+            throw SifException::validation('Invalid movement date in TPV row ' . ($index + 1));
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $movementDate);
+        if ($date === false || $date->format('Y-m-d') !== $movementDate) {
+            throw SifException::validation('Invalid movement date in TPV row ' . ($index + 1));
         }
 
         return [
@@ -405,7 +567,7 @@ final class TpvReconciliationService
             'ds_order' => $order,
             'movement_type' => $movementType,
             'amount' => $amount,
-            'movement_date' => trim((string) ($row['movement_date'] ?? '')),
+            'movement_date' => $movementDate,
         ];
     }
 
@@ -484,28 +646,93 @@ final class TpvReconciliationService
         return $rows;
     }
 
+    /**
+     * Replay is recovery by the same authenticated actor, not a general
+     * lookup by an externally submitted idempotency key. Fail closed for
+     * historical runs without a trustworthy STARTED_BY.
+     */
+    private function assertReplayOwner(array $run, string $actorId): void
+    {
+        $startedBy = $run['STARTED_BY'] ?? null;
+        if (!is_string($startedBy) || $startedBy === ''
+            || !hash_equals($startedBy, $actorId)) {
+            throw SifException::conflict('TPV reconciliation review belongs to another actor');
+        }
+    }
+
+    /**
+     * Verify the actual normalized source rows against their immutable
+     * stored item snapshots, including on runs created before this guard.
+     * A matching external INPUT_HASH alone is not enough for replay.
+     */
+    private function assertReplayMatches(array $normalizedRows, array $storedItems): void
+    {
+        if (count($normalizedRows) !== count($storedItems)) {
+            throw SifException::conflict('TPV reconciliation rows differ from stored run');
+        }
+
+        foreach ($normalizedRows as $index => $row) {
+            $stored = $storedItems[$index];
+            $detail = $stored['difference'] ?? null;
+            if (!is_array($detail)
+                || (string) ($stored['SOURCE_REFERENCE'] ?? '') !== $row['ds_order']
+                || (string) ($detail['source_line'] ?? '') !== (string) $row['source_line']
+                || (string) ($detail['movement_type'] ?? '') !== $row['movement_type']
+                || (string) ($detail['amount'] ?? '') !== $row['amount']
+                || (string) ($detail['movement_date'] ?? '') !== $row['movement_date']
+            ) {
+                throw SifException::conflict('TPV reconciliation rows differ from stored run');
+            }
+        }
+    }
+
+    /**
+     * Canonical numeric IDPAG equality: no implicit casts, float rounding,
+     * missing identifiers or cross-enrollment DS_ORDER false positives.
+     */
+    private function sameIdpag(mixed $notificationIdpag, mixed $paymentIdpag): bool
+    {
+        $max = '18446744073709551615';
+        foreach ([$notificationIdpag, $paymentIdpag] as $value) {
+            if (!is_string($value) && !is_int($value)) {
+                return false;
+            }
+            $text = (string) $value;
+            if (preg_match('/^[1-9][0-9]{0,19}$/D', $text) !== 1
+                || (strlen($text) === strlen($max) && strcmp($text, $max) > 0)) {
+                return false;
+            }
+        }
+        return hash_equals((string) $notificationIdpag, (string) $paymentIdpag);
+    }
+
     private function money(mixed $value): string
     {
+        // Accept the same JSON numeric/string types, without floating-point
+        // arithmetic or rounding away fractional cents in the ledger.
         if (!is_int($value) && !is_float($value) && !is_string($value)) {
             throw SifException::validation('Invalid TPV amount');
         }
-
-        $raw = trim((string) $value);
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid TPV amount');
+        }
+        if ($cents <= 0) {
             throw SifException::validation('Invalid TPV amount');
         }
 
-        $amount = (float) $raw;
-        if ($amount <= 0) {
-            throw SifException::validation('Invalid TPV amount');
-        }
-
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 
     private function sameMoney(string $left, string $right): bool
     {
-        return (int) round(((float) $left) * 100)
-            === (int) round(((float) $right) * 100);
+        try {
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException $exception) {
+            // Invalid stored amounts must never be treated as MATCHED.
+            throw SifException::conflict('Invalid stored amount in TPV reconciliation');
+        }
     }
 }
+

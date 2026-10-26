@@ -1,0 +1,45 @@
+{
+  "scope": "UC-025/025a x UC-086 single-use transaction compatibility, no economic side-effects",
+  "date": "2026-10-18",
+  "main_sha": "f6bb6fc926494f4ce4bb77bff9c37a749f186116",
+  "pr916_before": "8b341d91e3eb3b1bb0d31348bc45c1e7db89ace4",
+  "pr927_head": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+  "verified_pr927_blobs": {
+    "transaction_runner": "9ef5cfe3a78a7d519f0a3a0a6302ee0a4b29a426",
+    "gateway": "5fdd91fbda190edc72625a2fcb220ff564b62c02"
+  },
+  "defect": "UC025 automatic retry re-enters UC086 single-use audited runner after precommit failure",
+  "changed_behavior": "One audited attempt per signed request; eligible precommit conflicts return 503 and require a new signed request retaining the same review/idempotency key",
+  "checks": {
+    "static_composition": {
+      "status": "PASS",
+      "scope": "review of current GitHub source strings and ownership"
+    },
+    "php_lint_new_no_db_runner": {
+      "status": "PASS",
+      "runtime": "PHP 8.4.24",
+      "scope": "local authored source before publication"
+    },
+    "targeted_runtime_against_complete_pr916_pr927": {
+      "status": "NO EXECUTAT",
+      "reason": "verified full dependency checkouts and mbstring/pdo_sqlite unavailable in current runner"
+    },
+    "mysql_concurrency": {
+      "status": "NO EXECUTAT"
+    },
+    "browser_e2e": {
+      "status": "NO EXECUTAT"
+    },
+    "ci": {
+      "status": "NO EXECUTAT"
+    }
+  },
+  "effects": {
+    "merged": false,
+    "deployed": false,
+    "ftp": false,
+    "migration": false,
+    "flags_activated": false,
+    "real_data_used": false
+  }
+}

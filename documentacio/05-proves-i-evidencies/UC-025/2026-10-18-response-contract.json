@@ -1,0 +1,49 @@
+{
+  "scope": "UC025 strict completed diagnostic receipt at intranet consumer",
+  "date": "2026-10-18",
+  "main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "pr916_parent": "343b25c1dbe00d7cb54136daf152a6022e05ed53",
+  "pr927_dependency": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+  "checks": {
+    "static_contract": {
+      "status": "PASS",
+      "scope": "client fields reconciled to SIF service and repository outputs"
+    },
+    "test_added": {
+      "status": "PRESENT_NOT_EXECUTED",
+      "positive_cases": 1,
+      "negative_cases": 12
+    },
+    "php_runtime": {
+      "status": "PASS_ISOLATED_ONLY",
+      "scope": "13 receipt-validation cases on production method; not full upload"
+    },
+    "mysql_http_env": {
+      "status": "NO EXECUTAT"
+    },
+    "exact_blob_no_db_runner": {
+      "status": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "command": "php intranet/tests/uc025-completed-receipt-no-db.php",
+      "php_version": "8.4.24",
+      "php_lint": "PASS",
+      "runner_blob_sha": "f0eb9df6ec28fd61c79fb20a0f7c306a879d0fcf",
+      "production_blob_sha": "95314942f123e090ac05cf6d983b6336f3e0a818",
+      "verification": "git hash-object exact byte equality against GitHub blob",
+      "limitations": "Only assertDiagnosticCompletion via Reflection; parser/store loaded but not executed. No database, network or full workflow."
+    },
+    "workflow_php_full": {
+      "status": "NO EXECUTAT",
+      "reason": "mbstring and PDO SQLite unavailable in isolated runtime"
+    }
+  },
+  "effects": {
+    "merged": false,
+    "deployed": false,
+    "migrations": false,
+    "flags": false,
+    "ftp": false,
+    "real_data": false
+  }
+}

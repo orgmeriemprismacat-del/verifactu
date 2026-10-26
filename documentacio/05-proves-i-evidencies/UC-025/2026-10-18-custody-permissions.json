@@ -1,0 +1,52 @@
+{
+  "scope": "UC025 TPV custody file/root permissions and immutable evidence reuse",
+  "date": "2026-10-18",
+  "main_sha": "72f26c10384dd79ba25aebb4b1a819aaa8b26ae0",
+  "pr916_parent": "9e6c1d6a5e46a37004df9810792aaf15dc096337",
+  "branch": "audit/uc-025-025a-reconciliation-2026-10-15",
+  "defect": "Existing file changed to 0644 and root changed to 0777 passed prior hash-only custody checks",
+  "changes": [
+    "intranet/TpvStatementEvidenceStore.php",
+    "sif/tests/Contract/Uc025DiagnosticWorkflowTest.php",
+    "intranet/tests/uc025-custody-no-db.php"
+  ],
+  "checks": {
+    "static_review": "PASS",
+    "php_fs_runner": {
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "run": "php intranet/tests/uc025-custody-no-db.php",
+      "file_system": "local temporary directory (real POSIX)",
+      "production_class_blob": "8c957e2be2d257eecd754f77351db6e62fcc3b27",
+      "runner_blob": "2c152896b7d98bf089acdf41168dddbcca64a0b3",
+      "source_identity": "Both staged blobs equal local file bytes verified by git hash-object",
+      "parser": "not executed; constant-only stub",
+      "mysql": false,
+      "network": false
+    },
+    "php_lint": {
+      "status": "PASS",
+      "php": "8.4.24",
+      "files": [
+        "intranet/TpvStatementEvidenceStore.php",
+        "intranet/tests/uc025-custody-no-db.php"
+      ]
+    },
+    "mysql_browser_hosting": {
+      "status": "NO EXECUTAT"
+    },
+    "full_mysql_http_hosting": {
+      "status": "NO EXECUTAT"
+    }
+  },
+  "effects": {
+    "merge": false,
+    "ftp": false,
+    "deployed": false,
+    "migrated": false,
+    "flags": false,
+    "bank_data": false
+  }
+}

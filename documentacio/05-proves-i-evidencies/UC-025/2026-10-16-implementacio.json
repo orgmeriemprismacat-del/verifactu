@@ -1,0 +1,174 @@
+{
+  "scope": "UC-025/025a diagnostic workflow, not bank settlement or fiscal mutation",
+  "main_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_pr916_sha": "c7da4780f64e8f3af393ed658a2db9f390ab572a",
+  "uc086_dependency_sha": "ec980dd3f5818b4a9ee541d6adad5e7e6f2b25ab",
+  "runtime": {
+    "php": "8.3.6",
+    "mbstring": "real extension",
+    "pdo_sqlite": "real extension",
+    "checkout": "selective full files, not complete git checkout"
+  },
+  "results": {
+    "workflow": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "stdout": "[PASS] testParserPreservesOrderAndExactLocalizedAmount\n[PASS] testParserHandlesWindowsEncodingAndBom\n[PASS] testParserRefundAndQuotedNewline\n[PASS] testParserRejectsMalformedAuthorizedMovements\n[PASS] testParserDenialIsExplicitlyExcluded\n[PASS] testParserRejectsBinaryShapeAndMissingHeader\n[PASS] testParserLimitsIncludeIgnoredMovementsAndExactMaximum\n[PASS] testCustodyIsIdempotentAndVerifiesExactBytes\n[PASS] testCustodyRejectsPublicRootAndSymlinkTarget\n[PASS] testUploadToRealServicePersistsReplaysAndReevaluates\n[PASS] testUploadCannotClaimSuccessWithoutSifConfirmation\n[PASS] testRepeatedFileOrderCannotBecomeMatched\n[PASS] testTransientPreCommitFailureRetriesOnlyOnce\n[PASS] testCommitFailureIsNotAutomaticallyRetried\n[PASS] testForeignRunTypeCannotBeReused\n[PASS] testInspectorDoesNotCallSharedIdpagDoublePayment\n[PASS] testInspectorPaginationAndNoPersonalColumns\n[PASS] testInspectorReportsTruncationRatherThanCompleteScope\n[PASS] testChannelGateAndCsrfFailClosed\n[PASS] testTransportBlocksCrossEnvironmentBeforeNetwork\n[PASS] testAllocationCoverageCannotProduceFalseMatched\n[PASS] testSourceLineCannotBeSilentlyTruncated\n[PASS] testNormalizesExactCentsWithoutFloatRounding\n[PASS] testComparesExactCentsAndRejectsMalformedStoredMoney\n[PASS] testReusedRunMustMatchPersistedRowFields\n[PASS] testInvalidBatchFailsBeforeOpeningTransaction\n[PASS] testAuditedReconciliationKeepsOneCausalTerminalAfterRetry\n[PASS] testAuditedCommitFailureDoesNotRetryAndRecordsFailure\nUC025 workflow: 28 PASS / 0 FAIL\n"
+    },
+    "synthetic_http": {
+      "status": "PASS",
+      "passed": 19,
+      "failed": 0,
+      "stdout": "[PASS] HTTP method denied\n[PASS] unsigned request denied\n[PASS] bad HMAC denied\n[PASS] signed path bound\n[PASS] expired request denied\n[PASS] read role denied\n[PASS] malformed JSON audited and denied\n[PASS] invalid identifier denied\n[PASS] authenticated real HTTP inspection\n[PASS] shared IDPAG never asserts bank duplication\n[PASS] real anti-replay claim\n[PASS] HTTP candidate pagination\n[PASS] source outage cannot return successful inspection\n[PASS] source outage has terminal audit\n[PASS] audit outage fails closed\n[PASS] UC086 endpoint composes with UC025 service\n[PASS] signed replay reuses exact persisted run\n[PASS] changed rows cannot reuse same declared file hash\n[PASS] HTTP analysis creates no payments\nUC025 synthetic HTTP: 19 PASS / 0 FAIL\n",
+      "scope": "real HTTP/HMAC/auth/repository/gateway/service with synthetic config and SQLite ConnectionFactory adapter; not MySQL or browser session"
+    },
+    "lint": {
+      "status": "PASS",
+      "stdout": "20 PHP lints PASS\n2 JavaScript syntax checks PASS\n1 Python syntax check PASS\n"
+    },
+    "browser": {
+      "status": "NO EXECUTAT",
+      "exit_code": 2,
+      "stdout": "[NO EXECUTAT] UC025 browser fixture: Chromium is not installed\n",
+      "reason": "Chromium absent; browser download returned invalid archive"
+    },
+    "mysql_concurrency_hosting": {
+      "status": "NO EXECUTAT"
+    },
+    "production": {
+      "status": "NO EXECUTAT"
+    }
+  },
+  "uc086_exact_blobs": {
+    "sif/src/Database/TransactionRunner.php": "b0a14a27de9dd633b429ae221b922de8c48aeb03",
+    "sif/src/Service/PaymentActionGateway.php": "83a056d86a3c91946308b7d678bf3ed234d4f2e0",
+    "sif/src/Repository/PaymentActionEventRepository.php": "7eaf2702efb0ab8de55f099da9da3cdf3baa9842",
+    "sif/public/api/payments/reconcile.php": "d66906cd7eb03a67e4c2aaee25cab6a564da37a1"
+  },
+  "files": {
+    "intranet/TpvStatementParser.php": {
+      "sha256": "9f714d983dca4136f80f92772f52d0e1feb6f85d63cd913754efb03c2673ffc3",
+      "git_blob": "3eba4a47a5e7950973b448017f32b03928b9cf64"
+    },
+    "intranet/TpvStatementEvidenceStore.php": {
+      "sha256": "bee842c0140ea6dcb047d30ddbfd3873f30179984684d1f8bbe97b7dc331828f",
+      "git_blob": "d16c53c4b4deef5bfc61e188effe384478c8847d"
+    },
+    "intranet/TpvReconciliationUpload.php": {
+      "sha256": "0aa1f1237dc293a30052da8c718429adbc49ecef35dc1bbc15bcad3fd0551b4e",
+      "git_blob": "ae6fc7da46ae79143dce24164b8b2aa14e0d8e4e"
+    },
+    "intranet/PaymentReconciliationContext.php": {
+      "sha256": "f973f7b9837d0984a2d0e3cddbe5667ffdc8c48e57090784f4c2a6d8e585d59a",
+      "git_blob": "0cff7e57b009ab58ee35e2825321ee20d7aed728"
+    },
+    "intranet/SifReconciliationClient.php": {
+      "sha256": "7c66b079fb2655c1610479e4699311537ec2f8e7535146ea2d3ea37d3bd1cd6c",
+      "git_blob": "c90c190c05e245ce759d850d40e12f2c8d73e65f"
+    },
+    "intranet/PaymentReconciliationPage.php": {
+      "sha256": "da32ba37d20266033b1c1152c144acf0c1c720ac4d34ffa91949fd6730b4e980",
+      "git_blob": "5afdbbe93222c426a7b728c36af2e81b40fc7721"
+    },
+    "intranet/facturacio-conciliacio-tpv.php": {
+      "sha256": "e16489634f110fabc34ef13558021d7412ef66b1a4f077daa39aa73c0f03b8a6",
+      "git_blob": "171cef0b47e85273125370fea25d653cb6257f40"
+    },
+    "intranet/facturacio-comprovar-idpags.php": {
+      "sha256": "ef83992e1abec7a530d39c8aab4d417a8796fcb966d168de2cb783269a685d79",
+      "git_blob": "6c2a1c21b7fb1a029d202ba8151d799dd2f9d9e6"
+    },
+    "intranet/ajax/alumnes/analitzarFitxerTPV.php": {
+      "sha256": "25931eb0fe134f0ec2a1220a3a39747aa80d524c9e7cb31c0cb0e5c73c61de15",
+      "git_blob": "7d04eb4eec85fe252d2a597e85ac0504bdbcbcb8"
+    },
+    "intranet/ajax/alumnes/comprovarIdpags.php": {
+      "sha256": "c46db2529d139cba263846b5a31ab06c5f7d771b90d02b9d8a64c15bc61cd234",
+      "git_blob": "5efa428a79387a311816247978ced2f80bc8193b"
+    },
+    "intranet/facturacio/comprovar-idpags/index.php": {
+      "sha256": "5ab9e66c410e60ba7ee60f1a30d0e4f6726479df6603a075750a9747566ebdf8",
+      "git_blob": "ba7f02fc2e477d44d3723f90a950672c6fbc4373"
+    },
+    "intranet/facturacio/conciliacio-tpv/index.php": {
+      "sha256": "61a0353a3a3453ff62d5bb7b5d30f00765c1dd7612d9532c02a14816bc6b63ec",
+      "git_blob": "a66743cf655a34ccd1ad9b52fc55f38d5b393415"
+    },
+    "intranet/js/payment-reconciliation.js": {
+      "sha256": "d01977963d0fb42d5895289aea05c7845db2753562ee59bc73573d26ee748386",
+      "git_blob": "a5f058b6b84004c0f0bf8ee6fb9854ca460de80a"
+    },
+    "intranet/css/payment-reconciliation.css": {
+      "sha256": "921d15cd8b79edbccff202a376b83a59c32152f584aa87732cad2aafcc984c2d",
+      "git_blob": "5e942375b33d832bfb4beae4d572dd0639bd26f2"
+    },
+    "intranet/tests/uc025-browser-test.cjs": {
+      "sha256": "c3830a1b91f84ca578ea0a9df2b30995187931d01f32e428512a19f217c2dcac",
+      "git_blob": "586c315035470caf49dec8473d150ca56da889e4"
+    },
+    "sif/public/api/payments/idpag-inspection.php": {
+      "sha256": "32251e656b258e727fba2736e8a1c7b0fa0ed59c48bd574dae90ed42d386a2a6",
+      "git_blob": "ed911a6ed0466fac3d8a196f3e2c0e5793880ef3"
+    },
+    "sif/src/Repository/IdpagInspectionRepository.php": {
+      "sha256": "8aa669a030246b4e72a1c1ae02de23785ea8123bc6ec41739ba294dbb46ccfab",
+      "git_blob": "97b70346f1a90fdb2466e14b1d55f81a08acaa77"
+    },
+    "sif/src/Service/IdpagInspectionService.php": {
+      "sha256": "200281e6153aa919626c31f360b5810677ca22785bc565958a1de93e32f1410c",
+      "git_blob": "217d3d36bc8353e351424b478cd9b73974eb931c"
+    },
+    "sif/src/Service/TpvReconciliationService.php": {
+      "sha256": "98c01e12cb7ad0e7272cc19fb5e85054f29e3937f31f4a7ea56383da23a543bf",
+      "git_blob": "9dc7de8ecd5718407850e1330a6d2c84f973b959"
+    },
+    "sif/tests/Contract/Uc025DiagnosticWorkflowTest.php": {
+      "sha256": "afb48f2f1fd477591f0f0bfedf3a8dbda2439166052e67cec6b897173b133df0",
+      "git_blob": "5ba788cddd932ff0962e8af39a4950fd5292ea64"
+    },
+    "sif/tests/Contract/Uc025AuditCompositionTest.php": {
+      "sha256": "743022fb03ea15ce5d60463fb1e67c12cad754d8b5df25367aa7e6a0ba3f60e0",
+      "git_blob": "130943d24bbeaf033074ad8a319e17f1c1dd4701"
+    },
+    "sif/tests/Support/Uc025HttpFixture.php": {
+      "sha256": "73acec0d64ca5645b2a95ff3f726bedb9b4d3c11a7a0edc099e3ba4e1cd56214",
+      "git_blob": "d8f1ac1027a53cf45e722c318e95d390909cb692"
+    },
+    "sif/tests/run-uc025-workflow-no-mysql.php": {
+      "sha256": "9aaf1d80013b8d77747845c4451b4d25b5df4da2610eeb592e2a715adc958397",
+      "git_blob": "7f600984f56d4ed6a58222f74c23f972a275673b"
+    },
+    "sif/tests/uc025-http-sqlite-test.py": {
+      "sha256": "1729799a8635b854c9a5e8f78e1e3f64fc0413beb7bc564b2c369aa6f8d3d1ca",
+      "git_blob": "52d53f15a739018053799f2cda5bf1806958cdd0"
+    },
+    "documentacio/04-casos-us/UC-025/README.md": {
+      "sha256": "e059325774e55ef0e09f7fa16d7ff7d00ac8a7d8716e6e877fda6e2997ab4684",
+      "git_blob": "7a08371c4caad47d8b7b86e78342182731655a9e"
+    },
+    "documentacio/04-casos-us/UC-025/03-implementacio-circuit-diagnostic-2026-10-16.md": {
+      "sha256": "31741ca60c2ea9af55da171ba503454935ae5f10cb2e613572825c0a0b1ba1a9",
+      "git_blob": "c0cfa135d36fce65f39ee070482848ee18740712"
+    },
+    "documentacio/04-casos-us/UC-025/04-configuracio-i-acceptacio-2026-10-16.md": {
+      "sha256": "f6ab536185ac0040028d0f360f7f727cee5d8868bc5882f99873a83ac6da8078",
+      "git_blob": "d45cbf57de5def7ee11d0242c3fc377606525632"
+    }
+  },
+  "effects": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "migration": false,
+    "flags_activated": false,
+    "real_data_or_enterprise_servers": false
+  },
+  "limits": [
+    "UC086 code remains in its own open PR; production trees not combined",
+    "bank format and custody filesystem need environment acceptance",
+    "WEB/SIF snapshots are not distributed atomic observations",
+    "IDPAG repetition is not a duplicate payment classification",
+    "Browser-local preparation denials do not imply SIF ledger coverage"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "uc": "UC-025/025a",
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha_reviewed": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_sha_at_execution": "bf7bddc36278c825406d28819ed5918026effaf2",
+  "php_version": "8.4.24",
+  "checks": [
+    {
+      "area": "UC025a-IDPAG-BIGINT",
+      "mode": "complete production IdpagInspectionService via a reduced test-only autoloader (no DB)",
+      "method": "idpagIdentifier",
+      "pass": 23,
+      "fail": 0,
+      "files": [
+        {
+          "path": "sif/src/Service/IdpagInspectionService.php",
+          "git_blob": "b411ddf145cb8227586b23af5dee35081eb62d73",
+          "local_git_hash_object_match": true
+        },
+        {
+          "path": "sif/tests/run-uc025a-idpag-boundary-no-db.php",
+          "git_blob": "7e8f7ab362c834f2b7145a3d9e64d6190cebffd6",
+          "local_git_hash_object_match": true
+        },
+        {
+          "path": "sif/src/Exception/SifException.php",
+          "git_blob": "666b776e462322f5112b52908a178e9a026cc979",
+          "local_git_hash_object_match": true
+        }
+      ],
+      "php_lint_pass": 3
+    },
+    {
+      "area": "UC025-MATCHED-IDPAG-IDENTITY",
+      "mode": "extracted identical helper in reduced PHP class; NOT full production TpvReconciliationService",
+      "method": "sameIdpag",
+      "pass": 14,
+      "fail": 0,
+      "files": [
+        {
+          "path": "sif/tests/run-uc025-idpag-identity-no-db.php",
+          "git_blob": "518c2a630839733cc9fd034b8a91bcc3031c20fe",
+          "local_git_hash_object_match": true
+        },
+        {
+          "path": "sif/src/Service/TpvReconciliationService.php",
+          "git_blob": "1d8c6804f82421ffc958eaab1cddbc8e3fdf4f7d",
+          "local_git_hash_object_match": false,
+          "note": "Entire class not downloaded/executed in local test; extracted helper only"
+        }
+      ],
+      "php_lint_pass": 2
+    }
+  ],
+  "non_executed": [
+    "PHP full workflow tests with mbstring/PDO SQLite",
+    "complete SIF reconciliation class with real repository",
+    "MySQL 8 transactions/locks and physical schema",
+    "real HMAC, sessions, browser, bank export, worker",
+    "DEV/PRE and E2E"
+  ],
+  "environment": "Local PHP CLI lacks mbstring and pdo_sqlite; only focused no-DB tests were runnable. Never claim CI failures are tests unless steps executed.",
+  "restrictions": "No merge, rebase, deployment, migration, FTP, flags or bank operation."
+}

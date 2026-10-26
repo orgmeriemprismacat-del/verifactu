@@ -1,0 +1,37 @@
+{
+  "uc": "UC-025/025a",
+  "date": "2026-10-21",
+  "branch_commit": "895a79896ca784d725ec70fb88204d99f352175c",
+  "mode": "PHP CLI native 8.4.24, complete exact production repositories under reduced test-only bootstrap; PDO and PDOStatement fake, no DB connection",
+  "checks": [
+    {
+      "runner": "sif/tests/run-uc025-ds-order-exact-no-db.php",
+      "runner_blob": "50264c45a9ff08309a41f9a99e3a958887806a3e",
+      "repository": "sif/src/Repository/TpvReconciliationRepository.php",
+      "repository_blob": "7260c4053b6d51978b1c46356f3e016fc7034a49",
+      "pass": 10,
+      "fail": 0,
+      "lint_pass": 2,
+      "content_exact": true
+    },
+    {
+      "runner": "sif/tests/run-uc025a-signed-order-exact-no-db.php",
+      "runner_blob": "0b94969bc9f9888340c34baa01005b306d256022",
+      "repository": "sif/src/Repository/IdpagInspectionRepository.php",
+      "repository_blob": "964dbe13600cbdadf405aa2780d5e0b1a8b7e32a",
+      "pass": 9,
+      "fail": 0,
+      "lint_pass": 2,
+      "content_exact": true
+    }
+  ],
+  "non_executed": [
+    "SIF full HTTP with internal HMAC and session",
+    "MySQL 8 physical tables/collations",
+    "SQLite PDO full workflow",
+    "Redsys bank statement and settlement",
+    "UC-086 gateway/TransactionRunner combined checkout",
+    "browser and hosting DEV/PRE"
+  ],
+  "restrictions": "No merge, rebase, FTP, DDL, deploy, flag enablement, bank action"
+}
