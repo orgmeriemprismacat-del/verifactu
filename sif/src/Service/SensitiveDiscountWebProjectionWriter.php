@@ -297,6 +297,7 @@ final class SensitiveDiscountWebProjectionWriter
             $commitAmbiguous = false;
             SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF post-WEB commit outcome requires reconciliation.');
             return [
+                'request_id' => $requestId,
                 'status' => 'WEB_APPLIED_AWAITING_SIF',
                 'idempotency_reused' => $reused,
                 'web_applied' => true,

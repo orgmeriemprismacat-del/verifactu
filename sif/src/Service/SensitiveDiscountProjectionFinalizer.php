@@ -204,7 +204,7 @@ final class SensitiveDiscountProjectionFinalizer
                 }
                 SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF completed replay commit outcome is ambiguous.');
 
-                return self::result($validation,true);
+                return self::result($validation,true,$requestId);
             }
             if($reviews[0]['STATUS']!=='PENDING_PROJECTION') {
                 throw SifException::conflict('UC020b review cannot be finished before projection receipt.');
@@ -234,7 +234,7 @@ final class SensitiveDiscountProjectionFinalizer
             if($s->rowCount()!==1)throw SifException::conflict('UC020b review completion changed concurrently.');
             SensitiveDiscountCommitAcknowledgement::commit($sifDb, 'UC020b SIF finalization commit outcome requires reconciliation.');
 
-            return self::result($validation,false);
+            return self::result($validation,false,$requestId);
         }catch(\Throwable $error){SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($sifDb);throw $error;}
     }
 
@@ -260,9 +260,9 @@ final class SensitiveDiscountProjectionFinalizer
     {return preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$value)===1;}
     private static function sha(mixed $value):bool
     {return is_string($value)&&preg_match('/^[a-f0-9]{64}$/D',$value)===1;}
-    private static function result(string $uuid,bool $reused):array
+    private static function result(string $uuid,bool $reused,string $requestId):array
     {
-        return ['uuid_validation'=>$uuid,'status'=>'DONE','idempotency_reused'=>$reused,
+        return ['request_id'=>$requestId,'uuid_validation'=>$uuid,'status'=>'DONE','idempotency_reused'=>$reused,
             'web_applied'=>true,'payment_enabled'=>false];
     }
 }

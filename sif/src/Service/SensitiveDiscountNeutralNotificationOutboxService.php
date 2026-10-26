@@ -160,6 +160,7 @@ final class SensitiveDiscountNeutralNotificationOutboxService
             $enqueued = $this->outbox->enqueue($sif, $message);
             SensitiveDiscountCommitAcknowledgement::commit($sif, 'UC020b notification outbox commit requires reconciliation.');
             return [
+                'request_id'=>$requestId,'uuid_validation'=>$validation,
                 'uuid_notification'=>(string)$enqueued['uuid_notification'],
                 'status'=>(string)$enqueued['status'],
                 'idempotency_reused'=>(bool)$enqueued['idempotency_reused'],

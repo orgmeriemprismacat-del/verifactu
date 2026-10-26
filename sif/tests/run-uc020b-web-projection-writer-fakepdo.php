@@ -195,12 +195,14 @@ function fails(int $status,callable $callback,string $name):void{
 [$sif,$web,$proposal]=specimen();$result=sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal);
 check($result['status']==='WEB_APPLIED_AWAITING_SIF'&&!$result['idempotency_reused'],'WEB CAS completed but NOT SIF final');
 check($result['payment_enabled']===false&&$result['web_applied']===true,'payment always gated');
+check(($result['request_id']??null)===UC_REQUEST,'WEB result bound to exact durable request');
 check($web->data['web']['VALID_DESC']===1&&$web->data['web']['TIPUS_DESC']===8&&$web->data['web']['A_PAGAR']==='80.00','WEB approved changes only validation');
 check($web->commits===1&&$sif->commits===1&&$web->writes===2,'CAS and receipt in one WEB transaction');
 check($result['receipt']['committed']===true&&$result['receipt']['proposal_sha256']===UC_PROPOSAL_HASH,'receipt returned from verified durable WEB row');
 check(!str_contains(json_encode($web->data['receipt'],JSON_THROW_ON_ERROR),'BENEF:712'),'WEB receipt does not contain sensitive subject');
 $again=sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal);
 check($again['idempotency_reused']===true&&$again['receipt']['receipt_sha256']===$result['receipt']['receipt_sha256'],'exact replay returns same receipt');
+check(($again['request_id']??null)===UC_REQUEST,'WEB replay preserves original request binding');
 check($web->writes===2,'replay does not write WEB');
 $changed=$proposal;$changed['proposed_net']='79.00';
 fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$changed),'mismatched replay price denied');

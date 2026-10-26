@@ -64,6 +64,16 @@ final class UC020bSecretaryProjectionGate
             throw new RuntimeException('UC020b projection result binding invalid.',409);
         }
         $base=['ok'=>true,'uuid_validation'=>$uuid,'payment_enabled'=>false];
+        if($action!=='inspect'){
+            // Every durable phase belongs to the exact signed business request.
+            // A transport nonce or another journal is not an idempotency key.
+            if(!is_string($expectedRequestId)
+                ||preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$expectedRequestId)!==1
+                ||($reply['request_id']??null)!==$expectedRequestId){
+                throw new RuntimeException('UC020b projection response request binding changed.',409);
+            }
+            $base['request_id']=$expectedRequestId;
+        }
         if($action==='inspect'){
             if(($reply['status']??null)!=='QUOTE_PREVIEW'
                 ||($reply['requires_reconfirmation']??null)!==true
@@ -84,13 +94,6 @@ final class UC020bSecretaryProjectionGate
         }
 
         if($action==='prepare'||$action==='acknowledge'){
-            // Each phase must belong to this exact signed business request.
-            // A transport nonce or another case's journal is NOT an idempotency key.
-            if(!is_string($expectedRequestId)
-                ||preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$expectedRequestId)!==1
-                ||($reply['request_id']??null)!==$expectedRequestId){
-                throw new RuntimeException('UC020b projection response request binding changed.',409);
-            }
             $valid=$action==='prepare'
                 ? ['WAITING_RECONFIRMATION','READY_FOR_WEB']
                 : ['READY_FOR_WEB'];
@@ -127,6 +130,7 @@ final class UC020bSecretaryProjectionGate
             ];
         }
         if(($reply['status']??null)!=='NOTIFICATION_RECORDED'
+            ||($reply['uuid_validation']??null)!==$uuid
             ||($reply['notification_recorded']??null)!==true
             ||($reply['notification_delivery_performed']??null)!==false) {
             throw new RuntimeException('UC020b neutral notification record unconfirmed.',409);

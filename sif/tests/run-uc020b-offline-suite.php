@@ -53,6 +53,7 @@ $files = [
     'web/tests/uc020b_web_stage_curl_failclosed_pure.php',
     'web/tests/uc020b_pending_ui_static.php',
     'intranet/tests/uc020b-projection-transport-pure.php',
+    'intranet/tests/uc020b-projection-curl-pure.php',
 ];
 
 if (($argv[1] ?? '') === '--list' && count($argv) === 2) {
@@ -92,7 +93,10 @@ foreach ($files as $relative) {
     }
     // The cURL mock must not load the native extension or contact a server.
     $command = [PHP_BINARY];
-    if ($relative === 'web/tests/uc020b_web_stage_curl_failclosed_pure.php') {
+    if (in_array($relative, [
+        'web/tests/uc020b_web_stage_curl_failclosed_pure.php',
+        'intranet/tests/uc020b-projection-curl-pure.php',
+    ], true)) {
         $command[] = '-n';
         $command[] = '-d';
         $command[] = 'disable_functions=curl_init,curl_setopt_array,curl_exec,curl_getinfo,curl_close';

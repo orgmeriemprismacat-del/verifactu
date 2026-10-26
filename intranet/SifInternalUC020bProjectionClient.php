@@ -97,7 +97,7 @@ final class SifInternalUC020bProjectionClient
         if($curl===false)throw new RuntimeException('UC020b secure transport unavailable.',503);
         $response='';
         try{
-            curl_setopt_array($curl,[
+            if(curl_setopt_array($curl,[
                 CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$wire['body'],
                 CURLOPT_HTTPHEADER=>$wire['headers'],
                 CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30,
@@ -107,7 +107,9 @@ final class SifInternalUC020bProjectionClient
                     if(strlen($response)+strlen($chunk)>8192)return 0;
                     $response.=$chunk;return strlen($chunk);
                 }
-            ]);
+            ])!==true){
+                throw new RuntimeException('UC020b secure transport options unavailable.',503);
+            }
             if(curl_exec($curl)===false){
                 throw new RuntimeException('UC020b private projection result uncertain; use same business request id.',503);
             }
@@ -121,6 +123,7 @@ final class SifInternalUC020bProjectionClient
             }
             $result=$reply['result'];
             if(($result['payment_enabled']??null)!==false
+                ||($action!=='inspect' && ($result['request_id']??null)!==$businessId)
                 ||!is_string($result['status']??null)
                 ||!in_array($result['status'],[
                     'QUOTE_PREVIEW','WAITING_RECONFIRMATION','READY_FOR_WEB',

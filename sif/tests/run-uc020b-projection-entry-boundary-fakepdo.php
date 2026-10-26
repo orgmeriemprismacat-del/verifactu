@@ -129,17 +129,17 @@ $coordinator=new SensitiveDiscountProjectionCoordinator(
     },
     static function($db,$web,$a,$rid,$quote)use(&$events):array{
         $events[]='web';
-        return ['status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
+        return ['request_id'=>$rid,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
             'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
     },
     static function($db,$web,$a,$rid)use(&$events):array{
         $events[]='finalize';
-        return ['uuid_validation'=>VALIDATION,'status'=>'DONE',
+        return ['request_id'=>$rid,'uuid_validation'=>VALIDATION,'status'=>'DONE',
             'idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
     },
     static function($db,$web,$a,$rid)use(&$events):array{
         $events[]='notice';
-        return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        return ['request_id'=>$rid,'uuid_validation'=>VALIDATION,'uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             'status'=>'PENDING','idempotency_reused'=>false,
             'delivery_performed'=>false,'payment_enabled'=>false];
     }

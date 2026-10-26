@@ -185,6 +185,7 @@ function finalize(FinalizerSifPdo $sif,FinalizerWebPdo $web,?SensitiveDiscountPr
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();
 $done=finalize($sif,$web);
 check($done['status']==='DONE'&&$done['web_applied']===true&&!$done['payment_enabled'],'SIF finalization returns no payment grant');
+check(($done['request_id']??null)===REQUEST,'DONE result identifies the exact committed request');
 check($sif->review['STATUS']==='DONE'&&$sif->projection['STATUS']==='DONE','both SIF journal entries complete atomically');
 check($sif->updates===2&&!$sif->inTransaction()&&$web->writes===0,'two SIF updates; zero WEB writes');
 $payload=P::decodeVerified($sif->projection['PAYLOAD_JSON'],$sif->projection['PAYLOAD_HASH'],P::DONE);
@@ -194,6 +195,7 @@ $component=(new SensitiveDiscountPublicLineFactory())->fromApprovedSnapshot($sif
 check($component['text']==='Descompte aplicat'&&$component['amount']==='20.00','finalized receipt can release neutral line');
 $replay=finalize($sif,$web);
 check($replay['idempotency_reused']===true&&$sif->updates===2,'identical replay without duplicate SIF update');
+check(($replay['request_id']??null)===REQUEST,'DONE replay preserves request binding');
 $web->receipt['receipt_sha256']=str_repeat('f',64);
 rejects(409,fn()=>finalize($sif,$web),'different WEB receipt after DONE requires review');
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();

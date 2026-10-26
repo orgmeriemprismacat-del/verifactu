@@ -96,6 +96,19 @@ try {
     $wrong=$ready;$wrong['request_id']='other:request:01';
     blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('acknowledge',$wrong,UUID,REQUEST),
         'acknowledge response from other business journal rejected');
+
+    foreach(['complete','reconcile','reconcile-notification'] as $action){
+        $reply=['request_id'=>REQUEST,'uuid_validation'=>UUID,'payment_enabled'=>false,'status'=>$action==='reconcile-notification'?'NOTIFICATION_RECORDED':'DONE',
+            'idempotency_reused'=>true,'web_applied'=>true,'notification_recorded'=>true,'notification_delivery_performed'=>false];
+        ok(UC020bSecretaryProjectionGate::publicResult($action,$reply,UUID,REQUEST)['request_id']===REQUEST,'committed response echoes verified business request');
+        foreach([null,'other:business:99'] as $id){
+            $wrong=$reply;$wrong['request_id']=$id;
+            blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult($action,$wrong,UUID,REQUEST),'committed phase rejects foreign or missing business request');
+        }
+        blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult($action,$reply,UUID),'committed response requires expected request');
+    }
+    $reply=['request_id'=>REQUEST,'payment_enabled'=>false,'status'=>'NOTIFICATION_RECORDED','notification_recorded'=>true,'notification_delivery_performed'=>false];
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('reconcile-notification',$reply,UUID,REQUEST),'notification recovery requires explicit verified case binding');
 } finally {
     foreach($prior as $key=>$value)putenv($value===false?$key:$key.'='.$value);
 }

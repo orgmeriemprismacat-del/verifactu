@@ -84,13 +84,13 @@ final class SensitiveDiscountProjectionCoordinator
     ): array {
         self::identity($sif, $web, $actor, $requestId);
         $applied = ($this->applyWeb)($sif, $web, $actor, $requestId, $proposal);
-        self::assertStage($applied, ['WEB_APPLIED_AWAITING_SIF'], true, $requestId, false);
+        self::assertStage($applied, ['WEB_APPLIED_AWAITING_SIF'], true, $requestId);
         if (!isset($applied['receipt']) || !is_array($applied['receipt'])
             || ($applied['receipt']['committed'] ?? null) !== true) {
             throw SifException::conflict('UC020b WEB writer did not return a verified durable receipt.');
         }
         $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
-        self::assertStage($done, ['DONE'], true, $requestId, false);
+        self::assertStage($done, ['DONE'], true, $requestId);
         return $this->completePostCommit($sif, $web, $actor, $requestId, $done);
     }
 
@@ -103,7 +103,7 @@ final class SensitiveDiscountProjectionCoordinator
     {
         self::identity($sif, $web, $actor, $requestId);
         $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
-        self::assertStage($done, ['DONE'], true, $requestId, false);
+        self::assertStage($done, ['DONE'], true, $requestId);
         return $this->completePostCommit($sif, $web, $actor, $requestId, $done);
     }
 
@@ -118,8 +118,9 @@ final class SensitiveDiscountProjectionCoordinator
         \PDO $sif, \PDO $web, string $actor, string $requestId
     ): array {
         self::identity($sif, $web, $actor, $requestId);
-        $this->enqueueChecked($sif, $web, $actor, $requestId);
+        $queued=$this->enqueueChecked($sif, $web, $actor, $requestId);
         return [
+            'request_id'=>$requestId,'uuid_validation'=>$queued['uuid_validation'],
             'status' => 'NOTIFICATION_RECORDED',
             'notification_recorded' => true,
             'notification_delivery_performed' => false,
@@ -139,14 +140,14 @@ final class SensitiveDiscountProjectionCoordinator
         if ($this->enqueueNotification === null) {
             return $safe;
         }
-        $this->enqueueChecked($sif, $web, $actor, $requestId);
+        $this->enqueueChecked($sif, $web, $actor, $requestId, $safe['uuid_validation']);
         $safe['notification_recorded'] = true;
         $safe['notification_delivery_performed'] = false;
         return $safe;
     }
 
-    /** Restricted post-commit outbox. No receiver, private reason or UUID escapes. */
-    private function enqueueChecked(\PDO $sif, \PDO $web, string $actor, string $requestId): void
+    /** Restricted post-commit outbox. No receiver, private reason or notification UUID escapes. */
+    private function enqueueChecked(\PDO $sif, \PDO $web, string $actor, string $requestId, ?string $validation=null): array
     {
         if ($this->enqueueNotification === null) {
             throw SifException::unavailable('UC020b notification service not configured.');
@@ -164,6 +165,10 @@ final class SensitiveDiscountProjectionCoordinator
             );
         }
         if (!is_array($queued)
+            || ($queued['request_id'] ?? null)!==$requestId
+            || !is_string($queued['uuid_validation'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$queued['uuid_validation'])!==1
+            || ($validation!==null && $queued['uuid_validation']!==$validation)
             || !is_string($queued['uuid_notification'] ?? null)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',
                 $queued['uuid_notification']) !== 1
@@ -174,6 +179,7 @@ final class SensitiveDiscountProjectionCoordinator
             || ($queued['payment_enabled'] ?? null) !== false) {
             throw SifException::conflict('UC020b committed projection has unconfirmed notification outbox.');
         }
+        return $queued;
     }
 
     private static function identity(\PDO $sif, ?\PDO $web, string $actor, string $requestId): void
@@ -190,14 +196,14 @@ final class SensitiveDiscountProjectionCoordinator
     /** Distinguish real phase success from a future or malformed adapter response. */
     private static function assertStage(
         mixed $result, array $statuses, bool $webApplied,
-        string $requestId, bool $checkRequest = true
+        string $requestId
     ): void {
         if (!is_array($result)
             || !in_array($result['status'] ?? null, $statuses, true)
             || ($result['payment_enabled'] ?? null) !== false
             || ($result['web_applied'] ?? null) !== $webApplied
             || !is_bool($result['idempotency_reused'] ?? null)
-            || ($checkRequest && ($result['request_id'] ?? null) !== $requestId)) {
+            || ($result['request_id'] ?? null) !== $requestId) {
             throw SifException::conflict('UC020b service response violates the durable stage contract.');
         }
     }
@@ -232,6 +238,7 @@ final class SensitiveDiscountProjectionCoordinator
             throw SifException::conflict('UC020b finalization returned an invalid case id.');
         }
         return [
+            'request_id'=>$result['request_id'],
             'uuid_validation' => (string)($result['uuid_validation'] ?? ''),
             'status' => 'DONE',
             'idempotency_reused' => $result['idempotency_reused'],

@@ -95,6 +95,9 @@
     if (result.payment_enabled !== false || result.uuid_validation !== uuid) {
       throw new Error('La resposta no correspon a l’expedient o no conserva el bloqueig de cobrament.');
     }
+    if (action !== 'inspect' && result.request_id !== businessId) {
+      throw new Error('La resposta no correspon a la petició original. Conserva l’identificador i concilia.');
+    }
     const expected = {
       inspect: ['QUOTE_PREVIEW'], prepare: ['WAITING_RECONFIRMATION','READY_FOR_WEB'],
       acknowledge: ['READY_FOR_WEB'], complete: ['DONE'], reconcile: ['DONE'],

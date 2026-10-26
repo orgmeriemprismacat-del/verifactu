@@ -22,7 +22,7 @@ namespace Prisma\Sif\Service {
     final class SensitiveDiscountWebProjectionWriter {
         public function apply(\PDO $sif,\PDO $web,string $actor,string $requestId,array $proposal):array {
             $GLOBALS['events'][]='actual-web';
-            return ['status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
+            return ['request_id'=>$requestId,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
                 'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
         }
     }
@@ -36,13 +36,13 @@ namespace Prisma\Sif\Service {
         public function enqueue(\PDO $sif,\PDO $web,string $actor,string $requestId):array {
             $GLOBALS['events'][]='actual-notify';
             if ($this->fail) throw new \RuntimeException('Fake post-commit outbox uncertainty');
-            return $this->reply;
+            return $this->reply+['request_id'=>$requestId,'uuid_validation'=>'22222222-2222-4222-8222-222222222222'];
         }
     }
     final class SensitiveDiscountProjectionFinalizer {
         public function finalize(\PDO $sif,\PDO $web,string $actor,string $requestId):array {
             $GLOBALS['events'][]='actual-finalize';
-            return ['uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,
+            return ['request_id'=>$requestId,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,
                 'web_applied'=>true,'payment_enabled'=>false];
         }
     }
@@ -92,12 +92,12 @@ function fixture(array &$events, array $replies=[],array $throws=[], ?\Closure $
         static function(\PDO $sif,\PDO $web,string $actor,string $requestId,array $proposal)use(&$events,$replies,$throws):array {
             $events[]='web';
             if(isset($throws['web']))throw SifException::conflict('ambiguous WEB commit');
-            return $replies['web']??['status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
+            return $replies['web']??['request_id'=>$requestId,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
         },
         static function(\PDO $sif,\PDO $web,string $actor,string $requestId)use(&$events,$replies,$throws):array {
             $events[]='finalize';
             if(isset($throws['finalize']))throw SifException::conflict('reconciliation required');
-            return $replies['finalize']??['uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
+            return $replies['finalize']??['request_id'=>$requestId,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
         },
         $notice
     );
@@ -113,7 +113,7 @@ check($done['status']==='DONE'&&$done['web_applied']===true,'WEB and SIF success
 check($done['payment_enabled']===false,'DONE never creates payment authorization');
 check($events===['prepare','acknowledge','web','finalize'],'stages run in safe order');
 check(($p['requires_reconfirmation']??null)===true,'prepare always declares reconfirmation');
-check(array_keys($done)===['uuid_validation','status','idempotency_reused','web_applied','payment_enabled'],'return has no sensitive fields');
+check(array_keys($done)===['request_id','uuid_validation','status','idempotency_reused','web_applied','payment_enabled'],'return has no sensitive fields');
 $events=[];$c=fixture($events,['prepare'=>['request_id'=>ID,'status'=>'WAITING_RECONFIRMATION','requires_reconfirmation'=>true,'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false,'private_reason'=>'SECRET']]);
 $safe=$c->prepare($sif,'operator',ID,[]);
 check(!array_key_exists('private_reason',$safe),'prepare never exposes additional private fields');
@@ -177,7 +177,7 @@ check($events===['actual-journal','actual-confirm','actual-web','actual-finalize
 $events=[];
 $approvedNotice=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
     $events[]='notice';
-    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    return ['request_id'=>$id,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'status'=>'PENDING','idempotency_reused'=>false,
         'delivery_performed'=>false,'payment_enabled'=>false,
         'recipient'=>'private@example.com','sensitive_reason'=>'DO_NOT_ECHO'];
@@ -203,21 +203,21 @@ rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'reconciliation failure
 check($events===['finalize','notice-uncertain'],'reconciliation does not mutate WEB after notice failure');
 $events=[];$malformed=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
     $events[]='notice-bad';
-    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    return ['request_id'=>$id,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'status'=>'PENDING','idempotency_reused'=>'true',
         'delivery_performed'=>false,'payment_enabled'=>false];
 };
 rejects(409,fn()=>fixture($events,[],[],$malformed)->reconcile($sif,$web,'operator',ID),'untrusted string replay claim from outbox refused');
 $events=[];$claimPayment=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
     $events[]='notice-unsafe';
-    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    return ['request_id'=>$id,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'status'=>'PENDING','idempotency_reused'=>true,
         'delivery_performed'=>false,'payment_enabled'=>true];
 };
 rejects(409,fn()=>fixture($events,[],[],$claimPayment)->reconcile($sif,$web,'operator',ID),'outbox cannot authorize payment');
 $events=[];$claimDelivery=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
     $events[]='notice-smtp';
-    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    return ['request_id'=>$id,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'status'=>'PENDING','idempotency_reused'=>true,
         'delivery_performed'=>true,'payment_enabled'=>false];
 };
@@ -235,6 +235,18 @@ check($realResult['notification_recorded']===true&&$events===['actual-finalize',
 $events=[];$factoryNotice->fail=true;
 rejects(409,fn()=>$realWithNotice->reconcile($sif,$web,'operator',ID),'factory outbox uncertain outcome requires idempotent reconciliation');
 check($events===['actual-finalize','actual-notify'],'failed factory outbox cannot re-run WEB');
+// Every potentially committed phase must bind its response to this journal.
+foreach([null,'other:business:request:99'] as $wrong){
+    $events=[];$reply=['request_id'=>$wrong,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
+    $boundSubject=fixture($events,['web'=>$reply]);
+    rejects(409,fn()=>$boundSubject->complete($sif,$web,'operator',ID,[]),'foreign or missing WEB response request refused');
+    check($events===['web'],'unbound WEB result cannot invoke finalizer');
+    $events=[];$reply=['request_id'=>$wrong,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
+    $boundSubject=fixture($events,['finalize'=>$reply]);
+    rejects(409,fn()=>$boundSubject->reconcile($sif,$web,'operator',ID),'foreign or missing DONE request refused');
+    check($events===['finalize'],'unbound DONE cannot enqueue notification');
+}
+
 echo "UC020b projection coordinator: {$passed} PASS / {$failed} FAIL".PHP_EOL;
 exit($failed ? 1 : 0);
 }

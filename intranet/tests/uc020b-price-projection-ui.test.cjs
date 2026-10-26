@@ -41,6 +41,7 @@ function mock(state = {}, responses = {}) {
       uuid:init.body.get('uuid_validation'),proof:init.body.get('proof'),
       keys:[...init.body.keys()].sort()};
     calls.push(call);
+    const boundReply = props => response({request_id:call.requestId,...props});
     const configured = responses[action];
     if (configured) {
       const answer = typeof configured === 'function' ? await configured(calls.filter(c=>c.action===action).length, call) : configured;
@@ -49,15 +50,15 @@ function mock(state = {}, responses = {}) {
       if (answer) return answer;
     }
     switch(action) {
-      case 'inspect': return response({status:'QUOTE_PREVIEW',proposed_net:'80.00',
+      case 'inspect': return boundReply({status:'QUOTE_PREVIEW',proposed_net:'80.00',
         quote_revision:'rev1',requires_reconfirmation:true,commercial_applied:false,internal_reason:'PRIVATE'});
-      case 'prepare': return response({status:'WAITING_RECONFIRMATION',
+      case 'prepare': return boundReply({status:'WAITING_RECONFIRMATION',
         idempotency_reused:false,web_applied:false,requires_reconfirmation:true});
-      case 'acknowledge': return response({status:'READY_FOR_WEB',
+      case 'acknowledge': return boundReply({status:'READY_FOR_WEB',
         idempotency_reused:false,web_applied:false});
-      case 'complete': case 'reconcile': return response({status:'DONE',
+      case 'complete': case 'reconcile': return boundReply({status:'DONE',
         idempotency_reused:false,web_applied:true});
-      case 'reconcile-notification': return response({status:'NOTIFICATION_RECORDED',
+      case 'reconcile-notification': return boundReply({status:'NOTIFICATION_RECORDED',
         notification_recorded:true,notification_sent:false});
       default: throw new Error('Unexpected action '+action);
     }
@@ -136,7 +137,7 @@ function mock(state = {}, responses = {}) {
   ok(b.calls.filter(c=>c.action==='complete').length===1,
     'WEB CAS is never blindly retried');
 
-  const replay=mock({}, {prepare:response({status:'READY_FOR_WEB',idempotency_reused:true,
+  const replay=mock({}, {prepare:(_n,call)=>response({request_id:call.requestId,status:'READY_FOR_WEB',idempotency_reused:true,
     web_applied:false,requires_reconfirmation:true})});
   await replay.fire('uc020bProjectionInspect');await replay.fire('uc020bProjectionPrepare');
   ok(!replay.elements.uc020bProjectionComplete.disabled
@@ -157,6 +158,55 @@ function mock(state = {}, responses = {}) {
   ok(c.calls.length===1 && c.calls[0].action==='reconcile'
     && c.calls[0].requestId===BASE_ID,
     'page reload can recover a known journal ID without reapplying WEB');
+
+  // A valid DONE for another journal must remain an uncertain response. The
+  // same rule covers an omitted ID and notification-only recovery after DONE.
+  for (const wrongId of [undefined, 'uc020b:foreign:request:99']) {
+    const done = {request_id:wrongId,status:'DONE',idempotency_reused:false,web_applied:true};
+    const complete = mock({}, {
+      prepare:(_n,call)=>response({request_id:call.requestId,status:'READY_FOR_WEB',
+        idempotency_reused:true,web_applied:false,requires_reconfirmation:true}),
+      complete:response(done)
+    });
+    await complete.fire('uc020bProjectionInspect');await complete.fire('uc020bProjectionPrepare');
+    await complete.fire('uc020bProjectionComplete');
+    ok(complete.elements.uc020bProjectionComplete.disabled
+      && complete.elements.uc020bProjectionNotify.disabled
+      && !complete.elements.uc020bProjectionRetry.disabled,
+      'missing or foreign DONE request cannot unlock post-commit actions');
+    const original = complete.calls[0].requestId;
+    await complete.fire('uc020bProjectionRetry');
+    ok(complete.calls.at(-1).action==='reconcile' && complete.calls.at(-1).requestId===original
+      && complete.calls.filter(call=>call.action==='complete').length===1,
+      'rejected DONE recovers with the same journal and never repeats WEB CAS');
+
+    const reconcile=mock({requestId:BASE_ID},{reconcile:response(done)});
+    await reconcile.fire('uc020bProjectionReconcile');
+    ok(reconcile.elements.uc020bProjectionNotify.disabled
+      && !reconcile.elements.uc020bProjectionRetry.disabled,
+      'reload recovery rejects DONE without matching request');
+    await reconcile.fire('uc020bProjectionRetry');
+    ok(reconcile.calls.every(call=>call.action==='reconcile' && call.requestId===BASE_ID),
+      'unverified reload recovery preserves its original request');
+
+    const notification=mock({requestId:BASE_ID},{
+      'reconcile-notification':n=>n===1?response({request_id:wrongId,
+        status:'NOTIFICATION_RECORDED',notification_recorded:true,notification_sent:false}):null
+    });
+    await notification.fire('uc020bProjectionReconcile');
+    await notification.fire('uc020bProjectionNotify');
+    ok(notification.elements.uc020bProjectionNotify.disabled
+      && !notification.elements.uc020bProjectionRetry.disabled
+      && !notification.elements.uc020bProjectionStatus.textContent.includes('registrada a l’outbox'),
+      'missing or foreign notification request never confirms the outbox');
+    await notification.fire('uc020bProjectionRetry');
+    ok(notification.calls.at(-1).action==='reconcile-notification'
+      && notification.calls.at(-1).requestId===BASE_ID
+      && notification.calls.filter(call=>call.action==='reconcile').length===1
+      && notification.calls.filter(call=>call.action==='complete').length===0
+      && notification.elements.uc020bProjectionStatus.textContent.includes('registrada a l’outbox'),
+      'notification retry remains separate from WEB and SIF finalization');
+  }
 
   const d=mock({}, {inspect:response({uuid_validation:'44444444-4444-4444-8444-444444444444',
     status:'QUOTE_PREVIEW',proposed_net:'0.01',quote_revision:'rev1',

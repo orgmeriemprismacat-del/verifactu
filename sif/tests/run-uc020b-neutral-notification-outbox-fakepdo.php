@@ -216,6 +216,7 @@ function send(SensitiveDiscountNeutralNotificationOutboxService $service,OutboxS
 }
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$service=subject();$done=send($service,$sif,$web);
 ok($done['status']==='PENDING'&&$done['idempotency_reused']===false,'first enqueue creates pending notification');
+ok(($done['request_id']??null)===REQ&&($done['uuid_validation']??null)===CASE_UUID,'outbox result bound to exact request and validated case');
 ok(!$sif->inTransaction()&&count($sif->outbox)===1&&$sif->commitCount===1,'outbox committed in SIF transaction');
 ok($done['delivery_performed']===false&&$done['payment_enabled']===false,'no SMTP and no payment granted');
 $raw=$sif->outbox[array_key_first($sif->outbox)]['message'];
@@ -223,6 +224,7 @@ ok(!str_contains(json_encode($raw,JSON_THROW_ON_ERROR),'reviewer') && !str_conta
 ok($raw['payload']['web_receipt_sha256']===$web->receiptRow['RECEIPT_SHA256'],'outbox bound to WEB receipt hash');
 $replay=send($service,$sif,$web);
 ok($replay['idempotency_reused']===true&&count($sif->outbox)===1,'replay returns same notification without duplication');
+ok(($replay['request_id']??null)===REQ&&($replay['uuid_validation']??null)===CASE_UUID,'outbox replay preserves business binding');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();rejects(403,fn()=>send(subject(false),$sif,$web),'no case authority blocks enqueue');ok($sif->outbox===[],'unauthorized actor never enqueued');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();rejects(503,fn()=>send(subject(true,false),$sif,$web),'missing template approval blocks enqueue');ok($sif->outbox===[],'unapproved template has no outbox effects');
 $sif=new OutboxSifPdo();$web=new OutboxWebPdo();$sif->review['STATUS']='PENDING_PROJECTION';rejects(409,fn()=>send(subject(),$sif,$web),'review PENDING not DONE');

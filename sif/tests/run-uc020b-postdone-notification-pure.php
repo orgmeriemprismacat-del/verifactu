@@ -37,12 +37,12 @@ function coordinator(array &$events,?Closure $notice=null,?array $badFinalizer=n
             'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false],
         static function(PDO $sif,PDO $web,string $actor,string $id,array $proposal)use(&$events,$webReceipt):array {
             $events[]='web';
-            return ['status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
+            return ['request_id'=>$id,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,
                 'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>$webReceipt]];
         },
         static function(PDO $sif,PDO $web,string $actor,string $id)use(&$events,$badFinalizer):array {
             $events[]='finalize';
-            return $badFinalizer??['uuid_validation'=>CASE_ID,'status'=>'DONE','idempotency_reused'=>false,
+            return $badFinalizer??['request_id'=>$id,'uuid_validation'=>CASE_ID,'status'=>'DONE','idempotency_reused'=>false,
                 'web_applied'=>true,'payment_enabled'=>false];
         },$notice
     );
@@ -52,7 +52,7 @@ function notice(array &$events,array $changes=[],bool $throw=false):Closure {
         $events[]='notify';
         if($throw) throw new RuntimeException('sensitive failed delivery diagnostics');
         return array_replace([
-            'uuid_notification'=>NOTICE_ID,'status'=>'PENDING',
+            'request_id'=>$id,'uuid_validation'=>CASE_ID,'uuid_notification'=>NOTICE_ID,'status'=>'PENDING',
             'idempotency_reused'=>false,'delivery_performed'=>false,
             'payment_enabled'=>false,'recipient'=>'private@example.test',
             'personal_cause'=>'DO_NOT_ECHO'], $changes);
@@ -61,7 +61,7 @@ function notice(array &$events,array $changes=[],bool $throw=false):Closure {
 $sif=new PostDoneDb();$web=new PostDoneDb();$events=[];
 $plain=coordinator($events);
 $result=$plain->complete($sif,$web,'operator',REQ,[]);
-expect(array_keys($result)===['uuid_validation','status','idempotency_reused','web_applied','payment_enabled'], 'without optional service original DONE contract preserved');
+expect(array_keys($result)===['request_id','uuid_validation','status','idempotency_reused','web_applied','payment_enabled'], 'without optional service DONE contract preserves an explicit request binding');
 expect($events===['web','finalize'],'no default notification side effect');
 $events=[];$withNotice=coordinator($events,notice($events));
 $result=$withNotice->complete($sif,$web,'operator',REQ,[]);
@@ -98,7 +98,7 @@ $events=[];blocked(422,fn()=>coordinator($events,notice($events))->reconcile($si
 expect($events===[],'invalid identity triggers no service calls');
 $events=[];$retryOnce=false;$retry=static function(PDO $sif,PDO $web,string $actor,string $id)use(&$events,&$retryOnce):array {
     $events[]='notify';if(!$retryOnce){$retryOnce=true;throw new RuntimeException('uncertain');}
-    return ['uuid_notification'=>NOTICE_ID,'status'=>'PENDING','idempotency_reused'=>true,'delivery_performed'=>false,'payment_enabled'=>false];
+    return ['request_id'=>$id,'uuid_validation'=>CASE_ID,'uuid_notification'=>NOTICE_ID,'status'=>'PENDING','idempotency_reused'=>true,'delivery_performed'=>false,'payment_enabled'=>false];
 };
 $c=coordinator($events,$retry);
 blocked(409,fn()=>$c->complete($sif,$web,'operator',REQ,[]),'initial post-DONE uncertain enqueue');
@@ -108,7 +108,7 @@ expect($events===['web','finalize','notify','finalize','notify'],'failed queue r
 $events=[];$noticeOnly=coordinator($events,notice($events));
 $res=$noticeOnly->reconcileNotification($sif,$web,'operator',REQ);
 expect($events===['notify'],'post-DONE notification reconciliation skips both WEB and price finalizer');
-expect($res===['status'=>'NOTIFICATION_RECORDED','notification_recorded'=>true,'notification_delivery_performed'=>false,'payment_enabled'=>false],'notification-only response is restricted and does not claim mail delivered');
+expect($res===['request_id'=>REQ,'uuid_validation'=>CASE_ID,'status'=>'NOTIFICATION_RECORDED','notification_recorded'=>true,'notification_delivery_performed'=>false,'payment_enabled'=>false],'notification-only response is restricted and does not claim mail delivered');
 $events=[];$withoutNotice=coordinator($events);
 blocked(503,fn()=>$withoutNotice->reconcileNotification($sif,$web,'operator',REQ),'notification-only recovery requires explicitly configured outbox');
 expect($events===[],'missing outbox has no effects');
@@ -124,5 +124,16 @@ $web->active=false;
 $events=[];
 blocked(422,fn()=>$noticeOnly->reconcileNotification($sif,$web,'','invalid'),'notification-only recovery validates actor and request');
 expect($events===[],'invalid recovery identity does not invoke notifier');
+foreach([['request_id'=>null],['request_id'=>'other:request:99'],['uuid_validation'=>null],['uuid_validation'=>'44444444-4444-4444-8444-444444444444']] as $bad){
+    $events=[];
+    $boundSubject=coordinator($events,notice($events,$bad));
+    blocked(409,fn()=>$boundSubject->reconcile($sif,$web,'operator',REQ),'outbox result must bind request and completed case');
+    expect($events===['finalize','notify'],'mismatched outbox confirmation never repeats WEB CAS');
+}
+$events=[];
+$boundSubject=coordinator($events,notice($events,['request_id'=>'other:request:99']));
+blocked(409,fn()=>$boundSubject->reconcileNotification($sif,$web,'operator',REQ),'notification-only recovery refuses foreign request result');
+expect($events===['notify'],'notification-only binding failure never calls price finalizer');
+
 echo "UC020b post-DONE outbox coordinator: $pass PASS / $fail FAIL".PHP_EOL;
 exit($fail?1:0);

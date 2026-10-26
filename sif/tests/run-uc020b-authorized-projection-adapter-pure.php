@@ -15,9 +15,9 @@ $id='uc020b:request:test:1';$validation='22222222-2222-4222-8222-222222222222';
 $stages=new Coordinator(
  static function($db,$actor,$rid,$quote)use(&$events){$events[]='prepare';return ['request_id'=>$rid,'status'=>'WAITING_RECONFIRMATION','requires_reconfirmation'=>true,'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false];},
  static function($db,$actor,$rid,$quote,$proof,$now)use(&$events){$events[]='acknowledge';return ['request_id'=>$rid,'status'=>'READY_FOR_WEB','idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false];},
- static function($sif,$web,$actor,$rid,$quote)use(&$events){$events[]='web';return ['status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];},
- static function($sif,$web,$actor,$rid)use(&$events,$validation){$events[]='finalize';return ['uuid_validation'=>$validation,'status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];},
- static function($sif,$web,$actor,$rid)use(&$events){$events[]='notice';return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','status'=>'PENDING','idempotency_reused'=>false,'delivery_performed'=>false,'payment_enabled'=>false];}
+ static function($sif,$web,$actor,$rid,$quote)use(&$events){$events[]='web';return ['request_id'=>$rid,'status'=>'WEB_APPLIED_AWAITING_SIF','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];},
+ static function($sif,$web,$actor,$rid)use(&$events,$validation){$events[]='finalize';return ['request_id'=>$rid,'uuid_validation'=>$validation,'status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];},
+ static function($sif,$web,$actor,$rid)use(&$events){$events[]='notice';return ['request_id'=>$rid,'uuid_validation'=>'22222222-2222-4222-8222-222222222222','uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','status'=>'PENDING','idempotency_reused'=>false,'delivery_performed'=>false,'payment_enabled'=>false];}
 );
 $approved=new Adapter($stages,static function($actor,$request,$action)use(&$events){$events[]='auth:'.$action;return true;});
 $denyAll=new Adapter($stages,static fn()=>false);
