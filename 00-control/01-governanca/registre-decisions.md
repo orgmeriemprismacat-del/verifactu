@@ -2364,3 +2364,14 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+
+## 26/10/2026 — DEC-REL-WEBPAY-RECONCILIACIO-2026-10-26-01: preparador i inventaris vigents
+
+**ACORDADA quant a l'encàrrec de correcció**, per Meriem: «pots solucionar-ho?», després de revisar el desfasament del preparador FTP i expressar que les validacions d'entorn es faran després de pujar el codi a DEV. Continuació de DEC-REL-WEBPAY-2026-10-12-01/-02; no aprova cap regla funcional o fiscal nova, ni merge o desplegament.
+
+**Motiu i abast:** els controls 24/5 contradiuen main, `pagina.php` era rebutjada pel patró de noms i l'inventari de dependències distribuït era una fotografia antiga. Reconciliar l'estat real de fonts, preservar exclusions i guards, generar inventaris a partir dels fitxers copiats i permetre exigir el SHA revisat amb fonts netes. Alternativa descartada: reutilitzar un ZIP antic, ignorar els errors o afegir parcialment el flux GRUP només per fer passar el preparador. L'exclusió de la pàgina GRUP del manifest existent es conserva i es distingeix de codi absent; no es declara resolt UC118/UC016.
+
+**SUPERADES PARCIALMENT PER aquesta reconciliació** les afirmacions operatives 24/5 i «cinc handlers absents» dels inventaris i guies del 12/10. Històric i procedència preservats; la resta de decisions continua vigent.
+
+[Fitxers, base, proves executades i límits](../../documentacio/07-operacio-i-desplegaments/RECONCILIACIO-PREPARADOR-WEB-PAY-2026-10-26.md). DOCUMENTAT/IMPLEMENTAT en candidata; PROVAT només Node/estàtic i fixtures descrites. Paquet real amb inspectors PHP pendent; validació d'entorn separada. DESPLEGAT: no. No es modifiquen fonts de negoci, manifest de transferència, Apache, migracions, secrets, flags o branques propietàries.

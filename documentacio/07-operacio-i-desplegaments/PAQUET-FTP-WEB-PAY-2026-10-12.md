@@ -1,3 +1,11 @@
+> **Reconciliació de la preparació — 26/10/2026.** La secció del 12/10 és l'antecedent del procediment, no una versió de codi per reutilitzar. Construir sempre des del commit revisat de les carpetes canòniques `web/` i `sif/`, en un directori de sortida nou. Els ZIP anteriors no s'actualitzen automàticament.
+>
+> Per comprovar la identitat de les fonts: `node sif/scripts/build-web-pay-ftp.cjs .codex-temp/web-pay-ftp-review --expect-source-commit=<SHA_COMPLET_REVISAT>`. Substituir el marcador pel SHA de 40 caràcters del checkout escollit. Amb aquesta opció, un commit diferent o canvis locals fan fallar la construcció. L'ordre s'executa a l'entorn de desenvolupament amb Node/PHP, mai per SSH al hosting.
+>
+> `inventory/dependencies.json` es deriva ara de `manifest.json` i conté fonts, destins i SHA-256 dels fitxers del paquet actual. L'inventari versionat del 12/10 conserva només la procedència històrica. `inventory/full-web-staging.json` diferencia **24 pàgines preparades**, **4 handlers absents** i **1 pàgina GRUP existent però exclosa de la transferència**. `fullWebCodeComplete=false` és explícit; cap completitud global de la WEB es dedueix del resultat dels inspectors del circuit inclòs.
+>
+> La pàgina GRUP, el seu JS i CSS necessiten la reconciliació del front UC118/UC016 abans d'afegir-los conjuntament al manifest. Aquest canvi no importa branques ni activa rutes. [Abast, fonts i proves de la correcció](RECONCILIACIO-PREPARADOR-WEB-PAY-2026-10-26.md).
+
 # Paquet FTP WEB/PAY DEV i verificació física
 
 **Procediment per a la responsable (12/10/2026): NOMÉS FTPS + navegador + panell de hosting/phpMyAdmin, sense SSH ni Bash.** Les ordres Node/PHP d'aquesta guia són exclusivament per a qui prepara i verifica el paquet **fora del servidor**; no són passos que hagi d'executar la responsable. La prova de preflight UC-014 temporal es detalla a [la fitxa E2E FTPS](../04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md). No considerar PASS cap prova CLI que no s'hagi executat.

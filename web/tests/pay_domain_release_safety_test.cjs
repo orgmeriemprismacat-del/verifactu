@@ -44,6 +44,14 @@ function fixture(options, test) {
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS and GRUP return files: no PHP/JS is executed.
         const returnPaths = [
+            'inc/GroupedPaymentAccessToken.php',
+            'inc/GroupedPaymentLegacyCompatibility.php',
+            'inc/GroupedPaymentTokenPolicy.php',
+            'inc/PayPackReturnContext.php',
+            'inc/PayPackStatusClient.php',
+            'ajax/consultar_estat_pagament_pack.php',
+            'js1619773569/pay-pack-return.js',
+            'respostaPagamentPack.php',
             'inc/PayCourseReturnContext.php',
             'inc/PayCourseStatusClient.php',
             'ajax/consultar_estat_pagament_curs.php',

@@ -19,6 +19,9 @@ for (const route of config.routes) {
   if (staged) {
     assert.ok(!currentMissing.has(route.file), 'staged route PHP exists');
     assert.ok(deployment.webFiles.includes(route.file), 'staged PHP must be packaged');
+  } else if (route.status === 'SOURCE_PRESENT_NOT_PACKAGED') {
+    assert.ok(!currentMissing.has(route.file), 'source-present exclusion exists');
+    assert.ok(![...deployment.webFiles,...deployment.webRuntimeFiles].includes(route.file), 'no unreviewed release promotion');
   } else {
     assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
   }
@@ -151,13 +154,13 @@ assert.doesNotMatch(discountClass,/href=\\?"\/descompte-amic|href=\\?"\/descompt
 assert.match(discountClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(discountClass,/web-dev\.prisma\.cat/);
 assert.doesNotMatch(discountClass,/SELECT |INSERT |UPDATE |DELETE |<script|<form|Ds_Merchant_|googletagmanager|gtag\(/i);
-for(const file of ['pagina_descompte_amic.php','pagina_descompte_grup.php'])
+for(const file of ['pagina_descompte_amic.php'])
  assert.equal(config.routes.find(r=>r.file===file).action,'REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE');
 
 const pendingDecisionLedger=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
 assert.equal(pendingDecisionLedger.decisionStatus,'PENDING');
 assert.equal(pendingDecisionLedger.deploymentAuthorized,false);
-assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,5);
+assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,4);
 for(const f of pendingDecisionLedger.groupings.flatMap(g=>g.routes))
  assert.equal(config.routes.find(r=>r.file===f).status,'PENDING_IMPLEMENTATION_AND_E2E');
 
@@ -234,9 +237,11 @@ for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_pay
  assert.ok(deployment.sifFiles.includes(file), 'new SIF concurrency guard dependency in release: ' + file);
 }
 assert.equal(config.deploymentAuthorized, false);
-assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
+assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
 assert.ok(rules.includes("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]"), 'legacy URL source guard required');
 assert.ok(rules.indexOf("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]") < rules.indexOf('# BEGIN PAY migration'), 'do not redirect old untrusted tokens');
+assert.equal(config.routes.find(r=>r.file==='pagina_descompte_grup.php').status, 'SOURCE_PRESENT_NOT_PACKAGED');
+assert.deepEqual(pendingDecisionLedger.presentButExcluded.map(r=>r.file), ['pagina_descompte_grup.php']);
 assert.equal(config.paymentActivationAuthorized, false);
 console.log('WEB generic pages staged: STATIC CONTRACT PASS (DEV flag OFF, E2E not run)');
 if (process.argv.includes('--require-full-web-ready')) process.exitCode = 1;

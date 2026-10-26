@@ -4,10 +4,43 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const output = path.resolve(process.argv[2] || path.join(root, '.codex-temp/web-pay-ftp'));
+const args = process.argv.slice(2);
+const expectedFlags = args.filter(arg => arg.startsWith('--expect-source-commit='));
+const positional = args.filter(arg => !arg.startsWith('--'));
+if (positional.length > 1 || expectedFlags.length > 1
+    || args.some(arg => arg.startsWith('--') && !arg.startsWith('--expect-source-commit='))) {
+    throw new Error('Usage: build-web-pay-ftp.cjs [output] [--expect-source-commit=<40-hex-SHA>]');
+}
+const expectedCommit = expectedFlags[0]?.slice('--expect-source-commit='.length);
+function assertExpectedSource() {
+    if (!expectedFlags.length) return;
+    if (!/^[a-f0-9]{40}$/.test(expectedCommit || '')) throw new Error('INVALID_EXPECTED_SOURCE_COMMIT');
+    const actual = execFileSync('git', ['rev-parse', 'HEAD'], {cwd:root, encoding:'utf8'}).trim();
+    if (actual !== expectedCommit) throw new Error('SOURCE_COMMIT_MISMATCH');
+    if (execFileSync('git', ['status', '--porcelain'], {cwd:root, encoding:'utf8'}).trim()) {
+        throw new Error('SOURCE_WORKING_TREE_MODIFIED');
+    }
+}
+assertExpectedSource();
+const output = path.resolve(positional[0] || path.join(root, '.codex-temp/web-pay-ftp'));
 const php = process.env.PHP_BINARY || 'php';
+// Check the current route dispositions before creating a partial transfer tree.
+// Counts describe that inventory; an old 24/5 snapshot is not release authority.
+const webStage = JSON.parse(execFileSync(process.execPath,
+    [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
+    {encoding:'utf8',windowsHide:true}));
+if (webStage.schemaVersion !== 2 || webStage.scope !== 'OFFLINE_STAGING_INVENTORY_ONLY'
+    || webStage.staticInventoryOk !== true || webStage.readyToActivate !== false
+    || !Array.isArray(webStage.excludedEntrypoints)
+    || webStage.trackedRouteDecisions !== webStage.candidates
+        + webStage.unimplementedTransactional + webStage.sourcePresentNotPackaged) {
+    throw new Error('WEB_ROUTE_INVENTORY_UNSAFE');
+}
 execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output, '--require-complete'], {stdio:'inherit', windowsHide:true});
 const manifest = JSON.parse(fs.readFileSync(path.join(output,'manifest.json')));
+if (expectedCommit && (manifest.sourceCommit !== expectedCommit || manifest.sourceWorkingTreeModified !== false)) {
+    throw new Error('PACKAGED_SOURCE_IDENTITY_MISMATCH');
+}
 const write = (name, value) => {
     const target = path.join(output, name);
     fs.mkdirSync(path.dirname(target), {recursive:true});
@@ -53,20 +86,24 @@ write('inventory/connections.json', {
     external:{smtp:'MailSMTP smtp.gmail.com: TLS; MailSMTPComvive/MailSMTPFile prisma.cat: TLS; credentials supplied by callers, not a universal SMTP env loader',redsys:'sandbox and keys pending physical verification',aeat:'TEST transport, private certificate and evidence paths pending physical verification',carnetJove:'disabled by default; HTTPS/SOAP configuration required'},
     runtimeLoader:'SIF_* only; WEB_* and REDSYS_* in INI are ignored'
 });
-fs.copyFileSync(path.join(root,'sif/config/web-pay-dependency-inventory.json'),path.join(output,'inventory/dependencies.json'));
+// The checked-in dependency inventory is historical promotion provenance.
+// The transfer inventory must describe the bytes produced by THIS build.
+write('inventory/dependencies.json', {
+    schemaVersion:2,
+    scope:'current_bundle_files_not_transitive_or_server_validation',
+    sourceCommit:manifest.sourceCommit,
+    sourceWorkingTreeModified:manifest.sourceWorkingTreeModified,
+    codeDependenciesComplete:manifest.codeDependenciesComplete,
+    historicalProvenance:'sif/config/web-pay-dependency-inventory.json (2026-10-12 snapshot, not current file hashes)',
+    files:manifest.files,
+    readyToActivate:false
+});
 const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md');
 fs.copyFileSync(runbook,path.join(output,'INSTAL-LACIO-FTP.md'));
 write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. The SIF INI loader does not import WEB_*.\n');
 write('inventory/physical-validation.json',{status:'PENDING_HOSTING_VERIFICATION',checks:['DocumentRoot WEB and PAY','PHP handler/environment variables/extensions','MySQL DATABASE() CURRENT_USER() and grants for each connector','SIF migration ledger names and SHA256','WEB actual schema and synthetic fixtures','private directories inaccessible over HTTP','SMTP sandbox recipients','Redsys sandbox callback/return','PDF QR custody and workers','AEAT TEST'],readyToActivate:false});
-// Require the full WEB route boundary as part of each FTP bundle (NO-GO).
-const webStage = JSON.parse(execFileSync(process.execPath,
-    [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
-    {encoding:'utf8',windowsHide:true}));
-if (webStage.staticInventoryOk !== true || webStage.candidates !== 24
-    || webStage.unimplementedTransactional !== 5 || webStage.readyToActivate !== false) {
-    throw new Error('WEB_29_ROUTE_INVENTORY_UNSAFE');
-}
-write('inventory/full-web-staging.json',webStage);
+write('inventory/full-web-staging.json',{...webStage,sourceCommit:manifest.sourceCommit,
+    sourceWorkingTreeModified:manifest.sourceWorkingTreeModified});
 fs.copyFileSync(
     path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
     path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
@@ -81,5 +118,14 @@ function walk(directory) {
     }
 }
 walk(output);
-write('bundle-integrity.json',{sourceCommit:manifest.sourceCommit,files:all.sort((a,b)=>a.path.localeCompare(b.path)),readyToActivate:false});
-console.log(JSON.stringify({output,files:all.length,migrations:manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).length,codeDependenciesComplete:manifest.codeDependenciesComplete,readyToActivate:false}));
+// Detect source changes while building as well as a wrong initial checkout.
+assertExpectedSource();
+write('bundle-integrity.json',{sourceCommit:manifest.sourceCommit,
+    sourceWorkingTreeModified:manifest.sourceWorkingTreeModified,
+    files:all.sort((a,b)=>a.path.localeCompare(b.path)),readyToActivate:false});
+console.log(JSON.stringify({output,sourceCommit:manifest.sourceCommit,
+    sourceWorkingTreeModified:manifest.sourceWorkingTreeModified,files:all.length,
+    migrations:manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).length,
+    codeDependenciesComplete:manifest.codeDependenciesComplete,
+    fullWebCodeComplete:webStage.fullWebCodeComplete,
+    excludedEntrypoints:webStage.excludedEntrypoints,readyToActivate:false}));

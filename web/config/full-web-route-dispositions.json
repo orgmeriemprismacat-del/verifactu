@@ -337,13 +337,18 @@
       "file": "pagina_descompte_grup.php",
       "reference": "codi-drive/web-actual/pagina_descompte_grup.php",
       "sourceGitBlob": "9312b06c1de0823a34d8713f2d1c18636efb1725",
-      "action": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
-      "status": "PENDING_IMPLEMENTATION_AND_E2E",
+      "action": "RECONCILE_WITH_OWNER_BEFORE_RELEASE",
+      "status": "SOURCE_PRESENT_NOT_PACKAGED",
       "constraints": [
-        "Archived UI is transactional, not a static discount page: sends enrollment personal information, calculates prices and creates subscriptions",
-        "Do not copy old AJAX/JS or create a placeholder counted as restored function",
-        "Require explicit SIF/PAY adapter, approved discount rules, registration/payment confirmation, provenance and idempotency",
-        "Until integration/SEO decision, do not enable these pages or redirect to unverified destinations"
+        "Canonical source exists in web/ since #886; do not report it as absent.",
+        "Keep excluded from this transfer allowlist until its UC118/UC016 owner reconciles the full page, JavaScript, CSS and runtime dependencies.",
+        "The current friendly route and separate direct-PHP boundary are preserved; this inventory does not authorize activation.",
+        "Presence of this page does not certify group pricing, registration, payment or E2E completeness."
+      ],
+      "sourcePresentSince": "00663c269d280a53e2915551edafd52827b5b34b",
+      "followUpPRs": [
+        1287,
+        1099
       ]
     },
     {
@@ -417,5 +422,7 @@
       "stagingPR": 697
     }
   ],
-  "recoveredSourceOnlyCount": 2
+  "recoveredSourceOnlyCount": 2,
+  "reconciledAgainstMain": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "reviewedOn": "2026-10-26"
 }
