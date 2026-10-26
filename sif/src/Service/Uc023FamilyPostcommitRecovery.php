@@ -35,7 +35,9 @@ final class Uc023FamilyPostcommitRecovery
         ];
         try {
             $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
+            $familyIdpag = self::positiveId($family['idpag'] ?? null);
             if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+                || $familyIdpag === null
                 || $sif->inTransaction() || $inscriptionId <= 0
                 || ($family['ok'] ?? null) !== true
                 || ($family['inscription_id'] ?? null) !== $inscriptionId
@@ -56,7 +58,7 @@ final class Uc023FamilyPostcommitRecovery
             }
             $sources = $this->resolveReceipts !== null
                 ? ($this->resolveReceipts)($sif, $inscriptionId, $family)
-                : $this->readOriginalReceipts($sif, $inscriptionId);
+                : $this->readOriginalReceipts($sif, $inscriptionId, $familyIdpag);
             if (!is_array($sources) || !array_is_list($sources)
                 || count($sources) < 1 || count($sources) > 100) {
                 throw new \LogicException('UC023 recovery has no bounded original receipts');
@@ -64,6 +66,7 @@ final class Uc023FamilyPostcommitRecovery
             // Validate the COMPLETE batch before any UC-047 write or UC-058
             // enqueue; an ambiguous sibling cannot be ignored silently.
             $originals = [];
+            $recoveredCents = 0;
             foreach ($sources as $row) {
                 if (!is_array($row)) {
                     throw new \LogicException('Invalid original UC023 receipt');
@@ -73,16 +76,24 @@ final class Uc023FamilyPostcommitRecovery
                 if (!self::uuid($payment) || !self::uuid($invoice)
                     || isset($originals[$payment])
                     || ($row['inscription_id'] ?? null) !== $inscriptionId
+                    || ($row['idpag'] ?? null) !== $familyIdpag
                     || !isset($invoices[$invoice])
                     || !is_string($row['receipt_amount'] ?? null)
                     || self::cents($row['receipt_amount']) <= 0) {
                     throw new \LogicException('UC023 original SIF receipt mismatches WEB projection');
                 }
+                $recoveredCents += self::cents($row['receipt_amount']);
                 $originals[$payment] = [
                     'uuid_payment' => $payment,
                     'uuid_factura' => $invoice,
                     'inscription_id' => $inscriptionId,
                 ];
+            }
+            // The SIF receipts may be a subset of all payments in the WEB
+            // family, but can never exceed its acknowledged paid total.
+            // This also rejects a stale WEB projection before UC-047 writes.
+            if ($recoveredCents > self::cents($family['projected_payment'])) {
+                throw new \LogicException('UC023 original funds exceed acknowledged WEB projection');
             }
         } catch (\Throwable) {
             return $pending + ['code' => 'UC023_RECOVERY_RECEIPT_IDENTITY_NOT_VERIFIED'];
@@ -155,7 +166,7 @@ final class Uc023FamilyPostcommitRecovery
      * Fail closed on duplicates, foreign allocations, non-manual receipts or
      * inconsistent cents. No bank reference or email appears in the result.
      */
-    private function readOriginalReceipts(PDO $sif, int $idInsc): array
+    private function readOriginalReceipts(PDO $sif, int $idInsc, int $expectedIdpag): array
     {
         $stmt = $sif->prepare("SELECT DISTINCT p.UUID_PAYMENT
             FROM fact_rels fr
@@ -176,7 +187,7 @@ final class Uc023FamilyPostcommitRecovery
             if (!self::uuid($payment)) {
                 throw SifException::conflict('UC023 recovery payment UUID is invalid');
             }
-            $stmt = $sif->prepare("SELECT p.UUID_PAYMENT, p.IMPORT AS PAYMENT_AMOUNT,
+            $stmt = $sif->prepare("SELECT p.UUID_PAYMENT, p.IDPAG, p.IMPORT AS PAYMENT_AMOUNT,
                     p.ESTAT, p.TIPUS_MOVIMENT, p.SOURCE_CHANNEL, p.METODE, p.DS_ORDER,
                     a.UUID_FACTURA, a.IMPORT_ASSIGNAT, a.TIPUS_ASSIGNACIO,
                     f.ID_INSC_DESTI, f.IMPORT AS FUND_AMOUNT, f.MOVEMENT_TYPE, f.CURRENCY,
@@ -207,6 +218,7 @@ final class Uc023FamilyPostcommitRecovery
             $invoice = $row['UUID_FACTURA'] ?? null;
             $rawId = $row['ID_INSC_DESTI'] ?? null;
             if (($row['UUID_PAYMENT'] ?? null) !== $payment
+                || self::positiveId($row['IDPAG'] ?? null) !== $expectedIdpag
                 || !self::uuid($invoice)
                 || (!is_int($rawId) && !is_string($rawId))
                 || (string) $rawId !== (string) $idInsc
@@ -233,6 +245,7 @@ final class Uc023FamilyPostcommitRecovery
                 'uuid_payment' => $payment,
                 'uuid_factura' => $invoice,
                 'inscription_id' => $idInsc,
+                'idpag' => $expectedIdpag,
                 'receipt_amount' => intdiv($amount, 100) . '.'
                     . str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT),
             ];
@@ -244,8 +257,7 @@ final class Uc023FamilyPostcommitRecovery
     {
         return is_array($summary) && ($summary['status'] ?? null) === 'VERIFIED'
             && ($summary['uuid_payment'] ?? null) === $payment
-            && is_int($summary['invoice_count'] ?? null)
-            && $summary['invoice_count'] > 0
+            && ($summary['invoice_count'] ?? null) === 1
             && ($summary['retry_payment'] ?? null) === false
             && ($summary['invoice_issued'] ?? null) === false
             && ($summary['payment_created'] ?? null) === false;
@@ -265,6 +277,16 @@ final class Uc023FamilyPostcommitRecovery
             && ($state === 'PENDING' || ($reused && in_array($state, ['SENDING', 'SENT'], true)))
             && ($notice['smtp_attempted'] ?? null) === false
             && ($notice['retry_payment'] ?? null) === false;
+    }
+
+    private static function positiveId(mixed $value): ?int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $value) !== 1) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : (int) $id;
     }
 
     private static function cents(mixed $amount): int
