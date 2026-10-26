@@ -19,6 +19,7 @@ use Prisma\Sif\Exception\SifException;
 final class SensitiveDiscountProjectionPayload
 {
     public const SCHEMA = 'UC020B_PRICE_PROJECTION_V1';
+    public const REVIEW_SCHEMA = 'UC020B_DOCUMENTARY_REVIEW_V2';
     public const WAITING = 'WAITING_RECONFIRMATION';
     public const READY = 'READY_FOR_WEB';
     public const DONE = 'DONE';
@@ -41,6 +42,26 @@ final class SensitiveDiscountProjectionPayload
         $pending['confirmation_sha256'] = $proofHash;
         $pending['confirmation_at_utc'] = $when->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         return self::canonical($pending, self::READY);
+    }
+
+    /** Administrative decision audit, not student consent (DEC-UC020B-2026-10-26-03). */
+    public static function reviewed(string $proposalHash,string $reviewHash,string $actorId,string $reviewedAt):array
+    {
+        return self::canonical([
+            'schema'=>self::REVIEW_SCHEMA,'proposal_sha256'=>$proposalHash,
+            'review_sha256'=>$reviewHash,'actor_sha256'=>hash('sha256',$actorId),
+            'requires_reconfirmation'=>false,'authorization_sha256'=>$reviewHash,
+            'authorization_at_utc'=>$reviewedAt,
+        ],self::READY);
+    }
+
+    /** Legacy receipt column CONFIRMATION_SHA256 stores this audit digest for V2. */
+    public static function authorizationDigest(array $payload):string
+    {
+        $value=($payload['schema']??null)===self::REVIEW_SCHEMA
+            ? ($payload['authorization_sha256']??null):($payload['confirmation_sha256']??null);
+        if(!self::sha($value))throw SifException::conflict('UC020b projection authorization digest unavailable.');
+        return $value;
     }
 
     /**
@@ -89,9 +110,11 @@ final class SensitiveDiscountProjectionPayload
         if (!in_array($status, [self::WAITING, self::READY, self::DONE], true)) {
             throw SifException::conflict('UC020b unknown projection payload stage.');
         }
+        $reviewed=($data['schema']??null)===self::REVIEW_SCHEMA;
+        if($reviewed&&$status===self::WAITING)throw SifException::conflict('UC020b reviewed projection cannot wait for student consent.');
         $keys = ['schema','proposal_sha256','review_sha256','actor_sha256','requires_reconfirmation'];
         if ($status !== self::WAITING) {
-            array_push($keys, 'confirmation_sha256', 'confirmation_at_utc');
+            array_push($keys, ...($reviewed?['authorization_sha256','authorization_at_utc']:['confirmation_sha256','confirmation_at_utc']));
         }
         if ($status === self::DONE) {
             array_push($keys, 'web_receipt_sha256', 'web_receipt_at_utc');
@@ -101,12 +124,15 @@ final class SensitiveDiscountProjectionPayload
         $sorted = $keys;
         sort($sorted);
         if ($actual !== $sorted
-            || ($data['schema'] ?? null) !== self::SCHEMA
+            || !in_array($data['schema']??null,[self::SCHEMA,self::REVIEW_SCHEMA],true)
             || !self::sha($data['proposal_sha256'] ?? null)
             || !self::sha($data['review_sha256'] ?? null)
             || !self::sha($data['actor_sha256'] ?? null)
-            || ($data['requires_reconfirmation'] ?? null) !== true
-            || ($status !== self::WAITING
+            || ($data['requires_reconfirmation'] ?? null) !== !$reviewed
+            || ($reviewed&&(!self::sha($data['authorization_sha256']??null)
+                ||($data['authorization_sha256']??null)!==($data['review_sha256']??null)
+                ||!self::utc($data['authorization_at_utc']??null)))
+            || (!$reviewed&&$status !== self::WAITING
                 && (!self::sha($data['confirmation_sha256'] ?? null)
                     || !self::utc($data['confirmation_at_utc'] ?? null)))
             || ($status === self::DONE
@@ -125,7 +151,9 @@ final class SensitiveDiscountProjectionPayload
     }
     private static function utc(mixed $value): bool
     {
-        return is_string($value)
-            && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $value) === 1;
+        if(!is_string($value)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $value) !== 1)return false;
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$value,new \DateTimeZone('UTC'));
+        return $date!==false&&$date->format('Y-m-d H:i:s')===$value;
     }
 }

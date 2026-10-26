@@ -80,7 +80,10 @@ final class SensitiveDiscountNeutralNotificationPlan
             throw SifException::conflict('UC020b notification recipient was not verified from WEB.');
         }
         $id = (int)$id;
-        return [
+        $projectionPayload=json_decode((string)($projection['PAYLOAD_JSON'] ?? ''),true);
+        $administrativeReview=is_array($projectionPayload)
+            && ($projectionPayload['schema'] ?? null)===SensitiveDiscountProjectionPayload::REVIEW_SCHEMA;
+        $plan = [
             'idempotency_key' => 'NOTIFY|UC020B|PRICE_CONFIRMED|ID_INSC:' . $id,
             'template_code' => $this->templateCode,
             'template_version' => $this->templateVersion,
@@ -91,13 +94,17 @@ final class SensitiveDiscountNeutralNotificationPlan
                 'source_type' => 'COURSE_PRICE_UPDATED',
                 'inscription_id' => $id,
                 'recipient_resolution' => 'WEB_INSCRIPTION_EMAIL_HASH',
-                'price_reconfirmed' => true,
+                // Historical V1 notices keep their old meaning. V2 does not
+                // fabricate a student confirmation after the manual review.
+                'price_reconfirmed' => !$administrativeReview,
                 'case_fingerprint' => hash('sha256', $validation . '|' . $operationId),
                 'web_receipt_sha256' => $verifiedReceipt['receipt_sha256'],
                 'payment_link_status' => 'NOT_PROVIDED',
                 'contains_personal_cause' => false,
             ],
         ];
+        if($administrativeReview)$plan['payload']['authorization_kind']='ADMINISTRATIVE_REVIEW';
+        return $plan;
     }
 
     private static function uuid(mixed $value): bool

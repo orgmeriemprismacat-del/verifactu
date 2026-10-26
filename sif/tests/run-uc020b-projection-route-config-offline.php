@@ -47,14 +47,14 @@ $checks=[
         str_contains($web, '($rows[0][\'schema_name\'] ?? null) !== \'web_dev\''),
     'WEB writer requires autocommit'=>
         str_contains($web, '(string)($rows[0][\'autocommit_enabled\'] ?? \'\') !== \'1\''),
-    'private hooks are seven closures'=>
+    'private hooks require six authorities without student consent'=>
         str_contains($factory,"'no_economic_effects','resolve_quote'")
-        && str_contains($factory,"'verify_consent','payment_fence'"),
+        && str_contains($factory,"'verify_fresh_quote','payment_fence'"),
     'write/finalize fences not deduced from client'=>
         str_contains($factory, '$hooks[\'payment_fence\']') && !str_contains($factory,'return true; // payment'),
-    'business request passed to approved consent provider'=>
-        str_contains($factory, "['verify_consent'])(".'$actor, $requestId, $proposal, $proof)')
-        && str_contains($reconfirmation, '($actor, $requestId, $freshProposal, $opaqueConfirmation)'),
+    'factory does not ask for student consent'=>
+        !str_contains($factory, "$"."hooks['verify_consent']")
+        &&str_contains($factory,'$reconfirmation = null;'),
 ];
 $pass=0;$fail=0;
 foreach($checks as $name=>$ok) {
@@ -63,11 +63,8 @@ foreach($checks as $name=>$ok) {
 }
 // Executable shape check without loading secrets or an actual private provider.
 $example=require $root.'/config/uc020b-projection-hooks.example.php';
-check(is_array($example)
-    && isset($example['verify_consent'])
-    && $example['verify_consent'] instanceof \Closure
-    && (new \ReflectionFunction($example['verify_consent']))->getNumberOfRequiredParameters()===4,
-    'private hook example requires actor, business request ID, proposal and proof');
+check(is_array($example)&&count($example)===6&&!array_key_exists('verify_consent',$example),
+    'private example does not require a consent issuer');
 $vars=[
     'SIF_ENV',
     'SIF_UC020B_PROJECTION_DEV_ENABLED',

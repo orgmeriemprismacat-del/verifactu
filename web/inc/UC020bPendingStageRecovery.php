@@ -75,7 +75,8 @@ final class UC020bPendingStageRecovery
                 || (string) ($row['TIPUS_DESC'] ?? '') !== (string) $row['DISCOUNT_TYPE']
                 || !is_string($row['REQUEST_HASH'] ?? null)
                 || preg_match('/^[a-f0-9]{64}$/D', $row['REQUEST_HASH']) !== 1
-                || (string) ($row['IDPAG'] ?? '') !== '0'
+                || !is_scalar($row['IDPAG']??null)
+                || preg_match('/^[1-9][0-9]{0,9}$/D',(string)$row['IDPAG'])!==1
                 || self::cents($row['PAGAMENT'] ?? null) !== 0) {
                 throw new RuntimeException('UC020B_RECOVERY_PENDING_BINDING_CONFLICT', 409);
             }

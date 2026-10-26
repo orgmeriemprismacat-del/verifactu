@@ -71,20 +71,16 @@ small{color:#555}
 <label><input id="reviewed" type="checkbox" disabled> Confirmo que he revisat el document descarregat.</label>
 <p><button id="resolve" type="button" disabled>Registrar decisió</button></p></fieldset>
 <fieldset id="uc020bProjectionPanel"><legend>Projecció comercial després de la revisió documental</legend>
-<p><small>Aquest circuit requereix un expedient documental resolt, permisos UC020B_* específics i política comercial autoritzada al SIF. Cap acció d'aquesta pantalla emet factura, cobra o envia correus.</small></p>
+<p><small>Cal un expedient documental resolt i permisos concedits per la responsable. Cap acció d'aquesta pantalla emet factura, cobra o envia correus.</small></p>
 <label for="uc020bProjectionRequestId">Identificador estable de petició de preu</label>
 <input id="uc020bProjectionRequestId" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Automàtic en consultar; o el mateix ID de la recuperació">
 <p><small>Conserva l'identificador en el registre restringit. Després d'un resultat incert, reutilitza'l; mai creïs una altra matrícula ni una segona petició amb un ID diferent.</small></p>
 <p>Si la revisió ha aprovat el descompte, prepara primer l’import aprovat. Si l’ha denegat, consulta directament la nova tarifa.</p>
 <p><button id="uc020bProjectionBind" type="button" disabled>Preparar import aprovat</button> <button id="uc020bProjectionInspect" type="button" disabled>Consultar tarifa autoritativa</button></p>
 <output id="uc020bProjectionOffer" aria-live="polite">Sense oferta vigent per aplicar.</output>
-<p><button id="uc020bProjectionPrepare" type="button" disabled>Preparar reconfirmació</button></p>
-<label for="uc020bProjectionConsentProof">Prova opaca de consentiment emesa per un canal prèviament autoritzat</label>
-<input id="uc020bProjectionConsentProof" type="password" autocomplete="off" spellcheck="false" maxlength="4096" disabled>
-<p><small>La pantalla no emet ni signa consentiments. No hi introdueixis justificants, credencials SIF/HMAC ni motius personals. El servidor comprovarà actor, import, revisió i vigència; sense proveïdor aprovat fallarà tancat.</small></p>
-<label><input id="uc020bProjectionConfirmed" type="checkbox" disabled> He comprovat que la reconfirmació s'ha obtingut pel canal autoritzat i correspon a l'import i revisió mostrats.</label>
-<p><button id="uc020bProjectionAcknowledge" type="button" disabled>Verificar reconfirmació al SIF</button>
-<button id="uc020bProjectionComplete" type="button" disabled>Aplicar preu revisat sense cobrar</button></p>
+<p><button id="uc020bProjectionPrepare" type="button" disabled>Preparar resultat de la validació</button></p>
+<p>La validació aplica la tarifa corresponent i després es comunica el resultat a l’alumne. No cal una nova acceptació del preu.</p>
+<p><button id="uc020bProjectionComplete" type="button" disabled>Aplicar resultat de la validació</button></p>
 <p><button id="uc020bProjectionReconcile" type="button" disabled>Recuperar commit incert amb el mateix ID</button>
 <button id="uc020bProjectionRetry" type="button" disabled>Reintentar l'operació pendent amb el mateix ID</button></p>
 <p><button id="uc020bProjectionNotify" type="button" disabled>Reconciliar notificació neutra després de DONE</button></p>

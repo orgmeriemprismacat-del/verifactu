@@ -27,34 +27,6 @@ namespace Prisma\Sif\Repository {
     }
 }
 
-namespace Prisma\Sif\Service {
-    use Prisma\Sif\Exception\SifException;
-    /** Canonical payload stand-in; contract is tested separately in PR runner. */
-    final class SensitiveDiscountProjectionPayload {
-        public const DONE='DONE';
-        public static function decodeVerified(mixed $raw,mixed $sha,string $status):array {
-            if ($status !== self::DONE || !is_string($raw) || !is_string($sha)) {
-                throw SifException::conflict('Projection not completed');
-            }
-            $json=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-            if(!is_array($json) || !isset($json['review_sha256'],$json['actor_sha256'],
-                $json['web_receipt_sha256'],$json['web_receipt_at_utc'])) {
-                throw SifException::conflict('Malformed projection');
-            }
-            $expected=['schema','proposal_sha256','review_sha256','actor_sha256',
-                'requires_reconfirmation','confirmation_sha256','confirmation_at_utc',
-                'web_receipt_sha256','web_receipt_at_utc'];
-            if (array_keys($json)!==$expected || $json['schema']!=='UC020B_PRICE_PROJECTION_V1') {
-                throw SifException::conflict('Bad projection schema');
-            }
-            if(!hash_equals(hash('sha256',json_encode($json,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)),$sha)) {
-                throw SifException::conflict('Bad projection checksum');
-            }
-            return $json;
-        }
-    }
-}
-
 namespace {
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SensitiveDiscountNeutralNotificationOutboxService;

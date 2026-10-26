@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__.'/SensitiveDiscountProjectionPayload.php';
+
 require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
@@ -47,7 +49,7 @@ final class SensitiveDiscountWebReceiptVerifier
             || !in_array($case['STATUS'] ?? null, ['APPROVED','REJECTED'], true)
             || !in_array((string)($case['DISCOUNT_TYPE'] ?? ''), ['5','6','7','8'], true)
             || !self::sha($projection['proposal_sha256'] ?? null)
-            || !self::sha($projection['confirmation_sha256'] ?? null)
+            || !self::sha(SensitiveDiscountProjectionPayload::authorizationDigest($projection))
             || trim((string)($operation['PRODUCT_CODE'] ?? '')) === ''
             || trim((string)($operation['PRODUCT_EDITION'] ?? '')) === '') {
             throw SifException::conflict('UC020b WEB receipt lacks a trusted SIF case and proposal.');
@@ -93,7 +95,7 @@ final class SensitiveDiscountWebReceiptVerifier
                 || ($raw['REQUEST_ID'] ?? null) !== $this->expectedRequestId
                 || ($raw['DECISION_CODE'] ?? null) !== $case['STATUS']
                 || !hash_equals((string)$projection['proposal_sha256'], (string)($raw['PROPOSAL_SHA256'] ?? ''))
-                || !hash_equals((string)$projection['confirmation_sha256'], (string)($raw['CONFIRMATION_SHA256'] ?? ''))) {
+                || !hash_equals(SensitiveDiscountProjectionPayload::authorizationDigest($projection), (string)($raw['CONFIRMATION_SHA256'] ?? ''))) {
                 throw SifException::conflict('UC020b persisted WEB receipt differs from the authorized projection.');
             }
             $receipt = SensitiveDiscountWebReceipt::fromPersisted($raw);

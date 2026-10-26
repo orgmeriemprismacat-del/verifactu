@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 // Example SHAPE ONLY. This intentionally rejects EVERY action.
 // Never copy into the private runtime path and enable the flag as a working
-// commercial configuration. An approved project owner must implement each
-// callback using independently trusted SIF/WEB sources and documented
-// category, retention, role and tax policies before any DEV activation.
+// commercial configuration. Backend code must implement these callbacks
+// using independently trusted SIF/WEB sources and the existing decisions,
+// including -03 (manual review, no student reacceptance). Completing that
+// provider is technical work; it is not a new business decision for the owner.
 // Optional additional key `notification`:
 // ['template_code'=>'COURSE_PRICE_UPDATED_ALUMNE', 'template_version'=>APPROVED_VERSION,
 //  'approve_template'=>Closure(string $code,string $version,array $case):bool].
@@ -40,13 +41,6 @@ return [
     // the SAME revision, quote and eligibility inside the writer transaction.
     'verify_fresh_quote' => static fn(
         \PDO $sif, array $case, array $operation, array $proposal
-    ): bool => false,
-
-    // actor, STABLE business request id, server quote, opaque signed consent.
-    // Check current identity, case, exact request, amount, revision, expiry,
-    // issuer, audience and nonce. NEVER treat a browser checkbox as consent.
-    'verify_consent' => static fn(
-        string $actor, string $requestId, array $proposal, string $opaqueProof
     ): bool => false,
 
     // PDO SIF and WEB, locked case, locked operation. Strict true ONLY when

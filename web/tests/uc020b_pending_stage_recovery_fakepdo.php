@@ -37,7 +37,7 @@ final class Uc020bRecoveryFakeDb extends PDO
         return [
             'ID_INSC'=>$id,'REQUEST_HASH'=>str_repeat(dechex($id % 15 + 1),64),
             'DISCOUNT_TYPE'=>5,'GROSS_AMOUNT'=>'100.00','NET_AMOUNT'=>'80.00',
-            'TIPUS_DESC'=>5,'VALID_DESC'=>0,'IDPAG'=>0,'PAGAMENT'=>'0.00','A_PAGAR'=>'80.00',
+            'TIPUS_DESC'=>5,'VALID_DESC'=>0,'IDPAG'=>901,'PAGAMENT'=>'0.00','A_PAGAR'=>'80.00',
         ];
     }
     public function inTransaction(): bool { return $this->active; }
@@ -169,7 +169,7 @@ probe(static fn($d)=>$d->tables[0]['ENGINE']='MyISAM',503,'legacy MyISAM blocked
 probe(static fn($d)=>$d->tables=[],503,'missing migration/tables blocked');
 probe(static fn($d)=>$d->keys=[],503,'unique anti-replay keys required');
 probe(static function($d){$d->keys[0]['COLUMN_NAME']='ID_INSC';},503,'composite/missing request uniqueness blocked');
-probe(static fn($d)=>$d->rows[0]['IDPAG']=123,409,'reserved payment id blocked');
+probe(static fn($d)=>$d->rows[0]['IDPAG']=0,409,'missing canonical payer id blocked');
 probe(static fn($d)=>$d->rows[0]['PAGAMENT']='1.00',409,'paid enrollment blocked');
 probe(static fn($d)=>$d->rows[0]['TIPUS_DESC']=6,409,'category drift blocked');
 probe(static fn($d)=>$d->rows[0]['NET_AMOUNT']='79.00',409,'WEB amount drift blocked');

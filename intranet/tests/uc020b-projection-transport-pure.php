@@ -70,32 +70,30 @@ try {
     $result=UC020bSecretaryProjectionGate::publicResult('inspect',[
         'status'=>'QUOTE_PREVIEW','uuid_validation'=>UUID,
         'payment_enabled'=>false,'proposed_net'=>'80.00',
-        'quote_revision'=>'rev1','requires_reconfirmation'=>true,
+        'quote_revision'=>'rev1','requires_reconfirmation'=>false,
         'commercial_applied'=>false,'internal_reason'=>'PRIVATE'
     ],UUID);
     ok(($result['proposed_net']??null)==='80.00'&&!isset($result['internal_reason']),
         'internal reason never leaves projected price response');
-    $pending=['status'=>'WAITING_RECONFIRMATION',
-        'uuid_validation'=>UUID,'request_id'=>REQUEST,'payment_enabled'=>false,
-        'idempotency_reused'=>false,'web_applied'=>false,'requires_reconfirmation'=>true];
-    ok(UC020bSecretaryProjectionGate::publicResult('prepare',$pending,UUID,REQUEST)['status']
-        ==='WAITING_RECONFIRMATION','matching pending request accepted');
-    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$pending,UUID),
-        'pending response without expected business id rejected');
-    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$pending,UUID,'other:request:01'),
-        'cross-business pending response rejected');
-    $ready=$pending;$ready['status']='READY_FOR_WEB';$ready['idempotency_reused']=true;
-    ok(UC020bSecretaryProjectionGate::publicResult('prepare',$ready,UUID,REQUEST)['status']
-        ==='READY_FOR_WEB','server-confirmed replay accepted for same ID');
-    $invalid=$ready;$invalid['idempotency_reused']=false;
-    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$invalid,UUID,REQUEST),
-        'unconfirmed READY without true replay blocked');
-    unset($ready['requires_reconfirmation']);
-    ok(UC020bSecretaryProjectionGate::publicResult('acknowledge',$ready,UUID,REQUEST)['status']
-        ==='READY_FOR_WEB','acknowledge bound to same journal accepted');
-    $wrong=$ready;$wrong['request_id']='other:request:01';
-    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('acknowledge',$wrong,UUID,REQUEST),
-        'acknowledge response from other business journal rejected');
+    $ready=['status'=>'READY_FOR_WEB','uuid_validation'=>UUID,'request_id'=>REQUEST,
+        'payment_enabled'=>false,'idempotency_reused'=>false,'web_applied'=>false,'requires_reconfirmation'=>false];
+    ok(UC020bSecretaryProjectionGate::publicResult('prepare',$ready,UUID,REQUEST)['status']==='READY_FOR_WEB',
+        'first reviewed preparation is READY without student consent');
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$ready,UUID),
+        'ready response requires original request id');
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$ready,UUID,'other:request:01'),
+        'ready response must belong to original request');
+    $replay=$ready;$replay['idempotency_reused']=true;
+    ok(UC020bSecretaryProjectionGate::publicResult('prepare',$replay,UUID,REQUEST)['idempotency_reused']===true,
+        'reviewed READY replay preserved');
+    $waiting=$ready;$waiting['status']='WAITING_RECONFIRMATION';
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$waiting,UUID,REQUEST),
+        'retired waiting-for-student state cannot enter current flow');
+    $wrong=$ready;$wrong['requires_reconfirmation']=true;
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('prepare',$wrong,UUID,REQUEST),
+        'current preparation cannot demand student acceptance');
+    blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('acknowledge',$ready,UUID,REQUEST),
+        'retired acknowledgement has no public result');
 
     $bound=['request_id'=>REQUEST,'uuid_validation'=>UUID,'payment_enabled'=>false,
         'status'=>'APPROVED_AMOUNT_BOUND','commercial_applied'=>false,'idempotency_reused'=>false,

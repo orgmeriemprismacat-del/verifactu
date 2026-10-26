@@ -57,5 +57,19 @@ $bad=$done;$bad['password']='secret';
 refuses(fn()=>P::encode($bad,P::DONE),'secrets never admitted in projection metadata');
 refuses(fn()=>P::decodeVerified($ed['json'],str_repeat('f',64),P::DONE),'tampered completed digest denied');
 
+$reviewed=P::reviewed(str_repeat('a',64),str_repeat('b',64),'operator1','2026-10-26 09:00:00');
+$er=P::encode($reviewed,P::READY);
+ok($reviewed['requires_reconfirmation']===false&&!isset($reviewed['confirmation_sha256']),'administrative review never claims student consent');
+ok(P::authorizationDigest($reviewed)===str_repeat('b',64),'administrative authorization binds the exact REVIEW digest');
+ok(P::decodeVerified(json_encode(array_reverse($reviewed,true)),$er['hash'],P::READY)===$reviewed,'V2 survives MySQL JSON reordering');
+refuses(fn()=>P::encode($reviewed,P::WAITING),'administrative review cannot wait for reacceptance');
+$bad=$reviewed;$bad['authorization_sha256']=str_repeat('c',64);
+refuses(fn()=>P::encode($bad,P::READY),'administrative digest cannot refer to a different review');
+$bad=$reviewed;$bad['requires_reconfirmation']=true;
+refuses(fn()=>P::encode($bad,P::READY),'V2 cannot silently reintroduce student acceptance');
+refuses(fn()=>P::reviewed(str_repeat('a',64),str_repeat('b',64),'operator1','2026-02-30 09:00:00'),'administrative review requires a real UTC date');
+$reviewedDone=P::withWebReceipt($reviewed,str_repeat('d',64),new DateTimeImmutable('2026-10-26T10:00:00Z'));
+ok(P::decodeVerified(P::encode($reviewedDone,P::DONE)['json'],P::encode($reviewedDone,P::DONE)['hash'],P::DONE)===$reviewedDone,'V2 DONE requires and preserves the independent WEB receipt');
+
 echo "UC020b canonical projection payload: {$pass} PASS / {$fail} FAIL\n";
 exit($fail>0?1:0);

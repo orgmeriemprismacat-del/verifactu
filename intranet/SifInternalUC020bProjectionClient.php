@@ -11,7 +11,7 @@ final class SifInternalUC020bProjectionClient
 {
     private const PATH='/api/discount-sensitive/projection.php';
     private const ACTIONS=[
-        'inspect','bind-approved-amount','prepare','acknowledge','complete',
+        'inspect','bind-approved-amount','prepare','complete',
         'reconcile','reconcile-notification',
     ];
 
@@ -53,14 +53,7 @@ final class SifInternalUC020bProjectionClient
             }
             $unique[$role]=true;
         }
-        if($action==='acknowledge'){
-            if(!is_string($proof)||strlen($proof)<16||strlen($proof)>4096
-                ||strpbrk($proof,"\0\r\n")!==false){
-                throw new RuntimeException('UC020b reconfirmation capability invalid.',422);
-            }
-        }elseif($proof!==null){
-            throw new RuntimeException('UC020b only reconfirmation accepts an opaque proof.',422);
-        }
+        if($proof!==null)throw new RuntimeException('Student price acceptance is retired.',422);
         $payload=['action'=>$action,'uuid_validation'=>$validation,'request_id'=>$businessId];
         if($action==='acknowledge')$payload['proof']=$proof;
         $body=json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
@@ -132,8 +125,7 @@ final class SifInternalUC020bProjectionClient
                 ||($action==='inspect'&&$result['status']!=='QUOTE_PREVIEW')
                 ||($action==='bind-approved-amount'&&$result['status']!=='APPROVED_AMOUNT_BOUND')
                 ||($action==='prepare'&&!in_array($result['status'],
-                    ['WAITING_RECONFIRMATION','READY_FOR_WEB'],true))
-                ||($action==='acknowledge'&&$result['status']!=='READY_FOR_WEB')
+                    ['READY_FOR_WEB'],true))
                 ||in_array($action,['complete','reconcile'],true)
                     &&$result['status']!=='DONE'
                 ||($action==='reconcile-notification'

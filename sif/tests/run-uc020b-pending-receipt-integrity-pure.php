@@ -16,7 +16,7 @@ function fixture(string $type = '5'): array
     $enrollment = [
         'DNI' => '12345678Z', 'CURS' => 'COURSE_A',
         'ANY' => 2026, 'MES' => 'O1', 'TIPUS_DESC' => $type,
-        'NOM' => 'Protected Person', 'CORREU' => 'private@example.com',
+        'IDPAG'=>901,'NOM' => 'Protected Person', 'CORREU' => 'private@example.com',
     ];
     // The independent source of this formula is WEB Uc107EnrollmentMutex.
     $academic = 'uc107:reg:' . substr(hash('sha256', json_encode(
@@ -32,7 +32,7 @@ function fixture(string $type = '5'): array
         'edition' => 'O1',
         'type' => (int)$type,
         'gross' => '100.00',
-        'net' => '80.00',
+        'net' => '80.00','idpag'=>901,
     ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     return [$enrollment, [
         'REQUEST_HASH' => REQUEST_SHA,

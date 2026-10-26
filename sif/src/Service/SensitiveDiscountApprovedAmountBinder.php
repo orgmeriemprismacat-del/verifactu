@@ -133,22 +133,12 @@ final class SensitiveDiscountApprovedAmountBinder
                 || !hash_equals($works[0]['PAYLOAD_HASH'],hash('sha256',$reviewCanonical))) {
                 throw SifException::conflict('UC020b REVIEW journal integrity cannot be verified.');
             }
-            // A durable REVIEW digest alone cannot qualify an erased or
-            // replaced UC-116 attachment. Reuse the same evidence-row policy
-            // as the projection journal, under the existing SIF transaction.
             $evidence=self::one($db,
-                'SELECT UUID_EVIDENCE,STORAGE_STATUS,ACCESS_CLASSIFICATION,CONTENT_HASH,DELETED_AT
-                 FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE',
-                [$works[0]['UUID_EVIDENCE']]);
-            if($evidence===null
-                || ($evidence['UUID_EVIDENCE']??null)!==$works[0]['UUID_EVIDENCE']
-                || ($evidence['STORAGE_STATUS']??null)!=='READY'
-                || ($evidence['ACCESS_CLASSIFICATION']??null)!=='RESTRICTED'
-                || !in_array(($evidence['DELETED_AT']??null),[null,''],true)
-                || !is_string($evidence['CONTENT_HASH']??null)
-                || !hash_equals($payload['content_hash'],$evidence['CONTENT_HASH'])) {
-                throw SifException::conflict('UC020b reviewed evidence changed before approved amount binding.');
+                'SELECT * FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE', [$works[0]['UUID_EVIDENCE']]);
+            if($evidence===null || ($evidence['UUID_EVIDENCE']??null)!==$works[0]['UUID_EVIDENCE']) {
+                throw SifException::conflict('UC020b reviewed evidence is missing before amount binding.');
             }
+            DiscountEvidenceReviewedCustody::assertReviewed($db, $case, $evidence, $payload['content_hash']);
             if(($this->authorizePriceBinding)($actorId,$case,$op)!==true) {
                 throw SifException::forbidden('UC020b price binding is not authorized for this case.');
             }

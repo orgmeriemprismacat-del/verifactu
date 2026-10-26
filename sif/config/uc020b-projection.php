@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 // Internal UC-020b project price API. Disabled in every environment by default.
 // This does not configure or approve any documentary entitlement, price,
-// retention rule, reconfirmation UX or all-channel payment fence.
+// new retention rule or all-channel payment fence. Manual review does not
+// require student reacceptance (decision -03).
 if (getenv('SIF_ENV') !== 'development'
     || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
     throw new RuntimeException('UC020b projection endpoint disabled.', 503);
@@ -42,7 +43,7 @@ return [
     'grant_codes_by_action' => $readJson('SIF_UC020B_PROJECTION_GRANT_CODES_JSON'),
     'pending_operation_statuses' => $readJson('SIF_UC020B_PROJECTION_PENDING_STATUSES_JSON',true),
     'web_writer' => ['dsn'=>$webDsn,'user'=>$webUser,'password'=>$webPassword],
-    // An explicitly deployed private provider supplies seven independent
+    // An explicitly deployed private provider supplies six independent
     // closures. No PHP source, dynamic class or callback comes from JSON/POST.
     'hooks_path' => dirname(__DIR__).'/config/private/uc020b-projection-hooks.php',
 ];

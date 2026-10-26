@@ -117,7 +117,7 @@ final class SensitiveDiscountPendingCommercialStager
                 ||preg_match('/^uc107:reg:[a-f0-9]{54}$/D',(string)($receipt['ACADEMIC_KEY']??''))!==1
                 ||(string)($receipt['DISCOUNT_TYPE']??'')!==$type
                 ||(string)($student['VALID_DESC']??'')!=='0'
-                ||(int)($student['IDPAG']??-1)!==0
+                ||(int)($student['IDPAG']??0)<1
                 ||(int)($student['USUARI']??-1)!==0
                 ||preg_match('/^[0-9]{4}$/D',(string)($student['ANY']??''))!==1
                 ||preg_match('/^[A-Z0-9]{1,2}$/D',$edition)!==1){
@@ -149,7 +149,7 @@ final class SensitiveDiscountPendingCommercialStager
             $discountText=DecimalAmount::format($gross-$net);
             $price=json_encode(['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
                 'request_sha256'=>$requestHash,'quote_sha256'=>$receipt['QUOTE_FINGERPRINT'],
-                'discount_type'=>$type,'gross'=>$grossText,'net'=>$netText,
+                'discount_type'=>$type,'gross'=>$grossText,'net'=>$netText,'idpag'=>(int)$student['IDPAG'],
                 'payment_enabled'=>false,'fiscal_authorized'=>false],JSON_THROW_ON_ERROR);
             // Not a fiscal tax classification. A fiscal builder must refuse it.
             $tax=json_encode(['schema'=>'UC020B_UNDETERMINED_TAX_V1',

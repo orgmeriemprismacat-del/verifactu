@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * UC-020b provisional WEB enrollment: no IDPAG, payment, SMTP or fiscal issue.
+ * UC-020b provisional WEB enrollment: canonical IDPAG, no payment, SMTP or fiscal issue.
  * DEV-only and disabled by default. All catalog permissions are explicit.
  */
 header('Cache-Control: private, no-store, max-age=0');

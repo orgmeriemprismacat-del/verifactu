@@ -11,7 +11,7 @@ declare(strict_types=1);
 final class UC020bSecretaryProjectionGate
 {
     private const ACTIONS=[
-        'inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification',
+        'inspect','bind-approved-amount','prepare','complete','reconcile','reconcile-notification',
     ];
 
     /**
@@ -24,9 +24,7 @@ final class UC020bSecretaryProjectionGate
             throw new RuntimeException('UC020b projection action unavailable.',422);
         }
         $keys=array_keys($post);sort($keys);
-        $expected=$action==='acknowledge'
-            ? ['action','csrfToken','proof','request_id','uuid_validation']
-            : ['action','csrfToken','request_id','uuid_validation'];
+        $expected=['action','csrfToken','request_id','uuid_validation'];
         if($keys!==$expected) {
             throw new RuntimeException('UC020b signed projection fields invalid.',422);
         }
@@ -42,14 +40,6 @@ final class UC020bSecretaryProjectionGate
             'action'=>$action,'uuid_validation'=>strtolower($uuid),
             'request_id'=>$id,
         ];
-        if($action==='acknowledge'){
-            $proof=$post['proof'];
-            if(!is_string($proof)||strlen($proof)<16||strlen($proof)>4096
-                ||strpbrk($proof,"\0\r\n")!==false){
-                throw new RuntimeException('UC020b reconfirmation proof invalid.',422);
-            }
-            $safe['proof']=$proof;
-        }
         return $safe;
     }
 
@@ -86,7 +76,7 @@ final class UC020bSecretaryProjectionGate
         }
         if($action==='inspect'){
             if(($reply['status']??null)!=='QUOTE_PREVIEW'
-                ||($reply['requires_reconfirmation']??null)!==true
+                ||($reply['requires_reconfirmation']??null)!==false
                 ||($reply['commercial_applied']??null)!==false
                 ||!is_string($reply['quote_revision']??null)
                 ||preg_match('/^[A-Za-z0-9._:-]{2,80}$/D',$reply['quote_revision'])!==1
@@ -99,29 +89,19 @@ final class UC020bSecretaryProjectionGate
                 'status'=>'QUOTE_PREVIEW',
                 'proposed_net'=>$reply['proposed_net'],
                 'quote_revision'=>$reply['quote_revision'],
-                'requires_reconfirmation'=>true,'commercial_applied'=>false,
+                'requires_reconfirmation'=>false,'commercial_applied'=>false,
             ];
         }
 
-        if($action==='prepare'||$action==='acknowledge'){
-            $valid=$action==='prepare'
-                ? ['WAITING_RECONFIRMATION','READY_FOR_WEB']
-                : ['READY_FOR_WEB'];
-            if(!in_array($reply['status']??null,$valid,true)
+        if($action==='prepare'){
+            if(($reply['status']??null)!=='READY_FOR_WEB'
                 ||!is_bool($reply['idempotency_reused']??null)
                 ||($reply['web_applied']??null)!==false
-                ||($action==='prepare'
-                    &&($reply['requires_reconfirmation']??null)!==true)
-                ||($action==='prepare'&&($reply['status']??null)==='READY_FOR_WEB'
-                    &&($reply['idempotency_reused']??null)!==true)) {
-                throw new RuntimeException('UC020b pending projection journal not confirmed.',409);
+                ||($reply['requires_reconfirmation']??null)!==false){
+                throw new RuntimeException('UC020b reviewed projection journal not confirmed.',409);
             }
-            return $base+[
-                'status'=>$reply['status'],
-                'idempotency_reused'=>$reply['idempotency_reused'],
-                'web_applied'=>false,
-                'requires_reconfirmation'=>$action==='prepare',
-            ];
+            return $base+['status'=>'READY_FOR_WEB','idempotency_reused'=>$reply['idempotency_reused'],
+                'web_applied'=>false,'requires_reconfirmation'=>false];
         }
         if($action==='complete'||$action==='reconcile'){
             if(($reply['status']??null)!=='DONE'

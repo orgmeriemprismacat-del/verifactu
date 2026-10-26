@@ -56,7 +56,9 @@ final class DiscountEvidenceCommercialProjectionPolicy
         }
         return [
             'decision' => $decision['DECISION'],
-            'state' => $approved ? 'APPLIED' : 'AWAITING_RECONFIRMATION',
+            // Manual documentary decision applies the corresponding tariff;
+            // the pupil may subsequently request the ordinary cancellation.
+            'state' => 'APPLIED',
             'target_type' => $type,
             'original_amount' => DecimalAmount::format($original),
             'base_amount' => DecimalAmount::format($baseCents),

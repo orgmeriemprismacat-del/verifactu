@@ -46,16 +46,14 @@ final class SensitiveDiscountProjectionApplication
             || preg_match('/^[A-Za-z0-9._:-]{8,120}$/D', $businessId) !== 1) {
             throw SifException::validation('UC020b signed projection request identity invalid.');
         }
-        $expected = $action === 'acknowledge'
-            ? ['action','proof','request_id','uuid_validation']
-            : ['action','request_id','uuid_validation'];
+        $expected=['action','request_id','uuid_validation'];
         $keys = array_keys($request);
         sort($keys);
         if ($keys !== $expected) {
             throw SifException::validation('UC020b signed projection request shape not allowlisted.');
         }
         if (!in_array($action, [
-            'inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification'
+            'inspect','bind-approved-amount','prepare','complete','reconcile','reconcile-notification'
         ], true)) {
             throw SifException::validation('UC020b projection action not supported.');
         }
@@ -96,22 +94,10 @@ final class SensitiveDiscountProjectionApplication
                 'status' => 'QUOTE_PREVIEW',
                 'proposed_net' => $proposal['proposed_net'],
                 'quote_revision' => $proposal['quote_revision'],
-                'requires_reconfirmation' => true,
+                'requires_reconfirmation' => false,
                 'commercial_applied' => false,
                 'payment_enabled' => false,
             ];
-        }
-        if ($action === 'acknowledge') {
-            $proof = $request['proof'] ?? null;
-            if (!is_string($proof) || strlen($proof) < 16 || strlen($proof) > 4096
-                || strpbrk($proof, "\0\r\n") !== false) {
-                throw SifException::validation('UC020b signed confirmation proof invalid.');
-            }
-            return $this->actions->dispatch($sif, $web, $actor, $businessId, $action, [
-                'proposal' => $proposal,
-                'proof' => $proof,
-                'now' => new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-            ]);
         }
         return $this->actions->dispatch($sif, $web, $actor, $businessId, $action, [
             'proposal' => $proposal,
@@ -151,7 +137,7 @@ final class SensitiveDiscountProjectionApplication
             || preg_match('/^[A-Za-z0-9._:-]{2,80}$/D', $proposal['quote_revision']) !== 1
             || !is_string($proposal['proposal_fingerprint'])
             || preg_match('/^[a-f0-9]{64}$/D', $proposal['proposal_fingerprint']) !== 1
-            || ($proposal['needs_reconfirmation'] ?? null) !== true
+            || ($proposal['needs_reconfirmation'] ?? null) !== false
             || ($proposal['price_applied'] ?? null) !== false
             || ($proposal['payment_enabled'] ?? null) !== false) {
             throw SifException::conflict('UC020b backend proposal is not an exact nonbillable offer.');

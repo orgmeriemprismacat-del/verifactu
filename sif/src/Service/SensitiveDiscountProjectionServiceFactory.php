@@ -68,7 +68,7 @@ final class SensitiveDiscountProjectionServiceFactory
 
         $required = [
             'authorize_case','no_economic_effects','resolve_quote',
-            'verify_fresh_quote','verify_consent','payment_fence',
+            'verify_fresh_quote','payment_fence',
             'resolve_fresh_proposal',
         ];
         $actual = is_array($hooks) ? array_keys(array_diff_key($hooks, ['notification'=>true])) : [];
@@ -110,12 +110,7 @@ final class SensitiveDiscountProjectionServiceFactory
                 ($hooks['no_economic_effects'])($db, $case, $operation) === true
         );
         $journal = new SensitiveDiscountProjectionJournal($statuses, $authorized, $fresh);
-        $reconfirmation = new SensitiveDiscountProjectionReconfirmation(
-            $journal,
-            static fn(string $actor, string $requestId, array $proposal, string $proof): bool =>
-                ($hooks['verify_consent'])($actor, $requestId, $proposal, $proof) === true,
-            $fresh
-        );
+        $reconfirmation = null; // No student reacceptance after manual review (-03).
         $webWriter = new SensitiveDiscountWebProjectionWriter(
             $statuses, $authorized, $fresh, $fence
         );

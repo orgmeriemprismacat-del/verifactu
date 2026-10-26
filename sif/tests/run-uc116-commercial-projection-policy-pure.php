@@ -20,7 +20,7 @@ ok($approved['target_type']===5,'approval category');
 ok($approved['target_amount']==='74.00','approval precise net');
 $denied=$decision;$denied['DECISION']='REJECTED';
 $ordinary=P::plan($source,$denied,'100.00','74.00',false,null);
-ok($ordinary['state']==='AWAITING_RECONFIRMATION','rejected remains blocked');
+ok($ordinary['state']==='APPLIED','rejected tariff applies without student acceptance');
 ok($ordinary['target_type']===0 && $ordinary['target_amount']==='100.00','ordinary fallback');
 $ap=P::plan($source,$denied,'100.00','74.00',true,'82.00');
 ok($ap['target_type']===1 && $ap['target_amount']==='82.00','AP fallback');

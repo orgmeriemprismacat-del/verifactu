@@ -1107,7 +1107,10 @@
     "src/Service/SensitiveDiscountWebReceiptVerifier.php",
     "src/Service/SensitiveDiscountCommitAcknowledgement.php",
     "src/Service/SensitiveDiscountEconomicEffectGuard.php",
-    "src/Service/SensitiveDiscountApprovedAmountQuoteSource.php"
+    "src/Service/SensitiveDiscountApprovedAmountQuoteSource.php",
+    "src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+    "src/Service/DiscountEvidenceReviewedCustody.php",
+    "src/Service/DocumentaryPrismaStudentDecisionPolicy.php"
   ],
   "webFiles": [
     ".htaccess",

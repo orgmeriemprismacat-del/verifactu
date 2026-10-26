@@ -1,20 +1,17 @@
 (() => {
   'use strict';
-  // Secretary-only UI. All commercial authority, price and consent verification
+  // Secretary-only UI. All commercial authority, price and review verification
   // live on PAY/SIF; these controls neither grant rights nor enable payment.
   const get = id => document.getElementById(id);
   const form = get('evidence');
   const caseInput = get('validation');
   const requestInput = get('uc020bProjectionRequestId');
-  const proofInput = get('uc020bProjectionConsentProof');
-  const confirmed = get('uc020bProjectionConfirmed');
   const previewOutput = get('uc020bProjectionOffer');
   const statusOutput = get('uc020bProjectionStatus');
   const buttons = {
     'bind-approved-amount': get('uc020bProjectionBind'),
     inspect: get('uc020bProjectionInspect'),
     prepare: get('uc020bProjectionPrepare'),
-    acknowledge: get('uc020bProjectionAcknowledge'),
     complete: get('uc020bProjectionComplete'),
     reconcile: get('uc020bProjectionReconcile'),
     'reconcile-notification': get('uc020bProjectionNotify'),
@@ -29,15 +26,13 @@
   let busy = false;
   let invalidated = false;
   let uncertain = null;
-  let replayProof = null; // Only in ephemeral memory for an uncertain acknowledge.
 
   const currentCase = () => caseInput.value.trim().toLowerCase();
   const caseMatches = () => uuidPattern.test(currentCase()) && (caseId === null || currentCase() === caseId);
   const requestMatches = () => requestId === null || requestInput.value.trim() === requestId;
   const status = message => { statusOutput.textContent = message; };
   const offer = message => { previewOutput.textContent = message; };
-  const validProof = value => typeof value === 'string' && value.length >= 16 &&
-    value.length <= 4096 && !/[\0\r\n]/.test(value);
+
 
   function refresh() {
     const trusted = !busy && !invalidated && caseMatches() && requestMatches();
@@ -45,8 +40,6 @@
     buttons['bind-approved-amount'].disabled = !trusted || paused || stage !== 'IDLE';
     buttons.inspect.disabled = !trusted || paused || !['IDLE','QUOTED'].includes(stage);
     buttons.prepare.disabled = !trusted || paused || stage !== 'QUOTED' || quote === null;
-    buttons.acknowledge.disabled = !trusted || paused || stage !== 'WAITING' ||
-      quote === null || !confirmed.checked || !validProof(proofInput.value);
     buttons.complete.disabled = !trusted || paused || stage !== 'READY';
     // A same-ID recovery may be requested after a page reload, but SIF only
     // finalizes a verified receipt belonging to this case and action grant.
@@ -54,8 +47,7 @@
     buttons['reconcile-notification'].disabled = !trusted || paused || stage !== 'DONE';
     buttons.retry.disabled = busy || uncertain === null || !caseMatches() || !requestMatches();
     requestInput.readOnly = caseId !== null;
-    proofInput.disabled = busy || stage !== 'WAITING' || paused || invalidated;
-    confirmed.disabled = busy || stage !== 'WAITING' || paused || invalidated;
+
   }
 
   function bindIdentity(mayCreate) {
@@ -75,13 +67,12 @@
     return {uuid, requestId: candidate};
   }
 
-  async function call(action, uuid, businessId, proof) {
+  async function call(action, uuid, businessId) {
     const data = new FormData();
     data.append('csrfToken', form.elements.csrfToken.value);
     data.append('uuid_validation', uuid);
     data.append('request_id', businessId);
     data.append('action', action);
-    if (action === 'acknowledge') data.append('proof', proof);
     const response = await fetch('ajax/alumnes/projectSensitiveDiscountPrice.php', {
       method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       headers: {'Accept': 'application/json'}, body: data
@@ -102,8 +93,8 @@
     }
     const expected = {
       'bind-approved-amount': ['APPROVED_AMOUNT_BOUND'],
-      inspect: ['QUOTE_PREVIEW'], prepare: ['WAITING_RECONFIRMATION','READY_FOR_WEB'],
-      acknowledge: ['READY_FOR_WEB'], complete: ['DONE'], reconcile: ['DONE'],
+      inspect: ['QUOTE_PREVIEW'], prepare: ['READY_FOR_WEB'],
+      complete: ['DONE'], reconcile: ['DONE'],
       'reconcile-notification': ['NOTIFICATION_RECORDED']
     };
     if (!expected[action].includes(result.status)) {
@@ -114,17 +105,16 @@
         throw new Error('No s’ha verificat la preparació de l’import aprovat.');
       }
     } else if (action === 'inspect') {
-      if (result.requires_reconfirmation !== true || result.commercial_applied !== false ||
+      if (result.requires_reconfirmation !== false || result.commercial_applied !== false ||
           !/^[0-9]{1,10}\.[0-9]{2}$/.test(result.proposed_net || '') ||
           !/^[A-Za-z0-9._:-]{2,80}$/.test(result.quote_revision || '') ||
           Number(result.proposed_net) <= 0) {
         throw new Error('No s’ha rebut una oferta completa i autoritzada.');
       }
-    } else if (action === 'prepare' || action === 'acknowledge') {
+    } else if (action === 'prepare') {
       if (typeof result.idempotency_reused !== 'boolean' || result.web_applied !== false ||
-          (action === 'prepare' && result.requires_reconfirmation !== true) ||
-          (action === 'prepare' && result.status === 'READY_FOR_WEB' && result.idempotency_reused !== true)) {
-        throw new Error('No s’ha verificat el registre de reconfirmació.');
+          result.requires_reconfirmation !== false) {
+        throw new Error('No s’ha verificat el registre de la validació.');
       }
     } else if (action === 'complete' || action === 'reconcile') {
       if (result.web_applied !== true || typeof result.idempotency_reused !== 'boolean') {
@@ -146,49 +136,27 @@
     }
     if (action === 'prepare' && (stage !== 'QUOTED' || quote === null)) return;
     if (action === 'bind-approved-amount' && stage !== 'IDLE') return;
-    if (action === 'acknowledge' && stage !== 'WAITING' && uncertain !== 'acknowledge') return;
     if (action === 'complete' && stage !== 'READY') return;
     if (action === 'reconcile-notification' && stage !== 'DONE') return;
     let binding;
     try { binding = bindIdentity(action === 'inspect' || action === 'bind-approved-amount'); }
     catch (error) { status(error.message); refresh(); return; }
-    let proof = null;
-    if (action === 'acknowledge') {
-      proof = uncertain === 'acknowledge' ? replayProof : proofInput.value;
-      if (!validProof(proof) || (uncertain === null && !confirmed.checked)) {
-        status('Cal una prova opaca vàlida del canal autoritzat i revisar explícitament l’oferta.');
-        refresh(); return;
-      }
-      // This is NOT a locally generated consent; PAY validates it through the
-      // private policy provider against current actor, amount, revision, expiry.
-      replayProof = proof;
-    }
     busy = true; refresh();
     try {
-      const result = await call(action, binding.uuid, binding.requestId, proof);
+      const result = await call(action, binding.uuid, binding.requestId);
       uncertain = null;
       if (action === 'bind-approved-amount') {
-        status('Import aprovat preparat al SIF. Consulta la tarifa abans de reconfirmar; cap cobrament habilitat.');
+        status('Import aprovat preparat al SIF. Consulta la tarifa abans d’aplicar el resultat; cap cobrament habilitat.');
       } else if (action === 'inspect') {
         quote = {net: result.proposed_net, revision: result.quote_revision};
-        stage = 'QUOTED'; confirmed.checked = false; proofInput.value = '';
+        stage = 'QUOTED';
         offer('Import proposat: ' + quote.net + ' € · Revisió: ' + quote.revision);
-        status('Oferta consultada; no s’ha aplicat res. Requereix consentiment verificable i permisos UC020B_.');
+        status('Tarifa consultada; pendent d’aplicar el resultat de la validació.');
       } else if (action === 'prepare') {
-        if (result.status === 'READY_FOR_WEB') {
-          // A durable replay already carries a server-verified confirmation.
-          // Do NOT demand an old opaque token or create a second consent.
-          stage = 'READY'; replayProof = null; proofInput.value = ''; confirmed.checked = false;
-          status('Reconfirmació anterior verificada al SIF pel mateix ID. WEB continua pendent; cap cobrament habilitat.');
-        } else {
-          stage = 'WAITING';
-          status('Petició durable: WAITING_RECONFIRMATION. Falta la prova de reconfirmació autoritzada.');
-        }
-      } else if (action === 'acknowledge') {
-        stage = 'READY'; replayProof = null; proofInput.value = ''; confirmed.checked = false;
-        status('Reconfirmació acreditada al SIF. WEB encara no s’ha modificat; no s’ha habilitat el cobrament.');
+        stage = 'READY';
+        status('Validació registrada al SIF. Es pot aplicar la tarifa; no s’ha habilitat cap cobrament.');
       } else if (action === 'complete' || action === 'reconcile') {
-        stage = 'DONE'; replayProof = null; proofInput.value = ''; confirmed.checked = false;
+        stage = 'DONE';
         status('Projecció DONE verificada. No s’ha habilitat cap cobrament ni s’ha enviat cap correu.');
       } else {
         status('Notificació neutra registrada a l’outbox; NO s’ha enviat cap correu.');
@@ -207,8 +175,6 @@
     if (caseId !== null && stage !== 'IDLE') invalidated = true;
     quote = null;
     offer('Sense oferta vigent per aplicar.');
-    confirmed.checked = false;
-    proofInput.value = '';
     refresh();
   }
   caseInput.addEventListener('input', markChanged);
@@ -222,9 +188,7 @@
   for (const id of ['submit','resolve','requestCase']) {
     get(id).addEventListener('click', markChanged);
   }
-  proofInput.addEventListener('input', refresh);
-  confirmed.addEventListener('change', refresh);
-  for (const action of ['inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification']) {
+  for (const action of ['inspect','bind-approved-amount','prepare','complete','reconcile','reconcile-notification']) {
     buttons[action].addEventListener('click', () => { void execute(action); });
   }
   buttons.retry.addEventListener('click', () => { if (uncertain !== null) void execute(uncertain); });

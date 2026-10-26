@@ -129,7 +129,7 @@ final class SensitiveDiscountWebProjectionWriter
             if ($stored['proposal_sha256'] !== $proposal['proposal_fingerprint']
                 || $stored['review_sha256'] !== $review[0]['PAYLOAD_HASH']
                 || $stored['actor_sha256'] !== hash('sha256', $actor)
-                || !isset($stored['confirmation_sha256'])) {
+                || !in_array($stored['schema']??null,[SensitiveDiscountProjectionPayload::SCHEMA,SensitiveDiscountProjectionPayload::REVIEW_SCHEMA],true)) {
                 throw SifException::conflict('UC020b WEB writer confirmation or review binding diverged.');
             }
             $reviewPayload = self::reviewPayload($review[0], $case, $proposal);
@@ -137,16 +137,11 @@ final class SensitiveDiscountWebProjectionWriter
                 throw SifException::conflict('UC020b WEB writer reviewer mismatch.');
             }
             $proofs = self::rows($sifDb,
-                'SELECT UUID_EVIDENCE, CONTENT_HASH, STORAGE_STATUS, ACCESS_CLASSIFICATION, DELETED_AT
-                 FROM discount_evidence WHERE UUID_VALIDATION=? AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE',
-                [$proposal['uuid_validation']]);
-            if (count($proofs) !== 1
-                || ($proofs[0]['UUID_EVIDENCE'] ?? null) !== $review[0]['UUID_EVIDENCE']
-                || ($proofs[0]['STORAGE_STATUS'] ?? null) !== 'READY'
-                || ($proofs[0]['ACCESS_CLASSIFICATION'] ?? null) !== 'RESTRICTED'
-                || !hash_equals((string)($proofs[0]['CONTENT_HASH'] ?? ''), $reviewPayload['content_hash'])) {
-                throw SifException::conflict('UC020b reviewed documentary evidence is missing or changed.');
+                'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2 FOR UPDATE', [$proposal['uuid_validation']]);
+            if (count($proofs) !== 1 || ($proofs[0]['UUID_EVIDENCE'] ?? null) !== $review[0]['UUID_EVIDENCE']) {
+                throw SifException::conflict('UC020b reviewed documentary evidence is missing or ambiguous.');
             }
+            DiscountEvidenceReviewedCustody::assertReviewed($sifDb, $case, $proofs[0], $reviewPayload['content_hash']);
             if (($this->verifyFreshQuote)($sifDb,$case,$op,$proposal) !== true) {
                 throw SifException::unavailable('UC020b WEB writer quote is not freshly confirmed.');
             }
@@ -208,7 +203,7 @@ final class SensitiveDiscountWebProjectionWriter
                     || $receipt['uuid_validation'] !== $proposal['uuid_validation']
                     || $receipt['uuid_operation'] !== $proposal['uuid_operation']
                     || $receipt['proposal_sha256'] !== $proposal['proposal_fingerprint']
-                    || $existing[0]['CONFIRMATION_SHA256'] !== $stored['confirmation_sha256']
+                    || $existing[0]['CONFIRMATION_SHA256'] !== SensitiveDiscountProjectionPayload::authorizationDigest($stored)
                     || $existing[0]['QUOTE_REVISION'] !== $proposal['quote_revision']
                     || $receipt['valid_desc'] !== $proposal['expected_valid_desc']
                     || $receipt['discount_type'] !== $proposal['new_discount_type']
@@ -250,7 +245,7 @@ final class SensitiveDiscountWebProjectionWriter
                     'id_insc' => $proposal['id_insc'],
                     'decision' => $proposal['decision'],
                     'proposal_sha256' => $proposal['proposal_fingerprint'],
-                    'confirmation_sha256' => $stored['confirmation_sha256'],
+                    'confirmation_sha256' => SensitiveDiscountProjectionPayload::authorizationDigest($stored),
                     'quote_revision' => $proposal['quote_revision'],
                     'old_net' => DecimalAmount::format($frozen),
                     'net' => DecimalAmount::format($target),
@@ -341,7 +336,7 @@ final class SensitiveDiscountWebProjectionWriter
             'proposal_fingerprint','needs_reconfirmation','price_applied','payment_enabled'];
         sort($expected);
         if ($keys !== $expected
-            || $proposal['needs_reconfirmation'] !== true
+            || !is_bool($proposal['needs_reconfirmation'])
             || $proposal['price_applied'] !== false
             || $proposal['payment_enabled'] !== false
             || !is_string($proposal['uuid_validation'])

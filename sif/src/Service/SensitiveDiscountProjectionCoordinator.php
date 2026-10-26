@@ -29,7 +29,7 @@ final class SensitiveDiscountProjectionCoordinator
     /** Compose actual UC-020b services without implementing a competing writer. */
     public static function fromServices(
         SensitiveDiscountProjectionJournal $journal,
-        SensitiveDiscountProjectionReconfirmation $reconfirmation,
+        ?SensitiveDiscountProjectionReconfirmation $reconfirmation,
         SensitiveDiscountWebProjectionWriter $webWriter,
         SensitiveDiscountProjectionFinalizer $finalizer,
         ?SensitiveDiscountNeutralNotificationOutboxService $notifications = null
@@ -38,7 +38,7 @@ final class SensitiveDiscountProjectionCoordinator
             static fn (\PDO $db, string $actor, string $id, array $proposal): array =>
                 $journal->prepare($db, $actor, $id, $proposal),
             static fn (\PDO $db, string $actor, string $id, array $proposal, string $proof, \DateTimeImmutable $now): array =>
-                $reconfirmation->acknowledge($db, $actor, $id, $proposal, $proof, $now),
+                $reconfirmation===null?throw SifException::validation('Student price acceptance is retired.'): $reconfirmation->acknowledge($db, $actor, $id, $proposal, $proof, $now),
             static fn (\PDO $sif, \PDO $web, string $actor, string $id, array $proposal): array =>
                 $webWriter->apply($sif, $web, $actor, $id, $proposal),
             static fn (\PDO $sif, \PDO $web, string $actor, string $id): array =>
@@ -54,10 +54,10 @@ final class SensitiveDiscountProjectionCoordinator
         self::identity($sif, null, $actor, $requestId);
         $result = ($this->prepare)($sif, $actor, $requestId, $proposal);
         self::assertStage($result, ['WAITING_RECONFIRMATION', 'READY_FOR_WEB'], false, $requestId);
-        if (($result['requires_reconfirmation'] ?? null) !== true) {
+        if (($result['requires_reconfirmation'] ?? null) !== ($proposal['needs_reconfirmation']??true)) {
             throw SifException::conflict('UC020b proposal was not marked for reconfirmation.');
         }
-        return self::interim($result, true);
+        return self::interim($result, ($result['requires_reconfirmation']??true));
     }
 
     /** Requires explicit, backend-verified price reconfirmation. */
@@ -225,9 +225,7 @@ final class SensitiveDiscountProjectionCoordinator
             }
             $safe['uuid_validation'] = $result['uuid_validation'];
         }
-        if ($needsReconfirmation) {
-            $safe['requires_reconfirmation'] = true;
-        }
+        $safe['requires_reconfirmation'] = $needsReconfirmation;
         return $safe;
     }
 

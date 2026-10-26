@@ -66,7 +66,7 @@ check($state['options'][CURLOPT_SSL_VERIFYPEER]===true
     &&$state['options'][CURLOPT_PROTOCOLS]===CURLPROTO_HTTPS,
     'verified TLS, HTTPS and no redirects are required');
 $state['configured']=true;
-foreach(['bind-approved-amount'=>'APPROVED_AMOUNT_BOUND','prepare'=>'WAITING_RECONFIRMATION','acknowledge'=>'READY_FOR_WEB',
+foreach(['bind-approved-amount'=>'APPROVED_AMOUNT_BOUND','prepare'=>'READY_FOR_WEB',
     'complete'=>'DONE','reconcile'=>'DONE','reconcile-notification'=>'NOTIFICATION_RECORDED'] as $action=>$status){
     $state['result']=['request_id'=>BUSINESS_ID,'uuid_validation'=>CASE_UUID,
         'status'=>$status,'payment_enabled'=>false];

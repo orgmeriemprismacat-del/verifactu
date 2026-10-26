@@ -94,7 +94,7 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
             $this->db->enrollments[]=['ID'=>$this->db->lastId,'ANY'=>$p[0],'MES'=>$p[1],'CURS'=>$p[2],
                 'NOM'=>$p[3],'COGNOMS'=>$p[4],'CORREU'=>$p[5],'DNI'=>$p[6],
                 'POBLACIO'=>$p[7],'TELEFON'=>$p[8],'A_PAGAR'=>$p[9],
-                'IDPAG'=>0,'PAGAMENT'=>'0.00','TIPUS_DESC'=>$p[10],'VALID_DESC'=>0,
+                'IDPAG'=>$p[10],'PAGAMENT'=>'0.00','TIPUS_DESC'=>$p[11],'VALID_DESC'=>0,
                 'USUARI'=>0,'OBSERVACIONS'=>null,'COMENTARIS'=>null];
             $this->affected=1;$this->db->inserts++;
         } elseif(str_starts_with($this->sql,'INSERT INTO uc020b_pending_enrollment_request')){
@@ -138,7 +138,7 @@ function post():array{
     ];
 }
 function writer(Uc020bPendingWriterFakeDb $db):UC020bPendingEnrollmentWriter{
-    return new UC020bPendingEnrollmentWriter($db,['5'=>['COURSE_A']]);
+    return new UC020bPendingEnrollmentWriter($db,['5'=>['COURSE_A']],static fn():int=>901);
 }
 $pass=0;$fail=0;
 function check(bool $ok,string $label):void{global $pass,$fail;if($ok){++$pass;echo '[PASS] '.$label.PHP_EOL;}else{++$fail;fwrite(STDERR,'[FAIL] '.$label.PHP_EOL);}}
@@ -150,7 +150,7 @@ check($res['status']==='PENDING_SIF'&&!$res['payment_enabled']&&!$res['sif_case_
 check($res['id_insc']===1 && count($db->enrollments)===1,'only one pending WEB enrollment');
 check(count($db->receipts)===1&&$db->commits===1&&$db->inserts===2,'enrollment and receipt committed in same transaction');
 check(!$db->locked&&!$db->active,'academic named lock and transaction released on success');
-check($db->enrollments[0]['IDPAG']===0 && $db->enrollments[0]['PAGAMENT']==='0.00','no payment intent or IDPAG issued');
+check($db->enrollments[0]['IDPAG']===901 && $db->enrollments[0]['PAGAMENT']==='0.00','canonical IDPAG reserved without payment intent');
 check($db->enrollments[0]['USUARI']===0 && $db->enrollments[0]['OBSERVACIONS']===null,'no Moodle account or private reason created');
 check(!array_key_exists('DNI',$db->receipts[0])&&!array_key_exists('CORREU',$db->receipts[0]),'opaque receipt stores no plaintext PII');
 $replay=writer($db)->submit(post());
@@ -197,12 +197,12 @@ $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['nom']='';err(422,fn()=>wri
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['email']="bad\r\nBcc:test";err(422,fn()=>writer($db)->submit($bad),'mail injection blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['dni']=true;err(422,fn()=>writer($db)->submit($bad),'boolean identity blocked');
 $db=new Uc020bPendingWriterFakeDb();
-$allWriter=new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']]);
+$allWriter=new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']],static fn():int=>901);
 $allReply=$allWriter->submit(post());
 check($allReply['status']==='PENDING_SIF'&&!$allReply['payment_enabled'],
     'TOTS category uses existing WEB course price row without a per-course grant');
 $db=new Uc020bPendingWriterFakeDb();$db->discounts=[];
-err(409,fn()=>(new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']]))->submit(post()),
+err(409,fn()=>(new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']],static fn():int=>901))->submit(post()),
     'TOTS cannot invent a missing active course tariff');
 $db=new Uc020bPendingWriterFakeDb();err(503,fn()=>new UC020bPendingEnrollmentWriter($db,[]),'empty commercial catalog not approved');
 // Silent read failures must not become an absent idempotency receipt or an
@@ -253,6 +253,16 @@ foreach(['prepareFailureSql','fetchFailureSql'] as $fault){
     check(count($db->receipts)===1&&count($db->enrollments)===1,'release uncertainty never erases committed receipt');
     $db->$fault=null;
     check(writer($db)->submit(post())['idempotency_reused']===true,'release failure recovers same request without duplicate');
+}
+$db=new Uc020bPendingWriterFakeDb();$allocations=0;
+$allocate=static function()use(&$allocations):int{++$allocations;return 901;};
+$boundWriter=new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']],$allocate);
+$boundWriter->submit(post());$boundWriter->submit(post());
+check($allocations===1&&count($db->enrollments)===1,'idempotent enrollment reserves exactly one canonical IDPAG');
+foreach([null,static fn()=>0,static fn()=>-1,static fn()=>2147483648,static fn()=>true,static fn()=>'901'] as $allocator){
+    $db=new Uc020bPendingWriterFakeDb();
+    err(503,fn()=>(new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']],$allocator))->submit(post()),'missing or malformed canonical IDPAG allocation blocks enrollment');
+    check($db->enrollments===[]&&$db->receipts===[]&&!$db->active&&!$db->locked,'invalid allocation releases locks without partial enrollment');
 }
 echo 'UC020b pending WEB enrollment writer: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);

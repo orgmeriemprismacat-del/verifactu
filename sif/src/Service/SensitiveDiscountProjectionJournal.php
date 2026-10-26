@@ -110,19 +110,12 @@ final class SensitiveDiscountProjectionJournal
             }
             $this->assertReview($case, $review);
             $evidence = $this->one($db,
-                'SELECT UUID_EVIDENCE, STORAGE_STATUS, ACCESS_CLASSIFICATION, CONTENT_HASH,
-                    DELETED_AT FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE',
-                [$review['UUID_EVIDENCE']]);
-            if ($evidence === null || $evidence['UUID_EVIDENCE'] !== $review['UUID_EVIDENCE']
-                || $evidence['STORAGE_STATUS'] !== 'READY'
-                || $evidence['ACCESS_CLASSIFICATION'] !== 'RESTRICTED'
-                || !$this->empty($evidence['DELETED_AT'] ?? null)) {
-                throw SifException::conflict('UC020b reviewed evidence is not private and READY.');
+                'SELECT * FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE', [$review['UUID_EVIDENCE']]);
+            if ($evidence === null || $evidence['UUID_EVIDENCE'] !== $review['UUID_EVIDENCE']) {
+                throw SifException::conflict('UC020b reviewed evidence is missing.');
             }
             $reviewPayload = json_decode((string)$review['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
-            if (!hash_equals((string)$evidence['CONTENT_HASH'], $reviewPayload['content_hash'])) {
-                throw SifException::conflict('UC020b evidence and review content hashes differ.');
-            }
+            DiscountEvidenceReviewedCustody::assertReviewed($db, $case, $evidence, $reviewPayload['content_hash']);
             $this->assertAmountsAndFingerprint($case, $operation, $review, $proposal);
             if (($this->assertFreshQuote)($db, $case, $operation, $proposal) !== true) {
                 throw SifException::unavailable('UC020b fresh authoritative quote is not verified.');
@@ -130,12 +123,12 @@ final class SensitiveDiscountProjectionJournal
 
             // A schema-bound digest is durable even when MySQL JSON reorders
             // keys on storage. The payload contains no raw documentary cause.
-            $payload = SensitiveDiscountProjectionPayload::pending(
-                $proposal['proposal_fingerprint'], (string)$review['PAYLOAD_HASH'], $actor
-            );
-            $encoding = SensitiveDiscountProjectionPayload::encode(
-                $payload, SensitiveDiscountProjectionPayload::WAITING
-            );
+            $needsReconfirmation=$proposal['needs_reconfirmation'];
+            $initialStatus=$needsReconfirmation?SensitiveDiscountProjectionPayload::WAITING:SensitiveDiscountProjectionPayload::READY;
+            $payload=$needsReconfirmation
+                ? SensitiveDiscountProjectionPayload::pending($proposal['proposal_fingerprint'],(string)$review['PAYLOAD_HASH'],$actor)
+                : SensitiveDiscountProjectionPayload::reviewed($proposal['proposal_fingerprint'],(string)$review['PAYLOAD_HASH'],$actor,(string)$case['VALIDATED_AT']);
+            $encoding=SensitiveDiscountProjectionPayload::encode($payload,$initialStatus);
             $json = $encoding['json'];
             $payloadHash = $encoding['hash'];
             $existing = $this->one($db,
@@ -170,7 +163,7 @@ final class SensitiveDiscountProjectionJournal
                     throw SifException::conflict('UC020b projection replay binding changed.');
                 }
                 SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b journal replay commit outcome is uncertain.');
-                return self::result($requestId, $validation, $state, true);
+                return self::result($requestId, $validation, $state, true,$needsReconfirmation);
             }
             if ($requireExisting) {
                 throw SifException::conflict('UC020b signed confirmation requires an existing projection request.');
@@ -185,7 +178,7 @@ final class SensitiveDiscountProjectionJournal
             $insert = $db->prepare('INSERT INTO discount_evidence_work
                 (REQUEST_ID, WORK_KIND, UUID_VALIDATION, UUID_EVIDENCE, ACTOR_ID,
                     PAYLOAD_HASH, PAYLOAD_JSON, STATUS)
-                VALUES (?,\'PRICE_PROJECTION\',?,?,?,?,?,\'WAITING_RECONFIRMATION\')');
+                VALUES (?,\'PRICE_PROJECTION\',?,?,?,?,?,\''.$initialStatus.'\')');
             if ($insert === false) throw SifException::unavailable('UC020b projection journal insert not available.');
             if ($insert->execute([$requestId, $validation, $review['UUID_EVIDENCE'], $actor, $payloadHash, $json]) !== true) {
                 throw SifException::unavailable('UC020b projection journal insert execution failed.');
@@ -194,7 +187,7 @@ final class SensitiveDiscountProjectionJournal
                 throw SifException::conflict('UC020b projection journal insert did not persist.');
             }
             SensitiveDiscountCommitAcknowledgement::commit($db, 'UC020b journal commit outcome is uncertain.');
-            return self::result($requestId, $validation, 'WAITING_RECONFIRMATION', false);
+            return self::result($requestId, $validation, $initialStatus, false,$needsReconfirmation);
         } catch (\Throwable $error) {
             SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
             throw $error;
@@ -222,7 +215,7 @@ final class SensitiveDiscountProjectionJournal
             || preg_match('/^[A-Za-z0-9_.:-]{2,80}$/D', $p['quote_revision']) !== 1
             || !is_string($p['proposal_fingerprint'])
             || preg_match('/^[a-f0-9]{64}$/D', $p['proposal_fingerprint']) !== 1
-            || $p['needs_reconfirmation'] !== true
+            || !is_bool($p['needs_reconfirmation'])
             || $p['price_applied'] !== false || $p['payment_enabled'] !== false) {
             throw SifException::validation('UC020b projection request is not an exact trusted proposal.');
         }
@@ -335,14 +328,14 @@ final class SensitiveDiscountProjectionJournal
         return $rows;
     }
 
-    private static function result(string $requestId, string $validation, string $status, bool $reused): array
+    private static function result(string $requestId, string $validation, string $status, bool $reused,bool $requiresReconfirmation=true): array
     {
         return [
             'request_id'=>$requestId,
             'uuid_validation'=>$validation,
             'status'=>$status,
             'idempotency_reused'=>$reused,
-            'requires_reconfirmation'=>true,
+            'requires_reconfirmation'=>$requiresReconfirmation,
             'web_applied'=>false,
             'payment_enabled'=>false,
         ];

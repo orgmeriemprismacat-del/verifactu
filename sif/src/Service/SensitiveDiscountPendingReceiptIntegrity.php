@@ -25,7 +25,9 @@ final class SensitiveDiscountPendingReceiptIntegrity
         $year = $enrollment['ANY'] ?? null;
         $edition = $enrollment['MES'] ?? null;
         $type = $enrollment['TIPUS_DESC'] ?? null;
-        if (!is_string($dni) || preg_match('/^[A-Z0-9-]{4,10}$/D', $dni) !== 1
+        $idpag=filter_var($enrollment['IDPAG']??null,FILTER_VALIDATE_INT);
+        if (!is_int($idpag)||$idpag<1||$idpag>2147483647
+            || !is_string($dni) || preg_match('/^[A-Z0-9-]{4,10}$/D', $dni) !== 1
             || !is_string($course) || preg_match('/^[A-Z0-9_.:-]{1,10}$/D', $course) !== 1
             || (!is_string($year) && !is_int($year))
             || preg_match('/^[0-9]{4}$/D', (string)$year) !== 1
@@ -50,6 +52,7 @@ final class SensitiveDiscountPendingReceiptIntegrity
             'type' => (int)$type,
             'gross' => $gross,
             'net' => $net,
+            'idpag' => $idpag,
         ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         if (($receipt['REQUEST_HASH'] ?? null) !== $requestHash
             || !is_string($receipt['ACADEMIC_KEY'] ?? null)

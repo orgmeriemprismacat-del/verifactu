@@ -110,7 +110,7 @@ $proposal=[
     'uuid_validation'=>VALIDATION,'uuid_operation'=>OPERATION,'id_insc'=>712,
     'decision'=>'APPROVED','expected_valid_desc'=>1,'new_discount_type'=>5,
     'proposed_net'=>'80.00','quote_revision'=>'rev1','proposal_fingerprint'=>str_repeat('b',64),
-    'needs_reconfirmation'=>true,'price_applied'=>false,'payment_enabled'=>false
+    'needs_reconfirmation'=>false,'price_applied'=>false,'payment_enabled'=>false
 ];
 $preflight=new SensitiveDiscountProjectionPreflight();
 $preflight->proposal=$proposal;
@@ -118,8 +118,8 @@ $events=[];
 $coordinator=new SensitiveDiscountProjectionCoordinator(
     static function($db,$a,$rid,$quote)use(&$events):array{
         $events[]='prepare';
-        return ['request_id'=>$rid,'status'=>'WAITING_RECONFIRMATION',
-            'requires_reconfirmation'=>true,'idempotency_reused'=>false,
+        return ['request_id'=>$rid,'status'=>'READY_FOR_WEB',
+            'requires_reconfirmation'=>false,'idempotency_reused'=>false,
             'web_applied'=>false,'payment_enabled'=>false];
     },
     static function($db,$a,$rid,$quote,$proof,$now)use(&$events):array{
@@ -177,13 +177,13 @@ blocks(403,fn()=>$app->handle($sif,$web,$actor,$body),'foreign business request 
 $sif->work=[];
 $events=[];
 $result=$app->handle($sif,$web,$actor,['action'=>'prepare']+array_diff_key($body,['action'=>true]));
-check($result['status']==='WAITING_RECONFIRMATION'&&$events===['prepare'],'prepare uses real coordinator and server proposal');
+check($result['status']==='READY_FOR_WEB'&&$events===['prepare'],'prepare uses real coordinator and server proposal');
 $sif->work=[['UUID_VALIDATION'=>VALIDATION,'WORK_KIND'=>'PRICE_PROJECTION','STATUS'=>'WAITING_RECONFIRMATION']];
 $events=[];
 $confirm=['action'=>'acknowledge','uuid_validation'=>VALIDATION,
     'request_id'=>REQUEST,'proof'=>str_repeat('x',32)];
-$result=$app->handle($sif,$web,$actor,$confirm);
-check($result['status']==='READY_FOR_WEB'&&$events===['acknowledge'],'server-time consent acknowledges existing journal');
+blocks(422,fn()=>$app->handle($sif,$web,$actor,$confirm),'student price reacceptance action retired');
+check($events===[],'retired action invokes no stage service');
 $invalid=$confirm;$invalid['proof']='short';
 blocks(422,fn()=>$app->handle($sif,$web,$actor,$invalid),'too short opaque reconfirmation denied');
 foreach (["\0", "\r", "\n"] as $byte) {

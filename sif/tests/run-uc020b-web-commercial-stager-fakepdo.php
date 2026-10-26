@@ -38,7 +38,7 @@ final class Uc020bStageFakeDb extends PDO {
         $this->student=['ID'=>712,'ANY'=>2026,'MES'=>'O1','CURS'=>'COURSE_A',
             'NOM'=>'Alumne','COGNOMS'=>'Prova','DNI'=>'12345678Z',
             'CORREU'=>'student@example.com','POBLACIO'=>'Barcelona','TELEFON'=>'600000000',
-            'A_PAGAR'=>'80.00','IDPAG'=>0,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
+            'A_PAGAR'=>'80.00','IDPAG'=>901,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
             'VALID_DESC'=>0,'USUARI'=>0];
         $key='uc107:reg:'.substr(hash('sha256',json_encode(
             ['web_dev','12345678Z','COURSE_A',2026,'O1'],
@@ -46,7 +46,7 @@ final class Uc020bStageFakeDb extends PDO {
         $fingerprint=hash('sha256',json_encode([
             'academic_lock'=>$key,'request_hash'=>REQUEST_HASH,
             'course'=>'COURSE_A','year'=>2026,'edition'=>'O1',
-            'type'=>5,'gross'=>'100.00','net'=>'80.00',
+            'type'=>5,'gross'=>'100.00','net'=>'80.00','idpag'=>901,
         ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
         $this->receipt=['REQUEST_HASH'=>REQUEST_HASH,
             'ACADEMIC_KEY'=>$key,'ID_INSC'=>712,

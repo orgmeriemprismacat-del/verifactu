@@ -41,8 +41,6 @@ function fixture():array{
                 ||$proposal['quote_revision']!==$state->quote['revision'])return false;
             $state->proposal=$proposal;return true;
         },
-        'verify_consent'=>static fn($actor,$id,$proposal,$proof)=>$state->consent
-            &&$actor==='operator'&&$id===FLOW_REQUEST&&$proof==='synthetic-proof:'.hash('sha256',$id.'|'.$proposal['proposal_fingerprint']),
         'payment_fence'=>static fn()=>$state->fence,
         'resolve_fresh_proposal'=>static fn()=>$state->proposal,
         'notification'=>['template_code'=>'COURSE_PRICE_UPDATED_ALUMNE','template_version'=>'synthetic-v1',
@@ -60,8 +58,20 @@ function action(array $f,string $action,?string $proof=null):array{
 function ready(array $f):void{
     if($f[0]->data['case']['STATUS']==='APPROVED')action($f,'bind-approved-amount');
     action($f,'prepare');
-    $proof='synthetic-proof:'.hash('sha256',FLOW_REQUEST.'|'.$f[4]->proposal['proposal_fingerprint']);
-    action($f,'acknowledge',$proof);
+
+}
+
+function erased(array $f):void{
+    $d=&$f[0]->data;
+    $d['evidence']+=['STORAGE_REF'=>'discount-evidence/'.Uc020bProjectionFlowPdo::EVIDENCE.'.bin','SIZE_BYTES'=>123];
+    $payload=json_encode(['validation'=>Uc020bProjectionFlowPdo::CASE_ID,'evidence'=>Uc020bProjectionFlowPdo::EVIDENCE,
+        'ref'=>$d['evidence']['STORAGE_REF'],'hash'=>$d['evidence']['CONTENT_HASH'],'size'=>123,'actor'=>'worker'],JSON_THROW_ON_ERROR);
+    $d['erasure']=['REQUEST_ID'=>'uc116-erase:'.Uc020bProjectionFlowPdo::EVIDENCE,'WORK_KIND'=>'ERASURE',
+        'STATUS'=>'DONE','UUID_VALIDATION'=>Uc020bProjectionFlowPdo::CASE_ID,'UUID_EVIDENCE'=>Uc020bProjectionFlowPdo::EVIDENCE,
+        'PAYLOAD_JSON'=>$payload,'PAYLOAD_HASH'=>hash('sha256',$payload),'ACTOR_ID'=>'worker','COMPLETED_AT'=>'2027-01-26 09:00:00'];
+    $d['evidence']['STORAGE_STATUS']='DELETED';$d['evidence']['DELETED_AT']=$d['erasure']['COMPLETED_AT'];
+    $d['evidence']['DELETION_PROOF_HASH']=hash('sha256',json_encode(['request'=>$d['erasure']['REQUEST_ID'],
+        'binding_hash'=>$d['erasure']['PAYLOAD_HASH'],'absent_at'=>$d['erasure']['COMPLETED_AT']],JSON_THROW_ON_ERROR));
 }
 
 $f=fixture();[$sif,$web]=$f;
@@ -76,10 +86,7 @@ check($replay['idempotency_reused']===true&&$sif->writes===1,'binder replay does
 $preview=action($f,'inspect');
 check($preview['proposed_net']==='80.00'&&$sif->writes===1&&$web->writes===0,'preview works after amount binding and adds no writes');
 $prepared=action($f,'prepare');
-check($prepared['status']==='WAITING_RECONFIRMATION'&&$web->writes===0,'real journal prepared before any WEB change');
-$proof='synthetic-proof:'.hash('sha256',FLOW_REQUEST.'|'.$f[4]->proposal['proposal_fingerprint']);
-$confirmed=action($f,'acknowledge',$proof);
-check($confirmed['status']==='READY_FOR_WEB'&&$web->writes===0,'real consent/reconfirmation keeps WEB pending');
+check($prepared['status']==='READY_FOR_WEB'&&$prepared['requires_reconfirmation']===false&&$web->writes===0,'manual review prepares READY without student acceptance or WEB changes');
 $done=action($f,'complete');
 check($done['status']==='DONE'&&$done['request_id']===FLOW_REQUEST&&$done['payment_enabled']===false,'real WEB CAS and SIF finalizer complete through factory');
 check($web->writes===2&&$web->data['receipt']!==null&&$sif->data['review']['STATUS']==='DONE'
@@ -87,9 +94,16 @@ check($web->writes===2&&$web->data['receipt']!==null&&$sif->data['review']['STAT
 check($sif->data['outbox']===[],'complete never implicitly enqueues notification');
 $writes=[$sif->writes,$web->writes];$again=action($f,'reconcile');
 check($again['idempotency_reused']===true&&[$sif->writes,$web->writes]===$writes,'DONE reconciliation repeats no mutation');
+$sif->beginTransaction();
+$checkout=(new \Prisma\Sif\Service\DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$web->data['web']);
+check($checkout['provenance']==='UC020B_VERIFIED'&&$checkout['idpag']===901,'canonical checkout qualifies the original completed UC020b lineage without changing SOURCE_TYPE');
+$sif->rollBack();
 $notice=action($f,'reconcile-notification');
 check($notice['status']==='NOTIFICATION_RECORDED'&&$notice['uuid_validation']===Uc020bProjectionFlowPdo::CASE_ID
     &&$notice['notification_delivery_performed']===false&&count($sif->data['outbox'])===1,'explicit authorized notification uses real outbox repository');
+$noticePayload=json_decode((string)array_values($sif->data['outbox'])[0]['PAYLOAD_JSON'],true);
+check(($noticePayload['price_reconfirmed']??null)===false
+    &&($noticePayload['authorization_kind']??null)==='ADMINISTRATIVE_REVIEW','outbox never invents student acceptance for an administrative review');
 $noticeAgain=action($f,'reconcile-notification');
 check($noticeAgain['request_id']===FLOW_REQUEST&&count($sif->data['outbox'])===1&&$web->writes===2,'notification replay is idempotent without WEB CAS');
 
@@ -139,10 +153,23 @@ foreach(['AP','ORDINARY'] as $offer){
         'net'=>$offer==='AP'?'90.00':'100.00','discount'=>$offer==='AP'?'10.00':'0.00']);
     blocked(409,fn()=>action($denied,'bind-approved-amount'),'rejected '.$offer.' case never binds an approved amount');
     ready($denied);$done=action($denied,'complete');$notice=action($denied,'reconcile-notification');
+    $denied[0]->beginTransaction();
+    try{$proof=(new \Prisma\Sif\Service\DiscountEvidenceCheckoutProvenanceGuard())->verify($denied[0],$denied[1],$denied[1]->data['web']);}
+    finally{$denied[0]->rollBack();}
+    check($proof['provenance']==='UC020B_VERIFIED','denied '.$offer.' checkout preserves original documentary origin');
+    if($offer==='AP'){
+        $snapshot=(new \Prisma\Sif\Service\LegacyPrismaStudentPriceSnapshotResolver())->resolve($denied[1],[
+            'inscription'=>$denied[1]->data['web'],'course'=>['ID_PREU'=>1,'HORES'=>'30','NOM_CURS'=>'Synthetic course'],
+            'documentary_price_projection'=>$proof]);
+        check($snapshot['net_amount']==='90.00'&&$snapshot['price_rule_version']==='UC020B_DOCUMENTARY_REVIEW_V2',
+            'documentary AP checkout uses verified receipt price, not the USOC denial path');
+        check(\Prisma\Sif\Service\DocumentaryPrismaStudentDecisionPolicy::fromProof($proof,$snapshot,$denied[1]->data['web'])['eligible']===true,
+            'real canonical provenance authorizes the reviewed AP decision without old enrollment-time history');
+    }
     check($done['status']==='DONE'&&$notice['status']==='NOTIFICATION_RECORDED'
         &&$denied[1]->data['web']['TIPUS_DESC']===($offer==='AP'?1:0)
         &&$denied[1]->data['web']['A_PAGAR']===$denied[4]->quote['net'],
-        'real factory preserves denied '.$offer.' proposal, consent and neutral notice');
+        'real factory preserves denied '.$offer.' tariff without student acceptance and neutral notice');
 }
 $missing=fixture();unset($missing[2]['roles_by_action']['bind-approved-amount'],$missing[2]['grant_codes_by_action']['bind-approved-amount']);
 blocked(403,fn()=>action($missing,'bind-approved-amount'),'no role or grant is inferred for the new binder action');
@@ -156,6 +183,42 @@ foreach([['outcome'=>'REJECTED'],['offer_type'=>'AP'],['revision'=>null],['extra
     $fault=fixture();$fault[4]->quote=array_replace($fault[4]->quote,$changes);
     blocked(503,fn()=>action($fault,'bind-approved-amount'),'malformed or nonapproved binding quote rejected');
     check($fault[0]->writes===0&&$fault[1]->writes===0,'invalid quote causes no mutation');
+}
+// Three-month retention never depends on the speed of commercial projection.
+foreach(['before-binding','after-ready'] as $phase){
+    $recovered=fixture();
+    if($phase==='after-ready')ready($recovered);
+    erased($recovered);
+    if($phase==='before-binding')ready($recovered);
+    check(action($recovered,'complete')['status']==='DONE','projection recovers after verified erasure '.$phase);
+    $recovered[0]->beginTransaction();
+    try{$proof=(new \Prisma\Sif\Service\DiscountEvidenceCheckoutProvenanceGuard())->verify($recovered[0],$recovered[1],$recovered[1]->data['web']);
+        check($proof['provenance']==='UC020B_VERIFIED','checkout preserves resolved case after verified erasure');}
+    finally{$recovered[0]->rollBack();}
+}
+foreach(['missing','incomplete','digest','content-binding'] as $kind){
+    $bad=fixture();erased($bad);
+    if($kind==='missing')$bad[0]->data['erasure']=null;
+    if($kind==='incomplete')$bad[0]->data['erasure']['STATUS']='PREPARED';
+    if($kind==='digest')$bad[0]->data['evidence']['DELETION_PROOF_HASH']=str_repeat('f',64);
+    if($kind==='content-binding')$bad[0]->data['evidence']['STORAGE_REF']='discount-evidence/other.bin';
+    blocked(409,fn()=>action($bad,'bind-approved-amount'),'erased evidence rejects '.$kind.' deletion lineage');
+    check($bad[0]->writes===0&&$bad[1]->writes===0,'invalid erasure cannot bind or project a price');
+}
+// The canonical checkout must reject partial, stale or altered documentary lineage.
+foreach(['pending','payer','receipt','review','identity'] as $kind){
+    $bad=fixture();ready($bad);
+    if($kind!=='pending')action($bad,'complete');
+    if($kind==='payer')$bad[1]->data['web']['IDPAG']=902;
+    if($kind==='receipt')$bad[1]->data['receipt']['RECEIPT_SHA256']=str_repeat('f',64);
+    if($kind==='review')$bad[0]->data['review']['PAYLOAD_HASH']=str_repeat('f',64);
+    if($kind==='identity')$bad[1]->data['web']['DNI']='87654321Z';
+    $bad[0]->beginTransaction();
+    try{
+        blocked(409,fn()=>(new \Prisma\Sif\Service\DiscountEvidenceCheckoutProvenanceGuard())->verify($bad[0],$bad[1],$bad[1]->data['web']),
+            'canonical checkout rejects '.$kind.' documentary lineage');
+    }finally{$bad[0]->rollBack();}
+    check(!$bad[0]->active&&!$bad[1]->active,'checkout failure releases only owned read transactions');
 }
 echo 'UC020b real factory flow: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail?1:0);

@@ -10,7 +10,7 @@ require_once __DIR__ . '/UC020bPendingSelectionGuard.php';
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
  * Only callable with an explicitly authorized documentary category/course
  * policy from trusted WEB server configuration; no category is enabled by
- * default. No IDPAG, fiscal/payment intent, SMTP, capacity claim or Moodle
+ * default. A canonical IDPAG is reserved; no fiscal/payment intent, SMTP, capacity claim or Moodle
  * entitlement is ever created. The resulting WEB row must be staged in SIF
  * separately before a per-case document may be requested or reviewed.
  */
@@ -20,7 +20,7 @@ final class UC020bPendingEnrollmentWriter
     private array $approvedRequestableProducts = [];
 
     /** @param array<string,list<string>> $approvedRequestableProducts */
-    public function __construct(private PDO $db, array $approvedRequestableProducts)
+    public function __construct(private PDO $db, array $approvedRequestableProducts, private ?Closure $reserveIdpag=null)
     {
         if ($approvedRequestableProducts === []) {
             throw new RuntimeException('UC020B_PENDING_CATALOG_NOT_CONFIGURED', 503);
@@ -53,7 +53,10 @@ final class UC020bPendingEnrollmentWriter
         if (!is_array($config) || array_is_list($config)) {
             throw new RuntimeException('UC020B_PENDING_CATALOG_NOT_CONFIGURED',503);
         }
-        return new self($db,$config);
+        return new self($db,$config,static function():int {
+            require_once dirname(__DIR__).'/ConnexioBBDD_PreparedStatment.php';
+            return (new ConnexioBBDDSTMT())->reserveIdPag();
+        });
     }
 
     /**
@@ -109,10 +112,10 @@ final class UC020bPendingEnrollmentWriter
                 // No client supplied amount may enter the financial snapshot.
                 $quote=$this->authoritativeQuote($course,(int)$year,$edition,$type,$posted);
                 $requestHash=hash('sha256',$requestToken);
-                $fingerprint=hash('sha256',json_encode([
+                $fingerprintFor=static fn(int $idpag):string=>hash('sha256',json_encode([
                     'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
                     'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
-                    'gross'=>$quote['gross'],'net'=>$quote['net'],
+                    'gross'=>$quote['gross'],'net'=>$quote['net'],'idpag'=>$idpag,
                 ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
                 $receipts=$this->all('SELECT * FROM uc020b_pending_enrollment_request WHERE REQUEST_HASH=? FOR UPDATE',[$requestHash]);
                 if (count($receipts)>1)throw new RuntimeException('UC020B_DUPLICATE_REQUEST_RECEIPT',409);
@@ -122,24 +125,28 @@ final class UC020bPendingEnrollmentWriter
                     $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
-                        || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprint
+                        || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
                         || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
                     $this->commitConfirmed();
-                    return self::result($id,true);
+                    return self::result($id,true,(int)$actual[0]['IDPAG']);
                 }
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
                     [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
                 if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
+                $idpag=($this->reserveIdpag)();
+                if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
+                $fingerprint=$fingerprintFor($idpag);
                 $insert=$this->db->prepare('INSERT INTO inscripcions '
                     .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
-                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,0,0,0.00,?,0)');
+                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,0,?,0.00,?,0)');
                 if ($insert===false || $insert->execute([
-                    (int)$year,$edition,$course,$first,$last,$email,$dni,$city,(int)$telephone,$quote['net'],$type,
+                    (int)$year,$edition,$course,$first,$last,$email,$dni,$city,(int)$telephone,$quote['net'],$idpag,$type,
                 ])!==true || $insert->rowCount()!==1) {
                     throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
                 }
@@ -155,7 +162,7 @@ final class UC020bPendingEnrollmentWriter
                 }
                 $this->assertNamedLock($lock);
                 $this->commitConfirmed();
-                return self::result($id,false);
+                return self::result($id,false,$idpag);
             }catch (Throwable $e) {
                 try {
                     if ($this->db->inTransaction() && $this->db->rollBack()!==true) {
@@ -241,7 +248,7 @@ final class UC020bPendingEnrollmentWriter
             && (string)($row['TELEFON']??'')===$telephone
             && (int)($row['TIPUS_DESC']??0)===$type
             && (int)($row['VALID_DESC']??-1)===0
-            && (int)($row['IDPAG']??-1)===0
+            && (int)($row['IDPAG']??0)>0
             && $paid===0
             && $amount===CourseRegistrationPriceGuard::cents($net);
     }
@@ -306,9 +313,9 @@ final class UC020bPendingEnrollmentWriter
             throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409,$e);
         }
     }
-    private static function result(int $id,bool $reused):array
+    private static function result(int $id,bool $reused,int $idpag):array
     {
-        return ['status'=>'PENDING_SIF','id_insc'=>$id,'idempotency_reused'=>$reused,
+        return ['status'=>'PENDING_SIF','id_insc'=>$id,'idpag'=>$idpag,'idempotency_reused'=>$reused,
             'payment_enabled'=>false,'document_approved'=>false,'place_reserved'=>false,
             'sif_case_created'=>false,'mail_sent'=>false];
     }

@@ -21,7 +21,8 @@ final class LegacyPrismaStudentPriceSnapshotResolver
             throw SifException::validation('Legacy course context is incomplete.');
         }
 
-        foreach (['DATA_INSC', 'CURS', 'MES', 'A_PAGAR'] as $field) {
+        $documentary=$courseContext['documentary_price_projection']??null;
+        foreach (is_array($documentary)?['ID','IDPAG','CURS','MES','A_PAGAR']:['DATA_INSC', 'CURS', 'MES', 'A_PAGAR'] as $field) {
             if (!array_key_exists($field, $inscription) || $inscription[$field] === '' || $inscription[$field] === null) {
                 throw SifException::validation('Missing legacy inscription commercial field ' . $field);
             }
@@ -36,6 +37,31 @@ final class LegacyPrismaStudentPriceSnapshotResolver
         // Casting an oversized decimal saturates to PHP_INT_MAX, potentially
         // selecting a different historical tariff or matching a stale offer.
         $idPreu = $this->positiveInt($course['ID_PREU'], 'course.ID_PREU');
+
+        if(is_array($documentary)){
+            $uc020b=($documentary['provenance']??null)==='UC020B_VERIFIED';
+            $uc116=($documentary['provenance']??null)==='UC116_VERIFIED';
+            $pricingDigest=$uc020b?($documentary['receipt_sha256']??null):($documentary['projection_sha256']??null);
+            if((!$uc020b&&!$uc116)
+                ||($documentary['enrollment_id']??null)!==(int)$inscription['ID']
+                ||($documentary['idpag']??null)!==(int)$inscription['IDPAG']
+                ||($documentary['decision']??null)!=='REJECTED'
+                ||preg_match('/^[a-f0-9]{64}$/D',(string)$pricingDigest)!==1){
+                throw SifException::conflict('AP checkout lacks verified documentary lineage.');
+            }
+            $gross=$this->moneyToCents($documentary['gross_amount']??null,'documentary gross');
+            $net=$this->moneyToCents($documentary['payable_amount']??null,'documentary net');
+            $discount=$this->moneyToCents($documentary['discount_amount']??null,'documentary discount');
+            if($gross!==$net+$discount||$discount<=0||$net!==$this->moneyToCents($inscription['A_PAGAR'],'WEB net')){
+                throw SifException::conflict('Verified documentary AP price and WEB differ.');
+            }
+            return ['gross_amount'=>$this->centsToMoney($gross),'discount_amount'=>$this->centsToMoney($discount),
+                'net_amount'=>$this->centsToMoney($net),'course_title'=>trim((string)$course['NOM_CURS']),
+                'price_rule_version'=>$uc020b?'UC020B_DOCUMENTARY_REVIEW_V2':'UC116_DOCUMENTARY_REVIEW_V2',
+                'price_source'=>['id_preu'=>$idPreu,($uc020b?'receipt_sha256':'projection_sha256')=>$pricingDigest,
+                    'quote_revision'=>$documentary['quote_revision']??null],
+                'tax_snapshot'=>['regime'=>'EXEMPT','iva_pct'=>'0.00','iva_import'=>'0.00']];
+        }
 
         // A denied USOC inscription has a new offer at the decision date, not
         // its original USOC DATA_INSC. Never reconstruct this from today's AP

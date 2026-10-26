@@ -22,9 +22,16 @@ final class Uc020bProjectionFlowPdo extends PDO
     public function __construct(public string $side)
     {
         if($side==='WEB'){
-            $this->data=['web'=>['ID'=>712,'IDPAG'=>0,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
-                'VALID_DESC'=>0,'A_PAGAR'=>'80.00','CURS'=>'CF01','MES'=>'OCT2026',
+            $this->data=['web'=>['ID'=>712,'IDPAG'=>901,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
+                'DNI'=>'12345678Z','ANY'=>2026,'VALID_DESC'=>0,'A_PAGAR'=>'80.00','CURS'=>'CF01','MES'=>'OCT2026',
                 'CORREU'=>'synthetic@example.test'],'receipt'=>null];
+            $academic='uc107:reg:'.substr(hash('sha256',json_encode(['web_dev','12345678Z','CF01',2026,'OCT2026'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
+            // Checkout fixtures below use canonical two-character edition O1.
+            $this->data['web']['MES']='O1';
+            $academic='uc107:reg:'.substr(hash('sha256',json_encode(['web_dev','12345678Z','CF01',2026,'O1'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
+            $this->data['pending']=['REQUEST_HASH'=>str_repeat('b',64),'ACADEMIC_KEY'=>$academic,
+                'QUOTE_FINGERPRINT'=>hash('sha256',json_encode(['academic_lock'=>$academic,'request_hash'=>str_repeat('b',64),
+                    'course'=>'CF01','year'=>2026,'edition'=>'O1','type'=>5,'gross'=>'100.00','net'=>'80.00','idpag'=>901],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR))];
             return;
         }
         $review=json_encode(['actor'=>'reviewer','validation'=>self::CASE_ID,
@@ -32,9 +39,9 @@ final class Uc020bProjectionFlowPdo extends PDO
             'content_hash'=>str_repeat('a',64)],JSON_THROW_ON_ERROR);
         $this->data=[
             'operation'=>['UUID_OPERATION'=>self::OP,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'712',
-                'CURRENCY'=>'EUR','STATUS'=>'PENDING_VALIDATION','GROSS_AMOUNT'=>'100.00',
+                'PRICE_SNAPSHOT_JSON'=>json_encode(['schema'=>'UC020B_WEB_PENDING_V1','idpag'=>901,'source_id'=>712,'request_sha256'=>str_repeat('b',64),'gross'=>'100.00','net'=>'80.00'],JSON_THROW_ON_ERROR),'CURRENCY'=>'EUR','STATUS'=>'PENDING_VALIDATION','GROSS_AMOUNT'=>'100.00',
                 'DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00','PRODUCT_CODE'=>'CF01',
-                'PRODUCT_EDITION'=>'OCT2026','UUID_INTENT'=>null,'UUID_PAYMENT'=>null,'UUID_FACTURA'=>null],
+                'PRODUCT_EDITION'=>'O1','UUID_INTENT'=>null,'UUID_PAYMENT'=>null,'UUID_FACTURA'=>null],
             'case'=>['UUID_VALIDATION'=>self::CASE_ID,'UUID_OPERATION'=>self::OP,
                 'SUBJECT_PARTY_KEY'=>'INSCRIPCIO:712','DISCOUNT_TYPE'=>'5','STATUS'=>'APPROVED',
                 'VALIDATED_BY'=>'reviewer','VALIDATED_AT'=>'2026-10-26 09:00:00',
@@ -48,7 +55,7 @@ final class Uc020bProjectionFlowPdo extends PDO
             'evidence'=>['UUID_EVIDENCE'=>self::EVIDENCE,'UUID_VALIDATION'=>self::CASE_ID,
                 'STORAGE_STATUS'=>'READY','ACCESS_CLASSIFICATION'=>'RESTRICTED',
                 'CONTENT_HASH'=>str_repeat('a',64),'DELETED_AT'=>null],
-            'projection'=>null,'outbox'=>[],
+            'projection'=>null,'erasure'=>null,'outbox'=>[],'party'=>['NIF_CIF'=>'12345678Z'],
         ];
     }
     public function inTransaction():bool{return $this->active;}
@@ -89,29 +96,36 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         $p=$params??[];$s=$this->sql;$d=&$this->db->data;$this->rows=[];$this->affected=0;
         if(str_starts_with($s,'SELECT 1 FROM '))return true;
         if(str_contains($s,'FROM information_schema.TABLES')){
-            $this->rows=[['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
+            $this->rows=$p!==[]?array_map(static fn($name)=>['TABLE_NAME'=>$name,'ENGINE'=>'InnoDB'],$p):[['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
                 ['TABLE_NAME'=>'uc020b_web_projection_receipt','ENGINE'=>'InnoDB']];
+        }elseif(str_starts_with($s,'SELECT o.* FROM commercial_operation o ')){
+            if(($p[0]??null)==='712')$this->rows=[$d['operation']];
         }elseif(str_contains($s,'FROM discount_validation v')){
             if(($p[0]??null)===Uc020bProjectionFlowPdo::CASE_ID)$this->rows=[$d['case']+$d['operation']];
         }elseif(str_contains($s,'FROM discount_evidence_access_grant')){
             $code=str_contains($s,' g ')?($p[2]??''):($p[2]??'');
             if($this->db->grants[$code]??false)$this->rows=[['UUID_VALIDATION'=>Uc020bProjectionFlowPdo::CASE_ID]];
+        }elseif(str_contains($s,'FROM commercial_operation_party ')){$this->rows=[$d['party']];
+        }elseif(str_contains($s,'FROM commercial_operation o ')){if(($p[0]??null)==='712')$this->rows=[$d['operation']];
         }elseif(str_contains($s,'FROM commercial_operation ')){
             if(($p[0]??null)===Uc020bProjectionFlowPdo::OP)$this->rows=[$d['operation']];
         }elseif(str_contains($s,'FROM discount_validation ')){
-            if(($p[0]??null)===Uc020bProjectionFlowPdo::CASE_ID)$this->rows=[$d['case']];
+            if(in_array($p[0]??null,[Uc020bProjectionFlowPdo::CASE_ID,Uc020bProjectionFlowPdo::OP],true))$this->rows=[$d['case']];
         }elseif(str_contains($s,'FROM discount_evidence_work ')){
-            if(str_contains($s,"WORK_KIND='REVIEW'")){
+            if(str_contains($s,"WORK_KIND='ERASURE'")){
+                if($d['erasure']!==null)$this->rows=[$d['erasure']];
+            }elseif(str_contains($s,"WORK_KIND='REVIEW'")){
                 if(($p[0]??null)===Uc020bProjectionFlowPdo::CASE_ID)$this->rows=[$d['review']];
             }elseif(str_contains($s,'UUID_EVIDENCE=?')){
                 if($d['projection']!==null&&($p[0]??null)===Uc020bProjectionFlowPdo::EVIDENCE)$this->rows=[$d['projection']];
-            }elseif($d['projection']!==null&&($p[0]??null)===$d['projection']['REQUEST_ID']){
+            }elseif($d['projection']!==null&&(($p[0]??null)===$d['projection']['REQUEST_ID']||(str_contains($s,'UUID_VALIDATION=?')&&($p[0]??null)===Uc020bProjectionFlowPdo::CASE_ID))){
                 $this->rows=[$d['projection']];
             }
         }elseif(str_contains($s,'FROM discount_evidence ')){
             if(in_array($p[0]??null,[Uc020bProjectionFlowPdo::CASE_ID,Uc020bProjectionFlowPdo::EVIDENCE],true))$this->rows=[$d['evidence']];
         }elseif(str_contains($s,'FROM inscripcions ')){
             if(($p[0]??null)===712)$this->rows=[$d['web']];
+        }elseif(str_contains($s,'FROM uc020b_pending_enrollment_request ')){$this->rows=[$d['pending']];
         }elseif(str_contains($s,'FROM uc020b_web_projection_receipt ')){
             if(($p[0]??null)===712&&$d['receipt']!==null)$this->rows=[$d['receipt']];
         }elseif(str_contains($s,'SELECT UTC_TIMESTAMP() AS utc_now')){
@@ -126,10 +140,12 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         }elseif(str_starts_with($s,'INSERT INTO discount_evidence_work')){
             $this->write();if($d['projection']!==null)throw new LogicException('Duplicate work');
             $d['projection']=array_combine(['REQUEST_ID','UUID_VALIDATION','UUID_EVIDENCE','ACTOR_ID','PAYLOAD_HASH','PAYLOAD_JSON'],$p)
-                +['WORK_KIND'=>'PRICE_PROJECTION','STATUS'=>'WAITING_RECONFIRMATION'];$this->affected=1;
+                +['WORK_KIND'=>'PRICE_PROJECTION','STATUS'=>str_contains($s,"'READY_FOR_WEB'")?'READY_FOR_WEB':'WAITING_RECONFIRMATION'];$this->affected=1;
         }elseif(str_starts_with($s,'UPDATE discount_evidence_work')){
             $this->write();
-            if(str_contains($s,"WORK_KIND='REVIEW'")){
+            if(str_contains($s,"WORK_KIND='ERASURE'")){
+                if($d['erasure']!==null)$this->rows=[$d['erasure']];
+            }elseif(str_contains($s,"WORK_KIND='REVIEW'")){
                 if($d['review']['STATUS']==='PENDING_PROJECTION'&&$d['review']['PAYLOAD_HASH']===$p[1]){
                     $d['review']['STATUS']='DONE';$this->affected=1;
                 }

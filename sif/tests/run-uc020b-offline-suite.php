@@ -31,6 +31,7 @@ $files = [
     'sif/tests/run-uc020b-authorized-projection-adapter-pure.php',
     'sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php',
     'sif/tests/run-uc020b-factory-flow-fakepdo.php',
+    'sif/tests/run-uc020b-documentary-ap-decision-pure.php',
     'sif/tests/run-uc020b-projection-route-config-offline.php',
     'sif/tests/run-uc020b-postdone-notification-pure.php',
     'sif/tests/run-uc020b-neutral-notification-plan-pure.php',

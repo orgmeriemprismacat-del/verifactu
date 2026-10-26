@@ -164,16 +164,12 @@ final class SensitiveDiscountProjectionPreflight
             throw SifException::conflict('UC020b UC116 review payload hash does not match.');
         }
         $evidence = $this->rows($sifDb,
-            'SELECT UUID_EVIDENCE, CONTENT_HASH, STORAGE_STATUS, ACCESS_CLASSIFICATION, DELETED_AT '
-            . 'FROM discount_evidence WHERE UUID_VALIDATION=? AND DELETED_AT IS NULL LIMIT 2',
-            [$uuidValidation]);
+            'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2', [$uuidValidation]);
         if (count($evidence) !== 1 || !is_array($evidence[0])
-            || ($evidence[0]['UUID_EVIDENCE'] ?? null) !== (string) $work[0]['UUID_EVIDENCE']
-            || ($evidence[0]['STORAGE_STATUS'] ?? null) !== 'READY'
-            || ($evidence[0]['ACCESS_CLASSIFICATION'] ?? null) !== 'RESTRICTED'
-            || !hash_equals((string)($evidence[0]['CONTENT_HASH'] ?? ''), (string)$payload['content_hash'])) {
-            throw SifException::conflict('UC020b reviewed evidence is not the same private READY file.');
+            || ($evidence[0]['UUID_EVIDENCE'] ?? null) !== (string)$work[0]['UUID_EVIDENCE']) {
+            throw SifException::conflict('UC020b reviewed evidence is missing or ambiguous.');
         }
+        DiscountEvidenceReviewedCustody::assertReviewed($sifDb, $case, $evidence[0], $payload['content_hash'], false);
 
         $quote = ($this->resolveQuote)($sifDb, $case, $operation, $web);
         if (!is_array($quote)) {
@@ -230,8 +226,8 @@ final class SensitiveDiscountProjectionPreflight
             if (($case['RESULT_DISCOUNT_AMOUNT'] ?? null) !== null) {
                 throw SifException::conflict('UC020b rejected case unexpectedly contains an approved amount.');
             }
-            // Denial can only create a new offer, never mark the existing price
-            // as approved. The client must explicitly reconfirm and refreeze.
+            // Denial applies the corresponding server tariff after manual review.
+            // No student reacceptance is required by decision -03.
         }
         $fingerprint = hash('sha256', implode('|', [
             $uuidValidation, $operationId, $idInsc, $decision,
@@ -249,7 +245,7 @@ final class SensitiveDiscountProjectionPreflight
             'proposed_net' => DecimalAmount::format($net),
             'quote_revision' => $quote['revision'],
             'proposal_fingerprint' => $fingerprint,
-            'needs_reconfirmation' => true,
+            'needs_reconfirmation' => false,
             'price_applied' => false,
             'payment_enabled' => false,
         ];

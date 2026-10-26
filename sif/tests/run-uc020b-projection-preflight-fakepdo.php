@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__).'/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SensitiveDiscountProjectionPreflight;
@@ -156,7 +157,7 @@ function inspect(SensitiveDiscountProjectionPreflight $s,array $dbs,string $acto
 $dbs=fixtures();$result=inspect(sut(),$dbs);
 check($result['decision']==='APPROVED'&&$result['expected_valid_desc']===1,'approved preview has expected decision');
 check($result['new_discount_type']===8&&$result['proposed_net']==='80.00','approved amount and type remain frozen');
-check($result['needs_reconfirmation']===true&&!$result['price_applied']&&!$result['payment_enabled'],'preflight never authorizes side effects');
+check($result['needs_reconfirmation']===false&&!$result['price_applied']&&!$result['payment_enabled'],'preflight never authorizes side effects');
 check($dbs[0]->writes===0&&$dbs[1]->writes===0&&$dbs[0]->queries>0&&$dbs[1]->queries>0,'read only across both databases');
 check(!str_contains(json_encode($result,JSON_THROW_ON_ERROR),'secretary'),'preview excludes reviewer and private proof');
 check($result['proposal_fingerprint']===inspect(sut(),$dbs)['proposal_fingerprint'],'stable fingerprint on replay');
