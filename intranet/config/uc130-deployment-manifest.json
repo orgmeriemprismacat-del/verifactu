@@ -252,7 +252,7 @@
     },
     {
       "source": "sif/database/schema-candidates/uc130_receipt_fence_mysql8.sql",
-      "destination": "review-sql/05-uc130_receipt_fence_mysql8.sql",
+      "destination": "review-sql/06-uc130_receipt_fence_mysql8.sql",
       "category": "review-sql",
       "role": "schema-candidate-do-not-apply",
       "owner": "SIF"
@@ -396,6 +396,27 @@
       "category": "review-docs",
       "role": "local-technical-integration-and-acceptance-review",
       "owner": "UC130"
+    },
+    {
+      "source": "sif/database/schema-candidates/uc130_billing_consent_mysql8.sql",
+      "destination": "review-sql/05-uc130_billing_consent_mysql8.sql",
+      "category": "review-sql",
+      "role": "review-only-immutable-billing-consent-candidate",
+      "owner": "SIF"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md",
+      "category": "review-docs",
+      "role": "selective-checkout-scope-decision",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md",
+      "category": "review-docs",
+      "role": "selective-checkout-implementation-and-verification",
+      "owner": "UC130"
     }
   ],
   "dependencies": [
@@ -415,7 +436,7 @@
       "id": "mysql8-candidates",
       "status": "TECHNICAL_REVIEW_REQUIRED",
       "required_for": "Persistent commercial writes and authoritative receipt fence",
-      "description": "Review SQL in numbered order: six commercial tables, one UC107 association table, two handoff tables, one owner-coordination table, then SIF mutex and 27 writer triggers. The immutable billing consent candidate remains a separate owner companion dependency. No automatic installer, DDL, grant changes or activation is authorized."
+      "description": "Review four INTRA candidates, then SIF immutable billing consent, then SIF mutex/27-triggers protocol in the numbered review layout. No automatic installer, DDL, grants or activation is authorized."
     },
     {
       "id": "sif-receipt-fence-review",
@@ -425,16 +446,16 @@
       "source": "00-control/01-governanca/DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md"
     },
     {
-      "id": "pay-owner-pr-976",
-      "status": "SEPARATE_OWNER_DEPENDENCY",
+      "id": "pay-canonical-selective-checkout",
+      "status": "PREPARED_IN_CURRENT_REVIEW_TREE_ACTIVATION_REQUIRED",
       "required_for": "Payment link generation from a confirmed commercial snapshot",
-      "description": "PAY handoff owner must review the additive consumer integration and its existing transfer manifest. This package does not modify or replace the owner manifest, activate PAY or authorize collection."
+      "description": "Canonical CURS checkout is now included selectively with UC130 proof, consent, fractions, replay and PAY launch. The package retains private/configuration/hosting acceptance requirements; source branches #976/#1319 are provenance, not an obligation to merge whole owner trees."
     },
     {
-      "id": "pay-owner-pr-1099",
-      "status": "SEPARATE_OWNER_DEPENDENCY",
+      "id": "pay-legacy-owner-boundaries",
+      "status": "CURRENT_MAIN_OWNERS_PRESERVED",
       "required_for": "Verified intent lifecycle and receipt fence metadata",
-      "description": "Current owner snapshot and its manifest remain authoritative. Additive dependency review must account for UC130ReceiptFence and any consumer integration without copying or overwriting the full SIF/PAY application."
+      "description": "Current main GRUP/PACK internals and return contracts are preserved. Specialized unsupported payment families remain guarded; no whole #1099 integration or fiscal-policy widening is implied."
     },
     {
       "id": "hosting-authority",

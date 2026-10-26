@@ -25,7 +25,9 @@ final class RedsysCourseSifBalanceGuard
         int $idInsc,
         int $idpag,
         int $legacyPaidCents,
-        int $totalCents
+        int $totalCents,
+        ?array $uc130Context = null,
+        bool $initializeLock = true
     ): array {
         if (!$db->inTransaction()) {
             throw new \LogicException('Course balance reconciliation requires a SIF transaction.');
@@ -38,15 +40,18 @@ final class RedsysCourseSifBalanceGuard
 
         // An actual row lock is required: locking an empty intent result set
         // does not serialize two first checkouts for the same enrollment.
-        $db->prepare(
-            'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)'
-        )->execute([$idInsc, $idpag, $this->money($totalCents)]);
+        if ($initializeLock) {
+            $db->prepare(
+                'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)'
+            )->execute([$idInsc, $idpag, $this->money($totalCents)]);
+        }
         $lock = $db->prepare(
             'SELECT IDPAG, CONTRACT_TOTAL FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE'
         );
         $lock->execute([$idInsc]);
         $locked = $lock->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($locked) || $this->cents($locked['CONTRACT_TOTAL']) !== $totalCents
+            || ($uc130Context !== null && (string)($locked['IDPAG'] ?? '') !== (string)$idpag)
         ) {
             throw SifException::conflict(
                 'Course payment total differs from the SIF frozen obligation; fiscal review required.'
@@ -96,7 +101,7 @@ final class RedsysCourseSifBalanceGuard
         // A Redsys charge without its committed enrollment-fund attribution
         // cannot silently disappear from the available balance.
         $stmt = $db->prepare(
-            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT,
+            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
                     p.TIPUS_MOVIMENT, p.METODE, p.ESTAT,
                     i.SOURCE_TYPE, i.SOURCE_ID,
                     (SELECT COALESCE(SUM(m.IMPORT), 0)
@@ -112,6 +117,9 @@ final class RedsysCourseSifBalanceGuard
         );
         $stmt->execute([$idInsc, $idpag]);
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $payment) {
+            if ($uc130Context !== null && Uc130CourseReceiptScope::belongsToSibling($db, $payment, $uc130Context, $idInsc, $idpag)) {
+                continue;
+            }
             if (!in_array((string) $payment['TIPUS_MOVIMENT'], ['CHARGE', 'COMPENSATION'], true)
                 || $this->cents($payment['ALLOCATED']) !== $this->cents($payment['IMPORT'])
             ) {

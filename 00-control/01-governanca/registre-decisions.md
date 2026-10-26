@@ -2360,3 +2360,7 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Integració del codi Intranet UC130, sense activació
 
 [DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10](DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10.md): la petició «podem fusionar doncs la branca amb main?» s’aplica únicament a #1315 com a integració de desenvolupament inactiu. Es documenta el criteri local amb CI encara no executada; merge normal amb SHA esperat, sense bypass de regles. #1099/#1319, DEV, fiscalitat postcobrament, DDL/grants/flags i desplegament continuen fora de l’abast.
+
+## 26/10/2026 — Checkout UC130 selectiu sobre main
+
+[DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.

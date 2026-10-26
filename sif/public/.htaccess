@@ -35,5 +35,7 @@ RewriteCond %{HTTP_HOST} ^pay\.prisma\.cat$ [NC]
 RewriteRule ^maintenance/ - [R=404,END]
 RewriteRule ^(?:api|sif|maintenance)/ - [L]
 RewriteRule ^robots\.txt$ - [END]
+# Native UC130 read-only launch adapter keeps its own DEV/TEST feature gate.
+RewriteRule ^uc130-checkout\.php$ - [END]
 RewriteRule ^ pay-web.php [END]
 
