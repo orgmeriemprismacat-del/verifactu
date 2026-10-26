@@ -211,7 +211,12 @@ final class Uc112ExpiryPdo extends \PDO
     public int $lockingReads = 0;
     public bool $allowInsert = false;
 
+    private bool $transaction=false;
     public function __construct() {}
+    public function inTransaction(): bool {return $this->transaction;}
+    public function beginTransaction(): bool {$this->transaction=true;return true;}
+    public function commit(): bool {$this->transaction=false;return true;}
+    public function rollBack(): bool {$this->transaction=false;return true;}
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -231,17 +236,17 @@ final class Uc112ExpiryStatement extends \PDOStatement
 {
     public function __construct(private Uc112ExpiryPdo $db, private string $sql) {}
 
-    public function fetchColumn(int $column = 0): mixed
-    {
-        if ($this->sql !== 'SELECT DATABASE()') {
-            throw new \LogicException('Unexpected fetchColumn in UC-112 fake PDO');
-        }
-        // No real BD is queried. School takeover is not an active PRE feature.
-        return 'sif_pre';
+    public function fetchColumn(int $column = 0): mixed {
+        if($this->sql==='SELECT DATABASE()') return 'sif_test';
+        if(str_contains($this->sql,'information_schema.TABLES')) return 0;
+        if(preg_match('/^SELECT 1 FROM (redsys_signed_callback_evidence|redsys_notifications|payment_transaction|payment_external_receipt_claim|redsys_callback_queue)\\b/',$this->sql)) return false;
+        throw new \LogicException('Unexpected scalar query');
     }
 
+    public function errorCode(): ?string {return '00000';}
     public function execute(?array $params = null): bool
     {
+        if(str_contains($this->sql,'information_schema.TABLES') || preg_match('/^SELECT 1 FROM (redsys_signed_callback_evidence|redsys_notifications|payment_transaction|payment_external_receipt_claim|redsys_callback_queue)\\b/',$this->sql)) return true;
         if (str_starts_with($this->sql, 'INSERT INTO redsys_payment_intent')) {
             $this->db->inserts++;
             if (!$this->db->allowInsert) {

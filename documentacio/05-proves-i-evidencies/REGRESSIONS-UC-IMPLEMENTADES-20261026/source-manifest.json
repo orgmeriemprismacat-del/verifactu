@@ -1,0 +1,18 @@
+{
+  "sif/src/Service/RedsysCoursePaymentIntentService.php": "f29b9b1d1a28cf0b5603817f3cd478766f4dc290e8ee1b447cdf8ba0b1c71f3b",
+  "sif/tests/Integration/LegacyCourseInvoicePayloadBuilderTest.php": "98f0b1624be1fb883e83471604793c4624694418dd20499c405ee209d130d367",
+  "sif/tests/Integration/ManualCourseInvoicePayloadBuilderTest.php": "be47bbe7bad10bd2e9a5a0ab58f10b4c593da972bb704fa0a54eb23de23cbf20",
+  "sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php": "7b236c03fe95fdcdc5ac2534ee7b4ddeb9f08bae0377a97c7465aa5a5ec0fb6f",
+  "sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php": "57e75c1ae95b5ec80b072bb53d7d2e6d58b88deeb1c1bfad824f8812e0c6d868",
+  "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php": "16aeb70e8c0892367589c6cf63e765209cdd990b1b486269ed0d0cc1dcb4c90a",
+  "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php": "68e35fc373f82ae3dfebdba9164c6efa6b8b493a8a0dfb4f83877aa3fc2513d8",
+  "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php": "9270992983bc1a0042c6318dded99f7df9d62c552730075f46fe8107aa692f00",
+  "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php": "681542c17928a29b0f9b5ad06a318e33cd346fe6d9f78ba64585a8a9cdac17ac",
+  "sif/tests/Unit/InvoicePayloadValidatorTest.php": "bb910560625906ec79a7e7b81e6ab1799af72c358ea06f913acf0030342e6d33",
+  "sif/tests/Unit/LegacyCourseSnapshotRepositoryTest.php": "bbad16cce68d3d9850e1f72216d2202e8ad1ad33ee3b24631697c51294cfad5f",
+  "sif/tests/Unit/RedsysCancelledCourseStatusReadOnlyTest.php": "770d1bef974bc743efef5b7556fe6e9d35cc42b43f6ea9fbecff712a74552a32",
+  "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php": "71678ee989ac6d8c315a60c867b41e2464869130ca724d30c9e93d61eae91827",
+  "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php": "988542dee4c2d63d6d2d72608e3ad68877e1c47adad28c2ba74770b5fb4c66c9",
+  "sif/tests/Unit/Uc112CourseUsocExpiryTest.php": "1ba409d91871ec954d1fb542612f821e4357d9b8a9a53e606dfb8dc92b136d50",
+  "sif/tests/Unit/Uc112RedsysIntentExpiryTest.php": "03085817d80e6188674356540781d56b368c11d2c1fa655804a94a3a3c86ee52"
+}

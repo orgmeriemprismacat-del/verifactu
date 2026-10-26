@@ -27,12 +27,21 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
     {
         $db = $this->fixture(false);
 
-        $result = $this->service()->create($db, $db, [
+        $result = $this->service()->createForPayCheckout($db, $db, [
             'idpag' => 900,
             'requested_amount' => '90.00',
             'terminal' => '1',
             'ds_order' => '720000000001',
             'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => [
+                'billing'=>[
+                    'name'=>'Maria Exemple','nif'=>'12345678Z','address'=>'Carrer Sintetic 1',
+                    'cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona',
+                    'country'=>'ES','email'=>'maria@example.test',
+                ],
+                'payer'=>['name'=>'Maria Exemple','document'=>'12345678Z','source'=>'PAY_CHECKOUT_DECLARED'],
+                'confirmed_at'=>gmdate('Y-m-d\\TH:i:s\\Z'),
+            ],
         ]);
 
         Assert::same('90.00', $result['amount']);
@@ -223,8 +232,12 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
     {
         $db = TestDatabase::fresh();
 
+        $db->exec('DROP TABLE IF EXISTS inscripcions');
+        register_shutdown_function(static function () use ($db): void {
+            $db->exec('DROP TABLE IF EXISTS inscripcions');
+        });
         $db->exec(
-            'CREATE TEMPORARY TABLE inscripcions (
+            'CREATE TABLE inscripcions (
                 ID INT PRIMARY KEY,
                 IDPAG INT NULL,
                 ANY INT NOT NULL,
@@ -234,6 +247,9 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(20) NOT NULL,
+                USOC_PAYMENT_MODEL VARCHAR(30) NULL,
+                ENTITAT BIGINT NULL,
+                TIPUS_INSC VARCHAR(4) NOT NULL DEFAULT "I",
                 CORREU VARCHAR(180) NULL,
                 ADRECA VARCHAR(180) NULL,
                 Codi_Postal VARCHAR(20) NULL,

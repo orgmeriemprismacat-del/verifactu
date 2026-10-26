@@ -21,7 +21,7 @@ final class RedsysCoursePaymentIntentServiceTest
 {
     public function testCreatesIntentFromAuthoritativePendingBalance(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $legacyDb = $this->legacyDb(false);
         $service = $this->service();
 
@@ -51,7 +51,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         $result = $this->service()->create($sifDb, $this->legacyDb(false), [
             'idpag' => 700,
@@ -85,7 +85,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
 
         $first = $service->create($sifDb, $this->legacyDb(false), [
@@ -111,7 +111,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testFractionalCourseUsesPendingStateAsCommercialEventIdentity(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
 
         $first = $service->create($sifDb, $this->legacyDb(true), [
@@ -142,7 +142,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCourseRetryRejectsNonPendingIntentEvenWithoutCallback(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
 
         $first = $service->create($sifDb, $this->legacyDb(true), [
@@ -178,7 +178,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
 
         $first = $service->create($sifDb, $this->legacyDb(true), [
@@ -213,7 +213,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testReconciledFractionCreatesNewCommercialPaymentEvent(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
 
         $first = $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
@@ -273,6 +273,29 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
+    private function freshCourseSif(string $opening): \PDO
+    {
+        $db=TestDatabase::fresh();
+        $this->recordMigratedOpening($db,$opening);
+        return $db;
+    }
+
+    private function recordReceiptCoverage(\PDO $db,string $payment,string $amount): void
+    {
+        $payload=\Prisma\Sif\Tests\Support\Fixtures::invoicePayload([
+            'idempotency_key'=>'TEST|COURSE|COVERAGE|'.$payment,
+            'totals'=>['import_base'=>$amount,'taxable_base'=>$amount,'total'=>$amount],
+            'lines'=>[['unit_price'=>$amount,'base'=>$amount,'import_base'=>$amount,
+                'taxable_base'=>$amount,'total'=>$amount,'source_id'=>710]],
+            'relations'=>[['source_id'=>710,'idpag'=>700,'ds_order'=>null]],
+        ]);
+        $invoice=IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
+        $db->prepare('INSERT INTO payment_allocation (UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT) VALUES (?,?,?)')
+            ->execute([$payment,$invoice['uuid_factura'],$amount]);
+        $db->prepare("UPDATE factura SET ESTAT_COBRAMENT='PAID' WHERE UUID_FACTURA=?")
+            ->execute([$invoice['uuid_factura']]);
+    }
+
     private function recordMigratedOpening(\PDO $sifDb, string $amount): void
     {
         $uuidPayment = '6a53711b-3e14-4d3b-8aaa-112233445566';
@@ -292,6 +315,7 @@ final class RedsysCoursePaymentIntentServiceTest
                        'TEST|FUND|HISTORIC|700', 'EXTERNAL_ALLOCATION', 1,
                        ?, 710, ?, 'EUR', 'MIGRATION|700')"
         )->execute([$uuidPayment, $amount]);
+        $this->recordReceiptCoverage($sifDb,$uuidPayment,$amount);
     }
 
     public function testProductionRejectsUnmigratedLegacyOpeningBalance(): void
@@ -310,7 +334,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
         $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
             'idpag' => 700,
@@ -333,7 +357,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
         $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
             'idpag' => 700,
@@ -356,7 +380,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
         $first = $service->create($sifDb, $this->legacyDb(true), [
             'idpag' => 700,
@@ -378,7 +402,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testSecondOrderCannotExceedRemainingConfirmedSifBalance(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
         $service = $this->service();
         $first = $service->create($sifDb, $this->legacyDb(true), [
             'idpag' => 700,
@@ -436,6 +460,10 @@ final class RedsysCoursePaymentIntentServiceTest
                 'REDSYS|' . $order,
             ]);
         }
+        $this->recordReceiptCoverage($sifDb,$uuidPayment,$amount);
+        (new RedsysNotificationRepository())->recordReceived(
+            $sifDb,$order,700,$amount,'0000',true,['fixture'=>'settled-course-receipt'],'VALIDATED'
+        );
     }
 
     public function testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys(): void
@@ -560,7 +588,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testRejectsPartialAmountWhenEnrollmentIsNotFractional(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         Assert::throws(SifException::class, function () use ($sifDb): void {
             $this->service()->create($sifDb, $this->legacyDb(false), [
@@ -576,7 +604,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testAllowsPartialAmountWhenEnrollmentIsFractional(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         $result = $this->service()->create($sifDb, $this->legacyDb(true), [
             'idpag' => 700,
@@ -591,7 +619,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testUsesExactCentsForDecimalPendingBalance(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('0.10');
 
         $result = $this->service()->create($sifDb, $this->legacyDb(true, '0.30', '0.10'), [
             'idpag' => 700,
@@ -615,7 +643,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testRejectsMissingOrInvalidTerminal(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         foreach ([null, '', '1234', 'A'] as $terminal) {
             Assert::throws(SifException::class, function () use ($sifDb, $terminal): void {
@@ -634,7 +662,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testRejectsCourseOrderThatDoesNotMatchRedsysContract(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         foreach (['ABC000000001', '7000000000001', '12-INVALID'] as $invalidOrder) {
             Assert::throws(SifException::class, function () use ($sifDb, $invalidOrder): void {
@@ -653,7 +681,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testRejectsAmountAboveAuthoritativePendingBalance(): void
     {
-        $sifDb = TestDatabase::fresh();
+        $sifDb = $this->freshCourseSif('20.00');
 
         Assert::throws(SifException::class, function () use ($sifDb): void {
             $this->service()->create($sifDb, $this->legacyDb(true), [
@@ -667,7 +695,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCanonicalPayReusesPendingDsOrderAcrossTwoRequests(): void
     {
-        $db = TestDatabase::fresh();
+        $db = $this->freshCourseSif('20.00');
         $service = $this->service();
         $input = [
             'idpag' => 700, 'requested_amount' => '100.00',
@@ -687,7 +715,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending(): void
     {
-        $db = TestDatabase::fresh();
+        $db = $this->freshCourseSif('20.00');
         $service = $this->service();
         $service->createForPayCheckout($db, $this->legacyDb(true), [
             'idpag' => 700, 'requested_amount' => '50.00',
@@ -705,7 +733,7 @@ final class RedsysCoursePaymentIntentServiceTest
     public function testCanonicalPayDoesNotReviveReviewedOrExpiredOrders(): void
     {
         foreach (['REVIEW', 'EXPIRED'] as $case) {
-            $db = TestDatabase::fresh();
+            $db = $this->freshCourseSif('20.00');
             $service = $this->service();
             $input = [
                 'idpag' => 700, 'requested_amount' => '50.00',
@@ -726,7 +754,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCanonicalPayRejectsConflictingTerminalAndExplicitOrder(): void
     {
-        $db = TestDatabase::fresh();
+        $db = $this->freshCourseSif('20.00');
         $service = $this->service();
         $first = $service->createForPayCheckout($db, $this->legacyDb(false), [
             'idpag' => 700, 'requested_amount' => '100.00',
@@ -767,7 +795,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCanonicalPayRejectsChangedBillingOnRetry(): void
     {
-        $db = TestDatabase::fresh();
+        $db = $this->freshCourseSif('20.00');
         $service = $this->service();
         $input = [
             'idpag' => 700, 'requested_amount' => '100.00',
@@ -786,7 +814,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
     public function testCanonicalPayRequiresBillingBeforeCreatingAnIntent(): void
     {
-        $db = TestDatabase::fresh();
+        $db = $this->freshCourseSif('20.00');
         Assert::throws(SifException::class, function () use ($db): void {
             $this->service()->createForPayCheckout($db, $this->legacyDb(false), [
                 'idpag' => 700, 'requested_amount' => '100.00', 'terminal' => '1',
@@ -889,6 +917,8 @@ final class RedsysCoursePaymentIntentServiceTest
                 'PAGAMENT' => $alreadyPaid,
                 'FRACCIONAT' => $fractional ? 1 : 0,
                 'FRACCIO' => '',
+                'TIPUS_DESC' => 0,
+                'VALID_DESC' => 1,
             ],
             [
                 'NOM_CURS' => 'Curs de prova',

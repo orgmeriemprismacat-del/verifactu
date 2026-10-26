@@ -30,6 +30,7 @@ final class RedsysCourseInvoiceServiceTest
         );
 
         $snapshot = [
+            'confirmed_billing' => \Prisma\Sif\Tests\Support\Fixtures::invoicePayload()['billing'],
             'inscription' => $this->legacyInscription(),
             'course' => $this->legacyCourse(),
             'payment' => ['idpag' => 400, 'amount' => '95.50'],

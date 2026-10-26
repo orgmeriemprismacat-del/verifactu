@@ -253,11 +253,16 @@ final class LegacyCourseInvoicePayloadBuilderTest
         $snapshot = $this->courseSnapshot();
         $snapshot['payment']['amount'] = '96.00';
         $snapshot['inscription']['A_PAGAR'] = '96.00';
+        $snapshot['inscription']['TIPUS_DESC'] = 11;
+        $snapshot['payment']['contract_total'] = '96.00';
+        $snapshot['payment']['paid_before'] = '0.00';
+        $snapshot['payment']['covered_before'] = '0.00';
+        $snapshot['inscription']['PAGAMENT'] = '0.00';
         $snapshot['discount'] = [
             'origin' => 'PROMOCIO_TEMPORAL',
             'mode' => 'PERCENT',
             'id' => 44,
-            'pct' => '20.00',
+            'pct' => 20,
             'amount' => '24.00',
             'base' => '120.00',
             'text' => 'Descompte promocional aplicat',
@@ -324,6 +329,7 @@ final class LegacyCourseInvoicePayloadBuilderTest
                 'ADRECA' => 'Carrer Exemple 1',
                 'Codi_Postal' => '08001',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
                 'FACTURA_RELACIONADA' => 700,
                 'A_PAGAR' => '240.00',
                 'PAGAMENT' => '120.00',

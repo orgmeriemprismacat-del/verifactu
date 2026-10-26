@@ -72,19 +72,24 @@ final class RevocationStatusFakePdo extends PDO
     {
         if (str_contains($query, 'FROM redsys_payment_intent')) {
             return new RevocationStatusFakeStatement([
+                'DS_ORDER' => '202610120001',
                 'SOURCE_TYPE' => 'CURS',
                 'IDPAG' => 950,
                 'STATUS' => $this->status,
+                'EXPIRES_AT' => null,
             ]);
         }
         if (str_contains($query, 'FROM redsys_notifications')) {
             return new RevocationStatusFakeStatement(
                 $this->notification === null ? null : [
                     'ID' => 1,
+                    'DS_ORDER' => '202610120001',
                     'STATUS' => $this->notification,
                 ]
             );
         }
+        if(str_contains($query,'FROM redsys_signed_callback_evidence'))
+            return new RevocationStatusFakeStatement(null);
         throw new \RuntimeException('Unexpected SQL: status test would enter queue');
     }
 }
@@ -99,6 +104,8 @@ final class RevocationStatusFakeStatement extends PDOStatement
     {
         return true;
     }
+
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {return $this->row===null?[]:[$this->row];}
 
     public function fetch(
         int $mode = PDO::FETCH_DEFAULT,

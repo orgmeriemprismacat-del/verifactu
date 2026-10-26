@@ -1,0 +1,18 @@
+[
+  "sif/tests/Unit/InvoicePayloadValidatorTest.php",
+  "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php",
+  "sif/tests/Integration/LegacyCourseInvoicePayloadBuilderTest.php",
+  "sif/tests/Integration/ManualCourseInvoicePayloadBuilderTest.php",
+  "sif/tests/Integration/ManualCourseInvoiceServiceTest.php",
+  "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php",
+  "sif/tests/Unit/LegacyCourseSnapshotRepositoryTest.php",
+  "sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php",
+  "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+  "sif/tests/Unit/Uc112RedsysIntentExpiryTest.php",
+  "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+  "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php",
+  "sif/tests/Unit/RedsysCancelledCourseStatusReadOnlyTest.php",
+  "sif/tests/Integration/PrismaStudentCourseCheckoutServiceTest.php",
+  "sif/tests/Integration/PrismaStudentCommercialSnapshotImmutabilityTest.php",
+  "sif/tests/Integration/RedsysCoursePaymentIntentPrismaStudentTest.php"
+]

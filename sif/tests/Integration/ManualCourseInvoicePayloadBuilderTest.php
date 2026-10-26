@@ -120,6 +120,7 @@ final class ManualCourseInvoicePayloadBuilderTest
                 'ADRECA' => 'Carrer Musica 2',
                 'Codi_Postal' => '08002',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
                 'FACTURA_RELACIONADA' => 810,
                 'A_PAGAR' => '95.50',
                 'INSC CURS' => '1',
