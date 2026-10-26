@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## Continuació addicional del 26/10/2026 — cobertura, diners exactes i ACK terminal
+
+[Dossier 13 — pont SIF i resultat canònic](13-pont-conciliacio-i-resultat-canonic-2026-10-26.md): fix de cèntims exactes al servei de saldo canònic, nou adaptador d'evidència de lots SIF, coordinació al planificador i confirmació/recuperació immutable del resultat **ja efectuat**. Nova migració UC090 `2026_10_26_000092_uc090_canonical_outcome.sql` preparada però no aplicada. Nou codi i runners versionats; **no s'han reexecutat els tests nous en aquesta continuació**. El flux encara no és executable de punta a punta perquè resten productor de concessió, canal pagador, fiscal UC074/UC005 i executor/outbox. **PR #1295 continua DRAFT / NO-GO**.
+
 ## Continuació de desenvolupament — 26/10/2026, previsualització N:M
 
 [**Dossier 12 — multipagador i multifracció**](12-preview-multipagador-multifraccio-2026-10-26.md): nou `LateDiscountMultiPayerSettlementPreview` integrat com a entrada de lectura de `LateDiscountUseCasePlanner::afterPaymentWithFundLots()`. Conserva els diferents `UUID_PAYMENT` per línia i no inventa quina part correspon a cada pagador si una línia té pagadors diferents. 34 comprovacions locals PASS i 3 lints, amb rutes reals i hashes exactes a l'[evidència](../../05-proves-i-evidencies/UC-090/2026-10-26-preview-multipagador-offline.md). **Només candidata, sense font autoritativa completa, sense pagador verificat, correcció fiscal ni execució.** La UC-090 segueix **DRAFT / NO-GO**.
