@@ -13,6 +13,8 @@ class mysqli
     public int $prepares = 0;
     public array $sql = [];
     public array $statements = [];
+    public int $sessionChecks=0;
+    public int $sessionFailAt=0;
     public function __construct(public array $rows = [], public array $faults = []) {}
     public function prepare(string $sql): FakeBatchStmt|false
     {
@@ -25,6 +27,8 @@ class mysqli
 }
 class FakeBatchStmt
 {
+    public int|string $num_rows=0;
+    public int $errno=0;
     public bool $closed = false;
     public int $limit = 0;
     public string $bindType = '';
@@ -38,6 +42,10 @@ class FakeBatchStmt
         return !($this->db->faults['bind'] ?? false);
     }
     public function execute(): bool {return !($this->db->faults['execute'] ?? false);}
+    public function store_result():bool {
+        $this->num_rows=$this->db->faults['row_count']??count($this->db->rows);
+        return !($this->db->faults['store']??false);
+    }
     public function bind_result(mixed &$value): bool
     {
         $this->target =& $value;
@@ -46,11 +54,21 @@ class FakeBatchStmt
     public function fetch(): ?bool
     {
         if (($this->db->faults['fetch'] ?? false) === true) return false;
+        if ($this->i===($this->db->faults['stop_at']??-1)) {
+            $this->errno=$this->db->faults['fetch_errno']??0;
+            return null;
+        }
         if (!array_key_exists($this->i, $this->db->rows)) return null;
         $this->target = $this->db->rows[$this->i++];
         return true;
     }
     public function close(): void {$this->closed = true;}
+}
+final class Uc111JasomStageSessionGuard {
+    public static function assertOutsideTransaction(mysqli $db):void {
+        if(++$db->sessionChecks===$db->sessionFailAt)
+            throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
+    }
 }
 final class Uc111JasomStageDispatchCoordinator
 {
@@ -130,10 +148,25 @@ foreach ([['0'],['01'],['1e3'],['-2'],['9223372036854775808'],[null],[true],[7,7
     ok($dispatcher->ids===[], 'invalid selection sends nothing');
     ok($db->statements[0]->closed, 'invalid statement closed');
 }
-foreach (['prepare','bind','execute','result','fetch'] as $fault) {
+foreach (['prepare','bind','execute','store','result','fetch'] as $fault) {
     $db=new mysqli(['7'],[$fault=>true]);$dispatcher=new Uc111JasomStageDispatchCoordinator();
     rejects(static fn()=>(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2),
         'UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
     ok($dispatcher->ids===[], 'SQL failure no dispatch');
+}
+foreach([[],['7']] as $rows) {
+    foreach([1,2] as $boundary) {
+        $db=new mysqli($rows);$db->sessionFailAt=$boundary;
+        $dispatcher=new Uc111JasomStageDispatchCoordinator();
+        rejects(static fn()=>(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2),
+            'UC111_STAGE_WEB_SESSION_UNTRUSTED');
+        ok($db->prepares===$boundary-1&&$dispatcher->ids===[],'session checked even for empty batch');
+    }
+}
+foreach([['stop_at'=>1],['stop_at'=>2,'fetch_errno'=>2013],['row_count'=>'2']] as $faults) {
+    $db=new mysqli(['7','8'],$faults);$dispatcher=new Uc111JasomStageDispatchCoordinator();
+    rejects(static fn()=>(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2),
+        'UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
+    ok($dispatcher->ids===[]&&$db->statements[0]->closed,'partial/failed result never dispatched');
 }
 echo "UC111 stage batch (offline): {$passed} PASS / 0 FAIL; no DB/HTTP.\n";

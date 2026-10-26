@@ -5,6 +5,9 @@ declare(strict_types=1);
 if (!class_exists('Uc111JasomStageDispatchCoordinator', false)) {
     require_once __DIR__ . '/Uc111JasomStageDispatchCoordinator.php';
 }
+if (!class_exists('Uc111JasomStageSessionGuard', false)) {
+    require_once __DIR__.'/Uc111JasomStageSessionGuard.php';
+}
 
 /**
  * UC-111: explicit, bounded CLI orchestration over ALREADY COMMITTED WEB intents.
@@ -38,7 +41,9 @@ final class Uc111JasomStageBatchProcessor
         // One read-only selection. There is deliberately no FOR UPDATE or
         // transaction around the network: dispatch() independently performs
         // the source/authority rereads and its exclusive CAS claim.
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($db);
         $ids = self::pendingIds($db, $limit);
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($db);
         $acknowledged = 0;
         $notAcknowledged = 0;
         foreach ($ids as $id) {
@@ -85,8 +90,12 @@ final class Uc111JasomStageBatchProcessor
             throw new RuntimeException('UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
         }
         try {
-            if (!$stmt->bind_param('i', $limit) || !$stmt->execute()
+            if (!$stmt->bind_param('i', $limit) || !$stmt->execute() || !$stmt->store_result()
                 || !$stmt->bind_result($raw)) {
+                throw new RuntimeException('UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
+            }
+            $expectedRows=$stmt->num_rows;
+            if (!is_int($expectedRows) || $expectedRows<0) {
                 throw new RuntimeException('UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
             }
             $ids = [];
@@ -106,7 +115,7 @@ final class Uc111JasomStageBatchProcessor
                 $seen[$text] = true;
                 $ids[] = (int) $parsed;
             }
-            if ($fetched === false) {
+            if ($fetched !== null || $stmt->errno !== 0 || count($ids)!==$expectedRows) {
                 throw new RuntimeException('UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
             }
             return $ids;

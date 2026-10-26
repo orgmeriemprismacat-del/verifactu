@@ -99,10 +99,11 @@ function enablePreview(): void
 }
 $uuid = 'a981d09c-f820-4f54-93aa-e33a17ab2012';
 $claim = 'b981d09c-f820-4f54-93aa-e33a17ab2014';
-// Fourteen values are the exact SELECT order of the production read-only JOIN.
+// Technical origin followed by the opaque academic/commercial continuity row.
 $digest = hash('sha256', 'uc111:stage-intent:v1|77|90');
 $base = ['INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED','REVIEW_REQUIRED',null,null,
-         $digest,1,'JASOM',90,0,'CURS','COMMITTED',90];
+         $digest,1,'JASOM',90,0,'CURS','COMMITTED',90,
+         '12345678Z','DNI','ES','Offline','Fixture',0,2026,'10','100.00',0,1,0,'{"original":"quote"}'];
 $eligible = [
     'found'=>true, 'ack_eligible'=>true, 'manual_review'=>false,
     'operation'=>[
@@ -138,6 +139,8 @@ check($db->reads===2 && count($db->statements)===2,'two local reads');
 check(array_reduce($db->statements,static fn($v,$s)=>$v && $s->closed,true),'all statements closed');
 check($db->statements[0]->idempotencyKey==='UC111|JASOM|INSCRIPCIO:77','correct key');
 check(!str_contains(json_encode($result,JSON_THROW_ON_ERROR), $uuid),'no UUID leak');
+check(!str_contains(json_encode($result,JSON_THROW_ON_ERROR),'12345678Z')
+    &&!str_contains(json_encode($result,JSON_THROW_ON_ERROR),'original'),'no document or quote leak');
 check(str_contains($db->sql[0], 'LIMIT 2'),'ambiguity guard');
 check(!str_contains(implode(' ', $db->sql),'UPDATE '),'read only SQL');
 foreach ([
@@ -206,4 +209,11 @@ $db=new mysqli([[$base],[$base]]);$remote=new SifNoviceEnrollmentStageClient(['f
 denied(static fn()=> (new Uc111JasomStageRecoveryPreview($remote))->preview($db,77),
     'UC111_RECOVERY_PREVIEW_PAY_UNTRUSTED');
 check(count($remote->calls)===1, 'no retry on untrusted PAY');
+foreach([false,[],str_repeat('x',8193)] as $badContinuity) {
+    $db=new mysqli([[array_replace($base,[26=>$badContinuity])]]);
+    $remote=new SifNoviceEnrollmentStageClient($eligible);
+    denied(static fn()=>(new Uc111JasomStageRecoveryPreview($remote))->preview($db,77),
+        'UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE');
+    check($remote->calls===[],'malformed continuity refused before PAY');
+}
 echo "UC111 WEB/PAY recovery preview: {$passed} PASS / 0 FAIL; offline, read-only.\n";

@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** Actual factory/person/price/context and approved fiscal rule. SQL is fake. */
 require __DIR__.'/support/Uc111JasomPriceFixtures.php';
 require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
+require dirname(__DIR__).'/inc/Uc111JasomEnrollmentFacts.php';
 $pass=0;
 function sourceCheck(bool $ok,string $name):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$name);++$pass;}
 function sourceDenied(callable $fn,string $name):void {
@@ -52,4 +53,16 @@ $zeroJson=Uc111JasomCommercialPriceSnapshot::freeze($zero,77,90,2026,'10',$polic
 $zeroRow=$price;$zeroRow[2]=$zeroJson;$zeroRow[5]='0.00';$zeroRow[6]=0;
 $db=new mysqli([['rows'=>[$person]],['rows'=>[$zeroRow]]]);$source=Uc111JasomApprovedSourceFactory::create($db);
 sourceDenied(static fn()=>$source->resolve($db,77,90,$fp),'capturing a zero quote cannot bypass the existing payable-context gate');
+$zeroPerson=$person;$zeroPerson[2]='00000000T';
+$db=new mysqli([['rows'=>[$zeroPerson]],['rows'=>[$price]]]);
+$zeroSource=Uc111JasomApprovedSourceFactory::create($db);
+$zeroContext=$zeroSource->resolve($db,77,90,$fp);
+sourceCheck($zeroContext['person']['party_key']==='legacy-dni-sha256:'.hash('sha256','00000000T'),
+    'all-zero DNI digits still use the complete approved document identity');
+$academic=Uc111JasomEnrollmentFacts::fromRow([
+    'ID'=>77,'IDPAG'=>90,'CURS'=>'JASOM','ANY'=>2026,'MES'=>'10','USUARI'=>0,
+    'DNI'=>'00000000T','NOM'=>'Offline','COGNOMS'=>'Fixture','A_PAGAR'=>'80.00',
+    'TIPUS_DESC'=>5,'VALID_DESC'=>1,'VALIDAT'=>0,'ENROLLMENT_STATUS'=>0,
+],77);
+sourceCheck($academic['idpag']===90,'valid zero academic account does not veto the independently approved person');
 echo "UC111 real source factory composition: {$pass} PASS / 0 FAIL; actual approved fiscal policy, fake SQL, no DB/PAY.\n";

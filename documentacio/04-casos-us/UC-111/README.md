@@ -1,6 +1,11 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
-**Tall vigent · exempció confirmada:** [regla real aprovada, factory completa i
+**Tall vigent · 27/10, consulta recovery i remesa:** [CLI de consulta, sessió
+neta, continuïtat i USUARI zero](2026-10-27-cli-recovery-i-sessio.md).
+50 lints i 23 runners UC111 executats, composició HMAC 63 PASS. #1018 continua
+separada; cap migració executada, activació, merge a main o desplegament.
+
+**Tall anterior · exempció confirmada:** [regla real aprovada, factory completa i
 59 comprovacions de composició HMAC](2026-10-26-exempcio-confirmada-i-factory-real.md).
 JASOM exempt d'IVA com a formació; decisió versionada. 46 lints i 21 runners
 UC111 executats. Queden integració #1018, esquemes i qualificació real dels

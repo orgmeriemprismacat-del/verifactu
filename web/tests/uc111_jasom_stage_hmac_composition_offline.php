@@ -24,6 +24,7 @@ if (!is_string($contents) || sha1('blob '.strlen($contents)."\0".$contents)!==$e
 require $clientFile;
 require __DIR__.'/support/Uc111JasomDispatchFixtures.php';
 require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryAssessment.php';
+require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryPreview.php';
 require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPersonSource.php';
 require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
 foreach (['CURLOPT_POST','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER','CURLOPT_CONNECTTIMEOUT',
@@ -190,5 +191,20 @@ foreach ([false,true] as $latePriceChange) {
     composed(count($GLOBALS['uc111_requests'])===1,'actual factory sends only one POST');
     composed(count(array_filter($db->sql,static fn($sql)=>str_contains($sql,'SELECT i.ID,i.IDPAG,i.DNI')))===3,
         'actual person source reread at all three boundaries');
+    if(!$latePriceChange) {
+        $recoveryReply=['status'=>200,'body'=>json_encode(['ok'=>true,'recovery'=>$recovery])];
+        $GLOBALS['uc111_replies'][]=$recoveryReply;
+        $preview=new Uc111JasomStageRecoveryPreview(new SifNoviceEnrollmentStageClient());
+        composed($preview->preview($db,77)===['classification'=>'ALREADY_ACKNOWLEDGED_NO_ACTION','manual_review'=>false],
+            'actual preview and signed lookup match the existing ACK');
+        $recoveryReply['after_pay']=static function()use($db):void {$db->personRow[2]='87654321X';};
+        $GLOBALS['uc111_replies'][]=$recoveryReply;
+        refused(static fn()=>$preview->preview($db,77),'recovery document changed in transit');
+        composed($db->state==='ACKNOWLEDGED'&&count($GLOBALS['uc111_requests'])===3,
+            'two explicit lookups never downgrade ACK or resend stage');
+        composed($GLOBALS['uc111_requests'][1]->url==='https://pay-dev.prisma.cat/api/novice-promotion/recovery.php'
+            &&$GLOBALS['uc111_requests'][2]->url==='https://pay-dev.prisma.cat/api/novice-promotion/recovery.php',
+            'recovery preview uses only the canonical signed lookup route');
+    }
 }
 echo "UC111 #1109 + #1018 HMAC composition: {$pass} PASS / 0 FAIL; client blob {$expectedBlob}; fake cURL/mysqli only.\n";

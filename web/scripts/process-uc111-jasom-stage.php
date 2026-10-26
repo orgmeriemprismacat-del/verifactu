@@ -67,7 +67,7 @@ $db = null;
 $exitStatus = 3;
 try {
     require_once $root . '/inc/WebDatabaseConfig.php';
-    require_once $root . '/inc/Uc111JasomStageWebDbBoundary.php';
+    require_once $root . '/inc/Uc111JasomStageWebConnection.php';
     require_once $root . '/inc/Uc111JasomStageTrustedContextSource.php';
     require_once $root . '/inc/Uc111JasomStageDispatchCoordinator.php';
     require_once $root . '/inc/Uc111JasomStageBatchProcessor.php';
@@ -85,28 +85,7 @@ try {
     // An environment label plus a configured DB name are not sufficient:
     // check an independently constrained WEB DEV/isolated TEST namespace
     // before any mysqli constructor or future PAY staging attempt.
-    $expected = Uc111JasomStageWebDbBoundary::expectedSchema($env, $config);
-
-    $db = new mysqli(
-        $config['host'], $config['user'], $config['password'],
-        $config['name'], (int) $config['port']
-    );
-    if ($db->connect_errno !== 0 || !$db->set_charset('utf8mb4')) {
-        throw new RuntimeException('UC111_STAGE_WEB_CONNECTION_UNAVAILABLE');
-    }
-
-    $res = $db->query('SELECT DATABASE() AS selected_schema, @@session.autocommit AS autocommit_enabled');
-    if ($res === false) throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNAVAILABLE');
-    try {
-        $row = $res->fetch_assoc();
-        $next = $res->fetch_assoc();
-    } finally {
-        $res->free();
-    }
-    if (!is_array($row) || $next !== null) {
-        throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNAVAILABLE');
-    }
-    Uc111JasomStageWebDbBoundary::assertSelectedSession($row, $expected);
+    $db=Uc111JasomStageWebConnection::open($env,$config);
 
     // The factory is required to return a separately approved, fresh
     // authority resolver. An interface/JSON seal alone does not prove it.

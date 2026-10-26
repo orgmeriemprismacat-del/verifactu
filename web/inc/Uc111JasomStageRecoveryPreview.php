@@ -11,7 +11,7 @@ if (!class_exists('Uc111JasomStageSessionGuard', false)) {
  * UC-111: read-only operator preview of an uncertain WEB -> PAY staging result.
  * The signed PAY client is owned by PR #1018 and must be loaded by the caller.
  * This service never claims, ACKs, retries, stages, grants or changes WEB data.
- * It is deliberately not an HTTP endpoint, cron or CLI executable entrypoint.
+ * The explicit inspect CLI composes this service; never an HTTP endpoint/cron.
  */
 final class Uc111JasomStageRecoveryPreview
 {
@@ -66,7 +66,7 @@ final class Uc111JasomStageRecoveryPreview
         ];
     }
 
-    /** @return array{status:string,ack:?string,claim:?string,digest:string,idpag:int,novice:int,attempts:int} */
+    /** @return array{status:string,ack:?string,claim:?string,digest:string,idpag:int,novice:int,attempts:int,continuity_sha256:string} */
     private static function readWebState(mysqli $db, int $id): array
     {
         $key = 'UC111|JASOM|INSCRIPCIO:' . $id;
@@ -75,7 +75,10 @@ final class Uc111JasomStageRecoveryPreview
         $stmt = $db->prepare(
             'SELECT o.SOURCE_KIND,o.SOURCE_ID,o.EVENT_KIND,o.STATUS,o.ACK_RESOURCE_UUID,o.CLAIM_TOKEN,' .
             'o.SNAPSHOT_SHA256,o.ATTEMPTS,i.CURS,i.IDPAG,r.VALIDAT,' .
-            'receipt.CHANNEL,receipt.STATUS,receipt.IDPAG ' .
+            'receipt.CHANNEL,receipt.STATUS,receipt.IDPAG,' .
+            'i.DNI,i.TIPUS_DOCUMENT,i.PAIS_EMISSOR_DOCUMENT,i.NOM,i.COGNOMS,' .
+            'i.USUARI,i.`ANY`,i.MES,i.A_PAGAR,i.TIPUS_DESC,i.VALID_DESC,i.`INSC CURS`,' .
+            'o.SOURCE_SNAPSHOT_JSON ' .
             'FROM web_sif_integration_outbox o ' .
             'JOIN inscripcions i ON i.ID=? ' .
             'JOIN recent_titulat r ON r.ID_INSC=i.ID ' .
@@ -94,11 +97,13 @@ final class Uc111JasomStageRecoveryPreview
                 || !$stmt->store_result() || $stmt->num_rows !== 1
                 || !$stmt->bind_result($kind, $sourceId, $event, $status, $ack, $claim,
                     $digest, $attempts, $course, $idpag, $novice,
-                    $receiptChannel, $receiptStatus, $receiptIdpag)
+                    $receiptChannel, $receiptStatus, $receiptIdpag,
+                    $document,$documentType,$issuer,$name,$surnames,$user,$year,$edition,
+                    $net,$discount,$discountValid,$enrollmentState,$quote)
                 || $stmt->fetch() !== true) {
                 throw new RuntimeException('UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE', 503);
             }
-            return self::validateEvidence([
+            $technical=self::validateEvidence([
                 'kind' => $kind, 'source_id' => $sourceId, 'event' => $event,
                 'status' => $status, 'ack' => $ack, 'claim' => $claim,
                 'digest' => $digest, 'attempts' => $attempts, 'course' => $course,
@@ -106,6 +111,21 @@ final class Uc111JasomStageRecoveryPreview
                 'receipt_channel' => $receiptChannel, 'receipt_status' => $receiptStatus,
                 'receipt_idpag' => $receiptIdpag,
             ], $id);
+            // Opaque continuity only. This is not a price approval or a person
+            // key, and can cover advanced secretary states and legacy NULLs.
+            $lineage=[$document,$documentType,$issuer,$name,$surnames,$user,$year,$edition,
+                $net,$discount,$discountValid,$enrollmentState,$quote];
+            foreach($lineage as $part) {
+                if ($part!==null&&!is_string($part)&&!is_int($part)) {
+                    throw new RuntimeException('Invalid recovery continuity');
+                }
+                if (is_string($part)&&strlen($part)>8192) {
+                    throw new RuntimeException('Oversized recovery continuity');
+                }
+            }
+            $lineage=array_map(static fn($part)=>$part===null?null:(string)$part,$lineage);
+            return $technical+['continuity_sha256'=>hash('sha256','uc111:recovery-continuity:v1|'
+                .json_encode($lineage,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE))];
         } catch (Throwable $failure) {
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_WEB_UNAVAILABLE', 503);
         } finally {

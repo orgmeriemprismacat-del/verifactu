@@ -10,6 +10,7 @@ on:
       - 'web/inc/uc087/AeatRecipientCountryCatalog.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/scripts/process-uc111-jasom-stage.php'
+      - 'web/scripts/inspect-uc111-jasom-recovery.php'
       - 'web/tests/uc111*.php'
       - 'web/tests/uc087_student_document_no_db.php'
       - 'web/tests/support/Uc111Jasom*.php'
@@ -42,7 +43,7 @@ jobs:
           coverage: none
       - name: Syntax check actual source and runner files
         run: |
-          for file in web/inc/Uc111*.php web/inc/CourseRegistrationPriceGuard.php web/inc/Uc087StudentDocument.php web/inc/uc087/AeatRecipientCountryCatalog.php web/scripts/process-uc111-jasom-stage.php web/ajax/enviarInscripcio.php web/tests/uc111*.php web/tests/support/Uc111Jasom*.php; do
+          for file in web/inc/Uc111*.php web/inc/CourseRegistrationPriceGuard.php web/inc/Uc087StudentDocument.php web/inc/uc087/AeatRecipientCountryCatalog.php web/scripts/process-uc111-jasom-stage.php web/scripts/inspect-uc111-jasom-recovery.php web/ajax/enviarInscripcio.php web/tests/uc111*.php web/tests/support/Uc111Jasom*.php; do
             php -n -l "$file"
           done
       - name: All standalone WEB UC111 offline runners

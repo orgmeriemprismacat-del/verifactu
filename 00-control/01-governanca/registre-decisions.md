@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC111-CONTINUACIO-RECOVERY-2026-10-27-01
+
+Encàrrec exprés «continua amb la implementacio»: completar CLI de consulta de
+recuperació, sessió neta de remeses i compatibilitat amb USUARI zero de UC087.
+Sense reenviament/ACK automàtic, cap nova regla de saldo/IVA ni activació.
+[Abast, alternatives, límits i traça](DEC-UC111-CONTINUACIO-RECOVERY-2026-10-27-01.md).
+
 ## 2026-10-26 · DEC-UC111-IVA-FORMACIO-2026-10-26-03
 
 **ACORDADA expressament:** la responsable confirma «Està exempt d’IVA com a

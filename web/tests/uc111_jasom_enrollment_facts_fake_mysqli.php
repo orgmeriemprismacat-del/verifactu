@@ -106,6 +106,12 @@ yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['MES'=>'A']),77)['sha
     'original two-character edition may be alpha');
 yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['NOM'=>str_repeat('É',50)]),77)['sha256']!==$base['sha256'],
     'UTF-8 VARCHAR char length without requiring mbstring');
+foreach([0,'0',2147483647,'2147483647'] as $account) {
+    $facts=Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['USUARI'=>$account]),77);
+    yes($facts['idpag']===90&&$facts['sha256']!==$base['sha256'],'UC087 zero/bounded account is continuity only');
+}
+yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['USUARI'=>0]),77)
+    ===Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['USUARI'=>'0']),77),'zero int/string parity');
 
 foreach ([
     ['DNI'=>'X1234568'],['NOM'=>'Alex'],['COGNOMS'=>'Pérez'],
@@ -121,7 +127,7 @@ foreach ([
     ['IDPAG'=>90.0],['CURS'=>'CURS'],['VALIDAT'=>1],
     ['VALIDAT'=>2],['VALID_DESC'=>null],['ANY'=>0],
     ['MES'=>''],['MES'=>'   '],['MES'=>'123'],
-    ['USUARI'=>null],['USUARI'=>0],['USUARI'=>'0'],['USUARI'=>'056788'],
+    ['USUARI'=>null],['USUARI'=>-1],['USUARI'=>'2147483648'],['USUARI'=>'056788'],
     ['USUARI'=>'abc'],['USUARI'=>56788.0],['DNI'=>''],['DNI'=>str_repeat('X',11)],
     ['NOM'=>'  '],['COGNOMS'=>null],['A_PAGAR'=>'90.001'],
     ['A_PAGAR'=>'9e1'],['A_PAGAR'=>90.0],['A_PAGAR'=>'999999999.00'],

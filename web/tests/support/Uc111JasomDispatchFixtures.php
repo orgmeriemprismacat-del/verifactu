@@ -21,6 +21,7 @@ class mysqli {
     public bool $changeIntentAtAck=false;
     public bool $ackCommittedThenError=false;
     public ?string $commercialJson=null;
+    public ?string $ackResource=null;
     public ?array $tariffRow=null;
     public ?array $personRow=null;
     public ?array $priceEnrollmentRow=null;
@@ -74,7 +75,7 @@ final class MockUc111Statement {
                 && $currentFingerprint===$values[4]
                 && (!isset($values[5]) || ($this->db->commercialJson!==null
                     && hash('sha256',$this->db->commercialJson)===$values[5])))?1:0;
-            if($this->affected_rows===1){$this->db->state='ACKNOWLEDGED';$this->db->token=null;}
+            if($this->affected_rows===1){$this->db->state='ACKNOWLEDGED';$this->db->token=null;$this->db->ackResource=$values[0];}
             if($this->affected_rows===1 && $this->db->ackCommittedThenError)
                 throw new RuntimeException('simulated lost ACK confirmation after commit');
         }elseif(str_contains($this->sql,"SET STATUS='REVIEW_REQUIRED'")){
@@ -90,6 +91,18 @@ final class MockUc111Statement {
         if(!str_contains($this->sql,'SELECT o.SOURCE_KIND')) {
             $row=$this->authorityRow();
             if($row===null)return null;
+            foreach($row as $i=>$value)$this->output[$i]=$value;
+            return true;
+        }
+        if(str_contains($this->sql,'o.STATUS,o.ACK_RESOURCE_UUID,o.CLAIM_TOKEN')) {
+            $person=$this->db->personRow??[77,90,'12345678Z','JASOM',0,0,'CURS','COMMITTED',90,'DNI','ES'];
+            $price=$this->db->priceEnrollmentRow??[90,'JASOM','100.00',0,2026,'10'];
+            $row=['INSCRIPCIO',$this->db->sourceId,'NOVICE_JASOM_STAGE_REQUESTED',
+                $this->db->state,$this->db->ackResource,$this->db->token,
+                hash('sha256','uc111:stage-intent:v1|77|90'),$this->db->attempts,
+                'JASOM',90,0,'CURS','COMMITTED',90,
+                $person[2],$person[9],$person[10],'Offline','Fixture',0,$price[4],$price[5],
+                $price[2],$price[3],1,0,$this->db->commercialJson];
             foreach($row as $i=>$value)$this->output[$i]=$value;
             return true;
         }

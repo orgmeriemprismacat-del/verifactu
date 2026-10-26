@@ -65,9 +65,10 @@ $token='b981d09c-f820-4f54-93aa-e33a17ab2014';
 $digest=hash('sha256','uc111:stage-intent:v1|77|90');
 function row(string $status='REVIEW_REQUIRED',?string $ack=null,?string $claim=null,int $attempts=1,int $novice=0):array{
  global $digest;
- return ['INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED',$status,$ack,$claim,$digest,$attempts,'JASOM',90,$novice,'CURS','COMMITTED',90];
+ return ['INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED',$status,$ack,$claim,$digest,$attempts,'JASOM',90,$novice,'CURS','COMMITTED',90,
+    '12345678Z','DNI','ES','Offline','Fixture',0,2026,'10','100.00',0,1,0,'{"original":"quote"}'];
 }
-function assoc(array $v):array{return array_combine(['kind','source_id','event','status','ack','claim','digest','attempts','course','idpag','novice','receipt_channel','receipt_status','receipt_idpag'],$v);}
+function assoc(array $v):array{return array_combine(['kind','source_id','event','status','ack','claim','digest','attempts','course','idpag','novice','receipt_channel','receipt_status','receipt_idpag'],array_slice($v,0,14));}
 $found=['found'=>true,'ack_eligible'=>true,'manual_review'=>false,'operation'=>['uuid_operation'=>$uuid,'uuid_validation'=>'a981d09c-f820-4f54-93aa-e33a17ab2013','status'=>'PENDING_VALIDATION','idempotency_reused'=>true]];
 $absent=['found'=>false,'ack_eligible'=>false,'manual_review'=>true];
 $db=new mysqli([[row()],[row()]]);$client=new SifNoviceEnrollmentStageClient($found);
@@ -113,7 +114,9 @@ foreach ([ [6=>str_repeat('c',64)],[8=>'WRONG'],[13=>99],[10=>false]] as $patch)
  yes($client->calls===[],'no PAY for corrupt WEB origin');
 }
 // A race can change attempts or secretary decision without changing ACK/CLAIM.
-foreach ([ [7=>2],[10=>1],[9=>91,6=>hash('sha256','uc111:stage-intent:v1|77|91'),13=>91] ] as $patch) {
+foreach ([ [7=>2],[10=>1],[9=>91,6=>hash('sha256','uc111:stage-intent:v1|77|91'),13=>91],
+ [14=>'87654321X'],[15=>'PASSAPORT'],[16=>'FR'],[17=>'Edited'],[18=>'Changed'],
+ [19=>1],[20=>2027],[21=>'11'],[22=>'101.00'],[23=>1],[24=>0],[25=>2],[26=>'{"edited":"quote"}'] ] as $patch) {
  $db=new mysqli([[row()],[array_replace(row(),$patch)]]);$client=new SifNoviceEnrollmentStageClient($found);
  reject(static fn()=>(new Uc111JasomStageRecoveryPreview($client))->preview($db,77),'UC111_RECOVERY_PREVIEW_SOURCE_CHANGED');
  yes($client->calls===[77],'no second PAY on source drift');

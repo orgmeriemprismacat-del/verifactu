@@ -87,7 +87,7 @@ final class Uc111JasomEnrollmentFacts
         // correspondence only), TIPUS_DESC TINYINT, MES VARCHAR(2).
         // These fields are checked for coherent source data, NOT treated as
         // proof of verified identity or of a future promotional grant.
-        $academicUser = self::positiveId($row['USUARI']);
+        $academicUser = self::academicUser($row['USUARI']);
         $discountType = self::unsignedTinyint($row['TIPUS_DESC']);
         if ($year < 2000
             || !is_string($row['MES'])
@@ -159,5 +159,16 @@ final class Uc111JasomEnrollmentFacts
             if ($number !== false && (string)$number === $raw) return $number;
         }
         throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
+    }
+
+    /** UC087 preserves zero; this field never supplies the person identity. */
+    private static function academicUser(mixed $raw): int
+    {
+        if ((is_int($raw) && $raw>=0)
+            || (is_string($raw) && preg_match('/^(0|[1-9][0-9]{0,9})$/D',$raw)===1)) {
+            $value=filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>2147483647]]);
+            if ($value!==false && (string)$value===(string)$raw) return $value;
+        }
+        throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED',503);
     }
 }
