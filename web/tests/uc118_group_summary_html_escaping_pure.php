@@ -5,7 +5,7 @@ require_once __DIR__ . '/../inc/Uc118GroupSummaryHtml.php';
 
 $cases = [
     ['plain', 'Marta Garcia', 'Marta Garcia'],
-    ['attribute injection', '\"><img src=x onerror=alert(1)>', '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;'],
+    ['attribute injection', '"><img src=x onerror=alert(1)>', '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;'],
     ['html injection', '<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
     ['single quote', "O'Brien", 'O&#039;Brien'],
     ['ampersand', 'A&B', 'A&amp;B'],
