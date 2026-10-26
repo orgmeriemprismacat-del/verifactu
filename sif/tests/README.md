@@ -211,6 +211,11 @@ al hosting ni envia dades a AEAT. Evidència inicial completa:
 `documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`.
 
 
+
+### UC-058 · JSON del rebut després del claim (font, no execució)
+
+`php sif/tests/Contract/uc058-manual-postclaim-json-pure.php` és un contracte **només estructural** que inspecciona la relectura d'outbox després de `claim`, la comparació estricta de les identitats persistents, la revalidació semàntica del JSON per `ManualCourseReceiptMailComposer` i el fail-closed `PRE_SEND_CONFLICT` abans de `send`. La inspecció JS/V8 sobre els blobs GitHub vigents de #1221 és **8/8 PASS estructurals**, no prova PHP. Per #1239, `php -l`, aquest contracte, `run-uc002-manual-notice-offline.php`, el claim real amb MySQL8 i SMTP **NO EXECUTATS**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-postclaim-json-revalidation.md).
+
 ## UC-058 — regressions del replay CURS (candidata #1221)
 
 `Unit/CoursePaymentNotificationContractTest.php` incorpora els cinc casos canònics existents i **tres casos additius** sobre `CoursePaymentNotificationService`: fotografia immutable quan hi ha una fracció posterior, rebuig de canvi en identitat fiscal immutable i rebuig de projecció històrica corrupta. Els cinc mètodes previs són byte-idèntics als de `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. No s'han canviat servei ni repositori; el test usa dobles PDO sense MySQL/SMTP real.
