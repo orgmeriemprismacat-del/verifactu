@@ -1,0 +1,91 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-24",
+  "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "inspection_source": "GitHub connector, canonical main snapshot; read-only source predicates",
+  "evidence_type": "STATIC_ONLY_NOT_FUNCTIONAL",
+  "source_validation": {
+    "inspector_path": "sif/tools/audit-uc016-canonical-boundaries.cjs",
+    "inspector_blob_sha": "1e398f5abb7dddb853ad47f28a55d2917cee0458",
+    "v8_syntax_compilation": "PASS",
+    "inspector_full_checkout_execution": "NO_EXECUTAT"
+  },
+  "static_checks": [
+    {
+      "id": "V1_CUSTODY_ONLY",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "GROUP_INTENT_CUTOVER",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "PAY_BILLING_AND_INTENT",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "FROZEN_SINGLE_RECIPIENT",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "DEV_TEST_ONLY",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "RECEIPT_OUTBOX",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "READ_ONLY_RETURN",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "LEGACY_LIMITED_COVERAGE",
+      "status": "PASS_STATIC"
+    },
+    {
+      "id": "SIGNED_GROUP_MONEY_EXACT",
+      "status": "FAIL_STATIC"
+    },
+    {
+      "id": "UC088_RECIPIENT_DECISION",
+      "status": "PASS_STATIC"
+    }
+  ],
+  "totals": {
+    "checked": 10,
+    "pass_static": 9,
+    "fail_static": 1
+  },
+  "failing_boundary": {
+    "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+    "main_blob_sha": "e5c82e953be81f22c0935b49037e2d7d4bf6e5e7",
+    "symptom": "amount() uses is_numeric and number_format((float)...); unsafe canonicalization of signed group amount",
+    "reproduction_contract": [
+      "1e2 accepted by is_numeric although not canonical DECIMAL string",
+      "10.005 rounded before exact validator"
+    ],
+    "existing_owner_pr": 1099,
+    "owner_candidate_blob_sha": "c07c4cce84da9699c8ebf1b81e8e5069cd4822af",
+    "actual_bank_mischarge_evidence": false
+  },
+  "execution": {
+    "php_app": "NO_EXECUTAT",
+    "node_cli_checkout": "NO_EXECUTAT",
+    "mysql8": "NO_EXECUTAT",
+    "redsys_test": "NO_EXECUTAT",
+    "smtp": "NO_EXECUTAT",
+    "http": "NO_EXECUTAT",
+    "pdf_qr": "NO_EXECUTAT",
+    "aeat": "NO_EXECUTAT",
+    "e2e_webdev_paydev": "NO_EXECUTAT"
+  },
+  "approvals": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "db_migration": false,
+    "flags": false
+  },
+  "uc_state": "PARCIAL_NO_GO"
+}
