@@ -469,8 +469,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7e6d0ef07af99e755bb68879a61bd4b70060e2a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "2c1be446e25c554ff1230cc0861f8ff8f48ffb6e",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned."
+      "candidate_blob_sha": "b66cf56d93cc6e096a82a943590a4e4c703e0d08",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned. | UC054: preserve existing retry contract and classify SQL read errors separately."
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
@@ -576,8 +576,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "74e184fff9b1173ed88ac74acebc0af8c5caf130",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned."
+      "candidate_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned. | UC054: preserve existing retry contract and classify SQL read errors separately."
     },
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
@@ -673,7 +673,7 @@
     "exact_git_blobs": 47,
     "adapted": 26,
     "manifest_files": 1,
-    "additional_integration_files": 112
+    "additional_integration_files": 116
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -747,7 +747,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "f309451392a2c11df2cd49013d0963dc439a861b",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8c66726189df3387e1c25df3f60f3323ae02a7a4",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "958901ed8d5128d7ca2df453abe26c21c488eb30",
     "sif/config/pay-domain-deployment.json": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -832,11 +832,11 @@
     "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "27b6d659da4ffdfa100603f678e84d847da9d134",
     "sif/src/Service/Uc130ReceiptFence.php": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
     "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "c91a424d00aee2efab14677f29b61e24d6b57c65",
-    "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+    "sif/src/Service/FiscalQueueProcessor.php": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
     "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
     "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
     "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
-    "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "fa0be9f622c72ffe0abe3c8b2f58956a3b45f679",
+    "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-checkout-offline.json": "4faa8637880f0861994009e7ecd1cb7727846a68",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-source-inventory.json": "e5732c8469702da01c4d827d50119fb56ea64542",
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
@@ -856,7 +856,11 @@
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
     "sif/src/Service/AeatQueueHeadJsonProjection.php": "be66275b3e3300f8036b96596ba2025eef740cbd",
     "sif/tests/run-uc009-head-json-pure.php": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
-    "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb"
+    "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
+    "00-control/01-governanca/registre-decisions.md": "f06ead0cbaac8fb3a9a1ba57c24567ee17b15cd7",
+    "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md": "31d76553927e482926f319426973552e61297f41",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
+    "sif/tests/run-uc077-integrity-read-failure-no-db.php": "bb0b0c0c27f9758e8e4376845550bccd434a3587"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1454,5 +1458,11 @@
     "checkout_and_aeat_test": "NOT_EXECUTED",
     "http503": true,
     "prod_off": true
+  },
+  "uc054_integrity_read_continuation": {
+    "source_pr": 922,
+    "head": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+    "processor_blob": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+    "decision": "DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01"
   }
 }

@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-26",
+  "scope": "Implementation regression only, native PHP/PDO double, no real SQL/AEAT. Not environment certification.",
+  "results": [
+    {
+      "variant": "before",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "[FAIL] Unexpected fiscal/incident/attempt write\n[FAIL] Unexpected fiscal/incident/attempt write\n"
+    },
+    {
+      "variant": "after",
+      "exit": 0,
+      "stdout": "[PASS] technical integrity read returns RETRY at attempt 1\n[PASS] technical integrity read returns RETRY at attempt 2\n",
+      "stderr": ""
+    }
+  ],
+  "blobs": {
+    "sif/src/Service/FiscalQueueProcessor.php": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+    "sif/tests/run-uc077-integrity-read-failure-no-db.php": "bb0b0c0c27f9758e8e4376845550bccd434a3587"
+  }
+}

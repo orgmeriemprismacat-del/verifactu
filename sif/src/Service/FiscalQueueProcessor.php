@@ -47,6 +47,10 @@ final class FiscalQueueProcessor
             $this->transactions->run(function (\PDO $db) use ($item): void {
                 $this->queue->assertImmutablePayload($db, $item, new PayloadIdempotencyValidator());
             });
+        } catch (\PDOException $exception) {
+            // A failed read is not evidence of fiscal payload corruption.
+            // No remote attempt has started: use the bounded retry policy.
+            return $this->failure($item, $exception);
         } catch (\Throwable $exception) {
             return $this->integrityFailure($item, $exception);
         }

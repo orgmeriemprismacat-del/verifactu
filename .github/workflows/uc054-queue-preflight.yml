@@ -11,6 +11,7 @@ on:
       - 'sif/tests/run-uc054-recovery-clock-no-db.php'
       - 'sif/tests/run-uc077-recovery-clock-no-db.php'
       - 'sif/tests/run-uc077-retry-clock-no-db.php'
+      - 'sif/tests/run-uc077-integrity-read-failure-no-db.php'
       - 'sif/src/Service/AeatPreflight.php'
       - 'sif/src/Repository/FiscalQueueMetricsRepository.php'
       - 'sif/scripts/preflight-aeat-worker.php'
@@ -85,6 +86,7 @@ jobs:
           php sif/tests/run-uc054-recovery-clock-no-db.php
           php sif/tests/run-uc077-recovery-clock-no-db.php
           php sif/tests/run-uc077-retry-clock-no-db.php
+          php sif/tests/run-uc077-integrity-read-failure-no-db.php
       - name: Direct worker rejects invalid configuration before DB (no DB)
         run: php sif/tests/run-uc054-worker-constructor-no-db.php
       - name: Queue alert policy (no DB)

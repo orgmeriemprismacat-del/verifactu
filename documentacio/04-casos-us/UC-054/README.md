@@ -440,3 +440,7 @@ Les proves no inclouen MySQL real, HTTP, certificat ni enviament AEAT. Es manté
 ### Entrada directa al worker · continuació 26/10/2026
 
 [Constructor SerialWorker fail-closed abans de BD](2026-10-26-constructor-worker-fail-closed.md): validació de política retry també per a consumidors que no passen pel CLI, amb regressió negativa/positiva i sense canvi de configuració vàlida. Desenvolupament en #1297, no a main; proves d'entorn i decisió operativa pendents.
+
+## Regla preexistent confirmada i rectificació · 26/10/2026
+
+[Regla vigent de tres intents de cua i incidència](2026-10-26-regla-vigent-reintents.md). **SUPERADA PARCIALMENT** la conclusió del dictamen global anterior que exigia una nova decisió per aquest recorregut: es manté el contracte ja documentat i no es promou la proposta d'alertes a nou requisit essencial. La família fiscal posterior #723 segueix independent; vegeu el nou dictamen de composició per al resultat actual de certificació i merge.
