@@ -1,5 +1,13 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-076 — comprovació acotada sense BD (26/10/2026)
+
+`php sif/tests/run-uc076-offline.php` executa una allowlist de proves PHP i
+contractes estàtics; no carrega configuració operativa, no invoca `TestDatabase`
+ni executa migracions, workers, HTTP o AEAT. Requereix PHP 8 amb DOM/XML.
+Inclou errors de BEGIN/COMMIT/rollback simulats; no és una prova de durabilitat
+o concurrència MySQL. [Tall, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md).
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Matriu de bases de dades per entorn](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 

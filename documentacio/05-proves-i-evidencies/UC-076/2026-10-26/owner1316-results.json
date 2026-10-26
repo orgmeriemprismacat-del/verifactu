@@ -1,0 +1,64 @@
+[
+  {
+    "runner": "sif/tests/run-uc074-aeat-origin-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] missing AEAT invoice identity",
+      "UC-074 bound AEAT ALTA: 14 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] UC005-only permissions do not grant record approval",
+      "UC-074 fiscal record approval gates: 11 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] forged execution role denied",
+      "UC-074 fiscal record signed API: 15 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] socket override rejected",
+      "UC-074 legacy CLI: 18 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] test label forged from non-test runtime denied",
+      "UC-074 default-deny service: 8 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] runtime switched from test to production denied",
+      "UC-074 live PDO test-capability gate: 7 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc074-subsanation-source-no-db.php",
+    "sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] UC-074 subsanation source missing -> 503, no DB/HTTP"
+    ]
+  }
+]
