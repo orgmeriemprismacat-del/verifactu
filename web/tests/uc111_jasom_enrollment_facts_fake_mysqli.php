@@ -92,6 +92,16 @@ yes(!str_contains(json_encode($base,JSON_THROW_ON_ERROR),'X1234567'),'no origina
 yes(!str_contains(json_encode($base,JSON_THROW_ON_ERROR),'Àlex'),'no original name output');
 yes($base===Uc111JasomEnrollmentFacts::fromRow($row,77),'stable signature');
 yes($base===Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['ID'=>'77','IDPAG'=>'90','ANY'=>'2026']),77),'consistent MySQL numeric types');
+yes($base===Uc111JasomEnrollmentFacts::fromRow(array_replace($row,[
+    'USUARI'=>56788,'TIPUS_DESC'=>'1','VALID_DESC'=>'1','VALIDAT'=>'0',
+]),77),'numeric/string MySQL type parity');
+yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['VALID_DESC'=>2]),77)['sha256']!==$base['sha256'],
+    'genuine denied-discount state preserved as source witness');
+yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['MES'=>'A']),77)['sha256']!==$base['sha256'],
+    'original two-character edition may be alpha');
+yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['NOM'=>str_repeat('É',50)]),77)['sha256']!==$base['sha256'],
+    'UTF-8 VARCHAR char length without requiring mbstring');
+
 foreach ([
     ['DNI'=>'X1234568'],['NOM'=>'Alex'],['COGNOMS'=>'Pérez'],
     ['USUARI'=>'56789'],['A_PAGAR'=>'90.01'],
@@ -105,9 +115,15 @@ foreach ([
     ['ID'=>78],['ID'=>'077'],['IDPAG'=>0],['IDPAG'=>'090'],
     ['IDPAG'=>90.0],['CURS'=>'CURS'],['VALIDAT'=>1],
     ['VALIDAT'=>2],['VALID_DESC'=>null],['ANY'=>0],
-    ['MES'=>''],['USUARI'=>null],['DNI'=>''],
+    ['MES'=>''],['MES'=>'   '],['MES'=>'123'],
+    ['USUARI'=>null],['USUARI'=>0],['USUARI'=>'0'],['USUARI'=>'056788'],
+    ['USUARI'=>'abc'],['USUARI'=>56788.0],['DNI'=>''],['DNI'=>str_repeat('X',11)],
     ['NOM'=>'  '],['COGNOMS'=>null],['A_PAGAR'=>'90.001'],
-    ['A_PAGAR'=>'9e1'],['A_PAGAR'=>90.0],['TIPUS_DESC'=>null],
+    ['A_PAGAR'=>'9e1'],['A_PAGAR'=>90.0],['A_PAGAR'=>'999999999.00'],
+    ['TIPUS_DESC'=>null],['TIPUS_DESC'=>'01'],['TIPUS_DESC'=>'1e1'],
+    ['TIPUS_DESC'=>true],['TIPUS_DESC'=>100],['TIPUS_DESC'=>-1],
+    ['VALID_DESC'=>3],['VALID_DESC'=>false],
+    ['NOM'=>str_repeat('É',51)],['COGNOMS'=>str_repeat('É',51)],
 ] as $delta) {
     denied(static fn()=>Uc111JasomEnrollmentFacts::fromRow(array_replace($row,$delta),77),'invalid academic source');
 }
