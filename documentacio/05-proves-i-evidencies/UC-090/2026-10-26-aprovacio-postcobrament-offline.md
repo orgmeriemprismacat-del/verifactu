@@ -23,3 +23,12 @@ php sif/tests/Unit/LateDiscountPostpaymentApprovalJournalFakePdoTest.php
 ## No acreditat
 
 Els PDO de prova són classes simulades que representen contractes, **no** el motor InnoDB. No s'han executat MySQL8, scripts de migració, concurrència real, HTTP, permisos, banca, enviaments AEAT, fonts WEB, E2E ni cap prova al hosting. Aquesta peça és de persistència comercial **preparatòria**, no una resolució econòmica ni una UC-090 completada.
+
+
+## Addenda 26/10 — lector del snapshot congelat
+
+- `LateDiscountPostpaymentApprovalEvidenceReader.php`: blob Git `35f903c8916b3ed87db60f25c4a710401c25358e`.
+- `LateDiscountPostpaymentApprovalEvidenceReaderFakePdoTest.php`: blob Git `67a850ed957a990ef852b0bc374953d63553fccb`.
+- PHP 8.4.24: test amb PDO simulat del lector **44 PASS / 0 FAIL**; els dos lints **PASS**.
+- Cobertura negativa: hashes de snapshot/prova, canvi de regla/import/data, IDPAG o ID_INSC incongruent, cobrament no confirmat, absència de transacció i font manipulada.
+- **Total d'aquesta continuació:** 50 + 44 = **94 PASS / 0 FAIL**, **4 lints PASS** sobre dos serveis i dos tests. Blobs GitHub exactament iguals als bytes locals executats. No s'han executat MySQL ni E2E.
