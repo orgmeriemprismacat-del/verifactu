@@ -2520,3 +2520,34 @@ candidata 2.963 PASS / 389 FAIL; main amb la mateixa infraestructura de proves
 del runner PASS. **SUPERADA PARCIALMENT** l'aturada abans dels tests registrada
 a EXEC-UC044-2026-10-26-02, però suite global encara FAIL i hosting sense accés.
 Implementat/provat localment; sense merge, activació, hosting o desplegament.
+
+## 2026-10-26 — UC-044: autorització expressa de fusió a main
+
+**EXEC-UC044-2026-10-26-04.** La responsable indica «fusiona'l amb el main si esta
+implementada». Autoritza la integració del codi UC044 implementat, amb les
+proves i límits acreditats; cap desplegament, activació ni DDL al hosting.
+[Dossier de fusió i evidències](../../documentacio/04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md).
+
+La candidata #1329 es reconcilia amb main cf062bcf0 (inclou #1336), mitjançant
+ddfc9ebdb. Únic conflicte al registre: tot el text de main es conserva com a
+prefix, amb l'històric UC044 afegit. Runtime UC044 sense conflictes ni deltes
+respecte del codi revisat. Contracte grup↔document i immutabilitat fiscal/econòmica
+vigents, sense nova regla fiscal. No s'importen #997 ni serveis històrics;
+#1337/#1338 continuen separades d'aquesta fusió.
+
+**Proves repetides: 138 PASS focals/0 FAIL**, inclosos 20 MySQL/HTTP natius;
+12 contractes del runner PASS, 26 PHP amb sintaxi correcta, JS/CJS i YAML PASS.
+2.900 hashes de fonts estables. Comparació global amb instàncies independents:
+main instrumentat 3.050 PASS/383 FAIL; candidata 3.053 PASS/383 FAIL. Mateixes
+fallades, zero de noves, tres proves de #1293 afegides PASS i cap cas omès.
+La instrumentació de main és només de quatre fitxers de proves, sense canviar
+la seva aplicació. No es declara PASS de la suite global.
+
+Els jobs remots anteriors UC044 fallen amb steps=[]; no és execució de tests
+acreditada. La prova local es documenta separadament de CI. Fusió ordinària de
+GitHub amb SHA esperat i controls del repositori vigents, sense bypass.
+SUPERADA PER aquesta autorització la limitació anterior «DRAFT, sense merge»;
+no substitueix els pendents de hosting. Estat efectiu i SHA de fusió a #1329.
+DOCUMENTAT/IMPLEMENTAT/PROVAT LOCALMENT; integració a main autoritzada.
+HOSTING VERIFICAT/DESPLEGAT: NO. Cap canvi operatiu als entorns PrisMa,
+flags, SMTP, banc o AEAT reals.
