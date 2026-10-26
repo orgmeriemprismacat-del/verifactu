@@ -92,9 +92,14 @@ final class RedsysSignedCallbackEvidenceRepository
                 );
                 $stmt->execute([$order, $hash]);
                 $existing = $stmt->fetchColumn();
-                if (!is_string($existing)
-                    || json_decode($existing, true) !== $snapshot
-                ) {
+                $stored = is_string($existing) ? json_decode($existing, true) : null;
+                $expected = $snapshot;
+                // MySQL JSON changes object-key order, never the signed bytes.
+                // Keep strict key/value/type equality after ordering the flat
+                // envelope; parameters and signature remain literal strings.
+                if (is_array($stored)) { ksort($stored, SORT_STRING); }
+                ksort($expected, SORT_STRING);
+                if ($stored !== $expected) {
                     throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_COLLISION');
                 }
                 $duplicate = true;

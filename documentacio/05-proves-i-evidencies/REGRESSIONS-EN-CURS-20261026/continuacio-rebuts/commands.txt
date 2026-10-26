@@ -1,0 +1,14 @@
+#!/bin/sh
+exec docker run --rm --network container:receipt-regression-mysql -v /workspace:/workspace -w "$PWD" -e SIF_ENV=test -e SIF_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4' -e SIF_DB_USER=root -e SIF_DB_PASSWORD= -e SIF_LEGACY_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4' -e SIF_LEGACY_DB_USER=root -e SIF_LEGACY_DB_PASSWORD= -e SIF_LEGACY_INTRANET_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_intranet_test;charset=utf8mb4' -e SIF_LEGACY_INTRANET_DB_USER=root -e SIF_LEGACY_INTRANET_DB_PASSWORD= verifactu-php:8.4 php "$@"
+
+
+
+# Test database container: mysql:8.4, empty root password, disposable synthetic databases only.
+# Server args: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+# Create sif_test, sif_legacy_test and sif_legacy_intranet_test with utf8mb4_unicode_ci.
+sh work/receipt-regressions/run.sh work/receipt-regressions/run-selected.php work/receipt-regressions/selected.json
+sh work/receipt-regressions/run.sh sif/tests/run-tests.php
+git diff --name-only -z -- sif | xargs -0 -r -n1 sh work/receipt-regressions/run.sh -l
+
+Native isolated file runner; no parallel database tests. Baseline full suite reused from committed c6d07a88e77f1b08dbe1aca9bb3372d094a73959, verified by blob/hash and same PHP/MySQL/server/schema collations.
+Source manifest covers all 2310 tracked SIF files; checked unchanged after final suite.

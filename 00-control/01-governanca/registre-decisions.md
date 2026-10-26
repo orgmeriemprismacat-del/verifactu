@@ -2494,3 +2494,47 @@ provats amb el servei actual, sense substituir la implementació de #1336.
 DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa branca #1338,
 dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
 activació, migració operativa ni desplegament.
+
+## 2026-10-26 — Continuació de correccions: compensacions, Redsys i rebuts
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-03. La responsable indica
+«continua», mantenint l'encàrrec de reparació sobre la candidata #1338.
+[Abast, alternatives, contractes i evidència](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rebuts/README.md).
+Aplicació dels contractes vigents; no aprova cap regla fiscal nova.
+
+La referència del crèdit intern en COMPENSATION/COMPENSACIO deixa de reclamar-se
+com a rebut extern; es mantenen saldo/procedència i reserves de cobraments,
+ordres i referències bancàries. El journal Redsys compara l'envelope JSON
+independentment de l'ordre de claus, mantenint claus/valors/tipus i bytes
+signats exactes: cinc negatives de col·lisió conserven l'evidència original.
+La revisió acadèmica de cancel·lació empra una etiqueta dins ACTION VARCHAR(30)
+amb el mateix REVIEW_REQUIRED i recuperació, sense migració ni consumidors
+de l'etiqueta antiga. Alternatives de relaxar reserves, igualtat JSON laxa
+o ampliar l'esquema descartades; es corregeixen incompatibilitats tècniques.
+
+Fixtures de fraccionament alineades amb DEC-MANUAL-SHARED-ORDER-2026-10-12-01
+i DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: imports exactes per inscripció,
+preemissió ordenada, confirmació PAY immutable i un sol avís d'outbox.
+Fixtures d'emissió USOC segons DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01:
+aportació actual de 10 €, classificació i quote WEB sintètics explícits,
+sense inferir dades fiscals no consultades. Request_id de cancel·lació vàlid,
+línies del fixture vinculades a 880 i jobs comptats per versió/rectificativa.
+Els imports històrics de cancel·lació no es reinterpreten.
+
+**58 FAIL→PASS addicionals, zero fallades noves; 3.217 PASS / 144 FAIL globals.**
+Selecció final 137/8, 13 lints PASS i 2.310 hashes SIF estables durant la suite.
+El pare c6d07a8 no es reexecuta: log versionat verificat contra Git, mateix
+PHP8.4.27/MySQL8.4.13 i col·lació de servidor/esquemes utf8mb4_unicode_ci.
+Un test del lector escolar canvia explícitament de nom i comprova tres
+paràmetres obligatoris i allowAtomicRevocation=false com a quart opcional;
+la comparació el correlaciona. Un mètode nou de protecció Redsys, cap cas omès.
+
+SUPERADA PARCIALMENT la fotografia 3.158/202 de l'increment -02: #1338 acumula
+125 fallades resoltes; 144 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials.
+Tres defectes de producció expliquen sis casos; la resta són proves desfasades.
+Vuit FAIL focals es mantenen visibles amb la frontera propietària pendent:
+BANK→CLAIM, replay manual, assignacions CURS mixtes i doble legacy E2E USOC.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, DDL operativa, correu/banc/AEAT reals ni desplegament.

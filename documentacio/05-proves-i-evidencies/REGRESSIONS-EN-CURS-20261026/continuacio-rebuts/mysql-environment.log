@@ -1,0 +1,6 @@
+VERSION()	@@character_set_server	@@collation_server
+8.4.13	utf8mb4	utf8mb4_unicode_ci
+SCHEMA_NAME	DEFAULT_CHARACTER_SET_NAME	DEFAULT_COLLATION_NAME
+sif_legacy_intranet_test	utf8mb4	utf8mb4_unicode_ci
+sif_legacy_test	utf8mb4	utf8mb4_unicode_ci
+sif_test	utf8mb4	utf8mb4_unicode_ci

@@ -75,7 +75,7 @@ final class EnrollmentCancellationFinalizeService
                 [
                     'enrollment_key' => (string) $case['ENROLLMENT_ID'],
                     'action' => $reviewRequired
-                        ? 'CANCELLATION_ACCESS_RECONCILIATION_REQUIRED'
+                        ? 'CANCELLATION_ACCESS_REVIEW'
                         : 'CANCELLATION_APPLIED',
                     'result' => $reviewRequired
                         ? 'REVIEW_REQUIRED'

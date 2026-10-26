@@ -1,0 +1,13 @@
+No syntax errors detected in sif/src/Repository/PaymentRepository.php
+No syntax errors detected in sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php
+No syntax errors detected in sif/src/Service/EnrollmentCancellationFinalizeService.php
+No syntax errors detected in sif/tests/Integration/BankReceiptPaymentServiceTest.php
+No syntax errors detected in sif/tests/Integration/CourseChangeCommandServiceTest.php
+No syntax errors detected in sif/tests/Integration/CreditBalanceServiceTest.php
+No syntax errors detected in sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
+No syntax errors detected in sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php
+No syntax errors detected in sif/tests/Integration/ReviewedCourseReceiptSettlementTest.php
+No syntax errors detected in sif/tests/Integration/SharedReceiptAtomicSettlementTest.php
+No syntax errors detected in sif/tests/Integration/UsocCancellationExecutionServiceTest.php
+No syntax errors detected in sif/tests/Integration/UsocEntityInvoiceServiceTest.php
+No syntax errors detected in sif/tests/Unit/GroupSchoolDebtReadServiceBoundaryTest.php

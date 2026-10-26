@@ -13,6 +13,28 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysSignedCallbackEvidenceTest
 {
+    public function testReplayIgnoresEnvelopeKeyOrderButRejectsChangedSignedIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        $journal = new RedsysSignedCallbackEvidenceRepository();
+        $signed = $this->signed('1234GUARD01', '80.00', '0000');
+        $journal->archiveVerified($db, $signed);
+        $original = (string) $db->query('SELECT SIGNED_PAYLOAD_JSON FROM redsys_signed_callback_evidence')->fetchColumn();
+        Assert::same(true, $journal->archiveVerified($db, $signed)['duplicate']);
+        foreach (['amount'=>'80.01', 'response_code'=>'0101', 'terminal'=>'2',
+            'merchant_code'=>'987654321', 'received_signature'=>base64_encode(str_repeat('B', 32))] as $field=>$value) {
+            $changed = $signed;
+            if ($field === 'received_signature') { $changed['redsys'][$field] = $value; }
+            else { $changed[$field] = $value; }
+            $error = Assert::throws(\RuntimeException::class, fn () => $journal->archiveVerified($db, $changed));
+            Assert::same('REDSYS_SIGNED_EVIDENCE_COLLISION', $error->getMessage());
+            Assert::same(false, $db->inTransaction());
+            Assert::same($original, $db->query('SELECT SIGNED_PAYLOAD_JSON FROM redsys_signed_callback_evidence')->fetchColumn());
+        }
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_signed_callback_evidence')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     private function signed(string $order, string $amount, string $response): array
     {
         $raw = base64_encode(json_encode([

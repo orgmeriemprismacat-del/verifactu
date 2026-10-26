@@ -61,7 +61,9 @@ final class ReviewedCourseReceiptSettlementTest
     private function context(string $start='2026-01-01'): array
     {
         return ['inscription'=>['ID'=>410,'IDPAG'=>700,'ANY'=>2026,'MES'=>'10','CURS'=>'DEMO',
-            'NOM'=>'Client','COGNOMS'=>'Exemple','DNI'=>'12345678Z','A_PAGAR'=>'90.00'],
+            'NOM'=>'Client','COGNOMS'=>'Exemple','DNI'=>'12345678Z','A_PAGAR'=>'90.00',
+            'ADRECA'=>'Carrer Sintetic 1','Codi_Postal'=>'08001','Poblacio'=>'Barcelona',
+            'Provincia'=>'Barcelona','CORREU'=>'client@example.test'],
             'course'=>['NOM_CURS'=>'Curs de prova','DATAI'=>$start]];
     }
 
@@ -104,14 +106,18 @@ final class ReviewedCourseReceiptSettlementTest
     public function testRealPrismaStudentCheckoutDiscountFiftyThenForty(): void
     {
         $db=TestDatabase::fresh();[, $handler]=$this->services($db);
-        $db->exec('CREATE TEMPORARY TABLE inscripcions (
+        $db->exec('DROP TABLE IF EXISTS inscripcions');
+        register_shutdown_function(static fn()=>$db->exec('DROP TABLE IF EXISTS inscripcions'));
+        $db->exec('CREATE TABLE inscripcions (
             ID INT PRIMARY KEY, IDPAG INT, ANY INT, MES CHAR(2), CURS VARCHAR(20), DATA_INSC DATETIME,
             NOM VARCHAR(80), COGNOMS VARCHAR(80), DNI VARCHAR(20), A_PAGAR DECIMAL(12,2),
             PAGAMENT DECIMAL(12,2), OBSERVACIONS VARCHAR(255), GENERAT TINYINT DEFAULT 0,
-            FACTURA_RELACIONADA BIGINT, `INSC CURS` VARCHAR(4) DEFAULT "1")');
+            TIPUS_DESC INT DEFAULT 0, VALID_DESC INT DEFAULT 1, USOC_PAYMENT_MODEL VARCHAR(32),
+            ENTITAT BIGINT, TIPUS_INSC VARCHAR(1), FACTURA_RELACIONADA BIGINT, `INSC CURS` VARCHAR(4) DEFAULT "1")');
         $db->exec("INSERT INTO inscripcions (ID,IDPAG,ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,DNI,A_PAGAR,PAGAMENT)
             VALUES (410,700,2026,'10','DEMO','2026-09-30 10:00:00','Client','Exemple','12345678Z',90,0),
             (100,600,2025,'09','OLD','2025-08-20 10:00:00','Client','Exemple','12345678Z',120,120)");
+        $db->exec('UPDATE inscripcions SET TIPUS_DESC = 1 WHERE ID = 410');
         $checkout=new \Prisma\Sif\Service\PrismaStudentCourseCheckoutService(
             new \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository(),
             new \Prisma\Sif\Domain\PrismaStudentDiscountPolicy(),
@@ -123,7 +129,10 @@ final class ReviewedCourseReceiptSettlementTest
         foreach([['655000000011','50.00','0.00'],['655000000012','40.00','50.00']] as [$order,$amount,$prior]) {
             $checkout->stageAndCreateIntent($db,$db,410,'student:12345678Z',$price,
                 ['ds_order'=>$order,'terminal'=>'1','expected_amount'=>$amount,'paid_before'=>$prior,
-                'fractional'=>true,'course_start_date'=>'2026-10-11']);
+                'fractional'=>true,'course_start_date'=>'2026-10-11',
+                'confirmed_billing'=>Fixtures::invoicePayload()['billing'],
+                'declared_payer'=>['source'=>'PAY_CHECKOUT_DECLARED','name'=>'Client Exemple','document'=>'12345678Z'],
+                'billing_confirmed_at'=>'2026-10-10T14:29:00Z']);
             $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
             $snapshot=json_decode($intent['SNAPSHOT_JSON'],true);
             $this->authorize($db,$order,$amount);
@@ -180,7 +189,7 @@ final class ReviewedCourseReceiptSettlementTest
         $invoice=$invoices->issueInvoice($payload);
         if($paid!=='0.00') {
             $payment=$payments->registerPayment(['idempotency_key'=>'OLD|'.$key,'movement_type'=>'CHARGE','method'=>'TRANSFERENCIA',
-                'source_channel'=>'MANUAL','amount'=>$paid,'movement_date'=>'2026-10-01 10:00:00',
+                'source_channel'=>'INTRANET','amount'=>$paid,'movement_date'=>'2026-10-01 10:00:00',
                 'allocations'=>[['uuid_factura'=>$invoice['uuid_factura'],'amount'=>$paid,'allocation_type'=>'INVOICE_PAYMENT']]]);
             (new CourseEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator())))
                 ->allocate($db,'OLD-'.$key,['inscription'=>['ID'=>410],'payment'=>['amount'=>$paid]],$invoice+$payment);

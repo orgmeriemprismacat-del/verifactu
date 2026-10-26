@@ -1,0 +1,15 @@
+[
+  "sif/tests/Integration/BankReceiptPaymentServiceTest.php",
+  "sif/tests/Integration/CourseChangeCommandServiceTest.php",
+  "sif/tests/Integration/CreditBalanceServiceTest.php",
+  "sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php",
+  "sif/tests/Integration/ManualInstallmentPaymentServiceTest.php",
+  "sif/tests/Integration/RedsysIngressRecoveryTest.php",
+  "sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php",
+  "sif/tests/Integration/ReviewedCourseReceiptSettlementTest.php",
+  "sif/tests/Integration/SharedReceiptAtomicSettlementTest.php",
+  "sif/tests/Integration/UsocCancellationExecutionServiceTest.php",
+  "sif/tests/Integration/UsocEndToEndFlowTest.php",
+  "sif/tests/Integration/UsocEntityInvoiceServiceTest.php",
+  "sif/tests/Unit/GroupSchoolDebtReadServiceBoundaryTest.php"
+]

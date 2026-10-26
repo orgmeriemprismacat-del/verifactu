@@ -157,7 +157,7 @@ final class BankReceiptPaymentServiceTest
             'external_receipt_id' => 'BANK-CROSS-CLAIM',
             'amount' => '40.00',
             'movement_date' => '2026-10-08 10:15:00',
-            'created_by' => 'gestio-bank',
+            'created_by' => 'gestio-bank', 'bank' => 'Banc Prova',
             'allocations' => [[
                 'uuid_factura' => $invoice['uuid_factura'],
                 'amount' => '40.00',
@@ -174,7 +174,7 @@ final class BankReceiptPaymentServiceTest
             'movement_date' => '2026-10-08 10:15:00',
             'external_receipt_type' => 'BANK_REFERENCE',
             'external_receipt_id' => 'BANK-CROSS-CLAIM',
-            'created_by' => 'gestio-claim',
+            'created_by' => 'gestio-claim', 'bank' => 'Banc Prova',
         ]);
 
         Assert::same($bank['uuid_payment'], $claim['uuid_payment']);
@@ -221,13 +221,28 @@ final class BankReceiptPaymentServiceTest
             'allocations' => [[
                 'uuid_factura' => $invoice['uuid_factura'],
                 'amount' => '30.00',
-                'allocation_type' => 'CLAIM_PAYMENT',
+                'allocation_type' => 'INVOICE_PAYMENT',
             ]],
         ]);
 
         Assert::same($first['uuid_payment'], $second['uuid_payment']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same(true, $second['reconciled_existing']);
+        // The same provider receipt cannot acquire a different allocation meaning.
+        Assert::throws(SifException::class, fn () => $service->registerPayment([
+            'idempotency_key' => 'CHANNEL_C|PROVIDER:ABC',
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'amount' => '30.00',
+            'movement_date' => '2026-10-08 10:20:00',
+            'provider_ref' => 'PROVIDER-ABC',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '30.00',
+                'allocation_type' => 'CLAIM_PAYMENT',
+            ]],
+        ]), 409);
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM payment_transaction'
         )->fetchColumn());
@@ -250,7 +265,7 @@ final class BankReceiptPaymentServiceTest
         $first = $service->registerPayment([
             'idempotency_key' => 'LEGACY|BANK_REF|FIRST',
             'movement_type' => 'CHARGE',
-            'method' => 'TRANSFERENCIA',
+            'method' => 'TRANSFERENCIA', 'bank' => 'Banc Prova',
             'source_channel' => 'INTRANET',
             'amount' => '25.00',
             'movement_date' => '2026-10-08 10:22:00',
@@ -275,7 +290,7 @@ final class BankReceiptPaymentServiceTest
         $second = $service->registerPayment([
             'idempotency_key' => 'NEW|BANK_REFERENCE|SECOND',
             'movement_type' => 'CHARGE',
-            'method' => 'TRANSFERENCIA',
+            'method' => 'TRANSFERENCIA', 'bank' => 'Banc Prova',
             'source_channel' => 'INTRANET',
             'amount' => '25.00',
             'movement_date' => '2026-10-08 10:22:00',

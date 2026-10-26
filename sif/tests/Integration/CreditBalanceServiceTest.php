@@ -449,6 +449,9 @@ final class CreditBalanceServiceTest
         Assert::same(true, $aRetry['idempotency_reused']);
         Assert::notSame($a['uuid_payment'], $b['uuid_payment']);
         Assert::same($a['uuid_payment'], $aRetry['uuid_payment']);
+        $claim = $db->prepare('SELECT COUNT(*) FROM payment_external_receipt_claim WHERE RECEIPT_KEY = ?');
+        $claim->execute(['PROVIDER_REF|' . $credit['uuid_credit']]);
+        Assert::same(0, (int) $claim->fetchColumn());
         Assert::same('40.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());

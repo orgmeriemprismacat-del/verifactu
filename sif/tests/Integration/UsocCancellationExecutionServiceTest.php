@@ -179,7 +179,11 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
         Assert::same(6, (int) $db->query(
             "SELECT COUNT(*) FROM document_job
-             WHERE DOCUMENT_TYPE IN ('PDF','QR','XML')"
+             WHERE DOCUMENT_TYPE IN ('PDF','QR','XML')
+               AND GENERATOR_VERSION = 'uc013-test-documents-v1'
+               AND UUID_FACTURA IN (
+                   SELECT UUID_FACTURA FROM factura WHERE TIPUS_SERIE = 'R'
+               )"
         )->fetchColumn());
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM factura WHERE TIPUS_FACTURA = 'R4'"
@@ -1079,6 +1083,7 @@ final class UsocCancellationExecutionServiceTest
                 ],
                 'lines' => [[
                     'unit_price' => '75.00',
+                    'source_id' => 880,
                     'base' => '75.00',
                     'import_base' => '75.00',
                     'taxable_base' => '75.00',
@@ -1117,6 +1122,7 @@ final class UsocCancellationExecutionServiceTest
                 ],
                 'lines' => [[
                     'unit_price' => '25.00',
+                    'source_id' => 880,
                     'base' => '25.00',
                     'import_base' => '25.00',
                     'taxable_base' => '25.00',
@@ -1224,7 +1230,7 @@ final class UsocCancellationExecutionServiceTest
             $actor = (new InternalFiscalCorrectionScopeResolver(['ADMIN']))->resolve([
                 'actor_id' => 'secretaria-test',
                 'roles' => ['ADMIN'],
-                'request_id' => 'UC074|' . $requestId . '|' . $role,
+                'request_id' => 'UC074:' . hash('sha256', $requestId . '|' . $role),
             ]);
             $approval = $approvalService->approve(
                 $db,
