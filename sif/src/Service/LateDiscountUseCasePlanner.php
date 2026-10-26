@@ -29,6 +29,18 @@ final class LateDiscountUseCasePlanner
     }
 
     /**
+     * Candidate-only N:M preview for several receipts/payers per frozen line.
+     * The caller must supply complete authoritative, locked line and fund
+     * lineage. This method never grants a right to refund or create credit.
+     */
+    public function afterPaymentWithFundLots(array $frozenLines, array $fundLots, int $approvedReductionCents): array
+    {
+        return (new LateDiscountMultiPayerSettlementPreview())->preview(
+            $frozenLines, $fundLots, $approvedReductionCents
+        );
+    }
+
+    /**
      * @param list<array<string,mixed>> $authoritativeLines
      * @return array{status:string,payers:array<string,array<string,mixed>>,financial_effect_authorized:bool}
      */
