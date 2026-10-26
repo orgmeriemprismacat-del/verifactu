@@ -1,5 +1,19 @@
 # Registre de decisions
 
+## 2026-10-26 · UC-076 — revalidació tècnica, sense nova regla fiscal
+
+Base `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`; [dossier revalidat](../../documentacio/04-casos-us/UC-076/README.md).
+Es preserva la política canònica de correccions de 10/10: subsanació com a nou
+`RegistroAlta` de la mateixa factura, sense moviment econòmic. La fotografia
+antiga del 23/09 sobre `SIN_REGISTRO_PREVIO` queda **SUPERADA PER** la taula del
+§4 de la política de 10/10 (PENDING/PENDING/0 intents), no per una nova decisió fiscal.
+Correccions tècniques en branca: text fiscal sense coercions i transaccions sense
+èxit si BEGIN/COMMIT retornen false, conservant l'error primari si falla el rollback.
+**Codi `d1125b2344fd5e2eb8f278b3dbdb1730d0284059`, 32 tests PASS locals**;
+main i #1316 diferenciats. Font autoritativa, contracte/consumidor UC-074, variants
+i permisos encara pendents; **PENDENT VALIDACIÓ FISCAL**, proves d'entorn ajornades,
+sense merge, migració, flags o desplegament. No declara UC-076 acabada.
+
 ## 2026-10-24 · DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01 — paquet únic de consolidació
 
 **ACORDADA EXPRESSAMENT per la responsable (24/10/2026):** UC-002, UC-023, UC-047 i UC-058 estan vinculades i s'han de consolidar com **un sol recorregut**. No considerar implementada completament la unitat mentre algun productor, consumidor, journal, worker, DDL necessari o enllaç de pantalla obligatori continuï només en una PR draft o staged. El cobrament únic SIF, la primera F1 quan correspon, la projecció WEB postcommit i la notificació de rebut tenen propietaris separats però criteri de completitud conjunt. **No confondre integració de codi amb validació d'entorn, GO o desplegament**; 503/410/flags OFF i proves ajornades #1239 continuen. Preservar el SAVE_SEND de notes separat d'UC-058 i de les seves notificacions de rebut. [Decisió canònica, alternatives, evidència i pendents](DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md).
