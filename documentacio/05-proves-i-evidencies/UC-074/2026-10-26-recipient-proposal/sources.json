@@ -1,0 +1,358 @@
+{
+  "date": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "UC-074 destinatari; no UC completa",
+  "original_and_codi_drive": "referències intactes; cap promoció de writer antic",
+  "files": [
+    {
+      "path": ".github/workflows/uc074-rectification-snapshot.yml",
+      "blob": "94d70e5867924cd7899bd3237e5f476acdaaa1bf",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-26-recipient-proposal-owner.md",
+      "blob": "4953decfb8ae9694875d6e69677cd29a8b3bc448",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-26-rectification-snapshot-owner.md",
+      "blob": "9f79493cd8bb99649d27c76d80d1ba20caf1ddd6",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/README.md",
+      "blob": "7bfe7e6189cf2f66e638ecc8752b5531a47990a1",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-recipient-proposal/README.md",
+      "blob": "620f53f005871079a57d943e37d936c69ccdf8de",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-recipient-proposal/run-uc074-recipient-proposal-no-db.php.log",
+      "blob": "84bfc48497fd57a927eff421aaa714d237f2d131",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-recipient-proposal/run-uc074-rectification-snapshot-no-db.php.log",
+      "blob": "318d3ed1a24c039c185222a6a75fc0025d90dce4",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-baseline.log",
+      "blob": "20ad9d45f0d316378d602b8b3d9599d96f982e62",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-current.log",
+      "blob": "7966829fc6d7310110e87bfea8b5689497d1ba37",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-standalone.log",
+      "blob": "318d3ed1a24c039c185222a6a75fc0025d90dce4",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/builder-tests.log",
+      "blob": "a48b333171eee3c9893a3f5647c070b9b0bb8bcf",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/lint.json",
+      "blob": "b23aacb5c4b0071a8691218e5401c91ec64b1c07",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/source-manifest.json",
+      "blob": "4fc0d382637203012984a97a6618761f29e37b13",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-aeat-guard-fakepdo-unit.php.log",
+      "blob": "6750000ba15f19be2d606bdede84079a4413a122",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-fiscal-guards-unit.php.log",
+      "blob": "a2d236f6d946070664e01baf4f062dfa797c2897",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-resolver-fakepdo-unit.php.log",
+      "blob": "c80735d3abbaf2895a309ddefa3587b8f4d2afa6",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-source-guard-pure.php.log",
+      "blob": "140f8a2730a49194f44f8aeb2136f1795243e1f7",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc074-policy-version-no-db.php.log",
+      "blob": "aadddf8e52fa974fca6f8f12e16795901f3bd760",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc074-scope-unit.php.log",
+      "blob": "49fe7895f0ec2a9991321d48c8eb945dbcc72c6d",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/public/api/factures/rectify.php",
+      "blob": "0c0d630db0c7146e66cfe863f532dd89c1b288c9",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "blob": "13ec3287b613e59f77fb8395cf9188f855958797",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+      "blob": "cfd2369a3e227a5915c59230f03015b73d391b4f",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "blob": "e835819a3a1f5d387a9e4af2e5708f919e5ba246",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "blob": "24df774570dd05f78227ee933fb13df90d284450",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+      "blob": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+      "blob": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "blob": "03d0b80ef8df30db71bc36867b828b00f02efdce",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "blob": "f8e4ca27f4505986587ab8a4737076a78d2622fc",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "classification": "ja consolidat (dependència preservada)",
+      "action": "preservar",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+      "blob": "9f4d88cfb47679490ede099b040affc08de334f4",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+      "blob": "2f051bf8100e38008a5414bf4e3bb7c4f88f8532",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    },
+    {
+      "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+      "blob": "361799a9a6eb7d41ed9dd28ef6ce6486a56abeac",
+      "classification": "adaptat (canònic/prova/document); nou si absent a la base",
+      "action": "publicar al front propietari",
+      "priority": "necessari per aquest lot",
+      "origin_comparison": [],
+      "comparison_limit": "rutes homòlogues; cap equivalència funcional deduïda del hash",
+      "evidence": "dossier i logs del mateix increment"
+    }
+  ]
+}

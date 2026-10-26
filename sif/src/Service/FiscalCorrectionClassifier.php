@@ -102,6 +102,14 @@ final class FiscalCorrectionClassifier
                 $originalFiscalRecord
             );
 
+            if (isset($context['expected_source_fingerprint'])
+                && !hash_equals((string) $context['expected_source_fingerprint'], $sourceFingerprint)) {
+                throw SifException::conflict('Original source changed after proposal');
+            }
+            if (isset($context['proposal_expires_at']) && $context['proposal_expires_at'] < time()) {
+                throw SifException::conflict('Proposal expired before approval commit');
+            }
+
             // A classification can only be exposed to UC-005 when the currently
             // supported rectification builder can execute the approved snapshot.
             $validationInput = $correction;
@@ -719,5 +727,156 @@ final class FiscalCorrectionClassifier
             'aeat_status' => (string) ($invoice['ESTAT_AEAT'] ?? ''),
             'total' => (string) ($invoice['TOTAL'] ?? ''),
         ];
+    }
+    /** Canonical, bounded proposal for the already-approved recipient-only rule. */
+    public function proposeRecipientCorrection(array $actor, string $uuid, array $billing, string $facts): array
+    {
+        $actor = $this->assertActor($actor);
+        if (mb_strlen(trim($facts), 'UTF-8') < 12 || mb_strlen($facts, 'UTF-8') > 4000) {
+            throw SifException::validation('Document the recipient correction facts');
+        }
+        $billing = self::normalizeBilling($billing);
+        return $this->transactions->run(function (\PDO $db) use ($actor, $uuid, $billing, $facts): array {
+            $invoice = $this->invoices->findByUuid($db, $uuid, true);
+            if ($invoice === null) throw SifException::notFound('Original invoice not found');
+            $record = $this->originalFiscalRecord($db, $uuid, true);
+            $this->sourceGuard->assertUsable($invoice, $record);
+            try { $this->typeCompatibility->assertCompatible($invoice, 'R4'); }
+            catch (SifException) { throw SifException::conflict('UC074_SOURCE_TYPE_NOT_SUPPORTED'); }
+            $aeat = $this->aeatSnapshot($record);
+            $source = $this->sourceFingerprints->calculate($invoice, $record);
+            // Stable identity for equivalent requests, independent of transport/proposal UUID.
+            $reference = 'UC074-RECIPIENT:' . substr($this->fingerprints->calculate([
+                'uuid' => $uuid, 'billing' => $billing,
+            ]), 0, 64);
+            $correction = self::normalizeCorrection([
+                'amount' => $invoice['TOTAL'] ?? null,
+                'reason' => 'RECIPIENT_CORRECTION', 'mode' => 'SUBSTITUCIO',
+                'reference' => $reference, 'concept' => 'Correcció de dades del destinatari',
+                'billing' => $billing,
+                'fiscal' => [
+                    'import_base' => $invoice['IMPORT_BASE'] ?? null,
+                    'taxable_base' => $invoice['BASE_IMPOSABLE'] ?? null,
+                    'iva_regim' => $invoice['IVA_REGIM'] ?? null,
+                    'iva_pct' => $invoice['IVA_PCT'] ?? null,
+                    'iva_import' => $invoice['IVA_IMPORT'] ?? null,
+                    'total' => $invoice['TOTAL'] ?? null,
+                    'exemption_reason' => $invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null,
+                ],
+            ]);
+            if (count($aeat['record']['Desglose']['DetalleDesglose'] ?? []) > 1) {
+                // Copy only explicitly classified frozen lines. Do not infer
+                // per-line tax from a commercial total or browser fields.
+                $frozen = json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+                $lines = $frozen['lines'] ?? null;
+                if (!is_array($lines) || !array_is_list($lines) || $lines === [] || count($lines)>100) {
+                    throw SifException::conflict('UC074_ORIGINAL_LINES_UNAVAILABLE');
+                }
+                $fields = array_flip(['concept','detail','taxable_base','iva_regim','iva_pct','iva_import',
+                    'total','exemption_reason','tax_code','tax_regime_key','tax_qualification']);
+                $correction['fiscal_lines'] = [];
+                foreach ($lines as $line) {
+                    if (!is_array($line)) throw SifException::conflict('Invalid frozen original line');
+                    $correction['fiscal_lines'][] = array_intersect_key($line,$fields);
+                }
+            }
+            $classification = $this->classification([
+                'reason_code' => 'RECIPIENT_CORRECTION', 'invoice_type' => 'R4',
+                'rectification_mode' => 'SUBSTITUCIO',
+            ], $correction);
+            $payload = $this->rectificationBuilder->forOriginalInvoice(
+                $invoice, array_merge($correction, ['type' => 'R4']), $aeat
+            );
+            if (str_starts_with((string) $payload['totals']['total'],'-')) throw SifException::validation('Substitution requires a nonnegative final total');
+            $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
+            $fiscalChanged = false;
+            foreach (['name'=>'BILLING_NOM_RAO','nif'=>'BILLING_NIF_CIF','address'=>'BILLING_ADRECA',
+                'cp'=>'BILLING_CP','city'=>'BILLING_POBLACIO','province'=>'BILLING_PROVINCIA','country'=>'BILLING_PAIS'] as $field=>$column) {
+                $before = trim((string) ($invoice[$column] ?? ''));
+                $after = trim((string) ($payload['billing'][$field] ?? ''));
+                if (in_array($field,['nif','country'],true)) { $before=strtoupper($before);$after=strtoupper($after); }
+                if (!hash_equals($before,$after)) $fiscalChanged = true;
+            }
+            if (!$fiscalChanged) throw SifException::conflict('UC074_CONTACT_ONLY');
+            $expires = time() + 900;
+            $event = $this->auditEvents->append($db, [
+                'request_id' => $actor['request_id'], 'correlation_id' => $actor['request_id'],
+                'action' => 'FISCAL_CORRECTION_PROPOSED', 'result' => 'SUCCEEDED',
+                'resource_type' => 'FACTURA', 'resource_id' => $uuid,
+                'source_environment' => $this->sourceEnvironment, 'source_channel' => 'INTERNAL_API',
+                'actor_type' => 'HUMAN', 'actor_id' => $actor['actor_id'],
+                'actor_role' => $actor['fiscal_correction_role'], 'reason_code' => 'RECIPIENT_CORRECTION',
+                'changeset' => ['proposal_version' => 1, 'classification' => $classification,
+                    'correction' => $correction, 'source_fingerprint' => $source,
+                    'correction_fingerprint' => $this->fingerprints->calculate($correction),
+                    'expires_at' => $expires, 'facts' => trim($facts)],
+            ]);
+            return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
+                'expires_at' => $expires, 'classification' => $classification,
+                'totals' => $payload['totals'], 'billing' => $payload['billing'], 'facts' => trim($facts)];
+        });
+    }
+
+    /** Resume by actor+invoice, never by a browser-selected approval/snapshot. */
+    public function proposalStatus(array $actor, string $uuid): array
+    {
+        $actor = $this->assertActor($actor);
+        $stmt = $this->db->prepare("SELECT * FROM sif_audit_event
+            WHERE ACTION = 'FISCAL_CORRECTION_PROPOSED' AND RESOURCE_TYPE = 'FACTURA' AND RESOURCE_ID = ?
+            AND ACTOR_ID = ? AND SOURCE_ENVIRONMENT = ? ORDER BY ID DESC LIMIT 1");
+        $stmt->execute([$uuid, $actor['actor_id'], $this->sourceEnvironment]);
+        $event = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($event)) return ['ok' => true, 'state' => 'NONE'];
+        return $this->proposalResult($actor, $uuid, $event);
+    }
+
+    public function approveProposal(array $actor, string $uuid, string $proposalUuid): array
+    {
+        $actor = $this->assertActor($actor);
+        $stmt = $this->db->prepare("SELECT * FROM sif_audit_event
+            WHERE UUID_EVENT = ? AND ACTION = 'FISCAL_CORRECTION_PROPOSED'");
+        $stmt->execute([$proposalUuid]);
+        $event = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($event)) throw SifException::notFound('Proposal not found');
+        $proposal = $this->proposalResult($actor, $uuid, $event);
+        if ($proposal['state'] === 'APPROVED') return $proposal;
+        if ($proposal['state'] !== 'PROPOSED') throw SifException::conflict('Proposal expired; request a new proposal');
+        $stored = json_decode($event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        $classification = $stored['classification'];
+        $result = $this->approveRectification($actor, $uuid, $stored['correction'], [
+            'reason_code' => $classification['reason_code'], 'invoice_type' => $classification['invoice_type'],
+            'rectification_mode' => $classification['rectification_mode'],
+        ], ['causation_id' => $proposalUuid, 'expected_source_fingerprint' => $stored['source_fingerprint'],
+            'proposal_expires_at' => $stored['expires_at']]);
+        return array_merge($result, ['state' => 'APPROVED', 'proposal_uuid' => $proposalUuid, 'facts' => $stored['facts']]);
+    }
+
+    private function proposalResult(array $actor, string $uuid, array $event): array
+    {
+        if (($event['RESOURCE_TYPE'] ?? '') !== 'FACTURA' || ($event['RESOURCE_ID'] ?? '') !== $uuid || ($event['ACTOR_ID'] ?? '') !== $actor['actor_id']
+            || ($event['SOURCE_ENVIRONMENT'] ?? '') !== $this->sourceEnvironment) {
+            throw SifException::forbidden('Proposal does not belong to this actor/invoice/environment');
+        }
+        $stored = json_decode((string) $event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        if (($stored['proposal_version'] ?? null) !== 1
+            || !is_array($stored['correction'] ?? null)
+            || !hash_equals((string) ($stored['correction_fingerprint'] ?? ''), $this->fingerprints->calculate($stored['correction']))) {
+            throw SifException::conflict('Proposal contract/policy changed');
+        }
+        $stmt = $this->db->prepare("SELECT * FROM sif_audit_event WHERE CAUSATION_ID = ?
+            AND ACTION IN ('FISCAL_CORRECTION_CLASSIFIED', 'FISCAL_CORRECTION_CLASSIFICATION_REUSED')
+            AND RESOURCE_TYPE = 'FACTURA' AND ACTOR_ID = ? AND RESOURCE_ID = ? AND SOURCE_ENVIRONMENT = ?
+            AND RESULT IN ('SUCCEEDED','REUSED') ORDER BY ID DESC LIMIT 1");
+        $stmt->execute([$event['UUID_EVENT'], $actor['actor_id'], $uuid, $this->sourceEnvironment]);
+        $approval = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $base = ['ok' => true, 'proposal_uuid' => $event['UUID_EVENT'], 'expires_at' => $stored['expires_at'],
+            'classification' => $stored['classification'], 'correction' => $stored['correction'], 'facts' => $stored['facts']];
+        if (is_array($approval)) {
+            $changes = json_decode($approval['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
+            return array_merge($base, ['state' => 'APPROVED',
+                'decision_event_uuid' => $changes['decision_event_uuid'] ?? $approval['UUID_EVENT']]);
+        }
+        return array_merge($base, ['state' => ($stored['classification']['policy_version'] ?? '') === $this->policyVersion
+            && is_int($stored['expires_at'] ?? null) && $stored['expires_at'] >= time() ? 'PROPOSED' : 'EXPIRED']);
     }
 }

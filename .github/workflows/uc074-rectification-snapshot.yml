@@ -7,6 +7,8 @@ on:
       - 'sif/src/Service/InvoiceQueryService.php'
       - 'sif/src/Service/FiscalCorrectionPolicyVersionGuard.php'
       - 'sif/tests/run-uc074-rectification-snapshot-no-db.php'
+      - 'sif/tests/run-uc074-recipient-proposal-no-db.php'
+      - 'sif/public/api/factures/rectify.php'
       - '.github/workflows/uc074-rectification-snapshot.yml'
   workflow_dispatch:
 permissions:
@@ -26,4 +28,5 @@ jobs:
           coverage: none
       - run: php sif/tests/run-uc074-policy-version-no-db.php
       - run: php sif/tests/run-uc074-rectification-snapshot-no-db.php
+      - run: php sif/tests/run-uc074-recipient-proposal-no-db.php
       - run: php sif/tests/run-uc005-resolver-fakepdo-unit.php
