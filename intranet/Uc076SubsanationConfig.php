@@ -31,5 +31,13 @@ final class Uc076SubsanationConfig
                 }
             }
         }
+        if (in_array(getenv('SIF_ENV'), ['preproduction', 'production'], true)) {
+            // Native entrypoints share the common identity and target boundary;
+            // a UC076 flag alone must never enable an unreviewed PRE/PROD channel.
+            require_once __DIR__ . '/Uc001ReadChannelGate.php';
+            Uc001ReadChannelGate::assertReady('SIF_UC076_INTRANET_ENABLED');
+            Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),
+                (string) (getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+        }
     }
 }

@@ -1,5 +1,8 @@
 # UC-076 — Crear un registre de subsanació
 
+**Continuació d’identitat:** [suport PRE/PROD preparat, inactiu i amb proves](10-preparacio-identitat-pre-prod-2026-10-26.md). SUPERADA PARCIALMENT la manca d’aquest codi compartit; no autoritza activacions.
+
+
 **Tall vigent compost sobre main cf062:** [entrada comuna, fonts, proves i pendents](09-consolidacio-entrada-comuna-2026-10-26.md). Les referències següents conserven la història de cada tall.
 
 **Entrada comuna implementada (continuació 26/10):** [traspàs autoritzat de la

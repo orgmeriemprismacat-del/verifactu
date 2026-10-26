@@ -857,7 +857,7 @@
     "sif/src/Service/AeatQueueHeadJsonProjection.php": "be66275b3e3300f8036b96596ba2025eef740cbd",
     "sif/tests/run-uc009-head-json-pure.php": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
     "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
-    "00-control/01-governanca/registre-decisions.md": "98253d0f8c59b41178bf67c6792c09bbf52ee8cc",
+    "00-control/01-governanca/registre-decisions.md": "b5b684d7571fcb9be01b3f4238d63a81f3d57a55",
     "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md": "31d76553927e482926f319426973552e61297f41",
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
     "sif/tests/run-uc077-integrity-read-failure-no-db.php": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
@@ -1862,5 +1862,17 @@
     "scope": "native UC076 common entry; UC005 producer remains at #1296",
     "archive": "archive/uc075076-before-common-entry-20261026 @3f625546769caf5e87f1ee2fbb9f56db82f64f42",
     "environment": "DEFERRED; no migrations, flags, real services, merge or deployment"
+  },
+  "uc076_identity_preparation_2026_10_26": {
+    "source_local_commit": "cabca08e93a04148311dc032eeef29ff39ceb422",
+    "main_reviewed": "76261957de7c39f780273b360e017fcf69965779",
+    "candidate_base_main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+    "repin": {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous": "98253d0f8c59b41178bf67c6792c09bbf52ee8cc",
+      "candidate": "b5b684d7571fcb9be01b3f4238d63a81f3d57a55",
+      "reason": "prepared identity dependency addendum only; preserve previous governance and all checker guards"
+    },
+    "activation": "OFF; no effective flags, credentials, source approvals, migrations or deployment"
   }
 }

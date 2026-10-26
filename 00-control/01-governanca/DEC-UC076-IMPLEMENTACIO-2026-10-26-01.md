@@ -128,3 +128,13 @@ preservant l’avanç concurrent UC005 `3278c3e85` i main UC008/AEAT.
 **SUPERADA PARCIALMENT** la manca d’entrada comuna d’aquesta variant. No es
 modifica la regla fiscal ni l’autorització operativa.
 [Fonts, recorregut i límits](../../documentacio/04-casos-us/UC-076/09-consolidacio-entrada-comuna-2026-10-26.md).
+
+## Preparació de la dependència compartida d’identitat PRE/PROD
+
+Continuació tècnica de l’encàrrec d’implementar UC076: s’adapten el connector
+read-only i el gate existents als noms de BD/PAY ja acordats a ENVIRONMENTS.
+Nou gate de preparació OFF i aprovació externa de fonts, sense valors efectius
+aprovats, secrets, canvis d’autenticador o regla fiscal.
+**SUPERADA PARCIALMENT** la manca de codi d’aquesta dependència; es conserven
+la validació ajornada, seguretat legacy, causes/rols i activació pendents.
+[Contracte i proves](../../documentacio/04-casos-us/UC-076/10-preparacio-identitat-pre-prod-2026-10-26.md).
