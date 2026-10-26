@@ -72,6 +72,35 @@ final class LateDiscountPostpaymentCoverageJournal
         return $result;
     }
 
+    /**
+     * Internal-only source for arithmetic diagnostics. The locked SIF graph
+     * must still match the immutable approval attachment. Never expose this
+     * raw snapshot to HTTP or treat it as a settled/verified payout.
+     */
+    public function inspectFrozenEvidenceForPreview(\PDO $db, array $approval): array
+    {
+        $binding = $this->binding($db, $approval);
+        $stored = $this->stored($db, $binding['approval_id']);
+        if ($stored === null) {
+            throw new \DomainException('UC090 frozen coverage is missing.');
+        }
+        $snapshot = $this->decode($stored, $binding);
+        $current = $this->collect($db, $binding['id_insc'], $binding['anchor_uuid_payment']);
+        if (!hash_equals($snapshot['evidence_hash'], self::digest($current))) {
+            throw new \DomainException('UC090 coverage drift requires explicit review before preview.');
+        }
+        return [
+            'status' => 'FROZEN_EVIDENCE_PREVIEW_ONLY',
+            'approval_id' => $binding['approval_id'],
+            'source_fingerprint' => self::digest($snapshot),
+            'recorded_evidence_hash' => $snapshot['evidence_hash'],
+            'evidence' => $snapshot['evidence'],
+            'reconciliation_complete' => false,
+            'financial_effect_authorized' => false,
+            'fiscal_effect_authorized' => false,
+        ];
+    }
+
     private function collect(\PDO $db, int $idInsc, string $anchor): array
     {
         $ledger = (new LateDiscountSifLedgerEvidenceReader())->inspect($db, $idInsc);
