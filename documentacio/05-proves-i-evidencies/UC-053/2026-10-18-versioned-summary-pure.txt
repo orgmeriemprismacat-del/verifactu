@@ -1,0 +1,45 @@
+UC-053 / UC-047 — independent local PHP evidence (18/10/2026)
+Baseline project main (observation): 72f26c10384dd79ba25aebb4b1a819aaa8b26ae0
+Front: PR #918 audit/uc-053-offline-identity-diagnostics-20261015
+Scope: pure LegacyVersionedSummaryEvidence only; NO SQL, PDO, HTTP, secrets or E2E.
+
+Runtime: PHP 8.4.24 (CLI)
+Exact blob identity independently compared to GitHub:
+  sif/src/Service/LegacyVersionedSummaryEvidence.php
+    bf8b24405ed1d4cf16e9fc09f099b3ab8faf19b9
+  sif/tests/run-uc053-versioned-evidence-pure.php
+    76a9bbb2ab57ca169c9aaae4befd60fa843721c7
+
+Commands (executed on local isolated copy of the exact blobs):
+  php -l sif/src/Service/LegacyVersionedSummaryEvidence.php
+    No syntax errors detected
+  php -l sif/tests/run-uc053-versioned-evidence-pure.php
+    No syntax errors detected
+  php sif/tests/run-uc053-versioned-evidence-pure.php
+    PASS current verified
+    PASS never projected
+    PASS WEB data lost but SIF verified journal survives
+    PASS state lost
+    PASS history lost
+    PASS cursor lost
+    PASS journal lost
+    PASS journal pending
+    PASS duplicate current state
+    PASS stale revision
+    PASS future revision
+    PASS history revision differs
+    PASS corrupt WEB hash
+    PASS corrupt projection key
+    PASS SIF cursor stale
+    PASS foreign SIF journal
+    UC053_VERSIONED_EVIDENCE_PURE: 16 PASS / 0 FAIL (no database)
+
+Exit code: 0.
+The local fixture changes do not mutate the input snapshots.
+PHP test was executed on exact byte-identical blobs (Git blob SHA-1).
+This is NOT execution of run-uc053-versioned-summary-no-db.php,
+run-uc053-versioned-source-no-db.php, the full #918 suite, MySQL or hosting.
+The latest UC-053 CI attempts failed before any steps, so those failures
+are infrastructure/no-step outcomes, not application PASS/FAIL.
+No merge, deployment, FTP, database migration or flags were executed.
+UC-053 remains PARTIAL / NO-GO.

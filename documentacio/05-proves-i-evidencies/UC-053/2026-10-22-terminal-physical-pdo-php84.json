@@ -1,0 +1,56 @@
+{
+  "uc": "UC-053",
+  "date": "2026-10-22",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "checked_head": "19a3f43d0a62de0bb25d0115b58a3918a3f23531",
+  "scope": "Frozen UC-082 item, UC-053 terminal audit physical columns; operational repository via PHP PDO doubles",
+  "result": "23 PASS / 0 FAIL",
+  "exit_code": 0,
+  "php_version": "8.4.24",
+  "source": {
+    "path": "sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "git_blob": "0ea05b8de8b87949a3aa168d2b9307f8cb2e1d67",
+    "verified_git_hash_object": true
+  },
+  "runner": {
+    "path": "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+    "git_blob": "cb886ac549ba8972dcd5e025d7c9a0200069cd72",
+    "verified_git_hash_object": true
+  },
+  "other_exact_dependencies": {
+    "sif/src/Repository/LegacyDivergenceStore.php": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "commands": [
+    "git hash-object sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "git hash-object sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+    "php -l sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "php -l sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+    "php sif/tests/run-uc053-frozen-ledger-isolated-no-db.php"
+  ],
+  "lint": "PASS both source and test",
+  "checks": [
+    "valid frozen identity, scope and hash",
+    "MySQL JSON object key reordering tolerance",
+    "source reference and diagnostic divergence rejection",
+    "foreign environment and corrupt original hash rejection",
+    "resolved operational item without any terminal rejected",
+    "terminal audit status differs from persisted item status rejected",
+    "correct terminal accepted",
+    "rehashed frozen relation cannot override original target",
+    "terminal JSON result, item and response mismatches rejected",
+    "actual UUID_EVENT, RESOURCE_ID, RESULT and AFTER_HASH columns must match audit JSON",
+    "correct terminal still readable after negative tests"
+  ],
+  "notes": "Previous 13/13 tests used an older code/test SHA and are superseded for the focused PDO runner by these 23/23 checks. This is a native PHP execution of the exact class with PDO and PDOStatement doubles; not a MySQL transaction or concurrent-host proof.",
+  "not_executed": [
+    "real MySQL InnoDB transactions, atomic commit, rollback, grants or locks",
+    "new full run-uc053-pdo-boundaries-no-db.php with all dependencies",
+    "composed UC-082→UC-053→UC-047 integration",
+    "GitHub Actions PHP steps, PRE/PROD, E2E"
+  ],
+  "release": "NO-GO; no merge, deployment, FTP, schema migration or flag activation"
+}

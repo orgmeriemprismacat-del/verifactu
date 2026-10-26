@@ -1,0 +1,125 @@
+{
+  "base": {
+    "snapshot": {
+      "scope_complete": true,
+      "sif_invoices": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "sif_relations": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        }
+      ],
+      "legacy_inscriptions": [
+        {
+          "id": 5
+        }
+      ]
+    },
+    "expected_sha256": "0978cc94f926c2c6aa4c0943b181cb569900c2797972b408ff4509dd8442d6ef",
+    "expected_full_sha256": "765b6f0faa50498311bc68002eac9176f3570bbfd4d759abb51965f3e73c0f2f"
+  },
+  "missing": {
+    "snapshot": {
+      "scope_complete": true,
+      "sif_invoices": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "sif_relations": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        }
+      ],
+      "legacy_inscriptions": []
+    },
+    "expected_sha256": "af92c76f2499d29812f4a7e7136652ad5d9a2b05bf700d348b4e6a54812c6979",
+    "expected_full_sha256": "820c282d3f731d29ab29c35b6d0b46b1592c7a3b3fb299432a3da83399153aa2"
+  },
+  "duplicate": {
+    "snapshot": {
+      "scope_complete": true,
+      "sif_invoices": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "sif_relations": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        },
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        }
+      ],
+      "legacy_inscriptions": [
+        {
+          "id": 5
+        }
+      ]
+    },
+    "expected_sha256": "61d0f6374542c485773e23dd3512153f61f2041cabadd1da67c92543bcf1d8d6",
+    "expected_full_sha256": "5578700f32eaad7a374e6bfd39318cc4d8b559608d3a165bfea470766b8af9a4"
+  },
+  "family": {
+    "snapshot": {
+      "scope_complete": true,
+      "sif_invoices": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "sif_relations": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        },
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000002",
+          "source_type": "INSCRIPCIO",
+          "source_id": 5
+        }
+      ],
+      "legacy_inscriptions": [
+        {
+          "id": 5
+        }
+      ]
+    },
+    "expected_sha256": "566e441b12590864de98abf2336baf94ef983c37f6796216762c5ab6579e840c",
+    "expected_full_sha256": "d9e0583bee8f4dacad14b9f9a1328d218015fd96ba8f41f501941a12a66bb93d"
+  },
+  "unlinked": {
+    "snapshot": {
+      "scope_complete": true,
+      "sif_invoices": [
+        {
+          "uuid_factura": "00000000-0000-4000-8000-000000000001"
+        }
+      ],
+      "sif_relations": [],
+      "legacy_inscriptions": [
+        {
+          "id": 5
+        }
+      ]
+    },
+    "expected_sha256": "aac9d0f770ee2382f349a804c2334a01d59b5286074182e59404ed51ca4d9fd8",
+    "expected_full_sha256": "c0635e8cfd35f352ebc26c349c5137996acfdac8e1b1bd35a180c0b2fff3e17e"
+  }
+}

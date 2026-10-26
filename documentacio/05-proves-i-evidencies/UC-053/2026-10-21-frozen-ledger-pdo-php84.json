@@ -1,0 +1,42 @@
+{
+  "uc": "UC-053",
+  "executed_at": "2026-10-21",
+  "candidate_sha": "06fb501dcec4152a550cda5c41eaf8d1e5699de9",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "runner": "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+  "result": "13 PASS / 0 FAIL",
+  "exit_code": 0,
+  "php": "PHP CLI 8.4.24",
+  "lints": "PASS: PdoLegacyDivergenceStore.php and isolated focused runner",
+  "tested_source_blobs": {
+    "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php": "b6d9cf36bdda4717f10cb7f46ed8a4556000e7c2",
+    "sif/src/Repository/PdoLegacyDivergenceStore.php": "4f01f066c02db219d8e98b17663b4d50a293287b",
+    "sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "sif/src/Repository/LegacyDivergenceStore.php": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "method": "Exact Git blob source and test runner; local synthetic PDO and PDOStatement subclasses simulate prepared statement reads, database engine information, frozen JSON and terminal event. No actual MySQL, DDL or data.",
+  "positive_and_negative_scenarios": [
+    "Valid original frozen reference and diagnostic reconstructed",
+    "Explicit invoice/enrollment scope built from frozen record",
+    "Original SHA256 preserved",
+    "Semantically identical JSON member reorder accepted",
+    "Different SOURCE_REFERENCE rejected",
+    "Different DIFFERENCE_CODE rejected",
+    "Recomputed JSON code inconsistent with diagnostic rejected",
+    "Foreign environment item rejected",
+    "Corrupted original evidence hash rejected",
+    "Terminal audit inconsistent with persisted item status rejected",
+    "Valid terminal with matching persisted status loaded",
+    "Rehashed terminal target different from frozen identity rejected",
+    "Original terminal reloads after forged event rejected"
+  ],
+  "limitations": [
+    "PDO is a no-database double; no actual InnoDB transactions or locking proved",
+    "Full existing run-uc053-pdo-boundaries-no-db.php not rerun",
+    "Full cross-domain workflow, mysql, preproduction, production, GitHub Actions PHP CI not executed",
+    "UC-082 / UC-047 / UC-053 integration not certified",
+    "Original repo still OPEN/DRAFT, no merge or deploy"
+  ]
+}

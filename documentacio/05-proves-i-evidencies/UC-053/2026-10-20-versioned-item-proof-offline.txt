@@ -1,0 +1,54 @@
+UC-053 / UC-047 per-enrollment journal proof — local isolated PHP check (20/10/2026)
+Repository: orgmeriemprismacat-del/verifactu
+Candidate branch: audit/uc-053-offline-identity-diagnostics-20261015
+Feature commit: 527721b4eb244aab505ac5e219801e97fe0fae59
+
+Verified Git blob hashes of the exact executed UTF-8 source/test:
+  sif/src/Service/LegacyVersionedSummaryEvidence.php
+    fc7a35ff422aab06a08534b3e345ac21a6103a57
+  sif/tests/run-uc053-versioned-evidence-pure.php
+    dad4dd5d2a50e811c75c085235870f8f729cd525
+  Calculated locally using 'git hash-object' before running: exact match.
+
+Execution environment: local PHP 8.4.24 CLI; isolated transient directory;
+only the above two repository files, plus a minimal local autoload shim to
+resolve their namespace. No DB, no network to application, no secrets.
+Commands:
+  php -l <isolated>/sif/src/Service/LegacyVersionedSummaryEvidence.php
+    No syntax errors detected
+  php -l <isolated>/sif/tests/run-uc053-versioned-evidence-pure.php
+    No syntax errors detected
+  php <isolated>/sif/tests/run-uc053-versioned-evidence-pure.php
+    UC053_VERSIONED_EVIDENCE_PURE: 21 PASS / 0 FAIL (no database)
+    exit 0
+
+Covered: state, history, SIF cursor, projection key/status, missing foreign
+or duplicate per-enrollment checkpoint, RETRY checkpoint, error marker,
+staleness, corruption and immutability of the source array.
+
+LIMITATIONS (NOT EXECUTED):
+* Full repository PHPUnit/PHP suite, other UC-053 runners, CLI with config.
+* PdoLegacyDivergenceSource SELECT using real MySQL; transactions, queries,
+  schema presence, InnoDB ownership, permits and two-host capture.
+* UC-082 batch -> UC-053 resolve -> UC-047 recovery integration.
+* Github Actions workflows: infrastructure failures without accessible steps.
+* PRE/PROD and E2E; no DDL, flags, deployment, FTP or merge.
+
+This proves only the pure classifier against the checked blobs; NOT a
+successful full UC-053 rollout or globally reconciled fiscal/economic scope.
+
+ADDITIONAL EXACT-BLOB RUN (same day, isolated PHP 8.4.24):
+  Added negative fixture: journal item RESULT=true (boolean) must not
+  compare equal to 'UPDATED'. No production-class change necessary because
+  LegacyVersionedSummaryEvidence already uses in_array(..., true).
+  Source blob unchanged:
+    fc7a35ff422aab06a08534b3e345ac21a6103a57
+  Updated real runner blob:
+    029b969a4b54452157736af20e27915c8393564a
+  Source and runner checked by git hash-object before execution.
+  php -l (both): PASS
+  php .../run-uc053-versioned-evidence-pure.php:
+    UC053_VERSIONED_EVIDENCE_PURE: 22 PASS / 0 FAIL (no database)
+    exit 0
+  This supersedes only the earlier pure test count (21/21) for the new
+  runner. PDO/MySQL/CI/E2E still NOT EXECUTED.

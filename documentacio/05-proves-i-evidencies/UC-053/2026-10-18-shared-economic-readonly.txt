@@ -1,0 +1,67 @@
+UC-053 / UC-082 — PACK/GRUP READ ONLY ECONOMIC EVIDENCE
+DATE: 2026-10-18
+MODE: local PHP 8.4.24, copied exact Git blob sources, synthetic data
+MAIN RE-CHECKED: 055e37d75ff5981290f998a5560f0a9eaeb0a670
+OWNER BRANCH: audit/uc-053-offline-identity-diagnostics-20261015 (PR #918, OPEN/DRAFT)
+NOT IN MAIN; NOT DEPLOYED; NO MIGRATION/FLAGS/FTP/MERGE.
+
+NEW/MODIFIED FILES — local git hash-object equals GitHub blob:
+b41029c92b9806b8e57e12a77fd2bd6124e4e99c sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php
+f39b3c5aa608b54544cfd9df325d57e50e36de97 sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php
+b06bfb7e2bf88d3a32e9bcaf5e033b50effb44a5 sif/tests/run-uc053-shared-economic-no-db.php
+ab5ccdf5dd5a28fb654c709a88fe40011f479516 sif/tests/run-uc053-shared-source-no-db.php
+b109b53bd3a4ba3f17e1cb8b6e58454be078685c sif/scripts/reconcile-legacy-divergences.php
+
+Exact MAIN dependency blobs reconstructed and compared before execution:
+779eed96bd87e5df9c6475197eecce4a095f9652 SharedReceiptLegacyLedgerPolicy.php
+f68b507afe64b0cf991944999ed808514d5600b1 GroupPaymentAllocationPlanner.php
+666b776e462322f5112b52908a178e9a026cc979 SifException.php
+1cc97a4125df109da1f73664fc5b4e9bc3f22dd9 DecimalAmount.php
+
+COMMAND 1: php sif/tests/run-uc053-shared-economic-no-db.php
+PASS GRUP: 110 split into 80 and 30 in numeric ID order
+PASS GRUP: second receipt continues outstanding member
+PASS PACK: same ordered allocation contract with pack-priced rows
+PASS incomplete source is never counted as verified
+PASS missing verified fund lot blocks reconciliation
+PASS confirmed receipt skipping earliest ID is rejected
+PASS WEB payment differing from verified funds is flagged
+PASS changed WEB A_PAGAR cannot replace commercial SIF price
+PASS foreign IDPAG is rejected
+PASS wrong enrolled source type is rejected
+PASS duplicate enrolled ID cannot enter the trusted scope
+PASS missing enrollment gives explicit review
+PASS floating amount does not enter exact cents
+PASS unconfirmed SIF charge cannot be reconciled
+PASS wrong fund owner blocks reconciliation
+PASS refund in shared family requires lifecycle review
+PASS unsupported currency cannot silently reconcile
+PASS unpaid WEB null projection can be zero
+UC053_UC082_SHARED_ECONOMIC: 18 PASS / 0 FAIL
+These tests use the real, hash-matched pure MAIN ledger policy and ordered planner.
+
+COMMAND 2: php sif/tests/run-uc053-shared-source-no-db.php
+PASS two separate readonly transactions feed real verifier
+PASS unexpected source database forbidden before starting transactions
+PASS non-InnoDB source forbidden
+PASS WEB read error rolls back both sources
+PASS unsupported lifecycle returns REVIEW_REQUIRED without data writes
+PASS foreign issued invoice returns explicit review
+PASS extra confirmed payment cannot vanish from snapshot
+UC053_SHARED_SOURCE_READONLY: 7 PASS / 0 FAIL
+These tests use PDO doubles; not a real MySQL session or actual host pair.
+
+COMMAND 3: php -l against the above five PHP files
+Five times: No syntax errors detected.
+5 PASS / 0 FAIL
+
+ENVIRONMENT VERIFICATIONS (expressly not run):
+NO EXECUTAT - MySQL/InnoDB real, dual-host READ ONLY transactions, real user
+data, CLI configured actor/roles, browser/HTTP, concurrent worker/replays,
+verification of the physical historical coverage, whole-project CI/E2E, SMTP,
+Redsys, AEAT, PDF, hosting DEV/PRE/PROD, deployment and DB migration.
+
+RULE: EVIDENCE_CONSISTENT is only a scoped read-model agreement, not global
+financially_verified or a completed UC-082. All source incompleteness,
+unsupported refund/lifecycle or mismatched confirmed CHARGE/fund lot causes
+REVIEW_REQUIRED or a fail-closed error. No writes are performed.

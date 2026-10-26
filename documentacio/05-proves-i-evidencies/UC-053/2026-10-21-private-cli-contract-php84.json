@@ -1,0 +1,45 @@
+{
+  "uc": "UC-053",
+  "date": "2026-10-21",
+  "branch": "audit/uc-053-offline-identity-diagnostics-20261015",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "head_at_test_publication": "f5c887be0ecb95cbc0b38ee50d81c9bbf13a12dc",
+  "command": "cd sif && python -m unittest -v tests/Contract/uc053_cli_contract_test.py",
+  "php_version": "8.4.24 CLI",
+  "python_executed": true,
+  "php_cli_executed_as_subprocess": true,
+  "result": "13 PASS / 0 FAIL",
+  "exit_code": 0,
+  "additional_direct_subprocess_checks": "13 PASS / 0 FAIL on original CLI, including read-only --apply prohibitions and sanitization; overlap with unittest, not counted twice",
+  "lints": "php -l exact CLI PASS",
+  "blobs": {
+    "sif/scripts/reconcile-legacy-divergences.php": "73d36c18187a2fa8c32bdc1a21cecbd13a3c30da",
+    "sif/tests/Contract/uc053_cli_contract_test.py": "99031d2c8d91973638e2eaa0a7ee72be9a3a1c99",
+    "sif/src/Service/LegacyDivergenceContract.php": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "contract": [
+    "Malformed JSON denied",
+    "Oversized JSON denied",
+    "Unknown action denied",
+    "Resolve requires --apply",
+    "Preview with --apply denied",
+    "Inspect with --apply denied",
+    "Shared-economic preview with --apply denied",
+    "List payload denied",
+    "Caller-supplied actor and roles denied",
+    "Unbounded preview scope denied",
+    "Invalid inspect UUID denied",
+    "Unknown command line option denied",
+    "Unknown sensitive field denied without logging its value"
+  ],
+  "execution_boundary": "All 13 cases are negative pre-configuration checks. No runtime INI read, real credentials, MySQL, SIF/WEB connections, secret files, external payment, AEAT or network.",
+  "not_tested": [
+    "Authorized positive preview against MySQL",
+    "Authenticated inspect in DEV/PRE",
+    "resolve --apply in DEV/PRE",
+    "Redsys and EAET",
+    "E2E"
+  ],
+  "status": "Scoped CLI boundary PASS; UC053 global NO-GO; no merge/flags/DDL/deployment"
+}
