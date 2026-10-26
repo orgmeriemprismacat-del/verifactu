@@ -1,5 +1,29 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
+
+`php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
+el consumidor Intranet contra `FiscalSubsanationWorkflow`, l'aprovador i el
+writer SIF reals amb SQLite en memòria: 38 comprovacions de contracte i errors.
+No carrega `TestDatabase::fresh`, migracions, HTTP ni BD d'aplicació.
+Els altres runners cobreixen permisos, CSRF, origen, sessió local i DOM/fetch;
+[ordres, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md).
+
+## UC-076 — comprovació acotada sense BD (26/10/2026)
+
+**Implementació posterior:** `php sif/tests/run-uc076-implementation.php` executa
+el workflow i l'executor reals amb una fixture SQLite `:memory:`; requereix
+`pdo_sqlite`, DOM/XML i PHP 8. No carrega migracions d'aplicació ni connecta a
+MySQL. Les transaccions, FK i claus úniques són SQLite; s'omet FOR UPDATE i
+els locks nominals són sintètics. No acredita locks/concurrència de MySQL.
+[Fonts, resultats i recuperació](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md).
+
+`php sif/tests/run-uc076-offline.php` executa una allowlist de proves PHP i
+contractes estàtics; no carrega configuració operativa, no invoca `TestDatabase`
+ni executa migracions, workers, HTTP o AEAT. Requereix PHP 8 amb DOM/XML.
+Inclou errors de BEGIN/COMMIT/rollback simulats; no és una prova de durabilitat
+o concurrència MySQL. [Tall, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md).
+
 
 > **UC-002 ordinària / ACK perdut (candidata #1331):** el contracte estàtic `sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprovarà també que `recover-uc002-web-payment.php` passa per `OrdinaryEnrollmentPaymentProjection::sync` abans de recuperar el mateix rebut original a `Uc002OrdinaryManualReceiptPostcommitRuntime`. El runner existent `run-uc002-web-projection-cli-offline.php` preserva les barreres SELECT-only i de `--apply` però **no ha estat reexecutat** contra aquest HEAD. El nou runner pure de notificació segueix pendent d'execució PHP (#1239); mai executar cap TEST que esborri `sif_dev` o `web_dev`.
 

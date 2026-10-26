@@ -1,0 +1,12 @@
+{
+  "code_sha": "72969168e13a60eb1131acaca7b11f6a179f8e09",
+  "code_tree": "4826cc1614cc4dfb09f0788b89cea808ee389c09",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "previous_pr1332": "5df0d1d717221fb590f512f966e80c61974376b6",
+  "php_pure": "8.4.27",
+  "php_http_initial": "8.4.24",
+  "php_http_corrected_curl": "8.4.27",
+  "node": "24.19.0",
+  "runtime_changed_after_tests": false,
+  "local_code_package_only": true
+}

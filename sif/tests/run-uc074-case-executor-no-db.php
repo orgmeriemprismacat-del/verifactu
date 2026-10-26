@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Real canonical adapter with a SQL-only PDO double. No PDO connection, HTTP,
- * fiscal queue transport, MySQL locks or operational flags enabled.
+ * Real canonical adapter with a SQL-only PDO double and SQLite memory for
+ * approved registration creation. No network, MySQL or operational activation.
  * These tests prove adapter guards/recovery and source-check ordering, not a
  * complete integration with the underlying canonical issuers.
  */
@@ -22,6 +22,13 @@ use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
 use Prisma\Sif\Service\FiscalNoEffectApprovalPolicy;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordService;
+use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
+
+require_once __DIR__ . '/Support/CommonRecordCaseFixture.php';
+if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+    fwrite(STDERR, "NO EXECUTAT: PDO SQLite is required for the approved record creation fixture.\n");
+    exit(2);
+}
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
 use Prisma\Sif\Service\InternalRectificationScopeResolver;
@@ -57,6 +64,7 @@ final class CaseExecutorSelectPdo extends PDO
             $this->writes[] = [$query, $params];
             return [];
         }
+        if (trim($query) === 'SELECT DATABASE()') return [['database' => 'sif_test_uc074_model']];
         $this->queries[] = [$query, $params];
         if (is_callable($this->onSelect)) return ($this->onSelect)($this, $query, $params);
         if ($this->responses === []) throw new RuntimeException('Unexpected SELECT: '.$query);
@@ -107,7 +115,7 @@ $reject = static function (callable $operation, int $code) use ($same): void {
     try { $operation(); } catch (SifException $e) { $same($code, $e->getCode()); return; }
     throw new RuntimeException('Expected rejection');
 };
-$actor = ['actor_id' => 'synthetic-secretaria', 'request_id' => 'synthetic-request', 'roles' => ['SECRETARIA']];
+$actor = ['actor_id' => 'synthetic-secretaria', 'request_id' => '10000000-0000-4000-8000-000000000001', 'roles' => ['SECRETARIA']];
 $config = ['env' => 'TEST', 'fiscal_correction' => [
     'enabled' => true, 'workflow_enabled' => true, 'policy_version' => 'synthetic-v1',
     'write_roles' => ['SECRETARIA'], 'workflow_record_write_roles' => ['SECRETARIA'],
@@ -119,9 +127,16 @@ $caseUuid = '11111111-1111-4111-8111-111111111111';
 $invoiceUuid = '22222222-2222-4222-8222-222222222222';
 $issuedUuid = '33333333-3333-4333-8333-333333333333';
 $reference = 'UC074:'.$caseUuid;
+$config['fiscal_record_correction'] = ['approval_enabled' => true, 'execution_enabled' => true,
+    'approval_roles' => ['SECRETARIA'], 'execution_roles' => ['SECRETARIA'],
+    'allowed_record_types' => ['ANULACIO', 'SUBSANACIO'],
+    'anulacio_reason_codes' => ['IMPROPER_REGISTRATION'], 'subsanacio_reason_codes' => ['IMPROPER_REGISTRATION']];
 $case = ['case_uuid' => $caseUuid, 'uuid_factura' => $invoiceUuid,
     'actor_id' => $actor['actor_id'], 'environment' => 'TEST', 'policy_version' => 'synthetic-v1',
+    'request' => ['legal_basis' => 'Synthetic legal basis for modelled test only',
+        'business_facts' => 'Synthetic review of an improperly created fiscal record'],
     'proposal' => ['decision' => 'ANULACIO', 'target_uc' => 'UC-075', 'available' => true,
+        'reason_code' => 'IMPROPER_REGISTRATION',
         'source_fingerprint' => str_repeat('a',64), 'business_source_fingerprint' => str_repeat('b',64),
         'plan' => ['record_input' => ['reference' => $reference, 'created_by' => $actor['actor_id'],
             'expected_source_fingerprint' => str_repeat('a',64), 'reason' => 'IMPROPER_REGISTRATION',
@@ -171,23 +186,43 @@ $check('independent transaction required', static function () use ($actor,$confi
     $same([], $db->queries);
 });
 
-$queue = static function (array $c,?string $hash=null) use ($invoiceUuid):array {
+$approvalId='44444444-4444-4444-8444-444444444444';
+$approvalRow=static function(array $c) use ($approvalId,$invoiceUuid):array {
+    $input=$c['proposal']['plan']['record_input'];$type=$c['proposal']['decision'];
+    return ['UUID_EVENT'=>$approvalId,'ACTION'=>'FISCAL_CORRECTION_CLASSIFIED','RESULT'=>'SUCCEEDED',
+        'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>$invoiceUuid,'ACTOR_ID'=>$c['actor_id'],
+        'ACTOR_ROLE'=>'SECRETARIA','SOURCE_ENVIRONMENT'=>$c['environment'],
+        'CHANGESET_JSON'=>json_encode(['classification'=>['decision'=>$type==='ANULACIO'?'REGISTER_CANCELLATION':'REGISTER_SUBSANATION',
+            'source_uc'=>'UC-74','record_type'=>$type,'record_mode'=>$input['cancellation_mode']??$input['subsanation_kind'],
+            'reason_code'=>$input['reason'],'policy_version'=>$c['policy_version']],
+            'source_fingerprint'=>$c['proposal']['source_fingerprint'],
+            'request_fingerprint'=>(new \Prisma\Sif\Service\FiscalRecordUc074Fingerprint())->calculate($type,$input),
+            'approved_record_input'=>$input,'approval_evidence'=>$c['request']],JSON_THROW_ON_ERROR)];
+};
+$queue = static function (array $c,?string $hash=null,bool $approved=false) use ($invoiceUuid,$approvalId):array {
+    $input=$c['proposal']['plan']['record_input'];
+    if($approved)$input['classification_event_uuid']=$approvalId;
     $hash ??= (new PayloadIdempotencyValidator())->calculateHash([
-        'invoice'=>$invoiceUuid,'type'=>$c['proposal']['decision'],'input'=>$c['proposal']['plan']['record_input']]);
+        'invoice'=>$invoiceUuid,'type'=>$c['proposal']['decision'],'input'=>$input]);
     return ['UUID_FACTURA'=>$invoiceUuid,'PAYLOAD_JSON'=>json_encode([
         'request_hash'=>$hash,'uuid_factura'=>$invoiceUuid,'num_visible'=>'A-2026-1',
-        'record_type'=>$c['proposal']['decision'],'fiscal_order'=>2],JSON_THROW_ON_ERROR)];
+        'record_type'=>$c['proposal']['decision'],'fiscal_order'=>2]
+        + ($approved?['uc074_classification_event_uuid'=>$approvalId]:[]),JSON_THROW_ON_ERROR)];
 };
-$check('queue recovery precedes policy/source drift and reuses the same key', static function () use ($actor,$config,$case,$queue,$same,$reference):void {
-    $c=$case;$c['policy_version']='old-policy';
-    $db=new CaseExecutorSelectPdo([[$queue($c)],[['HASH_FACT'=>str_repeat('f',64)]]]);
-    $result=(new FiscalCorrectionCaseExecutor($db,$config))->execute($actor,$c);
+$check('queue recovery precedes policy/source drift and reuses the same key', static function () use ($actor,$config,$case,$queue,$approvalRow,$same,$reference):void {
+    $f=commonRecordFixture();$p=$f->core->handle($f->actor,commonRecordRequest($f));
+    commonRecordConfirm($f,$p);
+    $stmt=$f->db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE = 'FISCAL_CORRECTION_CASE' AND RESOURCE_ID = ? ORDER BY ID DESC LIMIT 1");
+    $stmt->execute([$p['case_uuid']]);$c=json_decode($stmt->fetchColumn(),true,64,JSON_THROW_ON_ERROR)['case'];
+    $config=$f->config;$config['fiscal_correction']['policy_version']='NEWER-SYNTHETIC-POLICY';
+    $commits=$f->db->commits;$audit=$f->db->countRows('sif_audit_event');
+    $result=(new FiscalCorrectionCaseExecutor($f->db,$config))->execute($f->actor,$c);
     $same(true,$result['idempotency_reused']);$same(2,$result['fiscal_order']);
-    $same(['AEAT|ANULACIO|REF:'.$reference],$db->queries[0][1]);
-    $same(0,$db->begins);
+    $same($commits,$f->db->commits);$same($audit,$f->db->countRows('sif_audit_event'));
+    $same(2,$f->db->countRows('factura_registres'));$same(2,$f->db->countRows('fiscal_queue'));
 });
-$check('same queue reference with changed evidence is rejected', static function () use ($actor,$config,$case,$queue,$reject):void {
-    $db=new CaseExecutorSelectPdo([[$queue($case,str_repeat('c',64))]]);
+$check('same queue reference with changed evidence is rejected', static function () use ($actor,$config,$case,$queue,$approvalRow,$reject):void {
+    $db=new CaseExecutorSelectPdo([[$approvalRow($case)],[$queue($case,str_repeat('c',64),true)]]);
     $reject(static fn()=>(new FiscalCorrectionCaseExecutor($db,$config))->reconcile($actor,$case),409);
 });
 foreach (['payment','refund_amount','credit','payment_allocations'] as $field) {
@@ -254,9 +289,11 @@ $invoice=['UUID_FACTURA'=>$invoiceUuid,'NUM_VISIBLE'=>'A-2026-1','ESTAT_FACTURA'
     'ESTAT_AEAT'=>'ACCEPTED','TIPUS_FACTURA'=>'F1','TOTAL'=>'120.00'];
 $record=['ID'=>1,'FISCAL_ORDER'=>1,'TIPUS_REGISTRE'=>'ALTA','ESTAT_AEAT'=>'ACCEPTED',
     'HASH_FACT'=>str_repeat('a',64),'PAYLOAD_JSON'=>'{"synthetic":true}'];
+putenv('SIF_ENV=test'); // Synthetic model only; capability additionally checks SELECT DATABASE().
 $recordService=static fn(CaseExecutorSelectPdo $db):FiscalRecordService=>new FiscalRecordService(
     new TransactionRunner($db),new ManualPaymentInvoiceRepository(),
-    new FiscalRecordRepository(new HashCalculator()),new FiscalRecordPayloadBuilder());
+    new FiscalRecordRepository(new HashCalculator()),new FiscalRecordPayloadBuilder(), null, null,
+    FiscalRecordLegacyTestAuthorization::forIsolatedTest('test', 'mysql:host=localhost;dbname=sif_test_uc074_model'));
 $check('new record rejects stale source under invoice and record lock, before writes', static function () use ($case,$invoice,$record,$recordService,$reject,$same):void {
     $db=new CaseExecutorSelectPdo([[$invoice],[$record],[],[]]);
     $reject(static fn()=>$recordService($db)->createCancellationByUuid($invoice['UUID_FACTURA'],$case['proposal']['plan']['record_input']),409);
@@ -276,33 +313,23 @@ $source=(new FiscalCorrectionSourceFingerprint())->calculate($invoice,$officialR
 $delivery=['ID'=>1,'STATUS'=>'DONE','ATTEMPTS'=>1,'PAYLOAD_JSON'=>json_encode(['fiscal_order'=>1],JSON_THROW_ON_ERROR)];
 foreach (['ANULACIO'=>'UC-075','SUBSANACIO'=>'UC-076'] as $decision=>$uc) {
     $check($uc.' real canonical creation appends record, chain and queue in one transaction', static function () use ($actor,$config,$case,$invoice,$officialRecord,$source,$delivery,$official,$decision,$uc,$same):void {
-        $c=$case;$c['proposal']['decision']=$decision;$c['proposal']['target_uc']=$uc;
-        $c['proposal']['source_fingerprint']=$source;
-        $input=$c['proposal']['plan']['record_input'];$input['expected_source_fingerprint']=$source;
-        if($decision==='SUBSANACIO'){
-            unset($input['cancellation_mode']);$input['subsanation_kind']='SUBSANACION';
-            $input['correction_summary']='Synthetic correction of registration';
-            $input['corrected_fields']=$official['record'];
-        }
-        $c['proposal']['plan']['record_input']=$input;
-        $db=new CaseExecutorSelectPdo([[],[$invoice],[$officialRecord],[$delivery],[],
-            [['LAST_FISCAL_ORDER'=>1,'LAST_HASH'=>$officialRecord['HASH_FACT']]],
-            [['PAYLOAD_JSON'=>$officialRecord['PAYLOAD_JSON']]]],true);
-        $result=(new FiscalCorrectionCaseExecutor($db,$config))->execute($actor,$c);
+        $f=commonRecordFixture();
+        $proposal=$f->core->handle($f->actor,commonRecordRequest($f,$decision));
+        $result=commonRecordConfirm($f,$proposal)['result'];
         $same('FISCAL_COMMITTED',$result['status']);$same($uc,$result['executor_uc']);
         $same(2,$result['fiscal_order']);$same(false,$result['idempotency_reused']);
-        $same(1,$db->begins);$same(1,$db->commits);$same(0,$db->rollbacks);$same([],$db->responses);
-        $same($decision==='ANULACIO'?4:3,count($db->writes));
-        $same(true,str_starts_with($db->writes[0][0],'INSERT INTO factura_registres'));
-        $same(true,str_starts_with($db->writes[1][0],'UPDATE fiscal_chain_state'));
-        $same(true,str_starts_with($db->writes[2][0],'INSERT INTO fiscal_queue'));
-        $persisted=json_decode($db->writes[0][1][5],true,512,JSON_THROW_ON_ERROR);
+        $same(2,$f->db->countRows('factura_registres'));$same(2,$f->db->countRows('fiscal_queue'));
+        $row=$f->db->query('SELECT * FROM factura_registres WHERE FISCAL_ORDER = 2')->fetch(PDO::FETCH_ASSOC);
+        $persisted=json_decode($row['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
         $same($decision,$persisted['record_type']);$same(2,$persisted['fiscal_order']);
         $same($decision==='ANULACIO'?'RegistroAnulacion':'RegistroAlta',$persisted['aeat']['type']);
-        $same($db->writes[0][1][5],$db->writes[2][1][2]);
-        $same('AEAT|'.$decision.'|REF:UC074:'.$c['case_uuid'],$db->writes[2][1][1]);
-        $same($officialRecord['HASH_FACT'],$db->writes[0][1][4]);
-        if($decision==='ANULACIO')$same(['CANCELLED',$invoice['UUID_FACTURA']],$db->writes[3][1]);
+        $queue=$f->db->query('SELECT * FROM fiscal_queue WHERE ID > 1')->fetch(PDO::FETCH_ASSOC);
+        $same($row['PAYLOAD_JSON'],$queue['PAYLOAD_JSON']);
+        $same('AEAT|'.$decision.'|REF:UC074:'.$proposal['case_uuid'],$queue['IDEMPOTENCY_KEY']);
+        $same($result['decision_event_uuid'],$persisted['uc074_classification_event_uuid']);
+        $same(1,(int)$f->db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'")->fetchColumn());
+        if($decision==='ANULACIO')$same('CANCELLED',$f->db->query('SELECT ESTAT_FACTURA FROM factura')->fetchColumn());
+        else $same(1,$f->db->countRows('factura_registre_control'));
     });
 }
 $check('no-effect real canonical approval writes evidence without fiscal or payment mutation', static function () use ($actor,$config,$n,$invoice,$officialRecord,$source,$delivery,$same):void {
@@ -496,5 +523,5 @@ $check('UC005 actual issue stores frozen hash, recovers its mutation and rejects
     }finally{foreach($previous as $key=>$value)putenv($value===false?$key:$key.'='.$value);}
 });
 
-echo "\nUC-074 concrete executor: $passed passed, $failed failed; SQL-only PDO double, no MySQL/transport execution\n";
+echo "\nUC-074 concrete executor: $passed passed, $failed failed; SQL PDO doubles/SQLite memory, no MySQL/transport execution\n";
 exit($failed===0 && $passed>0 ? 0 : 1);

@@ -1,0 +1,91 @@
+PASS valid lookup forwards normalized UUID only once
+PASS invalid UUID #0 rejected before callback
+PASS invalid UUID #1 rejected before callback
+PASS invalid UUID #2 rejected before callback
+PASS invalid UUID #3 rejected before callback
+PASS invalid UUID #4 rejected before callback
+PASS invalid UUID #5 rejected before callback
+PASS invalid UUID #6 rejected before callback
+PASS invalid UUID #7 rejected before callback
+PASS invalid UUID #8 rejected before callback
+PASS rejects browser field action before callback
+PASS rejects browser field roles before callback
+PASS rejects browser field actor before callback
+PASS rejects browser field approval before callback
+PASS rejects browser field correction before callback
+PASS rejects browser field facts before callback
+PASS rejects browser field return_amount before callback
+PASS rejects browser field uuid_factura_other before callback
+PASS missing UUID and list-shaped request rejected
+PASS output allowlist omits raw fiscal XML, private billing and private payment references
+PASS unknown or redacted amounts are never inferred from payments
+PASS retains exact decimal string 0.00
+PASS retains exact decimal string -12.30
+PASS retains exact decimal string 999999999999.99
+PASS wrong response invoice cannot be displayed
+PASS malformed response #0 cannot be displayed
+PASS malformed response #1 cannot be displayed
+PASS malformed response #2 cannot be displayed
+PASS malformed response #3 cannot be displayed
+PASS upstream failure 401 cannot return invoice data
+PASS upstream failure 403 cannot return invoice data
+PASS upstream failure 404 cannot return invoice data
+PASS upstream failure 409 cannot return invoice data
+PASS upstream failure 500 cannot return invoice data
+PASS missing history does not infer NO_FISCAL_EFFECT or authority
+PASS recorded history cannot grant authority: executed=false
+PASS recorded history cannot grant authority: executed=true
+PASS recorded history cannot grant authority: executed='true'
+PASS all error messages omit driver messages and internal details
+PASS disabled or ambiguous read flags fail before session bootstrap
+PASS number search forwards normalized literal and rereads one UUID
+PASS number normalization counts Unicode characters and preserves literal separators
+PASS invalid invoice number #0 rejected before search or view
+PASS invalid invoice number #1 rejected before search or view
+PASS invalid invoice number #2 rejected before search or view
+PASS invalid invoice number #3 rejected before search or view
+PASS invalid invoice number #4 rejected before search or view
+PASS invalid invoice number #5 rejected before search or view
+PASS invalid invoice number #6 rejected before search or view
+PASS invalid invoice number #7 rejected before search or view
+PASS invalid invoice number #8 rejected before search or view
+PASS invalid invoice number #9 rejected before search or view
+PASS invalid invoice number #10 rejected before search or view
+PASS invalid invoice number #11 rejected before search or view
+PASS invalid invoice number #12 rejected before search or view
+PASS mixed or injected number criterion #0 rejected before callbacks
+PASS mixed or injected number criterion #1 rejected before callbacks
+PASS mixed or injected number criterion #2 rejected before callbacks
+PASS mixed or injected number criterion #3 rejected before callbacks
+PASS mixed or injected number criterion #4 rejected before callbacks
+PASS mixed or injected number criterion #5 rejected before callbacks
+PASS number lookup without search callback fails closed
+PASS zero authorized results is not found and does not view
+PASS duplicate accessible numbers never choose the first invoice
+PASS truncated number search with count=0 is ambiguous
+PASS truncated number search with count=1 is ambiguous
+PASS malformed number search response #0 rejected before view
+PASS malformed number search response #1 rejected before view
+PASS malformed number search response #2 rejected before view
+PASS malformed number search response #3 rejected before view
+PASS malformed number search response #4 rejected before view
+PASS malformed number search response #5 rejected before view
+PASS malformed number search response #6 rejected before view
+PASS malformed number search response #7 rejected before view
+PASS malformed number search response #8 rejected before view
+PASS search upstream failure 401 is never followed by view
+PASS search upstream failure 403 is never followed by view
+PASS search upstream failure 404 is never followed by view
+PASS search upstream failure 409 is never followed by view
+PASS search upstream failure 500 is never followed by view
+PASS invalid number-search candidate #0 rejected before view
+PASS invalid number-search candidate #1 rejected before view
+PASS invalid number-search candidate #2 rejected before view
+PASS invalid number-search candidate #3 rejected before view
+PASS number mismatch in search summary is a conflict without viewing
+PASS search metadata is not exposed or treated as the authorized view
+PASS number changed between search and authorized view is a conflict
+PASS missing number in reread cannot silently satisfy the search
+PASS changed UUID in authoritative reread is rejected
+PASS permission revoked after visible search is respected by reread
+Invoice treatment review backend: 90 PASS / 0 FAIL; pure adapter and deny-mode, no DB or HTTP

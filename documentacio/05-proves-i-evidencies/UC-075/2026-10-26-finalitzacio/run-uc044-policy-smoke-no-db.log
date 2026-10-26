@@ -1,0 +1,12 @@
+[PASS] normal_invoice_repair
+[PASS] rectification_without_direct_link_denied
+[PASS] rectification_with_direct_link_allowed
+[PASS] different_document_rectification_link_rejected
+[PASS] unsafe_rectification_can_mark_review
+[PASS] foreign_fiscal_line_denied
+[PASS] group_reused_across_years_denied
+[PASS] preview_fingerprint_binds_v2_before_and_after
+[PASS] no_fiscal_or_payment_permission
+[PASS] uppercase_legacy_sif_document_can_be_quarantined
+[PASS] uppercase_rectification_direct_link_is_recognized
+{"suite":"UC044_POLICY_SMOKE_NO_DB","passed":11,"failed":0,"mysql_executed":false,"http_executed":false}

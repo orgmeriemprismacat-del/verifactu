@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Database;
 
+use Prisma\Sif\Exception\SifException;
+
 final class TransactionRunner
 {
     public function __construct(private \PDO $db)
@@ -10,14 +12,16 @@ final class TransactionRunner
 
     public function run(callable $callback): mixed
     {
-        if (!$this->db->beginTransaction()) {
-            throw new \RuntimeException('Could not begin transaction');
+        if ($this->db->beginTransaction() !== true) {
+            throw SifException::unavailable('Could not start transaction; writer was not invoked');
         }
 
         try {
             $result = $callback($this->db);
-            if (!$this->db->commit()) {
-                throw new \RuntimeException('Could not commit transaction');
+            if ($this->db->commit() !== true) {
+                // The acknowledgement does not establish whether COMMIT was
+                // durable. Never return success or rerun the callback here.
+                throw SifException::unavailable('Transaction commit was not confirmed; reconcile before retry');
             }
 
             return $result;
@@ -27,8 +31,7 @@ final class TransactionRunner
                     $this->db->rollBack();
                 }
             } catch (\Throwable) {
-                // A broken connection/rollback cannot replace the operation's
-                // original error or certify that its transaction was undone.
+                // Preserve the writer/COMMIT failure if cleanup also fails.
             }
 
             throw $exception;

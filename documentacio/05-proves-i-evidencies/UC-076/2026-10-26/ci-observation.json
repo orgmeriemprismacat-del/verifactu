@@ -1,0 +1,187 @@
+{
+  "observed_head": "d914b8f09c55ba5a1ba4aff394a3a7784cc492bb",
+  "observed_date": "2026-10-26",
+  "pull_request": 1325,
+  "workflow_runs": [
+    {
+      "id": 40265618468,
+      "name": "UC-004 SIF secure flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 13414,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618468/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618468/logs",
+      "workflow_id": 371275376
+    },
+    {
+      "id": 40265618499,
+      "name": "UC-055 document boundaries (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 59,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618499/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618499/logs",
+      "workflow_id": 386628172
+    },
+    {
+      "id": 40265618425,
+      "name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 7196,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618425/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618425/logs",
+      "workflow_id": 381554022
+    },
+    {
+      "id": 40265618643,
+      "name": "SIF PHP MySQL tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 15979,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618643/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618643/logs",
+      "workflow_id": 370631994
+    },
+    {
+      "id": 40265618367,
+      "name": "Course-change migration checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1693,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618367/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618367/logs",
+      "workflow_id": 380001511
+    },
+    {
+      "id": 40265618402,
+      "name": "SIF checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 15342,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618402/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618402/logs",
+      "workflow_id": 370594602
+    },
+    {
+      "id": 40265618526,
+      "name": "UC-015 SIF pack checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 11893,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618526/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618526/logs",
+      "workflow_id": 374300347
+    },
+    {
+      "id": 40265618406,
+      "name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 4150,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618406/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618406/logs",
+      "workflow_id": 387419214
+    },
+    {
+      "id": 40265618536,
+      "name": "UC-014 SIF course checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 13468,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618536/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618536/logs",
+      "workflow_id": 374171875
+    },
+    {
+      "id": 40265618345,
+      "name": "UC-111 integration verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 17177,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618345/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618345/logs",
+      "workflow_id": 370244550
+    },
+    {
+      "id": 40265618458,
+      "name": "PAY domain boundary",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 8746,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618458/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265618458/logs",
+      "workflow_id": 380957388
+    },
+    {
+      "id": 40265619045,
+      "name": "UC-006 SIF economic flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 11844,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265619045/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40265619045/logs",
+      "workflow_id": 374296534
+    }
+  ],
+  "jobs_examined": [
+    {
+      "run_id": 40265618499,
+      "jobs": [
+        {
+          "id": 121387257572,
+          "name": "uc055-document-boundaries",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40265618499,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40265618643,
+      "jobs": [
+        {
+          "id": 121387258030,
+          "name": "sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40265618643,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40265618402,
+      "jobs": [
+        {
+          "id": 121387257164,
+          "name": "php-and-sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40265618402,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    }
+  ],
+  "steps_examined": [
+    {
+      "job_id": 121387257572,
+      "steps": []
+    },
+    {
+      "job_id": 121387258030,
+      "steps": []
+    },
+    {
+      "job_id": 121387257164,
+      "steps": []
+    }
+  ],
+  "log_error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:d5e57205-e01e-0048-76fc-64f780000000\nTime:2026-10-26T03:45:42.1612481Z</Message></Error>",
+  "conclusion": "GitHub reports 12 workflow failures. Three inspected jobs expose zero steps; one log request is 404 BlobNotFound. Cause unknown; no functional assertion failure evidenced; CI is not PASS. No rerun or workflow change."
+}

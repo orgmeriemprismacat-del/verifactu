@@ -1,0 +1,25 @@
+[PASS] latest row normalizes MySQL integers and UUID letter case
+[PASS] same attempt number, newer row ID must block older row blocked (409)
+[PASS] same attempt number, different UUID must block blocked (409)
+[PASS] higher attempt number must block blocked (409)
+[PASS] lower attempt number is not the selected row blocked (409)
+[PASS] no selected ID blocked (409)
+[PASS] no latest ID blocked (409)
+[PASS] zero attempt ID blocked (409)
+[PASS] zero attempt number blocked (409)
+[PASS] malformed nondecimal row ID blocked (409)
+[PASS] float attempt number is forbidden blocked (409)
+[PASS] missing latest UUID blocked (409)
+[PASS] selects latest row under lock with bound queue ID
+[PASS] locked latest row with tied number and newer ID refuses older attempt blocked (Prisma\Sif\Exception\SifException)
+[PASS] no latest row refuses reconciliation blocked (Prisma\Sif\Exception\SifException)
+[PASS] PDO query error propagates unchanged, not recast as fiscal conflict blocked (PDOException)
+[PASS] distinct lower-number runner-up is permitted
+[PASS] pure tie at maximum number is rejected blocked (Prisma\Sif\Exception\SifException)
+[PASS] real locking query blocks even selected newest row if runner-up ties blocked (Prisma\Sif\Exception\SifException)
+[PASS] real locking query accepts distinct lower-number runner-up
+[PASS] missing runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] nondecimal runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] runner-up number greater than head fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] zero runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+UC-009 latest attempt pure: 24 passed, 0 failed
