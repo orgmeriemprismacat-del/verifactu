@@ -1,3 +1,17 @@
+> **UC130 · Continuació 25/10/2026 en revisió:** confirmació fiscal inicial, pont al consumidor canònic CURS, intents/enllaços i fraccions amb requestId estable; paquet explícit, plantilles privades i preflight. [Dossier 19](../documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md) · [paquet/hosting 18](../documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md). El consumidor és una dependència en PR acompanyant basada en #976, encara no integrat a main. SUPERADES PARCIALMENT les notes de consumidor sense implementar que segueixen; es conserva l'històric. Proves locals acotades, sense certificació del release PAY complet, hosting ni desplegament.
+
+> **Continuació UC-130 en #1315 DRAFT:** [protocol SIF/WEB concret, adscripció UC107 reprenable, snapshot/outbox econòmic i prova navegador→PHP→MySQL](../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+> Protocol global candidat pendent revisió tècnica, inclosos triggers/grants/càrrega. No activat ni desplegat.
+
+> **UC-130 · Pantalla i backend persistents en PR #1315 DRAFT (24/10/2026):**
+> entrada `uc130-groups.php`, API JSON, esborranys/versions/pactes, confirmació conjunta
+> MySQL, idempotència, bloqueig de primer cobrament i historial.
+> [Implementació, instal·lació privada i límits](../documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md) ·
+> [Matriu GI i proves locals](../documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md).
+> Fonts INTRA/WEB/SIF reals, no dades sintètiques a la pantalla. Runtime/flags sense activar;
+> DDL de hosting sense aplicar. Confirmació 503 si manca el protocol de protecció
+> davant cobrament concurrent; snapshot comercial nou pendent de consum econòmic. NO desplegat.
+
 > **UC-116 · Consulta de descomptes i històrics (17/10/2026, PR #1114):** la Consulta alumne presenta el descompte i l'estat registrats al WEB per matrícula; la Validació de descomptes inclou un històric de tipus 5–8, encara sense expedient `UC116_DOC`. Font autoritativa de lectura: `inscripcions`; rols comercials autoritzats segons `usuaris.ROLS` i `rols(ID,ROL)` d'Intranet (Secretaria, Gestió, Facturació), mai nombres inventats. Cap accés a justificants privats ni modificació fiscal. Les categories 5–8 s'han contrastat amb `codi-drive/intranet-actual/Intranet.php`; categoria 8 és violència de gènere (la icona històrica de monoparental era incorrecta). [Dossier i decisions](../documentacio/04-casos-us/UC-116/17-consulta-intranet-i-historic-descomptes-2026-10-17.md). **Codi en branca, proves i verificació ajornades a validació global; sense merge ni desplegament.**
 
 > **UC-106/33c · Control PHP privat integrat (17/10/2026):** PR [#1124](https://github.com/orgmeriemprismacat-del/verifactu/pull/1124) fusionada (`d5ebdc7d5f488fa60d816cbabbca93e0ca8a0946`). El lector de Secretaria i els tres punts Moodle rebutgen fitxers privats resolts per symlink cap al subarbre públic del canal. Preflight read-only CLI publicat i **84/84 PASS PHP offline**, sense proves de BD ni host real. [Dossier UC106/33c](../documentacio/04-casos-us/UC-106/33-symlink-php-privat-i-preflight-secretaria-2026-10-17.md). **SUPERADA PER aquesta nota** la descripció anterior en branca. Es conserva intacta la nota UC-116 d'aquest README. Sense desplegament, NO-GO operatiu.

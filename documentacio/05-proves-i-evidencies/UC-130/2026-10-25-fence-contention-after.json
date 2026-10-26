@@ -1,0 +1,242 @@
+{
+    "suite": "UC130 cross-schema wait bounds and contention review",
+    "result": "PASS",
+    "checks": 39,
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "metadata": [
+        {
+            "kind": "web",
+            "configured_timeout_seconds": 1,
+            "inherited_metadata_timeout_seconds": 3,
+            "elapsed_ms": 1107.819,
+            "callback_entered": false,
+            "error": {
+                "class": "Prisma\\Intranet\\Uc130\\Uc130Error",
+                "code": 503,
+                "message": "UC130_WEB_FENCE_REVIEW"
+            },
+            "restored_timeouts": {
+                "row_timeout": 7,
+                "metadata_timeout": 3
+            },
+            "source_transaction_released": true,
+            "sif_transaction_released": true,
+            "admission_released": true,
+            "concurrent_sif_writer": {
+                "write_ms": 1014.279842376709,
+                "written": true
+            }
+        },
+        {
+            "kind": "intra",
+            "configured_timeout_seconds": 1,
+            "inherited_metadata_timeout_seconds": 3,
+            "elapsed_ms": 1076.051,
+            "callback_entered": false,
+            "error": {
+                "class": "Prisma\\Intranet\\Uc130\\Uc130Error",
+                "code": 503,
+                "message": "UC130_COMMERCIAL_LOCK_REVIEW"
+            },
+            "restored_timeouts": {
+                "row_timeout": 7,
+                "metadata_timeout": 3
+            },
+            "source_transaction_released": true,
+            "sif_transaction_released": true,
+            "admission_released": true,
+            "concurrent_sif_writer": {
+                "write_ms": 1045.4521179199219,
+                "written": true
+            }
+        }
+    ],
+    "contention": [
+        {
+            "candidate_installed": false,
+            "writers": 1,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 12,
+            "elapsed_ms": 146.446,
+            "throughput_per_second": 81.94,
+            "latency": {
+                "count": 12,
+                "p50_ms": 11.657,
+                "p95_ms": 13.213,
+                "max_ms": 13.436,
+                "mean_ms": 11.927
+            },
+            "per_worker_completed": [
+                12
+            ]
+        },
+        {
+            "candidate_installed": false,
+            "writers": 4,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 48,
+            "elapsed_ms": 164.887,
+            "throughput_per_second": 291.11,
+            "latency": {
+                "count": 48,
+                "p50_ms": 11.767,
+                "p95_ms": 15.844,
+                "max_ms": 17.13,
+                "mean_ms": 12.628
+            },
+            "per_worker_completed": [
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        {
+            "candidate_installed": false,
+            "writers": 12,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 144,
+            "elapsed_ms": 187.416,
+            "throughput_per_second": 768.34,
+            "latency": {
+                "count": 144,
+                "p50_ms": 12.89,
+                "p95_ms": 18.968,
+                "max_ms": 23.637,
+                "mean_ms": 13.662
+            },
+            "per_worker_completed": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        {
+            "candidate_installed": true,
+            "writers": 1,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 12,
+            "elapsed_ms": 151.688,
+            "throughput_per_second": 79.11,
+            "latency": {
+                "count": 12,
+                "p50_ms": 11.455,
+                "p95_ms": 12.971,
+                "max_ms": 14.182,
+                "mean_ms": 11.832
+            },
+            "per_worker_completed": [
+                12
+            ]
+        },
+        {
+            "candidate_installed": true,
+            "writers": 4,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 48,
+            "elapsed_ms": 528.294,
+            "throughput_per_second": 90.86,
+            "latency": {
+                "count": 48,
+                "p50_ms": 42.726,
+                "p95_ms": 45.818,
+                "max_ms": 48.466,
+                "mean_ms": 41.918
+            },
+            "per_worker_completed": [
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        {
+            "candidate_installed": true,
+            "writers": 12,
+            "transactions_per_writer": 12,
+            "intentional_hold_ms": 10,
+            "completed": 144,
+            "elapsed_ms": 1559.581,
+            "throughput_per_second": 92.33,
+            "latency": {
+                "count": 144,
+                "p50_ms": 129.069,
+                "p95_ms": 133.616,
+                "max_ms": 139.84,
+                "mean_ms": 124.091
+            },
+            "per_worker_completed": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        {
+            "candidate_installed": true,
+            "writers": 8,
+            "fences": 2,
+            "writer_transactions": 96,
+            "confirmation_callbacks": 16,
+            "writer_hold_ms": 10,
+            "confirmation_callback_hold_ms": 20,
+            "elapsed_ms": 1486.862,
+            "writer_latency": {
+                "count": 96,
+                "p50_ms": 111.734,
+                "p95_ms": 118.506,
+                "max_ms": 119.26,
+                "mean_ms": 106.827
+            },
+            "confirmation_latency": {
+                "count": 16,
+                "p50_ms": 222.073,
+                "p95_ms": 243.259,
+                "max_ms": 247.027,
+                "mean_ms": 181.71
+            },
+            "completed_per_worker": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                12,
+                8,
+                8
+            ]
+        }
+    ],
+    "scope": "actual UC130 fence/triggers and WEB/INTRA adapters; synthetic minimal schemas, independent PHP processes on one disposable MySQL; no fiscal/bank/hosting/load-SLA acceptance",
+    "limits": [
+        "Not a real-host capacity forecast",
+        "The global mutex serializes unrelated protected writers by design",
+        "Successful bounded workers do not prove fairness under sustained arrivals",
+        "Configured waits bound individual lock acquisitions, not the whole distributed request"
+    ]
+}
