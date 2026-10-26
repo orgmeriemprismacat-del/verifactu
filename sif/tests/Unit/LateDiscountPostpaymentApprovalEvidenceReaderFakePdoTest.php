@@ -151,6 +151,7 @@ $change('SNAPSHOT_HASH', str_repeat('0',64), 'changed or fake snapshot fingerpri
 $change('EVIDENCE_HASH', str_repeat('d',64), 'changed evidence digest rejected');
 $change('EVIDENCE_REF', 'https://example.com/sensitive', 'external proof location rejected');
 $change('EVIDENCE_REF', 'private/../evidence', 'private traversal rejected');
+$change('EVIDENCE_REF', '/absolute/private/evidence', 'absolute evidence location rejected');
 $change('APPROVED_AT', '2026-10-25 09:00:00', 'approval must be after charge');
 $change('APPROVED_AT', '2026-02-31 09:00:00', 'impossible timestamp rejected');
 $change('REQUEST_ID', 'REQUEST-UC090-999', 'request id tampering detected');
