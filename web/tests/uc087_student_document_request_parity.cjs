@@ -164,7 +164,7 @@ module.exports = async function runAcademicDocumentRequestParity(read, evaluate)
   }
   for (const file of ['web/pagina_inscripcions.php','web/pagina_inscripcio_afiliats.php',
     'web/pagina_inscripcio_pack.php','web/pagina_inscripcio_taller.php']) {
-    check(read(file).includes('?ver=pay-8-uc087-document-events'),file+' new canonical-preview cache version');
+    check(read(file).includes('?ver=pay-9-uc087-confirmation-ack'),file+' new canonical-preview cache version');
   }
   // Run the production async upload acknowledgment/catch/redirect fragment with
   // synthetic responses. The receipt is already committed before this block.

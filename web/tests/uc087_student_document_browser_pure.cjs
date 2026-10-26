@@ -53,7 +53,7 @@ for (const form of forms) {
   assert.ok(source.includes('data-uc087-issuer-countries='), form + ': issuer metadata required');
 }
 for (const loader of loaders) {
-  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-8-uc087-document-events'), loader + ': typed JS cache version required');
+  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-9-uc087-confirmation-ack'), loader + ': typed JS cache version required');
 }
 let count = 0;
 let expectedCount = 0;
