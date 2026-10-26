@@ -59,7 +59,7 @@ $reject = static function (array $payload, int $status) use ($check): void {
 $tests['unknown action denied'] = static fn () => $reject(array_replace($approval, ['action' => 'delete']), 422);
 $tests['native AEAT field denied'] = static fn () => $reject(array_replace($approval, ['input' => $input + ['aeat' => []]]), 422);
 $tests['native corrected fields denied'] = static fn () => $reject(array_replace($approval, ['input' => $input + ['corrected_fields' => []]]), 422);
-$tests['unverified subsanation HTTP denied'] = static fn () => $reject(array_replace($approval, ['record_type' => 'SUBSANACIO']), 503);
+$tests['subsanation without mode and source preview denied'] = static fn () => $reject(array_replace($approval, ['record_type' => 'SUBSANACIO']), 422);
 $tests['unknown root field denied'] = static fn () => $reject($approval + ['fiscal_effect' => 'NONE'], 422);
 $tests['unknown cancellation mode denied'] = static fn () => $reject(array_replace($approval, ['input' => array_replace($input, ['cancellation_mode' => 'INVALID'])]), 422);
 $tests['approval cannot bring execution event'] = static fn () => $reject($approval + ['classification_event_uuid' => $event], 422);

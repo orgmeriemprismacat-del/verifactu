@@ -49,10 +49,11 @@ try {
     $request = (new FiscalRecordUc074ApiRequest())->parse($json);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $recordConfig = require dirname(__DIR__, 3) . '/config/uc074-fiscal-record.php';
-    $approval = $request['action'] === 'approve_record';
+    $approval = in_array($request['action'], ['preview_record', 'approve_record'], true);
+    $read = $request['action'] === 'get_record';
 
     // Disabled actions do not open a DB connection or consume an HMAC nonce.
-    if (($recordConfig[$approval ? 'approval_enabled' : 'execution_enabled'] ?? false) !== true) {
+    if (!$read && ($recordConfig[$approval ? 'approval_enabled' : 'execution_enabled'] ?? false) !== true) {
         throw SifException::forbidden('UC-074 fiscal record action is disabled');
     }
 
@@ -69,8 +70,8 @@ try {
         static fn (string $v): string => strtoupper(trim($v)),
         $reasonsByType[$type] ?? []
     );
-    if (!in_array($type, $allowedTypes, true)
-        || !in_array($request['input']['reason'], $allowedReasons, true)
+    if ((!$read && !in_array($type, $allowedTypes, true))
+        || (($type !== 'SUBSANACIO' || $approval) && !in_array($request['input']['reason'], $allowedReasons, true))
     ) {
         throw SifException::forbidden('UC-074 fiscal record type/reason is not approved');
     }
@@ -90,6 +91,12 @@ try {
         (string) ($recordConfig['signed_path']
             ?? '/api/factures/fiscal-record-correction.php')
     );
+
+    if ($type === 'SUBSANACIO') {
+        JsonResponse::send((new \Prisma\Sif\Service\FiscalSubsanationWorkflow($db, $config, $recordConfig))
+            ->handle($actor, $json));
+        return;
+    }
 
     $invoices = new ManualPaymentInvoiceRepository();
     $records = new FiscalRecordRepository(new HashCalculator());

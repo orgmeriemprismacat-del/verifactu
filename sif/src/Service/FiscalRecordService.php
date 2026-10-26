@@ -16,7 +16,8 @@ final class FiscalRecordService
         private FiscalRecordPayloadBuilder $payloads,
         private ?FiscalRecordUc074EvidenceGuard $uc074Guard = null,
         private ?FiscalRecordUc074SubsanationSourceVerifier $subsanationSourceVerifier = null,
-        private ?FiscalRecordLegacyTestAuthorization $legacyTestAuthorization = null
+        private ?FiscalRecordLegacyTestAuthorization $legacyTestAuthorization = null,
+        private ?FiscalRecordExecutionObserver $executionObserver = null
     ) {
     }
 
@@ -189,9 +190,11 @@ final class FiscalRecordService
                 $recordType === 'ANULACIO'
             );
             if ($execution !== null && $approvalEventUuid !== null) {
-                // Audit append failure rolls back the fiscal registration,
-                // queue and chain together. Exact replays returned above.
+                // UC075 and UC076 share the same transaction and fiscal writer.
                 $execution->record($db, $approvalEventUuid, $result);
+            }
+            if ($approvalEventUuid !== null && $this->executionObserver !== null) {
+                $this->executionObserver->recorded($db, $result, $approvalEventUuid);
             }
             return $result;
         });

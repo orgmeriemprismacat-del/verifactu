@@ -35,6 +35,11 @@ final class FiscalRecordTransitionValidator
         $subsanationKind = strtoupper((string) ($payload['subsanation_kind'] ?? ''));
         $cancellationMode = strtoupper((string) ($payload['cancellation_mode'] ?? ''));
 
+        if ($recordType === 'SUBSANACIO' && $subsanationKind === 'SUBSANACION_RECHAZADA'
+            && ($previous['TIPUS_REGISTRE'] ?? '') !== 'SUBSANACIO') {
+            throw SifException::conflict('Rejected-subsanation mode requires a previous subsanation record');
+        }
+
         if (in_array($queueStatus, ['REVIEW', 'PROCESSING'], true)) {
             throw SifException::conflict(
                 'Previous AEAT delivery is unresolved and must be reconciled before another fiscal record'

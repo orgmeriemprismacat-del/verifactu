@@ -8,8 +8,8 @@ use Prisma\Sif\Exception\SifException;
 
 /**
  * Strict signed-API contract. No native AEAT payload is accepted from callers.
- * Subsanation requires a separate server-owned corrected-fields resolver;
- * until that source exists the HTTP boundary must fail closed.
+ * Subsanation has a preview/confirmation and a server-owned frozen-invoice
+ * source. Execution and recovery accept only the approved event identity.
  */
 final class FiscalRecordUc074ApiRequest
 {
@@ -17,7 +17,7 @@ final class FiscalRecordUc074ApiRequest
     {
         $allowed = [
             'action', 'uuid_factura', 'record_type', 'input',
-            'approval_evidence', 'approval_request_id', 'classification_event_uuid',
+            'approval_evidence', 'approval_request_id', 'classification_event_uuid', 'expected_proposal_fingerprint',
         ];
         $unknown = array_diff(array_keys($payload), $allowed);
         if ($unknown !== []) {
@@ -25,7 +25,7 @@ final class FiscalRecordUc074ApiRequest
         }
 
         $action = $payload['action'] ?? null;
-        if (!is_string($action) || !in_array($action, ['approve_record', 'execute_record'], true)) {
+        if (!is_string($action) || !in_array($action, ['preview_record', 'approve_record', 'execute_record', 'get_record'], true)) {
             throw SifException::validation('Unknown UC-074 fiscal record action');
         }
         $recordType = $payload['record_type'] ?? null;
@@ -39,16 +39,18 @@ final class FiscalRecordUc074ApiRequest
         ) !== 1) {
             throw SifException::validation('Invalid UC-074 invoice UUID');
         }
+        if ($recordType === 'SUBSANACIO') {
+            return $this->subsanation($payload, strtolower($uuid), $action);
+        }
+        if (!in_array($action, ['approve_record', 'execute_record'], true)
+            || array_key_exists('expected_proposal_fingerprint', $payload)) {
+            throw SifException::validation('Unsupported cancellation request');
+        }
         $input = $payload['input'] ?? null;
         if (!is_array($input) || array_is_list($input)) {
             throw SifException::validation('UC-074 fiscal record input must be an object');
         }
 
-        // Do not create a second generic AEAT writer through the new HTTP API.
-        // Existing in-process subsanation service remains available to its owner.
-        if ($recordType === 'SUBSANACIO') {
-            throw SifException::unavailable('UC-074 subsanation requires server-owned corrected fields');
-        }
         $inputAllowed = ['reason', 'detail', 'reference', 'cancellation_mode'];
         $extra = array_diff(array_keys($input), $inputAllowed);
         if ($extra !== []) {
@@ -105,5 +107,72 @@ final class FiscalRecordUc074ApiRequest
             'classification_event_uuid' => isset($payload['classification_event_uuid'])
                 ? strtolower($payload['classification_event_uuid']) : null,
         ];
+    }
+
+    private function subsanation(array $payload, string $uuid, string $action): array
+    {
+        $keys = ['action', 'uuid_factura', 'record_type'];
+        if (in_array($action, ['execute_record', 'get_record'], true)) {
+            $keys[] = 'classification_event_uuid';
+            $event = $payload['classification_event_uuid'] ?? null;
+            if (!is_string($event) || preg_match(
+                '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', strtolower($event)) !== 1) {
+                throw SifException::validation('Subsanation requires its approval UUID');
+            }
+            $result = ['action' => $action, 'uuid_factura' => $uuid,
+                'record_type' => 'SUBSANACIO', 'classification_event_uuid' => strtolower($event)];
+        } else {
+            $keys[] = 'input';
+            $input = $payload['input'] ?? null;
+            if (!is_array($input) || array_is_list($input)
+                || array_diff(array_keys($input), ['reason', 'subsanation_kind', 'reference', 'detail', 'correction_summary']) !== []) {
+                throw SifException::validation('Subsanation input may contain business fields only');
+            }
+            if (!is_string($input['reason'] ?? null) || preg_match('/^[A-Z0-9_.:-]{1,80}$/D', $input['reason']) !== 1
+                || !in_array($input['subsanation_kind'] ?? null,
+                    ['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO', 'SUBSANACION_RECHAZADA'], true)
+                || !is_string($input['reference'] ?? null) || trim($input['reference']) === '' || strlen($input['reference']) > 120) {
+                throw SifException::validation('Subsanation requires reason, mode and stable reference');
+            }
+            foreach (['detail', 'correction_summary'] as $key) {
+                if (array_key_exists($key, $input)
+                    && (!is_string($input[$key]) || trim($input[$key]) === '' || strlen($input[$key]) > 2000)) {
+                    throw SifException::validation('Invalid subsanation explanation');
+                }
+            }
+            foreach ($input as $value) {
+                if (preg_match('//u', $value) !== 1 || str_contains($value, "\0")) {
+                    throw SifException::validation('Invalid subsanation business text encoding');
+                }
+            }
+            $result = ['action' => $action, 'uuid_factura' => $uuid, 'record_type' => 'SUBSANACIO', 'input' => $input];
+            if ($action === 'approve_record') {
+                array_push($keys, 'approval_request_id', 'approval_evidence', 'expected_proposal_fingerprint');
+                if (!is_string($payload['approval_request_id'] ?? null)
+                    || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $payload['approval_request_id']) !== 1
+                    || !is_array($payload['approval_evidence'] ?? null) || array_is_list($payload['approval_evidence'])
+                    || !is_string($payload['expected_proposal_fingerprint'] ?? null)
+                    || preg_match('/^[a-f0-9]{64}$/D', $payload['expected_proposal_fingerprint']) !== 1) {
+                    throw SifException::validation('Subsanation confirmation requires evidence, request ID and proposal fingerprint');
+                }
+                foreach (['approval_request_id', 'approval_evidence', 'expected_proposal_fingerprint'] as $key) {
+                    $result[$key] = $payload[$key];
+                }
+                if (array_diff(array_keys($result['approval_evidence']), ['legal_basis', 'business_facts']) !== []) {
+                    throw SifException::validation('Unexpected subsanation approval evidence');
+                }
+                foreach (['legal_basis' => 2000, 'business_facts' => 4000] as $key => $limit) {
+                    $value = $result['approval_evidence'][$key] ?? null;
+                    if (!is_string($value) || strlen(trim($value)) < 12 || strlen(trim($value)) > $limit) {
+                        throw SifException::validation('Insufficient subsanation approval evidence');
+                    }
+                    $result['approval_evidence'][$key] = trim($value);
+                }
+            }
+        }
+        if (array_diff(array_keys($payload), $keys) !== []) {
+            throw SifException::validation('Unexpected subsanation request fields');
+        }
+        return $result;
     }
 }

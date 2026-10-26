@@ -1091,7 +1091,12 @@
     "src/Service/AeatQueueOperationalAlerts.php",
     "src/Service/AeatReconciliationRecordGuard.php",
     "src/Service/AeatTerminalResponseConsistency.php",
-    "src/Service/AeatQueueIdInput.php"
+    "src/Service/AeatQueueIdInput.php",
+    "src/Repository/FiscalSubsanationSourceRepository.php",
+    "src/Service/FiscalRecordExecutionObserver.php",
+    "src/Service/FiscalSubsanationExecutionAudit.php",
+    "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "src/Service/FiscalSubsanationWorkflow.php"
   ],
   "webFiles": [
     ".htaccess",
