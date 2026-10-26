@@ -10,7 +10,7 @@
 
 `CommercialPaymentHandoff::assertLiveState()` només admet `QUEUED` i `ACKNOWLEDGED`. Qualsevol estat absent/desconegut o `REVIEW` retorna `UC130_HANDOFF_IN_REVIEW` HTTP 409 **abans** de crear una nova petició, exportar-la o convertir-la en ACK. S'aplica:
 
-- a una `prepare` nova quan el snapshot semànticament idèntic ja existeix però està en REVIEW;
+- a una `prepare` nova quan el snapshot semànticament idèntic ja existeix però està en REVIEW, **i a snapshots nous que comparteixen matrícules amb un handoff REVIEW de la mateixa agrupació** (el hash o un subconjunt diferents no eviten la conciliació);
 - a l'exportació dins la transacció i el lock comercial existent;
 - a la verificació d'un owner intent anterior a la mutació de l'outbox.
 
@@ -66,3 +66,13 @@ La prova de navegador `intranet/tests/uc130_owner_checkout_browser_test.cjs` inc
 **Verificació real del nou increment:** el parser V8 ha compilat correctament **els dos fitxers complets de GitHub** (font UI i prova de navegador) i s'han executat **27/27 casos PASS sobre expressions i helpers aïllats extrets de la font real**: 8 de selector/guard de verificació, 15 d'estat rellegit després de POST/journal i 4 de missatges HTTP. Això **no** és execució de Chromium/Playwright ni d'HTTP i no justifica PASS de la suite de navegador. Evidència amb els SHA: `documentacio/05-proves-i-evidencies/UC-130/2026-10-26-review-guard-ui-v8-evidence.json`.
 
 **NO EXECUTAT / PENDENT:** les suites amb l'aplicació PHP completa, MySQL complet/fraccionat, navegador Playwright, CI, DEV, banc, SMTP i AEAT. Cap DDL/grant operatiu, flags, FTP, merge ni desplegament per aquest increment. La fiscalitat postcobrament continua **PENDENT VALIDACIÓ FISCAL**.
+
+## Guard de solapament de matrícules afectades per REVIEW
+
+S'ha detectat un buit en el guard de `prepare`: `handoff_id` depèn de l'hash d'instantània. Una nova selecció amb només una de les matrícules afectades o un receptor diferent genera un altre hash i, per tant, la cerca per UUID antic no trobava la fila REVIEW. Això **no** acreditava que l'owner hagués conciliat cap intent anterior.
+
+El servei consulta dins de la **mateixa transacció comercial i després del lock de grup** les instantànies amb `state=REVIEW` del mateix `group_id`, validant-ne integritat i conjunts d'ID_INSC amb `frozen()` i `CommercialValue::ids()`. Quan hi ha una intersecció de matrícules, retorna el **mateix `409 UC130_HANDOFF_IN_REVIEW`**, sense crear un outbox ni un nou request journal. Els grups i els subconjunts sense solapament no es bloquegen per aquesta regla. La repetició històrica exacta de `request_id` continua sent només lectura de resultat enregistrat, no autorització econòmica.
+
+Regressió afegida al test MySQL opt-in `uc130_payment_handoff_mysql_test.php`: una preparació `[1,2]` marcada `REVIEW` rebutja també una nova preparació `[1]` amb un altre requestId, que generaria un altre hash. La prova encara és **NO EXECUTADA** en MySQL, perquè no hi ha un servidor de fixtures `uc130-test-mysql` en aquesta sessió; no atribuir aquest canvi als PASS antics.
+
+Això implementa el bloqueig preventiu dels intents incerts sense definir cap política de resolució ni regularització postcobrament. La revisió i qualsevol tractament fiscal queden sota els circuits propietaris; **PENDENT VALIDACIÓ FISCAL** quan correspongui. Cap flag, DDL, grants, hosting, FTP, banca o desplegament.
