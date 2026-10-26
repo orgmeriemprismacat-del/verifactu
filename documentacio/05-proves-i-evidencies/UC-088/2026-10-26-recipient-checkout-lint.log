@@ -1,0 +1,28 @@
+PHP syntax: 26/26 PASS
+YAML PASS
+sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php
+sif/src/Repository/PackRecipientLockedHistoryRepository.php
+sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php
+sif/src/Service/InvoiceService.php
+sif/src/Service/PackPaymentNotificationService.php
+sif/src/Service/PackRecipientCheckoutBinding.php
+sif/src/Service/PackRecipientConfirmedPartyService.php
+sif/src/Service/PackRecipientPaymentIntentService.php
+sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php
+sif/src/Service/PackRecipientSettlementScope.php
+sif/src/Service/PackReturnReceiptStatusPolicy.php
+sif/src/Service/RedsysPackInvoiceService.php
+sif/src/Service/RedsysPackPaymentIntentService.php
+sif/src/Service/RedsysPaymentIntentService.php
+sif/src/Service/SharedReceiptWorkerBridge.php
+sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+sif/src/Service/VerifiedIntentRetirementService.php
+sif/tests/Integration/PackRecipientCheckoutTest.php
+sif/tests/run-uc088-confirmed-party-mysql.php
+sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php
+sif/tests/run-uc088-recipient-checkout-mysql.php
+web/inc/PackBillingConfirmation.php
+web/inc/PackBillingScope.php
+web/inc/PackPaymentGate.php
+web/pagina_confirmar_facturacio_pack.php
+web/tests/uc088_pack_recipient_checkout_test.php

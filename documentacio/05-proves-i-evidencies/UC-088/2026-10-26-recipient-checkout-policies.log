@@ -1,0 +1,90 @@
+run-uc088-pack-recipient-scoped-consent-no-db.php
+UC088 one fiscal recipient per confirmed payment: 31 PASS (pure/no DB).
+
+run-uc088-pack-recipient-commercial-party-preparation-no-db.php
+UC088 selected fiscal commercial party preparation: 32 PASS (pure; NO DB/writes).
+
+run-uc088-pack-recipient-binding-mutation-guard-no-db.php
+UC088 fiscal binding mutation guard: 33 PASS (real pure PHP, no DB).
+
+run-uc088-party-locked-preview-integrity-no-db.php
+UC088 locked complete commercial party reference preview: 28 PASS (fake PDO, no DB).
+
+run-uc088-pack-party-reference-integrity-no-db.php
+UC088 complete SIF-locked payer/recipient references: 26/24 PASS (no DB).
+
+run-uc088-first-split-with-unconfirmed-recipients-no-db.php
+UC088 selected first PACK split with future fiscal recipients unconfirmed: 24 PASS (pure, no DB).
+
+run-uc088-pack-first-split-locked-reader-no-db.php
+UC088 SIF locked first PACK split: 50 checks PASS (fake PDO, no bank).
+
+run-uc088-pack-subsequent-recipient-ledger-no-db.php
+UC088 subsequent single-recipient ledger: 43 PASS (pure, no DB/bank).
+
+run-uc088-subsequent-invoice-level-bridge-no-db.php
+UC088 subsequent receipt from SIF invoice-level history: 15/15 PASS (pure/no DB).
+
+run-uc088-retired-one-charge-multirecipient-no-db.php
+UC088 retired single-CHARGE multi-recipient planner: 4/4 PASS (no SQL).
+
+run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php
+UC088 legacy PACK writer rejects recipient-scoped fields: 14/14 PASS; PDO untouched.
+
+run-uc088-worker-single-recipient-boundary-no-db.php
+PASS existing single-receiver PACK unchanged
+PASS existing single-receiver GRUP unchanged
+PASS top-level confirmed_pack_recipients
+PASS top-level confirmed_group_recipients
+PASS top-level confirmed_recipients
+PASS top-level confirmed_fiscal_recipients
+PASS top-level billing_recipients
+PASS top-level recipient_partitions
+PASS top-level recipient_map
+PASS nested PACK recipients
+PASS nested GRUP recipients
+PASS nested PACK billing_recipients
+PASS nested GRUP billing_recipients
+PASS nested PACK recipient_partitions
+PASS nested GRUP recipient_partitions
+PASS nested PACK recipient_map
+PASS nested GRUP recipient_map
+PASS item billing_recipient
+PASS item fiscal_recipient
+PASS item recipient_key
+PASS frozen root selected payment recipient_payment_scope
+PASS frozen nested selected payment recipient_payment_scope
+PASS frozen item selected payment recipient_payment_scope
+PASS frozen inscription selected payment recipient_payment_scope
+PASS frozen root selected payment confirmed_recipient_payment_scope
+PASS frozen nested selected payment confirmed_recipient_payment_scope
+PASS frozen item selected payment confirmed_recipient_payment_scope
+PASS frozen inscription selected payment confirmed_recipient_payment_scope
+PASS frozen root selected payment selected_inscription_ids
+PASS frozen nested selected payment selected_inscription_ids
+PASS frozen item selected payment selected_inscription_ids
+PASS frozen inscription selected payment selected_inscription_ids
+PASS frozen root selected payment recipient_key
+PASS frozen nested selected payment recipient_key
+PASS frozen item selected payment recipient_key
+PASS frozen inscription selected payment recipient_key
+PASS frozen root selected payment fiscal_recipients
+PASS frozen nested selected payment fiscal_recipients
+PASS frozen item selected payment fiscal_recipients
+PASS frozen inscription selected payment fiscal_recipients
+PASS frozen null items cannot bypass inspection
+PASS invalid frozen items
+PASS invalid item entry
+PASS invalid source type
+PASS nested PACK explicit confirmed_pack_recipients
+PASS nested GRUP explicit confirmed_pack_recipients
+PASS nested PACK explicit confirmed_group_recipients
+PASS nested GRUP explicit confirmed_group_recipients
+PASS nested PACK explicit confirmed_fiscal_recipients
+PASS nested GRUP explicit confirmed_fiscal_recipients
+PASS nested inscription billing_recipient
+PASS nested inscription fiscal_recipient
+PASS nested inscription recipient_key
+PASS malformed nested inscription
+UC-088 worker fiscal scope guard: 54 PASS, 0 FAIL (pure, no DB)
+

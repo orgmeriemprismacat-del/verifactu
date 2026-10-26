@@ -82,8 +82,26 @@ fixture reduït de l'increment 18 i no acredita el hosting.
   impossibilitat de reutilitzar el nonce per una altra selecció.
 - Productor inicial sobre fixture propi: **27 controls MySQL PASS**.
 - **12 scripts UC088 de polítiques PASS**.
-- El gate UC015 i el contrast de la bateria global amb main es registren a
-  l'[evidència final](../../05-proves-i-evidencies/UC-088/2026-10-26-recipient-checkout-native.json).
+- `node sif/tests/run-uc015-checkout-gates.cjs`: **57/57 PASS**, builder
+  `--require-complete` i dos inspectors PHP PASS, **2.857 fitxers**, zero
+  dependències runtime absents; checkout net `eefd3cc30cc849d111189c6a5f456fdbe374ce87`.
+- Sintaxi **26/26 PHP PASS**, YAML i `git diff --check` PASS.
+
+[Evidència final, hashes i logs](../../05-proves-i-evidencies/UC-088/2026-10-26-recipient-checkout-native.json).
+
+La bateria general comparativa executada durant la implementació acaba amb
+**3.311 PASS / 414 FAIL** a la candidata i **3.297 PASS / 414 FAIL** a main
+`159745089`. Els **414 noms de cas i missatges normalitzats coincideixen**;
+cap cas fallit addicional en aquella comparació. El delta de 14 PASS correspon
+als escenaris nous carregats aleshores. El gate focal final del commit indicat
+executa separadament **15/15**, inclòs HTTP/HMAC. No es presenta la bateria
+sencera com a verda ni com a certificació d'un SHA immutable durant la seva
+execució; el seu valor és el contrast reproduïble amb main.
+
+CI remota del commit de codi: els jobs inspeccionats UC088 `40422665547`,
+UC015 `40422665577` i MySQL `40422665430` retornen **failure sense passos**.
+No hi ha execució remota acreditada ni un PASS de CI que pugui atribuir-se al
+YAML. Es conserva l'evidència local i no es dedueix la causa dels jobs buits.
 
 El workflow inclou les proves noves amb MySQL descartable i no pressuposa
 execució remota PASS per la simple existència del YAML.

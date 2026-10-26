@@ -1,0 +1,122 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC015 PACK checkout with one fiscal recipient per DS_ORDER/UUID_PAYMENT; frozen per-enrollment selection",
+  "decision": "DEC-UC088-RECEPTOR-CHECKOUT-2026-10-26-02",
+  "sourceCodeCommit": "eefd3cc30cc849d111189c6a5f456fdbe374ce87",
+  "baseMain": "1597450897953a9b8f4252aebec943292a21376b",
+  "php": "8.4.27",
+  "mysql": "8.4.13",
+  "database": "local disposable MySQL8 with all SIF migrations and synthetic fixtures",
+  "results": {
+    "recipientCheckoutMysqlScenarios": 15,
+    "recipientCheckoutMysqlFailures": 0,
+    "paySelectionConsentChecks": 23,
+    "payFailures": 0,
+    "firstProducerMysqlChecks": 27,
+    "firstProducerMysqlFailures": 0,
+    "uc088PolicyScriptsPassed": 12,
+    "uc088PolicyScriptsTotal": 12,
+    "uc015OfflineChecks": 57,
+    "uc015OfflineFailures": 0,
+    "strictPayBuilder": true,
+    "phpWebInspector": true,
+    "phpSifInspector": true,
+    "packageFiles": 2857,
+    "phpLints": 26,
+    "phpLintFailures": 0,
+    "yamlParse": true
+  },
+  "broadComparison": {
+    "candidatePassed": 3311,
+    "candidateFailed": 414,
+    "mainPassed": 3297,
+    "mainFailed": 414,
+    "sameFailureNames": true,
+    "sameNormalizedFirstMessages": true,
+    "newFailureNames": [],
+    "note": "Broad run during wiring, with 14 newly loaded recipient scenarios; final committed-code gate separately executes all 15.",
+    "details": "2026-10-26-recipient-checkout-native-comparison.json"
+  },
+  "remoteCi": {
+    "sourceCodeCommit": "eefd3cc30cc849d111189c6a5f456fdbe374ce87",
+    "status": "failure without job steps; no remote PASS claimed",
+    "inspectedRuns": [
+      {
+        "runId": 40422665547,
+        "jobId": 121920633151,
+        "name": "UC088 confirmed checkout recipient",
+        "steps": null
+      },
+      {
+        "runId": 40422665577,
+        "jobId": 121920633969,
+        "name": "UC015 isolated gate",
+        "steps": null
+      },
+      {
+        "runId": 40422665430,
+        "jobId": 121920633010,
+        "name": "SIF PHP MySQL",
+        "steps": null
+      }
+    ]
+  },
+  "gitBlobs": {
+    ".github/workflows/uc088-confirmed-recipient.yml": "93b5d74d95b96fca99c199d506791f509f149ebc",
+    "sif/config/environments/development.runtime-secrets.example.ini": "0345122ec478d24ebf27d24a9ed0dff9cf1190f0",
+    "sif/config/environments/preproduction.runtime-secrets.example.ini": "a6f49de390ea3ad2644a609d6c76a0bc117b2cfa",
+    "sif/config/environments/production.runtime-secrets.example.ini": "8909f56123c7190dfbed2e5b07ebe4c7105c7ef3",
+    "sif/config/environments/test.runtime-secrets.example.ini": "3df12e65e9433b5002ce552047b5393c4ff5247f",
+    "sif/config/pay-domain-deployment.json": "b6522e590bc77054a227135c7ba6cdc3e2e387f2",
+    "sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php": "05a99cfea0074b4252ec2f1852f34635125ca14c",
+    "sif/src/Repository/PackRecipientLockedHistoryRepository.php": "f5c405ddefcc62d74aa810367daecc98416d08b0",
+    "sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php": "36dab31b00a6dcfaa68482ccee5e9f995a1af888",
+    "sif/src/Service/InvoiceService.php": "810ca5bc78e7dcd2d1cd5a62a448dffc9b0f02ea",
+    "sif/src/Service/PackPaymentNotificationService.php": "8bc3685f23b031a0ed62557a43035a4ddd2595d8",
+    "sif/src/Service/PackRecipientCheckoutBinding.php": "48ce1238d8178c344242e3ce1492336004311f28",
+    "sif/src/Service/PackRecipientConfirmedPartyService.php": "f4a87893d60e1cefbc9ef5ad6813f228794266b1",
+    "sif/src/Service/PackRecipientPaymentIntentService.php": "7bc4c08666bdedb4e1304174ef67ac051e56c45a",
+    "sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php": "51115a085a8338d98de104c5e0938ece603ef2ef",
+    "sif/src/Service/PackRecipientSettlementScope.php": "cffca6321ff4640d4eab5fbaac8b506dfd9facba",
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "1ff61262c3184b8f4861ee6a46aff322208162a8",
+    "sif/src/Service/RedsysPackInvoiceService.php": "d2f96738bff912d8c7b26c2edb2709c5fe1d2b5b",
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "e201bfc2a67fb80df4f7fa7d088dafc2cf82fd37",
+    "sif/src/Service/RedsysPaymentIntentService.php": "5d5020690619f194a02cd30c94f4fd849f31d76f",
+    "sif/src/Service/SharedReceiptWorkerBridge.php": "88cac0fce33699a2516194fd5894398d5db9aa66",
+    "sif/src/Service/SharedSingleRecipientWorkerBoundary.php": "9a64ddcc7989a1e383d0740e4afc8bb443a5a83c",
+    "sif/src/Service/VerifiedIntentRetirementService.php": "13dd5005a9bd60f64b9544c3475ef6117cf743e0",
+    "sif/tests/Integration/PackRecipientCheckoutTest.php": "6fe6f704281b750299f8ba3c43f19d370e104953",
+    "sif/tests/run-uc015-single-recipient-isolated-offline.cjs": "e81f69e427230f3bd681dbccf2c5f3a7c187316c",
+    "sif/tests/run-uc088-confirmed-party-mysql.php": "e98539ee825a8fe31e35d5cd08906dedf975d642",
+    "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php": "0b9a60d67933f8cb544f25ea7ec67ffd80492f89",
+    "sif/tests/run-uc088-recipient-checkout-mysql.php": "557d5a276807dde4603659f6e83cf9a80ab18d9f",
+    "web/inc/PackBillingConfirmation.php": "5829849901f71d53de36379ae0d189a0bfbc2a86",
+    "web/inc/PackBillingScope.php": "192d911fbbf809cab2d487b6251b900bacfc34f7",
+    "web/inc/PackPaymentGate.php": "6d8ff205d75363e6f18f53f22d1c69cdcaa50374",
+    "web/pagina_confirmar_facturacio_pack.php": "2811b1ea3220f56a6f66beab98832058025eeae8",
+    "web/tests/uc088_pack_recipient_checkout_test.php": "5406e8408230de06b3cc475d7346521b629dda99"
+  },
+  "logSha256": {
+    "2026-10-26-recipient-checkout-checkout-mysql.log": "cc57e2a9d0ced8c3bba9ef0cabb993f2fcf27651cb5bea29df2a9867a5da2a9e",
+    "2026-10-26-recipient-checkout-pay.log": "5dd8c27e8b6c1339c130537e52527e89ba83877e945ffe73eb94176245c32d0c",
+    "2026-10-26-recipient-checkout-policies.log": "f71009045fdca772a6ece74f7bf0d6845e5b69b1b2f9de2474240b942cc315da",
+    "2026-10-26-recipient-checkout-producer-mysql.log": "6daf5babc32ddd068108cd86bb57acfbaedeeba31a783412ca58a8d3c8bc48a6",
+    "2026-10-26-recipient-checkout-pack-gate.log": "c500685641697ff4669d286053cf6b9fb797d94720c1c23477c59eede9ec7c4e",
+    "2026-10-26-recipient-checkout-lint.log": "2de3f08cde3ad22c6e36de94150c79c8c9de3e4ffd12db9877381574ba65467c",
+    "2026-10-26-recipient-checkout-broad-candidate.log": "d0e7e196a2a33e250ba443df4e639d483e7f74d525bd9925058b15d7d95a9982",
+    "2026-10-26-recipient-checkout-broad-main.log": "1f8aa63d1d566ffcba555bd5270bc356fdd4589b707a996bc42f1a908f1bdc1d"
+  },
+  "limits": [
+    "PACK only; other channels keep their existing behavior",
+    "NIF recipients under existing UC087 gates; no new IDOtro scope",
+    "Existing UC088 defensive family limit of 500; larger families are rejected entirely",
+    "Full repository native suite is not green; the same 414 cases fail on baseline main",
+    "Broad comparison was collected during implementation; final 15-scenario gate and code/package checks target sourceCodeCommit",
+    "No hosting/Redsys TEST/SMTP/document delivery acceptance in this environment"
+  ],
+  "deployed": false,
+  "hostingVerified": false,
+  "realPayments": false,
+  "hostingFlagsActivated": false,
+  "mergedToMain": false
+}
