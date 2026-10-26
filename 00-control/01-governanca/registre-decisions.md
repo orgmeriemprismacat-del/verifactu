@@ -16,7 +16,7 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 **Continuació de l'encàrrec:** consumidor Intranet específic sobre el mateix
 contracte i executor, amb confirmació i recuperació duradora de la mateixa
 operació. [Rutes, procedència i dependències de codi](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
-78 comprovacions noves PASS; pantalla comuna i #1332 pendents dels seus fronts.
+79 comprovacions noves PASS; pantalla comuna i #1332 pendents dels seus fronts.
 No incorpora causes/rols reals ni activa configuració. La nota de backend
 següent continua vigent per al seu perímetre.
 

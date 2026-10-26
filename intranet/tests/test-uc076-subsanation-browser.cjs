@@ -66,9 +66,12 @@ const proposed = {operation_id: '1'.repeat(32), state: 'PROPOSED', uuid_factura:
     assert.equal(h.nodes['uc076-prepare'].hidden, true); assert.equal(h.nodes['uc076-recover'].hidden, false);
     const bundle = {contract: 'UC076_CONTINUATION_V1', stage: 'execution', uuid_factura: proposed.uuid_factura, classification_event_uuid: 'approved-event'};
     h.nodes['uc076-recover'].fields.continuation = {value: JSON.stringify(bundle)};
-    h.responses.push({ok: true, workspace: {...proposed, state: 'APPROVED_PENDING_EXECUTION', classification_event_uuid: 'approved-event'}, continuation: bundle});
+    h.responses.push({ok: true, workspace: {...proposed, input: undefined, business_summary: {reason: 'AUTHORITATIVE_REASON', subsanation_kind: 'SUBSANACION'},
+        approved_by: 'original-approver', state: 'APPROVED_PENDING_EXECUTION', classification_event_uuid: 'approved-event'}, continuation: bundle});
     h.submit('recover'); await flush(); assert.deepEqual(h.calls[1].payload.continuation, bundle);
     assert.equal(h.nodes['uc076-execute'].hidden, false); assert.equal(h.nodes['uc076-approve'].hidden, true);
+    assert(h.nodes['uc076-summary'].children.some(n => n.textContent === 'AUTHORITATIVE_REASON'));
+    assert(h.nodes['uc076-summary'].children.some(n => n.textContent === 'original-approver'));
     pass('execution-only actor recovers approval without another proposal or approval');
     h = harness({...proposed, state: 'DELIVERED', classification_event_uuid: 'approved-event',
         result: {fiscal_order: 76, delivery_status: 'SENT', aeat_status: 'REJECTED', execution_event_uuid: 'executed-event'}}); await h.mounted.ready;

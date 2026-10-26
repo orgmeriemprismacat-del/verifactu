@@ -89,6 +89,13 @@ $reject(fn () => $other->handle(['action' => 'recover', 'continuation' => $tampe
 $imported = $other->handle(['action' => 'recover', 'continuation' => $approved['continuation']], $executor, $send);
 $check($imported['workspace']['state'] === 'APPROVED_PENDING_EXECUTION' && end($calls)['action'] === 'get_record',
     'separate executor consults canonical approval without resubmitting fiscal input');
+$check($imported['workspace']['invoice_summary']['num_visible'] === 'A2026/000001'
+    && $imported['workspace']['business_summary']['reason'] === $prepare['reason']
+    && $imported['workspace']['approval_evidence']['business_facts'] === $prepare['business_facts']
+    && $imported['workspace']['approved_by'] === $approver['actor_id'] && !isset($imported['workspace']['input']),
+    'separate executor reviews authoritative invoice reason evidence and approving actor without accepting a browser command');
+$approvedRemote = $send($executor['actor_id'], $executor['roles'], ['action' => 'get_record', 'record_type' => 'SUBSANACIO',
+    'uuid_factura' => $db->uuid, 'classification_event_uuid' => $approved['workspace']['classification_event_uuid']]);
 $execute = ['action' => 'execute', 'operation_id' => $imported['workspace']['operation_id'], 'confirmed' => true];
 $unknownExecution = $other->handle($execute, $executor, static function ($id, $roles, $request) use ($send): array {
     $send($id, $roles, $request); return ['_http_status' => 503, 'ok' => false];
@@ -100,8 +107,7 @@ $check(array_keys($firstExecution) === ['action', 'record_type', 'uuid_factura',
     'execution transmits only approved identity, never input or AEAT fields');
 $reject(fn () => $other->handle(['action' => 'reset'], $executor, $send), 409, 'unknown execution cannot be reset');
 $priorUnknown = $otherSession;
-$pending = ['_http_status' => 200, 'ok' => true, 'decision_event_uuid' => $approved['workspace']['classification_event_uuid'],
-    'state' => 'APPROVED_PENDING_EXECUTION', 'fiscal_record' => null];
+$pending = $approvedRemote;
 $stillUnknown = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, static fn () => $pending);
 $check($stillUnknown['workspace']['state'] === 'EXECUTION_UNKNOWN', 'concurrent absent read cannot erase uncertain execution');
 $queued = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, $send);

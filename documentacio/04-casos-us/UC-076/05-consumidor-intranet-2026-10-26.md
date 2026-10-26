@@ -22,7 +22,7 @@ registre incorrecte / factura immutable correcta (`FROZEN_INVOICE_V1`).
 | POST `prepare` | `/ajax/alumnes/uc076-registre-subsanacio.php` → `Uc076SubsanationWorkflow` | UUID, causa configurada, modalitat declarada i justificació humana. Referència i clau funcional generades al servidor. `preview_record` SIF valida modalitat/font real i retorna proposta/fingerprint. Cap decisió o registre nou. |
 | POST `approve` amb confirmació i operació | Mateix adaptador → `approve_record` | Només usa input/evidència/fingerprint conservats a la sessió. Guarda `APPROVAL_UNKNOWN` abans d'HTTP. UC-074 crea o recupera la decisió autoritativa i el seu comandament immutable. |
 | POST `execute` amb confirmació i operació | Mateix adaptador → `execute_record` | Envia **només** tipus, factura i UUID d'aprovació. Guarda `EXECUTION_UNKNOWN` abans d'HTTP. L'únic writer crea registre/control/cua/cadena/auditoria atòmicament, amb revalidació de font/rol/política. |
-| POST `refresh` | Mateix adaptador → `get_record` | Consulta real, sense escriptura fiscal. Retorna registre i event d'execució recuperables; separa `STATUS` de cua i `ESTAT_AEAT`. Una absència concurrent no esborra una execució incerta. |
+| POST `refresh` | Mateix adaptador → `get_record` | Consulta real, sense escriptura fiscal. Retorna factura, motiu, modalitat, justificació i actor aprovats des de l'audit, també per a un executor diferent. Retorna registre i event d'execució recuperables; separa `STATUS` de cua i `ESTAT_AEAT`. Una absència concurrent no esborra una execució incerta. |
 | POST `status` | Sessió local | Recupera l'espai existent després de recarregar, sense crear o reintentar cap acció remota. |
 | POST `recover` | Paquet de continuació | Aprovació incerta: només l'actor original pot reprendre exactament input/evidència/clau/hash. Execució: factura + UUID de decisió, comprovats amb `get_record` abans de mostrar-la com aprovada. Un paquet no és una aprovació vàlida per si mateix. |
 
@@ -132,7 +132,8 @@ cap font PAY, DDL, secret, configuració efectiva o dependència oculta.
 | --- | --- | --- |
 | Vuit runtime UC-076 i cinc proves noves | **adaptat — implementació nova** | Sense homòlegs per nom a `codi-drive/`/`original/`. Adaptats al contracte canònic nou, amb patró de canal/sessió contrastat amb UC-075 a `a146a0f`. No són promoció cega de fonts llegades. Inventari individual/hash al manifest. |
 | `SifInternalApiClient.php`, helpers d'identitat, lectura/edició, CSRF i origen | **ja consolidat en #1316** | Reutilitzats sense canvis; dependències físiques presents. No significa integrats a main ni verificats al hosting. |
-| Backend UC-076 i motor UC-074/075 de #1316 | **ja consolidat en branca** | Reutilitzats sense modificació en aquest increment. 24 regressions anteriors reexecutades sobre el checkout nou. |
+| `FiscalSubsanationWorkflow.php` SIF | **adaptat — projecció de lectura** | `get_record` retorna `approved_review` amb factura/motiu/modalitat/evidència/actor de l'aprovació autoritativa. Permet revisió per un altre executor; no retorna arbres fiscals ni canvia cap writer. |
+| Resta del backend UC-076 i motor UC-074/075 de #1316 | **ja consolidat en branca** | Reutilitzats sense modificació en aquest increment. 24 regressions anteriors reexecutades sobre el checkout nou. |
 | Writers llegats a `original/` / `codi-drive/` | **substituït** | Referència immutable; no es restaura cap escriptura fiscal ni es desenvolupa en aquells arbres. |
 | Connexió de pantalla comuna | **pendent de determinar/promoció al front propietari** | Codi en una altra branca; cal acordar-ne el handoff, no copiar-ne la pantalla ni inventar una API comuna. |
 
@@ -161,7 +162,7 @@ del SIF, política/versionat, entorn, URL/pins HMAC i orígens d'Intranet.
 Cap rol/causa sintètic dels tests és política aprovada.
 
 **PASS local:** 29 runners en conjunt (24 regressions + 5 nous), incloent
-78 comprovacions noves. PHP 8.4.27 Docker sense xarxa, Node 24.19; SQLite en
+79 comprovacions noves. PHP 8.4.27 Docker sense xarxa, Node 24.19; SQLite en
 memòria, sessions PHP locals i DOM/fetch sintètics. Lints, fonts i inspector
 registrats amb les seves ordres a l'evidència. No és una prova de MySQL locks,
 sessió real, RBAC de la instal·lació, HTTP HMAC, TLS, navegació real o AEAT.
