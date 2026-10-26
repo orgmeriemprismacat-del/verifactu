@@ -74,5 +74,13 @@ check('preview cannot contain HTTP/header injection or unvalidated message text'
   && summary.includes('str_contains($body')
   && summaryTest.includes('subject CRLF injection')
   && summaryTest.includes('subject NUL injection'));
+check('preview rejects invalid UTF-8 and invisible markup/control text',
+  summary.includes("preg_match('//u', $subject)")
+  && summary.includes("preg_match('//u', $body)")
+  && summary.includes('\\p{Cf}')
+  && summaryTest.includes('subject invalid UTF-8')
+  && summaryTest.includes('subject invisible format')
+  && summaryTest.includes('text invalid UTF-8')
+  && summaryTest.includes('text ESC control'));
 console.log('UC049 preview audit structural: ' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);
