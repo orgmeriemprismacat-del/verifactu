@@ -29,6 +29,23 @@ final class LateDiscountUseCasePlanner
     }
 
     /**
+     * Inspect persisted SIF N:M coverage after verifying immutable snapshot
+     * against current locked evidence; returns only a candidate, never funds.
+     *
+     * The caller must supply independently checked commercial line quotes
+     * and payment-payer provenance from server-owned readers, not HTTP fields.
+     */
+    public function afterPaymentFromFrozenCoverage(
+        \PDO $sif, array $validatedApproval, array $frozenQuotes,
+        array $payerByCharge, int $approvedReductionCents
+    ): array {
+        $coverage = (new LateDiscountPostpaymentCoverageJournal())
+            ->inspectFrozenEvidenceForPreview($sif, $validatedApproval);
+        return (new LateDiscountFrozenLotPreviewAdapter())
+            ->inspect($coverage, $frozenQuotes, $payerByCharge, $approvedReductionCents);
+    }
+
+    /**
      * Candidate-only N:M preview for several receipts/payers per frozen line.
      * The caller must supply complete authoritative, locked line and fund
      * lineage. This method never grants a right to refund or create credit.
