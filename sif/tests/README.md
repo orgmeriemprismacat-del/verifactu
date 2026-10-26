@@ -1,5 +1,14 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
+
+`php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
+el consumidor Intranet contra `FiscalSubsanationWorkflow`, l'aprovador i el
+writer SIF reals amb SQLite en memòria: 37 comprovacions de contracte i errors.
+No carrega `TestDatabase::fresh`, migracions, HTTP ni BD d'aplicació.
+Els altres runners cobreixen permisos, CSRF, origen, sessió local i DOM/fetch;
+[ordres, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md).
+
 ## UC-076 — comprovació acotada sense BD (26/10/2026)
 
 **Implementació posterior:** `php sif/tests/run-uc076-implementation.php` executa

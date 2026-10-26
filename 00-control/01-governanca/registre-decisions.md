@@ -13,6 +13,13 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 
 ## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
 
+**Continuació de l'encàrrec:** consumidor Intranet específic sobre el mateix
+contracte i executor, amb confirmació i recuperació duradora de la mateixa
+operació. [Rutes, procedència i dependències de codi](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+78 comprovacions noves PASS; pantalla comuna i #1332 pendents dels seus fronts.
+No incorpora causes/rols reals ni activa configuració. La nota de backend
+següent continua vigent per al seu perímetre.
+
 **Encàrrec exprés de la responsable:** implementar UC-076. [Abast, font i límits](DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md).
 Continuació al front propietari #1316 amb la font `fiscal_snapshot` immutable de
 l'ALTA, mapper/executor canònics, proposta/confirmació, registre/control/cua/audit

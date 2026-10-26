@@ -12,6 +12,16 @@
 
 # Adaptacions de la intranet principal
 
+**UC-076 · consumidor específic en branca (26/10/2026, #1316):**
+`uc076-registre-subsanacio.php` i l'adaptador POST del mateix nom a
+`ajax/alumnes/` consumeixen el contracte real SIF de proposta/aprovació/execució/
+consulta. Referències estables i sessió duradora permeten recuperar respostes
+perdudes i traspassar una aprovació a l'executor. No genera payloads AEAT ni
+classifica altres tractaments. OFF i llistes de permisos/causes buides per
+defecte. [Rutes, configuració i límits d'integració](../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+L'enllaç des de la pantalla comuna es manté al seu front propietari; no integrat
+a main ni desplegat.
+
 > **UC-106 · HTML canònic integrat al codi (16/10/2026):** `alumnes-mostrar-alumne.php` promogut de `codi-drive/intranet-actual/` (blob `83d6165b3e0fb243e475cbf5663b0dd6cc316e69`) preservant CSRF, sessions i flags de UC042, canvis, baixes, USOC i UC111; nou script `js/uc106-course-payment-navigation.js` al modal amb relectura/autorització al servidor. Vegeu [UC-106/16](../documentacio/04-casos-us/UC-106/16-dues-pantalles-canoniques-2026-10-16.md). **No s'ha fet cutover del monòlit JS**, no s'ha desplegat ni verificat l'entorn. Els recursos històrics absents del checkout parcial s'han de confrontar amb la instal·lació. No confondre amb GO funcional, fiscal ni de permisos.
 
 

@@ -16,3 +16,31 @@ DOCUMENTAT / IMPLEMENTAT EN BRANCA / PROVAT LOCALMENT segons el perímetre anter
 MAIN, verificació d'entorn i desplegament continuen separats. L'encàrrec no
 aprova una segona via per corregir dades d'una factura emesa ni permet classificar
 qualsevol causa com a subsanació.
+
+## Continuació del consumidor — 26/10/2026
+
+La responsable indica «continua» després del lliurament del backend i de la
+identificació dels pendents del consumidor. Es materialitza el mateix encàrrec
+amb un espai específic UC-076 a Intranet, sobre `preview_record`, `approve_record`,
+`execute_record` i `get_record` del contracte propietari. No canvia cap regla
+fiscal, criteri de classificació, causa aprovada o rol efectiu.
+
+El canal conserva referències/proposta/evidència abans d'enviar l'aprovació i
+desa l'estat incert abans de cada escriptura remota. Un paquet de continuació
+és només una referència de recuperació, **mai una prova d'aprovació**: SIF torna
+a comprovar l'actor, l'event autoritatiu, factura, font, política i fingerprint.
+L'executor rep només factura i UUID de decisió; no reconstrueix payloads fiscals.
+
+Es preserva el front comú `feat/intranet-invoice-treatment-review-20261024`
+a `7b29731d544cb33d945731b5d9a22ca4e6efe74a`, inclosa la seva
+[decisió de circuit comú encara en branca](https://github.com/orgmeriemprismacat-del/verifactu/blob/7b29731d544cb33d945731b5d9a22ca4e6efe74a/00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).
+No es duplica la seva pantalla ni el classificador de #1296. La connexió d'entrada
+des d'aquella pantalla és una dependència de codi, identificada amb fitxer i
+prova al [dossier del consumidor](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+La candidata #1332 conserva una versió anterior de #1316 i ha de recollir aquest
+increment al seu front; no es crea una candidata competidora.
+
+La configuració nova d'Intranet és OFF amb allowlists buides, sense canviar la
+configuració efectiva de cap entorn. Proves locals noves: 78 PASS segons el
+dossier. Hosting, MySQL, HMAC real i AEAT queden NO EXECUTATS / AJORNATS segons
+l'encàrrec. No s'autoritza merge, FTP, desplegament, migracions ni flags.
