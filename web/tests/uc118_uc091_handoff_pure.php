@@ -118,6 +118,41 @@ $test('signed-two-request-handoff',static function()use($session,$context,$quote
         throw new RuntimeException('Commercial proof was altered or secret was stored');
     }
 });
+$verified=Uc118Uc091GroupHandoff::verifyPost(
+    $session,$context,$quote,$token,'test-session',101
+);
+$test('internal-ingress-reverifies-prior-GET',static fn()=>
+    Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($verified,$context,102));
+$test('internal-ingress-no-boolean-bypass',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects([], $context,102)));
+$test('internal-ingress-rejects-expired-token',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($verified,$context,1001)));
+$test('internal-ingress-rejects-future-verification',static function()use($verified,$context,$reject):void {
+    $changed=$verified;$changed['verified_at']=103;
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('internal-ingress-rejects-tampered-request-key',static function()use($verified,$context,$reject):void {
+    $changed=$verified;$changed['request_key']=str_repeat('f',32);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('internal-ingress-rejects-synthetic-composition',static function()use($verified,$context,$reject):void {
+    $changed=$verified;$changed['quote']['group_quoted_snapshot_sha256']=str_repeat('f',64);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('internal-ingress-rejects-POST-only-payload-before-stage',static function()use($verified,$context,$reject):void {
+    $changed=$verified;$changed['quote']['group_payload_sha256']=str_repeat('c',64);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('internal-ingress-rejects-wrong-session',static function()use($verified,$context,$reject):void {
+    $changed=$verified;$changed['session_id']='wrong';
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('handoff-does-not-retain-secret',static function()use($verified,$secret):void {
+    if (isset($verified['secret']) ||
+        str_contains(json_encode($verified,JSON_THROW_ON_ERROR),$secret)) {
+        throw new RuntimeException('HMAC secret was stored in handoff');
+    }
+});
 $test('missing-post-token',static fn()=>$reject(static fn()=>
     Uc118Uc091GroupHandoff::verifyPost($session,$context,$quote,null,'test-session',101)));
 $test('invalid-session',static fn()=>$reject(static fn()=>
