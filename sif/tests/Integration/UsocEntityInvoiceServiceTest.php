@@ -18,12 +18,7 @@ final class UsocEntityInvoiceServiceTest
     public function testIssuesPendingEntityInvoiceFromExplicitBillingInput(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
         $input = $this->entityInput();
@@ -69,7 +64,7 @@ final class UsocEntityInvoiceServiceTest
             'INTRANET|USOC_ENTITAT|ID_INSC:880|FACT_ALUMNE:' . $studentInvoice['uuid_factura'],
             $invoice['IDEMPOTENCY_KEY']
         );
-        Assert::same('25.00', $invoice['TOTAL']);
+        Assert::same('90.00', $invoice['TOTAL']);
         Assert::same('PENDING', $invoice['ESTAT_COBRAMENT']);
         Assert::same('INTRANET', $invoice['SOURCE_CHANNEL']);
         Assert::same('INSCRIPCIO', $relation['SOURCE_TYPE']);
@@ -87,12 +82,7 @@ final class UsocEntityInvoiceServiceTest
     public function testEntityInvoiceRetryPreservesPartialPaymentState(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
         $input = $this->entityInput();
@@ -150,12 +140,7 @@ final class UsocEntityInvoiceServiceTest
     public function testRejectsSameIdempotencyKeyWithDifferentEntityAmount(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
         $input = $this->entityInput();
@@ -174,6 +159,32 @@ final class UsocEntityInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testRecoversCommittedEntityInvoiceAfterCaseProjectionFailureWithoutReissuing(): void
+    {
+        $sifDb=TestDatabase::fresh();
+        $web=\Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
+        $student=$this->seedStudentInvoice($sifDb); $input=$this->entityInput();
+        $input['student_invoice_uuid']=$student['uuid_factura']; $service=$this->service($sifDb);
+        $sifDb->exec("CREATE TRIGGER fail_usoc_entity_case BEFORE UPDATE ON usoc_financing_case FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic post-invoice case outage'");
+        try {
+            Assert::throws(\PDOException::class,fn()=> $service->issueEntityFromExplicitInput($sifDb,$web,$input));
+        } finally { $sifDb->exec('DROP TRIGGER fail_usoc_entity_case'); }
+        $uuid=$sifDb->query("SELECT UUID_FACTURA FROM factura WHERE IDEMPOTENCY_KEY LIKE 'INTRANET|USOC_ENTITAT|%'")->fetchColumn();
+        Assert::same(true,is_string($uuid) && $uuid!=='');
+        Assert::same(null,$sifDb->query('SELECT UUID_ENTITY_INVOICE FROM usoc_financing_case')->fetchColumn());
+        Assert::same(2,(int)$sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        // A recovery request cannot change the already committed recipient.
+        $changed=$input; $changed['billing']['nif']='G99999999';
+        Assert::throws(SifException::class,fn()=> $service->issueEntityFromExplicitInput($sifDb,$web,$changed),409);
+        Assert::same(null,$sifDb->query('SELECT UUID_ENTITY_INVOICE FROM usoc_financing_case')->fetchColumn());
+        $recovered=$service->issueEntityFromExplicitInput($sifDb,$web,$input);
+        Assert::same(true,$recovered['idempotency_reused']); Assert::same($uuid,$recovered['uuid_factura']);
+        Assert::same($uuid,$recovered['usoc_case']['UUID_ENTITY_INVOICE']);
+        Assert::same('ENTITY_INVOICED',$recovered['usoc_case']['STATUS']);
+        Assert::same(2,(int)$sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0,(int)$sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testRequiresPersistedUsocCaseBeforeEntityInvoice(): void
     {
         $sifDb = TestDatabase::fresh();
@@ -184,16 +195,16 @@ final class UsocEntityInvoiceServiceTest
             'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:980|ORDER:NOCASE',
             'source_channel' => 'REDSYS',
             'totals' => [
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ],
             'lines' => [[
-                'unit_price' => '75.00',
-                'base' => '75.00',
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'unit_price' => '10.00',
+                'base' => '10.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ]],
             'relations' => [[
                 'source_type' => 'INSCRIPCIO',
@@ -240,12 +251,7 @@ final class UsocEntityInvoiceServiceTest
     public function testRejectsSameIdempotencyKeyWithDifferentEntityRecipient(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
         $input = $this->entityInput();
@@ -295,10 +301,7 @@ final class UsocEntityInvoiceServiceTest
     public function testRejectsStudentInvoiceWithDifferentAmount(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
 
@@ -317,10 +320,7 @@ final class UsocEntityInvoiceServiceTest
     public function testRejectsStudentInvoiceFromAnotherInscription(): void
     {
         $sifDb = TestDatabase::fresh();
-        $legacyDb = new UsocEntityLegacySpyPdo([
-            $this->inscriptionRow(),
-            $this->courseRow(),
-        ]);
+        $legacyDb = \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb, 999);
 
@@ -340,16 +340,16 @@ final class UsocEntityInvoiceServiceTest
             'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:980|ORDER:ORDERUSOC980',
             'source_channel' => 'REDSYS',
             'totals' => [
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ],
             'lines' => [[
-                'unit_price' => '75.00',
-                'base' => '75.00',
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'unit_price' => '10.00',
+                'base' => '10.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ]],
             'relations' => [[
                 'source_type' => 'INSCRIPCIO',
@@ -367,8 +367,8 @@ final class UsocEntityInvoiceServiceTest
             $inscriptionId,
             980,
             (string) $invoice['uuid_factura'],
-            '75.00',
-            '25.00',
+            '10.00',
+            '90.00',
             'ORDERUSOC980'
         );
 
@@ -390,8 +390,8 @@ final class UsocEntityInvoiceServiceTest
         return [
             'idpag' => 980,
             'id_insc' => 880,
-            'student_amount' => '75.00',
-            'amount' => '25.00',
+            'student_amount' => '10.00',
+            'amount' => '90.00',
             'student_invoice_uuid' => '11111111-2222-3333-4444-555555555555',
             'created_by' => 'usoc-entity-preprod',
             'billing' => [
@@ -400,6 +400,7 @@ final class UsocEntityInvoiceServiceTest
                 'address' => 'Carrer Entitat 1',
                 'cp' => '08001',
                 'city' => 'Barcelona',
+                'province' => 'Barcelona',
                 'country' => 'ES',
                 'email' => 'facturacio@usoc.example.test',
             ],
@@ -421,7 +422,7 @@ final class UsocEntityInvoiceServiceTest
             'Codi_Postal' => '08002',
             'Poblacio' => 'Barcelona',
             'FACTURA_RELACIONADA' => 1880,
-            'A_PAGAR' => '75.00',
+            'A_PAGAR' => '10.00',
             'PAGAMENT' => 1,
             'IDPAG' => 980,
             'TIPUS_DESC' => 4,

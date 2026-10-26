@@ -6,6 +6,38 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class UsocCourseChangePreflightScriptTest
 {
+    public function testActualPreflightFailsClosedWithGatesOffAndRedactsConnectionErrors(): void
+    {
+        $env = [
+            'SIF_ENV' => 'test',
+            'SIF_DB_DSN' => 'mysql:host=127.0.0.1;port=1;dbname=sif_test_preflight',
+            'SIF_DB_USER' => 'synthetic-private-user',
+            'SIF_DB_PASSWORD' => 'synthetic-private-password',
+            'SIF_INTERNAL_API_KEY_ID' => 'test-key',
+            'SIF_INTERNAL_API_SECRET' => 'synthetic-private-hmac',
+            'SIF_LEGACY_DB_DSN' => '', 'SIF_LEGACY_INTRANET_DB_DSN' => '',
+        ];
+        $process = proc_open([PHP_BINARY, dirname(__DIR__, 3) . '/sif/scripts/preflight-usoc-course-change.php'],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+        if (!is_resource($process)) throw new \RuntimeException('Could not run SIF preflight');
+        $output = stream_get_contents($pipes[1]); $error = stream_get_contents($pipes[2]);
+        fclose($pipes[1]); fclose($pipes[2]);
+        Assert::same(1, proc_close($process));
+        Assert::same('', $error);
+        $report = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $report['ok']);
+        Assert::same(false, $report['checks']['course_change_execution_enabled']);
+        Assert::same(false, $report['checks']['uc005_rectification_enabled']);
+        Assert::same(false, $report['checks']['course_change_write_roles']);
+        Assert::same(true, $report['checks']['central_fiscal_payload_pipeline']);
+        foreach ($report['checks'] as $name => $ok) {
+            if (str_ends_with($name, '_file')) Assert::same(true, $ok);
+        }
+        foreach (['synthetic-private-user', 'synthetic-private-password', 'synthetic-private-hmac'] as $secret) {
+            Assert::same(false, str_contains($output, $secret));
+        }
+    }
+
     public function testPreflightChecksCourseChangeRuntimeWithoutExecutingEffects(): void
     {
         $root = dirname(__DIR__, 3);
@@ -46,8 +78,12 @@ final class UsocCourseChangePreflightScriptTest
             'internal_api_secret',
             'internal_api_usoc_signed_path',
             'usoc_manage_roles',
-            'usoc_entity_billing_name',
-            'usoc_entity_billing_nif',
+            'course_change_execution_enabled',
+            'course_change_write_roles',
+            'uc005_rectification_enabled',
+            'uc005_write_roles',
+            'uc074_policy_version',
+            'scoped_fund_transfer_columns',
             'target_resolver_service',
             'fund_plan_service',
             'preview_service',
@@ -55,12 +91,11 @@ final class UsocCourseChangePreflightScriptTest
             'destination_binding_service',
             'legacy_handoff_service',
             'execution_service',
-            'intranet_preview_endpoint_file',
-            'intranet_prepare_endpoint_file',
-            'intranet_course_change_endpoint_file',
+            'intranet_usoc_proxy_file',
+            'authoritative_pricing_reader_file',
             'intranet_course_change_ui_file',
             'intranet_runtime_preflight_file',
-            'official_aeat_payload_policy',
+            'central_fiscal_payload_pipeline',
             'aeat_installation_id',
             'aeat_system_version',
             'aeat_system_id',
@@ -112,11 +147,13 @@ final class UsocCourseChangePreflightScriptTest
             'SIF_INTERNAL_USOC_SIGNED_PATH',
             'SIF_INTERNAL_API_KEY_ID',
             'SIF_INTERNAL_API_SECRET',
-            'SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED',
             'SIF_USOC_UI_ENABLED',
             'SIF_USOC_MANAGE_ROLES',
-            'SIF_USOC_ENTITY_NAME',
-            'SIF_USOC_ENTITY_NIF',
+            'SIF_USOC_COURSE_CHANGE_EXECUTION_ENABLED',
+            'SIF_USOC_COURSE_CHANGE_WRITE_ROLES',
+            'SIF_UC005_RECTIFICATION_ENABLED',
+            'SIF_RECTIFICATION_WRITE_ROLES',
+            'SIF_UC074_POLICY_VERSION',
             'SIF_USOC_AEAT_EXEMPTION_REASON',
             'SIF_ISSUER_NIF',
             'SIF_ISSUER_NAME',

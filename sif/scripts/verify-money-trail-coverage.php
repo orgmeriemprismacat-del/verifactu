@@ -53,6 +53,7 @@ foreach (array_slice($argv, 1) as $arg) {
 
 try {
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($db, $config, 'verify-money-trail-coverage', 'EXPORT');
     $actualDb = (string) $db->query('SELECT DATABASE()')->fetchColumn();
     if (!preg_match('/^sif_(?:dev|test|pre)(?:_[a-z0-9_]+)?$/D', $actualDb)) {
         throw new RuntimeException('Refusing to audit unexpected SIF database');

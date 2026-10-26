@@ -32,6 +32,10 @@ use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\CompositePaymentActionService;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -136,11 +140,22 @@ try {
     $action = strtolower(trim((string) ($payload['action'] ?? 'preview')));
     unset($payload['action']);
 
+    if ($action === 'economic_complete') {
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'REALLOCATE', 'INTRANET', 'UC086_COURSE_CHANGE_ECONOMIC'
+        );
+        $context['changeset'] = ['scope' => 'COURSE_CHANGE_ECONOMIC_EXECUTION'];
+        $result = (new CompositePaymentActionService(new PaymentActionGateway(
+            $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+        )))->run($context, fn (\PDO $db): array => $service->completeEconomicInTransaction($actor, $payload));
+        JsonResponse::send($result);
+        return;
+    }
+
     $result = match ($action) {
         'preview' => $service->preview($actor, $payload),
         'confirm' => $service->confirm($actor, $payload),
         'fiscal_complete' => $service->completeFiscal($actor, $payload),
-        'economic_complete' => $service->completeEconomic($actor, $payload),
         'academic_complete' => $service->completeAcademic($actor, $payload),
         'status' => $service->status($actor, $payload),
         default => throw SifException::validation('Unknown course-change action'),

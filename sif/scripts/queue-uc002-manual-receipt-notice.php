@@ -46,6 +46,7 @@ if ($apply && (string) getenv('SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED') !== '1'
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $sif = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sif, $config, 'queue-uc002-manual-receipt-notice', 'EXPORT');
     // Must be a WEB reader, never the SIF writer or INTRANET DB.
     $web = Uc002ManualNoticeWebReader::connect($env, $sif, $config);
     $actualSif = (string) $sif->query('SELECT DATABASE()')->fetchColumn();

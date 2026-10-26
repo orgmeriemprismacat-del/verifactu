@@ -93,7 +93,7 @@ final class RedsysSignedCallbackEvidenceRepository
                 $stmt->execute([$order, $hash]);
                 $existing = $stmt->fetchColumn();
                 if (!is_string($existing)
-                    || json_decode($existing, true) !== $snapshot
+                    || !$this->sameSnapshot($existing, $snapshot)
                 ) {
                     throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_COLLISION');
                 }
@@ -234,6 +234,16 @@ final class RedsysSignedCallbackEvidenceRepository
             throw new \RuntimeException('REDSYS_SIGNED_EVIDENCE_MISSING');
         }
         return $status === 'REVIEW_REQUIRED';
+    }
+
+    private function sameSnapshot(string $stored,array $expected): bool
+    {
+        $decoded=json_decode($stored,true);
+        if (!is_array($decoded)) return false;
+        // MySQL JSON reorders object keys. Every scalar, including the raw
+        // signed envelope and its MAC, must still match byte for byte.
+        ksort($decoded,SORT_STRING); ksort($expected,SORT_STRING);
+        return $decoded === $expected;
     }
 
 }

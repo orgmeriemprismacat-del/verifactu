@@ -1,0 +1,774 @@
+{
+  "date": "2026-10-26",
+  "baseline": "802fb3dc22f81853226f51580f6bd13f5c78f785",
+  "scope": "Local isolated Docker PHP8.4 / MySQL8.4, canonical preflight and cancellation/validation regression fixes; no real DB, hosting, Moodle, bank, SMTP or AEAT. Not a global suite or deployment readiness result.",
+  "all_scoped_checks_passed": true,
+  "sources_stable_during_run": true,
+  "results": [
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocCancellationExecutionServiceTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testFiscalProposalReturnsExactCorrectionForEachPayerWithoutMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationExecutesPerPayerAndRetryDoesNotDuplicateFiscalOrEconomicEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsInvalidatedUc074SourceFingerprint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRectificationWithoutValidFiscalAltaPayload\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRefundDifferingFromRecordedDecision\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsMultipleOriginalInvoiceLinksForOneUsocRectification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsWrongPaymentAllocationType\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorCatchesIncorrectRefundAllocationEvenWhenFundSourcesBalance\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsGloballyOverConsumedOriginalFundLot\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsUnconfirmedOriginalCharge\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRefundExitInWrongCurrency\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsProvenanceLotWithWrongCurrency\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testAlreadyRectifiedUsocPayerCannotBeCancelledAgainAsNoFiscalEffect\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testSameSourceInvoiceForBothUsocPayersIsRejectedBeforeMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testDurableClaimAndPayerCheckpointBlockSpeculativeReplay\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testDistinctRequestIdCannotStartSameUsocCancellation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testEmptyFiscalCauseCannotUseApprovedEvent\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074DecisionIsMandatoryPerPayerBeforeAnyInvoiceOrRefund\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAValidDecisionFromTheWrongPayerInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAnAmountChangedAfterApprovalBeforeAnyFiscalMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsRefundBeyondEntityRealFundsBeforeAnyMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRequiresReasonWhenRealFundsAreExplicitlyNotRefunded\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationCanDeferFiscalAndRefundWithExplicitReasons\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsInvalidReasonCodeAndTimestampBeforeCheckpoint\nSIF_TEST_FILE_RESULT={\"passed\":30,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocValidationDecisionServiceTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testBeginCreatesRequestedAndRetryAfterLegacyMutationAutoCommitsWithoutReapply\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteCommitsOnlyAfterLegacyReachedDesiredState\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testConflictingLegacyDecisionMovesRequestToReviewRequired\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocCommitsAfterLegacyReclassifiesDiscountType\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testRetryOfDeniedUsocReconcilesExistingDecisionAfterLegacyReclassification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocWithUnexpectedLegacyTypeRequiresReview\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testApprovedUsocStillRequiresLegacyTypeToRemainUsoc\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedUsocDecisionRejectsIncompatibleLegacyTypeDrift\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSameRequestIdCannotBeReusedForDifferentDecision\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDifferentRequestCannotRaceSamePendingInscription\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSecondMysqlConnectionCannotOwnSamePendingUsocInscription\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testNonUsocDiscountIsNotTrackedAndMayContinueLegacyFlow\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedDecisionDetectsLaterLegacyDrift\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteRejectsAnotherActor\nSIF_TEST_FILE_RESULT={\"passed\":14,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testFrozenConfirmedBillingOverridesLegacyInvoiceRecipient\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testIncompleteFrozenBillingFailsClosedInsteadOfFallingBackToLegacy\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsStudentPayloadFromValidatedUsocSnapshot\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testComposesStudentPayloadWithValidatedRedsysNotificationAndPayment\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsEntityPayloadWithExplicitUsocBillingData\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsSnapshotsThatAreNotValidatedUsocDiscounts\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testUsesExplicitAmountsWithoutFixedUsocPercentage\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsZeroStudentAmountUntilFreeUsocCircuitIsDefined\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsInvalidExemptionReasonCode\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testEntityPayloadRequiresExplicitBillingAmountAndStudentInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testFiscalYearIsIndependentFromUsocAcademicYear\nSIF_TEST_FILE_RESULT={\"passed\":11,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocEndToEndFlowTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testStudentRetryEntityRetryPartialAndFinalPaymentReachSingleReconciledCase\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testRevokedQuoteCannotAuthorizeAnEntityObligation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testAffiliateDiscountCannotBecomeEntityFinancing\nSIF_TEST_FILE_RESULT={\"passed\":3,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testValidCanonicalConfigurationAndNoSecretDisclosure\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testRejectsUnsafeOrMismatchedUrls\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testMissingConfigurationAndDisabledUiFailClosed\nSIF_TEST_FILE_RESULT={\"passed\":3,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreflightScriptTest::testActualPreflightFailsClosedWithGatesOffAndRedactsConnectionErrors\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreflightScriptTest::testPreflightChecksCourseChangeRuntimeWithoutExecutingEffects\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-test-file.php",
+        "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testPersistsRequestedCheckpointWithoutApplyingEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRectifiedSourcePersistsReviewRequiredCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryReusesSameRequestedCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testDifferentRequestIdCannotOverlapSameActiveEnrollment\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryWithSameTargetInDifferentKeyOrderReusesCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRejectsNonIntegerTargetPriceId\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testSameRequestIdWithDifferentTargetConflicts\nSIF_TEST_FILE_RESULT={\"passed\":7,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-serialization-policy-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: canonical index and generated expression\nPASS: missing index\nPASS: nonunique index\nPASS: composite unique does not serialize inscription alone\nPASS: wrong index column\nPASS: missing generated column\nPASS: mysql84 escaped literal\nPASS: ordinary column\nPASS: virtual column rejected\nPASS: wrong active state rejected\nPASS: different partition key rejected\nPASS: pending replay requires schema\nPASS: pending replay with canonical schema\nPASS: completed replay remains readable without schema\nPASS: another actor rejected before schema\nUC019 schema policy: 15 PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-course-change-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 course-change exact input: 70 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-decimal-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testParsesAndFormatsExactCentsWithoutFloatArithmetic\n[PASS] testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues\nUC-013 DecimalAmount no-DB: 2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-entity-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites\n[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testParsesAndFormatsExactCentsWithoutFloatArithmetic\n[PASS] Prisma\\Sif\\Tests\\Unit\\DecimalAmountTest::testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues\n21 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-payment-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 payment/CLI input: 23 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-permissions-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testExplicitCancellationRoleAllowsNoRefundExecution\n[PASS] testGenericUsocManagementRoleCannotExecuteCancellation\n[PASS] testCancellationDisabledByDefaultEvenForWriteRole\n[PASS] testRefundRequiresIndependentFlagAndRole\n[PASS] testBothSpecificRolesAllowRefundWithoutFiscalRole\n[PASS] testMissingPayerDecisionIsRejected\n[PASS] testMalformedEconomicActionFailsClosed\nUC-013 cancellation/refund authorization: 7 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-usoc-s-mode-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] I student\n[PASS] I entity\n[PASS] S signed delta denied\n[PASS] S lowercase denied\n[PASS] unknown mode\n[PASS] empty mode\n[PASS] missing reason\n[PASS] one decimal exact normalization\n[PASS] overprecision fiscal delta rejected\n[PASS] fiscal scientific notation rejected\n[PASS] fiscal zero rejected\n[PASS] fiscal overflow rejected\n[PASS] fiscal floating input rejected\n[PASS] overprecision refund rejected\n[PASS] refund negative rejected\n[PASS] missing fiscal cause\n[PASS] missing UC074 approval UUID\n[PASS] invalid UC074 approval UUID\n[PASS] approval cannot authorize deferred decision\n[PASS] no fiscal effect\n[PASS] deferred\n[PASS] unknown fiscal action\nUC-013 USOC S/I request guard: 22 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "intranet/tests/test-uc013-financing-boundary.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 intranet boundary: 62 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-claim-boundary-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: source identity invalid\nPASS: nested transaction refused\nPASS: busy source lock refused\nPASS: unknown lock result refused\nPASS: claim released when preparation absent\nPASS: durable interrupted marker blocks replay before fiscal services\nUC013 claim boundary: 6 PASS / 0 FAIL; PDO fixtures, no fiscal execution\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-course-change-execution-mysql.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS testExecutesApprovedDoubleInvoiceAndPayerScopedCompensationWithReplay\nPASS testMissingFiscalApprovalLeavesInvoicesAndCheckpointUntouched\nPASS testInterruptedExecutionNeverRepeatsFiscalEffects\nPASS testAnotherPayersApprovalCannotBeReused\nPASS testMissingEntityPostalDataFailsBeforeAnySourceRectification\nPASS testContractualQuoteCannotBeReplacedByAffiliateTariff\nPASS testPayerCannotBorrowAnotherPayersFunds\nPASS testSignedHttpExecutionAndReplayUseCanonicalFiscalService\nPASS testRevokedDestinationQuoteBlocksSignedExecutionBeforeFiscalEffects\nPASS testManagementRoleCannotEnableDisabledFiscalExecution\n10 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc013-migration-recovery-mysql.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 full migration recovery: 113 passed, 0 failed; 110 migrations, historical failure reproduced and recovered\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/LegacyUsocContext.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/LegacyUsocContext.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/SifInternalUsocClient.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/SifInternalUsocClient.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/UsocInput.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/UsocInput.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/ajax/alumnes/sifUsoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/sifUsoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/ajax/alumnes/usocFinancament.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/usocFinancament.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/alumnes-usoc-financament.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/alumnes-usoc-financament.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/preflight-sif-usoc-runtime.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/preflight-sif-usoc-runtime.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "intranet/tests/test-uc013-financing-boundary.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/tests/test-uc013-financing-boundary.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/config/sif.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/config/sif.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/public/api/usoc/manage.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/usoc/manage.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/preflight-usoc-course-change.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/preflight-usoc-course-change.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/preview-redsys-usoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/preview-redsys-usoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/preview-usoc-entity.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/preview-usoc-entity.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/process-redsys-usoc.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/process-redsys-usoc.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/scripts/process-usoc-entity-payment.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/process-usoc-entity-payment.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Database/UsocValidationSerializationSchemaInspector.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Database/UsocValidationSerializationSchemaInspector.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Repository/EnrollmentFundMovementRepository.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/EnrollmentFundMovementRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Repository/UsocCourseChangePricingReader.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/UsocCourseChangePricingReader.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Repository/UsocLifecycleExecutionRepository.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/UsocLifecycleExecutionRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeCommandService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeCommandService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeExecutionPreparationService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeExecutionPreparationService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeExecutionScopeGuard.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeExecutionScopeGuard.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeExecutionService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeExecutionService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeFiscalService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeFiscalService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeFundPlanService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeFundPlanService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeFundTransferService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeFundTransferService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeLegacyHandoffService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeLegacyHandoffService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeServiceFactory.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeServiceFactory.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocCourseChangeTargetResolver.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCourseChangeTargetResolver.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocEntityPaymentService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocEntityPaymentService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocLifecycleGuardService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocLifecycleGuardService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Service/UsocLifecyclePlanService.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocLifecyclePlanService.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/UsocCancellationExecutionServiceTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/UsocCancellationExecutionServiceTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/UsocCourseChangePreflightScriptTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/UsocEndToEndFlowTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/UsocEndToEndFlowTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-test-file.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-test-file.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-tests.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-tests.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-course-change-execution-mysql.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-course-change-execution-mysql.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-course-change-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-course-change-input-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-course-change-preparation-mysql.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-course-change-preparation-mysql.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-migration-recovery-mysql.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-migration-recovery-mysql.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc013-payment-input-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc013-payment-input-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc019-serialization-policy-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc019-serialization-policy-pure.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/alumnes-mostrar-alumne-usoc.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/alumnes-usoc-canvi-curs.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/alumnes-usoc-financament.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/tests/test-uc013-course-change-ui.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/test-uc013-course-change-ui.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-013 course-change UI: 15 assertions passed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "sha256": {
+    ".github/workflows/uc013-intranet-offline.yml": "45f3d0c6ea9d7e921028f8dfdef913d06dbe671d96367459f6e777f416fcea16",
+    "intranet/LegacyUsocContext.php": "0d5cc5494593734595f80fbc7a4e2eb0d70eacd7c9e80e50f3a90bed3123d995",
+    "intranet/SifInternalUsocClient.php": "f1c92457d7832cd9465d656b6a36b484b1568fe3538245218472fc05831c011c",
+    "intranet/UsocInput.php": "c7b9551ea3c09c238f0d481e282025582082b7f71d0e68a70183f0febd418b03",
+    "intranet/ajax/alumnes/sifUsoc.php": "9e817598980d30495aa0536ea4c6434bed4f59e6593ae46d129b15b0ca4e07e7",
+    "intranet/ajax/alumnes/usocFinancament.php": "29753fd8acb4f3bd58e38ec0a2cbb34c5a7b154a7a2f855feca9b267d33ff847",
+    "intranet/alumnes-usoc-financament.php": "f7506d206164dd1ce8a02b4fd7f6a999c858d12948394ea6032f31d146a65036",
+    "intranet/js/alumnes-mostrar-alumne-usoc.js": "575ccd8c2df0ec93159e0cbbc560b89ff97113f563d82aa1d8f36b0c3cd5dfa3",
+    "intranet/js/alumnes-usoc-canvi-curs.js": "8f559195e57e979d6364e5dfcb09b9ef32fa971f0923ab421ce2efbd02051c42",
+    "intranet/js/alumnes-usoc-financament.js": "78b0dff9a36d0262f9b6e4f2b128cfc77b88d61279f0d8f1e82978924710d7bb",
+    "intranet/preflight-sif-usoc-runtime.php": "9f87412529701a2675e1c4c47c31290326d84bc00b8c1b28fd919d8574c02896",
+    "intranet/tests/test-uc013-course-change-ui.cjs": "373be992e3ca8fccdc9cbe37d9cbb62f110a1846af68eccde5e967c6774202cd",
+    "intranet/tests/test-uc013-financing-boundary.php": "78cd5531e12831398cd9e0cb700d7d34ec3ed93767aa28183399b1ecdc837141",
+    "sif/config/sif.php": "afece514a62f23a402b7ee9b462bd3ae483ba1c5c0c247a8eb125f4c1eb8644c",
+    "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql": "671c4198def551559ed5dc1efc96020ee4fe995a0689230cee524fa332bdacaf",
+    "sif/database/migrations/2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql": "2c9399f1c5ef8d39164e82acd2c1ef202bebb429b1bdd8f4b4a44a1cff9f31d2",
+    "sif/public/api/usoc/manage.php": "c829e37558d66001f4c18d21090e4ff50a6e7274812fd8b021c192f1f39293ef",
+    "sif/scripts/preflight-usoc-course-change.php": "8e483a060e36cdf42fa2c4d3c8c1401265be6ba80bee050c91df5d8dd5f50543",
+    "sif/scripts/preview-redsys-usoc.php": "306b2fc34e15ba1efe2ca854e64706d9388bff470ca3493d9be0621232e4f75c",
+    "sif/scripts/preview-usoc-entity.php": "415128b0401c48d999da121f2de0b0d798b44d46b8ea908eefdb36cb26eb8254",
+    "sif/scripts/process-redsys-usoc.php": "d432b5cb8e09514375629dc4a4dd9023a64c7eeaa45a36eb73f668611f08bdac",
+    "sif/scripts/process-usoc-entity-payment.php": "b1e7ec202a4f3ab9dcc3ccc7a8b00b2504c9375de73660d55ea9f0921bf51448",
+    "sif/src/Database/UsocValidationSerializationSchemaInspector.php": "d2c978ed7402cd07640ec1c4778d659edad203535d88769f0432d0644679b26c",
+    "sif/src/Repository/EnrollmentFundMovementRepository.php": "597092a15ea626814607d076095253487893e744d399b8a212f81b89d4229a1e",
+    "sif/src/Repository/UsocCourseChangePricingReader.php": "f6106536a425f8a24198e0367c37376d4b7c9ddb004b30828dd2c334b859f002",
+    "sif/src/Repository/UsocLifecycleExecutionRepository.php": "d3a7ff2c2f12c795fd85bd6624b6a5c19e51fb32fb49569a91ab468ebfd83c7c",
+    "sif/src/Service/UsocCourseChangeCommandService.php": "ee54458126b34e27f7b171dce916c73aaba2e710f20ad59a55d99543b1716fc2",
+    "sif/src/Service/UsocCourseChangeExecutionPreparationService.php": "1442d5b83e6be2d76a61acd3993290e30da9935cc673e97f0cd33822f1e3f2d5",
+    "sif/src/Service/UsocCourseChangeExecutionScopeGuard.php": "2d72b86bd7394996f443d479e14811a17c830a2a8989186cf0b45a4fbd1d9308",
+    "sif/src/Service/UsocCourseChangeExecutionService.php": "0908ba530feed39d8f21ab091b57b9899ef195796791d68580a143f0913cf6a5",
+    "sif/src/Service/UsocCourseChangeFiscalService.php": "a2c26997f57be7e4e0c6fe325407086527b9cbae8d8f7965398b360fc31d827e",
+    "sif/src/Service/UsocCourseChangeFundPlanService.php": "2a39f46ab4d85b81d799f9b9754935ce7bd357759c26eaf2e9a69833ff4261e0",
+    "sif/src/Service/UsocCourseChangeFundTransferService.php": "798dd89686ff106b0542b83970f341e26c33c8d4ece158ba65a49eb08bedbbc2",
+    "sif/src/Service/UsocCourseChangeInvoicePayloadBuilder.php": "eaf3795bcd9010ebf9f53624dc947db7ca2ff9edb2353ff374f125b92981c7a7",
+    "sif/src/Service/UsocCourseChangeLegacyHandoffService.php": "0e8f1209f0a6a76cfc5e18e008561baebb7906be4d91c89ec71f6337188f532b",
+    "sif/src/Service/UsocCourseChangeServiceFactory.php": "3f4ffb482e8654dd4032f79ed76d189a77b2bf85d1c7408d6011c595686fa930",
+    "sif/src/Service/UsocCourseChangeTargetResolver.php": "e8ef3d94aebc5e39d12ff56274948caf39dd119ecd3d961af3f0c94f01166474",
+    "sif/src/Service/UsocEntityPaymentService.php": "cb76f7aa587ce7ba19b0aca3e76169a60cbfe93ce3a64a26692174f639827d74",
+    "sif/src/Service/UsocLifecycleGuardService.php": "17671bc876f198a02f51c3c266237055c3cae194f519af0b853a24ebc9ee2989",
+    "sif/src/Service/UsocLifecyclePlanService.php": "7229ce4abfc942a40f4d41c7a86da236f84d911d1c0b2dc6ef6fd0d3f2f7936e",
+    "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php": "683240ac5a17c72ae0dd43cc8e7e1c0cb99bd6481ed217d9c9384d3c8242c8a4",
+    "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php": "bce093dd3e36eb7cb05ec1b30abfd30422b2a43df82f5c608d793086c012b022",
+    "sif/tests/Integration/UsocCancellationExecutionServiceTest.php": "0e2e86ac6315ec560acb04ba2b9131b63067d8bd8f45af86d7acbe4d6525af64",
+    "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php": "13f5cadc83760f31ca2c97e402fe72ab51f6efbf018763e4219f836015f4407b",
+    "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php": "146089574d6d1842f95c9062b3d67f82ddb37955a3080a834559be8b18b7645a",
+    "sif/tests/Integration/UsocEndToEndFlowTest.php": "3eedf0cd81e3f27663fa120a9f93bd9c3e8d69ce852270a0d2581d5e6b8d80f3",
+    "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php": "36e6e8668ae91ae9d8a1d4784669c5b762cd99b682763eaa6b6abe7f61e8c332",
+    "sif/tests/run-test-file.php": "8e92c32b917d3680c88c96166388f5de71089a2cd851868a6aaa569e8a3d4819",
+    "sif/tests/run-tests.php": "19875de725a653ceeb9aca8f73ddaa75013e8fe6eb3d99b94af60a2e5506c64b",
+    "sif/tests/run-uc013-course-change-execution-mysql.php": "f5a6fa001d7a2611f0e55b9b334121af607fd6269ac6ac715e874094d5da42a7",
+    "sif/tests/run-uc013-course-change-input-no-db.php": "4c25c5d38e0d0f17f363668f8969d9b01b79b4b37df6f59d694362fedb4ec37d",
+    "sif/tests/run-uc013-course-change-preparation-mysql.php": "49f27348744088b0081a5ce925108513c7cd49f5b1501250b7b12bd431ff6f97",
+    "sif/tests/run-uc013-migration-recovery-mysql.php": "c3d61360c738dee1f921f020557de730cb63f4a90657aafc78f20a5a58a1c754",
+    "sif/tests/run-uc013-payment-input-no-db.php": "1419456600c42ad2b7508557246f5fb838128c9ce5bf5fa52f473cfd3e654395",
+    "sif/tests/run-uc019-serialization-policy-pure.php": "db8425c08bc7f713d8ef080c1e13beccd5b3921434ddd3c936c99e03ae9869e2"
+  }
+}

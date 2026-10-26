@@ -59,7 +59,7 @@ class NetCapacityStatement extends PDOStatement {
     public function __construct(private string $query, private NetCapacityPdo $db) {}
     public function execute(?array $params = null): bool { $this->params = $params ?? []; return true; }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array {
-        if (str_contains($this->query, 'FROM factura_linia WHERE')) return $this->db->lines;
+        if (preg_match('/\bFROM\s+factura_linia\s+WHERE\b/i', $this->query) === 1) return $this->db->lines;
         if (str_contains($this->query, 'WHERE UUID_PAYMENT =') && $this->db->reused) return [[
             'UUID_FACTURA' => 'invoice-1', 'ID_INSC_DESTI' => 10, 'IMPORT' => $this->db->amount,
             'ID_FACTURA_LINIA' => 1, 'UUID_MOVEMENT' => 'movement-1',
@@ -89,40 +89,56 @@ netCheck('real allocation service refuses gross-only capacity before ledger INSE
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
     $payload = ['amount' => '90.00', 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '90.00']],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '90.00', 'order' => 1]]];
-    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 409);
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true), 409);
     netAssert(count($db->queries) >= 2);
     foreach ($db->queries as $query) netAssert(!str_starts_with(trim($query), 'INSERT'));
 });
 netCheck('confirmed replay with original net plan preserves movement without INSERT', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00'); $db->reused = true;
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+    $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
-    $result = $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']);
+    $result = $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true);
     netAssert($result['idempotency_reused'] === true && $result['movements'][0]['uuid_movement'] === 'movement-1');
 });
 netCheck('float enrollment share is rejected before SQL and cannot become a rounded fund', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00');
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+    $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => 80.0, 'order' => 1]]];
-    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 422);
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true), 422);
     netAssert($db->queries === []);
 });
-netCheck('float invoice allocation is rejected before INSERT of any fund', function () use ($rows): void {
+netCheck('float invoice allocation is rejected before SQL of any fund', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00');
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => 80.0]],
+    $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => 80.0]],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
-    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 422);
-    foreach ($db->queries as $query) netAssert(!str_starts_with(trim($query), 'INSERT'));
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true), 422);
+    netAssert($db->queries === []);
+});
+netCheck('integer invoice allocation cannot bypass the textual UC002 contract', function () use ($rows): void {
+    $db = new NetCapacityPdo($rows, '80.00');
+    $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+    $payload = ['amount' => '80.00', 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => 80]],
+        'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true), 422);
+    netAssert($db->queries === []);
+});
+netCheck('legacy allocation keeps its existing numeric contract without UC002 opt-in', function () use ($rows): void {
+    $db = new NetCapacityPdo([$rows[0]], '80.00'); $db->reused = true;
+    $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
+    $payload = ['amount' => 80.0, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => 80.0]],
+        'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => 80.0, 'order' => 1]]];
+    $result = $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true]);
+    netAssert($result['idempotency_reused'] === true);
 });
 netCheck('replayed charge with lost fund lot cannot be backfilled', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00');
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+    $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
-    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true]), 409);
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true], true), 409);
     foreach ($db->queries as $query) netAssert(!str_starts_with(trim($query), 'INSERT'));
 });
 foreach (['wrong currency' => ['fundCurrency' => 'USD'], 'wrong order' => ['fundOrder' => 2]] as $case => $fields) {
@@ -130,16 +146,16 @@ foreach (['wrong currency' => ['fundCurrency' => 'USD'], 'wrong order' => ['fund
         $db = new NetCapacityPdo($rows, '80.00'); $db->reused = true;
         foreach ($fields as $field => $value) $db->$field = $value;
         $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-        $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+        $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
             'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
-        netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true]), 409);
+        netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1', 'idempotency_reused' => true], true), 409);
     });
 }
 netCheck('money attributed directly to a discount line requires review before reuse', function () use ($rows): void {
     $db = new NetCapacityPdo($rows, '80.00'); $db->reused = true; $db->discountFunded = true;
     $service = new PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator()));
-    $payload = ['allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
+    $payload = ['amount' => $db->amount, 'allocations' => [['uuid_factura' => 'invoice-1', 'amount' => '80.00']],
         'enrollment_allocations' => [['uuid_factura' => 'invoice-1', 'inscription_id' => 10, 'amount' => '80.00', 'order' => 1]]];
-    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1']), 409);
+    netReject(fn () => $service->allocate($db, $payload, ['uuid_payment' => 'pay-1'], true), 409);
 });
 echo "UC002 net capacity: $passed passed, 0 failed\n";

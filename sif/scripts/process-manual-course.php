@@ -70,6 +70,7 @@ foreach ([
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'process-manual-course', 'CREATE');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $discountSnapshot = (new DiscountSnapshotFileReader())->read($discountFile);
     $invoiceService = new InvoiceService(
@@ -78,7 +79,13 @@ try {
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        paymentAuditGateway: new \Prisma\Sif\Service\PaymentActionGateway($sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())),
+        paymentAuditContext: array_replace(
+            (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli($config, 'process-manual-course', 'CREATE', 'UC086_INVOICE_WITH_PAYMENT'),
+            ['changeset' => ['scope' => 'INVOICE_WITH_PAYMENT', 'execution_boundary' => 'ATOMIC']]
+        )
     );
     $service = new ManualCourseInvoiceService(
         new LegacyCourseSnapshotRepository(),

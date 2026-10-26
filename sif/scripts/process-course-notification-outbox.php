@@ -502,6 +502,11 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
         throw SifException::conflict('Course notice payment is not a matching confirmed CHARGE');
     }
 
+    if (($payload['source_type'] ?? null) === 'USOC_ALUMNE') {
+        (new \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier())->assertMatches($db, $row, $payload);
+        return;
+    }
+
     // UC-014 settles the CHARGE and its immutable fiscal link before any
     // post-commit WEB projection/outbox enqueue. Proving CHARGE alone cannot
     // establish that this course and its primary invoice own the receipt.
@@ -581,9 +586,13 @@ function renderCoursePaymentHtml(array $payload, string $recipientName): string
         throw SifException::validation('Course payment notification payload is incomplete');
     }
 
-    $balance = $status === 'PAID'
+    $usoc = ($payload['source_type'] ?? null) === 'USOC_ALUMNE';
+    if ($usoc) \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($payload);
+    $balance = $usoc
+        ? '<p>La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.</p>'
+        : ($status === 'PAID'
         ? '<p>Just després d’aquest cobrament, el curs constava com a pagat íntegrament.</p>'
-        : '<p>Import pendent just després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>';
+        : '<p>Import pendent just després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>');
 
     return '<p>Hola ' . $name . ',</p>'
         . '<p>Hem registrat correctament el pagament de <strong>' . $amount
@@ -597,9 +606,13 @@ function renderCoursePaymentHtml(array $payload, string $recipientName): string
 function renderCoursePaymentText(array $payload, string $recipientName): string
 {
     $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
-    $tail = $status === 'PAID'
+    $usoc = ($payload['source_type'] ?? null) === 'USOC_ALUMNE';
+    if ($usoc) \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($payload);
+    $tail = $usoc
+        ? 'La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
+        : ($status === 'PAID'
         ? 'Just després d’aquest cobrament, el curs constava com a pagat íntegrament.'
-        : 'Import pendent just després d’aquest cobrament: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.';
+        : 'Import pendent just després d’aquest cobrament: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.');
 
     return 'Hola ' . $recipientName . ",\n\n"
         . 'Hem registrat correctament el pagament de '

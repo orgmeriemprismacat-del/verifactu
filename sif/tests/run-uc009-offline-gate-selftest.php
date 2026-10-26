@@ -96,6 +96,16 @@ try {
     $check('25 child processes succeed in isolated fixture', $exit === 0 && $err === ''
         && str_contains($out, '25/25 checks passed, 0 failed'));
 
+    $write('documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php',
+        '<?php if (($argv[1] ?? null) !== "--uc077-candidate") { exit(43); } echo "CANDIDATE_FLAG_FORWARDED";');
+    [$exit, $out, $err] = $run(['--uc077-candidate']);
+    $check('explicit candidate flag reaches only the provenance child', $exit === 0 && $err === ''
+        && str_contains($out, 'CANDIDATE_FLAG_FORWARDED'));
+    [$exit, $out, $err] = $run([]);
+    $check('default runner keeps historical mode', $exit === 1
+        && str_contains($err, 'Provenance and 503/PROD-OFF gate: exit=43'));
+    $write('documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php', "<?php echo 'UC009_STUB_PASS\\n';\n");
+
     $write('sif/tests/run-uc009-evidence-pure.php', "<?php fwrite(STDERR, 'SYNTHETIC_FAILURE\\n'); exit(42);\n");
     [$exit, $out, $err] = $run([]);
     $check('child exit 42 propagates as gate exit 1', $exit === 1
@@ -128,4 +138,4 @@ try {
 }
 
 echo "UC-009 offline gate SELF-TEST (stubs only): {$passed} PASS / {$failed} FAIL\n";
-exit($failed === 0 && $passed === 6 ? 0 : 1);
+exit($failed === 0 && $passed === 8 ? 0 : 1);

@@ -4,7 +4,7 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, IncidentRepository};
+use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository};
 use Prisma\Sif\Service\FiscalQueueProcessor;
 
 /** All real submissions for this single issuer must use this entry point. */
@@ -66,8 +66,16 @@ final class SerialWorker
             if (in_array($head['STATUS'], ['PENDING', 'RETRY'], true) && (int) $head['ATTEMPTS'] >= $this->maxAttempts) {
                 (new TransactionRunner($this->db))->run(function (\PDO $db) use ($head): void {
                     (new FiscalQueueRepository())->exhaust($db, $head, 'Attempt budget exhausted after recovery');
-                    (new IncidentRepository())->open($db, $head['UUID_FACTURA'], 'AEAT_DEAD_LETTER',
-                        'Queue ID ' . $head['ID'] . ': attempt budget exhausted');
+                    (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
+                        'uuid_factura' => (string) $head['UUID_FACTURA'],
+                        'resource_type' => 'FISCAL_QUEUE', 'resource_id' => (string) $head['ID'],
+                        'source_type' => 'AEAT_WORKER', 'source_id' => (string) $head['ID'],
+                        'type' => 'AEAT_DEAD_LETTER', 'severity' => 'HIGH',
+                        'message' => 'Queue ID ' . $head['ID'] . ': attempt budget exhausted',
+                        'correlation_id' => 'FISCAL_QUEUE:' . $head['ID'],
+                        'idempotency_key' => 'AEAT_DEAD_LETTER|QUEUE:' . $head['ID'],
+                        'reason_code' => 'AEAT_RETRIES_EXHAUSTED',
+                    ]);
                 });
                 $head['STATUS'] = 'DEAD_LETTER';
             }
@@ -89,13 +97,6 @@ final class SerialWorker
                 return ['ok' => true, 'processed' => false, 'reason' => 'WAIT'];
             }
             $result = $processor->processNext();
-            if (($result['queue_status'] ?? '') !== 'REVIEW'
-                && (($result['queue_status'] ?? '') === 'DEAD_LETTER'
-                || ($result['requires_review'] ?? false) === true
-                || in_array($result['aeat_status'] ?? '', ['REJECTED', 'ACCEPTED_WITH_ERRORS'], true))) {
-                (new IncidentRepository())->open($this->db, $head['UUID_FACTURA'], 'AEAT_REVIEW',
-                    'Queue ID ' . $head['ID'] . ': review protected response/evidence');
-            }
             return $result;
         } finally {
             $release = $this->db->prepare('SELECT RELEASE_LOCK(?)');

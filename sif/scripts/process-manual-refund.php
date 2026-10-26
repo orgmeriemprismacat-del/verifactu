@@ -53,15 +53,24 @@ try {
         $paymentService
     );
 
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli(
+        $config, 'process-manual-refund', 'LINK_REFUND', 'UC086_REFUND_CLI'
+    );
+    $service = new \Prisma\Sif\Service\ManualRefundActionService(
+        new \Prisma\Sif\Service\PaymentActionGateway(
+            $sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+        ), $service
+    );
     if (($selector['type'] ?? '') === 'uuid') {
         $result = $service->registerByUuid(
-            $sifDb,
+            $auditContext,
             (string) ($selector['value'] ?? ''),
             $input
         );
     } else {
         $result = $service->registerByNumVisible(
-            $sifDb,
+            $auditContext,
             (string) ($selector['value'] ?? ''),
             $input
         );
