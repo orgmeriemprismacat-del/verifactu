@@ -1,0 +1,27 @@
+[
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+    "lint_exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "lint_exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/src/Service/InvoiceQueryService.php",
+    "lint_exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+    "lint_exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+    "lint_exit": 0
+  }
+]

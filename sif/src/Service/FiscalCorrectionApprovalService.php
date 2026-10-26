@@ -63,8 +63,21 @@ final class FiscalCorrectionApprovalService
             );
         }
 
-        $resolved = $this->guard->assertRectification($classification, $correction);
-        $fingerprint = $this->correctionFingerprints->calculate($correction);
+        // Share the dedicated producer's normalization before fingerprinting.
+        // Only server-owned ignored fields may be removed; unknown executable
+        // fields must not silently disappear from the approved snapshot.
+        $fields = ['amount', 'reason', 'mode', 'concept', 'detail', 'reference',
+            'operation_description', 'billing', 'fiscal', 'fiscal_lines'];
+        $ignored = ['created_by', 'user', 'usuari', 'aeat_header', 'aeat_fields',
+            'type', 'tipus_factura', 'year'];
+        if (array_diff(array_keys($correction), $fields, $ignored) !== []) {
+            throw SifException::validation('Unsupported UC-074 correction snapshot fields');
+        }
+        $snapshot = FiscalCorrectionClassifier::normalizeCorrection(
+            array_intersect_key($correction, array_flip($fields))
+        );
+        $resolved = $this->guard->assertRectification($classification, $snapshot);
+        $fingerprint = $this->correctionFingerprints->calculate($snapshot);
         if ($db->inTransaction()) {
             throw SifException::conflict('UC-074 approval requires an independent transaction');
         }
@@ -97,6 +110,18 @@ final class FiscalCorrectionApprovalService
             $this->sourceGuard->assertUsable($invoice, $fiscalRecord);
             $this->types->assertCompatible($invoice, $resolved['invoice_type']);
 
+            $originalPayload = json_decode((string) ($fiscalRecord['PAYLOAD_JSON'] ?? ''), true);
+            $originalAeat = is_array($originalPayload) ? ($originalPayload['aeat'] ?? null) : null;
+            $validationPayload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $invoice,
+                array_merge($snapshot, ['type' => $resolved['invoice_type']]),
+                is_array($originalAeat) ? $originalAeat : null
+            );
+            if ($resolved['rectification_mode'] === 'SUBSTITUCIO'
+                && str_starts_with((string) $validationPayload['totals']['total'], '-')) {
+                throw SifException::validation('UC-074 substitution requires a corrected final total');
+            }
+
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice, $fiscalRecord
             );
@@ -118,6 +143,8 @@ final class FiscalCorrectionApprovalService
                     || ($stored['classification'] ?? null) !== $resolved
                     || ($stored['correction_fingerprint'] ?? '') !== $fingerprint
                     || ($stored['source_fingerprint'] ?? '') !== $sourceFingerprint
+                    || !is_array($stored['correction'] ?? null)
+                    || !hash_equals($fingerprint, $this->correctionFingerprints->calculate($stored['correction']))
                     || ($stored['approval_evidence']['legal_basis'] ?? '') !== $legalBasis
                     || ($stored['approval_evidence']['business_facts'] ?? '') !== $businessFacts
                 ) {
@@ -150,6 +177,7 @@ final class FiscalCorrectionApprovalService
                     'classification' => $resolved,
                     'correction_fingerprint' => $fingerprint,
                     'source_fingerprint' => $sourceFingerprint,
+                    'correction' => $snapshot,
                     'approval_evidence' => [
                         'legal_basis' => $legalBasis,
                         'business_facts' => $businessFacts,

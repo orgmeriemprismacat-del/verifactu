@@ -1,0 +1,121 @@
+{
+  "parent_owner": "77adaea33b8486e056159073189d4f3dee6d2c5c",
+  "main_reviewed": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "companion_880": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-074/README.md",
+      "base_blob": "2edfd07a5102385b35d7f0990f275e899e653bdc",
+      "candidate_blob": "3a59517b5e0e4687c21caabc4bacca0b92911f8e",
+      "sha256": "9fdc1eeda1ded3db0d821e016e4ced762c4aeb94ec74d0124a61a60ee94f62fa"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+      "base_blob": "ee7db3960aa13a9d6b327916dec8d085099967af",
+      "candidate_blob": "cfd2369a3e227a5915c59230f03015b73d391b4f",
+      "sha256": "2f3e4f6f8bbddf5ece5d601c30c455b856ab95a25bb35541b1e0848123e1d1b7"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "base_blob": "361a5c17df62575ea628edc23cb969613bdddd01",
+      "candidate_blob": "d9ddceb8e134780527252d70760db05722fb3138",
+      "sha256": "d058fb2d424050536df2be661fae647fa212d955c991d8187a0409461aabfc26"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "base_blob": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "candidate_blob": "03d0b80ef8df30db71bc36867b828b00f02efdce",
+      "sha256": "bf1d8e216f352776805114d10360bb1bd171a13bcf54416f684d6169a65beca5"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+      "base_blob": "d19cbf4c73b07abe42c6a0db2b978d3b1e97414e",
+      "candidate_blob": "9f4d88cfb47679490ede099b040affc08de334f4",
+      "sha256": "ef706965f474c0384fa05f9a17696d293f6e7b6ad64ad46f8dcad3fcc0afb7f1"
+    },
+    {
+      "path": ".github/workflows/uc074-rectification-snapshot.yml",
+      "base_blob": null,
+      "candidate_blob": "caa03cdbcec522e4f923b000efcc944ccc91417d",
+      "sha256": "43aa19b2b06cc4b7ef0e100b4ae454b2b5cd6a7e8e3661a9571b6f646450664f"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-26-rectification-snapshot-owner.md",
+      "base_blob": null,
+      "candidate_blob": "9f79493cd8bb99649d27c76d80d1ba20caf1ddd6",
+      "sha256": "3e7b880e015b0393759535ee06e7a52775c673c9dbd181196ad2bd86c0620359"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-baseline.log",
+      "base_blob": null,
+      "candidate_blob": "20ad9d45f0d316378d602b8b3d9599d96f982e62",
+      "sha256": "eece9f1ebc865e290a27a2ea77bbbd74240c69596338329712e323c4eb099059"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-current.log",
+      "base_blob": null,
+      "candidate_blob": "7966829fc6d7310110e87bfea8b5689497d1ba37",
+      "sha256": "ffa171733e6735f318f8b5fc135344517bb49d6010ceb205075a8441e70c5451"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/1296-standalone.log",
+      "base_blob": null,
+      "candidate_blob": "318d3ed1a24c039c185222a6a75fc0025d90dce4",
+      "sha256": "6d400c1e4e95ff81d626b0a64d8c14b17842975c9a13c2197f382a4a7d359544"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/builder-tests.log",
+      "base_blob": null,
+      "candidate_blob": "a48b333171eee3c9893a3f5647c070b9b0bb8bcf",
+      "sha256": "bcb6db063ea85ef698ccb6ee04d44959a1930bb6b47f02b1e39e1f137fb9418e"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/lint.json",
+      "base_blob": null,
+      "candidate_blob": "b23aacb5c4b0071a8691218e5401c91ec64b1c07",
+      "sha256": "c4b7e19fa5dfc609517f64bb507a3211d6200b4e81bdc0bbce35f6dd641b1ede"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-aeat-guard-fakepdo-unit.php.log",
+      "base_blob": null,
+      "candidate_blob": "6750000ba15f19be2d606bdede84079a4413a122",
+      "sha256": "9924be6129e8f2cdcf627a745e65d25c758d45874548a5adc4b1fcdf15914ba3"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-fiscal-guards-unit.php.log",
+      "base_blob": null,
+      "candidate_blob": "a2d236f6d946070664e01baf4f062dfa797c2897",
+      "sha256": "45a548fcab355906138f4ca11634d5564d519d813b93eded8739451ff9ee03e9"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-resolver-fakepdo-unit.php.log",
+      "base_blob": null,
+      "candidate_blob": "c80735d3abbaf2895a309ddefa3587b8f4d2afa6",
+      "sha256": "d59011baf17801fab17b57289b14382bc2ac047d5cac229e7168ddcf5ee2c9c2"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc005-source-guard-pure.php.log",
+      "base_blob": null,
+      "candidate_blob": "140f8a2730a49194f44f8aeb2136f1795243e1f7",
+      "sha256": "a5b409b6966e3afbfcd591ef16843743a209a5a3e0dc44cb91f6644757ad68a7"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc074-policy-version-no-db.php.log",
+      "base_blob": null,
+      "candidate_blob": "aadddf8e52fa974fca6f8f12e16795901f3bd760",
+      "sha256": "5eb66b48c82cf1978ba369f96712e049b354fc924d279b545ac8ed4375ab52ec"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-26-snapshot/uc074-owner1296-run-uc074-scope-unit.php.log",
+      "base_blob": null,
+      "candidate_blob": "49fe7895f0ec2a9991321d48c8eb945dbcc72c6d",
+      "sha256": "e5534f91415b7e7ff1d3236b39885b41006e92484d776757f630a40215c04695"
+    },
+    {
+      "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+      "base_blob": null,
+      "candidate_blob": "361799a9a6eb7d41ed9dd28ef6ce6486a56abeac",
+      "sha256": "993d85e5dee92821ab7f36ae286cd8f6d7fdeaad66e0df79b80e9e32a32c16f4"
+    }
+  ]
+}

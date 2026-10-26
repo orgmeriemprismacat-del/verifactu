@@ -21,6 +21,7 @@ final class FiscalCorrectionClassifier
         'operation_description',
         'billing',
         'fiscal',
+        'fiscal_lines',
     ];
 
     public function __construct(
@@ -68,7 +69,7 @@ final class FiscalCorrectionClassifier
             throw SifException::validation('SIF invoice UUID is required for fiscal classification');
         }
 
-        $correction = $this->normalizeCorrection($correction);
+        $correction = self::normalizeCorrection($correction);
         $classification = $this->classification($approval, $correction);
         $fingerprint = $this->fingerprints->calculate($correction);
 
@@ -312,8 +313,8 @@ final class FiscalCorrectionClassifier
         foreach ($expected as $field => $originalValue) {
             if ($originalValue === null
                 || !hash_equals(
-                    $this->moneyString($originalValue, 'original ' . $field),
-                    $this->moneyString($totals[$field] ?? null, 'corrected ' . $field)
+                    self::moneyString($originalValue, 'original ' . $field),
+                    self::moneyString($totals[$field] ?? null, 'corrected ' . $field)
                 )
             ) {
                 throw SifException::validation(
@@ -370,7 +371,7 @@ final class FiscalCorrectionClassifier
         return $this->guard->assertRectification($classification, $correction);
     }
 
-    private function normalizeCorrection(array $correction): array
+    public static function normalizeCorrection(array $correction): array
     {
         if ($correction === []) {
             throw SifException::validation('UC-074 rectification correction is required');
@@ -393,7 +394,7 @@ final class FiscalCorrectionClassifier
             $correction[$field] = trim($correction[$field]);
         }
 
-        $correction['amount'] = $this->moneyString(
+        $correction['amount'] = self::moneyString(
             $correction['amount'],
             'rectification amount'
         );
@@ -411,7 +412,11 @@ final class FiscalCorrectionClassifier
             'operation_description' => 500,
         ];
         foreach ($lengths as $field => $maxLength) {
-            if (!array_key_exists($field, $correction) || $correction[$field] === null) {
+            if (!array_key_exists($field, $correction)) {
+                continue;
+            }
+            if ($correction[$field] === null) {
+                unset($correction[$field]);
                 continue;
             }
             if (!is_string($correction[$field])) {
@@ -430,16 +435,25 @@ final class FiscalCorrectionClassifier
         }
 
         if (array_key_exists('billing', $correction)) {
-            $correction['billing'] = $this->normalizeBilling($correction['billing']);
+            $correction['billing'] = self::normalizeBilling($correction['billing']);
         }
         if (array_key_exists('fiscal', $correction)) {
-            $correction['fiscal'] = $this->normalizeFiscal($correction['fiscal']);
+            $correction['fiscal'] = self::normalizeFiscal($correction['fiscal']);
+        }
+        // Preserve exact approved values. The existing builder validates the
+        // full line/tax/original contract under the source lock before audit.
+        if (array_key_exists('fiscal_lines', $correction)
+            && (!is_array($correction['fiscal_lines'])
+                || !array_is_list($correction['fiscal_lines'])
+                || $correction['fiscal_lines'] === []
+                || count($correction['fiscal_lines']) > 100)) {
+            throw SifException::validation('Invalid UC-074 fiscal_lines list');
         }
 
         return $correction;
     }
 
-    private function normalizeBilling(mixed $billing): array
+    private static function normalizeBilling(mixed $billing): array
     {
         if (!is_array($billing)) {
             throw SifException::validation('Invalid UC-074 correction block: billing');
@@ -492,7 +506,7 @@ final class FiscalCorrectionClassifier
         return $normalized;
     }
 
-    private function normalizeFiscal(mixed $fiscal): array
+    private static function normalizeFiscal(mixed $fiscal): array
     {
         if (!is_array($fiscal)) {
             throw SifException::validation('Invalid UC-074 correction block: fiscal');
@@ -518,7 +532,7 @@ final class FiscalCorrectionClassifier
             if (!array_key_exists($field, $fiscal)) {
                 throw SifException::validation('Invalid UC-074 fiscal field: ' . $field);
             }
-            $fiscal[$field] = $this->moneyString(
+            $fiscal[$field] = self::moneyString(
                 $fiscal[$field],
                 'fiscal field ' . $field
             );
@@ -539,18 +553,21 @@ final class FiscalCorrectionClassifier
                 throw SifException::validation('Invalid UC-074 exemption reason');
             }
             $fiscal['exemption_reason'] = $reason;
+        } else {
+            // The proxy omits an absent exemption; canonicalize before hashing.
+            unset($fiscal['exemption_reason']);
         }
 
         return $fiscal;
     }
 
-    private function moneyString(mixed $value, string $field): string
+    private static function moneyString(mixed $value, string $field): string
     {
-        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Invalid UC-074 ' . $field);
         }
 
-        $text = str_replace(',', '.', trim((string) $value));
+        $text = trim((string) $value);
         if (preg_match('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $text) !== 1) {
             throw SifException::validation('Invalid UC-074 ' . $field);
         }

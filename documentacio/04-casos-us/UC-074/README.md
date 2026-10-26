@@ -1,3 +1,5 @@
+> **CONTINUACIÓ 26/10 — contracte UC005 dins #1296:** [snapshot executable, normalització compartida i línies fiscals](2026-10-26-rectification-snapshot-owner.md). 26 PASS offline propis i 30 amb helpers #880; no MySQL/HTTP ni confirm complet. SUPERADA PARCIALMENT la manca de snapshot al productor alternatiu i de línies al lector, només a la candidata. Main i circuit comú continuen parcials; sense merge/DDL/flags/deploy.
+
 # UC-074 · Classificar una correcció fiscal
 
 **Decisió expressa del 24/10/2026:** Secretaria, Gestió i Facturació poden aprovar les **classificacions fiscals ordinàries** amb ACL específica; davant una factura emesa, mostrar proposta fiscal segons els fets i requerir confirmació humana abans d'executar. L'antiga pantalla `anul·lar factura` **s'ha de redissenyar pel front propietari**, no reutilitzar-la sense canvis. [Decisió amb antecedents i límits](../../../00-control/01-governanca/DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). L'índex general compartit queda pendent de reconciliació en la integració; cap merge ni flags.
