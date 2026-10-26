@@ -1,0 +1,55 @@
+{
+  "use_case": "UC-016",
+  "date": "2026-10-26",
+  "repository_full_name": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc016-guards-release-combined-20261026",
+  "pr": 1334,
+  "native_execution": {
+    "node": "v22.16.0",
+    "mode": "local isolated synthetic release source tree (no DB/HTTP/PAY deployment)",
+    "test_command": "node web/tests/pay_domain_release_safety_test.cjs",
+    "builder_source": "sif/scripts/build-pay-dev-overlay.cjs",
+    "original_git_blobs": {
+      "builder": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2",
+      "runner": "fa83cacf3e82262f1a74ef90e315dbdb66213436"
+    },
+    "verify_exact_sources_with_git_hash_object": true,
+    "source_sha256_builder": "e3bf445de59483a82b1ecbd8e70f3029d27960ac1f048509abcc315ac57dcd94",
+    "node_check_builder": "PASS",
+    "node_check_test": "PASS",
+    "results": {
+      "passed": 35,
+      "failed": 0,
+      "total": 35,
+      "exit_code": 0
+    },
+    "synthetic_guide": true,
+    "private_pack_return_tests": {
+      "broad_webFiles": "PASS",
+      "broad_webRuntimeFiles": "PASS",
+      "deduplicated_shared_url_helper": "PASS",
+      "missing_source_must_reject": "PASS"
+    }
+  },
+  "negative_control": {
+    "method": "Temporary local copy of current GitHub builder with only the 2 private PACK WEB-DEV exclusion conditions deliberately removed. No repository code modified.",
+    "status": "EXPECTED_FAILURE",
+    "passed": 33,
+    "failed": 2,
+    "exit_code": 1,
+    "failed_tests": [
+      "PACK private return cannot leak through broad webFiles",
+      "PACK private return cannot leak through broad webRuntimeFiles"
+    ],
+    "interpretation": "Privacy regressions detect accidental promotion of private PACK return helpers into public WEB-DEV."
+  },
+  "historic_note": "The first native test run failed with 16 fixture errors until 3 GP2 tokens were added to synthetic returnPaths; second run was 34/35 because fixture accidentally created missing.php; final corrected Git fixture produces 35/35 PASS.",
+  "not_executed": [
+    "Full checkout overlay builder --require-complete with actual source and inspectors",
+    "Apache host release and FTP",
+    "MySQL transaction and real web postcommit projection",
+    "Redsys TEST and worker/outbox SMTP",
+    "Full E2E and AEAT"
+  ],
+  "release_status": "NO_MERGE_NO_DEPLOY_DRAFT"
+}
