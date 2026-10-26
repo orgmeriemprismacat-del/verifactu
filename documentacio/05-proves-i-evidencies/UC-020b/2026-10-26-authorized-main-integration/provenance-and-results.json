@@ -852,6 +852,16 @@
   },
   "environment_validation": "NOT_RUN",
   "deployment": "NOT_RUN",
-  "merge_result": "NOT_MERGED: automatic approval review rejected the merge because the initial no-merge instruction was not unambiguously superseded; no bypass attempted",
-  "approval_status": "PENDING_EXPLICIT_CONFIRMATION_AFTER_AUTO_REVIEW_REJECTION"
+  "merge_result": "To be verified through normal GitHub merge with expected head SHA; PR1317 records the final result.",
+  "approval_status": "EXPLICIT_USER_AUTHORIZATION_TO_REVIEW_AND_MERGE_IF_COMPATIBLE",
+  "approval_source_quote": "revisa si es pot integrar la pr amb el main i si es pot  integra-la",
+  "prior_auto_review_rejection": "Historical: first question did not clearly supersede initial no-merge instruction; no merge or bypass then. Superseded by explicit follow-up instruction.",
+  "post_confirmation_review": {
+    "main_unchanged": true,
+    "tested_php_blobs_still_identical": 187,
+    "artifact_hashes_match": true,
+    "mergeable": true,
+    "reviews": 0,
+    "unresolved_threads": 0
+  }
 }

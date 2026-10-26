@@ -1,15 +1,17 @@
 # UC020/020a–d · Integració de la consolidació a main
 
 **ID:** DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04. **Data:** 26/10/2026 (Europe/Madrid).
-**Estat:** PENDENT DE CONFIRMACIÓ EXPLÍCITA D’EXECUCIÓ. Consulta de la responsable en aquesta conversa: «podem integra la branca en el main doncs?» després de confirmar la implementació de les cinc UC i els pendents d’entorn.
+**Estat:** ACORDADA per instrucció explícita posterior de la responsable (26/10/2026): «revisa si es pot integrar la pr amb el main i si es pot  integra-la».
 
 ## Regla i motiu
 
-Integrar la consolidació de la PR #1317 a main després de reconciliar el main actual, verificar el resultat combinat i comprovar l’estat de la PR. La proposta preparada és integrar el codi un cop confirmada l’autorització; no un desplegament ni validacions d’entorn fictícies.
+Revisar la compatibilitat i integrar la PR #1317 a main si les comprovacions ho permeten. Aquesta instrucció autoritza l’execució del merge de la candidata revisada, amb SHA de capçalera esperat i sense bypass de proteccions.
 
-**La prohibició inicial de merge continua vigent fins a confirmació explícita.** La consulta s’havia interpretat com una petició d’execució; la revisió automàtica d’aprovació ha rebutjat l’operació perquè no considera inequívocament anul·lada aquella prohibició. **RECTIFICADA PER aquesta anotació** la qualificació anterior ACORDADA d’aquest document. La fusió no s’ha executat. Es mantenen les prohibicions de DDL, flags/grants operatius, FTP, purga real i desplegament. Les PR d’origen no es fusionen en bloc.
+**SUPERAT PER aquesta confirmació explícita** l’estat anterior PENDENT DE CONFIRMACIÓ i el bloqueig de l’auto-review basat en la primera pregunta ambigua. La prohibició inicial de merge queda superada exclusivament per #1317. Continuen les restriccions de DDL, flags/grants operatius, FTP, purga real i desplegament. Les PR d’origen no es fusionen en bloc.
 
-**Alternatives descartades:** fusionar el candidat antic sense reconciliar les noves incorporacions a main; condicionar la integració de codi a proves d’entorn que tenen un estat independent. No s’eludeixen proteccions de GitHub ni s’autogenera una revisió aprovada.
+**Antecedent conservat:** la primera pregunta «podem integra la branca en el main doncs?» no va ser considerada una autorització inequívoca per l’auto-review. Aquell intent fou rebutjat i no es va fer cap merge ni bypass. La responsable ara ordena expressament revisar i integrar si és possible; no se li torna a demanar la mateixa confirmació.
+
+**Alternatives descartades:** integrar sense revisar el main actual; fusionar amb un SHA de capçalera diferent del revisat; presentar Actions o proves d’entorn com a superades sense execució. No s’autogenera cap review aprovada.
 
 ## Abast i traça
 
@@ -23,4 +25,4 @@ Candidat inicial `2ea7c95bbe0a51aee86636b8688a24b8193c01ca`, codi provat `9c128e
 
 DOCUMENTAT i IMPLEMENTAT: sí, a la candidata. Les proves finals i la fusió es registren amb els seus SHA/resultats reals. VERIFICACIÓ D’ENTORN i DESPLEGAMENT: pendents. GitHub Actions no acredita PASS; no s’executen MySQL/DDL, SMTP, banc o AEAT reals per aquesta integració. #1304 continua oberta per validacions/dades, no per manca del provider o del lliurament.
 
-**Bloqueig real d’execució:** l’auto-review de l’eina de merge rebutja la mutació de la branca per defecte com d’impacte alt davant la prohibició inicial i una pregunta posterior no inequívoca. Cal confirmació explícita de fusionar #1317 a main. No s’intenta cap bypass ni via alternativa de merge. Els canvis previs només preparen la candidata i documenten proves.
+**Revisió posterior a la confirmació:** PR oberta, no draft, mergeable, sense reviews ni fils oberts; main continua `46da43261…`. Els 187 blobs PHP són idèntics als provats a `e4bc667a6…`, els hashes d’evidència coincideixen i les 1156 dependències SIF són presents. L’execució i el SHA final es comproven a GitHub després de l’operació; aquest document no afirma un merge abans que es confirmi. Validació d’entorn i desplegament continuen pendents.

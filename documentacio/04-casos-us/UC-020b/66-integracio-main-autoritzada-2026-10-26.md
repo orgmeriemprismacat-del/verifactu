@@ -1,6 +1,6 @@
-# UC020/020a–d · Integració preparada; confirmació d’execució pendent
+# UC020/020a–d · Integració revisada i autoritzada explícitament
 
-La responsable pregunta «podem integra la branca en el main doncs?». [DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04](../../../00-control/01-governanca/DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04.md) queda **PENDENT DE CONFIRMACIÓ EXPLÍCITA D’EXECUCIÓ**. La interpretació inicial d’autorització de merge ha estat rebutjada per la revisió automàtica d’aprovació: la prohibició inicial de merge no es considera inequívocament anul·lada per aquesta pregunta. **RECTIFICADA PER aquesta anotació** la qualificació anterior «autoritzada». Cap merge executat, cap bypass intentat. La candidata és concreta, revisable i provada; no falta desenvolupament per demanar aquesta confirmació.
+**Autorització vigent:** la responsable ordena «revisa si es pot integrar la pr amb el main i si es pot  integra-la». [Decisió -04](../../../00-control/01-governanca/DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04.md) **ACORDADA**. SUPERAT PER aquesta confirmació l’estat anterior pendent i el bloqueig automàtic de la primera pregunta, que es conserva com a antecedent sense merge executat en aquell intent. La nova comprovació confirma main `46da43261…` i els 187 blobs PHP/evidències idèntics als ja provats; no hi ha canvis funcionals ni conflictes, reviews o fils pendents. Fusió normal amb SHA esperat, sense DDL/flags/desplegament.
 
 ## Resultat combinat revisat
 
