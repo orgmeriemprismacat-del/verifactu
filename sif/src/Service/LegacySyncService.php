@@ -209,11 +209,37 @@ final class LegacySyncService
         string $estatCobrament,
         ?\PDO $sifDb = null,
         ?string $uuidPayment = null
-    ): array {
-        // The public entrypoint must not bypass the durable journal or version cursor.
-        // Explicit low-level verifier tests may still invoke the verifier directly.
+    ): ?array {
+        // Never permit the old five-argument summary to bypass an ACTIVE
+        // UC-047 journal/version cursor. OFF preserves the shipped legacy
+        // WEB summary, without requiring SIF to create a new CHARGE.
         if ($sifDb === null) {
-            throw SifException::conflict('UC-047 summary requires committed SIF context');
+            if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+                throw SifException::conflict('UC-047 summary requires committed SIF context');
+            }
+            foreach ($relations as $relation) {
+                $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
+                if (!isset($relation['source_id'])) {
+                    continue;
+                }
+                if ($sourceType === 'REGAL') {
+                    $this->repository->syncGiftSummary(
+                        $legacyDb, (int) $relation['source_id'],
+                        $uuidFactura, $numVisible, $estatCobrament
+                    );
+                    continue;
+                }
+                if ($sourceType !== 'INSCRIPCIO') {
+                    continue;
+                }
+                $facturaRelacionada = isset($relation['factura_relacionada'])
+                    ? (int) $relation['factura_relacionada'] : null;
+                $this->repository->syncInscripcioSummary(
+                    $legacyDb, (int) $relation['source_id'],
+                    $facturaRelacionada, $uuidFactura, $numVisible, $estatCobrament
+                );
+            }
+            return null;
         }
         return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository)))->project(
             $sifDb, $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament, $uuidPayment
