@@ -195,6 +195,46 @@ try{
         'REVIEW reads and token revocation never create extra owner intents');
     // Fixture only: no automatic REVIEW -> QUEUED in production.
     bridgeQuery($i,"UPDATE uc130_payment_handoff SET state='QUEUED' WHERE group_id=? AND handoff_id=?",[$group,$handoff['handoff_id']]);
+
+    // Cross-handoff incident: original [410,411] remains QUEUED, but a different
+    // immutable subset [410] enters REVIEW. This must invalidate owner work and
+    // *already minted* PAY tokens for the overlapping main handoff.
+    $sourceRow=bridgeQuery($i,'SELECT * FROM uc130_payment_handoff WHERE handoff_id=?',[$handoff['handoff_id']])->fetch(PDO::FETCH_ASSOC);
+    $reviewSnapshot=json_decode($sourceRow['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    $reviewSnapshot['enrollment_ids']=[410];
+    $reviewSnapshot['lines']=[$reviewSnapshot['lines'][0]];
+    $reviewSnapshot['total_cents']=$reviewSnapshot['lines'][0]['commercial_cents'];
+    $reviewHash=CommercialValue::hash($reviewSnapshot);
+    $reviewId='00000000-0000-4000-a000-000000000083';
+    bridgeQuery($i,"INSERT INTO uc130_payment_handoff
+        (handoff_id,group_id,commercial_version,recipient_reference,recipient_version,payload_hash,snapshot_json,state,created_by,request_id)
+        VALUES (?,?,?,?,?,?,?,'REVIEW',?,?)",
+        [$reviewId,$group,1,$sourceRow['recipient_reference'],$sourceRow['recipient_version'],
+            $reviewHash,CommercialValue::json($reviewSnapshot),$actor,'synthetic-cross-review']);
+    bridgeCheck($handoffs->status($actor,$group,$handoff['handoff_id'])['state']==='QUEUED',
+        'primary handoff stays live while another overlapping snapshot enters REVIEW');
+    bridgeReject(fn()=>$handoffs->export($actor,$group,$handoff['handoff_id']),409,
+        'Intranet export blocks an overlapping independent REVIEW handoff');
+    $i->beginTransaction();
+    try {
+        bridgeReject(fn()=>\Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[410,411]),409,
+            'SIF owner precondition blocks overlapping source handoffs in REVIEW');
+        bridgeReject(fn()=>\Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[410],true),409,
+            'PAY shared-lock precondition blocks overlapping subset in REVIEW');
+        \Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[411],true);
+        bridgeCheck(true,'unrelated enrollment remains outside reviewed scope');
+    } finally { $i->rollBack(); }
+    bridgeReject(fn()=>$launcher->resolve($s,$i,$launchToken),409,
+        'existing PAY capability is revoked by a DIFFERENT overlapping REVIEW handoff');
+    $crossReviewOwner=$withLaunch->status($actor,$group)['handoffs'][0];
+    bridgeCheck($crossReviewOwner['state']==='OWNER_PREPARED'
+        &&$crossReviewOwner['launch_review_required']===true
+        &&array_filter($crossReviewOwner['owner_intents'],static fn(array $line):bool=>isset($line['launch_url']))===[],
+        'historical owner receipt remains visible but overlapping REVIEW prevents fresh links');
+    bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,
+        'overlapping REVIEW prevents new bank intents');
+    // Synthetic-only deletion; no production REVIEW is ever cleared here.
+    bridgeQuery($i,'DELETE FROM uc130_payment_handoff WHERE handoff_id=?',[$reviewId]);
     $i->exec('DROP TABLE uc130_commercial_draft');
     bridgeReject(fn()=>$bridge->confirmConsent($actor,array_replace($consentInput,['request_id'=>'99999999-9999-4999-a999-999999999999'])),'42S02','Missing authoritative draft table cannot confirm new fiscal consent');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM uc130_billing_consent')->fetchColumn()===1,'Failed new consent does not add fiscal metadata');
