@@ -60,6 +60,68 @@ final class SifInternalUsocClient
         ]);
     }
 
+    public function authorizeCourseChangeAcademic(string $actorId, array $roles, string $requestId): array
+    {
+        return $this->request($actorId,$roles,['action'=>'course_change_academic_authorization','request_id'=>$requestId]);
+    }
+
+    public function courseChangeFiscalApproval(string $actorId,array $roles,array $input,bool $statusOnly=false): array
+    {
+        $input['action']=$statusOnly ? 'course_change_fiscal_approval_status' : 'course_change_approve_fiscal';
+        return $this->request($actorId,$roles,$input);
+    }
+
+    public function courseChangeFiscalProposal(string $actorId, array $roles, string $requestId): array
+    {
+        return $this->request($actorId,$roles,['action'=>'course_change_fiscal_proposal','request_id'=>$requestId]);
+    }
+
+    public function bindCourseChangeDestination(string $actorId, array $roles, string $requestId,
+        int $destinationIdInsc, int $destinationIdpag, string $marker): array
+    {
+        return $this->request($actorId,$roles,['action'=>'bind_course_change_destination','request_id'=>$requestId,
+            'destination_id_insc'=>$destinationIdInsc,'destination_idpag'=>$destinationIdpag,'reservation_marker'=>$marker]);
+    }
+
+    public function confirmCourseChangeLegacyHandoff(string $actorId, array $roles, string $requestId): array
+    {
+        return $this->request($actorId,$roles,['action'=>'confirm_course_change_legacy_handoff','request_id'=>$requestId]);
+    }
+
+    public function executeCourseChange(string $actorId, array $roles, string $requestId, int $destinationIdInsc, array $input): array
+    {
+        return $this->request($actorId,$roles,['action'=>'execute_course_change','request_id'=>$requestId,
+            'destination_id_insc'=>$destinationIdInsc,'input'=>$input]);
+    }
+
+    public function courseChangePreview(string $actorId, array $roles, int $idInsc, int $idpag, array $target): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'course_change_preview', 'id_insc' => $idInsc, 'idpag' => $idpag, 'target' => $target,
+        ]);
+    }
+
+    public function prepareCourseChange(string $actorId, array $roles, int $idInsc, int $idpag,
+        string $requestId, array $target, string $expectedPricingFingerprint): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'prepare_course_change', 'id_insc' => $idInsc, 'idpag' => $idpag,
+            'request_id' => $requestId, 'target' => $target, 'expected_pricing_fingerprint' => $expectedPricingFingerprint,
+        ]);
+    }
+
+    public function courseChangeNotificationRecipient(string $actorId,array $roles,string $requestId): array
+    {
+        return $this->request($actorId,$roles,['action'=>'course_change_notification_recipient','request_id'=>$requestId]);
+    }
+
+    public function courseChangeExecutionStatus(string $actorId, array $roles, string $requestId): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'course_change_execution_status', 'request_id' => $requestId,
+        ]);
+    }
+
     public function lifecycleGuard(
         string $actorId,
         array $roles,

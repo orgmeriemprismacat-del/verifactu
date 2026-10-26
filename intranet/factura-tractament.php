@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
+$workflow = ['enabled' => false, 'csrf' => ''];
+try {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('Method not allowed', 405);
+    }
+    // UUID and all facts stay out of navigation URLs, browser history and logs.
+    if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
+    foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css'] as $asset) {
+        if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
+            throw new RuntimeException('Review asset unavailable', 503);
+    }
+    $identity = InvoiceTreatmentReviewRuntime::authorize(false);
+    if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
+        foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
+            if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1) {
+                throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
+            }
+        }
+        require_once __DIR__ . '/InvoiceFiscalCaseAccess.php';
+        $workflow = InvoiceFiscalCaseAccess::bootstrap($identity);
+    }
+} catch (Throwable $error) {
+    [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    return;
+}
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!doctype html>
+<html lang="ca">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Revisar tractament de la factura · PrisMa</title>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=7">
+    <script src="/js/invoice-treatment-review.js?v=7" defer></script>
+<?php if ($workflow['enabled']): ?>
+    <meta name="uc074-workflow-enabled" content="1">
+    <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
+    <script src="/js/invoice-fiscal-case.js?v=1" defer></script>
+<?php endif; ?>
+</head>
+<body><main class="invoice-treatment-review">
+    <a href="/alumnes/factura/">← Consulta de factures</a>
+    <h1>Revisar tractament de la factura</h1>
+    <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>
+    <form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
+        <label for="treatment-criterion">Cerca per</label>
+        <select id="treatment-criterion">
+            <option value="num_visible">Número complet de factura</option>
+            <option value="uuid_factura">UUID de factura SIF</option>
+        </select>
+        <label id="treatment-identifier-label" for="treatment-uuid">Número de factura</label>
+        <input id="treatment-uuid" name="num_visible" type="text" maxlength="40" required spellcheck="false" aria-describedby="treatment-search-help">
+        <p id="treatment-search-help">Introdueix el número complet, amb la sèrie, l’any i els zeros que hi consten. També pots consultar per UUID.</p>
+        <button type="submit">Consultar factura</button>
+    </form>
+    <p id="treatment-status" role="status" aria-live="polite"></p>
+    <section id="treatment-result" aria-label="Revisió de la factura"></section>
+    <noscript>Cal activar JavaScript per fer aquesta consulta.</noscript>
+</main></body>
+</html>

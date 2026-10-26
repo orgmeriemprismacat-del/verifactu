@@ -135,7 +135,7 @@ $case('valid locked attempt and immutable hash-chain', null,
     $queueItem, $attempt, $payload, new Uc009BoundPdo($record, $frozen),
     static function (Uc009BoundPdo $db) use ($uuid): void {
         if (count($db->queries) !== 2 || count($db->statements) !== 2
-            || $db->statements[0]->parameters !== [42]
+            || $db->statements[0]->parameters !== ['42']
             || $db->statements[1]->parameters !== [$uuid, 3]
             || !str_contains($db->queries[0], 'FOR UPDATE')
         ) {

@@ -47,7 +47,12 @@ try {
     );
     $config = require dirname(__DIR__) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
-    $result = (new ManualFirstFractionIndependentReceiptIntake())->persist($db, $approved);
+    $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(
+        $db, $config, (string) $approved['values']['uuid_operation'],
+        (string) getenv('SIF_UC023_IMPORT_ACTOR'),
+        static fn (\PDO $db): array => (new ManualFirstFractionIndependentReceiptIntake())->persist($db, $approved),
+        'IMPORT', 'INDEPENDENT_RECEIPT_INTAKE'
+    );
     // No bank account, tax ID, secret or private document in the output.
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

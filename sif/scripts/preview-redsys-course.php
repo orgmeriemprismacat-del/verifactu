@@ -45,6 +45,7 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-redsys-course', 'EXPORT');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $discountSnapshot = (new DiscountSnapshotFileReader())->read($discountFile);
     $notifications = new RedsysNotificationRepository();

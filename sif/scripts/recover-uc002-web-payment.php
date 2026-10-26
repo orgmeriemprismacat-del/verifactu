@@ -25,6 +25,7 @@ use Prisma\Sif\Domain\StrictMoneyCents;
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $sif = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sif, $config, 'recover-uc002-web-payment', 'SYNC_LEGACY');
     if ($list) {
         // Durable discovery is the committed source ledger, including a crash
         // before the HTTP acknowledgement/postcommit consumer. No timestamp

@@ -20,6 +20,16 @@ final class AeatReviewReconciliationServiceTest
 
     public function testReconcilesPersistedRemoteResultWithoutSecondTransportCall(): void
     {
+        $this->assertTerminalReconciliation('ACCEPTED');
+    }
+
+    public function testReconciledRejectionStaysDeadLetterWithItsNewIncidentOpen(): void
+    {
+        $this->assertTerminalReconciliation('REJECTED');
+    }
+
+    private function assertTerminalReconciliation(string $status): void
+    {
         $db = TestDatabase::fresh();
         $invoice = $this->issue($db, 'AEAT|RECONCILE|OK');
 
@@ -35,7 +45,7 @@ final class AeatReviewReconciliationServiceTest
              (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
               ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
               EVIDENCE_HTTP_STATUS, RESPONSE_CSV, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
-             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200, ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200, ?, ?, ?, NOW(6), NOW(6))"
         )->execute([
             '11111111-2222-4333-8444-555555555555',
             (int) $record,
@@ -51,6 +61,7 @@ final class AeatReviewReconciliationServiceTest
                 'response_sha256' => $evidenceHash,
                 'evidence_http_status' => 200,
             ]),
+            $status,
         ]);
         (new IncidentRepository())->open(
             $db,
@@ -72,9 +83,9 @@ final class AeatReviewReconciliationServiceTest
 
         Assert::same(true, $result['ok']);
         Assert::same(true, $result['reconciled_without_resend']);
-        Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
-        Assert::same('ACCEPTED', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
-        Assert::same('ACCEPTED', $db->query('SELECT ESTAT_AEAT FROM factura')->fetchColumn());
+        Assert::same($status === 'REJECTED' ? 'DEAD_LETTER' : 'SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        Assert::same($status, $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
+        Assert::same($status, $db->query('SELECT ESTAT_AEAT FROM factura')->fetchColumn());
         Assert::same('CSV-RECONCILED', $db->query('SELECT AEAT_CSV FROM fiscal_queue')->fetchColumn());
         Assert::same(
             'RESOLVED',
@@ -106,6 +117,13 @@ final class AeatReviewReconciliationServiceTest
                  ORDER BY ID DESC LIMIT 1"
             )->fetchColumn()
         );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM aeat_submission_attempt')->fetchColumn());
+        if ($status === 'REJECTED') {
+            Assert::same('OPEN', $db->query("SELECT ESTAT FROM errors_verifactu WHERE TIPUS_INCIDENCIA='AEAT_REJECTED'")->fetchColumn());
+            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE='AEAT_OPERATIONAL_ALERT'")->fetchColumn());
+        }
     }
 
     public function testDoesNotReconcileUncertainAttempt(): void
