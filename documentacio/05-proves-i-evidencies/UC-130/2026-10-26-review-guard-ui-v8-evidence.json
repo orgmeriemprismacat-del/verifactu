@@ -1,0 +1,64 @@
+{
+  "schema": "UC130-review-ui-V8-evidence-v1",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1324,
+  "branch": "fix/uc130-handoff-review-guard-20261026",
+  "branch_source_sha_before_evidence_commit": "48bb7242990367c6d3816322abdf8f5e8a36266a",
+  "base_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "Intranet REVIEW fail-closed presentation, verification selection, historical replay messaging and 409 incident guidance",
+  "actual_source_blobs": {
+    "intranet/js/uc130-groups.js": "cd6b8d37fe81c9a384236dbfe953153c05db7168",
+    "intranet/tests/uc130_owner_checkout_browser_test.cjs": "4ccc542d645892e2bb6722bd731578370b417e0b"
+  },
+  "executed_v8": {
+    "full_source_syntax": [
+      {
+        "path": "intranet/js/uc130-groups.js",
+        "result": "PASS"
+      },
+      {
+        "path": "intranet/tests/uc130_owner_checkout_browser_test.cjs",
+        "result": "PASS"
+      }
+    ],
+    "isolated_production_expressions": {
+      "verification_options_and_submit_guard": {
+        "passed": 8,
+        "failed": 0,
+        "source": "Extracted exact expressions from actual GitHub JS; deliberately not browser"
+      },
+      "post_command_and_journal_review_warning": {
+        "passed": 15,
+        "failed": 0,
+        "source": "Extracted exact continuationNeedsReview function; state supplied synthetically"
+      },
+      "typed_http_review_409_message": {
+        "passed": 4,
+        "failed": 0,
+        "source": "Extracted exact showError with synthetic errors and message stub"
+      }
+    },
+    "total_isolated_checks_passed": 27,
+    "total_isolated_checks_failed": 0
+  },
+  "not_executed": [
+    "Playwright/chromium browser regression against production controller",
+    "HTTP controller with authenticated sessions and CSRF",
+    "PHP -l on full fetched PHP files",
+    "PHP/MySQL handoff and owner suites (complete and fractional)",
+    "bank/SMTP/AEAT",
+    "DEV hosting and CI"
+  ],
+  "status": {
+    "implemented_in_branch": true,
+    "tested_v8_syntax": true,
+    "tested_isolated_ui_policy": true,
+    "tested_full_browser": false,
+    "tested_mysql": false,
+    "merged_to_main": false,
+    "ready_to_activate": false,
+    "safe_to_deploy": false
+  },
+  "limitations": "All checks are SHA-scoped. No real PHP runtime, database, browser, payment or hosting execution is inferred from these results."
+}
