@@ -6,39 +6,26 @@ header('Cache-Control: no-store');
 echo json_encode(['ok' => false, 'error_code' => 'UC009_PANEL_PENDING_CUTOVER']);
 return;
 
-include("inc/comprovarSessio.php");
-
-if (!$configOk) {
-    ?>
-    <script>window.location.href = "/"</script>
-    <?php
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
+    http_response_code(405);
+    header('Allow: GET');
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     return;
 }
 
-$aeatReadRoles = array_values(array_filter(array_map(
-    static fn ($role) => strtoupper(trim((string) $role)),
-    explode(',', getenv('SIF_AEAT_READ_ROLES') ?: '')
-)));
-$sessionUser = null;
-$sessionRoles = [];
-if (isset($_SESSION['usuari']) && is_string($_SESSION['usuari'])) {
-    $sessionUser = @unserialize($_SESSION['usuari'], ['allowed_classes' => true]);
-    if (is_object($sessionUser) && method_exists($sessionUser, 'getRols')) {
-        $sessionRoles = array_values(array_filter(array_map(
-            static fn ($role) => strtoupper(trim((string) $role)),
-            (array) $sessionUser->getRols()
-        )));
-    }
-}
-if ($aeatReadRoles === [] || array_intersect($sessionRoles, $aeatReadRoles) === []) {
-    http_response_code(403);
-    ?>
-    <!doctype html>
-    <html lang="ca">
-    <head><meta charset="utf-8"><title>Accés denegat</title></head>
-    <body><p>Accés AEAT no autoritzat.</p></body>
-    </html>
-    <?php
+// SIF_AEAT_READ_ROLES and menu access share the canonical session context.
+// inc/comprovarSessio.php is loaded only by LegacyInvoiceReadContext.
+try {
+    require_once __DIR__ . '/SifAeatAccess.php';
+    $aeatContext = SifAeatAccess::open();
+    SifAeatAccess::persist($aeatContext);
+} catch (Throwable $error) {
+    $status = in_array($error->getCode(), [401, 403, 503], true) ? $error->getCode() : 503;
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['ok' => false, 'error' => 'AEAT access unavailable']);
     return;
 }
 
@@ -56,8 +43,6 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
     <title>Registres AEAT | Intranet</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/general.min.css?ver=1.0">
-    <link rel="stylesheet" href="/css/general_v5.min.css?ver=1.0">
     <link rel="stylesheet" href="/css/sif-registres-aeat.css?ver=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
             integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g=="
@@ -66,18 +51,16 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
 </head>
-<body>
+<body class="sif-aeat-page">
 <div class="contingut">
-    <div class="sidebar h-100 position-fixed bg-white"></div>
-    <main class="mainpanel h-100 position-relative float-end ps" data-csrf="<?= $csrf ?>">
+    <nav class="sidebar bg-white" aria-label="Navegació SIF">
+        <a href="/">Inici de la intranet</a>
+        <a href="/sif-verifactu.php">Incidències SIF</a>
+        <a href="/sif-registres-aeat.php" aria-current="page">Registres AEAT</a>
+    </nav>
+    <main class="mainpanel position-relative" data-csrf="<?= $csrf ?>">
         <div class="p-3">
             <nav class="breadcrump d-flex align-items-center pb-2 border-bottom" aria-label="breadcrumb">
-                <button type="button"
-                        class="btn-menu d-flex text-white border-0 bg-pris align-items-center justify-content-center me-3 rounded-circle"
-                        aria-label="Obre/tanca el menú">
-                    <i class="material-icons">more_vert</i>
-                </button>
-                <i class="material-icons me-3">receipt_long</i>
                 <ol class="breadcrumb mb-0">
                     <li class="breadcrumb-item">Facturació</li>
                     <li class="breadcrumb-item fw-bold">Registres AEAT</li>
@@ -95,13 +78,13 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
                 </div>
                 <div class="d-flex gap-2">
                     <a href="/sif-verifactu.php" class="btn btn-outline-secondary btn-sm">
-                        <i class="material-icons me-1" aria-hidden="true">security</i> VERI*FACTU
+                        VERI*FACTU
                     </a>
                     <button id="sif-aeat-preflight" class="btn btn-outline-secondary btn-sm" type="button">
-                        <i class="material-icons me-1" aria-hidden="true">security</i> Preflight
+                        Preflight
                     </button>
                     <button id="sif-aeat-refresh" class="btn btn-primary btn-sm" type="button">
-                        <i class="material-icons me-1" aria-hidden="true">refresh</i> Actualitzar
+                        Actualitzar
                     </button>
                 </div>
             </div>
@@ -189,7 +172,6 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
     </div>
 </div>
 
-<script src="/js/general_v5.js?ver=1.0"></script>
 <script src="/js/sif-registres-aeat.js?ver=1.0"></script>
 </body>
 </html>

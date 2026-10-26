@@ -1,0 +1,22 @@
+Pinned snapshot verified before executing tests.
+No syntax errors detected in intranet/ConnexioIntranet.php
+No syntax errors detected in intranet/InvoiceReadDatabaseConnection.php
+No syntax errors detected in intranet/SifAeatMenuDiscovery.php
+No syntax errors detected in intranet/ajax/sif/sifAeat.php
+No syntax errors detected in intranet/preflight-sif-registres-aeat-menu.php
+No syntax errors detected in intranet/sif-registres-aeat.php
+No syntax errors detected in intranet/tests/run-uc009-panel-disabled.php
+No syntax errors detected in intranet/tests/test-uc009-menu-discovery.php
+No syntax errors detected in sif/src/Aeat/FlowControlledTransport.php
+No syntax errors detected in sif/src/Contract/AeatTransport.php
+No syntax errors detected in sif/tests/Support/Assert.php
+No syntax errors detected in sif/tests/Unit/FlowControlledTransportFailClosedTest.php
+UC009 menu discovery: 41 scenarios, 188 checks PASS / 0 FAIL; doubles + 5 rejected-config CLI cases, no MySQL or HTTP
+UC009 disabled entries: 8 PASS / 0 FAIL; no session, HTTP or SQL
+[PASS] FlowControlledTransportFailClosedTest::testAccepted300SecondWaitPersistFailureLeavesDurableHold
+[PASS] FlowControlledTransportFailClosedTest::testPreSendHoldFailurePreventsHttp
+[PASS] FlowControlledTransportFailClosedTest::testSuccessfulResponseReplacesHoldWithActual300SecondWait
+Flow control: 3 PASS / 0 FAIL. No MySQL, SMTP or AEAT.
+PHP lint of comprova-lot.php: PASS
+YAML parse and presence of retained/new test commands: PASS
+Pinned-snapshot negative test: exit 2 before source execution, PASS
