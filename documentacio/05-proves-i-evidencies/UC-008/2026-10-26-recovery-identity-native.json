@@ -1,0 +1,18 @@
+{
+  "scope": "read-only identity receipt, not payload provenance",
+  "mysql": "8.4.13",
+  "passed": 7,
+  "failed": 0,
+  "identity_status_with_different_declared_payload_hash": "RECORDED",
+  "different_payload_hash": true,
+  "payload_provenance_verified": false,
+  "retry_authorized": false,
+  "runtime_imported": false,
+  "ledger_created": false,
+  "source_commit": "b800b8a87c509746fe318acf0a0afb2cfc44588c",
+  "source_blob": "fdf6d52fd28617f0f111f24333b599469b7fa634",
+  "runner_sha256": "44c752af654af4a67bba433c1f9c85a116454b63a162fd6773aca0fb31417c79",
+  "date": "2026-10-26",
+  "hosting_validated": false,
+  "deployed": false
+}
