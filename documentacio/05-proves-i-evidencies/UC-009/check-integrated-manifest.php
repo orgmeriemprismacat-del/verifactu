@@ -216,7 +216,7 @@ if (count($includedWeb) !== count(array_unique($includedWeb))
 // provenance manifest. Do not silently keep 21/10 counts after main advances.
 $inventorySnapshot = $manifest['release_inventory_snapshot_2026_10_26'] ?? null;
 if (!is_array($inventorySnapshot)
-    || ($inventorySnapshot['main_sha'] ?? null) !== 'c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45'
+    || ($inventorySnapshot['main_sha'] ?? null) !== '33f16191f1d8006c94a742e011ddd04162a02a90'
     || count($includedPayFiles) !== ($inventorySnapshot['sifFiles'] ?? null)
     || count($includedWeb) !== ($inventorySnapshot['webFiles'] ?? null)
     || count($includedWebRuntime) !== ($inventorySnapshot['webRuntimeFiles'] ?? null)

@@ -747,8 +747,8 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "f309451392a2c11df2cd49013d0963dc439a861b",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
-    "sif/config/pay-domain-deployment.json": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "553a45bac61a116f0d9a05d5a26ddcc66d01a250",
+    "sif/config/pay-domain-deployment.json": "6b3681a203a88f2b30ddebc56d3dc4e1e6edaa39",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
     "web/inc/FiscalRecipientIdentification.php": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
@@ -833,7 +833,7 @@
     "sif/src/Service/Uc130ReceiptFence.php": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
     "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "c91a424d00aee2efab14677f29b61e24d6b57c65",
     "sif/src/Service/FiscalQueueProcessor.php": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
-    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb",
     "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
     "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
     "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
@@ -857,7 +857,7 @@
     "sif/src/Service/AeatQueueHeadJsonProjection.php": "be66275b3e3300f8036b96596ba2025eef740cbd",
     "sif/tests/run-uc009-head-json-pure.php": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
     "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
-    "00-control/01-governanca/registre-decisions.md": "d5dd81367579069db49037c7d11fd184562b7672",
+    "00-control/01-governanca/registre-decisions.md": "3ee74506b28585eba0719af9596a940c98f56495",
     "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md": "31d76553927e482926f319426973552e61297f41",
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
     "sif/tests/run-uc077-integrity-read-failure-no-db.php": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
@@ -1291,12 +1291,12 @@
     "backend_untouched": true
   },
   "release_inventory_snapshot_2026_10_26": {
-    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
-    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
-    "sifFiles": 1077,
+    "main_sha": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "main_manifest_blob_sha": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+    "sifFiles": 1097,
     "webFiles": 128,
     "webRuntimeFiles": 678,
-    "main_sifFiles": 1071,
+    "main_sifFiles": 1077,
     "main_webFiles": 128,
     "main_webRuntimeFiles": 678,
     "main_only_sources_imported": [
@@ -1326,20 +1326,40 @@
     ],
     "duplicate_entries": 0,
     "web_destination_overlap": 0,
-    "execution": "STATIC_GIT_ONLY",
-    "main_php_sql_runtime_source_count": 857,
+    "execution": "STATIC_FILES_AND_GIT; NATIVE_TEST_EVIDENCE_SEPARATE",
+    "main_php_sql_runtime_source_count": 859,
     "critical_source_directories": [
       "sif/src/**/*.php",
       "sif/public/api/**/*.php",
       "sif/database/migrations/**/*.sql"
     ],
-    "git_tree_verified_head_before_gate": "9e2efcc3562d267931530624248827ec820ed921",
-    "git_tree_entries": 21642,
-    "git_tree_truncated": false,
     "reconciled_declared_file_missing": 0,
     "unlisted_critical_runtime_sources": 0,
     "pinned_blob_sha_drifts": 0,
-    "candidate_php_sql_runtime_source_count": 859
+    "candidate_php_sql_runtime_source_count": 878,
+    "candidate_uc075_uc076_sources": [
+      "config/uc074-fiscal-record.php",
+      "public/api/factures/fiscal-record-correction.php",
+      "src/Repository/FiscalSubsanationSourceRepository.php",
+      "src/Service/FiscalRecordExecutionObserver.php",
+      "src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "src/Service/FiscalRecordUc074ApiRequest.php",
+      "src/Service/FiscalRecordUc074ApprovalService.php",
+      "src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "src/Service/FiscalRecordUc074Fingerprint.php",
+      "src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "src/Service/FiscalRecordUc075ExecutionContext.php",
+      "src/Service/FiscalSubsanationExecutionAudit.php",
+      "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "src/Service/FiscalSubsanationWorkflow.php",
+      "src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "src/Service/InternalFiscalRecordExecutionScopeResolver.php"
+    ],
+    "reviewed_aeat_source": "147145f699cfdd7422bbfc366459c9a261995c40"
   },
   "latest_main_reconciliation_2026_10_26": {
     "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
@@ -1475,5 +1495,227 @@
     "composition": "Merge current main into candidate; preserve both decisions histories and union runtime manifest without source loss",
     "provenance_pins": 190,
     "tests": "No global suite/environment execution; 2 isolated PDO regression cases for the new SQL-read correction only"
+  },
+  "release_inventory_snapshot_before_uc075_joint_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+    "sifFiles": 1076,
+    "webFiles": 128,
+    "webRuntimeFiles": 678,
+    "main_sifFiles": 1071,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 678,
+    "main_only_sources_imported": [
+      "sif/public/uc130-checkout.php",
+      "sif/src/Service/Uc130BillingConsentService.php",
+      "sif/src/Service/Uc130CheckoutLaunch.php",
+      "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sif/src/Service/Uc130CourseReceiptScope.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "sif/src/Service/Uc130ReceiptFence.php"
+    ],
+    "candidate_aeat_only_files": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php"
+    ],
+    "web_runtime_entries_reconciled": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php"
+    ],
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "execution": "STATIC_GIT_ONLY",
+    "main_php_sql_runtime_source_count": 857,
+    "critical_source_directories": [
+      "sif/src/**/*.php",
+      "sif/public/api/**/*.php",
+      "sif/database/migrations/**/*.sql"
+    ],
+    "git_tree_verified_head_before_gate": "9e2efcc3562d267931530624248827ec820ed921",
+    "git_tree_entries": 21642,
+    "git_tree_truncated": false,
+    "reconciled_declared_file_missing": 0,
+    "unlisted_critical_runtime_sources": 0,
+    "pinned_blob_sha_drifts": 0,
+    "candidate_php_sql_runtime_source_count": 858
+  },
+  "joint_uc075_integration_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "source_1316": "74c68f2ac2fe41f70fd0d4446c9455f7d9e5469f",
+    "source_1297": "4271969d83e6fa1f475a0d3ba25d32f34f935bda",
+    "adapted_pins": [
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "source_1297_blob": "c53fb52d6e680e705eb6021e1858e655d76ed775",
+        "candidate_blob": "665d7a25fb66b76917336376bfc843e9cf2a1f9a",
+        "reason": "Unió additiva main + UC075 + AEAT, sense perdre cap entrada"
+      },
+      {
+        "path": "web/inc/FiscalRecipientIdentification.php",
+        "source_1297_blob": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+        "candidate_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+        "reason": "Conservar millora ja integrada a main; no tornar al pin antic de la branca"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+        "source_1297_blob": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+        "candidate_blob": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb",
+        "reason": "Conservar timezone UC054 i capacitat test-only UC075"
+      }
+    ],
+    "status": "CANDIDATE_ONLY; NO_MERGE; FLAGS_OFF; GLOBAL_GATE_1309_DEFERRED",
+    "supersession": "SUPERADA PARCIALMENT PER aquesta unió la fotografia de release de #1297; fonts i evidències prèvies conservades.",
+    "runtime_source_1297_tested": "2fef362715a922a6a60c9c4dfd4c13c76376611e"
+  },
+  "release_inventory_snapshot_before_uc076_joint_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+    "sifFiles": 1091,
+    "webFiles": 128,
+    "webRuntimeFiles": 678,
+    "main_sifFiles": 1071,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 678,
+    "main_only_sources_imported": [
+      "sif/public/uc130-checkout.php",
+      "sif/src/Service/Uc130BillingConsentService.php",
+      "sif/src/Service/Uc130CheckoutLaunch.php",
+      "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sif/src/Service/Uc130CourseReceiptScope.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "sif/src/Service/Uc130ReceiptFence.php"
+    ],
+    "candidate_aeat_only_files": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php"
+    ],
+    "web_runtime_entries_reconciled": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php"
+    ],
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "execution": "STATIC_GIT_ONLY",
+    "main_php_sql_runtime_source_count": 857,
+    "critical_source_directories": [
+      "sif/src/**/*.php",
+      "sif/public/api/**/*.php",
+      "sif/database/migrations/**/*.sql"
+    ],
+    "git_tree_verified_head_before_gate": "9e2efcc3562d267931530624248827ec820ed921",
+    "git_tree_entries": 21642,
+    "git_tree_truncated": false,
+    "reconciled_declared_file_missing": 0,
+    "unlisted_critical_runtime_sources": 0,
+    "pinned_blob_sha_drifts": 0,
+    "candidate_php_sql_runtime_source_count": 872
+  },
+  "uc076_joint_refresh_2026_10_26": {
+    "candidate_base": "fff23b69d13cfc0bbbf27d2b228605492c64052f",
+    "source_1316": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+    "source_1297": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+    "pay_manifest_previous_pin": "665d7a25fb66b76917336376bfc843e9cf2a1f9a",
+    "pay_manifest_candidate_pin": "ede019351580d9a84a4017053de98df48edd2d0d",
+    "action": "Add the five existing canonical UC076 sources; preserve every old/main/UC075/AEAT entry. Keep all checker guards and 73+109 source pins.",
+    "supersession": "SUPERADA PARCIALMENT PER aquest increment la fotografia UC075 sense font UC076; historial i límits conservats.",
+    "pending_decision": "PROP-UC054-QUEUE-HEAD-2026-10-18-01 not ratified",
+    "activation": "OFF; NO_MERGE; NO_DEPLOY; NO_DATABASE_CHANGE; GLOBAL_1309_DEFERRED"
+  },
+  "release_inventory_snapshot_before_uc07576_main33_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+    "sifFiles": 1077,
+    "webFiles": 128,
+    "webRuntimeFiles": 678,
+    "main_sifFiles": 1071,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 678,
+    "main_only_sources_imported": [
+      "sif/public/uc130-checkout.php",
+      "sif/src/Service/Uc130BillingConsentService.php",
+      "sif/src/Service/Uc130CheckoutLaunch.php",
+      "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sif/src/Service/Uc130CourseReceiptScope.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "sif/src/Service/Uc130ReceiptFence.php"
+    ],
+    "candidate_aeat_only_files": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php",
+      "src/Service/AeatQueueHeadJsonProjection.php"
+    ],
+    "web_runtime_entries_reconciled": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php"
+    ],
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "execution": "STATIC_GIT_ONLY",
+    "main_php_sql_runtime_source_count": 857,
+    "critical_source_directories": [
+      "sif/src/**/*.php",
+      "sif/public/api/**/*.php",
+      "sif/database/migrations/**/*.sql"
+    ],
+    "git_tree_verified_head_before_gate": "9e2efcc3562d267931530624248827ec820ed921",
+    "git_tree_entries": 21642,
+    "git_tree_truncated": false,
+    "reconciled_declared_file_missing": 0,
+    "unlisted_critical_runtime_sources": 0,
+    "pinned_blob_sha_drifts": 0,
+    "candidate_php_sql_runtime_source_count": 859
+  },
+  "uc07576_main33_2026_10_26": {
+    "main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "source_1316": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+    "source_1297_integrated": "147145f699cfdd7422bbfc366459c9a261995c40",
+    "old_candidate": "8477ccf6884299344a84e2315802daedb41092ad",
+    "repinned_adaptations": [
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+        "previous": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
+        "candidate": "553a45bac61a116f0d9a05d5a26ddcc66d01a250"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "previous": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+        "candidate": "6b3681a203a88f2b30ddebc56d3dc4e1e6edaa39"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+        "previous": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+        "candidate": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb"
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "previous": "d5dd81367579069db49037c7d11fd184562b7672",
+        "candidate": "745b2557b4dcb8153d0a35f6ec717c75f44f0fe3"
+      }
+    ],
+    "checker": "same canonical guards and cardinalities, reviewed-main SHA updated to 33f16191f1d8006c94a742e011ddd04162a02a90",
+    "decision": "DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01 is integrated; old proposal is historical, not an implementation blocker",
+    "safety": "NO_MERGE_BY_THIS_FRONT; NO_DEPLOY; FLAGS_OFF; NO_DATABASE_CHANGE; GLOBAL_1309_DEFERRED",
+    "archive": "archive/uc075-main-candidate-before-main33-20261026 @8477ccf6884299344a84e2315802daedb41092ad"
   }
 }

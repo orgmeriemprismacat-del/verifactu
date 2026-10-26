@@ -1,0 +1,46 @@
+# UC-076 — Crear un registre de subsanació
+
+**Tall vigent després de l'avanç de main:** [reconciliació amb main `33f16191f`](07-reconciliacio-main-33f-2026-10-26.md).
+UC-009/054/077 de #1297 ja són integrats a main; es preserven exactament i
+s'hi afegeix UC-074/075/076 de #1316 a la mateixa candidata #1332. La confirmació
+de reintents UC-054 de main supera el bloqueig antic atribuït a la proposta
+d'alertes. No s'autoritza cap merge o activació d'UC-076. Els talls de sota
+continuen com a històric, amb els seus SHA i proves.
+
+**Consolidació posterior en la candidata #1332:** el backend i consumidor de
+#1316 `2ee8926` es recopilen amb el front AEAT #1297 `1701621` sobre main
+`c9cea28`. [Composició, fonts i límits actualitzats](06-integracio-candidata-2026-10-26.md).
+**SUPERADA PARCIALMENT PER aquesta consolidació** la manca del delta UC-076
+a #1332 indicada al lliurament anterior. L'entrada comuna #1333, les decisions
+materials, l'entorn i la integració efectiva a main continuen separats.
+
+**Continuació Intranet 26/10/2026:** consumidor específic implementat sobre el
+contracte real de #1316: proposta, confirmació, execució, consulta i recuperació
+després de pèrdua de resposta/sessió. 79 comprovacions noves PASS (38 SQL,
+19 autorització, 7 sessió, 4 gates i 11 DOM/fetch). Sense nou classificador ni
+canvis als fitxers de la pantalla comuna d'un altre front. **SUPERADA PARCIALMENT
+PER aquesta continuació** la manca de consumidor específic; l'enllaç des de la
+pantalla comuna i la consolidació de #1332 continuen pendents d'integració.
+
+- [Consumidor vigent, rutes, fonts, dependències i proves](05-consumidor-intranet-2026-10-26.md).
+- [Evidència d'aquest increment](../../05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md).
+
+**Implementació backend 26/10/2026:** font real des del snapshot immutable,
+preview → aprovació UC-074 → executor existent → consulta/recuperació, a #1316.
+**22 casos SQL PASS**, 32 comprovacions prèvies PASS i regressions dels consumidors.
+Font/execució ja no són només un verifier 503. Flags OFF; no integrat a main,
+no desplegat. La pantalla/cas comú UC-074 i la verificació d'entorn són separats.
+
+- [Implementació vigent, API, font, persistència, recuperació i límits](03-implementacio-reconstruccio-snapshot-2026-10-26.md).
+- [Reconciliació final amb UC-075](04-reconciliacio-uc075-2026-10-26.md).
+- [Evidències finals i fonts exactes](../../05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md).
+
+- [Auditoria inicial preservada, abans de completar el backend](01-auditoria-consolidacio-2026-10-26.md).
+- [UML del codi revisat i contracte objectiu separat](02-uml-revalidat-2026-10-26.md).
+- [Evidència executable, procedència per fitxer i SHA](../../05-proves-i-evidencies/UC-076/2026-10-26/README.md).
+- [Política canònica de correccions AEAT](../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md).
+
+Les fitxes i UML antics a `documentacio-pendent-validacio/` es conserven com a
+històric. **SUPERADA PER aquest dossier** la seva fotografia tècnica quant a
+modalitats, `RegistroAlta`, transicions i dependències; no es promociona ni
+certifica en bloc el contingut antic.

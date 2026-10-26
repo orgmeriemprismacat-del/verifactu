@@ -1,0 +1,719 @@
+{
+  "date": "2026-10-26",
+  "scope": "incremental implementation + existing #1316 sources, preserving initial audit snapshot",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "prior_1316": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+  "dependency_1297": "216b265883907f6fd27c8cf48d7d732ebb0304ee",
+  "pay_manifest_union": {
+    "sifFiles": {
+      "main_count": 1071,
+      "candidate_count": 1086,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": [
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatQueueOperationalAlerts.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php"
+      ]
+    },
+    "webFiles": {
+      "main_count": 128,
+      "candidate_count": 128,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": []
+    },
+    "webRuntimeFiles": {
+      "main_count": 678,
+      "candidate_count": 678,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": []
+    }
+  },
+  "files": [
+    {
+      "path": "00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "blob": "47a036b5ba6c2bc240c716a848a041bacdd24da6",
+      "sha256": "75420fd046d8ebc56eba689ac78e622d3f22bf897732b4a71b8a9d4f522c6e08",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob": "dd11baa487975b8b643878983526f817d043c98f",
+      "sha256": "093dc52036666b4739d0ef9cdba1d42fa4ca55debd66eeb618cc0390fd58af57",
+      "main_blob": "91e55a6602308ed40211d2565303a2a1516d982b",
+      "prior_1316_blob": "b32c36bf4fa5aa77fd99dc1319b7717d26b953a3",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-075.md",
+      "blob": "8125c7120ce65ea2ce156e48cc3f201bfc2b34b1",
+      "sha256": "269dc833d44c33c816cfba2fe7e07350fd25c81645c8bb246f9b6b1b499344a9",
+      "main_blob": "52442b4c9a4f3ff2f06a58fb3ff66a142f630d30",
+      "prior_1316_blob": "52442b4c9a4f3ff2f06a58fb3ff66a142f630d30",
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+      "blob": "9ee01466af0415c2a16593d2aa04fb0a41b68316",
+      "sha256": "7bfea9095482a312c7b36eebf898857c543bb7602bf0f8120ae1e4a94eba77ec",
+      "main_blob": "c6682f9a1f9b60974b0bf710b8373f62b8dc830d",
+      "prior_1316_blob": "c6682f9a1f9b60974b0bf710b8373f62b8dc830d",
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+      "blob": "33b044e9b367d015b7407f2e6ec46fb04e2175b0",
+      "sha256": "4935871b3819c5b4e0dc1136660501cb4346cc1a23d382f19c5cfaf5fe321f24",
+      "main_blob": null,
+      "prior_1316_blob": "33b044e9b367d015b7407f2e6ec46fb04e2175b0",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-24-04-api-registres-signada.md",
+      "blob": "2c433d97813866ec1f37a8b262e284b79edc815b",
+      "sha256": "14ff6480f98fa2ccaceedf00e261f3b4bbc16ebf0cdd37bcae781cc71e9402ab",
+      "main_blob": null,
+      "prior_1316_blob": "2c433d97813866ec1f37a8b262e284b79edc815b",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-25-05-guard-aeat-i-cli-legacy.md",
+      "blob": "a5f0e9383a42c2d3bed4c70b78fe269e9d74be1f",
+      "sha256": "5e4aa1a6e2368c414a4949531ace436ef341e8c57fb658f180d3e8cf59cca341",
+      "main_blob": null,
+      "prior_1316_blob": "a5f0e9383a42c2d3bed4c70b78fe269e9d74be1f",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-25-06-identitat-aeat-original.md",
+      "blob": "d0c4001ee88844e61ee0ea444e8ed6d553411ce9",
+      "sha256": "acdc01b24127c74be026cb2af48b2381cee30ecae03c259d6867107eb911e80d",
+      "main_blob": null,
+      "prior_1316_blob": "d0c4001ee88844e61ee0ea444e8ed6d553411ce9",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-25-07-subsanacio-font-autoritativa.md",
+      "blob": "e7b31e824087fa20280d050e62ba37773a473791",
+      "sha256": "636a1443c6dd376ced905fbf8d6504f228e24f56fff0ff593c530e856aa1dd5a",
+      "main_blob": null,
+      "prior_1316_blob": "e7b31e824087fa20280d050e62ba37773a473791",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-074/2026-10-25-08-legacy-service-default-deny.md",
+      "blob": "69574fd78a7274c8da2e66bd200308a740cd97b1",
+      "sha256": "ef216470a1610bf2b79248d77042c0800e810c748518a6ba421a127d891766c3",
+      "main_blob": null,
+      "prior_1316_blob": "69574fd78a7274c8da2e66bd200308a740cd97b1",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-075/2026-10-26-auditoria-consolidacio.md",
+      "blob": "147987c75d8e389d39d0f3b5089c4149dda61588",
+      "sha256": "34fef78ea69fdddc0c6f61ea03dd922cababeb6df1a8951613fd79d60005eb78",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "blob": "9c83b00fa21adc55e4542130a86b82b542e775c4",
+      "sha256": "dc5e7b944f8017493da64bfb7b87354d89bd3e2ce595ac78c61e316aba575e2e",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-075/2026-10-26-inventari.json",
+      "blob": "7a2e08313dc8cfa945e3504bbf1c7dc7f578d21f",
+      "sha256": "a56e792f857a7fcf103e5bccdb60294de7688899c1f1e0c3bb22a4abea684818",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-075/README.md",
+      "blob": "920fce6190a30766dab2b8883aa9f830810f4940",
+      "sha256": "8faf0a369c76cf8027c43824d18aeeeb3513b070141c7d476d05d3791c98f3c3",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md",
+      "blob": "a59d3ff6c0d5b672e034a8580846a0ec1016592a",
+      "sha256": "2fbab14477dcac4212e49a870f691bdeb6bad963f60d14a009d63f19ae60036a",
+      "main_blob": null,
+      "prior_1316_blob": "a59d3ff6c0d5b672e034a8580846a0ec1016592a",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md",
+      "blob": "cc5ec6aa2ff96df1feaaab73dc74d8a684d20c88",
+      "sha256": "4f7708660bb159cb0f57bff19891452dbe09051a81aeaa9b33012e44b3db1354",
+      "main_blob": null,
+      "prior_1316_blob": "cc5ec6aa2ff96df1feaaab73dc74d8a684d20c88",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-25-legacy-service-capability.md",
+      "blob": "d4702c67b0df94869dbddf919b7b5031c18b2627",
+      "sha256": "8dcdbd63abc1902763e22e8c451aaa1c8d230716f1370e52b56843290f927fbe",
+      "main_blob": null,
+      "prior_1316_blob": "d4702c67b0df94869dbddf919b7b5031c18b2627",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-075/2026-10-26-execucio.json",
+      "blob": "fddfec0dd826e38045fc96a7cee2071003d52a56",
+      "sha256": "a8d67dd9087681d964ed3c448a6b4de72a4f848860511248f4718c8d451b5ab9",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "blob": "4cc155d893780902b081787d28900b0aa2ea0300",
+      "sha256": "ab7f58a00966a50ca1c900265dfc9635b680bd44de6f574eb02dae800a090353",
+      "main_blob": "26603feaabc60bf5200c7cc8701dc47ebab6ceb2",
+      "prior_1316_blob": "26603feaabc60bf5200c7cc8701dc47ebab6ceb2",
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "blob": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "sha256": "83df0a8573ec0acb80844bd10968dc43c734614e799457c2b4825e0db86b5c20",
+      "main_blob": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "prior_1316_blob": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "intranet/Uc075CancellationAccess.php",
+      "blob": "40c81f773ba5886bd6946c6133ba8bfc4368190b",
+      "sha256": "b2723bbf7b06c144468537079618ce66995436300b1476c9fe6ef5b30df0049a",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/Uc075CancellationConfig.php",
+      "blob": "c9f673e38ad71af4cb9e7c4babca616116e34132",
+      "sha256": "e0e6b351af4b259adca1321f47f6149c9b646a6a65223dc3af8fee2521080806",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/Uc075CancellationWorkflow.php",
+      "blob": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "sha256": "f5b436ef9be577e05bab9cd2ef862c2263dd1546933732b4973659a6816b1e1c",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc075-registre-anullacio.php",
+      "blob": "03a76a7c235cb3e7f30227f8e3ee37192c2688e9",
+      "sha256": "bb6f256e8802baabe8c38a117c0502c5708a79f9b2703ebfa57a99e89c44daf0",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/css/uc075-registre-anullacio.css",
+      "blob": "72f06b1055135e0afb1cd2cfecfce5621f7cea23",
+      "sha256": "df31141d4a06415ed458ab29facd4e4c87f71a6f547248fc89fda7d6da436d3f",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/js/uc075-registre-anullacio.js",
+      "blob": "ed393f0d2df28b590f79cf3fc15f8c8772e3a699",
+      "sha256": "c6738f0e11c3350515349a2cd1c3320c8ea608b1b9f88287f0d34f54382b220e",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-access.php",
+      "blob": "d3e27a7882188c71ee487b8c938c62d5a541efa3",
+      "sha256": "7b4df4e8602824e11ab45b9621bc7d54f2199dc1cc9d8888b938231b77f2c101",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-browser.cjs",
+      "blob": "5f8a726ff85435e865f281edfcd83d07c2aed223",
+      "sha256": "a689ae12cb50550fc2320fe78a2d8d82efdacc9cf86efba0c5a6856c2ace0a79",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "blob": "3aefb07d39918884a3e5ce897953e4d867e2b679",
+      "sha256": "aeea514b3b3f2dc8475c7181bd67362e57702b48d5e634d3fc650f44f8bc0708",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-client-loopback.php",
+      "blob": "caa395cb3f100258a5f943f42dabe85e19f7037d",
+      "sha256": "33bfb6a4bc5200d4ee56b931702ab221096a8cf1e452ddc32fb3a707d7297b70",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-invoice-selection.php",
+      "blob": "6256c02a62f78ddba4e1e7f8a867ad2800b0921e",
+      "sha256": "5b445e593fa8651f54798373cc77852ff11d552dc26d6d9099c0e51a25c77ecd",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/tests/test-uc075-session-durability.php",
+      "blob": "fdabd1869e50b0d31d54359dc40417a991914802",
+      "sha256": "cadcf2258c1e1fb481945f42fbada73e70c6a03846daba4464af3e017ba01dc6",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "intranet/uc075-registre-anullacio.php",
+      "blob": "cea11d3da7c4c0d600049f174edeb7d89217f3ca",
+      "sha256": "f505e62707696be62625da1c4b34355fa437e6b49bde48e633cdc0a776236688",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "blob": "1d2237147e298dd2e518a7a0d31bcc4a2975d2cf",
+      "sha256": "12d72be03a4309ae27320715659a8413c3ca51ce33ac48bc26d808faeba42b14",
+      "main_blob": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+      "prior_1316_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/config/uc074-fiscal-record.php",
+      "blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "sha256": "a54f69bddd59398c7d9f45fed47557aec57c7102e02083b09a9245d8e5adeddb",
+      "main_blob": null,
+      "prior_1316_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "blob": "27b6d659da4ffdfa100603f678e84d847da9d134",
+      "sha256": "75ee89b2ccf9922dcd5f4aef95278deb448e5200c2efd4a506ec948c8e95060d",
+      "main_blob": "27b6d659da4ffdfa100603f678e84d847da9d134",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "blob": "d161bc15fd61ed0c659a4566163b176e86813502",
+      "sha256": "9102fa9fd5b336010d9761049f7ee64f11be93aa023def2d0317345a9647b9cd",
+      "main_blob": null,
+      "prior_1316_blob": "9c8cadda55bde14c531f32d1781fa8649df2ff89",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/public/uc130-checkout.php",
+      "blob": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
+      "sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+      "main_blob": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/scripts/process-fiscal-record.php",
+      "blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "sha256": "8c291064998e6d2f66d9a2529419491c078c0ea0fd3a4cbff1e7618ea3f1ed3a",
+      "main_blob": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+      "prior_1316_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "blob": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
+      "sha256": "1df6afdb9afafeab9387b1c81d8b629f3774bd8d0b2c52d2870e0b695a4e4601",
+      "main_blob": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "blob": "abc007d45b6b261bda1372408a123339977f1e11",
+      "sha256": "439a8493f1f70c1a151c4e3eda3c7347c2e9945a2e114bd6cd55ced1523c30a0",
+      "main_blob": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+      "prior_1316_blob": "a0c0c9df44b7f097d8c15cd9122db566687b9127",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "sha256": "a378f5debe223c186c853eafad63b8fb8e81dcc54cd6d27e2efdf1bd60248ebe",
+      "main_blob": null,
+      "prior_1316_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "sha256": "8891835dbf4f8914f7ca5245c3160db3a65dd0238c43b0777bc54cf1dad40988",
+      "main_blob": null,
+      "prior_1316_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "blob": "7d285063887dd0b986b252f2df78bb45cafbada1",
+      "sha256": "6a5b616050918d0e882ef6bf2ab98f578be900a35692cda26d3bf5e8ac572723",
+      "main_blob": "778295d0b32c02666cd3ad89e0dde9622376093f",
+      "prior_1316_blob": "54605972b7cb77aa1120f9620571e05bbc53bab4",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "blob": "804d76f9087e88ea24e210e5e7dbc2f12321e990",
+      "sha256": "0816b5b86fe3dec7785f379ffd3e4c9cc9e5fd0d3bbbd27ef4c687d03c6d800c",
+      "main_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+      "prior_1316_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709",
+      "main_blob": null,
+      "prior_1316_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "blob": "da0f030b198126effc3b25c14fffd6f3609e8bc7",
+      "sha256": "1e71c7e42096d099644a45ab52966d5f5097b8f3bb608652aa960bdfd90ef1e5",
+      "main_blob": null,
+      "prior_1316_blob": "da0f030b198126effc3b25c14fffd6f3609e8bc7",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "blob": "e3515db49b7e01a2811b2b6471e931f384725099",
+      "sha256": "e1fb809b77d757835c7c72da3c314d028049fbdd77e1fd3b2206ccd4842510c5",
+      "main_blob": null,
+      "prior_1316_blob": "2723537d6edb4fddf89a5ef34c12914f2713906d",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf",
+      "main_blob": null,
+      "prior_1316_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a",
+      "main_blob": null,
+      "prior_1316_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "sha256": "5998150270939ea4e40d621f272488a8175e839e2fec0e1866da6a47224689f0",
+      "main_blob": null,
+      "prior_1316_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5",
+      "main_blob": null,
+      "prior_1316_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "sha256": "24428664119d4f1672ff56f61577657d31ec473631f8f8e1b64c9a68a67f7fec",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51",
+      "main_blob": null,
+      "prior_1316_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b",
+      "main_blob": null,
+      "prior_1316_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/src/Service/Uc130BillingConsentService.php",
+      "blob": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
+      "sha256": "29debb554ab5224d013db20e503b6e0435cc917a7091530e3d5ce3389e92d96c",
+      "main_blob": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130CheckoutLaunch.php",
+      "blob": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
+      "sha256": "4da4f33acc9f75c8ae35c41210d06efe32dcb4f75ad355de3f75208dde3842df",
+      "main_blob": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "blob": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
+      "sha256": "10af457c86ffcc7185bd64a9b057feff7327aa65d40a685debb41b16e02ea2c4",
+      "main_blob": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "blob": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
+      "sha256": "db2cd433ebdd01092c7761fe5f0f09c3d4516cde3b0be2a39d28b61fdd3bc972",
+      "main_blob": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "blob": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
+      "sha256": "6c20a91ae9d91a0c6d1de2bcf85f2c077cd304513b030cbca204e1d0d3aa4496",
+      "main_blob": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130CourseReceiptScope.php",
+      "blob": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
+      "sha256": "b85e2a9955c10c227e6863aa84a3a7b56e877fd9d6bad077f5454e64ce998924",
+      "main_blob": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "blob": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+      "sha256": "7524ceebd200bc30b37e7e887f4c0fcf36f957e9ba684019ade4d1060c5056b5",
+      "main_blob": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/src/Service/Uc130ReceiptFence.php",
+      "blob": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
+      "sha256": "44183e3fa8f2089ddffeb4f31ec256d77c74fb5c1507466083a7c9f725da34ad",
+      "main_blob": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
+      "prior_1316_blob": null,
+      "source_classification": "ja consolidat a main; incorporat byte-idèntic com a prerequisit de manifest"
+    },
+    {
+      "path": "sif/tests/Integration/AeatWorkflowTest.php",
+      "blob": "fb65eba9c5216208b062f3a4bf838a581c7a2d61",
+      "sha256": "6f36857ebd8e5e4ed854b2d6073f1df076b57c8a048f538e93bbbab0fd224a0d",
+      "main_blob": "ce7971e1cc2a703f3c37af7ff4daf06e9824a9ae",
+      "prior_1316_blob": "ce7971e1cc2a703f3c37af7ff4daf06e9824a9ae",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "blob": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb",
+      "sha256": "8ab95dadafbc688d6e0586a120f1fd5543ddbf4cc058b6a3114a548c004c1a3e",
+      "main_blob": "8c5e04b67245fd0bec8a351c78535b6ff86d7baf",
+      "prior_1316_blob": "8c5e04b67245fd0bec8a351c78535b6ff86d7baf",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordCliTest.php",
+      "blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "sha256": "261c4c19e975767107e95faef6e5e4c6037ddaffcbdd55f4b2237ff9ca07481f",
+      "main_blob": "af0070f9f4a338319504eaf149e2ac772e5985fc",
+      "prior_1316_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "sha256": "da9405c3b536028e839710fb33f960e751965ded8eb7c7b7f10195545d6d77c3",
+      "main_blob": "cb406a4922b6ea85d8d923103d1841ef07bf7e61",
+      "prior_1316_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+      "blob": "2bfc27a20262fd054154baf92732703719d89134",
+      "sha256": "041c00339128fe970f01cbfba04f1a9f49ebe30ea37db2f6ca4ebbf9f9248de9",
+      "main_blob": null,
+      "prior_1316_blob": "e784bb3c7ea90c628367e34fc54a4d427cf1f4bf",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/Support/Uc075ExecutionPdo.php",
+      "blob": "3acc70c218ee4da54470506874f0afe78fee0329",
+      "sha256": "c81f79ce891f634a3574160dd4e37859887ea35f5edd5ac1599cffcd27fb5eec",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordCancellationTest.php",
+      "blob": "c27fa6593ec74eedb6747366c6df420e1897610f",
+      "sha256": "87dc55785a0aa9ac80f7f810f516161fec43a39d2f38f4f0e48934e6a6b3e9b5",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "blob": "7cbe302eca5177012fb23e23987ac68d133aa44f",
+      "sha256": "8d925a237fc9e6c5464cc011c1599fb947344ac8b99deacec0c7692a5741e391",
+      "main_blob": null,
+      "prior_1316_blob": "7cbe302eca5177012fb23e23987ac68d133aa44f",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "blob": "b6ee6d70b2aeeea42252a0dec330e5e0a24ec11d",
+      "sha256": "3aad3f9af445fc22db883479c760898fcf8d7c5c4ccfd8520a6bb60619ee3154",
+      "main_blob": null,
+      "prior_1316_blob": "b6ee6d70b2aeeea42252a0dec330e5e0a24ec11d",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "blob": "5a199b59f4e493e331060361b2625fbaa70cfb99",
+      "sha256": "abf27518faba6f31bf25fe5271a1b87bb06672851fd8e246ecbf99e3e95715d9",
+      "main_blob": null,
+      "prior_1316_blob": "5a199b59f4e493e331060361b2625fbaa70cfb99",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "blob": "5ec68292ab94979fefce6ca3b08b21cafeaa7e57",
+      "sha256": "43e8bc769862d73bf8e068cc3593a9ae8ddc3c6116aeaf55c5297a1b9a0c38f7",
+      "main_blob": null,
+      "prior_1316_blob": "5ec68292ab94979fefce6ca3b08b21cafeaa7e57",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-record-approval-mysql.php",
+      "blob": "c1d041daccef7c03b367cd29c9c8d4155c5af2a2",
+      "sha256": "f09c9577c8590281f763cb52329d65aae1c8a59953daa28c23bd64ea0efd743a",
+      "main_blob": null,
+      "prior_1316_blob": "c1d041daccef7c03b367cd29c9c8d4155c5af2a2",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "blob": "9fc2c8d53f9fe466cd94fd44f6c907db2adf51dc",
+      "sha256": "523eff99088f009e6a051e608d738f40afeff5094519536e95ba284b84f21f1e",
+      "main_blob": null,
+      "prior_1316_blob": "9fc2c8d53f9fe466cd94fd44f6c907db2adf51dc",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "blob": "636c35165b54bbab471caa0e85983f947491b78f",
+      "sha256": "b07c9f14f4a28cafc4dbb126b956b5f313f7ea5c3edd70c48df25613cbcd6044",
+      "main_blob": null,
+      "prior_1316_blob": "636c35165b54bbab471caa0e85983f947491b78f",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "blob": "c9b0162ce287949becf12d66fe7ae62d81e1b4ce",
+      "sha256": "c258451151808f5112441f4a130d094de73f6d15500cf9aa5713ccb4f1d2c588",
+      "main_blob": null,
+      "prior_1316_blob": "c9b0162ce287949becf12d66fe7ae62d81e1b4ce",
+      "source_classification": "adaptat"
+    },
+    {
+      "path": "sif/tests/run-uc075-approved-command-no-db.php",
+      "blob": "1fc9014105cda521001c30f68c93479b188cd839",
+      "sha256": "2e49eec209773e7508348bf0f1883d79984d6b3a131894532b46663191a52396",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/tests/run-uc075-cancellation-no-db.php",
+      "blob": "871f6771af32357a5fe128b11ba3210a3b71645e",
+      "sha256": "a31ad0f46b3b2a07f530d049a8ca24156f67ee5a111cac1e5608ec39209e1073",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "ja revisat a #1323; absorbit en #1316"
+    },
+    {
+      "path": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "blob": "22299123970ed822d8038e99712add02dcf85db2",
+      "sha256": "ff008c0fcc892c5d5a752bfeea65709a9ab572804ee16e1a087fb6e57a3834c2",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/tests/run-uc075-execution-context-no-db.php",
+      "blob": "0132eb591f1e52af9c85831537693a0c2f4b1444",
+      "sha256": "93a20febe704a3921b66d08ed8abd870b36d7bc30398e9ac4d0cc0f33f5dd117",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    },
+    {
+      "path": "sif/tests/run-uc075-shared-callers-no-db.php",
+      "blob": "efdff19f2c7728ef959985380113b66b53d93cd4",
+      "sha256": "e1a38502d2a94d50514014236a2ae0321d2adf45a0542de43fbafeb768a41b9b",
+      "main_blob": null,
+      "prior_1316_blob": null,
+      "source_classification": "nou; cap còpia de codi-drive/original"
+    }
+  ],
+  "original_or_codi_drive_modified": [],
+  "generated_outputs_excluded_from_input_hashes": [
+    "documentacio/04-casos-us/UC-075/2026-10-26-fonts-implementacio.json",
+    "documentacio/05-proves-i-evidencies/UC-075/2026-10-26-implementacio.json"
+  ],
+  "cross_front_test_reconciliation": {
+    "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+    "dependency_head": "216b265883907f6fd27c8cf48d7d732ebb0304ee",
+    "preserved_changes": [
+      "#1297 explicit MySQL timezone for fixed fixture",
+      "#1316 UC075 test-only factory capability"
+    ]
+  }
+}

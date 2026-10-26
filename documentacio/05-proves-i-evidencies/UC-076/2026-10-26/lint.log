@@ -1,0 +1,6 @@
+No syntax errors detected in sif/src/Database/TransactionRunner.php
+No syntax errors detected in sif/src/Service/FiscalRecordPayloadBuilder.php
+No syntax errors detected in sif/tests/Unit/FiscalRecordPayloadBuilderTest.php
+No syntax errors detected in sif/tests/Unit/SubsanationContractTest.php
+No syntax errors detected in sif/tests/Unit/TransactionRunnerFailureTest.php
+No syntax errors detected in sif/tests/run-uc076-offline.php
