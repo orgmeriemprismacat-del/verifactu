@@ -28,6 +28,7 @@ async function scenario(name, attempts, expected, deepQueueId = '7') {
     const elements = new Map();
     const actions = [];
     const detailIds = [];
+    const reconcilePayloads = [];
     let modalShown = false;
 
     function element(id) {
@@ -93,6 +94,11 @@ async function scenario(name, attempts, expected, deepQueueId = '7') {
         const payload = JSON.parse(options.body);
         actions.push(payload.action);
         if (payload.action === 'detail') detailIds.push(payload.queue_id);
+        if (payload.action === 'reconcile') {
+            reconcilePayloads.push(payload);
+            return {ok: true, status: 200,
+                json: async () => ({ok: true, aeat_status: 'ACCEPTED'})};
+        }
         if (!Object.hasOwn(responses, payload.action)) {
             throw new Error('Unexpected mutation/network action: ' + payload.action);
         }
@@ -108,7 +114,10 @@ async function scenario(name, attempts, expected, deepQueueId = '7') {
         document,
         window: {
             location: {search: '?queue_id=' + deepQueueId},
-            confirm: () => {throw new Error('Unexpected reconciliation confirmation');}
+            confirm: () => {
+                if (expected.simulateReconcile) return true;
+                throw new Error('Unexpected reconciliation confirmation');
+            }
         },
         bootstrap: {
             Modal: {
@@ -160,6 +169,24 @@ async function scenario(name, attempts, expected, deepQueueId = '7') {
     assert.ok(!modal.includes('SIF_INTERNAL_API_SECRET'));
     assert.ok(!actions.includes('reconcile') && !actions.includes('reconcile_evidence'),
         'Preflight must not cause a fiscal reconciliation');
+    if (expected.simulateReconcile) {
+        const clickAttempts = element('sif-aeat-attempts').listeners.click;
+        assert.equal(typeof clickAttempts, 'function');
+        clickAttempts({target: {closest(selector) {
+            if (selector === '.sif-aeat-reconcile-evidence') return null;
+            if (selector === '.sif-aeat-reconcile') {
+                return {dataset: {attempt: attempts[0].UUID_ATTEMPT}};
+            }
+            return null;
+        }}});
+        for (let i = 0; i < 10; ++i) await tick();
+        assert.equal(reconcilePayloads.length, 1,
+            name + ': expected exactly one in-memory reconciliation');
+        assert.equal(reconcilePayloads[0].queue_id, expected.queueId || deepQueueId,
+            name + ': selected BIGINT queue ID rounded during reconciliation');
+        assert.equal(typeof reconcilePayloads[0].queue_id, 'string');
+        assert.equal(reconcilePayloads[0].csrf_token, 'fixture-csrf');
+    }
     console.log('[PASS] UC-009 prepared UI: ' + name);
 }
 
@@ -206,7 +233,7 @@ async function main() {
     ], {terminal: true, evidence: false, invalid: false});
     await scenario('signed BIGINT ID survives detail and selected state', [
         {...baseAttempt, UUID_ATTEMPT: 'bigint-attempt', STATUS: 'ACCEPTED'}
-    ], {terminal: true, evidence: false}, '9007199254740993');
+    ], {terminal: true, evidence: false, simulateReconcile: true}, '9007199254740993');
     await scenario('maximum signed BIGINT ID survives detail', [
         {...baseAttempt, UUID_ATTEMPT: 'maxbigint-attempt', STATUS: 'ACCEPTED'}
     ], {terminal: true, evidence: false}, '9223372036854775807');
