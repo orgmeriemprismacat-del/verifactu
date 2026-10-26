@@ -26,6 +26,7 @@ if ($selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-claim-payment', 'EXPORT');
     $invoice = loadClaimPaymentInvoice($sifDb, $selector);
     $input['num_visible'] = $input['num_visible'] ?? $invoice['NUM_VISIBLE'];
     $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice($invoice['UUID_FACTURA'], $input);

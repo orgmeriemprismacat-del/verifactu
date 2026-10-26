@@ -103,9 +103,11 @@ try {
     $hash = (string) $evidence['payload_hash'];
 
     $quarantineSigned = static function (string $reason) use (
-        $db, $journal, $order, $hash, $evidence, &$response
+        $db, $journal, $order, $hash, $evidence, $config, &$response
     ): void {
-        (new RedsysSignedCallbackReviewService($journal, new IncidentRepository()))
+        (new RedsysSignedCallbackReviewService($journal, new IncidentRepository(),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator()),
+            (string) ($config['env'] ?? 'local')))
             ->quarantine($db, $order, $hash, $reason);
         $response = [
             'ok' => true,
@@ -129,7 +131,25 @@ try {
     }
 
     try {
-        $result = $service->receiveCallback($db, $payload, true);
+        // Authentication and durable signed evidence precede payment auditing.
+        // Never copy the signed envelope or decoded bank payload into changesets.
+        $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+            $config,
+            ['request_id' => (new UuidGenerator())->generate(),
+             'actor_id' => 'redsys-callback', 'roles' => ['SYSTEM']],
+            ['correlation_id' => $order], 'REDSYS_CALLBACK', 'REDSYS_CALLBACK', 'UC086_REDSYS_CALLBACK'
+        );
+        $result = (new \Prisma\Sif\Service\PaymentActionGateway(
+            $db, new \Prisma\Sif\Database\TransactionRunner($db),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+        ))->run($auditContext, static function (\PDO $db) use ($service, $payload): array {
+            $result = $service->receiveAuthorizedCallbackInTransaction($db, $payload);
+            $result['payment_audit_result'] = $result['duplicate'] ? 'REUSED'
+                : ($result['status'] === 'REVIEW' ? 'PARTIAL'
+                    : ($result['queue_status'] !== null ? 'QUEUED' : 'NO_CHANGE'));
+            return $result;
+        });
+        unset($result['payment_audit_result']);
     } catch (SifException $exception) {
         $quarantine = [
             'Unknown Redsys payment intent' => 'UNKNOWN_SIF_INTENT',

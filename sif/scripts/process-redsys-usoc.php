@@ -57,13 +57,18 @@ try {
         $invoiceService
     );
 
-    $result = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId);
-    $result['entity_invoice_pending'] = $result['entity_invoice_pending'] ?? [
-        'source_type' => 'USOC_ENTITAT',
-        'requires_explicit_billing' => true,
-        'entity_amount' => $usocAmount,
-    ];
-    $result['legacy_sync_executed'] = false;
+    $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(
+        $sifDb, $config, $dsOrder, 'redsys-usoc-cli',
+        static function (\PDO $sifDb) use ($service, $legacyDb, $dsOrder, $usocAmount, $inscriptionId): array {
+        $result = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId);
+        $result['entity_invoice_pending'] = $result['entity_invoice_pending'] ?? [
+            'source_type' => 'USOC_ENTITAT',
+            'requires_explicit_billing' => true,
+            'entity_amount' => $usocAmount,
+        ];
+        $result['legacy_sync_executed'] = false;
+        return $result;
+    });
     unset($result['legacy_sync']);
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;

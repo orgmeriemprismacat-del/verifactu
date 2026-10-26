@@ -5,21 +5,35 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
 
 final class UsocEntityPaymentService
 {
     public function __construct(
         private UsocFinancingCaseRepository $cases,
         private ManualPaymentService $manualPayments,
-        private UsocCaseReconciler $reconciler
+        private UsocCaseReconciler $reconciler,
+        private ?PaymentActionEventWriter $paymentEvents = null
     ) {
     }
 
+    /** An adapter may start the audit attempt before validating its role/input. */
     public function registerByEntityInvoiceUuid(
         \PDO $sifDb,
         string $uuidEntityInvoice,
-        array $input
+        array $input,
+        ?array $auditContext = null,
+        ?PaymentActionAttempt $attempt = null
     ): array {
+        if ($auditContext !== null) {
+            return $this->registerAudited($sifDb, $uuidEntityInvoice, $input, $auditContext, $attempt);
+        }
+        if ($attempt !== null) {
+            throw SifException::validation('USOC payment audit attempt requires its context');
+        }
         $uuidEntityInvoice = trim($uuidEntityInvoice);
         if ($uuidEntityInvoice === '') {
             throw SifException::validation('Missing USOC entity invoice UUID');
@@ -64,6 +78,40 @@ final class UsocEntityPaymentService
         $payment['reconciliation_pending'] = false;
         $payment['usoc_case'] = $reconciled;
 
+        return $payment;
+    }
+
+    private function registerAudited(
+        \PDO $db, string $uuidInvoice, array $input, array $context, ?PaymentActionAttempt $attempt
+    ): array
+    {
+        $events = $this->paymentEvents ?? new PaymentActionEventRepository(new UuidGenerator());
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $case = null;
+        $attempt ??= $gateway->begin(array_merge($context, ['action' => 'CREATE', 'reason_code' => 'UC086_USOC_ENTITY']));
+        $payment = $gateway->runStarted($attempt,
+            function (\PDO $db) use ($uuidInvoice, $input, &$case): array {
+                $uuidInvoice = trim($uuidInvoice);
+                if ($uuidInvoice === '') { throw SifException::validation('Missing USOC entity invoice UUID'); }
+                $case = $this->cases->findByEntityInvoice($db, $uuidInvoice, true);
+                if ($case === null) { throw SifException::conflict('Invoice is not linked to a USOC financing case'); }
+                return $this->manualPayments->registerByUuidInTransaction($db, $uuidInvoice, $input);
+            });
+        // Payment is committed. Reconciliation is a distinct audited phase;
+        // its failure cannot roll back or repeat the already confirmed charge.
+        try {
+            $reconciled = $gateway->run(array_merge($context, [
+                'action' => 'RECONCILE', 'reason_code' => 'UC086_USOC_RECONCILE',
+                'uuid_payment' => $payment['uuid_payment'],
+            ]), fn (\PDO $db): array => $this->reconciler->reconcile(
+                $db, (int) $case['ID_INSC'], (int) $case['IDPAG']
+            ));
+            $payment['reconciliation_pending'] = false;
+            $payment['usoc_case'] = $reconciled;
+        } catch (\Throwable $exception) {
+            $payment['reconciliation_pending'] = true;
+            $payment['reconciliation_error'] = $exception->getMessage();
+        }
         return $payment;
     }
 }

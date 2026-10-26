@@ -186,23 +186,35 @@ projCheck('successful UPDATE without material postcondition rolls back', functio
 projCheck('lost commit response is recovered by reread without another CHARGE', function (): void { $f = new ProjectionFixture(); $original = $f->payments; $f->ambiguousCommit = true; projReject(fn () => projRun($f)); $f->ambiguousCommit = false; projRun($f); projAssert($f->rows[20]['PAGAMENT'] === '20.00' && $f->payments === $original); });
 projCheck('lock-release error does not declare verified success', function (): void { $f = new ProjectionFixture(); $f->unlockFailure = 1; projReject(fn () => projRun($f)); projAssert(count(array_filter($f->trace, fn ($v) => str_starts_with($v, 'unlock:'))) === 2); });
 projCheck('preexisting transaction rejected before any read/write', function (): void { $f = new ProjectionFixture(); $sif = new ProjectionPdo($f, 'sif'); $sif->active = true; projReject(fn () => (new OrdinaryEnrollmentPaymentProjection())->sync($sif, new ProjectionPdo($f, 'web'), PROJ_INVOICE)); projAssert($f->trace === []); });
+// These cases intentionally exercise the opt-in ordinary handoff, not the
+// established IDPAG-only path used while the ordinary-core flag is OFF.
+function projWithManualHandoff(bool $projectionEnabled, callable $test): void {
+    $saved = [];
+    foreach (['SIF_ENV', 'SIF_UC002_ORDINARY_CORE_ENABLED', 'SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED'] as $name) $saved[$name] = getenv($name);
+    putenv('SIF_ENV=test'); putenv('SIF_UC002_ORDINARY_CORE_ENABLED=1');
+    putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED=' . ($projectionEnabled ? '1' : '0'));
+    try { $test(); }
+    finally { foreach ($saved as $name => $value) putenv($value === false ? $name : $name . '=' . $value); }
+}
 projCheck('CURS callback routes manual receipt to full invoice ledger instead of IDPAG sum', function (): void {
-    putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED=1');
-    putenv('SIF_ENV=test');
-    $f = new ProjectionFixture(); $r = (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_INVOICE, 'A2026/1');
-    projAssert($r['projected_payment'] === '60.00' && $f->rows[20]['PAGAMENT'] === '20.00');
-    putenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED');
-    putenv('SIF_ENV');
+    projWithManualHandoff(true, function (): void {
+        $f = new ProjectionFixture(); $r = (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_INVOICE, 'A2026/1');
+        projAssert($r['projected_payment'] === '60.00' && $f->rows[20]['PAGAMENT'] === '20.00');
+    });
 });
 projCheck('disabled CURS handoff refuses an IDPAG-only overwrite', function (): void {
-    $f = new ProjectionFixture();
-    projReject(fn () => (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_INVOICE, 'A2026/1'));
-    projAssert($f->updates === 0);
+    projWithManualHandoff(false, function (): void {
+        $f = new ProjectionFixture();
+        projReject(fn () => (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_INVOICE, 'A2026/1'));
+        projAssert($f->updates === 0);
+    });
 });
 projCheck('CURS handoff cannot project another callback invoice family', function (): void {
-    $f = new ProjectionFixture();
-    projReject(fn () => (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_REFUND, 'A2026/2'));
-    projAssert($f->updates === 0);
+    projWithManualHandoff(true, function (): void {
+        $f = new ProjectionFixture();
+        projReject(fn () => (new CourseLegacyPaymentSyncService())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), 110, 10, PROJ_REFUND, 'A2026/2'));
+        projAssert($f->updates === 0);
+    });
 });
 projCheck('CURS handoff revalidates WEB IDPAG before publishing', function (): void {
     $f = new ProjectionFixture(); projReject(fn () => (new OrdinaryEnrollmentPaymentProjection())->sync(new ProjectionPdo($f, 'sif'), new ProjectionPdo($f, 'web'), PROJ_INVOICE, [10 => 999])); projAssert($f->updates === 0);

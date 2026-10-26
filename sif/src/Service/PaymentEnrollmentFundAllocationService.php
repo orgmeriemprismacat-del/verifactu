@@ -83,6 +83,11 @@ final class PaymentEnrollmentFundAllocationService
             if (!is_string($paymentPayload['amount'] ?? null)) {
                 throw SifException::validation('UC002 requires exact textual receipt amount');
             }
+            foreach (($paymentPayload['allocations'] ?? []) as $row) {
+                if (!is_array($row) || !is_string($row['amount'] ?? null)) {
+                    throw SifException::validation('UC002 requires exact invoice allocation amount strings');
+                }
+            }
             foreach (($paymentPayload['enrollment_allocations'] ?? []) as $row) {
                 if (!is_array($row) || !is_string($row['amount'] ?? null)) {
                     throw SifException::validation('UC002 requires exact enrollment amount strings');

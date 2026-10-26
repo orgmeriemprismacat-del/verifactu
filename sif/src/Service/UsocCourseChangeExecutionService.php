@@ -65,7 +65,26 @@ final class UsocCourseChangeExecutionService
         string $actorId,
         array $roles,
         int $targetIdInsc,
-        array $input
+        array $input,
+        ?array $auditContext = null,
+        ?PaymentActionAttempt $attempt = null
+    ): array {
+        if ($auditContext !== null) {
+            $auditContext['changeset']['execution_boundary'] = 'INDEPENDENT_COMMITS';
+            $auditContext['changeset']['lifecycle_request_id'] = trim($requestId);
+            $gateway = new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator()));
+            $attempt ??= $gateway->begin($auditContext);
+            return (new PaymentProcessPhaseAudit())->runStarted($db, $attempt,
+                fn (): array => $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, $auditContext));
+        }
+        if ($attempt !== null) { throw SifException::validation('USOC audit attempt requires context'); }
+        return $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, null);
+    }
+
+    private function executeCommand(
+        \PDO $db, int $idInsc, int $idpag, string $requestId, string $actorId,
+        array $roles, int $targetIdInsc, array $input, ?array $auditContext = null
     ): array {
         if ($idInsc <= 0) {
             throw SifException::validation('Invalid USOC source enrollment');
@@ -81,7 +100,7 @@ final class UsocCourseChangeExecutionService
         }
         try {
             return $this->executeClaimed(
-                $db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input
+                $db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, $auditContext
             );
         } catch (\Throwable $exception) {
             // A durable FISCAL_EXECUTING marker means effects may already exist.
@@ -126,7 +145,8 @@ final class UsocCourseChangeExecutionService
         string $actorId,
         array $roles,
         int $targetIdInsc,
-        array $input
+        array $input,
+        ?array $auditContext = null
     ): array {
         $requestId = trim($requestId);
         $actorId = trim($actorId);
@@ -321,7 +341,8 @@ final class UsocCourseChangeExecutionService
             (string) $sourceStudent['invoice_uuid'],
             (string) $studentInvoice['uuid_factura'],
             $fundPlan['student'] ?? [],
-            $effectiveAt
+            $effectiveAt,
+            $auditContext
         );
         $entityEconomic = $this->compensate(
             $db,
@@ -332,7 +353,8 @@ final class UsocCourseChangeExecutionService
             $entitySourceUuid,
             (string) $entityInvoice['uuid_factura'],
             $fundPlan['entity'] ?? [],
-            $effectiveAt
+            $effectiveAt,
+            $auditContext
         );
 
         $studentStatus = $this->invoicePaymentStatus($db, (string) $studentInvoice['uuid_factura']);
@@ -553,7 +575,8 @@ final class UsocCourseChangeExecutionService
         string $sourceInvoiceUuid,
         string $targetInvoiceUuid,
         array $plan,
-        string $effectiveAt
+        string $effectiveAt,
+        ?array $auditContext = null
     ): array {
         $amount = $this->money($plan['compensate_amount'] ?? '0.00');
         $due = $this->money($plan['amount_due'] ?? '0.00');
@@ -574,7 +597,7 @@ final class UsocCourseChangeExecutionService
         }
 
         $movements = [];
-        $payment = $this->paymentService->registerPayment([
+        $payload = [
             'idempotency_key' => $this->keys->key($requestId, $role, 'COMPENSATE'),
             'movement_type' => 'COMPENSATION',
             'method' => 'COMPENSACIO',
@@ -588,11 +611,25 @@ final class UsocCourseChangeExecutionService
                 'amount' => $amount,
                 'allocation_type' => 'COURSE_CHANGE_COMPENSATION',
             ]],
-        ], function (\PDO $transactionDb) use (&$movements,$requestId,$role,$sourceIdInsc,$targetIdInsc,$sourceInvoiceUuid,$targetInvoiceUuid,$amount): void {
+        ];
+        $afterPersist = function (\PDO $transactionDb) use (&$movements,$requestId,$role,$sourceIdInsc,$targetIdInsc,$sourceInvoiceUuid,$targetInvoiceUuid,$amount): void {
             $movements = [(new UsocCourseChangeFundTransferService($this->fundMovements,new \Prisma\Sif\Repository\InvoiceReadRepository()))
                 ->transfer($transactionDb,$this->keys->key($requestId,$role,'COMPENSATE') . '|TRANSFER',
                     $sourceIdInsc,$targetIdInsc,$sourceInvoiceUuid,$targetInvoiceUuid,$amount,$requestId)];
-        });
+        };
+        if ($auditContext === null) {
+            $payment = $this->paymentService->registerPayment($payload, $afterPersist);
+        } else {
+            $context = $auditContext;
+            $context['action'] = 'LINK_COMPENSATION';
+            $context['changeset'] = ['scope' => 'USOC_COURSE_CHANGE_COMPENSATION', 'execution_boundary' => 'ATOMIC',
+                'lifecycle_request_id' => $requestId, 'payer_role' => $role,
+                'source_invoice_uuid' => $sourceInvoiceUuid, 'target_invoice_uuid' => $targetInvoiceUuid];
+            $payment = (new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())))->run(
+                    $context, fn (\PDO $transactionDb): array => $this->paymentService->registerPaymentInTransaction(
+                        $transactionDb, $payload, $afterPersist));
+        }
 
         return [
             'compensate_amount' => $amount,

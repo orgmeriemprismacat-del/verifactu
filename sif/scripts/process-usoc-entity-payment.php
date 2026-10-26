@@ -48,8 +48,13 @@ try {
         new UsocCaseReconciler($cases)
     );
 
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config, ['request_id' => (new UuidGenerator())->generate(),
+            'actor_id' => 'usoc-entity-payment-cli', 'roles' => ['SYSTEM']],
+        [], 'CREATE', 'CLI', 'UC086_USOC_ENTITY'
+    );
     echo json_encode(
-        $service->registerByEntityInvoiceUuid($db, $uuidFactura, $input),
+        $service->registerByEntityInvoiceUuid($db, $uuidFactura, $input, $auditContext),
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     ), PHP_EOL;
     exit(0);

@@ -170,11 +170,11 @@ final class InternalInstallmentPaymentGatewayTest
             'ACCESS_DENIED:REJECTED',
             (string) $db->query(
                 "SELECT CONCAT(ACTION, ':', RESULT)
-                 FROM payment_action_event LIMIT 1"
+                 FROM payment_action_event WHERE IS_TERMINAL = 1 LIMIT 1"
             )->fetchColumn()
         );
         Assert::same(
-            2,
+            3,
             (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()
         );
         Assert::same(

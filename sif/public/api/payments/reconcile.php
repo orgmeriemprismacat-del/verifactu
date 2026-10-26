@@ -11,6 +11,9 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\TpvReconciliationRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\TpvReconciliationService;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -52,40 +55,62 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) (($config['payments']['reconcile_roles'] ?? []))
     )));
-    if ($allowedRoles === []) {
-        throw new RuntimeException('Payment reconciliation roles are not configured');
-    }
 
     $roles = array_values(array_filter(array_map(
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])
     )));
-    if (array_intersect($roles, $allowedRoles) === []) {
-        throw SifException::forbidden('Payment reconciliation role is not authorized');
-    }
-
     $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
-
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if ($action !== 'reconcile_tpv_file') {
-        throw SifException::validation('Unknown payment reconciliation action');
-    }
+    $validJson = is_array($payload);
+    $payload = $validJson ? $payload : [];
 
     $service = new TpvReconciliationService(
         new TransactionRunner($db),
         new TpvReconciliationRepository(new UuidGenerator())
     );
 
-    JsonResponse::send($service->reconcile(
-        (string) ($payload['input_hash'] ?? ''),
-        (string) ($payload['idempotency_key'] ?? ''),
-        (string) ($actor['actor_id'] ?? ''),
-        (string) ($payload['correlation_id'] ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '')),
-        is_array($payload['rows'] ?? null) ? $payload['rows'] : []
-    ));
+    $auditMetadataError = null;
+    try {
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, array_diff_key($payload, ['idempotency_key' => true]),
+            'RECONCILE', 'RECONCILIATION', 'UC086_TPV_RECONCILE'
+        );
+    } catch (SifException $exception) {
+        $auditMetadataError = $exception;
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'RECONCILE', 'RECONCILIATION', 'UC086_INVALID_AUDIT_METADATA'
+        );
+    }
+    $context['actor_type'] = 'HUMAN';
+    // Reconciliation keys allow 140 characters; do not store them as payment keys.
+    $context['payment_idempotency_key'] = null;
+    $result = (new PaymentActionGateway(
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($context, static function (\PDO $db) use ($roles, $allowedRoles, $validJson, $payload, $service, $actor, $auditMetadataError): array {
+        if ($allowedRoles === []) {
+            throw new RuntimeException('Payment reconciliation roles are not configured');
+        }
+
+        if (array_intersect($roles, $allowedRoles) === []) {
+            throw SifException::forbidden('Payment reconciliation role is not authorized');
+        }
+        if (!$validJson) {
+            throw SifException::validation('Invalid JSON');
+        }
+        if ($auditMetadataError !== null) { throw $auditMetadataError; }
+        if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'reconcile_tpv_file') {
+            throw SifException::validation('Unknown payment reconciliation action');
+        }
+        return $service->reconcileInTransaction(
+            $db,
+            (string) ($payload['input_hash'] ?? ''),
+            (string) ($payload['idempotency_key'] ?? ''),
+            (string) ($actor['actor_id'] ?? ''),
+            (string) ($payload['correlation_id'] ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '')),
+            is_array($payload['rows'] ?? null) ? $payload['rows'] : []
+        );
+    });
+    JsonResponse::send($result);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }

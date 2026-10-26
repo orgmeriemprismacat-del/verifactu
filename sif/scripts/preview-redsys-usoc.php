@@ -28,6 +28,7 @@ if ($dsOrder === '' || $usocAmount === null || $inscriptionId === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-redsys-usoc', 'EXPORT');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
     $notification = validatedNotification($notifications, $sifDb, $dsOrder);

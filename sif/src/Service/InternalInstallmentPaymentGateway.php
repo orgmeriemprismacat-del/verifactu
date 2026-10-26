@@ -42,6 +42,8 @@ final class InternalInstallmentPaymentGateway
             is_array($rawInput) ? $rawInput : []
         );
 
+        $context = $this->audit->requested($db, $context);
+
         if ($this->allowedRoles === [] || array_intersect($roles, $this->allowedRoles) === []) {
             $this->audit->rejected(
                 $db,
@@ -51,9 +53,6 @@ final class InternalInstallmentPaymentGateway
             );
             throw SifException::forbidden('Installment payment role is not authorized');
         }
-
-        $this->audit->requested($db, $context);
-
         try {
             if (!is_array($rawInput)) {
                 throw SifException::validation('Invalid installment input');

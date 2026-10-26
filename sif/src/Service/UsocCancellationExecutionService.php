@@ -75,7 +75,28 @@ final class UsocCancellationExecutionService
         string $requestId,
         string $actorId,
         array $roles,
-        array $input
+        array $input,
+        ?array $auditContext = null,
+        ?PaymentActionAttempt $attempt = null
+    ): array {
+        if ($auditContext !== null) {
+            if (preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', trim($requestId)) === 1
+                && is_array($auditContext['changeset'] ?? [])) {
+                $auditContext['changeset']['lifecycle_request_id'] = trim($requestId);
+            }
+            $gateway = new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator()));
+            $attempt ??= $gateway->begin($auditContext);
+            return (new PaymentProcessPhaseAudit())->runStarted($db, $attempt,
+                fn (): array => $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $input, $auditContext));
+        }
+        if ($attempt !== null) { throw SifException::validation('USOC audit attempt requires context'); }
+        return $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $input, null);
+    }
+
+    private function executeCommand(
+        \PDO $db, int $idInsc, int $idpag, string $requestId, string $actorId,
+        array $roles, array $input, ?array $auditContext
     ): array {
         $requestId = $this->requestId($requestId);
         $actorId = trim($actorId);
@@ -296,7 +317,8 @@ final class UsocCancellationExecutionService
                     $payerResults[$role],
                     $approvedFiscal[$role] ?? null,
                     $fiscalActors[$role] ?? null,
-                    $fiscalPreviews[$role] ?? null
+                    $fiscalPreviews[$role] ?? null,
+                    $auditContext
                 );
                 $payerResults[$role] = array_merge($payerResults[$role], $completed);
             }
@@ -412,7 +434,8 @@ final class UsocCancellationExecutionService
         array &$progress,
         ?array $fiscalApproval,
         ?array $fiscalActor,
-        ?string $approvedPreviewFingerprint
+        ?string $approvedPreviewFingerprint,
+        ?array $auditContext
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
@@ -459,7 +482,7 @@ final class UsocCancellationExecutionService
         if ($decision['economic_action'] === 'REFUND') {
             $progress['phase'] = 'ECONOMIC_REQUESTED';
             $this->checkpoint($db, $requestId, $role, $progress);
-            $refund = $this->refunds->registerByUuid(
+            $register = fn (): array => $this->refunds->registerByUuid(
                 $db,
                 $invoiceUuid,
                 [
@@ -473,6 +496,15 @@ final class UsocCancellationExecutionService
                     'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
                 ]
             );
+            $refund = $auditContext === null ? $register() : (new PaymentActionGateway(
+                $db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())
+            ))->run(array_merge($auditContext, [
+                'action' => 'LINK_REFUND', 'changeset' => array_merge($auditContext['changeset'] ?? [], [
+                    'scope' => 'USOC_CANCELLATION_REFUND', 'lifecycle_request_id' => $requestId,
+                    'uuid_invoice' => $invoiceUuid, 'payer_role' => $role, 'execution_boundary' => 'ATOMIC',
+                ]),
+            ]), $register);
             $progress['uuid_refund_payment'] = $refund['uuid_payment'] ?? null;
             $progress['phase'] = 'ECONOMIC_COMMITTED';
             $this->checkpoint($db, $requestId, $role, $progress);
