@@ -1,0 +1,26 @@
+{
+  "uc": "UC-008",
+  "date": "2026-10-14",
+  "kind": "local_regression_evidence_not_preproduction_acceptance",
+  "base_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "base_tree": "b67889ed369c932ac3bc1830112b423cca759050",
+  "source_pr_236_head": "9ea52829f4b98d676e47fc973f17d45d3e8fd385",
+  "runtime": {"node": "22.16.0", "php": "8.4.24"},
+  "scope": "Exact Git-blob-verified files; partial extraction, not a complete checkout. DOM/HTTP test doubles and disabled CLI probe only.",
+  "blobs": {
+    "main_app_js": "b3c1c87c317e6d3a63860cbb9c54abd465aee198",
+    "patched_app_js": "b4abb93a7ff8689c7d5535248e7b0df11d6e0f2c",
+    "node_runner": "6d3f6d2a17f478a251dc12021ef5610f8a69373d",
+    "unchanged_alternate_writer": "1ede80af779ace2d61caa717c1886e19bce904a0",
+    "unchanged_disabled_writer_test": "6a8a55e00ca3047e0e7eeecc2d73db0c66b26b3c"
+  },
+  "node_baseline": {"result": "FAIL_REPRODUCED", "pass": 4, "fail": 37, "total": 41, "exit_code": 1},
+  "node_patched": {"result": "PASS", "pass": 41, "fail": 0, "total": 41, "exit_code": 0},
+  "node_syntax": {"result": "PASS", "files": 2},
+  "php_syntax": {"result": "PASS", "files": 2},
+  "php_disabled_writer": {"result": "PASS", "exit_code": 0, "probed_worker_exit_code": 2},
+  "not_executed": ["full_PHP_suite", "MySQL", "real_concurrency", "browser", "real_HTTP_session_ACL_CSRF", "launch_handshake", "HTTP_redirect_transport", "PDF_custody", "SMTP", "Redsys", "AEAT", "PRE_acceptance"],
+  "operations_performed": {"merge": false, "deployment": false, "FTP": false, "database_migration": false, "flag_activation": false},
+  "uc_closed": false,
+  "safe_to_deploy": false
+}

@@ -18,6 +18,10 @@
     const detail = document.getElementById('detail');
     const alertBox = document.getElementById('alert');
     let currentIncidentId = null;
+    // Pending idempotency keys live only in this tab's memory; never persist
+    // evidence, user data or keys in localStorage or URLs.
+    const uncertainMutations = new Map();
+    let mutationInFlight = false;
 
     const esc = value => {
         const div = document.createElement('div');
@@ -66,8 +70,9 @@
             body: JSON.stringify(payload)
         });
         const json = await response.json().catch(() => ({ok: false, error: 'Resposta JSON no vàlida'}));
-        if (!response.ok || json.ok === false) {
-            const error = new Error(json.error || 'Operació SIF fallida');
+        if (!response.ok || !json || Array.isArray(json) || json.ok !== true) {
+            const message = json && typeof json.error === 'string' ? json.error : 'Operació SIF fallida';
+            const error = new Error(message);
             error.status = response.status;
             throw error;
         }
@@ -82,6 +87,62 @@
     function hideAlert() {
         alertBox.textContent = '';
         alertBox.className = 'alert hidden';
+    }
+
+    // Send at most one mutation at a time. When the result is ambiguous
+    // (network failure, invalid response or HTTP 5xx), preserve its exact
+    // operation identity for a manual retry with the same incident and payload.
+    // A definite 4xx denial clears it. A confirmed mutation clears it before
+    // refreshing the read-only panel, so refresh errors cannot resend writes.
+    async function runMutation(payload, successMessage, resetForm = null) {
+        if (mutationInFlight) return;
+        mutationInFlight = true;
+        hideAlert();
+        const operation = String(payload.action) + '|' + String(payload.incident_id);
+        try {
+            try {
+                const signature = JSON.stringify(payload);
+                let attempt = uncertainMutations.get(operation);
+                if (!attempt || attempt.signature !== signature) {
+                    const operationId = uid();
+                    attempt = {
+                        signature,
+                        correlation_id: operationId,
+                        idempotency_key: 'PANEL|' + String(payload.action).toUpperCase() +
+                            '|' + payload.incident_id + '|' + operationId
+                    };
+                }
+                uncertainMutations.set(operation, attempt);
+                await call({
+                    ...payload,
+                    correlation_id: attempt.correlation_id,
+                    idempotency_key: attempt.idempotency_key
+                });
+                uncertainMutations.delete(operation);
+            } catch (error) {
+                // A definite backend 4xx rejection has not committed an action.
+                // Unknown outcomes retain the same key for an identical manual
+                // retry, preventing duplicate journal writes.
+                if ([401, 403, 404, 409, 422].includes(Number(error?.status))) {
+                    uncertainMutations.delete(operation);
+                }
+                const message = error instanceof Error ? error.message : 'Operació SIF fallida.';
+                showAlert([401, 403, 404, 409, 422].includes(Number(error?.status))
+                    ? message
+                    : message + ' No es pot confirmar el resultat; consulteu l’expedient abans de reintentar.');
+                return;
+            }
+
+            if (resetForm) resetForm.reset();
+            if (await refreshAll()) {
+                showAlert(successMessage, 'success');
+            } else {
+                showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+            }
+        } finally {
+            // Hold the UI mutation lock through the post-write refresh too.
+            mutationInFlight = false;
+        }
     }
 
     async function loadSummary() {
@@ -204,13 +265,7 @@
     }
 
     function operationBase(action) {
-        const operationId = uid();
-        return {
-            action,
-            incident_id: currentIncidentId,
-            correlation_id: operationId,
-            idempotency_key: 'PANEL|' + action.toUpperCase() + '|' + currentIncidentId + '|' + operationId
-        };
+        return {action, incident_id: currentIncidentId};
     }
 
     async function refreshAll() {
@@ -218,8 +273,10 @@
         try {
             await Promise.all([loadSummary(), loadList()]);
             if (currentIncidentId) await loadDetail(currentIncidentId);
+            return true;
         } catch (error) {
             showAlert(error.message);
+            return false;
         }
     }
 
@@ -244,21 +301,23 @@
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
-                reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Assignació registrada.', 'success');
-            await refreshAll();
+            await runMutation(
+                {...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
+                    reason_code: data.get('reason_code'), details: data.get('details') || null},
+                'Assignació registrada.'
+            );
         });
 
         document.getElementById('evidence-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('evidence'), reason_code: data.get('reason_code'),
-                details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}});
-            showAlert('Evidència registrada.', 'success');
-            event.currentTarget.reset();
-            await refreshAll();
+            await runMutation(
+                {...operationBase('evidence'), reason_code: data.get('reason_code'),
+                    details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}},
+                'Evidència registrada.',
+                event.currentTarget
+            );
         });
 
         document.getElementById('close-form').addEventListener('submit', async event => {
@@ -271,20 +330,22 @@
                 showAlert('RESOLVED exigeix evidència de verificació.');
                 return;
             }
-            await call({...operationBase(action), reason_code: data.get('reason_code'),
-                closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
-                evidence: evidenceRef ? {reference: evidenceRef} : null});
-            showAlert('Expedient tancat.', 'success');
-            await refreshAll();
+            await runMutation(
+                {...operationBase(action), reason_code: data.get('reason_code'),
+                    closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
+                    evidence: evidenceRef ? {reference: evidenceRef} : null},
+                'Expedient tancat.'
+            );
         });
 
         document.getElementById('reopen-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Incidència reoberta.', 'success');
-            await refreshAll();
+            await runMutation(
+                {...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null},
+                'Incidència reoberta.'
+            );
         });
     }
 
