@@ -1,0 +1,65 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "baseline_main": "0393b9b277791c08b3c16e25749151492b6e775a",
+  "method": "Execute exact source JS files in V8 function with read-only in-memory node:fs/node:path/process shims; all PHP sources loaded unchanged from exact GitHub blob SHAs. Not native Node, PHP, HTTP, SMTP or DB.",
+  "tests": [
+    {
+      "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "sha": "5046f67e43942433224445fbec7f0b1cf6ff8427",
+      "pass": 21,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "sha": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+      "pass": 20,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "sha": "1b9c76282a8e0ad5d2547357ea339354fd494e1d",
+      "pass": 21,
+      "fail": 0,
+      "exit": 0
+    }
+  ],
+  "sources": {
+    "sif/src/Service/Uc049InvoiceEmailPreflight.php": "c32e37d79c60e17efaeea4c918e11351b907a021",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "4ec333e4f5e68dcb570ad296e7860fb7318bb528",
+    "sif/scripts/inspect-uc049-invoice-email.php": "dcdefa743e0343bb9b18f069baa0fcab13251d75",
+    "sif/tests/run-uc049-invoice-mail-preflight-pure.php": "fb513307647e4741e546cbdd86cda3ac3255ade2",
+    "sif/public/api/notifications/uc049-preview.php": "732038e01f15d4bfeb0dc16511d2e7f2119b0ffb",
+    "sif/src/Service/Uc049PreviewRequest.php": "9dcbd479d874622768f8f83b6880e8937d1032e3",
+    "sif/tests/run-uc049-preview-api-no-db.php": "0a92d0a0b4e24d26e9cf9ee7e40132b284dde847",
+    "sif/src/Service/Uc049PreviewAuditService.php": "72863b0945f2e29d496742bf4dbce061ae9a6fec",
+    "sif/tests/run-uc049-preview-audit-no-db.php": "f99a08f5d06fec6f87622c208ff557bf7aaaaed6"
+  },
+  "total": {
+    "pass": 62,
+    "fail": 0
+  },
+  "independentStrictOutbox": {
+    "pass": 15,
+    "fail": 2,
+    "expectedFailIds": [
+      "UC049-G1",
+      "UC049-G7"
+    ],
+    "evidence": "2026-10-24-pack-fiscal-mail-boundary-v8.json"
+  },
+  "not_executed": [
+    "Native Node commands",
+    "Native PHP runners",
+    "MySQL",
+    "HMAC live server",
+    "SMTP or email delivery",
+    "release manifest and hosting",
+    "PDF/QR optical E2E",
+    "GitHub Actions successful job"
+  ],
+  "decision": "Partial UC; preview implementation not integrated in main; no send enabled."
+}
