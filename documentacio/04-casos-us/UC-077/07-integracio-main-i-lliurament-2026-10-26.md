@@ -21,3 +21,7 @@ Evidències noves a `documentacio/05-proves-i-evidencies/UC-077/2026-10-26-main-
 El runner UC009 arriba a 24/25: les proves funcionals passen, però la comprovació de procedència continua fixada a la fotografia anterior. Es conserva intacta: cal una nova revisió de procedència abans de GO; no s'han substituït els hashes per simular una aprovació. L'evidència inclou el log complet amb aquest resultat no satisfactori.
 
 DOCUMENTAT i IMPLEMENTAT en branca; PROVAT localment segons els logs. No VERIFICAT al hosting ni DESPLEGAT. DEC-UC077-WORKER-2026-10-26-01 continua PROPOSADA/PENDENT DE DECISIÓ per les concrecions tècniques, sense nova aprovació fiscal. NO-GO operatiu i de merge fins a ratificació i revisió de procedència. Accés privat DEV/PRE i certificat AEAT TEST no disponibles; no s'ha activat cap flag ni enviat a AEAT real.
+
+## Continuació posterior
+
+La revisió tècnica de procedència de la candidata es completa amb una capa explícita, preservant la comprovació històrica: [dossier 08](08-procedencia-candidata-i-validacio-ajornada-2026-10-26.md). La responsable confirma que no hi ha entorn disponible fins a completar la compra i pujar el codi. Supera la descripció anterior d’accés simplement absent; no canvia la ratificació pendent ni acredita CI o hosting.

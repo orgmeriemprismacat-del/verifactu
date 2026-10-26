@@ -22,6 +22,7 @@ on:
       - 'sif/config/sif.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/database/migrations/**'
+      - 'sif/tests/run-uc077-provenance-no-db.php'
       - 'sif/tests/run-uc077-queue-sqlite.php'
       - 'sif/tests/run-uc077-mysql.php'
       - 'sif/tests/run-uc054-queue-*.php'
@@ -35,6 +36,10 @@ on:
       - 'sif/tests/Integration/Uc077QueuePreflightTest.php'
       - 'sif/tests/Support/Uc077ConcurrentAeatWorker.php'
       - '.github/workflows/uc077-queue-offline.yml'
+      - 'documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json'
+      - 'documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php'
+      - 'documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php'
+      - 'sif/scripts/run-uc009-offline.php'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,6 +53,8 @@ jobs:
           php-version: '8.4'
           extensions: pdo_sqlite, mbstring, dom, tokenizer
           coverage: none
+      - run: php sif/tests/run-uc077-provenance-no-db.php
+      - run: php sif/scripts/run-uc009-offline.php --uc077-candidate
       - run: php sif/tests/run-uc077-queue-sqlite.php
       - run: php sif/tests/run-uc008-aeat-worker-journal-contract.php
       - run: php sif/tests/run-uc054-queue-alerts-pure.php
