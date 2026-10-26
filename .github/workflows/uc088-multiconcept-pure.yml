@@ -1,0 +1,65 @@
+name: UC-088 multiconcept pure contract
+
+on:
+  pull_request:
+    paths:
+      - "sif/tests/run-uc088-multiconcept-contract-no-db.php"
+      - "sif/tests/run-uc088-all-pure-no-db.php"
+      - "sif/tests/run-uc088-all-pure-runner-selftest.php"
+      - "sif/tests/run-uc088-worker-boundary-wiring-static.php"
+      - "sif/tests/run-uc088-routing-corners-no-db.php"
+      - "sif/tests/run-uc088-mixed-receipt-no-db.php"
+      - "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php"
+      - "sif/tests/run-uc088-fiscal-document-reader-no-db.php"
+      - "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
+      - "sif/src/Service/SharedReceiptFiscalDocumentReader.php"
+      - "sif/src/Service/SharedReceiptFiscalDocuments.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/src/Service/SharedReceiptWorkerBridge.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/Aeat/FiscalSnapshotFactory.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Service/FiscalTextXmlGuard.php"
+      - "sif/src/autoload.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/src/Service/SharedReceiptDistributionCoordinator.php"
+      - "documentacio/04-casos-us/UC-088/**"
+      - ".github/workflows/uc088-multiconcept-pure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc088-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: none
+      - name: PHP syntax
+        run: |
+          php -l sif/tests/run-uc088-multiconcept-contract-no-db.php
+          php -l sif/tests/run-uc088-all-pure-no-db.php
+          php -l sif/tests/run-uc088-all-pure-runner-selftest.php
+          php -l sif/tests/run-uc088-worker-boundary-wiring-static.php
+          php -l sif/tests/run-uc088-routing-corners-no-db.php
+          php -l sif/tests/run-uc088-mixed-receipt-no-db.php
+          php -l sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php
+          php -l sif/tests/run-uc088-fiscal-document-reader-no-db.php
+          php -l sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+          php -l sif/src/Service/SharedReceiptFiscalDocuments.php
+          php -l sif/src/Service/SharedReceiptFiscalDocumentReader.php
+          php -l sif/src/Domain/DecimalAmount.php
+          php -l sif/src/Service/InvoicePayloadValidator.php
+          php -l sif/src/Aeat/FiscalSnapshotFactory.php
+          php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+          php -l sif/src/Service/SharedReceiptDistributionCoordinator.php
+      - name: UC-088 aggregate runner pipe and failure regression
+        run: php sif/tests/run-uc088-all-pure-runner-selftest.php
+      - name: UC-088 current pure routing and invoice lines
+        run: |
+          php sif/tests/run-uc088-all-pure-no-db.php

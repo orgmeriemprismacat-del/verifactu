@@ -1,0 +1,344 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-20",
+  "scope": "Non-competing audit branch #932: F1 fiscal fixture and worker wiring",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "source_blobs": [
+    {
+      "path": "sif/tests/run-uc088-multiconcept-contract-no-db.php",
+      "sha": "816119e6c94dc9cb7c733cce3f82949319d157dc",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "sha": "57d55da836336543cbef5cdad3b0f2adbbee7a22",
+      "origin": "archive/uc088-1144-before-owner-overlap-20261020-e4cd5e1d",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "sha": "372d83d28ca4d642f71b93898dc75a066ced5b85",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sha": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "branch": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-routing-corners-no-db.php",
+      "sha": "55730538b9c9993780a725d94a3d980edbff9704",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php",
+      "sha": "71525c2c8c6508de45353a4d9f9cbf7589af0017",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "branch": "main"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "branch": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-mixed-receipt-no-db.php",
+      "sha": "877ee061344aff5788f3312db1128c925b95b6b7",
+      "branch": "audit/uc088-multiconcept-contract-20261015"
+    },
+    {
+      "path": "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php",
+      "sha": "b6b677c59778b93df947b87a9404d40095817a04",
+      "source": "PR #932"
+    },
+    {
+      "path": "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+      "sha": "2d6a6d87215aa7429511f98bcc0b2eb659ba317b",
+      "source": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-shared-fiscal-documents-no-db.php",
+      "sha": "46fdea408f1e50c411988860fe6b84b171c7da13",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptFiscalDocumentReader.php",
+      "sha": "8d9536a8868a76844280c96f61b2b575a4967783",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptFiscalDocuments.php",
+      "sha": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "source": "main"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-no-db.php",
+      "sha": "ddeee9062354794a82ccfa647761ecec12b5f266",
+      "source": "PR #932, exact local copy"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-no-db.php",
+      "sha": "b821157d6b0ed8d8f07b3cc28600b0bfccbefa18",
+      "scope": "corrected aggregate runner in PR #932"
+    },
+    {
+      "path": "sif/tests/run-uc088-all-pure-runner-selftest.php",
+      "sha": "841d671b9273644545b64e25ce5d27b116c2ae9f",
+      "scope": "new pipe-stress and fail-isolation selftest"
+    }
+  ],
+  "executed": [
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-multiconcept-contract-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-worker-boundary-wiring-static.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "SharedReceiptWorkerBridge.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 static runner",
+      "command": "php sif/tests/run-uc088-worker-boundary-wiring-static.php",
+      "result": "PASS",
+      "checks_passed": 14,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "files_byte_exact": true
+    },
+    {
+      "type": "control negatiu de la prova estàtica",
+      "case": "eliminar temporalment SharedSingleRecipientWorkerBoundary::assertSupported del bridge en còpia descartable",
+      "result": "FAIL_ESPERAT",
+      "exit_code": 255,
+      "restored": true
+    },
+    {
+      "type": "revisió estàtica de fonts reals GitHub",
+      "result": "PASS",
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "areas": [
+        "fixture complet ES",
+        "província negativa",
+        "adreça negativa",
+        "guard postal canònic",
+        "província ES obligatòria",
+        "ordre de guard/soldament",
+        "paritat del runner"
+      ]
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 exact-main routing policy pure tests",
+      "command": "php sif/tests/run-uc088-routing-corners-no-db.php",
+      "result": "PASS",
+      "checks_passed": 13,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "source_git_blobs_exact": true
+    },
+    {
+      "type": "routing test negative control",
+      "result": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "mutation": "Remove duplicate immutable issue-order branch in disposable copy of main routing policy",
+      "first_failure": "UC-088 routing FAIL: accepted duplicate immutable issue order",
+      "reverted": true,
+      "restored_git_blob": "71525c2c8c6508de45353a4d9f9cbf7589af0017"
+    },
+    {
+      "type": "PHP 8.4.24 lint",
+      "file": "run-uc088-mixed-receipt-no-db.php",
+      "result": "PASS",
+      "git_blob_exact": true
+    },
+    {
+      "type": "PHP 8.4.24 exact-main pure mixed receipt",
+      "command": "php sif/tests/run-uc088-mixed-receipt-no-db.php",
+      "result": "PASS",
+      "checks_passed": 8,
+      "checks_failed": 0,
+      "exit_code": 0,
+      "source_git_blobs_exact": true,
+      "coverage": "F1 anterior 30 EUR + 20 EUR descoberts sobre rebut de 50 EUR, un únic idempotency_key fiscal nou, 30 EUR pendents, preinvoice 409, subcent 422"
+    },
+    {
+      "type": "Exact SHA PHP CLI",
+      "result": "PASS",
+      "php_version": "8.4.24",
+      "classes": "SharedReceiptFiscalDocuments, SharedReceiptFiscalDocumentReader, DecimalAmount",
+      "sha_matching": 6,
+      "details": "verified SHA of all added real source/classes and test files; main autoload and SifException also matched"
+    },
+    {
+      "type": "PHP 8.4.24 no-DB execution",
+      "command": "php sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php",
+      "assertions_pass": 23,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "result": "PASS",
+      "meaning": "new cents/anchor/status/duplicate regression",
+      "code_sha_verified": true
+    },
+    {
+      "type": "PHP 8.4.24 no-DB execution",
+      "command": "php sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+      "assertions_pass": 10,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "result": "PASS",
+      "meaning": "existing main test; simulated PDO FOR UPDATE, no database",
+      "code_sha_verified": true
+    },
+    {
+      "type": "PHP 8.4.24 no-DB execution",
+      "command": "php sif/tests/run-uc088-shared-fiscal-documents-no-db.php",
+      "assertions_pass": 21,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "result": "PASS",
+      "meaning": "existing main regression",
+      "code_sha_verified": true
+    },
+    {
+      "type": "negative control on disposable copy of actual fiscal projection source",
+      "status": "FAIL_EXPECTED",
+      "exit_code": 255,
+      "original_source_blob": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+      "mutation": "Temporarily remove only $sum !== $expectedCents from the pure projection guard",
+      "first_failure": "UC-088 multi-issued projection FAIL: accepted receipt amount differs from sum",
+      "source_restored": true,
+      "sha_after_restore": "e8e17768d123a72cb5da23ad9b0eb6661197b75a",
+      "rerun_after_restore": "23 PASS, 0 FAIL"
+    },
+    {
+      "type": "php -l",
+      "status": "PASS",
+      "count": 6,
+      "files": [
+        "sif/src/Domain/DecimalAmount.php",
+        "sif/src/Service/SharedReceiptFiscalDocuments.php",
+        "sif/src/Service/SharedReceiptFiscalDocumentReader.php",
+        "sif/tests/run-uc088-multi-issued-invoice-projection-no-db.php",
+        "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+        "sif/tests/run-uc088-shared-fiscal-documents-no-db.php"
+      ]
+    },
+    {
+      "type": "PHP 8.4.24 aggregate runner syntax",
+      "result": "PASS",
+      "command": "php -l sif/tests/run-uc088-all-pure-no-db.php",
+      "source_git_sha_exact": true
+    },
+    {
+      "type": "aggregate runner simulated success",
+      "result": "PASS",
+      "summary": "7 dummy no-DB script processes completed; the aggregate exit code was 0",
+      "assertions_about_real_suites": 0,
+      "real_application_tests": false
+    },
+    {
+      "type": "aggregate runner simulated failure",
+      "result": "PASS",
+      "summary": "one dummy child exited 9; orchestrator reported 6 PASS / 1 FAIL and exited 1 after continuing other children",
+      "real_application_tests": false
+    },
+    {
+      "type": "aggregate runner missing child",
+      "result": "PASS",
+      "summary": "one dummy child absent and one dummy child exited 9; orchestrator reported 5 PASS / 2 FAIL and exited 1",
+      "real_application_tests": false
+    },
+    {
+      "type": "exact-blob aggregate runner pre-fix negative control",
+      "php": "8.4.24",
+      "original_blob": "ddeee9062354794a82ccfa647761ecec12b5f266",
+      "scenario": "First synthetic child writes 262144 bytes on stderr while aggregate reads stdout to EOF",
+      "command": "timeout 3 php sif/tests/run-uc088-all-pure-no-db.php",
+      "expected_failure": "hung process terminated",
+      "exit_code": 124,
+      "meaning": "Deadlock reproduced in prior code, not a fiscal test failure"
+    },
+    {
+      "type": "exact-blob aggregate runner post-fix pipe stress",
+      "php": "8.4.24",
+      "source_blob": "b821157d6b0ed8d8f07b3cc28600b0bfccbefa18",
+      "scenario": "Child writes 262144 bytes to stdout and 262144 bytes to stderr, parent drains both concurrently",
+      "result": "PASS",
+      "exit_code": 0,
+      "child_suites": "7 PASS, 0 FAIL",
+      "observed_stderr_bytes": 262144,
+      "meaning": "No blocked pipe; synthetic children only"
+    },
+    {
+      "type": "aggregate runner selftest executable",
+      "php": "8.4.24",
+      "source_blob": "841d671b9273644545b64e25ce5d27b116c2ae9f",
+      "command": "php sif/tests/run-uc088-all-pure-runner-selftest.php",
+      "result": "PASS",
+      "assertions_pass": 11,
+      "assertions_fail": 0,
+      "exit_code": 0,
+      "scenarios": [
+        "large stdout/stderr",
+        "seven synthetic children success",
+        "one child exits 9, rest continue",
+        "missing child and failed child both recorded"
+      ],
+      "meaning": "11 selftest assertions are NOT included in the 89 application contract assertions"
+    }
+  ],
+  "not_executed": [
+    "php sif/tests/run-uc088-multiconcept-contract-no-db.php amb tot l'arbre autoload/dependències reals",
+    "regressions completes del repositori",
+    "MySQL 8 / locks / rollback / concurrència",
+    "Redsys sandbox / callbacks i cues reals",
+    "AEAT/XML, PDF/QR, SMTP/outbox, HTTP i entorns DEV/PRE/PROD"
+  ],
+  "why_fixture_revalidated": "main InvoicePayloadValidator ara exigeix FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration abans de la validació monetària; l'antic F1 de prova només contenia nom i NIF.",
+  "invariant": "El runner fiscal és una prova de contractes purs; no executa N factures noves / 1 CHARGE, ni autoritza fiscalitat multireceptor.",
+  "overlapping_prs": "#1099 propietària del guard fiscal runtime; #1144 tancada sense merge; #932 només proves i documentació; #961 només abast.",
+  "safety": "Cap merge, deploy, FTP, DDL, flags ni dades reals.",
+  "summary": "89 existing pure/simulated application contract assertions PASS. New coordinator regression: old runner timeout exit 124 reproduced; corrected real runner drain test success, 11/11 PHP selftest assertions PASS, no DB. Entire multiconcept fiscal runner remains unexecuted in the absence of a complete authenticated checkout; GitHub Actions jobs fail before any PHP steps.",
+  "github_actions": {
+    "workflow": "UC-088 multiconcept pure contract",
+    "run_id": 39397010419,
+    "head_sha_at_run": "e2fd9d53d0340bfe3e845635a9142d6c0b87668b",
+    "initial": {
+      "job_id": 118542110771,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    "rerun": {
+      "job_id": 118551614525,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    "interpretation": "FAIL d'infraestructura del job; PHP tests NO EXECUTATS a Actions. Newer PR HEAD needs a distinct CI result."
+  },
+  "notes_2026_10_20": "The new aggregate runner was tested with synthetic child files ONLY, not by running all real tests: no assertion-count inflation. Exact Git blob ddeee906... verified in local PHP 8.4.24. The workflow now invokes it to preserve individual outcomes when GitHub Actions starts executing steps."
+}
