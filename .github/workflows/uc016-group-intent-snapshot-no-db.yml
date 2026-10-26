@@ -1,0 +1,42 @@
+name: UC016 group intent and snapshot guards (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/SifRedsysGroupIntentClient.php'
+      - 'web/inc/RedsysExactMoney.php'
+      - 'web/tests/uc016_group_intent_curl_no_network.php'
+      - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'sif/src/Domain/DecimalAmount.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/tests/run-uc016-group-snapshot-money-no-db.php'
+      - '.github/workflows/uc016-group-intent-snapshot-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  group-intent-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_mysql
+          coverage: none
+      - name: Lint focused sources and tests
+        run: |
+          php -l web/inc/SifRedsysGroupIntentClient.php
+          php -l web/inc/RedsysExactMoney.php
+          php -l web/tests/uc016_group_intent_curl_no_network.php
+          php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
+          php -l sif/src/Domain/DecimalAmount.php
+          php -l sif/src/Exception/SifException.php
+          php -l sif/tests/run-uc016-group-snapshot-money-no-db.php
+      - name: WEB mock cURL; no external request
+        run: php -n web/tests/uc016_group_intent_curl_no_network.php
+      - name: SIF synthetic PDO; no database
+        run: php sif/tests/run-uc016-group-snapshot-money-no-db.php
