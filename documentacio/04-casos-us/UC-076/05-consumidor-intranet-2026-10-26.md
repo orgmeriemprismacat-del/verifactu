@@ -158,13 +158,16 @@ cap font PAY, DDL, secret, configuració efectiva o dependència oculta.
 
 | Front i SHA revisat | Fitxer/defecte/prova | Dependència i continuació |
 | --- | --- | --- |
-| Pantalla comuna `feat/intranet-invoice-treatment-review-20261024` @ `7b29731d544cb33d945731b5d9a22ca4e6efe74a` | `InvoiceTreatmentReview.php:111` exposa `request_proposal=false`, `confirm_classification=false`; `js/invoice-treatment-review.js:588` anuncia proposta/confirmació no disponibles i crea controls deshabilitats. `factura-tractament.php` carrega només el consumidor de consulta. | **Pendent d'implementació/integració**, no d'entorn. El seu propietari ha de connectar una proposta UC-074 real a l'executor UC-076. Pot reutilitzar el contracte natiu o el consumidor específic; no enviar fets/UUID per URL ni donar una classificació històrica com aprovació nova. Cap d'aquests fitxers es modifica aquí. |
+| Pantalla comuna #1333 @ `756858770288101617bcbf0338956fb5245917f4` | Reconsultada després de l'avanç concurrent de `7b29731`. `InvoiceTreatmentWorkflow.php` proposa `propose_recipient_correction`; `InvoiceTreatmentWorkflowRuntime.php` fixa el gateway a `/api/factures/rectify.php`; `js/invoice-treatment-workflow.js` presenta «Correcció de dades del destinatari». | **UC-005 ja desenvolupada en aquella PR**, encara no integrada. **Pendent d'implementació/integració UC-076**, no d'entorn: no consumeix `preview_record`/`approve_record`/`execute_record`/`get_record` de subsanació. El seu propietari ha de connectar la proposta/execució corresponents. No es modifica cap fitxer d'aquell front ni es dona una classificació històrica com aprovació nova. |
 | #1296 @ `5c9619d01917a5c5add5e2d7e65481f49c760158` | `InvoiceQueryService.php` i productor/classificador general en aquell front. | No s'hi implementa un projector o classificador competidor. El consumidor específic no declara tancada la proposta general UC-074. |
 | #1332 @ `fff23b69d13cfc0bbbf27d2b228605492c64052f` | La seva font #1316 és `74c68f2ac2fe41f70fd0d4446c9455f7d9e5469f`, anterior al backend UC-076 `de47989`; el cos encara diu «UC-076 sense font 503». | Ha de recollir el delta UC-076 de #1316 i reexecutar proves/inventari al seu arbre conjunt amb #1297. **No està integrat** allí. No es crea una segona candidata ni es modifica la seva branca en aquest lot. |
 | #1297 @ `4271969d83e6fa1f475a0d3ba25d32f34f935bda` | Worker/remissió/revisió AEAT i gates operatius propietaris. | No es dupliquen worker, cua, panell o recuperació AEAT. Aquest lot crea/consulta el resultat fiscal; no prova cap enviament. |
 
 La cerca d'OPEN UC-076 també retorna #1313 (NO_FISCAL_EFFECT), separada; no
 es converteix aquella font no disponible en una implementació de subsanació.
+**SUPERADA PER la reconsulta #1333** la fotografia `7b29731` que descrivia tota
+la pantalla comuna com de només lectura: ara inclou la variant UC-005 indicada.
+No es trasllada aquella implementació a main ni a aquest checkout per inferència.
 Les decisions de pantalla comuna són **en la seva branca**, no autoritat ja integrada:
 [circuit comú](https://github.com/orgmeriemprismacat-del/verifactu/blob/7b29731d544cb33d945731b5d9a22ca4e6efe74a/00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md),
 [abast Intranet](https://github.com/orgmeriemprismacat-del/verifactu/blob/7b29731d544cb33d945731b5d9a22ca4e6efe74a/00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md).
