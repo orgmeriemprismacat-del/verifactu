@@ -198,21 +198,33 @@
             ({READY: 'Preparada per incorporar', STAGING: 'Resultat pendent de conciliar', STAGED: 'A l’esborrany, encara no efectiva', REVIEW: 'Pendent de revisió'})[row.state] ?? row.state;
         return `<section class="continuation-panel" aria-label="Adscripcions de matrícules UC-107"><h3>Reprendre una matrícula creada amb UC-107</h3><p class="help">Introdueix l’ID original de la matrícula ja creada. Si l’adscripció comercial falla, la matrícula acadèmica es conserva; reprèn l’adscripció sense tornar a tramitar l’alta.</p><form id="uc130-association-form" class="form-grid"><label>Matrícula creada<input name="enrollment_id" inputmode="numeric" pattern="[1-9][0-9]*" required maxlength="10" ${!canEdit() ? 'disabled' : ''}></label><button ${!canEdit() ? 'disabled' : ''}>Registrar matrícula UC-107</button></form>${state.associationError ? `<p class="notice warning">${esc(state.associationError)}</p>` : ''}${state.associations === null ? '<p class="help">Consulta les adscripcions pendents d’aquest grup.</p>' : `<ul class="result-list">${state.associations.map(row => `<li><div class="result-main"><p><strong>Matrícula #${esc(row.enrollment_id)}</strong></p><p>${esc(status(row))}</p>${row.last_error ? `<small class="muted">${esc(row.last_error)}</small>` : ''}</div>${row.effective !== true && (row.state !== 'STAGED' || !inDraft(row)) ? button(row.state === 'STAGING' ? 'Conciliar adscripció' : 'Reprendre adscripció', `association-resume:${row.association_id}`, !canEdit()) : ''}</li>`).join('') || '<li>No hi ha adscripcions registrades.</li>'}</ul>`}<div class="actions">${button('Actualitzar adscripcions', 'load-associations')}</div></section>`;
     }
+    // The visible list is advisory (the server caps it to 50 rows); backend
+    // checks the complete REVIEW scope under locks before owner-side effects.
+    function overlapsReviewedHandoff(ids) {
+        if (!Array.isArray(ids) || !Array.isArray(state.handoffs)) return true;
+        return state.handoffs.some(row => row.state === 'REVIEW'
+            && (!Array.isArray(row.enrollment_ids)
+                || ids.some(id => row.enrollment_ids.includes(id))));
+    }
     function handoffPanel() {
         const ready = Number.isInteger(group().commercial_version) && group().commercial_version > 0 && !draft();
         const noUncertainCommand = !state.pending && !state.retryCommand;
-        const mayPrepare = ready && noUncertainCommand && state.handoffs !== null && !state.handoffError;
+        const mayPrepare = ready && noUncertainCommand && state.handoffs !== null && !state.handoffError
+            && !overlapsReviewedHandoff(state.paymentSelection);
         const handoffs = state.handoffs ?? [];
         // Never offer an incident or stale handoff as a new verification choice.
         // The backend still rechecks state under its commercial lock.
         const verifiable = handoffs.filter(row => ['QUEUED','ACKNOWLEDGED'].includes(row.state)
-            && row.stale_commercial_version !== true && row.verification_state !== 'REVIEW');
+            && row.stale_commercial_version !== true && row.verification_state !== 'REVIEW'
+            && !overlapsReviewedHandoff(row.enrollment_ids));
         const verified = row => row.state === 'ACKNOWLEDGED' && row.owner_snapshot_verified === true && row.stale_commercial_version !== true && row.verification_state !== 'REVIEW';
         const status = row => row.state === 'ACKNOWLEDGED' && !verified(row) ? 'Verificació pendent de revisió' : ({QUEUED: 'Preparació pendent del circuit econòmic', ACKNOWLEDGED: 'Instantània verificada pel circuit econòmic', REVIEW: 'Pendent de revisió'})[row.state] ?? row.state;
         const consume = row => {
             if (row.state !== 'QUEUED') return '';
             const owner = state.checkout?.handoffs?.find(item => item.handoff_id === row.handoff_id);
-            if (owner?.state === 'REVIEW') return '<p class="notice warning">Cal conciliar els intents existents abans de preparar una altra petició.</p>';
+            if (owner?.state === 'REVIEW' || owner?.launch_review_required === true
+                || overlapsReviewedHandoff(row.enrollment_ids))
+                return '<p class="notice warning">Cal conciliar els intents i les preparacions en revisió abans de preparar una altra petició.</p>';
             const confirmed = owner?.state === 'OWNER_PREPARED' && owner.owner_intents?.length > 0 && owner.owner_intents.every(intent => intent.status === 'CONFIRMED');
             if (confirmed && row.enrollment_ids?.length > 1) return '<p class="help">Per continuar amb fraccions, selecciona una matrícula amb pendent i prepara’n un pagament específic amb una confirmació fiscal vigent.</p>';
             const disabled = (!!owner && !confirmed) || state.checkout?.enabled !== true || !noUncertainCommand || row.commercial_version !== group().commercial_version;
@@ -350,7 +362,8 @@
         if (typeof handoffId !== 'string' || !handoffId) return true;
         const row = state.handoffs.find(item => item.handoff_id === handoffId);
         if (!row || !['QUEUED','ACKNOWLEDGED'].includes(row.state)
-            || row.stale_commercial_version === true || row.verification_state === 'REVIEW') return true;
+            || row.stale_commercial_version === true || row.verification_state === 'REVIEW'
+            || overlapsReviewedHandoff(row.enrollment_ids)) return true;
         if (action === 'payment_consume') {
             const owner = state.checkout?.handoffs?.find(item => item.handoff_id === handoffId);
             return !owner || owner.state !== 'OWNER_PREPARED' || owner.launch_review_required === true;
@@ -509,7 +522,10 @@
             if (form.dataset.ownerHandoff) {
                 if (state.pending || state.retryCommand || state.checkout?.enabled !== true) return;
                 const row = state.handoffs?.find(item => item.handoff_id === form.dataset.ownerHandoff && item.state === 'QUEUED' && item.commercial_version === group().commercial_version);
-                if (!row || form.querySelector('fieldset')?.disabled) return;
+                if (!row || overlapsReviewedHandoff(row.enrollment_ids)
+                    || state.checkout?.handoffs?.some(item => item.handoff_id === row.handoff_id
+                        && (item.state === 'REVIEW' || item.launch_review_required === true))
+                    || form.querySelector('fieldset')?.disabled) return;
                 const requested = {};
                 (row.enrollment_ids ?? []).forEach(value => {
                     const amount = String(data.get('requested_' + value) ?? '').trim();
@@ -525,7 +541,8 @@
                 if (!handoffId || !ownerIntent || ownerIntent.length > 64) throw new Error('Indica la preparació i l’UUID de l’intent econòmic existent.');
                 const candidate = state.handoffs?.find(row => row.handoff_id === handoffId);
                 if (!candidate || !['QUEUED','ACKNOWLEDGED'].includes(candidate.state)
-                    || candidate.stale_commercial_version === true || candidate.verification_state === 'REVIEW') {
+                    || candidate.stale_commercial_version === true || candidate.verification_state === 'REVIEW'
+                    || overlapsReviewedHandoff(candidate.enrollment_ids)) {
                     throw new Error('Aquesta preparació requereix conciliació. Actualitza la consulta abans de verificar cap intent.');
                 }
                 return await continuation('payment_verify', {handoff_id: handoffId, owner_intent_uuid: ownerIntent}, 'Comprovació registrada. Una instantània econòmica coincident no acredita cap pagament ni autoritza un càrrec.');
