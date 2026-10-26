@@ -288,6 +288,44 @@ foreach (['inc/PayPackReturnContext.php', 'inc/PayPackStatusClient.php'] as $mai
     }
 }
 
+// Audit physical SIF runtime closure, including sources NEVER declared in a
+// manifest. A list-to-tree comparison alone misses omissions such as the
+// fifteen runtime files recovered in the original UC-009 reconciliation.
+// This is read-only and never follows directory symlinks.
+$declaredSifRuntime = array_fill_keys($includedPayFiles, true);
+$sifRoot = $repo . '/sif';
+$physicalCriticalCount = 0;
+foreach ([
+    'src' => 'php',
+    'public/api' => 'php',
+    'database/migrations' => 'sql',
+] as $relativeRoot => $requiredExtension) {
+    $physicalRoot = $sifRoot . '/' . $relativeRoot;
+    if (!is_dir($physicalRoot)) {
+        $failures[] = 'Missing critical SIF source directory: ' . $relativeRoot;
+        continue;
+    }
+    $scanner = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($physicalRoot, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($scanner as $source) {
+        if (!$source->isFile() && !$source->isLink()) {
+            continue;
+        }
+        if (strtolower((string) pathinfo($source->getFilename(), PATHINFO_EXTENSION)) !== $requiredExtension) {
+            continue;
+        }
+        ++$physicalCriticalCount;
+        $relativeSource = str_replace('\\', '/', substr($source->getPathname(), strlen($sifRoot) + 1));
+        if ($source->isLink() || !isset($declaredSifRuntime[$relativeSource])) {
+            $failures[] = 'Critical SIF source undeclared or symbolic-linked: ' . $relativeSource;
+        }
+    }
+}
+if ($physicalCriticalCount !== ($inventorySnapshot['main_php_sql_runtime_source_count'] ?? null)) {
+    $failures[] = 'Critical SIF PHP/SQL source count differs from reviewed snapshot';
+}
+
 // Preserve already-merged read-only PACK return entrypoints in the exact
 // PAY/WEB release. This is packaging verification only: the flag remains OFF.
 foreach ([
