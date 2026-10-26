@@ -72,5 +72,40 @@
     "merge_main": "NOT_MERGED"
   },
   "ownership": "Draft review branch only, owners of UC-130 / UC-047 / UC-088 and integrator must approve before merge/deploy.",
-  "acceptance": "CODE_COMPOSITION_PREPARED_NOT_CERTIFIED"
+  "acceptance": "CODE_COMPOSITION_PREPARED_NOT_CERTIFIED",
+  "review_candidate_current_head": "15d116f8e7bc5cf2e003b5ede2108975e7284153",
+  "review_pr": 1339,
+  "review_diff_against_main": {
+    "ahead": 5,
+    "behind": 0,
+    "changed_paths": 293,
+    "added": 233,
+    "modified": 60,
+    "removed": 0,
+    "mergeable": true,
+    "draft": true
+  },
+  "merge_guard_test": {
+    "path": "sif/tests/run-uc016-main-uc130-ownership-no-db.cjs",
+    "blob": "bb64627452654eb177e23fa67f13b1c3be4fb6dd",
+    "scope": "Verify UC088 fraction guard before UC130 ownership gate, original creator call, exact monetary reader/reuse, main private PACK release constraints.",
+    "execution": "Exact Git JS in V8 with original PHP Git source text via simulated fs/path/require; not native Node checkout.",
+    "result": {
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "negative_controls": 4
+    },
+    "controls": [
+      "Remove fraction guard",
+      "Remove UC130 wrapper",
+      "Replace exact payment balance reader",
+      "Remove all references to main private PACK return copy guard"
+    ],
+    "workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
+    "workflow_blob": "dd7b6a7e0ef6c1edfb1ac321534b79d17fb5e4ef",
+    "native_php_lint_of_merged_intent": "NOT_EXECUTED",
+    "native_node_checkout_runner": "NOT_EXECUTED"
+  },
+  "note": "Historical 77 deletions on #1099 preserved from main, three content conflicts manually reconciled, no branch merged."
 }
