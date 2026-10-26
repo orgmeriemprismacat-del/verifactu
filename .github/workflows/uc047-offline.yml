@@ -1,0 +1,115 @@
+name: UC-047 SIF WEB postcommit and release contract
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc047-offline.yml'
+      - 'sif/src/Service/Legacy*'
+      - 'sif/src/Database/Uc047LegacyWebWriterConnection.php'
+      - 'sif/src/Service/RedsysLegacySyncingProcessor.php'
+      - 'sif/src/Repository/Legacy*'
+      - 'sif/src/Repository/VersionedLegacySummaryRepository.php'
+      - 'sif/scripts/process-manual-*.php'
+      - 'sif/scripts/process-redsys-*.php'
+      - 'sif/scripts/*legacy-summary*.php'
+      - 'sif/tests/*uc047*'
+      - 'sif/tests/Contract/uc047-*'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'web/PagamentRegalAutomatic.php'
+      - 'web/inc/SifLegacySummaryReader.php'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc047-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo
+          coverage: none
+      - name: Lint UC-047 PHP changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Database/Uc047LegacyWebWriterConnection.php \
+            sif/src/Repository/LegacySyncRepository.php \
+            sif/src/Repository/LegacySummaryProjectionJournal.php \
+            sif/src/Repository/LegacySummaryRevisionRepository.php \
+            sif/src/Repository/VersionedLegacySummaryRepository.php \
+            sif/src/Service/LegacySummaryRecoveryService.php \
+            sif/src/Service/LegacySyncPostCommitVerifier.php \
+            sif/src/Service/LegacySyncService.php \
+            sif/src/Service/RedsysLegacySyncingProcessor.php \
+            sif/scripts/process-manual-course.php \
+            sif/scripts/process-manual-pack.php \
+            sif/scripts/process-manual-group.php \
+            sif/scripts/process-redsys-course.php \
+            sif/scripts/process-redsys-pack.php \
+            sif/scripts/process-redsys-group.php \
+            sif/scripts/process-manual-gift.php \
+            sif/scripts/process-redsys-gift.php \
+            sif/scripts/recover-legacy-summary.php \
+            sif/scripts/refresh-legacy-summaries.php \
+            sif/tests/run-uc047-contracts-no-db.php \
+            sif/tests/run-uc047-offline.php \
+            sif/tests/run-uc047-postcommit-no-db.php \
+            sif/tests/run-uc047-recovery-no-db.php \
+            sif/tests/run-uc047-versioned-no-db.php \
+            sif/tests/Support/Uc047WebPdo.php \
+            sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php \
+            sif/tests/Integration/RedsysLegacySyncingProcessorTest.php \
+            sif/tests/run-uc047-web-reader-no-db.php \
+            sif/tests/run-uc047-strict-reader-no-db.php \
+            sif/tests/Contract/uc047-web-writer-credentials-no-db.php \
+            sif/tests/Contract/uc047-web-orphan-history-no-db.php \
+            sif/tests/Contract/uc047-projection-key-provenance-no-db.php \
+            sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php \
+            sif/tests/Contract/uc047-journal-header-identity-no-db.php \
+            sif/tests/Contract/uc047-journal-error-code-no-db.php \
+            sif/tests/Contract/uc047-legacy-marker-per-state-no-db.php \
+            sif/tests/Contract/uc047-journal-illegal-transition-no-db.php \
+            sif/tests/Contract/uc047-journal-begin-item-no-db.php \
+            sif/tests/Contract/uc047-revision-postconditions-no-db.php \
+            sif/tests/Contract/uc047-worker-writer-preflight-no-db.php \
+            sif/tests/Contract/uc047-pack-cutover-legacy-summary-no-db.php \
+            sif/tests/Contract/uc047-cli-projection-contract.php \
+            sif/tests/Contract/uc047-release-manifest-contract.php \
+            sif/tests/Contract/uc047-worker-release-composition-no-db.php \
+            sif/tests/Contract/uc047-worker-release-mutations-no-db.php \
+            web/PagamentRegalAutomatic.php \
+            web/inc/SifLegacySummaryReader.php; do
+            php -l "$file"
+          done
+      - name: Exercise UC-047 core contracts in isolated PHP processes
+        run: php sif/tests/run-uc047-contracts-no-db.php
+      - name: Exercise SIF/WEB postcommit recovery without external services
+        run: php sif/tests/run-uc047-offline.php
+
+  uc047-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Exercise UC-047 writer gate mutations without real payments
+        run: php sif/tests/Contract/uc047-worker-release-mutations-no-db.php
+      - name: Enforce UC-047 SIF/WEB release manifest completeness
+        run: php sif/tests/Contract/uc047-release-manifest-contract.php
+      - name: Enforce UC-047 worker summary writer composition
+        run: php sif/tests/Contract/uc047-worker-release-composition-no-db.php

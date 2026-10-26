@@ -105,6 +105,10 @@ L'inventari versionat i el control estàtic documenten els punts d'entrada revis
 
 **ESTAT D'IMPLEMENTACIÓ REVALIDAT POSTMERGE (18/10, sense nova decisió fiscal):** PDF amb QR, worker i custòdia **INTEGRATS A MAIN per #1170** (`de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`), i lectura privada, metadades, cua documental i descàrrega interna signada **INTEGRATS A MAIN per #1177** (`1a584036647f73aec9477973264df85e5ef63125`). La fotografia anterior de #876/#921/#923 com a dependències sense codi integrat queda **SUPERADA PER #1177** quant als blobs promocionats, **no** en proves d'entorn. **ACORD PDF+QR INALTERAT:** registre XML exclusiu AEAT, sense format Facturae/PNG independent destinatari. IDOtro OFF, 7 HTTP 503 UC069; HMAC/ACL/host, MySQL, PDF òptic final i crash #696 **NO EXECUTATS / AJORNATS**. Cap desplegament/FTP/DDL/flags. Dossier [UC078/13](../../documentacio/04-casos-us/UC-078/13-integracio-descarrega-segura-2026-10-18.md).
 
+## 2026-10-16 · DEC-UC047-STATE-2026-10-16-01 — Resum de l'últim estat SIF
+
+**ACORDADA per Meriem**, resposta expressa «sí clar» a mostrar l'últim estat confirmat del SIF, conservar l'històric i impedir retrocessos causats per reintents antics. [Regla, motiu, alternatives i límits](DEC-UC047-STATE-2026-10-16-01.md). Substitueix la proposta UC047-STATE-01. Implementació en [PR #946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946), encara no integrada. No autoritza merge, DDL, flags ni desplegament.
+
 ## 2026-10-18 · DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02 — dues columnes iguals; malformats no vàlids
 
 **ACORDADA EXPRESSAMENT PER LA RESPONSABLE, 18/10/2026.** [Contracte funcional, casos i procedència](DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md). Confirma que `factures.factura_relacionada` té **el mateix significat** que `inscripcions.FACTURA_RELACIONADA`: `NULL`, `0` o `''` són absència legítima de factura relacionada i pagament al registre legacy (**NO 503**). Els valors reals `abc`, `-7`, fora de rang i altres valors no decimals són **invàlids i donen 503 fail-closed** (mai convertir-los en absència).
@@ -2726,6 +2730,16 @@ Continuació tècnica del mateix encàrrec: [regressions UC-013 i preflight can�
 ## 2026-10-26 · EXEC-UC013-INTEGRACIO-2026-10-26-01: integrar el codi implementat
 
 **ACORDADA per Meriem**, al fil de treball, després de confirmar l'absència del codi a main: «llavors l'hauriem dintegrar no?». Autoritza integrar la implementació UC-013 al repositori, amb conciliació de main i comprovació de la PR. [Abast, composició selectiva, alternativa descartada i proves](../../documentacio/04-casos-us/UC-013/2026-10-26-integracio-main.md). Es descarta fusionar implícitament les branques anteriors d'auditoria/circuit comú UC-074; es promociona el delta propi i es conserven els avanços concurrents. No s'aprova cap nova tarifa, qualificació fiscal, política de quotes zero/excessos, desplegament, DDL de hosting, activació o operació real. Mateixes decisions vigents; PENDENT VALIDACIÓ FISCAL dels casos reals. Integració, proves locals, CI remot i desplegament són estats independents; aquesta entrada registra l'autorització, no un merge encara no comprovat.
+
+
+## 26/10/2026 — DEC-UC015-UC047-INTEGRACIO-2026-10-26-01
+
+**ACORDADA:** resposta expressa «fes» a la proposta de revisar/fusionar #946 i
+#1311, validar DEV i registrar l'acceptació. Autoritza integració revisada del
+PACK íntegre amb receptor únic i postcommit UC047, sense bypass de GitHub.
+[Abast, alternativa, proves i bloqueig material d'accés DEV](DEC-UC015-UC047-INTEGRACIO-2026-10-26-01.md).
+SUPERADA només la limitació anterior DRAFT/sense merge d'aquestes candidates;
+no es canvien criteris fiscals ni es declara tota UC015 o el hosting validats.
 
 ## 26/10/2026 · Preparació de la integració UC020/020a–d; execució pendent de confirmació
 

@@ -1,0 +1,106 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-18",
+  "type": "focused executable PHP no-DB regression",
+  "pr_owner": 946,
+  "main_revalidated": "72f26c10384dd79ba25aebb4b1a819aaa8b26ae0",
+  "scope": "RedsysLegacySyncingProcessor WEB summary-writer preflight before commercial projections",
+  "real_php": "8.4.24",
+  "executed_files": {
+    "old_processor": {
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "git_blob": "452bf781f8d5f78bc12e5ce79315daf9f17c3928",
+      "status": "historic"
+    },
+    "new_processor": {
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "git_blob": "e1cbe3e72bb9c0af828e7010aa0cb59e496ea9f7",
+      "commit": "d88f799443f85ac092dbd776229b4b25dfd5c87e"
+    },
+    "exception": {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "test": {
+      "path": "sif/tests/Contract/uc047-worker-writer-preflight-no-db.php",
+      "git_blob": "263dff4fc94a734cc3669a2cfc99dfd6423dccb3",
+      "commit": "8252cbb712912940a90cec3f96f6e3bfaf1394df"
+    }
+  },
+  "verification": {
+    "hash_method": "git hash-object on local sources; equals GitHub file blobs",
+    "old": {
+      "passed": 5,
+      "failed": 4,
+      "exit_code": 1,
+      "description": "intentionally red regression against exact old processor"
+    },
+    "new": {
+      "passed": 9,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "lints": [
+      "new processor PASS",
+      "old processor PASS",
+      "standalone regression PASS"
+    ],
+    "tests": [
+      "missing writer blocks shared receipt before monetary WEB",
+      "missing writer blocks withdrawn course debt before monetary WEB",
+      "aliased writer blocks shared receipt before monetary WEB",
+      "writer with active transaction blocks before monetary WEB",
+      "invalid fiscal settlement rejected before any writer check",
+      "unrelated job with no summary does not require writer",
+      "valid shared receipt keeps monetary->summary order",
+      "valid withdrawn debt keeps monetary->summary order",
+      "valid GROUP keeps monetary->summary order"
+    ]
+  },
+  "published_wiring": {
+    "postcommit_runner": {
+      "path": "sif/tests/run-uc047-postcommit-no-db.php",
+      "git_blob": "d37de64c3fff459bbf4f17ea53d50b646f012422",
+      "status": "extended but full runner not executed"
+    },
+    "offline_runner": {
+      "path": "sif/tests/run-uc047-offline.php",
+      "git_blob": "297ea8bceace1b87d31cac7511d152e60c896c54",
+      "status": "new executable test added; aggregate not executed"
+    },
+    "ci_lint": {
+      "path": ".github/workflows/uc047-offline.yml",
+      "git_blob": "735df7880428d88e94bb033755edb438ce32072d",
+      "status": "new executable test included; Actions not executed"
+    }
+  },
+  "no_db": true,
+  "limitations": "Test calls the exact production processor and real exception class with fake PDO, fake commercial services and fake fiscal processor. This does not prove actual MySQL, grant separation, bank callbacks or full worker/bootstrap. The previous processor showed monetary side effects before writer failure under synthetic test.",
+  "not_executed": [
+    "full UC047 aggregate runner and PHP suite",
+    "GitHub Actions on current candidate",
+    "MySQL InnoDB, GET_LOCK, two sessions, real grants",
+    "native Redsys HTTP, bank, queue worker bootstrap",
+    "DEV/PRE/PROD E2E, SMTP/AEAT"
+  ],
+  "ownership": {
+    "manifest_and_callback_worker": "PR #976",
+    "monetary_projectors": "CURS/PACK/GRUP owner fronts",
+    "not_modified": [
+      "sif/config/pay-domain-deployment.json",
+      "sif/scripts/process-redsys-callback-queue.php",
+      "original/",
+      "codi-drive/"
+    ]
+  },
+  "operations_disallowed_and_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flags",
+    "cron",
+    "real payment"
+  ],
+  "overall": "IMPLEMENTED IN PR #946; focused 9 PASS; global NO-GO"
+}

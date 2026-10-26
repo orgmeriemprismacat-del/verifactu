@@ -9,6 +9,7 @@ declare(strict_types=1);
 $scripts = [
     'Contract/uc047-worker-release-mutations-no-db.php',
     'Contract/uc047-worker-writer-preflight-no-db.php',
+    'Contract/uc047-pack-cutover-legacy-summary-no-db.php',
     'Contract/uc047-journal-checkpoint-postconditions-no-db.php',
     'Contract/uc047-journal-header-identity-no-db.php',
     'Contract/uc047-journal-error-code-no-db.php',
