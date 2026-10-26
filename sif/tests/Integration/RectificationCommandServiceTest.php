@@ -266,7 +266,29 @@ final class RectificationCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
     }
 
-    private function commands(\PDO $db): RectificationCommandService
+    public function testStrictSourceEvidenceSurvivesPreviewAndLockedConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|STRICT-SOURCE',
+        ]));
+        $invoices = new ManualPaymentInvoiceRepository();
+        $classification = $this->classification();
+        $classification['source_fingerprint'] = (new \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint())->calculate(
+            $invoices->findByUuid($db, $issued['uuid_factura']),
+            $invoices->findLatestFiscalRecordByUuid($db, $issued['uuid_factura'])
+        );
+        $commands = $this->commands($db, true);
+        $preview = $commands->preview($this->actor('strict-preview'), $issued['uuid_factura'], $this->input(), $classification);
+        Assert::same($classification['source_fingerprint'], $preview['classification']['source_fingerprint']);
+        $result = $commands->confirm($this->actor('strict-confirm'), $issued['uuid_factura'], $this->input(), $classification, $preview['fingerprint']);
+        Assert::same(true, $result['fingerprint_verified']);
+        $invalid = $classification; unset($invalid['source_fingerprint']);
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,
+            fn () => $commands->preview($this->actor('invalid-source'), $issued['uuid_factura'], $this->input(), $invalid), 409);
+    }
+
+    private function commands(\PDO $db, bool $strictSource = false): RectificationCommandService
     {
         $invoices = new ManualPaymentInvoiceRepository();
         $builder = new ManualRectificationPayloadBuilder();
@@ -288,7 +310,8 @@ final class RectificationCommandServiceTest
             'test',
             null,
             new DocumentJobRepository(new UuidGenerator()),
-            'uc005-test-documents-v1'
+            'uc005-test-documents-v1',
+            $strictSource
         );
     }
 

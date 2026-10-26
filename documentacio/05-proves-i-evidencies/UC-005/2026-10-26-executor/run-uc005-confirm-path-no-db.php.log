@@ -1,0 +1,184 @@
+[PASS] R1 DIFERENCIES -20.00 actual issuer callback completes
+[PASS] R1 DIFERENCIES -20.00 approved type and mode reach native record
+[PASS] R1 DIFERENCIES -20.00 immutable original operation date reaches native record
+[PASS] R1 DIFERENCIES -20.00 one invoice, record and AEAT outbox
+[PASS] R1 DIFERENCIES -20.00 linked original is rectified without fiscal edit
+[PASS] R1 DIFERENCIES -20.00 only canonical PDF job
+[PASS] R1 DIFERENCIES -20.00 actual terminal audit captures locked source
+[PASS] R1 DIFERENCIES -20.00 actual replay reuses invoice and PDF
+[PASS] R1 DIFERENCIES -20.00 recovery reads actual confirm audit
+[PASS] R1 DIFERENCIES -20.00 policy drift does not hide committed recovery
+[PASS] R1 DIFERENCIES -20.00 original fiscal fields immutable
+[PASS] R1 DIFERENCIES -20.00 missing source rejected before preview
+[PASS] R1 DIFERENCIES -20.00 terminal audit failure is surfaced
+[PASS] R1 DIFERENCIES -20.00 issuer requests rollback of complete synthetic graph
+[PASS] R1 DIFERENCIES -20.00 retry after rollback creates one graph
+[PASS] R1 DIFERENCIES 20.00 actual issuer callback completes
+[PASS] R1 DIFERENCIES 20.00 approved type and mode reach native record
+[PASS] R1 DIFERENCIES 20.00 immutable original operation date reaches native record
+[PASS] R1 DIFERENCIES 20.00 one invoice, record and AEAT outbox
+[PASS] R1 DIFERENCIES 20.00 linked original is rectified without fiscal edit
+[PASS] R1 DIFERENCIES 20.00 only canonical PDF job
+[PASS] R1 DIFERENCIES 20.00 actual terminal audit captures locked source
+[PASS] R1 DIFERENCIES 20.00 actual replay reuses invoice and PDF
+[PASS] R1 DIFERENCIES 20.00 recovery reads actual confirm audit
+[PASS] R1 DIFERENCIES 20.00 policy drift does not hide committed recovery
+[PASS] R1 DIFERENCIES 20.00 original fiscal fields immutable
+[PASS] R1 DIFERENCIES 20.00 missing source rejected before preview
+[PASS] R1 DIFERENCIES 20.00 terminal audit failure is surfaced
+[PASS] R1 DIFERENCIES 20.00 issuer requests rollback of complete synthetic graph
+[PASS] R1 DIFERENCIES 20.00 retry after rollback creates one graph
+[PASS] R1 SUBSTITUCIO 100.00 actual issuer callback completes
+[PASS] R1 SUBSTITUCIO 100.00 approved type and mode reach native record
+[PASS] R1 SUBSTITUCIO 100.00 immutable original operation date reaches native record
+[PASS] R1 SUBSTITUCIO 100.00 one invoice, record and AEAT outbox
+[PASS] R1 SUBSTITUCIO 100.00 linked original is rectified without fiscal edit
+[PASS] R1 SUBSTITUCIO 100.00 only canonical PDF job
+[PASS] R1 SUBSTITUCIO 100.00 actual terminal audit captures locked source
+[PASS] R1 SUBSTITUCIO 100.00 actual replay reuses invoice and PDF
+[PASS] R1 SUBSTITUCIO 100.00 recovery reads actual confirm audit
+[PASS] R1 SUBSTITUCIO 100.00 policy drift does not hide committed recovery
+[PASS] R1 SUBSTITUCIO 100.00 original fiscal fields immutable
+[PASS] R1 SUBSTITUCIO 100.00 missing source rejected before preview
+[PASS] R1 SUBSTITUCIO 100.00 terminal audit failure is surfaced
+[PASS] R1 SUBSTITUCIO 100.00 issuer requests rollback of complete synthetic graph
+[PASS] R1 SUBSTITUCIO 100.00 retry after rollback creates one graph
+[PASS] R1 SUBSTITUCIO 140.00 actual issuer callback completes
+[PASS] R1 SUBSTITUCIO 140.00 approved type and mode reach native record
+[PASS] R1 SUBSTITUCIO 140.00 immutable original operation date reaches native record
+[PASS] R1 SUBSTITUCIO 140.00 one invoice, record and AEAT outbox
+[PASS] R1 SUBSTITUCIO 140.00 linked original is rectified without fiscal edit
+[PASS] R1 SUBSTITUCIO 140.00 only canonical PDF job
+[PASS] R1 SUBSTITUCIO 140.00 actual terminal audit captures locked source
+[PASS] R1 SUBSTITUCIO 140.00 actual replay reuses invoice and PDF
+[PASS] R1 SUBSTITUCIO 140.00 recovery reads actual confirm audit
+[PASS] R1 SUBSTITUCIO 140.00 policy drift does not hide committed recovery
+[PASS] R1 SUBSTITUCIO 140.00 original fiscal fields immutable
+[PASS] R1 SUBSTITUCIO 140.00 missing source rejected before preview
+[PASS] R1 SUBSTITUCIO 140.00 terminal audit failure is surfaced
+[PASS] R1 SUBSTITUCIO 140.00 issuer requests rollback of complete synthetic graph
+[PASS] R1 SUBSTITUCIO 140.00 retry after rollback creates one graph
+[PASS] R3 DIFERENCIES -20.00 actual issuer callback completes
+[PASS] R3 DIFERENCIES -20.00 approved type and mode reach native record
+[PASS] R3 DIFERENCIES -20.00 immutable original operation date reaches native record
+[PASS] R3 DIFERENCIES -20.00 one invoice, record and AEAT outbox
+[PASS] R3 DIFERENCIES -20.00 linked original is rectified without fiscal edit
+[PASS] R3 DIFERENCIES -20.00 only canonical PDF job
+[PASS] R3 DIFERENCIES -20.00 actual terminal audit captures locked source
+[PASS] R3 DIFERENCIES -20.00 actual replay reuses invoice and PDF
+[PASS] R3 DIFERENCIES -20.00 recovery reads actual confirm audit
+[PASS] R3 DIFERENCIES -20.00 policy drift does not hide committed recovery
+[PASS] R3 DIFERENCIES -20.00 original fiscal fields immutable
+[PASS] R3 DIFERENCIES -20.00 missing source rejected before preview
+[PASS] R3 DIFERENCIES -20.00 terminal audit failure is surfaced
+[PASS] R3 DIFERENCIES -20.00 issuer requests rollback of complete synthetic graph
+[PASS] R3 DIFERENCIES -20.00 retry after rollback creates one graph
+[PASS] R3 DIFERENCIES 20.00 actual issuer callback completes
+[PASS] R3 DIFERENCIES 20.00 approved type and mode reach native record
+[PASS] R3 DIFERENCIES 20.00 immutable original operation date reaches native record
+[PASS] R3 DIFERENCIES 20.00 one invoice, record and AEAT outbox
+[PASS] R3 DIFERENCIES 20.00 linked original is rectified without fiscal edit
+[PASS] R3 DIFERENCIES 20.00 only canonical PDF job
+[PASS] R3 DIFERENCIES 20.00 actual terminal audit captures locked source
+[PASS] R3 DIFERENCIES 20.00 actual replay reuses invoice and PDF
+[PASS] R3 DIFERENCIES 20.00 recovery reads actual confirm audit
+[PASS] R3 DIFERENCIES 20.00 policy drift does not hide committed recovery
+[PASS] R3 DIFERENCIES 20.00 original fiscal fields immutable
+[PASS] R3 DIFERENCIES 20.00 missing source rejected before preview
+[PASS] R3 DIFERENCIES 20.00 terminal audit failure is surfaced
+[PASS] R3 DIFERENCIES 20.00 issuer requests rollback of complete synthetic graph
+[PASS] R3 DIFERENCIES 20.00 retry after rollback creates one graph
+[PASS] R3 SUBSTITUCIO 100.00 actual issuer callback completes
+[PASS] R3 SUBSTITUCIO 100.00 approved type and mode reach native record
+[PASS] R3 SUBSTITUCIO 100.00 immutable original operation date reaches native record
+[PASS] R3 SUBSTITUCIO 100.00 one invoice, record and AEAT outbox
+[PASS] R3 SUBSTITUCIO 100.00 linked original is rectified without fiscal edit
+[PASS] R3 SUBSTITUCIO 100.00 only canonical PDF job
+[PASS] R3 SUBSTITUCIO 100.00 actual terminal audit captures locked source
+[PASS] R3 SUBSTITUCIO 100.00 actual replay reuses invoice and PDF
+[PASS] R3 SUBSTITUCIO 100.00 recovery reads actual confirm audit
+[PASS] R3 SUBSTITUCIO 100.00 policy drift does not hide committed recovery
+[PASS] R3 SUBSTITUCIO 100.00 original fiscal fields immutable
+[PASS] R3 SUBSTITUCIO 100.00 missing source rejected before preview
+[PASS] R3 SUBSTITUCIO 100.00 terminal audit failure is surfaced
+[PASS] R3 SUBSTITUCIO 100.00 issuer requests rollback of complete synthetic graph
+[PASS] R3 SUBSTITUCIO 100.00 retry after rollback creates one graph
+[PASS] R3 SUBSTITUCIO 140.00 actual issuer callback completes
+[PASS] R3 SUBSTITUCIO 140.00 approved type and mode reach native record
+[PASS] R3 SUBSTITUCIO 140.00 immutable original operation date reaches native record
+[PASS] R3 SUBSTITUCIO 140.00 one invoice, record and AEAT outbox
+[PASS] R3 SUBSTITUCIO 140.00 linked original is rectified without fiscal edit
+[PASS] R3 SUBSTITUCIO 140.00 only canonical PDF job
+[PASS] R3 SUBSTITUCIO 140.00 actual terminal audit captures locked source
+[PASS] R3 SUBSTITUCIO 140.00 actual replay reuses invoice and PDF
+[PASS] R3 SUBSTITUCIO 140.00 recovery reads actual confirm audit
+[PASS] R3 SUBSTITUCIO 140.00 policy drift does not hide committed recovery
+[PASS] R3 SUBSTITUCIO 140.00 original fiscal fields immutable
+[PASS] R3 SUBSTITUCIO 140.00 missing source rejected before preview
+[PASS] R3 SUBSTITUCIO 140.00 terminal audit failure is surfaced
+[PASS] R3 SUBSTITUCIO 140.00 issuer requests rollback of complete synthetic graph
+[PASS] R3 SUBSTITUCIO 140.00 retry after rollback creates one graph
+[PASS] R4 DIFERENCIES -20.00 actual issuer callback completes
+[PASS] R4 DIFERENCIES -20.00 approved type and mode reach native record
+[PASS] R4 DIFERENCIES -20.00 immutable original operation date reaches native record
+[PASS] R4 DIFERENCIES -20.00 one invoice, record and AEAT outbox
+[PASS] R4 DIFERENCIES -20.00 linked original is rectified without fiscal edit
+[PASS] R4 DIFERENCIES -20.00 only canonical PDF job
+[PASS] R4 DIFERENCIES -20.00 actual terminal audit captures locked source
+[PASS] R4 DIFERENCIES -20.00 actual replay reuses invoice and PDF
+[PASS] R4 DIFERENCIES -20.00 recovery reads actual confirm audit
+[PASS] R4 DIFERENCIES -20.00 policy drift does not hide committed recovery
+[PASS] R4 DIFERENCIES -20.00 original fiscal fields immutable
+[PASS] R4 DIFERENCIES -20.00 missing source rejected before preview
+[PASS] R4 DIFERENCIES -20.00 terminal audit failure is surfaced
+[PASS] R4 DIFERENCIES -20.00 issuer requests rollback of complete synthetic graph
+[PASS] R4 DIFERENCIES -20.00 retry after rollback creates one graph
+[PASS] R4 DIFERENCIES 20.00 actual issuer callback completes
+[PASS] R4 DIFERENCIES 20.00 approved type and mode reach native record
+[PASS] R4 DIFERENCIES 20.00 immutable original operation date reaches native record
+[PASS] R4 DIFERENCIES 20.00 one invoice, record and AEAT outbox
+[PASS] R4 DIFERENCIES 20.00 linked original is rectified without fiscal edit
+[PASS] R4 DIFERENCIES 20.00 only canonical PDF job
+[PASS] R4 DIFERENCIES 20.00 actual terminal audit captures locked source
+[PASS] R4 DIFERENCIES 20.00 actual replay reuses invoice and PDF
+[PASS] R4 DIFERENCIES 20.00 recovery reads actual confirm audit
+[PASS] R4 DIFERENCIES 20.00 policy drift does not hide committed recovery
+[PASS] R4 DIFERENCIES 20.00 original fiscal fields immutable
+[PASS] R4 DIFERENCIES 20.00 missing source rejected before preview
+[PASS] R4 DIFERENCIES 20.00 terminal audit failure is surfaced
+[PASS] R4 DIFERENCIES 20.00 issuer requests rollback of complete synthetic graph
+[PASS] R4 DIFERENCIES 20.00 retry after rollback creates one graph
+[PASS] R4 SUBSTITUCIO 100.00 actual issuer callback completes
+[PASS] R4 SUBSTITUCIO 100.00 approved type and mode reach native record
+[PASS] R4 SUBSTITUCIO 100.00 immutable original operation date reaches native record
+[PASS] R4 SUBSTITUCIO 100.00 one invoice, record and AEAT outbox
+[PASS] R4 SUBSTITUCIO 100.00 linked original is rectified without fiscal edit
+[PASS] R4 SUBSTITUCIO 100.00 only canonical PDF job
+[PASS] R4 SUBSTITUCIO 100.00 actual terminal audit captures locked source
+[PASS] R4 SUBSTITUCIO 100.00 actual replay reuses invoice and PDF
+[PASS] R4 SUBSTITUCIO 100.00 recovery reads actual confirm audit
+[PASS] R4 SUBSTITUCIO 100.00 policy drift does not hide committed recovery
+[PASS] R4 SUBSTITUCIO 100.00 original fiscal fields immutable
+[PASS] R4 SUBSTITUCIO 100.00 missing source rejected before preview
+[PASS] R4 SUBSTITUCIO 100.00 terminal audit failure is surfaced
+[PASS] R4 SUBSTITUCIO 100.00 issuer requests rollback of complete synthetic graph
+[PASS] R4 SUBSTITUCIO 100.00 retry after rollback creates one graph
+[PASS] R4 SUBSTITUCIO 140.00 actual issuer callback completes
+[PASS] R4 SUBSTITUCIO 140.00 approved type and mode reach native record
+[PASS] R4 SUBSTITUCIO 140.00 immutable original operation date reaches native record
+[PASS] R4 SUBSTITUCIO 140.00 one invoice, record and AEAT outbox
+[PASS] R4 SUBSTITUCIO 140.00 linked original is rectified without fiscal edit
+[PASS] R4 SUBSTITUCIO 140.00 only canonical PDF job
+[PASS] R4 SUBSTITUCIO 140.00 actual terminal audit captures locked source
+[PASS] R4 SUBSTITUCIO 140.00 actual replay reuses invoice and PDF
+[PASS] R4 SUBSTITUCIO 140.00 recovery reads actual confirm audit
+[PASS] R4 SUBSTITUCIO 140.00 policy drift does not hide committed recovery
+[PASS] R4 SUBSTITUCIO 140.00 original fiscal fields immutable
+[PASS] R4 SUBSTITUCIO 140.00 missing source rejected before preview
+[PASS] R4 SUBSTITUCIO 140.00 terminal audit failure is surfaced
+[PASS] R4 SUBSTITUCIO 140.00 issuer requests rollback of complete synthetic graph
+[PASS] R4 SUBSTITUCIO 140.00 retry after rollback creates one graph
+[PASS] mixed context preserves both approved tax lines
+[PASS] mixed approved correction reaches actual immutable AEAT record
+[PASS] mixed issue keeps two lines and a single PDF job
+UC005 actual confirm path: 183 passed, 0 failed (in-memory SQL outcomes, no MySQL/HTTP; no durability or concurrency proof)

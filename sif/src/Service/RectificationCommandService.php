@@ -304,6 +304,16 @@ final class RectificationCommandService
 
         $input['created_by'] = $actorId;
         $decision = $this->decisionGuard->assertRectification($classification, $input);
+        // The generic shape guard deliberately projects only classification
+        // fields. Preserve the server-resolved immutable-source evidence needed
+        // by the locked confirm check; never silently discard it at preview.
+        $sourceFingerprint = strtolower(trim((string) ($classification['source_fingerprint'] ?? '')));
+        if ($this->requireSourceFingerprint || $sourceFingerprint !== '') {
+            if (preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) !== 1) {
+                throw SifException::conflict('UC-074 approval lacks a valid original source fingerprint');
+            }
+            $decision['source_fingerprint'] = $sourceFingerprint;
+        }
         $input['type'] = $decision['invoice_type'];
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
