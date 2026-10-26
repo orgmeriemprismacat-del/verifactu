@@ -1689,7 +1689,7 @@ class DescompteGrup {
 			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
 			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
 			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', " .
-			"'curs', 'preu', 'descomptes_grup')"
+			"'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot')"
 		);
 		if (!$engineResult) {
 			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
@@ -1702,12 +1702,17 @@ class DescompteGrup {
 		} finally {
 			$engineResult->free();
 		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup') as $tableName) {
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot') as $tableName) {
 			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
 				throw new RuntimeException('UC118_GROUP_TABLE_ENGINE_INVALID');
 			}
 		}
 
+		// This connection must run the immutable UC091 stage inside REPEATABLE READ.
+		// Check/set isolation before the first SMTP, IDPAG or enrollment INSERT.
+		if (!$connexio->connexio->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ')) {
+			throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+		}
       // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
 		$completedGroupToken = $this->groupEnrollmentCommittedToken(
 			$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
