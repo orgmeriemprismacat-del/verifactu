@@ -128,16 +128,18 @@ function positiveInt(mixed $value, string $message): int
 
 function positiveMoney(mixed $value, string $message): string
 {
-    if (!is_numeric($value)) {
+    if (!is_string($value) && !is_int($value)) {
         throw SifException::validation($message);
     }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+    } catch (\InvalidArgumentException) {
         throw SifException::validation($message);
     }
-
-    return number_format($amount, 2, '.', '');
+    if ($cents <= 0) {
+        throw SifException::validation($message);
+    }
+    return \Prisma\Sif\Domain\DecimalAmount::format($cents);
 }
 
 function usage(string $script): never

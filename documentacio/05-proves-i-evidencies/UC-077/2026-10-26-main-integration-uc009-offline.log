@@ -1,0 +1,287 @@
+[1/25] Provenance and 503/PROD-OFF gate
+[FAIL] UC009 Source blob changed: sif/src/Service/AeatEvidenceReconciliationService.php
+[FAIL] UC009 Source blob changed: sif/src/Service/AeatReviewReconciliationService.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatReviewReconciliationServiceTest.php
+[FAIL] UC009 Source blob changed: documentacio/04-casos-us/UC-077/README.md
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatOperationsReadRepositoryTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
+[FAIL] UC009 Source blob changed: sif/config/pay-domain-deployment.json
+[FAIL] UC009 Source blob changed: sif/tests/run-uc009-record-binding-pdo-no-db.php
+[FAIL] UC009 Source blob changed: sif/config/sif.php
+[FAIL] UC009 Source blob changed: sif/src/Service/FiscalQueueProcessor.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalLifecycleCoverageTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalQueueProcessorTest.php
+[FAIL] UC009 Source blob changed: sif/tests/run-uc077-recovery-clock-no-db.php
+[FAIL] UC009 Source blob changed: sif/src/Aeat/SerialWorker.php
+[FAIL] UC009 Source blob changed: 00-control/01-governanca/registre-decisions.md
+[FAIL] UC009 Source blob changed: sif/tests/run-uc077-integrity-read-failure-no-db.php
+[FAIL] UC009 PAY/WEB release inventory differs from reviewed main snapshot; revalidate all main paths
+[FAIL] UC009 Critical SIF PHP/SQL source count differs from reviewed snapshot
+[FAIL] Provenance and 503/PROD-OFF gate: exit=1
+[2/25] Latest attempt guard PHP syntax
+No syntax errors detected in sif/src/Service/AeatLatestSubmissionAttemptGuard.php
+[3/25] Reconciliation record guard PHP syntax
+No syntax errors detected in sif/src/Service/AeatReconciliationRecordGuard.php
+[4/25] Terminal response guard PHP syntax
+No syntax errors detected in sif/src/Service/AeatTerminalResponseConsistency.php
+[5/25] Latest attempt pure and FakePDO
+[PASS] latest row normalizes MySQL integers and UUID letter case
+[PASS] same attempt number, newer row ID must block older row blocked (409)
+[PASS] same attempt number, different UUID must block blocked (409)
+[PASS] higher attempt number must block blocked (409)
+[PASS] lower attempt number is not the selected row blocked (409)
+[PASS] no selected ID blocked (409)
+[PASS] no latest ID blocked (409)
+[PASS] zero attempt ID blocked (409)
+[PASS] zero attempt number blocked (409)
+[PASS] malformed nondecimal row ID blocked (409)
+[PASS] float attempt number is forbidden blocked (409)
+[PASS] missing latest UUID blocked (409)
+[PASS] selects latest row under lock with bound queue ID
+[PASS] locked latest row with tied number and newer ID refuses older attempt blocked (Prisma\Sif\Exception\SifException)
+[PASS] no latest row refuses reconciliation blocked (Prisma\Sif\Exception\SifException)
+[PASS] PDO query error propagates unchanged, not recast as fiscal conflict blocked (PDOException)
+[PASS] distinct lower-number runner-up is permitted
+[PASS] pure tie at maximum number is rejected blocked (Prisma\Sif\Exception\SifException)
+[PASS] real locking query blocks even selected newest row if runner-up ties blocked (Prisma\Sif\Exception\SifException)
+[PASS] real locking query accepts distinct lower-number runner-up
+[PASS] missing runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] nondecimal runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] runner-up number greater than head fails closed blocked (Prisma\Sif\Exception\SifException)
+[PASS] zero runner-up number fails closed blocked (Prisma\Sif\Exception\SifException)
+UC-009 latest attempt pure: 24 passed, 0 failed
+[6/25] Frozen record linkage pure
+[PASS] valid MySQL numeric strings, leading zeroes and UUID case
+[PASS] different queue id blocked (409)
+[PASS] different frozen record id blocked (409)
+[PASS] different invoice UUID blocked (409)
+[PASS] different fiscal order blocked (409)
+[PASS] missing attempt record FK blocked (409)
+[PASS] missing attempt queue FK blocked (409)
+[PASS] zero record FK blocked (409)
+[PASS] missing queue invoice blocked (409)
+[PASS] missing fiscal order blocked (409)
+[PASS] scientific record id must be rejected blocked (409)
+[PASS] noninteger order must be rejected blocked (409)
+UC-009 record binding pure: 12 passed, 0 failed
+[7/25] Real repository frozen linkage FakePDO
+[PASS] valid locked attempt and immutable hash-chain
+[PASS] foreign attempt points to another fiscal record blocked (Prisma\Sif\Exception\SifException)
+[PASS] fiscal order cannot be substituted blocked (Prisma\Sif\Exception\SifException)
+[PASS] attempt references missing fiscal record blocked (Prisma\Sif\Exception\SifException)
+[PASS] frozen fiscal registration missing blocked (Prisma\Sif\Exception\SifException)
+[PASS] frozen fiscal payload modified after issue blocked (Prisma\Sif\Exception\SifException)
+[PASS] frozen chain hash modified after issue blocked (Prisma\Sif\Exception\SifException)
+[PASS] queue/attempt ID mismatch blocked (Prisma\Sif\Exception\SifException)
+[PASS] malformed attempt record ID fails before SQL blocked (Prisma\Sif\Exception\SifException)
+[PASS] PDO failure remains PDOException, not fabricated fiscal conflict blocked (PDOException)
+UC-009 bound fiscal record and frozen chain FakePDO: 10 PASS / 0 FAIL
+[8/25] Terminal AEAT response pure
+[PASS] ACCEPTED matches Correcto
+[PASS] ACCEPTED_WITH_ERRORS matches AceptadoConErrores
+[PASS] REJECTED matches Incorrecto
+[PASS] reject false acceptance blocked (409)
+[PASS] reject contradictory rejection blocked (409)
+[PASS] reject unknown line state blocked (409)
+[PASS] reject non-string line state blocked (409)
+[PASS] reject contradictory RESPONSE_CODE blocked (409)
+[PASS] reject contradictory RESPONSE_CSV blocked (409)
+[PASS] preserve legacy record without line state
+[PASS] reject non-terminal attempt blocked (409)
+[PASS] reject legacy contradicting RESPONSE_CODE without line state blocked (409)
+[PASS] reject legacy contradicting RESPONSE_CSV without line state blocked (409)
+[PASS] accept legacy matching optional fields without line state
+[PASS] reject missing response CSV with anchored ledger CSV blocked (409)
+[PASS] accepted normal result needs no review
+[PASS] accepted duplicate requires review
+[PASS] accepted result may require review for local flow-control HOLD
+[PASS] historic rejected attempt without review projections remains readable
+[PASS] rejected attempt with required review is coherent
+[PASS] reject REJECTED with suppressed review blocked (409)
+[PASS] reject ACCEPTED_WITH_ERRORS with suppressed review blocked (409)
+[PASS] reject AEAT duplicate with suppressed review blocked (409)
+[PASS] reject malformed duplicate flag string blocked (409)
+[PASS] reject malformed review flag string blocked (409)
+UC-009 terminal response pure checks: 25 passed, 0 failed
+[9/25] Strict AEAT queue ID input
+[PASS] integer 1
+[PASS] decimal string
+[PASS] leading zeroes
+[PASS] trimmed decimal
+[PASS] maximum platform integer
+[PASS] zero int rejected 422
+[PASS] zero string rejected 422
+[PASS] negative int rejected 422
+[PASS] negative string rejected 422
+[PASS] scientific notation rejected 422
+[PASS] decimal fraction rejected 422
+[PASS] float number rejected 422
+[PASS] null input rejected 422
+[PASS] boolean rejected 422
+[PASS] array input rejected 422
+[PASS] empty string rejected 422
+[PASS] whitespace only rejected 422
+[PASS] overflow decimal rejected 422
+[PASS] unicode digits rejected 422
+[PASS] unsigned plus rejected 422
+[PASS] hex notation rejected 422
+UC009 queue id input: 21/21 passed
+[10/25] AEAT queue head exact JSON ID
+[PASS] empty head
+[PASS] minimum positive ID
+[PASS] over JS safe integer
+[PASS] PHP INT MAX
+[PASS] zero ID rejected rejected
+[PASS] negative ID rejected rejected
+[PASS] string input rejected rejected
+[PASS] float input rejected rejected
+[PASS] missing ID rejected rejected
+[PASS] null ID rejected rejected
+UC009 queue head JSON projection: 10 PASS / 0 FAIL
+[11/25] Evidence XML integrity pure
+[PASS] verified response pair
+[PASS] hashes exactly match bytes
+[PASS] hashes never attest AEAT acceptance
+[PASS] response tampering fails integrity
+[PASS] response tampering cannot return verified pair (rejected)
+[PASS] request tampering fails integrity
+[PASS] orphan response metadata fails integrity
+[PASS] no response is incomplete not accepted
+[PASS] incomplete response cannot return verified pair (rejected)
+[PASS] invalid response JSON fails integrity
+[PASS] invalid HTTP metadata rejected by readVerifiedPair (rejected)
+[PASS] failed attempt never considered recorded response
+[PASS] failed attempt cannot return verified pair (rejected)
+[PASS] invalid failure metadata rejected
+[PASS] response XML symlink rejected
+[PASS] attempt directory symlink rejected (rejected)
+[PASS] invalid attempt ID rejected (rejected)
+[PASS] response metadata hash mismatch rejected
+[PASS] orphan request XML rejected
+EVIDENCE VERIFIER: 19 passed, 0 failed
+[12/25] Ledger and environment context pure
+[PASS] Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::testTestTransportIsOnlyCompatibleWithPreproductionLedger
+[PASS] Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::testProductionSoapRejectsMissingOrDifferentLedgerRelease
+[PASS] Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::testInjectedTransportsMustAlsoHaveValidLedgerContext
+[PASS] Prisma\Sif\Tests\Unit\AeatIntegrityTest::testSubmissionAttemptEnvironmentFailsClosedOutsideAeatTargets
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseMigrationDeclarationTest::testReleaseMigrationIsAdditiveAndPreservesExistingAttempts
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseMigrationDeclarationTest::testMigrationRunnerProjectsExactlyOneReleaseIdColumn
+UC-009 pure ledger checks: 6 passed, 0 failed
+[13/25] Production release gate isolated fixture
+[PASS] flat PAY private location is accepted
+[PASS] nested PAY parent private location is accepted
+[PASS] flat PAY public location is denied
+[PASS] nested PAY public location is denied
+[PASS] flat PAY source code location is denied
+[PASS] wrong release identifier is denied
+[PASS] wrong expected endpoint is denied
+[PASS] fromConfig constructor remains backwards compatible
+[PASS] revocation closes already configured gate
+[PASS] world-readable release approval is denied
+[PASS] symlink to private release approval is denied
+[PASS] private file in Git working tree is denied
+[PASS] private file accepted again after Git marker removed
+[PASS] malformed release approval is denied
+UC-009 release gate isolated: 14 passed, 0 failed
+[14/25] Release and transport controls no database
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseGateTest::testProductionGateFailsClosedUntilAllReleaseConditionsMatch
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseGateTest::testProductionTransportCannotBeConstructedWithoutReleaseGate
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseGateTest::testProductionGateRevocationStopsAlreadyConstructedTransport
+[PASS] Prisma\Sif\Tests\Unit\AeatReleaseGateTest::testPermissionRevocationStopsAlreadyConstructedTransport
+[PASS] Prisma\Sif\Tests\Unit\FlowControlledTransportFailClosedTest::testAccepted300SecondWaitPersistFailureLeavesDurableHold
+[PASS] Prisma\Sif\Tests\Unit\FlowControlledTransportFailClosedTest::testPreSendHoldFailurePreventsHttp
+[PASS] Prisma\Sif\Tests\Unit\FlowControlledTransportFailClosedTest::testSuccessfulResponseReplacesHoldWithActual300SecondWait
+[PASS] Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::testParsedTemplatesUseTheEndpointOfTheirDeclaredMode
+[PASS] Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::testProductionReferenceCannotAuthorizeARelease
+[PASS] Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::testEveryTemplateExplicitlyDocumentsIssuerAndProducerIdentity
+[PASS] Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::testReferenceIssuersRemainEnvironmentSpecificAndProducerNonPersonal
+[PASS] Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::testTemplatesHaveNoDuplicateAssignmentsHiddenByTheIniParser
+[PASS] Prisma\Sif\Tests\Integration\AeatIntranetUiContractTest::testPanelUsesAuthenticatedServerSideBoundaryAndCsrfForReconciliation
+[PASS] Prisma\Sif\Tests\Integration\AeatIntranetUiContractTest::testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload
+[PASS] Prisma\Sif\Tests\Integration\AeatIntranetUiContractTest::testReconciliationUiNeverOffersASecondSoapSubmission
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkerGateContractTest::testWorkerChecksMigrationAndDeclaredFiscalScopeBeforeProcessing
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkerGateContractTest::testWorkerUsesEnvironmentAndProductionReleaseToCreateAttemptLedger
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead
+[PASS] Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets
+UC-009 offline release/flow controls: 25 PASS / 0 FAIL
+[15/25] Disabled intranet entry points
+UC009 disabled entries: 8 PASS / 0 FAIL; no session, HTTP or SQL
+[16/25] Intranet panel static contract
+UC-009 STATIC: 49 assertions passed; no runtime calls executed.
+[17/25] Intranet access context
+UC-009 access adapter: 12 PASS / 0 FAIL; shared context doubled, no session/SQL/HTTP
+[18/25] Intranet AEAT signed client boundary pure
+PASS: DEV accepted
+PASS: external rejected
+PASS: PROD from DEV rejected
+PASS: wrong path rejected
+PASS: query rejected
+PASS: fragment rejected
+PASS: userinfo rejected
+PASS: custom port rejected
+PASS: weak key rejected
+PASS: remote HTTP rejected
+PASS: localhost default rejected
+UC009 boundary: 17 PASS / 0 FAIL; no HTTP/AEAT
+[19/25] Intranet menu discovery
+UC009 menu discovery: 41 scenarios, 188 checks PASS / 0 FAIL; doubles + 5 rejected-config CLI cases, no MySQL or HTTP
+[20/25] Prepared intranet page
+UC-009 prepared page BODY ONLY: 34 PASS / 0 FAIL; 7 CLI subprocesses, access doubled, no HTTP/SQL
+[21/25] Prepared browser contract
+[PASS] UC-009 prepared UI: same maximum attempt number: no reconciliation offered
+[PASS] UC-009 prepared UI: unique terminal record can show guarded action
+[PASS] UC-009 prepared UI: unique UNCERTAIN record can show evidence action
+[PASS] UC-009 prepared UI: scientific notation cannot offer terminal action
+[PASS] UC-009 prepared UI: scientific notation in runner-up disables otherwise valid action
+[PASS] UC-009 prepared UI: decimal notation cannot offer UNCERTAIN evidence action
+[PASS] UC-009 prepared UI: null runner-up disables terminal action
+[PASS] UC-009 prepared UI: zero attempt number cannot offer terminal action
+[PASS] UC-009 prepared UI: unsafe integer must not round into a selectable attempt
+[PASS] UC-009 prepared UI: canonical leading-zero decimal remains selectable
+[PASS] UC-009 prepared UI: signed BIGINT ID survives detail and selected state
+[PASS] UC-009 prepared UI: maximum signed BIGINT ID survives detail
+[PASS] UC-009 prepared UI: leading-zero BIGINT ID is normalized without rounding
+[PASS] UC-009 prepared UI: scientific notation queue link is not requested
+[PASS] UC-009 prepared UI: out-of-range queue link is not requested
+UC-009 prepared browser contract: 15 PASS / 0 FAIL; in-memory only
+[22/25] Prepared browser JavaScript syntax
+[23/25] PAY manifest current closure
+{"ok":true,"code":"UC054_RELEASE_RUNTIME_DECLARED"}
+[24/25] UC087 WEB/PAY declared sources
+{
+  "scope": "source_closure_no_deploy",
+  "required_declarations": 4,
+  "sources_present": true,
+  "absent_sources": [],
+  "package_built": false,
+  "deployment_authorized": false
+}
+[25/25] PAY manifest self-test
+PASS identical manifest is allowed
+PASS additional reviewed files are allowed
+PASS missing paths fail in all 3 sections
+PASS missing SIF is enumerated
+PASS missing WEB is enumerated
+PASS missing WEB runtime is enumerated
+PASS duplicate paths are rejected
+PASS candidate rejects two WEB declarations of one release destination
+PASS redundant main WEB-runtime entry may be removed when public WEB copy remains
+PASS redundant main entry cannot be removed from BOTH groups
+PASS main WEB-runtime-only dependencies may not be silently removed
+PASS a duplicate public dotfile does not count as a private runtime copy
+PASS traversal paths are rejected
+PASS omitted manifest sections fail closed
+PASS new PHP source missing from manifest fails closed
+PASS declared original PHP is not reported missing
+PASS candidate may safely include a reviewed source absent from the main manifest
+PASS candidate must still block any undeclared main runtime file
+PASS real main git tree filter checks only SIF PHP/SQL
+UC112 PAY manifest comparator: 19 PASS / 0 FAIL (synthetic; no main file read)
+UC-009 offline checkout gate: 24/25 checks passed, 1 failed. No MySQL/AEAT/HTTP/deployment executed.

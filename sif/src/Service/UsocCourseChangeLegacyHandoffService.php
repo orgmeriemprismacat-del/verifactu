@@ -197,6 +197,26 @@ final class UsocCourseChangeLegacyHandoffService
                 );
             }
 
+            $sourceDni = strtoupper(trim((string)($source['dni'] ?? '')));
+            if ($sourceDni === '' || $sourceDni !== strtoupper(trim((string)($destination['dni'] ?? '')))
+                || ($source['usoc_payment_model'] ?? '') !== 'ENTITY_FINANCING'
+                || ($destination['usoc_payment_model'] ?? '') !== 'ENTITY_FINANCING') {
+                $this->review($sifDb,$requestId,'LEGACY_USOC_PAYER_IDENTITY_MISMATCH',$bound);
+            }
+            try {
+                $quote = (new \Prisma\Sif\Repository\UsocApprovedContractQuoteReader())->load($legacyDb,[
+                    'ID'=>$destinationIdInsc,'IDPAG'=>$destinationIdpag,'ANY'=>$destination['year'],
+                    'MES'=>$destination['month'],'CURS'=>$destination['course'],'TIPUS_DESC'=>4,'VALID_DESC'=>1,
+                    'USOC_PAYMENT_MODEL'=>'ENTITY_FINANCING'],['ID_PREU'=>$targetMeta['price_id'] ?? null]);
+                foreach (['base_amount','discount_amount','contract_amount','student_amount','entity_amount','contract_ref','approval_ref'] as $key) {
+                    if (($quote[$key] ?? null) !== ($targetMeta['contract_quote'][$key] ?? null)) {
+                        throw SifException::conflict('USOC destination frozen quote differs from prepared convention');
+                    }
+                }
+            } catch (SifException $exception) {
+                $this->review($sifDb,$requestId,'LEGACY_DESTINATION_CONTRACT_QUOTE_MISMATCH',$bound);
+            }
+
             $sourceStatus = strtoupper(trim((string) ($source['status'] ?? '')));
             if (in_array($sourceStatus, ['0', '1', 'M'], true)) {
                 if ($phase === 'LEGACY_COMPLETED') {
@@ -313,7 +333,7 @@ final class UsocCourseChangeLegacyHandoffService
     private function source(\PDO $db, int $idInsc): array
     {
         $stmt = $db->prepare(
-            "SELECT ID, IDPAG, TIPUS_DESC, VALID_DESC, `INSC CURS`,
+            "SELECT ID, IDPAG, DNI, USOC_PAYMENT_MODEL, TIPUS_DESC, VALID_DESC, `INSC CURS`,
                     PAGAMENT, DATA_BAIXA
              FROM inscripcions
              WHERE ID = ?
@@ -334,7 +354,7 @@ final class UsocCourseChangeLegacyHandoffService
     private function destination(\PDO $db, int $idInsc): array
     {
         $stmt = $db->prepare(
-            "SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
+            "SELECT ID, IDPAG, DNI, USOC_PAYMENT_MODEL, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
                     TIPUS_DESC, VALID_DESC, `INSC CURS`, OBSERVACIONS
              FROM inscripcions
              WHERE ID = ?

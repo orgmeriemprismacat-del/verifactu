@@ -151,6 +151,23 @@ final class FakeStatement
         ];
     }
 }
+namespace Prisma\Sif\Service;
+// This isolated UC052 fixture tests adapter ordering and report redaction.
+// The real UC086 ledger/output barrier is exercised with MySQL in
+// PaymentClosureAuditTest; this stub does not claim durable persistence.
+final class PaymentCliReportAudit
+{
+    public static function start(\Prisma\Sif\Database\FakeDb $db, array $config, string $scope, string $action): void
+    {
+        if ($scope !== 'inspect-redsys-callback-queue' || $action !== 'EXPORT') {
+            throw new \RuntimeException('Unexpected audit adapter');
+        }
+        file_put_contents(getenv('UC052_INSPECT_PROBE'), "audit-request\n", FILE_APPEND);
+        register_shutdown_function(static function (): void {
+            file_put_contents(getenv('UC052_INSPECT_PROBE'), "audit-terminal\n", FILE_APPEND);
+        });
+    }
+}
 PHP_SRC,
         'config/sif.php' => <<<'PHP_SRC'
 <?php
@@ -185,7 +202,7 @@ PHP_SRC,
         $events = is_file($probe) ? file_get_contents($probe) : '';
         $data = json_decode($stdout, true);
         $order = $arguments === [] ? '' : substr((string) $arguments[0], strlen('--ds-order='));
-        $expectedEvents = "config-loaded\nconnection-attempt\nread-only-prepare\nbound={$order}\n";
+        $expectedEvents = "config-loaded\nconnection-attempt\naudit-request\nread-only-prepare\nbound={$order}\naudit-terminal\n";
         $ok = match ($expected) {
             'reject' => $exit === 1 && $events === '' && $stdout === ''
                 && str_contains($stderr, 'Usage:'),

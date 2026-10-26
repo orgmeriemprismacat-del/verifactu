@@ -10,6 +10,12 @@ on:
       - 'sif/tests/Integration/IncidentConcurrencyTest.php'
       - 'sif/tests/Support/ConcurrentIncidentWorker.php'
       - 'sif/tests/run-uc008-atomic-contracts.php'
+      - 'sif/tests/Integration/IncidentLifecycleRecoveryTest.php'
+      - 'sif/tests/Integration/IncidentLifecycleKeyCollationTest.php'
+      - 'sif/tests/Support/Uc081MemoryPdo.php'
+      - 'sif/tests/run-uc008-action-key-exactness.php'
+      - 'sif/tests/run-uc081-recovery-no-db.php'
+      - 'sif/tests/run-uc008-lifecycle.php'
       - '.github/workflows/uc008-atomic-journal.yml'
   workflow_dispatch:
 
@@ -36,3 +42,7 @@ jobs:
           php -l sif/tests/run-uc008-atomic-contracts.php
       - name: No-database UC-008 contracts
         run: php sif/tests/run-uc008-atomic-contracts.php
+      - name: Exact idempotency keys without database
+        run: php sif/tests/run-uc008-action-key-exactness.php
+      - name: Lifecycle recovery with explicit PDO model
+        run: php sif/tests/run-uc081-recovery-no-db.php

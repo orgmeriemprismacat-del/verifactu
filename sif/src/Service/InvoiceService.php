@@ -29,6 +29,8 @@ final class InvoiceService
     private bool $operationalEventsExplicitlyProvided = false;
     private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
     private InvoiceBeforePaymentRedsysGuardRepository $beforePaymentRedsysGuard;
+    private ?PaymentActionGateway $paymentAuditGateway = null;
+    private ?array $paymentAuditContext = null;
 
 
     public function __construct(
@@ -47,8 +49,12 @@ final class InvoiceService
         private ?FiscalYearResolver $fiscalYears = null,
         private ?CommercialCourseInvoiceCoverageRepository $courseInvoiceCoverage = null,
         private ?DocumentJobRepository $documentJobs = null,
-        private ?string $documentGeneratorVersion = null
+        private ?string $documentGeneratorVersion = null,
+        ?PaymentActionGateway $paymentAuditGateway = null,
+        ?array $paymentAuditContext = null
     ) {
+        $this->paymentAuditGateway = $paymentAuditGateway;
+        $this->paymentAuditContext = $paymentAuditContext;
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
@@ -71,6 +77,22 @@ final class InvoiceService
     }
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
+    {
+        if ($this->paymentAuditGateway !== null && isset($payload['payment'])) {
+            if ($this->paymentAuditContext === null) {
+                throw new \LogicException('Invoice payment audit context is required');
+            }
+            return $this->paymentAuditGateway->runWithCommitHook($this->paymentAuditContext,
+                fn (callable $complete): array => $this->issueInvoiceCommand($payload,
+                    static function (\PDO $db, array $result) use ($complete, $beforeCommit): void {
+                        if ($beforeCommit !== null) { $beforeCommit($db, $result); }
+                        $complete($db, $result);
+                    }));
+        }
+        return $this->issueInvoiceCommand($payload, $beforeCommit);
+    }
+
+    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
     {
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
         // caller. The recorder/gate belongs to PR944; fail closed until that

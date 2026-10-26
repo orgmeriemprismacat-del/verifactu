@@ -1,0 +1,194 @@
+[PASS] UC054 attempt budget: PENDING 3/3
+[PASS] UC054 attempt budget: RETRY 3/3
+[PASS] UC054 attempt budget: PENDING 2/3
+[PASS] UC054 attempt budget: RETRY 2/3
+[PASS] UC054 attempt budget: PENDING 1/1
+[PASS] UC054 attempt budget: RETRY 4/4
+[PASS] UC054 attempt budget: RETRY 3/4
+[PASS] UC054 attempt budget: REVIEW 3/3
+[PASS] UC054 attempt budget: PROCESSING 3/3
+[PASS] UC054 redacted bootstrap attempts_zero
+[PASS] UC054 redacted bootstrap attempts_whitespace
+[PASS] UC054 redacted bootstrap attempts_text
+[PASS] UC054 redacted bootstrap attempts_overflow
+[PASS] UC054 redacted bootstrap backoff_zero
+[PASS] UC054 redacted bootstrap inverted_backoff
+[PASS] UC054 redacted bootstrap stale_seconds_1
+[PASS] UC054 redacted bootstrap stale_seconds_59
+[PASS] UC054 redacted bootstrap stale_seconds_0
+[PASS] UC054 redacted bootstrap stale_seconds_spaced
+[PASS] UC054 redacted bootstrap stale_seconds_non_numeric
+[PASS] UC054 redacted bootstrap stale_seconds_overflow
+[PASS] UC054 redacted bootstrap malformed_private_ini
+[PASS] UC054 metrics valid_mysql_decimal_strings
+[PASS] UC054 metrics valid_padded_counters
+[PASS] UC054 metrics valid_empty_queue
+[PASS] UC054 metrics invalid_status
+[PASS] UC054 metrics duplicate_status
+[PASS] UC054 metrics invalid_count_text
+[PASS] UC054 metrics invalid_count_decimal
+[PASS] UC054 metrics invalid_count_negative
+[PASS] UC054 metrics invalid_count_overflow
+[PASS] UC054 metrics invalid_due_false
+[PASS] UC054 metrics invalid_due_decimal
+[PASS] UC054 metrics invalid_stale_string
+[PASS] UC054 metrics invalid_head_id
+[PASS] UC054 metrics invalid_head_zero_id
+[PASS] UC054 metrics invalid_head_attempts
+[PASS] UC054 metrics invalid_head_attempts_overflow
+[PASS] UC054 metrics invalid_head_sent
+[PASS] UC054 metrics invalid_processing_head_missing_lock
+[PASS] UC054 metrics valid_processing_head_with_lock
+[PASS] UC054 metrics invalid_processing_head_zero_attempts
+[PASS] UC054 metrics invalid_head_timestamp
+[PASS] UC054 metrics valid_head_timestamp
+[PASS] UC054 metrics valid_head_microseconds
+[PASS] UC054 metrics invalid_head_zero_date
+[PASS] UC054 metrics invalid_head_feb_29
+[PASS] UC054 metrics valid_head_leap_date
+[PASS] UC054 metrics invalid_mysql_datetime_year_0999
+[PASS] UC054 metrics valid_mysql_datetime_year_1000
+[PASS] UC054 metrics invalid_head_hour_24
+[PASS] UC054 metrics invalid_head_second_60
+[PASS] UC054 metrics invalid_head_timestamp_extra_precision
+[PASS] UC054 metrics valid_flow_sentinel
+[PASS] UC054 metrics valid_flow_future
+[PASS] UC054 metrics invalid_flow_zero_date
+[PASS] UC054 metrics invalid_flow_bad_text
+[PASS] UC054 metrics invalid_flow_bool
+[PASS] UC054 metrics valid_oldest_datetime
+[PASS] UC054 metrics invalid_oldest_datetime
+[PASS] UC054 source contract: testPreflightReportsReadinessMetricsAndAlertsWithoutSending
+[PASS] UC054 source contract: testWorkerSeparatesApplicationEnvironmentFromAeatMode
+[PASS] UC054 source contract: testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3
+[PASS] UC054 source contract: testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy
+[PASS] UC054 source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering
+[PASS] UC054 source contract: testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode
+[PASS] UC054 source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold
+[PASS] UC054 source contract: testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi
+[PASS] UC054 source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead
+[PASS] UC054 source contract: testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets
+[PASS] UC054 review_head
+[PASS] UC054 retry_head
+[PASS] UC054 processing_head
+[PASS] UC054 empty_head
+[PASS] UC054 flow_control_hold
+[PASS] UC054 hold_without_head
+{
+    "test": "same_instant_same_recovery_cutoff",
+    "status": "PASS",
+    "observations": {
+        "UTC": {
+            "sql": "SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)",
+            "parameters": [
+                1793016000,
+                900
+            ]
+        },
+        "Pacific/Honolulu": {
+            "sql": "SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)",
+            "parameters": [
+                1793016000,
+                900
+            ]
+        }
+    },
+    "limit": "Real PHP method with PDO double; no MySQL clock or SQL execution."
+}
+[PASS] UC054 retry config default_unset
+[PASS] UC054 retry config attempts_one
+[PASS] UC054 retry config attempts_leading_zeroes
+[PASS] UC054 retry config valid_backoff
+[PASS] UC054 retry config zero_attempts
+[PASS] UC054 retry config empty_attempts
+[PASS] UC054 retry config negative_attempts
+[PASS] UC054 retry config nonnumeric_attempts
+[PASS] UC054 retry config decimal_attempts
+[PASS] UC054 retry config spaced_attempts
+[PASS] UC054 retry config overflow_attempts
+[PASS] UC054 retry config zero_base_retry
+[PASS] UC054 retry config zero_max_retry
+[PASS] UC054 retry config invalid_base_retry
+[PASS] UC054 retry config overflow_max_retry
+[PASS] UC054 retry config inverted_backoff
+[PASS] UC054 worker bootstrap attempts_zero
+[PASS] UC054 worker bootstrap attempts_whitespace
+[PASS] UC054 worker bootstrap attempts_decimal
+[PASS] UC054 worker bootstrap attempts_overflow
+[PASS] UC054 worker bootstrap base_retry_zero
+[PASS] UC054 worker bootstrap inverted_retry
+[PASS] UC054 worker bootstrap malformed_private_ini
+[PASS] UC054 direct worker zero attempts
+[PASS] UC054 direct worker negative attempts
+[PASS] UC054 direct worker zero base retry
+[PASS] UC054 direct worker negative base retry
+[PASS] UC054 direct worker zero cap
+[PASS] UC054 direct worker inverted retry
+[PASS] UC054 direct worker defaults
+[PASS] UC054 direct worker minimum policy
+[PASS] UC054 direct worker equal base and cap
+[PASS] UC054 direct worker large valid integers
+[PASS] UC054 stale_default_unset
+[PASS] UC054 stale_minimum_60
+[PASS] UC054 stale_explicit_900
+[PASS] UC054 stale_padded_60
+[PASS] UC054 stale_1_rejected
+[PASS] UC054 stale_59_rejected
+[PASS] UC054 stale_0_rejected
+[PASS] UC054 stale_empty_rejected
+[PASS] UC054 stale_bad_rejected
+[PASS] UC054 stale_overflow_rejected
+[PASS] UC054 threshold_default_unset
+[PASS] UC054 threshold_explicit
+[PASS] UC054 threshold_zero_padded
+[PASS] UC054 threshold_explicit_zero rejected
+[PASS] UC054 threshold_negative rejected
+[PASS] UC054 threshold_empty rejected
+[PASS] UC054 threshold_decimal rejected
+[PASS] UC054 threshold_overflow rejected
+[PASS] UC054 threshold_non_numeric rejected
+[PASS] UC054 queue alerts empty
+[PASS] UC054 queue alerts review_even_without_due
+[PASS] UC054 queue alerts all_alerts
+[PASS] UC054 queue alerts configurable_threshold
+[PASS] UC054 queue alerts pdo_decimal_strings
+[PASS] UC054 queue alerts padded_decimal_strings
+[PASS] UC054 queue alerts review_head_after_counts_read
+[PASS] UC054 queue alerts dead_letter_head_default_threshold
+[PASS] UC054 queue alerts dead_letter_head_blocks_even_below_threshold
+[PASS] UC054 queue alerts dead_letter_head_and_count_below_threshold
+[PASS] UC054 queue alerts dead_letter_head_at_threshold_uses_existing_alert
+[PASS] UC054 queue alerts processing_head_without_stale_lock
+[PASS] UC054 queue alerts pending_head_exhausted_even_without_due
+[PASS] UC054 queue alerts retry_head_exhausted
+[PASS] UC054 queue alerts pending_head_below_budget
+[PASS] UC054 queue alerts retry_head_below_custom_budget
+[PASS] UC054 queue alerts retry_head_at_custom_budget
+[PASS] UC054 queue alerts pending_head_at_one_attempt_budget
+[PASS] UC054 queue alerts processing_head_at_budget_not_exhaustion_alert
+[PASS] UC054 queue alerts durable_flow_control_hold
+[PASS] UC054 queue alerts flow_hold_with_review
+[PASS] UC054 counts_not_array rejected
+[PASS] UC054 invalid_due_threshold rejected
+[PASS] UC054 invalid_zero_attempt_budget rejected
+[PASS] UC054 invalid_negative_attempt_budget rejected
+[PASS] UC054 invalid_negative_dead_letter_threshold rejected
+[PASS] UC054 missing_pending_count rejected
+[PASS] UC054 missing_review_count rejected
+[PASS] UC054 unknown_queue_status rejected
+[PASS] UC054 negative_review_count rejected
+[PASS] UC054 invalid_processing_count rejected
+[PASS] UC054 boolean_sent_count rejected
+[PASS] UC054 overflow_pending_count rejected
+[PASS] UC054 missing_due rejected
+[PASS] UC054 negative_stale_locks rejected
+[PASS] UC054 boolean_due rejected
+[PASS] UC054 overflow_due rejected
+[PASS] UC054 missing_head rejected
+[PASS] UC054 head_not_array rejected
+[PASS] UC054 sent_cannot_be_queue_head rejected
+[PASS] UC054 negative_head_attempts rejected
+[PASS] UC054 invalid_head_locked_at rejected
+[PASS] UC054 head_missing_queue_id rejected
+[PASS] UC054 missing_flow_control rejected
+[PASS] UC054 flow_control_not_boolean rejected

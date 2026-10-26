@@ -6,6 +6,14 @@ use Prisma\Sif\Exception\SifException;
 
 final class PaymentAuditContextFactory
 {
+    public function forCli(array $config, string $actorId, string $action, string $reasonCode): array
+    {
+        return $this->build($config, [
+            'request_id' => (new \Prisma\Sif\Domain\UuidGenerator())->generate(),
+            'actor_id' => $actorId, 'roles' => ['SYSTEM'],
+        ], [], $action, 'CLI', $reasonCode);
+    }
+
     public function build(
         array $config,
         array $actor,
@@ -107,6 +115,9 @@ final class PaymentAuditContextFactory
             'LEGACY_SYNC' => 'LEGACY_SYNC',
             'MIGRATION' => 'MIGRATION',
             'ADMIN_TOOL' => 'ADMIN_TOOL',
+            'SIF_PANEL' => 'SIF_PANEL',
+            'CLI' => 'CLI',
+            'SCHEDULED_PROCESS' => 'SCHEDULED_PROCESS',
             default => 'SIF_API',
         };
     }

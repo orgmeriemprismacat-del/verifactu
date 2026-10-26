@@ -35,7 +35,30 @@ final class EnrollmentCancellationExecutionService
         array $roles,
         array $input
     ): array {
-        $case = $this->cases->findByRequestId($this->db, $requestId);
+        return $this->executeCommand($requestId, $actorId, $roles, $input, false);
+    }
+
+    /** The caller owns BEGIN/COMMIT/ROLLBACK, including any audit terminal. */
+    public function executeInTransaction(
+        string $requestId,
+        string $actorId,
+        array $roles,
+        array $input
+    ): array {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('Economic command requires an active transaction');
+        }
+        return $this->executeCommand($requestId, $actorId, $roles, $input, true);
+    }
+
+    private function executeCommand(
+        string $requestId,
+        string $actorId,
+        array $roles,
+        array $input,
+        bool $sharedTransaction
+    ): array {
+        $case = $this->cases->findByRequestId($this->db, $requestId, $sharedTransaction);
         if ($case === null) {
             throw SifException::conflict('Cancellation case not found');
         }
@@ -85,7 +108,7 @@ final class EnrollmentCancellationExecutionService
                 ],
                 'can_apply_academic' => false,
             ];
-            $this->db->beginTransaction();
+            if (!$sharedTransaction) { $this->db->beginTransaction(); }
             try {
                 $case = $this->cases->recordDecision(
                     $this->db,
@@ -97,9 +120,9 @@ final class EnrollmentCancellationExecutionService
                         ?? $decision['economic_reason']
                         ?? 'Cancellation review required'
                 );
-                $this->db->commit();
+                if (!$sharedTransaction) { $this->db->commit(); }
             } catch (\Throwable $exception) {
-                if ($this->db->inTransaction()) {
+                if (!$sharedTransaction && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
                 throw $exception;
@@ -163,7 +186,7 @@ final class EnrollmentCancellationExecutionService
         $refundPaymentUuid = null;
         $creditUuid = null;
 
-        $this->db->beginTransaction();
+        if (!$sharedTransaction) { $this->db->beginTransaction(); }
         try {
             if ((float) $decision['return_amount'] > 0) {
                 if ($uuidFactura === '') {
@@ -385,9 +408,9 @@ final class EnrollmentCancellationExecutionService
                 false
             );
 
-            $this->db->commit();
+            if (!$sharedTransaction) { $this->db->commit(); }
         } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
+            if (!$sharedTransaction && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $exception;

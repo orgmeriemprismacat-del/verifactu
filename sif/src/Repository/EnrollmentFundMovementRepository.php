@@ -979,6 +979,8 @@ final class EnrollmentFundMovementRepository
             'uuid_operation' => $this->optionalString($movement['uuid_operation'] ?? null),
             'correlation_id' => trim((string) $movement['correlation_id']),
             'notes' => $this->optionalString($movement['notes'] ?? null),
+            'source_invoice' => $this->optionalString($movement['source_invoice'] ?? null),
+            'destination_invoice' => $this->optionalString($movement['destination_invoice'] ?? null),
         ];
 
         if ($normalized['idempotency_key'] === ''
@@ -993,6 +995,10 @@ final class EnrollmentFundMovementRepository
             || $normalized['currency'] === ''
         ) {
             throw SifException::validation('Invalid internal-transfer enrollment fund movement values');
+        }
+
+        if (($normalized['source_invoice'] === null) !== ($normalized['destination_invoice'] === null)) {
+            throw SifException::validation('Internal transfer requires both invoice scopes');
         }
 
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc_origin'],$normalized['id_insc_destination']]);
@@ -1028,8 +1034,8 @@ final class EnrollmentFundMovementRepository
                     UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
                     UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
                     ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
-                    UUID_OPERATION, CORRELATION_ID, NOTES
-                 ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)'
+                    UUID_OPERATION, CORRELATION_ID, NOTES, SOURCE_UUID_FACTURA, DESTINATION_UUID_FACTURA
+                 ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $normalized['uuid_movement'],
                 $normalized['idempotency_key'],
@@ -1042,6 +1048,8 @@ final class EnrollmentFundMovementRepository
                 $normalized['uuid_operation'],
                 $normalized['correlation_id'],
                 $normalized['notes'],
+                $normalized['source_invoice'],
+                $normalized['destination_invoice'],
             ]);
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
@@ -1728,7 +1736,7 @@ final class EnrollmentFundMovementRepository
         }
 
         $stmt = $db->prepare(
-            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY, UUID_FACTURA
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY, UUID_FACTURA, SOURCE_UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ?
                AND ID <= ?
@@ -1790,6 +1798,9 @@ final class EnrollmentFundMovementRepository
         // contract; the generic FIFO allocator cannot authorize those.
         $isRefund = strtoupper((string) ($consumer['MOVEMENT_TYPE'] ?? ''))
             === 'REFUND_EXIT';
+        $scopedTransfer = ($consumer['MOVEMENT_TYPE'] ?? '') === 'INTERNAL_TRANSFER'
+            && !empty($consumer['SOURCE_UUID_FACTURA']);
+        $transferInvoice = $scopedTransfer ? strtolower((string) $consumer['SOURCE_UUID_FACTURA']) : '';
         $refundInvoice = $isRefund
             ? strtolower(trim((string) ($consumer['UUID_FACTURA'] ?? '')))
             : '';
@@ -1831,6 +1842,13 @@ final class EnrollmentFundMovementRepository
                         'Refund provenance references funds of a different invoice or unverified transfer'
                     );
                 }
+                if ($scopedTransfer) {
+                    $invoiceScope = $sourceType === 'INTERNAL_TRANSFER'
+                        ? ($row['SOURCE_DESTINATION_UUID_FACTURA'] ?? '') : ($row['SOURCE_UUID_FACTURA'] ?? '');
+                    if (strtolower((string) $invoiceScope) !== $transferInvoice) {
+                        throw SifException::conflict('Internal transfer provenance belongs to another payer invoice');
+                    }
+                }
                 if (!in_array(
                     $sourceType,
                     [
@@ -1864,7 +1882,7 @@ final class EnrollmentFundMovementRepository
 
         $sources = $db->prepare(
             "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE,
-                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, DESTINATION_UUID_FACTURA,
                     ID_FACTURA_LINIA, IMPORT, CURRENCY
              FROM enrollment_fund_movement
              WHERE ID < ?
@@ -1913,6 +1931,12 @@ final class EnrollmentFundMovementRepository
                     !== $refundInvoice
             )) {
                 continue;
+            }
+
+            if ($scopedTransfer) {
+                $invoiceScope = $source['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'
+                    ? ($source['DESTINATION_UUID_FACTURA'] ?? '') : ($source['UUID_FACTURA'] ?? '');
+                if (strtolower((string) $invoiceScope) !== $transferInvoice) continue;
             }
 
             $sourceAmount = $this->cents(
@@ -1999,6 +2023,7 @@ final class EnrollmentFundMovementRepository
                     s.UUID_PAYMENT AS SOURCE_UUID_PAYMENT,
                     s.UUID_CREDIT AS SOURCE_UUID_CREDIT,
                     s.UUID_FACTURA AS SOURCE_UUID_FACTURA,
+                    s.DESTINATION_UUID_FACTURA AS SOURCE_DESTINATION_UUID_FACTURA,
                     EXISTS (
                         SELECT 1
                         FROM enrollment_fund_movement r
@@ -2137,6 +2162,8 @@ final class EnrollmentFundMovementRepository
             && $existing['UUID_PAYMENT'] === null
             && $existing['UUID_CREDIT'] === null
             && $existing['UUID_FACTURA'] === null
+            && (string) ($existing['SOURCE_UUID_FACTURA'] ?? '') === (string) ($movement['source_invoice'] ?? '')
+            && (string) ($existing['DESTINATION_UUID_FACTURA'] ?? '') === (string) ($movement['destination_invoice'] ?? '')
             && $existing['ID_FACTURA_LINIA'] === null
             && (int) $existing['ID_INSC_ORIGEN'] === $movement['id_insc_origin']
             && (int) $existing['ID_INSC_DESTI'] === $movement['id_insc_destination']
@@ -2216,6 +2243,8 @@ final class EnrollmentFundMovementRepository
             && $existing['UUID_PAYMENT'] === null
             && $existing['UUID_CREDIT'] === null
             && $existing['UUID_FACTURA'] === null
+            && (string) ($existing['SOURCE_UUID_FACTURA'] ?? '') === (string) ($movement['source_invoice'] ?? '')
+            && (string) ($existing['DESTINATION_UUID_FACTURA'] ?? '') === (string) ($movement['destination_invoice'] ?? '')
             && $existing['ID_FACTURA_LINIA'] === null
             && (int) $existing['ID_INSC_ORIGEN'] === $movement['id_insc_origin']
             && $existing['ID_INSC_DESTI'] === null

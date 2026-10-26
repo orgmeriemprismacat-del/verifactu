@@ -1,0 +1,135 @@
+{
+  "date": "2026-10-26",
+  "base_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "previous_candidate": "50bc3020794dacc48c6b06e3cb6f2ce10e612779",
+  "branch": "feat/uc044-complete-20261026",
+  "scope": "UC044 integration review and shared planner issue 1293",
+  "negative_regression_before_fix": {
+    "failed": 2,
+    "expected": true
+  },
+  "results": {
+    "offline": {
+      "passed": 108,
+      "failed": 0
+    },
+    "ui": {
+      "passed": 10,
+      "failed": 0
+    },
+    "mysql-worker-http": {
+      "passed": 20,
+      "failed": 0
+    }
+  },
+  "focal_passed": 138,
+  "focal_failed": 0,
+  "php_lint_files": 26,
+  "js_syntax": "PASS",
+  "yaml_parse": "PASS",
+  "native_mysql": "8.4.13",
+  "php": "8.4.27",
+  "full_suite": {
+    "command": "php sif/tests/run-tests.php",
+    "environment": "SIF_ENV=test; isolated MySQL container; sif_test/sif_legacy_test/sif_legacy_intranet_test",
+    "exit_code": 255,
+    "result": "BLOCKED_BEFORE_TEST_EXECUTION",
+    "cause": "LegacyUsocCourseChangePricingResolverTest.php requires two missing codi-drive classes",
+    "test_git_blob_main_and_candidate": "18a4bc9b6b60275af908d7084073c8ede7d43616",
+    "missing_on_main": [
+      "codi-drive/intranet-actual/LegacyUsocCourseChangePricingSourceInterface.php",
+      "codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php"
+    ],
+    "tests_skipped_to_claim_pass": false
+  },
+  "coordination": {
+    "pr_997_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+    "planner_blob_997_matches_main": "f2fbf7f8abc49144b42f2d922f33ee16c8b11666",
+    "pr_997_paths_modified": [],
+    "worker_implementation_unchanged": true,
+    "new_writer_created": false
+  },
+  "hosting": {
+    "accessed": false,
+    "runtime_secrets_configured": 0,
+    "runtime_variables_configured": 0,
+    "outbound_identities_configured": 0,
+    "network_allows_prisma_hosts": false,
+    "result": "BLOCKED_NO_AUTHORIZED_CONNECTION"
+  },
+  "deployment_performed": false,
+  "main_merged": false,
+  "manifest": [
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "sha256": "862c809422fb5849734039e9fd11b7aa54c61f48a66c3f20b86ccbeb4d8f4e3a",
+      "git_blob": "f60a7fa78344d6527075dab07c352c47f3ec4174"
+    },
+    {
+      "path": "sif/tests/Unit/WebSifInvoiceBridgePlannerTest.php",
+      "sha256": "afd173654ecca070fd96932869afb6b75762c95e851098c80021994f7cec4355",
+      "git_blob": "caccd5921b04a9cac110006abffd60b553d56177"
+    },
+    {
+      "path": "sif/tests/Unit/WebInvoiceRelationWriterNoDbTest.php",
+      "sha256": "6d267d97ef8864b2133dc68324c3f16fdd7a66356ec1bd8ba927d8a72a28e040",
+      "git_blob": "959330a944ecafd55a668094f9cd0033c922e329"
+    },
+    {
+      "path": "sif/tests/run-uc044-mysql.php",
+      "sha256": "42253460bbbb535b3bba111ef995cb842eecf7b2348a382ee9a2440114ffd174",
+      "git_blob": "5533d77757cb32698ae99657ef6a6ec090f67957"
+    },
+    {
+      "path": ".github/workflows/uc044-maintenance-checks.yml",
+      "sha256": "bc99c9608fd298c078bc25d5ceaf149e304129955895280551027929e3952d38",
+      "git_blob": "a1d5e6a2948f4cf3a999bc83490a3ba194956778"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "sha256": "6f0d446014db231ee94a5e46451e0d3b820e3bb396fdec2791d5138abe35e3e6",
+      "git_blob": "0f439056fd5691c8b6dba5119ada4f8af6291a10"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "sha256": "7d62071dfc9c400889d73a254587e29938a5108ed2adbdfc871e37abb4563c60",
+      "git_blob": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationOutbox.php",
+      "sha256": "3f403fa145db3a1774d530acaf11579ed2573d077b68626ea56587c622003416",
+      "git_blob": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08"
+    }
+  ],
+  "pull_request": {
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1329",
+    "state": "OPEN_DRAFT",
+    "source_code_head": "b9bda65f582bf6abd08072658ff3dabd9f7ce6a2"
+  },
+  "github_actions_observed": {
+    "commit": "b9bda65f582bf6abd08072658ff3dabd9f7ce6a2",
+    "runs": [
+      40272132091,
+      40272132330
+    ],
+    "jobs": [
+      {
+        "id": 121407017851,
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 121407017930,
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 121407017912,
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "cause": "not established; no executed steps returned",
+    "local_pass_is_not_ci_pass": true
+  }
+}
