@@ -48,6 +48,13 @@ zones del JSON de procedència UC-009. No hi ha conflicte de comportament resolt
 reescrivint un servei fiscal. Tot el runtime UC-076 és byte-idèntic a #1316;
 els nous paths de runtime/proves AEAT són byte-idèntics a #1297.
 
+La comprovació de preservació del registre ha detectat dues referències alienes
+canviades de `021` a `022` al commit font `58a3b04eb` de l'anterior lliurament
+UC-076. S'han restituït literalment els dos textos de main, sense modificar
+regles PACK/GRUP/deute ni obrir aquell abast. La prova final compara totes les
+línies no buides de main i no n'hi falta cap. També es corregeix al front font
+#1316; no es considera una nova decisió funcional.
+
 ## Recorregut i recuperació conservats
 
 Intranet UC-076 → mateix client HMAC → API fiscal-record-correction → preview
@@ -73,6 +80,14 @@ Els PASS de #1316 i del candidat anterior són històrics. Aquest arbre conjunt
 requereix proves pròpies; [resultats, ordres, hashes i límits del nou tall](../../05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md).
 L'inspector i el checker només acrediten el seu perímetre; no substitueixen
 proves de negoci, infraestructura o fiscalitat.
+
+**PASS sobre `2463ac38d02172d6665c044a431568495c358ba2`: 42/42 runners**,
+40 lints PHP/JS, 182 pins UC-009, tres mètodes estàtics de contracte UI i
+inspector de 938 PHP sense fonts absents/errors. Builder local: **2.710 fitxers
+de codi**, `readyToActivate=false`, zero dependències runtime absents i sense
+secrets. El tall era net; els canvis posteriors són documentació/evidències,
+inclosa la restitució de les dues referències del registre. No es repeteixen
+proves sobre codi que no ha canviat ni es trasllada aquest PASS a main.
 
 **NO EXECUTAT / AJORNAT:** MySQL8 i locks/concurrència/COMMIT reals, migracions,
 hosting, sessió/menú/RBAC reals, HTTP/HMAC/TLS entre servidors, navegador real,
