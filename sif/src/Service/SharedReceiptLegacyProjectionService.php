@@ -139,14 +139,16 @@ final class SharedReceiptLegacyProjectionService
             $lots[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],
-                'invoice_line_id' => (int) $row['ID_FACTURA_LINIA'],
-                'id_insc' => (int) $row['ID_INSC_DESTI'],
+                // Preserve SQL source types through the fiscal guard.
+                // Casting here would hide e.g. "701suffix" or "0701".
+                'invoice_line_id' => $row['ID_FACTURA_LINIA'] ?? null,
+                'id_insc' => $row['ID_INSC_DESTI'] ?? null,
                 'amount' => (string) $row['IMPORT'],
                 'movement_type' => (string) $row['MOVEMENT_TYPE'],
                 'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
                 'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
-                'fiscal_source_id' => (int) $row['FISCAL_SOURCE_ID'],
+                'fiscal_source_id' => $row['FISCAL_SOURCE_ID'] ?? null,
                 'line_operation' => (string) ($row['LINE_OPERATION'] ?? ''),
                 'link_type' => (string) ($row['LINK_TYPE'] ?? ''),
             ];
