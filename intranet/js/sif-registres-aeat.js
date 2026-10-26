@@ -116,14 +116,37 @@
         }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">No hi ha registres.</td></tr>';
     }
 
+    // Signed MySQL BIGINT IDs must never be passed through an imprecise JS Number.
+    const queueIdText = value => {
+        if (typeof value === 'number') {
+            if (!Number.isSafeInteger(value) || value < 1) return null;
+            return String(value);
+        }
+        if (typeof value !== 'string') return null;
+        const raw = value.trim();
+        if (!/^[0-9]+$/.test(raw)) return null;
+        const digits = raw.replace(/^0+/, '');
+        const mysqlBigIntMax = '9223372036854775807';
+        if (digits === '' || digits.length > mysqlBigIntMax.length
+            || (digits.length === mysqlBigIntMax.length && digits > mysqlBigIntMax)
+        ) return null;
+        return digits;
+    };
+
     async function loadDetail(queueId) {
+        const exactQueueId = queueIdText(queueId);
+        if (exactQueueId === null) {
+            currentQueueId = null;
+            showAlert('Identificador de cua AEAT invàlid.', 'warning');
+            return;
+        }
         hideAlert();
-        const response = await call({action: 'detail', queue_id: Number(queueId)});
+        const response = await call({action: 'detail', queue_id: exactQueueId});
         const data = response.data || {};
         const queue = data.queue || {};
         const record = data.record || {};
         const canReconcile = response.capabilities?.reconcile === true;
-        currentQueueId = Number(queueId);
+        currentQueueId = exactQueueId;
 
         document.getElementById('sif-aeat-detail-summary').innerHTML = [
             ['Queue', queue.ID],
@@ -335,7 +358,7 @@
     refreshAll();
 
     const deepQueueId = new URLSearchParams(window.location.search).get('queue_id') || '';
-    if (/^\d+$/.test(deepQueueId) && Number(deepQueueId) > 0) {
-        loadDetail(Number(deepQueueId)).catch(error => showAlert(error.message));
+    if (deepQueueId !== '') {
+        loadDetail(deepQueueId).catch(error => showAlert(error.message));
     }
 })();

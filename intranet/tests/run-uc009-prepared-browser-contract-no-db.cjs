@@ -24,9 +24,10 @@ const baseAttempt = {
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-async function scenario(name, attempts, expected) {
+async function scenario(name, attempts, expected, deepQueueId = '7') {
     const elements = new Map();
     const actions = [];
+    const detailIds = [];
     let modalShown = false;
 
     function element(id) {
@@ -64,7 +65,7 @@ async function scenario(name, attempts, expected) {
         list: {data: []},
         detail: {
             data: {
-                queue: {ID: 7, UUID_FACTURA: 'fixture-invoice',
+                queue: {ID: deepQueueId, UUID_FACTURA: 'fixture-invoice',
                     STATUS: 'REVIEW', FISCAL_ORDER: 1, ATTEMPTS: 2},
                 record: {ESTAT_AEAT: 'PENDING', HASH_FACT: 'fixture-hash'},
                 attempts, incidents: []
@@ -91,6 +92,7 @@ async function scenario(name, attempts, expected) {
         assert.equal(options.credentials, 'same-origin');
         const payload = JSON.parse(options.body);
         actions.push(payload.action);
+        if (payload.action === 'detail') detailIds.push(payload.queue_id);
         if (!Object.hasOwn(responses, payload.action)) {
             throw new Error('Unexpected mutation/network action: ' + payload.action);
         }
@@ -105,7 +107,7 @@ async function scenario(name, attempts, expected) {
     vm.runInNewContext(source, {
         document,
         window: {
-            location: {search: '?queue_id=7'},
+            location: {search: '?queue_id=' + deepQueueId},
             confirm: () => {throw new Error('Unexpected reconciliation confirmation');}
         },
         bootstrap: {
@@ -119,6 +121,15 @@ async function scenario(name, attempts, expected) {
     }, {filename: 'sif-registres-aeat.js', timeout: 500});
 
     for (let i = 0; i < 5; ++i) await tick();
+
+    if (expected.noDetail) {
+        assert.equal(detailIds.length, 0, name + ': invalid link unexpectedly reached detail');
+        console.log('[PASS] UC-009 prepared UI: ' + name);
+        return;
+    }
+    assert.equal(detailIds.length, 1, name + ': expected one detail read');
+    assert.equal(detailIds[0], expected.queueId || deepQueueId,
+        name + ': queue ID rounded or changed before JSON POST');
 
     const table = element('sif-aeat-attempts').innerHTML;
     assert.equal(table.includes('sif-aeat-reconcile"'), expected.terminal,
@@ -193,7 +204,22 @@ async function main() {
     await scenario('canonical leading-zero decimal remains selectable', [
         {...baseAttempt, ATTEMPT_NO: '0002', UUID_ATTEMPT: 'valid-leading-zero', STATUS: 'ACCEPTED'}
     ], {terminal: true, evidence: false, invalid: false});
-    console.log('UC-009 prepared browser contract: 10 PASS / 0 FAIL; in-memory only');
+    await scenario('signed BIGINT ID survives detail and selected state', [
+        {...baseAttempt, UUID_ATTEMPT: 'bigint-attempt', STATUS: 'ACCEPTED'}
+    ], {terminal: true, evidence: false}, '9007199254740993');
+    await scenario('maximum signed BIGINT ID survives detail', [
+        {...baseAttempt, UUID_ATTEMPT: 'maxbigint-attempt', STATUS: 'ACCEPTED'}
+    ], {terminal: true, evidence: false}, '9223372036854775807');
+    await scenario('leading-zero BIGINT ID is normalized without rounding', [
+        {...baseAttempt, UUID_ATTEMPT: 'leadingzero-attempt', STATUS: 'ACCEPTED'}
+    ], {terminal: true, evidence: false, queueId: '9007199254740993'}, '0009007199254740993');
+    await scenario('scientific notation queue link is not requested', [], {
+        noDetail: true
+    }, '1e2');
+    await scenario('out-of-range queue link is not requested', [], {
+        noDetail: true
+    }, '9223372036854775808');
+    console.log('UC-009 prepared browser contract: 15 PASS / 0 FAIL; in-memory only');
 }
 
 main().catch(error => {

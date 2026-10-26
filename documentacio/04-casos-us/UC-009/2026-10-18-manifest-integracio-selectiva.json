@@ -303,8 +303,8 @@
       "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
       "source_blob_sha": "444578019c0300d2a6b477f4a51f754d0f4a9f99",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "b45e768d3e30d532923e679650a1c094e5e1e1ab",
-      "adaptation_reason": "Adapt #995 source contract for the strict latest-attempt guard now implemented as a separate class and for new preflight projections."
+      "candidate_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "adaptation_reason": "Adapt #995 source contract for the strict latest-attempt guard now implemented as a separate class and for new preflight projections. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
     },
     {
       "path": "sif/tests/Unit/AeatReleaseGateTest.php",
@@ -369,8 +369,8 @@
       "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
       "source_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "af8b149677e0408a5fbcb067c7c377145f84675c",
-      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API. Follow-up 24/10: reject non-decimal/unsafe attempt numbers in the prepared UI, keeping backend reconciliation authoritative."
+      "candidate_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API. Follow-up 24/10: reject non-decimal/unsafe attempt numbers in the prepared UI, keeping backend reconciliation authoritative. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
     },
     {
       "path": "intranet/tests/test-uc009-panel-static.php",
@@ -558,8 +558,8 @@
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "9dc365d4b5ac22da77a4468deae2794ab8fc48a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "232b604262d72451f93d9406439098f59214b0d5",
-      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out."
+      "candidate_blob_sha": "44fbc6471aea0511bb001e36c4198577e74e572e",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
     },
     {
       "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
@@ -567,8 +567,8 @@
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "4846c34e47575343ab67d4d85ce597028a0c898a",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "378901f284b80d83ad480b402b0778a9afcecb4b",
-      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out."
+      "candidate_blob_sha": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
     },
     {
       "path": ".github/workflows/uc054-queue-preflight.yml",
@@ -673,7 +673,7 @@
     "exact_git_blobs": 47,
     "adapted": 26,
     "manifest_files": 1,
-    "additional_integration_files": 107
+    "additional_integration_files": 108
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -747,9 +747,9 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc4d60f942a96a8ac85a1f0af06271fec335c3f7",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "bd27bf14a3eef7502acf0c8420f597bbb542d73a",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "2491032bbf21e658597af953bf37602d25287f28",
     "sif/config/pay-domain-deployment.json": "665d7a25fb66b76917336376bfc843e9cf2a1f9a",
-    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "90fa923b96bb1dedd3d111317cc28eb3b25bdee6",
     "web/inc/FiscalRecipientIdentification.php": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
     "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
@@ -851,7 +851,8 @@
     "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": "b27364b153b20b28f8c055f2dab42f4ab94347de",
     "sif/src/Service/AeatQueueIdInput.php": "e929de8062d555207e9ee183b10b701f41d006b4",
     "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
-    "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": "c600ecea69e59a01c946b057fcd7daf777c9b153"
+    "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": "c600ecea69e59a01c946b057fcd7daf777c9b153",
+    "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md": "be7daabd9fcc55fe1d2fec847d5ca9d7fb1b9c9b"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1478,5 +1479,21 @@
     "status": "CANDIDATE_ONLY; NO_MERGE; FLAGS_OFF; GLOBAL_GATE_1309_DEFERRED",
     "supersession": "SUPERADA PARCIALMENT PER aquesta unió la fotografia de release de #1297; fonts i evidències prèvies conservades.",
     "runtime_source_1297_tested": "2fef362715a922a6a60c9c4dfd4c13c76376611e"
+  },
+  "uc009_bigint_queue_id_2026_10_26": {
+    "read_projection": "sif/src/Repository/AeatOperationsReadRepository.php",
+    "ui": "intranet/js/sif-registres-aeat.js",
+    "js_contract": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+    "php_contract": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+    "mysql_test": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+    "dossier": "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md",
+    "browser_scenarios": 15,
+    "isolated_v8": {
+      "passed": 15,
+      "failed": 0
+    },
+    "node_cli": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "safety": "INTRANET_HTTP_503;PRODUCTION_OFF;NO_MERGE;NO_DDL;NO_SOAP"
   }
 }
