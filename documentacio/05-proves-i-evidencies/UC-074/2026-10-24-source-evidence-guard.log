@@ -1,0 +1,30 @@
+# UC-074 · Verificació de l'operació de negoci · 24/10/2026
+
+Font: PR #1313 (branca `feat/uc074-no-fiscal-effect-producer-20261024`). Base `main@175bb506144a2b13223f310a83e5a79e8eb4536f`.
+
+**Codi i runner comprovats com a còpia byte-exacta Git:**
+- `sif/src/Service/FiscalNoEffectSourceEvidenceGuard.php` = `a9d9aa9a1539e815911c8b1cd5565b15c1f9f78f`
+- `sif/tests/run-uc074-no-effect-source-evidence-no-db.php` = `fa5d3c993ffa11b73f760a8e24a0a8db0aadd499`
+
+PHP 8.4.24, còpies locals de blob Git exactes, `SifException` del repo i autoload mínim de proves (sense MySQL ni trucades HTTP):
+
+```text
+php -l FiscalNoEffectSourceEvidenceGuard.php: PASS
+php -l run-uc074-no-effect-source-evidence-no-db.php: PASS
+[PASS] valid verified source proof
+[PASS] wrong fiscal classification rejected
+[PASS] wrong source UC rejected
+[PASS] false effect statement
+[PASS] source invoice mismatch
+[PASS] source operation kind mismatch
+[PASS] source operation id mismatch
+[PASS] original fingerprint changed
+[PASS] missing original source fingerprint
+[PASS] missing business source fingerprint
+[PASS] malformed business source fingerprint
+UC-074 source evidence: 11 PASS / 0 FAIL
+```
+
+**Revisió estàtica:** `classify-correction.php` ara instal·la `FiscalNoEffectSourceUnavailableVerifier` en l'acció sense efecte fiscal, fins que el front propietari aporti verificador real. `FiscalNoEffectApprovalService` exigeix l'evidència sota lock i la desa amb hash d'operació.
+
+**NO EXECUTAT:** suite PHP completa amb autoload canònic, lints de tots els executables afectats, servidor HMAC, MySQL i reintents, prova que el verificador connectat a la font de negoci és correcte, consumer de baixa sota lock, dades/entorn, AEAT/SMTP/PDF/QR. Aquesta prova pura no certifica implementació end-to-end. Flags OFF, cap desplegament.
