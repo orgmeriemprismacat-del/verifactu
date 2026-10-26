@@ -261,7 +261,7 @@ final class IncidentLifecycleTest
 
         $actionRole = (string) $db->query(
             "SELECT ACTOR_ROLE
-             FROM incident_action
+             FROM sif_incident_action
              WHERE ACTION_TYPE = 'OPEN'
              ORDER BY ID DESC
              LIMIT 1"
@@ -644,6 +644,35 @@ final class IncidentLifecycleTest
         Assert::same(1, $summary['critical_open']);
         Assert::same(1, $summary['by_status']['OPEN']);
         Assert::same(1, $summary['by_status']['RESOLVED']);
+    }
+
+    public function testClosureReplayRejectsChangedCriteriaAndReopenedLifecycle(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->manager();
+        $opened = $service->open($actor, [
+            'type' => 'MANUAL_REVIEW', 'message' => 'Synthetic closure replay',
+            'idempotency_key' => 'TEST|UC08|CLOSURE|OPEN',
+        ]);
+        $id = $opened['incident_id'];
+        $payload = [
+            'reason_code' => 'VERIFIED', 'idempotency_key' => 'TEST|UC08|CLOSURE|RESOLVE',
+            'closure_criteria' => 'Original verified condition',
+            'resolution_notes' => 'Synthetic resolution', 'evidence' => ['reference' => 'synthetic-proof'],
+        ];
+        $service->resolve($actor, $id, $payload);
+        Assert::same(true, $service->resolve($actor, $id, $payload)['reused']);
+        Assert::throws(SifException::class, fn () => $service->resolve($actor, $id,
+            array_replace($payload, ['closure_criteria' => 'Changed condition'])), 409);
+        $service->reopen($actor, $id, [
+            'reason_code' => 'NEW_EVIDENCE', 'idempotency_key' => 'TEST|UC08|CLOSURE|REOPEN',
+        ]);
+        Assert::throws(SifException::class, fn () => $service->resolve($actor, $id, $payload), 409);
+        Assert::same('OPEN', $service->view($actor, $id)['incident']['ESTAT']);
+        Assert::same(3, count($service->view($actor, $id)['actions']));
+        $payload['idempotency_key'] = 'TEST|UC08|CLOSURE|RESOLVE|NEW';
+        Assert::same(false, $service->resolve($actor, $id, $payload)['reused']);
     }
 
     private function service(\PDO $db): IncidentLifecycleService

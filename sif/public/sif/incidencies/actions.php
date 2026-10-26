@@ -67,6 +67,11 @@ try {
         return;
     }
 
+    if ($action === 'open') {
+        JsonResponse::send($service->open($actor, $payload));
+        return;
+    }
+
     $incidentId = (int) ($payload['incident_id'] ?? 0);
     if ($incidentId < 1) {
         throw SifException::validation('Invalid incident id');

@@ -2364,3 +2364,33 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+
+## 26/10/2026 — UC-008: implementació local del contracte existent
+
+Traça d’encàrrec **UC008-IMPLEMENTACIO-2026-10-26**: «implementa el cas d'us uc-008».
+S’apliquen els requisits del dossier UC-008 i #733: obertura manual al SIF,
+permisos/CSRF existents, journal i conflicte de replay després de reobertura
+o criteri divergent. Sense decisió fiscal nova ni aprovació d’activació.
+[Abast, alternatives i dependència #864, proves i límits](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md).
+Canvis locals; CI, integració i acceptació d’entorn no acreditades.
+
+
+### Continuació UC008-IMPLEMENTACIO-2026-10-26
+
+«fes»: reconciliació local del front #864 amb l'obertura manual existent,
+57 regressions Node natives PASS i navegador PASS. Contrastada #1176 com
+candidata separada, sense absorbir ni aprovar el seu ledger experimental.
+[Procedència, SHA, control negatiu i bloqueig de hosting](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md#continuació-reconciliació-864-sobre-el-panell-local).
+Hosting no verificat: xarxa no permet hosts PrisMa i no hi ha credencials
+configurades. Sense merge, flags, DDL, FTP o desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Port selectiu del contracte existent
+
+«continua»: preparar revisió a GitHub i avançar proves de #1176. Es reutilitzen
+els tres components del propietari #920 via #1176, amb traçabilitat exacta i
+regressions de journal/col·lació/callers. Substitueix el guard local mínim del
+dossier 15; no aprova el ledger experimental ni modifica criteris fiscals.
+[Fonts, alternatives, proves i límits](../../documentacio/04-casos-us/UC-008/26-consolidacio-core-i-proves-natives-2026-10-26.md).
+Proposta de codi en branca per revisió; no merge ni activació.

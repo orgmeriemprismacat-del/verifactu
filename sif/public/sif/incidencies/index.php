@@ -106,6 +106,23 @@ $csrf = $session->csrfToken();
 
     <div id="alert" class="alert hidden" role="alert"></div>
 
+    <?php if ($canManage): ?>
+    <section class="panel" aria-labelledby="open-title">
+        <h2 id="open-title">Obrir incidència</h2>
+        <form id="open-form" class="action-card">
+            <label>Tipus <input name="type" maxlength="50" required placeholder="DOCUMENT, PAYMENT, AEAT…"></label>
+            <label>Prioritat <select name="severity"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label>
+            <label>Motiu <input name="reason_code" maxlength="80" required value="MANUAL_OPEN"></label>
+            <label>Descripció <textarea name="message" required></textarea></label>
+            <label>UUID de factura (opcional) <input name="uuid_factura" maxlength="36"></label>
+            <label>UUID de pagament (opcional) <input name="uuid_payment" maxlength="36"></label>
+            <label>Tipus de recurs (opcional) <input name="resource_type" maxlength="40"></label>
+            <label>Identificador de recurs <input name="resource_id" maxlength="120"></label>
+            <button class="button primary" type="submit">Obrir incidència</button>
+        </form>
+    </section>
+    <?php endif; ?>
+
     <section id="summary" class="metrics" aria-label="Resum d'incidències"></section>
 
     <section class="panel">

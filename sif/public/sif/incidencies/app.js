@@ -66,8 +66,8 @@
             body: JSON.stringify(payload)
         });
         const json = await response.json().catch(() => ({ok: false, error: 'Resposta JSON no vàlida'}));
-        if (!response.ok || json.ok === false) {
-            const error = new Error(json.error || 'Operació SIF fallida');
+        if (!response.ok || !json || typeof json !== 'object' || json.ok !== true) {
+            const error = new Error((json && typeof json.error === 'string' && json.error) || 'Operació SIF fallida');
             error.status = response.status;
             throw error;
         }
@@ -199,6 +199,13 @@
             if (severity && incident.SEVERITY) severity.value = incident.SEVERITY;
         }
 
+        if (canManage) {
+            const closed = ['RESOLVED', 'DISMISSED'].includes(incident.ESTAT);
+            ['assign-form', 'evidence-form', 'close-form', 'reopen-form'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id === 'reopen-form' ? !closed : closed);
+            });
+        }
+
         detail.classList.remove('hidden');
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
     }
@@ -239,53 +246,109 @@
         currentIncidentId = null;
     });
 
+    // Keep an uncertain request in memory so a retry uses exactly the same
+    // payload and key. Editing the form starts a different operation.
+    function bindMutation(formId, actionFor, payloadFor, message, reset = false) {
+        const form = document.getElementById(formId);
+        let pending = null;
+        let busy = false;
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (busy) return;
+            const data = new FormData(form);
+            const action = actionFor(data);
+            const incidentId = action === 'open' ? null : currentIncidentId;
+            if (action !== 'open' && !incidentId) return;
+            let payload;
+            try {
+                payload = payloadFor(data);
+            } catch (error) {
+                showAlert(error.message);
+                return;
+            }
+            const fingerprint = JSON.stringify({action, incidentId, payload});
+            try {
+                if (!pending || pending.fingerprint !== fingerprint) {
+                    pending = {fingerprint, request: {...operationBase(action), incident_id: incidentId, ...payload}};
+                }
+            } catch (error) {
+                showAlert(error.message);
+                return;
+            }
+            busy = true;
+            const buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
+            buttons.forEach(button => { button.disabled = true; });
+            let result;
+            try {
+                result = await call(pending.request);
+            } catch (error) {
+                // A transport or server failure may happen after commit.
+                const definitive = error.status >= 400 && error.status < 500;
+                if (definitive) pending = null;
+                showAlert(definitive ? error.message :
+                    'No es pot confirmar si l’operació s’ha registrat. Si la tornes a enviar sense canvis, es reutilitzarà la mateixa clau. ' + error.message);
+                return;
+            } finally {
+                if (!result) {
+                    busy = false;
+                    buttons.forEach(button => { button.disabled = false; });
+                }
+            }
+            pending = null;
+            if (reset) form.reset();
+            if (action === 'open') currentIncidentId = Number(result.incident_id);
+            try {
+                await refreshAll();
+                if (alertBox.classList.contains('hidden')) {
+                    showAlert(message, 'success');
+                } else {
+                    showAlert(message + ' No s’ha pogut actualitzar la consulta: ' + alertBox.textContent);
+                }
+            } finally {
+                busy = false;
+                buttons.forEach(button => { button.disabled = false; });
+            }
+        });
+    }
+
     if (canManage) {
-        document.getElementById('assign-form').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!currentIncidentId) return;
-            const data = new FormData(event.currentTarget);
-            await call({...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
-                reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Assignació registrada.', 'success');
-            await refreshAll();
-        });
-
-        document.getElementById('evidence-form').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!currentIncidentId) return;
-            const data = new FormData(event.currentTarget);
-            await call({...operationBase('evidence'), reason_code: data.get('reason_code'),
-                details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}});
-            showAlert('Evidència registrada.', 'success');
-            event.currentTarget.reset();
-            await refreshAll();
-        });
-
-        document.getElementById('close-form').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!currentIncidentId) return;
-            const data = new FormData(event.currentTarget);
+        bindMutation('open-form', () => 'open', data => {
+            const resourceType = String(data.get('resource_type') || '').trim();
+            const resourceId = String(data.get('resource_id') || '').trim();
+            if (Boolean(resourceType) !== Boolean(resourceId)) {
+                throw new Error('Indica el tipus i l’identificador del recurs conjuntament.');
+            }
+            return {
+                type: String(data.get('type') || '').trim(),
+                severity: data.get('severity'), reason_code: data.get('reason_code'),
+                message: String(data.get('message') || '').trim(),
+                uuid_factura: String(data.get('uuid_factura') || '').trim() || null,
+                uuid_payment: String(data.get('uuid_payment') || '').trim() || null,
+                resource_type: resourceType || null, resource_id: resourceId || null
+            };
+        }, 'Incidència oberta.', true);
+        bindMutation('assign-form', () => 'assign', data => ({
+            assignee_id: data.get('assignee_id'), severity: data.get('severity'),
+            reason_code: data.get('reason_code'), details: data.get('details') || null
+        }), 'Assignació registrada.');
+        bindMutation('evidence-form', () => 'evidence', data => ({
+            reason_code: data.get('reason_code'), details: data.get('details') || null,
+            evidence: {reference: String(data.get('evidence_ref') || '')}
+        }), 'Evidència registrada.', true);
+        bindMutation('close-form', data => String(data.get('close_action') || 'resolve'), data => {
             const action = String(data.get('close_action') || 'resolve');
             const evidenceRef = String(data.get('evidence_ref') || '').trim();
             if (action === 'resolve' && !evidenceRef) {
-                showAlert('RESOLVED exigeix evidència de verificació.');
-                return;
+                throw new Error('RESOLVED exigeix evidència de verificació.');
             }
-            await call({...operationBase(action), reason_code: data.get('reason_code'),
-                closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
-                evidence: evidenceRef ? {reference: evidenceRef} : null});
-            showAlert('Expedient tancat.', 'success');
-            await refreshAll();
-        });
-
-        document.getElementById('reopen-form').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (!currentIncidentId) return;
-            const data = new FormData(event.currentTarget);
-            await call({...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Incidència reoberta.', 'success');
-            await refreshAll();
-        });
+            return {
+                reason_code: data.get('reason_code'), closure_criteria: data.get('closure_criteria'),
+                resolution_notes: data.get('resolution_notes'), evidence: evidenceRef ? {reference: evidenceRef} : null
+            };
+        }, 'Expedient tancat.');
+        bindMutation('reopen-form', () => 'reopen', data => ({
+            reason_code: data.get('reason_code'), details: data.get('details') || null
+        }), 'Incidència reoberta.');
     }
 
     document.getElementById('logout').addEventListener('click', async () => {
