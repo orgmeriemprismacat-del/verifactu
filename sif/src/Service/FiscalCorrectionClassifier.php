@@ -817,6 +817,74 @@ final class FiscalCorrectionClassifier
         });
     }
 
+    /** Consume a persisted UC074 approval; never infer fiscal policy from its label. */
+    public function approvedRectificationContext(array $actor, string $uuid, ?string $decisionUuid = null): array
+    {
+        // Reading an already approved execution context is not a new UC074
+        // approval: preserve the separate UC005 capability boundary.
+        if (!is_string($actor['actor_id'] ?? null) || trim($actor['actor_id']) === ''
+            || !is_array($actor['rectification_scope'] ?? null)
+            || ($actor['rectification_scope']['preview'] ?? false) !== true
+            || !is_string($actor['rectification_role'] ?? null) || trim($actor['rectification_role']) === '') {
+            throw SifException::forbidden('Resolved UC005 preview scope is required for approval context');
+        }
+        $read = new \Prisma\Sif\Repository\InvoiceReadRepository();
+        $event = $decisionUuid === null
+            ? $read->latestFiscalCorrectionDecision($this->db, $uuid)
+            : $this->decisions->findApprovedByUuid($this->db, $decisionUuid);
+        if ($event === null) return ['ok' => true, 'state' => 'NONE'];
+        // Resolve the full event through the existing strict boundary. A historical
+        // read projection alone never authorizes execution.
+        $event = $this->decisions->findApprovedByUuid($this->db, (string) $event['UUID_EVENT']);
+        if ($event === null || ($event['RESOURCE_TYPE'] ?? '') !== 'FACTURA'
+            || ($event['RESOURCE_ID'] ?? '') !== $uuid
+            || ($event['ACTION'] ?? '') !== 'FISCAL_CORRECTION_CLASSIFIED'
+            || ($event['RESULT'] ?? '') !== 'SUCCEEDED'
+            || strtoupper((string) ($event['SOURCE_ENVIRONMENT'] ?? '')) !== $this->sourceEnvironment) {
+            throw SifException::conflict('Approval context does not belong to this invoice/environment');
+        }
+        $stored = json_decode((string) $event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        if (!is_array($stored['correction'] ?? null)) {
+            throw SifException::conflict('Approved correction snapshot is unavailable');
+        }
+        $correction = $stored['correction'];
+        $decisionUuid = strtolower((string) $event['UUID_EVENT']);
+        if (!hash_equals((string) ($stored['correction_fingerprint'] ?? ''), $this->fingerprints->calculate($correction))) {
+            throw SifException::conflict('Approved correction snapshot changed');
+        }
+        $execution = $read->findRectificationExecutionByDecisionEvent($this->db, $decisionUuid);
+        if ($execution !== null) {
+            // Recovery of a committed result is not a new authorization. Keep it
+            // available after policy/source drift; the channel cannot issue it again.
+            $historical = $this->guard->assertRectification((array) ($stored['classification'] ?? []),$correction);
+            return ['ok'=>true,'state'=>'APPROVED','context_kind'=>'APPROVED_RECTIFICATION',
+                'approval_context_uuid'=>$decisionUuid,'decision_event_uuid'=>$decisionUuid,
+                'classification'=>$historical,'correction'=>$correction,
+                'billing'=>$correction['billing']??null,'totals'=>$correction['fiscal']??['total'=>$correction['amount']??null],
+                'execution'=>['decision_event_uuid'=>$decisionUuid,
+                    'audit_event_uuid'=>strtolower((string)$execution['UUID_EVENT']),
+                    'result'=>strtoupper((string)$execution['RESULT']),
+                    'uuid_factura_rectificativa'=>strtolower((string)$execution['RESOURCE_ID'])]];
+        }
+        $classification = (new FiscalCorrectionDecisionResolver(
+            $this->decisions, $this->guard, $this->fingerprints,
+            $this->policyVersion, $this->sourceEnvironment, true
+        ))->resolve($this->db, $decisionUuid, $uuid, $correction);
+        $invoice = $this->invoices->findByUuid($this->db, $uuid);
+        if ($invoice === null) throw SifException::notFound('Original invoice not found');
+        $original = $this->originalFiscalRecord($this->db, $uuid, false);
+        $payload = $this->rectificationBuilder->forOriginalInvoice(
+            $invoice, array_merge($correction, ['type' => $classification['invoice_type']]), $this->aeatSnapshot($original)
+        );
+        $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
+        $result = ['ok' => true, 'state' => 'APPROVED', 'context_kind' => 'APPROVED_RECTIFICATION',
+            'approval_context_uuid' => $decisionUuid, 'decision_event_uuid' => $decisionUuid,
+            'classification' => $classification, 'correction' => $correction,
+            'billing' => $payload['billing'], 'totals' => $payload['totals'],
+            'facts' => (string) ($stored['approval_evidence']['business_facts'] ?? $stored['business_facts'] ?? '')];
+        return $result;
+    }
+
     /** Resume by actor+invoice, never by a browser-selected approval/snapshot. */
     public function proposalStatus(array $actor, string $uuid): array
     {

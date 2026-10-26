@@ -1,0 +1,32 @@
+[
+  {
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "blob": "e6a5de69d37de56c8057170c3401aac8294a9e3a",
+    "base_ref": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+    "base_blob": "ac7f69b3fcbdc446aee8ae25fc6c69cff7b5f0a6",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/public/api/factures/rectify.php",
+    "blob": "1ad7d9f3c1286d8cbdf212f5a407ad4ca8a09395",
+    "base_ref": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+    "base_blob": "0c0d630db0c7146e66cfe863f532dd89c1b288c9",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/UC-074/2026-10-26-recipient-proposal-owner.md",
+    "blob": "0f72c23ce2d82e7482f8c532847441b65a699848",
+    "base_ref": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+    "base_blob": "39bee2e892ef8dddf4a601532915ecffc091b7ed",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  }
+]
