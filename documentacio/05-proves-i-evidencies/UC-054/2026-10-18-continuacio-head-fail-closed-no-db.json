@@ -1,0 +1,72 @@
+{
+  "uc": "UC-054",
+  "date_local": "2026-10-18",
+  "execution_type": "offline PHP 8.4.24, exact Git blobs restored in isolated temporary directory",
+  "main_observed": "bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653",
+  "main_drift_since_prior_audit": "UC-051 only, no UC-054 code paths changed",
+  "code_branch": "audit/uc054-queue-review-preflight-20261015",
+  "branch_code_head_observed": "2a466347044efebca93f0136ea41a44aa976243d",
+  "inputs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "c227e60bdd9a84d523e60b1d7a23c38eca436ab3",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "0b9251a772ba8f5cb9a5fb3fc78b8fa828782eda",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "958e13dc6aff54bc75d125b0db959b727d91b4ff",
+    "sif/tests/run-uc054-queue-head-no-db.php": "c2c407ddddbae2ff6b00f9d332946cf821cf7ddb"
+  },
+  "verification": "git hash-object of the reconstructed UTF-8 LF files equals each GitHub fetch_file blob sha",
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc054-queue-alerts-pure.php",
+      "result": "PASS",
+      "passes": 30,
+      "failures": 0,
+      "scope": "10 valid scenario outputs + 20 invalid metrics/threshold/head rejection cases; no network/DB"
+    },
+    {
+      "command": "php sif/tests/run-uc054-queue-head-no-db.php",
+      "result": "PASS",
+      "passes": 4,
+      "failures": 0,
+      "scope": "PDO-double read-only snapshot: REVIEW, RETRY, PROCESSING, empty queue; SQL order and no DML"
+    },
+    {
+      "command": "php -l on five exact input PHP files",
+      "result": "PASS",
+      "passes": 5,
+      "failures": 0,
+      "scope": "only five files listed above; not a whole repository lint"
+    }
+  ],
+  "unchanged_integration_contracts": {
+    "sif/public/api/aeat/operations.php": "a31e8f58e19897fdc930879592b29d5a0cc14979",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "36e1a48a9a4d38acd282d6b2c66cceeafb56e72e",
+    "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php": "122cf53d5d5cb9719e194e5f835dd11276aef6e4",
+    "sif/tests/run-uc054-preflight-contract-no-db.php": "13598ba1fe6b9ee6cfab90ffc2528dde3703eb84"
+  },
+  "not_executed": [
+    "current-head six-method API/CLI source contract PHP runner",
+    "current-head lint on API and integration contract PHP files",
+    "SIF/MySQL integration suite (fixtures reset sif_test)",
+    "MySQL 8 query plans, consistent snapshots, concurrency and row locks",
+    "live HTTP HMAC/ACL/CSRF, intranet panel (503 active)",
+    "AEAT TEST/PROD, cert, actual evidence/custody, deployment",
+    "new head GitHub Actions functional test logs"
+  ],
+  "functional_notes": [
+    "The metrics head comes from first STATUS <> SENT ORDER BY ID, matching SerialWorker claim ordering.",
+    "Unknown or missing statuses and malformed counters cannot make the operational preflight green.",
+    "A REVIEW found only in head, after aggregate counters were read, also triggers AEAT_REVIEW_REQUIRED.",
+    "The configured DEAD_LETTER threshold remains unchanged; a threshold >1 may still report green despite a DEAD_LETTER head. This is an explicit pending operational decision, not silently resolved.",
+    "Multiple SELECTs do not constitute an atomic database snapshot and do not authorize any send or resend.",
+    "The client panel and bridge remain disabled with unconditional 503 gates in main."
+  ],
+  "restrictions": [
+    "no merge",
+    "no deployment",
+    "no FTP",
+    "no DB migrations",
+    "no flags changed",
+    "no AEAT calls",
+    "no codi-drive/original mutation"
+  ]
+}

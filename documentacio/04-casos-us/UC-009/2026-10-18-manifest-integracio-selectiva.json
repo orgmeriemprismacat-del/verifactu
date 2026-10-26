@@ -1,0 +1,1479 @@
+{
+  "title": "UC-009 — Manifest de consolidació selectiva i procedència",
+  "baseline_main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "date": "2026-10-18",
+  "candidate_branch": "integration/uc009-main-sync-20261024",
+  "source_prs": [
+    {
+      "pr": 1026,
+      "head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "files": 13
+    },
+    {
+      "pr": 995,
+      "head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "files": 22
+    },
+    {
+      "pr": 979,
+      "head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+      "files": 3
+    },
+    {
+      "pr": 975,
+      "head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+      "files": 3
+    },
+    {
+      "pr": 877,
+      "head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "files": 9
+    },
+    {
+      "pr": 924,
+      "head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "files": 20
+    },
+    {
+      "pr": 922,
+      "head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "files": 3
+    }
+  ],
+  "policy": "No merge, deployment, DDL, flags, LIVE AEAT or 503 activation. Preserve PR heads and main changes. Exact Git blobs except explicitly adapted DEV template. A repo-local PHP verifier checks all 63 source hashes, four extra integration files, the 503 cutover and disabled PROD reference; it never reads credentials or contacts AEAT.",
+  "files": [
+    {
+      "path": ".github/workflows/uc009-terminal-response-pure.yml",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-auditoria-consolidacio-terminal.md",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-18-guards-pures-locals.json",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d"
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3"
+    },
+    {
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "adaptation_reason": "Reject malformed or inconsistent second AEAT attempt number under the existing locked latest-attempt query; offline PDO regression observed fail-open on the source and fail-closed 409 in the candidate. Source #1026 is retained as immutable provenance."
+    },
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f"
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48"
+    },
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "3f3e129d1d0f878dd7f85636a03e2a4ea03a8253",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "adaptation_reason": "The UC-009 integrator extends the frozen source PR #1026 with fail-closed contradictory terminal review/duplicate flag handling and updated terminal-response regressions. Keep the original source blob as provenance; candidate is an intentional reviewed adaptation, not an exact copy."
+    },
+    {
+      "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "04de7541573733991122a9aba985836a27fce097",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "04de7541573733991122a9aba985836a27fce097"
+    },
+    {
+      "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "603e719652e94758d54ed48d5f8312be3abaf420",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
+      "adaptation_reason": "The UC-009 integrator extends the frozen source PR #1026 with fail-closed contradictory terminal review/duplicate flag handling and updated terminal-response regressions. Keep the original source blob as provenance; candidate is an intentional reviewed adaptation, not an exact copy."
+    },
+    {
+      "path": "sif/tests/run-uc009-latest-attempt-pure.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "adaptation_reason": "Extend source #1026 runner from 20 to 24 expected scenarios: null, exponential, zero and inverted runner-up numbers. Official full checkout runner not executed in this audit."
+    },
+    {
+      "path": "sif/tests/run-uc009-record-binding-pure.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608"
+    },
+    {
+      "path": "sif/tests/run-uc009-terminal-response-pure.php",
+      "source_pr": 1026,
+      "source_head": "d4afe520a0d1d94c94acf706d85a8989f9c1ddf9",
+      "source_blob_sha": "c91c609778f0af9828597c4d4762d9b63e23cf7d",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
+      "adaptation_reason": "The UC-009 integrator extends the frozen source PR #1026 with fail-closed contradictory terminal review/duplicate flag handling and updated terminal-response regressions. Keep the original source blob as provenance; candidate is an intentional reviewed adaptation, not an exact copy."
+    },
+    {
+      "path": ".github/workflows/uc009-prepared-offline.yml",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-continuacio-implementacio.md",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-reauditoria-release-metadata.md",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-continuacio-implementacio.json",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-release-metadata.json",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f"
+    },
+    {
+      "path": "intranet/SifAeatAccess.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70"
+    },
+    {
+      "path": "intranet/ajax/sif/sifAeat.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9"
+    },
+    {
+      "path": "intranet/css/sif-registres-aeat.css",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf"
+    },
+    {
+      "path": "intranet/tests/test-uc009-access-context.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0"
+    },
+    {
+      "path": "intranet/tests/test-uc009-prepared-page.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0"
+    },
+    {
+      "path": "intranet/tests/uc009_prepared_bridge_test.py",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639"
+    },
+    {
+      "path": "sif/config/environments/development.runtime-secrets.example.ini",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "0ad80b177b0f8b2cb1313c3b0c4c521dd5c09a7b",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
+      "current_main_blob_sha": "6f15c4454e9ae1a51b22c4f80b2e30db4c462d37",
+      "adaptation_reason": "Concurrent UC054 owner change; inspect source before integration"
+    },
+    {
+      "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6"
+    },
+    {
+      "path": "sif/config/environments/production.runtime-secrets.example.ini",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567"
+    },
+    {
+      "path": "sif/config/environments/test.runtime-secrets.example.ini",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c"
+    },
+    {
+      "path": "sif/src/Aeat/AeatReleaseGate.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447"
+    },
+    {
+      "path": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "444578019c0300d2a6b477f4a51f754d0f4a9f99",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "adaptation_reason": "Adapt #995 source contract for the strict latest-attempt guard now implemented as a separate class and for new preflight projections. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
+    },
+    {
+      "path": "sif/tests/Unit/AeatReleaseGateTest.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73"
+    },
+    {
+      "path": "sif/tests/Unit/AeatRuntimeTemplatesTest.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "2f9794e5bbd369f8fd2c9022e94449861bb1ee68",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
+      "adaptation_reason": "Historical #213 issuer test incorrectly assumed shared issuer placeholders across DEV, TEST, PRE, PROD; strengthen owner #995 test for the actual environment-specific templates and producer identity references."
+    },
+    {
+      "path": "sif/tests/run-uc009-release-controls-no-db.php",
+      "source_pr": 995,
+      "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "source_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49"
+    },
+    {
+      "path": ".github/workflows/uc-009-audit.yml",
+      "source_pr": 979,
+      "source_head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+      "source_blob_sha": "07010c55ace50e16931d66f4ee805e2eb6a8f911",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "07010c55ace50e16931d66f4ee805e2eb6a8f911"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-restauracio-regressio-release-gate.md",
+      "source_pr": 979,
+      "source_head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+      "source_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd"
+    },
+    {
+      "path": "sif/tests/run-uc009-tests.php",
+      "source_pr": 979,
+      "source_head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+      "source_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-visibilitat-sent-vs-acceptacio.md",
+      "source_pr": 975,
+      "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+      "source_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84"
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "source_pr": 975,
+      "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+      "source_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API. Follow-up 24/10: reject non-decimal/unsafe attempt numbers in the prepared UI, keeping backend reconciliation authoritative. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
+    },
+    {
+      "path": "intranet/tests/test-uc009-panel-static.php",
+      "source_pr": 975,
+      "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+      "source_blob_sha": "22cd404e6170714131c5b4cded76c02af1b887a8",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "adaptation_reason": "Adapt #975 contract: assert the duplicate-attempt UI gate and escaped queue head/HOLD strings."
+    },
+    {
+      "path": ".github/workflows/uc-009-intranet-overlay.yml",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-14-auditoria-consolidacio-menu.md",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/README.md",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
+      "adaptation_reason": "Supersede only the historical 14/10 index entry with 18/10 integration status; retain the old audit text below. Revalidated 24/10/2026 current clean successor over main without removing source history."
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/comprova-lot.php",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/execucio.log",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/resultats.json",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c"
+    },
+    {
+      "path": "intranet/SifAeatMenuDiscovery.php",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee"
+    },
+    {
+      "path": "intranet/preflight-sif-registres-aeat-menu.php",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66"
+    },
+    {
+      "path": "intranet/tests/test-uc009-menu-discovery.php",
+      "source_pr": 877,
+      "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
+      "source_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-18-uml-recorregut-cua-fiscal.md",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "7caffeb0bdcfe1d012d789066f906b359f2b1008",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/README.md",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "7e6d0ef07af99e755bb68879a61bd4b70060e2a7",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned. | UC054: preserve existing retry contract and classify SQL read errors separately. | Final UC054 certification and additive main reconciliation; preserve source history."
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763"
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge. UC009 26/10: strict decimal queue ID parser used before detail and both reconciliation actions, without HMAC/role changes. 26/10: serialize operational queue-head BIGINT as a string only at UC009 JSON boundaries."
+    },
+    {
+      "path": "sif/scripts/preflight-aeat-worker.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "a9e2d706f45a76c78fa6c50e92ba43fcbedb5fb0",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+    },
+    {
+      "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "f3e819b62678f08f01039b628322d8e7011a6d45",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+    },
+    {
+      "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "2ed9d0f8f223f259784b419227c984db7006d871",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
+      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge."
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "source_pr": 922,
+      "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "source_blob_sha": "817673489e53feb9af43624f32907ff5d5e00873",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "adaptation_reason": " | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "source_pr": 922,
+      "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "source_blob_sha": "9dc365d4b5ac22da77a4468deae2794ab8fc48a7",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss. 26/10: serialize operational queue-head BIGINT as a string only at UC009 JSON boundaries."
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+      "source_pr": 922,
+      "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "source_blob_sha": "4846c34e47575343ab67d4d85ce597028a0c898a",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
+    },
+    {
+      "path": ".github/workflows/uc054-queue-preflight.yml",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved. | 26/10 continuation: direct SerialWorker constructor rejects invalid retry configuration before DB; workflow and documentation aligned. | UC054: preserve existing retry contract and classify SQL read errors separately."
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+    },
+    {
+      "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "f87ffe80d8958e0796dd054d4050e93241f46b11",
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "f76966ea34e450ad75021974b81fc7883bcbf895",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge."
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b"
+    },
+    {
+      "path": "sif/tests/run-uc054-release-manifest-no-db.cjs",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-operational-thresholds-and-release.json",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json",
+      "source_pr": 924,
+      "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "source_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6"
+    }
+  ],
+  "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration.",
+  "adaptations": [
+    "development template preserves later main UC020c/d OFF flags while pinning TEST endpoint and producer placeholders",
+    "AEAT operations read model and regression test extend exact #922 candidate with two UC005 pre-send REVIEW incident codes, no other types",
+    "UC-009 README retains historical 14/10 dossier and adds supersession for single 18/10 integrated candidate",
+    "UC-054 pure-runner nominal metrics repaired to match six categories required by unchanged AeatQueueOperationalAlerts; regression published in composite only",
+    "SUPERADA per l'últim HEAD #924: la correcció local de fixtures de 6 comptadors es substitueix per la suite original de l'autor amb head i HOLD, exacta al nou HEAD.",
+    "PAY manifest de release composat additivament des del main més recent: preserva set fitxers post-base i inclou quatre serveis AEAT runtime nous, sense executar deploy.",
+    "Prepared-panel read-only preflight now renders redacted queue_head and queue_alerts with HTML escaping; duplicate latest attempt numbers disable both reconcile buttons.",
+    "AeatIntranetUiContractTest references the separate latest-attempt guard from #1026 rather than an outdated inline error string in the service.",
+    "CORRECCIÓ de l'addició temporal de PrismaPayUrls a webRuntimeFiles: #1166 l'elimina deliberadament perquè ja pertany a webFiles; build sense duplicitats.",
+    "UC-009 AeatLatestSubmissionAttemptGuard and pure runner adapt #1026 to fail closed on invalid/inverted runner-up attempt numbers; 9/9 synthetic PDO smoke locally, official 24-case runner and MySQL not executed; documentary provenance 2026-10-24."
+  ],
+  "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
+  "file_counts": {
+    "source_files": 73,
+    "exact_git_blobs": 47,
+    "adapted": 26,
+    "manifest_files": 1,
+    "additional_integration_files": 117
+  },
+  "additional_integration_files": [
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
+    ".github/workflows/uc009-integration-offline.yml",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+    "sif/config/pay-domain-deployment.json",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+    "web/inc/FiscalRecipientIdentification.php",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+    "web/inc/uc087/SifException.php",
+    "sif/config/pay-web-dependencies.json",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+    "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php",
+    "sif/src/Service/DocumentDownloadId.php",
+    "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json",
+    "documentacio/04-casos-us/UC-054/2026-10-20-auditoria-paritat-i-recuperacio.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json",
+    "sif/config/sif.php",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+    "sif/tests/run-uc054-retry-config-no-db.php",
+    "documentacio/04-casos-us/UC-054/2026-10-20-preflight-cli-config-fail-closed.md",
+    "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+    "documentacio/04-casos-us/UC-054/2026-10-20-datetime-diagnostics.md",
+    "documentacio/04-casos-us/UC-054/2026-10-21-estat-implementacio-branca.md",
+    "documentacio/04-casos-us/UC-054/2026-10-21-worker-bootstrap-fail-closed.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-bootstrap-cli-redacted-local.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-processing-head-static.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json",
+    "sif/scripts/run-aeat-worker.php",
+    "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini",
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php",
+    "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json",
+    "documentacio/04-casos-us/UC-054/2026-10-21-preflight-cli-stale-lock-regressio.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-preflight-cli-stale-lock-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json",
+    "documentacio/04-casos-us/UC-009/2026-10-21-proteccio-revisio-terminal.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-stale-threshold-minimum-60-offline.json",
+    "sif/config/pay-web-routes.php",
+    "sif/public/api/redsys/pack-status.php",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php",
+    "sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php",
+    "sif/src/Service/RedsysPackPaymentStatusService.php",
+    "web/ajax/consultar_estat_pagament_pack.php",
+    "web/inc/PayPackReturnContext.php",
+    "web/inc/PayPackStatusClient.php",
+    "web/js1619773569/pay-pack-return.js",
+    "web/respostaPagamentPack.php",
+    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md",
+    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md"
+  ],
+  "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
+  "additional_integration_file_blobs": {
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
+    ".github/workflows/uc009-integration-offline.yml": "f309451392a2c11df2cd49013d0963dc439a861b",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
+    "sif/config/pay-domain-deployment.json": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+    "web/inc/FiscalRecipientIdentification.php": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/config/pay-web-dependencies.json": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": "eb8590352ca7224da880b01dbbb84968880a758a",
+    "sif/tests/run-pay-main-manifest-parity-no-db.cjs": "946108d236552a13fc6d798a761ee218e1963ca6",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/tests/run-uc009-record-binding-pdo-no-db.php": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
+    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
+    "documentacio/04-casos-us/UC-054/2026-10-20-auditoria-paritat-i-recuperacio.md": "84515011476e27e1f4243673e8e665c44881d269",
+    "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md": "7beb59e9f9652a0624552dac5b79f40246e3d038",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json": "39b2088890af84be770b3060c17efc7c640eeba5",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md": "49fe4a87f79510e3025f33077178dada2d401aa6",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md": "862f4e4efd4d6151070b66fe0d89db4095c26686",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md": "7c21381d010c14a460cc217b39db41fc87eb7928",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json": "abbedec7a01dd73d9893dda8e98290ebc799c610",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json": "4f9c091af168e4265c19de47609d86ff70f3b37e",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json": "a2550575349dd466bef4b174f136280b675e94af",
+    "sif/config/sif.php": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201",
+    "sif/tests/run-uc054-retry-config-no-db.php": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
+    "documentacio/04-casos-us/UC-054/2026-10-20-preflight-cli-config-fail-closed.md": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
+    "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+    "documentacio/04-casos-us/UC-054/2026-10-20-datetime-diagnostics.md": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
+    "documentacio/04-casos-us/UC-054/2026-10-21-estat-implementacio-branca.md": "ee704639f09ba070fcf0788567e1391bbc2820b8",
+    "documentacio/04-casos-us/UC-054/2026-10-21-worker-bootstrap-fail-closed.md": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-bootstrap-cli-redacted-local.json": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json": "0919b14b507a113a9856e652c6339f5361acc166",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-processing-head-static.json": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
+    "sif/scripts/run-aeat-worker.php": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+    "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
+    "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json": "a79de081cbf447d2ab1b48679115f3250e396ce7",
+    "documentacio/04-casos-us/UC-054/2026-10-21-preflight-cli-stale-lock-regressio.md": "1009dc96c71882285b29d7e44c03b1567bac4253",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-preflight-cli-stale-lock-offline.json": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
+    "documentacio/04-casos-us/UC-009/2026-10-21-proteccio-revisio-terminal.md": "540f35273e822c683748bb50b549258f81900529",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-stale-threshold-minimum-60-offline.json": "4451636c55f1e912937969e4ddaf306a923a3334",
+    "sif/config/pay-web-routes.php": "efb04cb8c9a31c26b70a0affe93f544896155af7",
+    "sif/public/api/redsys/pack-status.php": "df184e5008f78c79fd9d5cef9cf39bbb876e11b8",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+    "sif/src/Service/PackReturnFiscalProjectionPolicy.php": "6af182f937298d57a0655eb4fd9960b10ccccecf",
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "67ee5a9ebc928e5fa8c7ef312ffa87d33ee98d7b",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "a1cda81f02a583d0040fe388cb20e3c6fb5a2b85",
+    "web/ajax/consultar_estat_pagament_pack.php": "662b31ebf7ed99e759e4aa00308b1f74f63a776d",
+    "web/inc/PayPackReturnContext.php": "a0ff5f940fa268687698dea9b640615db96cbf2e",
+    "web/inc/PayPackStatusClient.php": "c683b52c265f20b2006bb661f1660557e026c98f",
+    "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
+    "web/respostaPagamentPack.php": "b7f6faee044986cb4a82b3048739589220572638",
+    "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": "f104709810fb131195facd2b17ce5504fa73f578",
+    "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": "75b099ac596a48480247abc9ce735636f919efea",
+    "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "a2e82628447c5dc3f711c2644a56527b06f7929b",
+    "sif/scripts/run-uc009-offline.php": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
+    "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": "213dd296f347f03d41304c7f83c10474c7f9d560",
+    "sif/tests/run-uc009-offline-gate-selftest.php": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
+    "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+    "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d",
+    "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
+    "sif/public/uc130-checkout.php": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
+    "sif/src/Service/Uc130BillingConsentService.php": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
+    "sif/src/Service/Uc130CheckoutLaunch.php": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
+    "sif/src/Service/Uc130CourseCheckoutConsumer.php": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
+    "sif/src/Service/Uc130CourseReceiptScope.php": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
+    "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+    "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
+    "sif/src/Service/Uc130CheckoutWaitLimits.php": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
+    "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "27b6d659da4ffdfa100603f678e84d847da9d134",
+    "sif/src/Service/Uc130ReceiptFence.php": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
+    "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "c91a424d00aee2efab14677f29b61e24d6b57c65",
+    "sif/src/Service/FiscalQueueProcessor.php": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+    "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
+    "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-checkout-offline.json": "4faa8637880f0861994009e7ecd1cb7727846a68",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-source-inventory.json": "e5732c8469702da01c4d827d50119fb56ea64542",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
+    "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+    "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+    "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff",
+    "sif/src/Aeat/SerialWorker.php": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+    "documentacio/04-casos-us/UC-054/2026-10-26-constructor-worker-fail-closed.md": "13a056f8a7f03c094b9c58174175193abd3c41ac",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-constructor-worker-offline.json": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
+    "sif/tests/run-uc054-worker-constructor-no-db.php": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
+    "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": "b27364b153b20b28f8c055f2dab42f4ab94347de",
+    "sif/src/Service/AeatQueueIdInput.php": "e929de8062d555207e9ee183b10b701f41d006b4",
+    "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
+    "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": "c600ecea69e59a01c946b057fcd7daf777c9b153",
+    "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md": "40fbe8755441630d1c24604d87b2a2d343550683",
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
+    "sif/src/Service/AeatQueueHeadJsonProjection.php": "be66275b3e3300f8036b96596ba2025eef740cbd",
+    "sif/tests/run-uc009-head-json-pure.php": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+    "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
+    "00-control/01-governanca/registre-decisions.md": "d5dd81367579069db49037c7d11fd184562b7672",
+    "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md": "31d76553927e482926f319426973552e61297f41",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
+    "sif/tests/run-uc077-integrity-read-failure-no-db.php": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
+    "documentacio/04-casos-us/UC-054/2026-10-26-certificacio-implementacio-completa.md": "2775ba23f8517316f06613782352ac0d73d6a084"
+  },
+  "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
+  "release_manifest_reconciliation": {
+    "current_main_sha": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b",
+    "current_main_blob": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "composite_previous_blob": "e51a5756facd15de44f15300631e0dd44646294e",
+    "composite_corrected_blob": "79c091920828b57bf8abb20568887ca0dbd646d1",
+    "current_main_counts": {
+      "sif": 963,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "candidate_counts": {
+      "sif": 968,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "required_new_sif_runtime": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php"
+    ],
+    "uc087_web_runtime": [
+      "inc/FiscalRecipientIdentification.php",
+      "inc/uc087/AeatRecipientCountryCatalog.php",
+      "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "inc/uc087/SifException.php"
+    ],
+    "prisma_pay_urls": "webFiles only; deliberately removed from webRuntimeFiles by merged PR #1166",
+    "builder_web_files_web_runtime_disjoint": true,
+    "preserved_post_base_sif_entries": 7,
+    "no_deployment": true,
+    "private_pay_web_dependencies": {
+      "manifest_blob": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+      "count": 76,
+      "source_paths_present": true
+    },
+    "latest_main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "latest_main_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b"
+  },
+  "runtime_ui_stays_503": true,
+  "last_dossier_update": "18/10/2026 — Release 967 PAY files, latest head/HOLD proposal and guarded preflight UI, no cutover.",
+  "local_policy_smoke": {
+    "php": "8.4.24",
+    "source_git_blob": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+    "pass": 27,
+    "fail": 0,
+    "scope": "17 queue/head/HOLD and 10 threshold tests on exact source class with isolated harness; not the complete owner runner nor an environment test."
+  },
+  "local_release_manifest_test": {
+    "node": "22.16.0",
+    "source_git_blob": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+    "syntax": "PASS",
+    "self_test": {
+      "pass": 5,
+      "fail": 0
+    },
+    "synthetic_check": "PASS",
+    "production_manifest_check": "NOT EXECUTED against full checkout; inspected by GitHub content listing."
+  },
+  "transitive_verified_main_sources": {
+    "origin_main_sha": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b",
+    "kind": "7 byte-exact canonical sources including 4 WEB UC087 classes, PAY private dependency inventory and 2 previously-merged Node contract tests",
+    "paths": [
+      "web/inc/FiscalRecipientIdentification.php",
+      "web/inc/uc087/AeatRecipientCountryCatalog.php",
+      "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "web/inc/uc087/SifException.php",
+      "sif/config/pay-web-dependencies.json",
+      "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "sif/tests/run-pay-main-manifest-parity-no-db.cjs"
+    ]
+  },
+  "physical_release_source_closure": {
+    "source_head": "d79df481405c3cfa2977182aac847636aa7b03c9",
+    "git_tree_truncated": false,
+    "manifest_counts": {
+      "sif": 967,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "missing": {
+      "sif": 0,
+      "web": 0,
+      "webRuntime": 0
+    },
+    "only_missing_prior": "sif/src/Service/RedsysSignedCallbackReviewService.php",
+    "merged_main_source_blob": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "verification_type": "read-only GitHub recursive tree membership, no actual PHP/FTP release"
+  },
+  "owner_924_update": {
+    "head": "c034f93a19641e6efd4a215a75f6943739363d84",
+    "change": "Stale worker lock age now computed by MySQL NOW()/DATE_SUB with bound seconds, avoiding host clock drift.",
+    "new_evidence": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json",
+    "execution": "Owner evidence belongs to source SHA; composed candidate has not run MySQL."
+  },
+  "integrated_main_dependency_update": {
+    "path": "sif/src/Service/DocumentDownloadId.php",
+    "source_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "source": "main",
+    "reason": "Preserve new main DocumentDownloadId runtime present in updated canonical PAY source manifest."
+  },
+  "historical_uc009_pr213": {
+    "source_head": "9a583db69eeaddf02b343050e1c833fdc752df71",
+    "contrasted_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "source_paths": 45,
+    "exact": 24,
+    "newer_or_adapted": 21,
+    "absent": 0,
+    "manifest": "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json",
+    "note": "Source-level provenance resolved; fiscal requirements and environment acceptance are separate."
+  },
+  "fake_pdo_runner": {
+    "path": "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+    "source_services": [
+      "AeatReconciliationRecordGuard::assertBound",
+      "FiscalQueueRepository::assertImmutablePayload"
+    ],
+    "scenarios": 10,
+    "executed": false,
+    "why": "No full repository checkout or MySQL in connected GitHub workflow environment; scheduled CI has steps=0."
+  },
+  "last_revalidation": {
+    "main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+    "pr_head_before_new_doc": "5602c6ba480de53a1f6b5a2f8f178496a7be5035",
+    "pinned_previous": 94,
+    "pin_match": true,
+    "runtime_paths": {
+      "sif": 968,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "runtime_missing": 0,
+    "web_intersection": 0,
+    "physical_release": false,
+    "head": "7dde43b0727d3c10d3b842def98e7209f2471fbb",
+    "date": "2026-10-20",
+    "files": 109,
+    "source": 73,
+    "exact": 53,
+    "adapted": 20,
+    "extras": 35,
+    "details": "Re-pin concurrent post-audit UC054 changes and eleven newly-added supporting files by exact GitHub PR diff; not functional test execution.",
+    "verified_pins": 106,
+    "tree_source_closure": {
+      "sif": 968,
+      "web": 124,
+      "webRuntime": 676,
+      "missing": 0
+    },
+    "note": "Two concurrent UC054 preflight files and five changed blobs repinned without copying or rewriting owner implementation."
+  },
+  "concurrent_uc054_files": [
+    "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md",
+    "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json",
+    "sif/config/sif.php",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+    "sif/tests/run-uc054-retry-config-no-db.php",
+    "documentacio/04-casos-us/UC-054/2026-10-21-preflight-cli-stale-lock-regressio.md",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-preflight-cli-stale-lock-offline.json"
+  ],
+  "latest_audit": {
+    "date": "2026-10-21",
+    "candidate_head_reviewed": "d81a55a5069468b0b33b4d03258efbcc8192c5e4",
+    "source_file_count": 73,
+    "extra_count": 46,
+    "owner_pr_924_head": "c034f93a19641e6efd4a215a75f6943739363d84",
+    "note": "11 source/extra hash changes and 11 new UC054 support files recorded without changing functional code; source ownership unchanged.",
+    "integrity_status": "all non-manifest paths enumerated at reviewed HEAD",
+    "merge_approved": false,
+    "provenance_checker_count": 46,
+    "workflow_scope": "UC054 metrics/retry-budget/worker-bootstrap no-DB smoke included in consolidated offline gate",
+    "tests_status": "written; not executed on composed HEAD"
+  },
+  "last_review": {
+    "date": "2026-10-21",
+    "candidate_head_before_review": "b70483db19c76c3b29ad4a8d763bf88479739912",
+    "scope": "Repin 6 UC054 adaptations, convert 3 source PR1026 terminal-review deltas to documented ADAPTED provenance, update 1 CLI runner and 2 UC054 evidence paths; no runtime/source files touched",
+    "checked_against_git_blob_tree": true,
+    "source_files": 73,
+    "source_exact": 50,
+    "source_adapted": 23,
+    "additional": 50,
+    "checker_execution": "NOT EXECUTED on full checkout; contract validated statically"
+  },
+  "uc009_terminal_review_flags": {
+    "date": "2026-10-21",
+    "source_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+    "official_runner_blob": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
+    "mysql_test_blob": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
+    "native_php_8_4_24": "25/25 pure runner PASS on four byte-exact blobs; MySQL tests written but NOT EXECUTED",
+    "evidence_path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json",
+    "doc_path": "documentacio/04-casos-us/UC-009/2026-10-21-proteccio-revisio-terminal.md",
+    "head_last_modified_at_manifest_source": "b457957c835a457a38466f7a42c73a970466966b"
+  },
+  "release_closure_20261021": {
+    "main_reference": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+    "source_prs_merged_to_main": [
+      1201,
+      1202
+    ],
+    "source_mode": "Exact blobs from already-merged main; no new PACK business rules and no activation.",
+    "source_paths": [
+      "sif/config/pay-web-routes.php",
+      "sif/public/api/redsys/pack-status.php",
+      "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+      "sif/src/Service/PackReturnReceiptStatusPolicy.php",
+      "sif/src/Service/RedsysPackPaymentStatusService.php",
+      "web/ajax/consultar_estat_pagament_pack.php",
+      "web/inc/PayPackReturnContext.php",
+      "web/inc/PayPackStatusClient.php",
+      "web/js1619773569/pay-pack-return.js",
+      "web/respostaPagamentPack.php"
+    ],
+    "manifest_runtime": {
+      "sif": 972,
+      "web": 127,
+      "webRuntime": 676,
+      "privatePay": 81
+    },
+    "extra_aeat_services": 4,
+    "extra_merged_pack_status_services": 3,
+    "no_flag_change": true,
+    "no_real_build": true,
+    "git_tree_inspection": {
+      "head": "bc6e5362e53464a7a04b0ab080788ba8f59cb123",
+      "truncated": false,
+      "missing": {
+        "sif": 0,
+        "web": 0,
+        "webRuntime": 0,
+        "privatePay": 0
+      }
+    },
+    "checks_executed": "Read-only GitHub tree/file membership; no native PHP/Node checkout, MySQL, HTTP or AEAT."
+  },
+  "certification_20261021": {
+    "file": "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md",
+    "sha": "0ed0172022eeda64702b6a884e637d3850a33ea3",
+    "status": "BOUNDED_CODE_CANDIDATE_IMPLEMENTED; NOT_MAIN_MERGED; HTTP503_AND_PROD_DISABLED; FULL_MYSQL_AND_ENVIRONMENT_NOT_VERIFIED",
+    "full_runtime_released": false,
+    "tests": "official UC009 terminal pure runner 25/25 PASS on exact blobs, MySQL regressions pending",
+    "other_uc_decisions": "PROP-UC054-QUEUE-HEAD pending ratification; #723/#732 separate",
+    "main_three_way_sha": "659f6d633f37f4b6ad07d196b7c41869fa020d3a",
+    "candidate_tree_reviewed": "28632f95294b20bcf07b9839e7c7605b4aa43b9f",
+    "shared_paths_changed": 21,
+    "shared_exact": 20,
+    "shared_divergent": 1,
+    "only_divergent": "sif/config/pay-domain-deployment.json",
+    "review_status": "BOUNDED_CANDIDATE_DEVELOPMENT_CODE_PREPARED; NOT_MERGED_NOT_ENVIRONMENT_VERIFIED"
+  },
+  "release_inventory_snapshot_2026_10_24": {
+    "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+    "main_manifest_blob_sha": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+    "source_1147_sha": "bd4e4aa7b4813abb16577efe1ce318e6eca958a7",
+    "sifFiles": 1064,
+    "webFiles": 128,
+    "webRuntimeFiles": 676,
+    "main_sifFiles": 1042,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 676,
+    "missing_source_files": 0,
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "additional_undeclared_main_php_sql_recovered": [
+      "database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+      "database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+      "database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql",
+      "public/api/groups/school-payer.php",
+      "src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php",
+      "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+      "src/Repository/Uc023FrozenFiscalApprovalRepository.php",
+      "src/Service/GroupSchoolPayerTakeoverCommitService.php",
+      "src/Service/PackRecipientCommercialPartyMutationGuard.php",
+      "src/Service/PackRecipientCommercialPartyPreparation.php",
+      "src/Service/PackRecipientCommercialPartyReferenceGuard.php",
+      "src/Service/PackRecipientHistoricalAllocationProjection.php",
+      "src/Service/PackRecipientPaymentSlicePlanner.php",
+      "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+      "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php"
+    ],
+    "main_php_sql_runtime_source_count": 847,
+    "source_closure_missing_after_repair": 0
+  },
+  "latest_main_reconciliation_2026_10_24": {
+    "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+    "source_1147_sha": "bd4e4aa7b4813abb16577efe1ce318e6eca958a7",
+    "source_changes": 139,
+    "already_in_main": 20,
+    "ported_byte_exact": 118,
+    "adapted_pay_manifest": 1,
+    "status": "CLEAN_SUCCESSOR_PREPARED; NO_MERGE; INTRANET_HTTP503; PROD_OFF; OFFLINE_NATIVE_TESTS_NOT_EXECUTED",
+    "new_document": "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md",
+    "release_source_closure_fix": "15 files present in main's SIF PHP/API/SQL tree but absent from main pay manifest are declared without altering those source files. No SQL executed.",
+    "provenance_closure": "73 original source rows plus 67 additional integration/evidence rows, all pinned; manifest JSON does not self-pin."
+  },
+  "guard_fail_closed_2026_10_24": {
+    "source_guard_blob": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c",
+    "candidate_guard_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+    "source_runner_blob": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a",
+    "candidate_runner_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+    "expected_official_runner_cases": 24,
+    "official_runner_executed": false,
+    "local_pdo_smoke": {
+      "pass": 9,
+      "fail": 0,
+      "mode": "synthetic PDO and exception shim, exact candidate guard blob"
+    },
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md",
+    "provenance_checker_blob": "08c7f4d1a2ab61904a553191cce93e12d79eb884",
+    "official_runner_executed_in_checkout": false,
+    "official_runner_exact_blob_isolated": {
+      "pass": 24,
+      "fail": 0,
+      "php": "8.4.24",
+      "runner_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "guard_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "bootstrap": "minimal autoload and SifException::conflict shim"
+    },
+    "documentation_blob": "a2e82628447c5dc3f711c2644a56527b06f7929b"
+  },
+  "offline_checkout_runner_2026_10_24": {
+    "path": "sif/scripts/run-uc009-offline.php",
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md",
+    "commands": 23,
+    "execution": "NOT_EXECUTED_IN_FULL_CHECKOUT",
+    "includes": "exact known no-db/pure PHP and Node runners only",
+    "excludes": "MySQL, SOAP/AEAT, FTP, DDL, flags, production",
+    "syntax_check": {
+      "php": "8.4.24 CLI",
+      "status": "PASS",
+      "git_blob_sha": "932f346fc4bc2925f0a80c5253b743e70b19e427",
+      "verification": "Local Git-exact PHP -l and --list; full suites not executed"
+    },
+    "checks_added": [
+      "sif/tests/run-uc009-evidence-pure.php",
+      "sif/tests/run-uc009-ledger-pure.php",
+      "sif/tests/run-uc009-release-gate-pure.php",
+      "intranet/tests/run-uc009-client-boundary-pure.php",
+      "node --check intranet/js/sif-registres-aeat.js"
+    ],
+    "synthetic_orchestration": {
+      "php": "8.4.24",
+      "lint": "PASS",
+      "list": 23,
+      "synthetic_pass": "23/23, exit 0",
+      "injected_failure": "22/23, exit 1 (fixture script exit 42)",
+      "note": "All child scripts replaced with synthetic fixtures; not a full checkout or SIF functional test."
+    },
+    "workflow_alignment": {
+      "path": ".github/workflows/uc009-integration-offline.yml",
+      "trigger": "sif/scripts/run-uc009-offline.php",
+      "added": [
+        "php -l sif/scripts/run-uc009-offline.php",
+        "php sif/tests/run-uc009-evidence-pure.php",
+        "php sif/tests/run-uc009-ledger-pure.php",
+        "php sif/tests/run-uc009-release-gate-pure.php"
+      ],
+      "execution": "NOT_EXECUTED_CI_RUNNER_UNAVAILABLE",
+      "trigger_guards": [
+        "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "sif/src/Service/AeatReconciliationRecordGuard.php"
+      ]
+    },
+    "gate_self_test": {
+      "script": "sif/tests/run-uc009-offline-gate-selftest.php",
+      "sha": "0d98c6df83db3b78880de143e8d9a15399a3d483",
+      "php": "8.4.24 CLI",
+      "node": "v22.16.0",
+      "php_lint": "PASS",
+      "execution": "6 PASS / 0 FAIL",
+      "mode": "runner copied to temp; 23 child command files replaced by safe synthetic stubs",
+      "facts": [
+        "23 commands list",
+        "23 subprocesses exit zero",
+        "one synthetic subprocess exit 42 => global exit 1",
+        "missing checkout file => exit 1",
+        "unknown flag => exit 2",
+        "synthetic PHP syntax error => global exit 1"
+      ],
+      "does_not_prove": "23 real suites, MySQL8, host HTTP, mTLS, AEAT TEST, PROD, deployment"
+    }
+  },
+  "uc009_mysql8_schema_preflight_2026_10_24": {
+    "sql": "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+    "sql_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md",
+    "statements": 5,
+    "execution": "NOT_EXECUTED_ON_MYSQL",
+    "safety": "information_schema SELECT only; no user rows, migration, DDL or DML",
+    "dependency": "Await schema environment inspection #1309; do not mark schema proven"
+  },
+  "uc009_ui_attempt_format_2026_10_24": {
+    "ui": "intranet/js/sif-registres-aeat.js",
+    "ui_blob_sha": "af8b149677e0408a5fbcb067c7c377145f84675c",
+    "contract": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+    "contract_blob_sha": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
+    "document": "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md",
+    "document_blob_sha": "dad320cf3ec99e255e57f0cf7b634e233f093986",
+    "regression_scenarios": 10,
+    "full_checkout_execution": "NOT_EXECUTED",
+    "safety": "Intranet 503 and production OFF; JS cannot bypass server lock/guard",
+    "regex_correction": "Use explicit ASCII [0-9]+ to avoid escaping ambiguity in JS source; source inspected after Git publication",
+    "isolated_node_contract": {
+      "node": "22.16.0",
+      "parser_cases": 12,
+      "selection_cases": 10,
+      "result": "PASS",
+      "kind": "isolated copied logic, not the official browser VM runner"
+    }
+  },
+  "uc009_ui_git_exact_v8_2026_10_25": {
+    "file": "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json",
+    "evidence_sha": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
+    "mode": "V8 with Node mocks, not native Node CLI",
+    "scenarios_pass": 10,
+    "mutation_control": "Expected failure observed",
+    "full_checkout_execution": "NOT_EXECUTED",
+    "backend_untouched": true
+  },
+  "release_inventory_snapshot_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+    "sifFiles": 1077,
+    "webFiles": 128,
+    "webRuntimeFiles": 678,
+    "main_sifFiles": 1071,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 678,
+    "main_only_sources_imported": [
+      "sif/public/uc130-checkout.php",
+      "sif/src/Service/Uc130BillingConsentService.php",
+      "sif/src/Service/Uc130CheckoutLaunch.php",
+      "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sif/src/Service/Uc130CourseReceiptScope.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "sif/src/Service/Uc130ReceiptFence.php"
+    ],
+    "candidate_aeat_only_files": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php",
+      "src/Service/AeatQueueHeadJsonProjection.php"
+    ],
+    "web_runtime_entries_reconciled": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php"
+    ],
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "execution": "STATIC_GIT_ONLY",
+    "main_php_sql_runtime_source_count": 857,
+    "critical_source_directories": [
+      "sif/src/**/*.php",
+      "sif/public/api/**/*.php",
+      "sif/database/migrations/**/*.sql"
+    ],
+    "git_tree_verified_head_before_gate": "9e2efcc3562d267931530624248827ec820ed921",
+    "git_tree_entries": 21642,
+    "git_tree_truncated": false,
+    "reconciled_declared_file_missing": 0,
+    "unlisted_critical_runtime_sources": 0,
+    "pinned_blob_sha_drifts": 0,
+    "candidate_php_sql_runtime_source_count": 859
+  },
+  "latest_main_reconciliation_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "manifest_counters": [
+      1075,
+      128,
+      678
+    ],
+    "imported_main_sif_sources": 11,
+    "web_runtime_entries_added": 2,
+    "aeat_sources_retained": 4,
+    "document": "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md",
+    "merge": "NO",
+    "deployment": "NO"
+  },
+  "implementation_continuation_2026_10_26": {
+    "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "candidate_parent": "1e4fb98122bf6eb7a30c267d7eb4e96aa3d02a6b",
+    "owner_pr": 922,
+    "owner_head": "f346895b588499f97cc74f8ed74d84512c102a6e",
+    "policy": "Selective exact owner delta on existing candidate; no merge, DB/migration, flag, SOAP or deployment; pending policy not ratified.",
+    "exact_owner_blobs": {
+      "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+      "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+      "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+      "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+      "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+      "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "documentacio/04-casos-us/UC-077/README.md": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "fa0be9f622c72ffe0abe3c8b2f58956a3b45f679",
+      "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+      "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92"
+    }
+  },
+  "constructor_continuation_2026_10_26": {
+    "candidate_parent": "216b265883907f6fd27c8cf48d7d732ebb0304ee",
+    "runtime": "sif/src/Aeat/SerialWorker.php",
+    "previous_blob": "e909da264a039b3a75da8f39d1af03299cd16080",
+    "candidate_blob": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+    "policy": "Apply the existing positive attempts/base and cap >= base contract to direct worker consumers before locks/state; no new fiscal policy or activation."
+  },
+  "uc009_queue_id_guard_2026_10_26": {
+    "api": "sif/public/api/aeat/operations.php",
+    "service": "sif/src/Service/AeatQueueIdInput.php",
+    "service_blob": "e929de8062d555207e9ee183b10b701f41d006b4",
+    "test": "sif/tests/run-uc009-queue-id-pure.php",
+    "test_blob": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
+    "documentation": "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md",
+    "checked_with_php_cli": "8.4.24",
+    "isolated_pure_cases": {
+      "passed": 21,
+      "failed": 0,
+      "full_checkout": false
+    },
+    "api_actions": [
+      "detail",
+      "reconcile",
+      "reconcile_evidence"
+    ],
+    "packaged_in_sif": true,
+    "release_counts": [
+      1076,
+      128,
+      678
+    ],
+    "production_activation": "OFF",
+    "release_count_clarification": {
+      "main_critical_php_sql": 857,
+      "candidate_critical_php_sql": 858,
+      "source": "static Git tree comparison"
+    }
+  },
+  "uc009_bigint_queue_id_2026_10_26": {
+    "read_projection": "sif/src/Repository/AeatOperationsReadRepository.php",
+    "ui": "intranet/js/sif-registres-aeat.js",
+    "js_contract": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+    "php_contract": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+    "mysql_test": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+    "dossier": "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md",
+    "browser_scenarios": 15,
+    "isolated_v8": {
+      "passed": 15,
+      "failed": 0
+    },
+    "node_cli": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "safety": "INTRANET_HTTP_503;PRODUCTION_OFF;NO_MERGE;NO_DDL;NO_SOAP",
+    "js_contract_blob": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+    "v8_mutation_evidence": {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json",
+      "sha": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
+      "actual_cases_pass": 15,
+      "mutations_detected": 2,
+      "environment": "V8 NODE_SHIMS; NATIVE_NODE_CLI_NOT_EXECUTED"
+    }
+  },
+  "uc009_head_json_projection_2026_10_26": {
+    "consumers": [
+      "sif/src/Repository/AeatOperationsReadRepository.php:summary",
+      "sif/public/api/aeat/operations.php:preflight"
+    ],
+    "service": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+    "service_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+    "pure_test": "sif/tests/run-uc009-head-json-pure.php",
+    "pure_test_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+    "doc": "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md",
+    "tests": {
+      "php_version": "8.4.24",
+      "passed": 10,
+      "failed": 0,
+      "mode": "isolated byte-exact sources; no checkout"
+    },
+    "release_sif_files": 1077,
+    "critical_source_count": 859,
+    "runner_commands": 25,
+    "uc054_policy_unchanged": true,
+    "checkout_and_aeat_test": "NOT_EXECUTED",
+    "http503": true,
+    "prod_off": true
+  },
+  "uc054_integrity_read_continuation": {
+    "source_pr": 922,
+    "head": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+    "processor_blob": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+    "decision": "DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01"
+  },
+  "uc054_final_certification": {
+    "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "candidate_source": "3c1da03fa40f8d519568b4fe22fe6a8babb9db58",
+    "implementation_owner_922": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+    "rule": "DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01",
+    "scope": "Complete UC054 queue operation/result/retry/incident/recovery, not all fiscal correction use cases or environment validation",
+    "composition": "Merge current main into candidate; preserve both decisions histories and union runtime manifest without source loss",
+    "provenance_pins": 190,
+    "tests": "No global suite/environment execution; 2 isolated PDO regression cases for the new SQL-read correction only"
+  }
+}

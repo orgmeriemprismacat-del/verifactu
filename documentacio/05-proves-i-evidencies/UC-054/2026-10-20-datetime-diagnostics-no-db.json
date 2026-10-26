@@ -1,0 +1,59 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "pr": 1147,
+  "pr_head_before": "9c8d65b739532a0ddf256f1b3d597b11f3b9ec10",
+  "proposed_commit": "5a98e2644bd920b10cc6c055c579d19fafa0e6e7",
+  "changed_blobs": {
+    "FiscalQueueMetricsRepository.php": "d2f7249175685797c7a29858680515a686a0596f",
+    "run-uc054-metrics-fail-closed-no-db.php": "48910af0d7b08bf6490173d8dc9461a78410158d",
+    "uc054-queue-preflight.yml": "70176c4642efe0f9cdeb1b005ab607b8c067a089"
+  },
+  "code_scope": "Read-only DATETIME validation in FiscalQueueMetricsRepository and expanded PDO fake test fixtures; no DML or SOAP.",
+  "executed": [
+    {
+      "test": "Isolated PHP datetime-validator algorithm (14 local example cases)",
+      "status": "PASS",
+      "passed": 16,
+      "total": 16,
+      "script": "/tmp/uc054-date-check.php",
+      "source_type": "isolated prototype of same code pattern, not Git blob"
+    },
+    {
+      "test": "PHP syntax of isolated prototype",
+      "status": "PASS",
+      "exit": 0
+    }
+  ],
+  "written_not_run": [
+    {
+      "test": "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+      "cases": 34
+    },
+    {
+      "test": "sif/tests/run-uc054-queue-head-no-db.php",
+      "cases": 6
+    }
+  ],
+  "not_executed": [
+    "Complete GitHub source runner on full checkout",
+    "MySQL test DB / concurrent workers",
+    "HMAC/CSRF/RBAC HTTP",
+    "AEAT TEST/PROD",
+    "SMTP",
+    "PRE/PROD and package build",
+    "DDL/FTP/flags/merge/deployment"
+  ],
+  "no_decision_change": "PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending",
+  "status": "DRAFT_BRANCH_NO_GO",
+  "additional_mysql_datetime_range": {
+    "minimum": "1000-01-01 00:00:00",
+    "maximum": "9999-12-31 23:59:59",
+    "new_cases": [
+      "reject 0999-12-31",
+      "accept 1000-01-01"
+    ]
+  }
+}

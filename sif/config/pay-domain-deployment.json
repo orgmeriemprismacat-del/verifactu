@@ -1073,7 +1073,13 @@
     "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php",
     "src/Service/PackReturnFiscalProjectionPolicy.php",
     "src/Service/PackReturnReceiptStatusPolicy.php",
-    "src/Service/RedsysPackPaymentStatusService.php"
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "src/Service/AeatLatestSubmissionAttemptGuard.php",
+    "src/Service/AeatQueueOperationalAlerts.php",
+    "src/Service/AeatReconciliationRecordGuard.php",
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/AeatQueueIdInput.php",
+    "src/Service/AeatQueueHeadJsonProjection.php"
   ],
   "webFiles": [
     ".htaccess",
