@@ -253,3 +253,23 @@ El contracte de propietat dels consumidors té punt d'entrada independent `php s
 
 
 **Regressions UC-058 de correlació fiscal original (sense executar):** `run-uc058-postcommit-summary-guard-no-db.php` cobreix l'absència o canvi de `uuid_payment`, `uuid_factura` o `inscription_id` originals i saldo WEB projectat zero; cap cas negatiu no ha d'encolar ni intentar SMTP. És font versionada, **NO EXECUTADA** per ajornament #1239. No executar la suite destructiva de proves contra entorns reals.
+
+
+## UC-058 · Guard BEGIN ambigu de la cua manual (26/10/2026)
+
+El cobrament i la factura ja estan confirmats abans de la cua manual. Per tant,
+un `beginTransaction()` d'outbox que torna `false` o llança excepció
+**no** autoritza cap reintent econòmic. El servei intenta tancar una transacció
+que s'hagi pogut obrir malgrat la manca d'ACK i retorna `unavailable`;
+si el rollback també falla, la connexió es considera insegura i s'ha de descartar.
+
+Prova sintètica preparada (sense connexió, pagament, WEB o SMTP):
+
+```sh
+php sif/tests/run-uc058-manual-notice-begin-no-db.php
+```
+
+Inclou `false` sense transacció, `false` amb transacció oberta,
+excepció després d'obrir, fallada del rollback i transacció d'un altre
+propietari. **No executada** en aquesta revisió; les validacions natives,
+MySQL8, SMTP i DEV continuen dins la fase ajornada #1239.
