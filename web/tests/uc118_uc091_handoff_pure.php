@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
+require_once dirname(__DIR__) . '/inc/Uc118Uc091GroupHandoff.php';
+
+$context = [
+    'request_key' => str_repeat('a', 32),
+    'commercial_sha256' => str_repeat('b', 64),
+    'course' => 'C01',
+    'year' => 2026,
+    'month' => '10',
+    'price_id' => 33,
+    'member_count' => 3,
+    'unit_base' => '120.00',
+    'unit_group' => '100.00',
+];
+$quote = [
+    'edition' => ['course_code'=>'C01', 'year'=>2026, 'month'=>'10', 'id_preu'=>33],
+    'pricing' => ['source'=>'descomptes_grup', 'id_preu'=>33, 'participant_count'=>3],
+    'participant' => ['IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'],
+    'group_total' => '300.00',
+    'quoted_at' => '2026-10-26 10:00:00',
+    'group_quoted_snapshot_sha256' => str_repeat('b',64),
+];
+$passed=0; $failed=[];
+$test=static function(string $name, callable $check) use (&$passed,&$failed):void {
+    try { $check(); ++$passed; }
+    catch (Throwable $error) { $failed[] = $name . ': ' . $error::class . ' ' . $error->getMessage(); }
+};
+$reject=static function(callable $check):void {
+    try { $check(); } catch (DomainException $error) { return; }
+    throw new RuntimeException('Expected domain rejection');
+};
+$mutate=static function(array $source, string $field, mixed $value):array {
+    $source[$field]=$value; return $source;
+};
+
+$test('commercial-quote-matches', static fn() =>
+    Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$quote)
+);
+foreach ([
+    'wrong-year'=>['edition','year',2027],
+    'wrong-month'=>['edition','month','11'],
+    'wrong-course'=>['edition','course_code','OTHER'],
+    'same-euros-different-id-preu'=>['edition','id_preu',34],
+    'pricing-id-preu-changed'=>['pricing','id_preu',34],
+    'changed-count'=>['pricing','participant_count',4],
+    'changed-unit-base'=>['participant','IMPORT_BASE','119.00'],
+    'changed-unit-group'=>['participant','TOTAL','99.99'],
+    'changed-discount'=>['participant','DESC_IMPORT','19.99'],
+] as $label => [$field,$column,$new]) {
+    $test($label, static function() use ($reject,$context,$quote,$field,$column,$new):void {
+        $different = $quote;
+        $different[$field][$column]=$new;
+        $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$different));
+    });
+}
+foreach ([
+    'changed-total'=>'301.00',
+    'missing-total'=>null,
+    'malformed-total'=>'300.001',
+] as $label=>$total) {
+    $test($label, static function() use ($reject,$context,$quote,$total):void {
+        $changed=$quote;
+        $changed['group_total']=$total;
+        $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$changed));
+    });
+}
+$test('commercial-sha-changed',static function() use($reject,$context,$quote):void {
+    $wrong=$quote;$wrong['group_quoted_snapshot_sha256']=str_repeat('c',64);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$wrong));
+});
+$test('bad-request-key',static function() use($reject,$context,$quote,$mutate):void {
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
+        $mutate($context,'request_key','invalid'),$quote));
+});
+$test('two-members',static function() use($reject,$context,$quote,$mutate):void {
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
+        $mutate($context,'member_count',2),$quote));
+});
+$test('too-many-members',static function() use($reject,$context,$quote,$mutate):void {
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
+        $mutate($context,'member_count',2001),$quote));
+});
+$test('bad-quoted-unit',static function() use($reject,$context,$quote,$mutate):void {
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
+        $mutate($context,'unit_group','100.001'),$quote));
+});
+
+$secret=str_repeat('s',48);
+putenv('UC091_GROUP_QUOTE_HMAC_SECRET='.$secret);
+$_SERVER['REQUEST_METHOD']='GET';
+$session=[];
+$token=Uc118Uc091GroupHandoff::present($session,$context,$quote,'test-session',100);
+$_SERVER['REQUEST_METHOD']='POST';
+$test('signed-two-request-handoff',static function()use($session,$context,$quote,$token,$secret):void{
+    $received=Uc118Uc091GroupHandoff::verifyPost(
+        $session,$context,$quote,$token,'test-session',101);
+    if (($received['quote']['quoted_at']??null)!=='2026-10-26 10:00:00'
+        || ($received['presentation_session']['uc091_presented_group_quote_v2']['commercial_sha256']??null)
+           !==$context['commercial_sha256']
+        || str_contains(json_encode($received['presentation_session'],JSON_THROW_ON_ERROR),$secret)
+        || isset($received['quote']['group_payload_sha256'])) {
+        throw new RuntimeException('Commercial proof was altered or secret was stored');
+    }
+});
+$test('missing-post-token',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::verifyPost($session,$context,$quote,null,'test-session',101)));
+$test('invalid-session',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::verifyPost($session,$context,$quote,$token,'other-session',101)));
+$test('expired-presentation',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::verifyPost($session,$context,$quote,$token,'test-session',1001)));
+$test('no-prior-get',static fn()=>$reject(static fn()=>
+    Uc118Uc091GroupHandoff::verifyPost([],$context,$quote,$token,'test-session',101)));
+$test('invalidated-on-edit',static function()use($reject,$session,$context,$quote,$token):void {
+    Uc118Uc091GroupHandoff::invalidate($session);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::verifyPost(
+        $session,$context,$quote,$token,'test-session',101));
+});
+$test('invalid-final-stage-input-before-database',static function()use($reject):void {
+    $db=new mysqli();
+    $reject(static fn()=>Uc118Uc091GroupHandoff::stageBeforeCommit(
+        $db,[],1,str_repeat('a',32),str_repeat('b',64),[1,2,3]));
+});
+putenv('UC091_GROUP_QUOTE_HMAC_SECRET');
+$test('no-signing-secret-fails-closed',static function():void{
+    try {Uc118Uc091GroupHandoff::signingSecret();}
+    catch(RuntimeException $error){return;}
+    throw new RuntimeException('HMAC missing secret was accepted');
+});
+
+echo 'UC118 / UC091 WEB handoff: '.$passed.' PASS / '.count($failed).' FAIL'.PHP_EOL;
+foreach($failed as $error){echo 'FAIL '.$error.PHP_EOL;}
+exit($failed ? 1 : 0);
