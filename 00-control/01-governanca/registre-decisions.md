@@ -16,7 +16,7 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 **Encàrrec exprés de la responsable:** implementar UC-076. [Abast, font i límits](DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md).
 Continuació al front propietari #1316 amb la font `fiscal_snapshot` immutable de
 l'ALTA, mapper/executor canònics, proposta/confirmació, registre/control/cua/audit
-atòmics i consulta/recuperació per aprovació. Codi `240f4e18617e131b066f2c53de7eb47715002470`;
+atòmics i consulta/recuperació per aprovació. Codi `de479894352dc6b3d0e8036d987b1a198352bb9b`;
 22 casos SQL SQLite en memòria PASS. No és un criteri fiscal nou: causes/rols reals
 continuen subjectes a la seva política i flags OFF. La nota següent és **SUPERADA
 PARCIALMENT PER aquesta implementació** quant a font, control i recorregut backend;

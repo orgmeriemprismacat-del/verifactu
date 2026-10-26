@@ -1,5 +1,10 @@
 # UC-076 — evidència executable de la implementació
 
+> **Tall anterior a la publicació concurrent UC-075. SUPERADA PER la
+> [revalidació final del checkout conjunt](../2026-10-26-reconciled/README.md)**
+> quant a fonts reconciliades, hashes i resultats finals. Es conserven aquí les
+> proves de la implementació inicial i de la seva composició amb main.
+
 **Codi fixat:** `240f4e18617e131b066f2c53de7eb47715002470` sobre el front propietari
 #1316 a `404dfe239e5ec9ad9e8279b8d7bf524839007cde`. Main de contrast:
 `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`.
