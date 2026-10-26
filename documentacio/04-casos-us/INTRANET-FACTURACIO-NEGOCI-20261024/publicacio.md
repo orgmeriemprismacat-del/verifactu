@@ -1,5 +1,15 @@
 # Publicació i accés — 24/10/2026
 
+## Actualització d’abast — 26/10/2026
+
+La decisió `DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01` i els enllaços del dossier s’han registrat al commit **local** `6f2b04400`, branca `feat/intranet-invoice-treatment-review-20261024`. Canvi exclusivament documental; 8 enllaços locals nous i unicitat de l’ID comprovats amb PASS, `git diff --check` PASS. Suites de runtime NO EXECUTADES perquè no hi ha canvi de codi; es conserven les evidències dels lots previs.
+
+**FAIL de publicació Git:** `git push origin feat/intranet-invoice-treatment-review-20261024` ha acabat amb exit 128: `fatal: could not read Username for 'https://github.com': No such device or address`. No s’ha publicat aquest ajust d’abast. `environment_status` reconsultat amb observacions actuals no exposa secrets ni identitats de sortida preparades; no es pressuposa autenticació d’escriptura per haver pogut consultar refs. És un error d’autenticació Git, separat del bloqueig API de la PR que es descriu a sota. No és una denegació d’auto-review. No s’han llegit, afegit o substituït credencials ni s’ha canviat la política de xarxa.
+
+Els lots 1–6 consten publicats fins a `ef96139a5d83a5c732a69c43f9cf431ecda1ed7a` segons la verificació de publicació anterior. La documentació nova queda local i pendent de publicació amb autenticació disponible. Cap merge, desplegament, FTP, migració o activació.
+
+## Històric de l’auditoria inicial
+
 **PASS:** commit inicial de l'auditoria `ad42a7ebb`, branca `audit/intranet-business-methods-facturacio-20261024`, push HTTPS completat a `orgmeriemprismacat-del/verifactu`. Cap canvi a `main`, merge o desplegament. Els commits posteriors d'aquest front només completen aquest registre de publicació i la descripció de PR.
 
 **FAIL d'accés / PR NO CREADA:** ordre real executada:
