@@ -1,5 +1,10 @@
 # UC-076 — auditoria i consolidació independent, 26/10/2026
 
+> **SUPERADA PARCIALMENT PER la [implementació backend posterior](03-implementacio-reconstruccio-snapshot-2026-10-26.md):**
+> font autoritativa, ingrés natiu, control de correcció, execució auditada i
+> recuperació ara implementats a #1316. Aquest document conserva el tall inicial,
+> els FAIL i els SHA de l'auditoria; no representa per si sol l'estat posterior.
+
 ## Tall i abast
 
 Repositori `orgmeriemprismacat-del/verifactu`. Base revisada:

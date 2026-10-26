@@ -1,5 +1,11 @@
 # UC-074 / UC-076 · Bloqueig de subsanació sense origen autoritatiu
 
+> **SUPERADA PARCIALMENT PER la [implementació UC-076 de 26/10](../UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md):**
+> la reconstrucció des del snapshot immutable ja té font concreta, ingrés signat,
+> aprovació, executor únic, auditoria i recuperació. Es conserva el default 503
+> dels callers sense verifier i la prohibició de rebre camps AEAT del navegador.
+> Aquest text documenta el bloqueig anterior; no implica desplegament posterior.
+
 **Data:** 25/10/2026. **Base main revisada:** `175bb506144a2b13223f310a83e5a79e8eb4536f`. **PR:** #1316, `feat/uc074-fiscal-record-approval-boundary-20261024` (**draft, no merge**).
 
 ## Problema real

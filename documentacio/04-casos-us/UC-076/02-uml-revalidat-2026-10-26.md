@@ -1,5 +1,9 @@
 # UC-076 — UML revalidat al codi de 26/10/2026
 
+> Fotografia anterior a la implementació de font/ingrés/recuperació. **SUPERADA
+> PARCIALMENT PER** [seqüència executiva i contracte posterior](03-implementacio-reconstruccio-snapshot-2026-10-26.md).
+> Es conserva la distinció main/branca/producció i el perímetre de cada diagrama.
+
 Base main i correccions: [dossier i SHA](01-auditoria-consolidacio-2026-10-26.md).
 **DESENVOLUPAT, no ACTUAL PRODUCCIÓ.** Diagrames nous contrastats amb PHP;
 no són una promoció dels diagrames històrics. Mermaid no s'ha renderitzat en
