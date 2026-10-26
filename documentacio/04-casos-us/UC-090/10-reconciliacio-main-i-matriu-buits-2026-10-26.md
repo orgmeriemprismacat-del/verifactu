@@ -80,3 +80,15 @@ Fonts històriques de contrast, **no elevades a decisions vigents sense revalida
 ### No-Go de merge funcional
 
 **Reconciliada amb main no és desenvolupada completament.** No marcar UC090 IMPLEMENTAT global ni activar enllaços, fiscalitat o refund fins que P0-A..E es completin amb propietaris, dades i probes versionades. No aplicar els dos SQL de UC090 en cap BD per aquesta conciliació. No s'ha fet merge a main ni deploy.
+
+
+## 7. Auditoria addicional dels 20 runners PHP — rutes de càrrega (26/10)
+
+Després de la reconciliació s'han inspeccionat les declaracions `require/require_once` dels **20 tests de UC090**. Tres scripts del sublot 25/10 carregaven erròniament classes des de `sif/tests/Unit` (no existents) i les evidències anteriors atribuïen `33+23+11 = 67 PASS` a ordres que **no es poden reproduir amb els fitxers originals del repo**. No es reconeixen com a PASS sobre aquells SHA sense una nova execució. Els altres 17 tests no mostren aquest error de ruta en la inspecció de includes.
+
+S'han **reparat tres rutes**, sempre cap a `dirname(__DIR__,2).'/src/Service/'`, als runners:
+- `LateDiscountPaymentScopeReaderFakePdoTest.php`: blob `4f118e023a4cdc9e7e4a1105fe72f04934ed9ca8` → `880ac2f22dc514664875184338fdddefc35c678c`.
+- `LateDiscountPaymentGroupBindingPureTest.php`: blob `5989a8790e60966b7382196fc5c4fb34f111296d` → `74b25362928bb21c56a7eda114de46b17314ef57`.
+- `LateDiscountPaymentGroupEvidenceServiceFakePdoTest.php`: blob `d8cbeb62ad05484fdc2e2eab2d82aae64e994daf` → `f1169de043a9bd28636a790bc4092ed4a77e53b5`.
+
+**Evidència actual**: paths reparats i existència dels quatre serveis origen comprovats **estàticament** al Git tree; **PHP i FakePDO no executats** durant aquesta revisió. Rectificació formal a [evidència del 25/10](../../05-proves-i-evidencies/UC-090/2026-10-25-payment-global-scope-offline.md) i addenda del dossier 07. Això és un **defecte de codi de proves ja corregit**, amb **validació nativa pendent**, independent de les mancances P0-A..E del flux productiu.
