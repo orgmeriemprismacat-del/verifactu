@@ -5,6 +5,8 @@ on:
     paths:
       - 'sif/src/Service/AeatQueueOperationalAlerts.php'
       - 'sif/src/Service/FiscalQueueProcessor.php'
+      - 'sif/src/Aeat/SerialWorker.php'
+      - 'sif/tests/run-uc054-worker-constructor-no-db.php'
       - 'sif/src/Repository/FiscalQueueRepository.php'
       - 'sif/tests/run-uc054-recovery-clock-no-db.php'
       - 'sif/tests/run-uc077-recovery-clock-no-db.php'
@@ -55,6 +57,8 @@ jobs:
         run: |
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
           php -l sif/src/Service/FiscalQueueProcessor.php
+          php -l sif/src/Aeat/SerialWorker.php
+          php -l sif/tests/run-uc054-worker-constructor-no-db.php
           php -l sif/tests/run-uc054-recovery-clock-no-db.php
           php -l sif/tests/run-uc077-recovery-clock-no-db.php
           php -l sif/tests/run-uc077-retry-clock-no-db.php
@@ -81,6 +85,8 @@ jobs:
           php sif/tests/run-uc054-recovery-clock-no-db.php
           php sif/tests/run-uc077-recovery-clock-no-db.php
           php sif/tests/run-uc077-retry-clock-no-db.php
+      - name: Direct worker rejects invalid configuration before DB (no DB)
+        run: php sif/tests/run-uc054-worker-constructor-no-db.php
       - name: Queue alert policy (no DB)
         run: php sif/tests/run-uc054-queue-alerts-pure.php
       - name: Attempt budget matches serial worker (no DB)

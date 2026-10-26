@@ -436,3 +436,7 @@ Les proves no inclouen MySQL real, HTTP, certificat ni enviament AEAT. Es manté
 ## Implementació continuada · 26/10/2026 · #1297
 
 [Recorregut, correccions runtime, procedència i proves de la composició](2026-10-26-implementacio-recuperacio-i-retry.md). **SUPERADA PER aquesta implementació en candidata** la dependència de codi pendent del rellotge de recuperació: #922 aporta cutoff de MySQL i deadline RETRY amb el mateix rellotge, portats sense duplicació a #1297. 192 assercions + 1 invariant offline PASS; entorn/MySQL/AEAT ajornats. La proposta operativa segueix pendent, main sense merge i les dues entrades Intranet 503. No declaració de UC global acabada ni desplegada.
+
+### Entrada directa al worker · continuació 26/10/2026
+
+[Constructor SerialWorker fail-closed abans de BD](2026-10-26-constructor-worker-fail-closed.md): validació de política retry també per a consumidors que no passen pel CLI, amb regressió negativa/positiva i sense canvi de configuració vàlida. Desenvolupament en #1297, no a main; proves d'entorn i decisió operativa pendents.
