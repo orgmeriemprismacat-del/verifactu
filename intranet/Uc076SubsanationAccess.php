@@ -6,10 +6,13 @@ final class Uc076SubsanationAccess
     public static function resolve(object $user, object $intranet, array $config): array
     {
         Uc076SubsanationConfig::assertReady($config);
-        if (!method_exists($intranet, 'consultaRolsUsuari') || !method_exists($user, 'replaceRols')) {
-            throw new RuntimeException('No es poden revalidar els permisos', 503);
+        if (!method_exists($intranet, 'consultaRolsEdiicio')) {
+            throw new RuntimeException('No es poden consultar els permisos de factura', 503);
         }
-        $user->replaceRols((string) $intranet->consultaRolsUsuari());
+        // LegacyInvoiceReadContext::open has just authenticated this user and
+        // refreshed its roles from usuaris. The serialized Intranet object can
+        // describe an older profile; never replace the validated actor's roles
+        // with consultaRolsUsuari() from that unrelated object.
         LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
         LegacyInvoiceMutationAuthorization::assertCanEdit($user, $intranet, '/alumnes/factura/');
         [$id, $roles] = SifAuthenticatedActor::fromUser($user);

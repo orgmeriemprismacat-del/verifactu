@@ -33,6 +33,23 @@ del navegador. El transport existent `SifInternalApiClient::manageFiscalRecordCo
 signa la petició cap a `/api/factures/fiscal-record-correction.php`; no canvia
 el seu endpoint/configuració ni permet adreces lliures.
 
+La identitat i els rols provenen de l'usuari que acaba de validar el bootstrap
+`inc/comprovarSessio.php`, amb lectura de credencial/rols de `usuaris` a Intranet
+i de la clau temporal de `params` al WEB. No se substitueixen pels rols del perfil
+que pugui contenir un objecte `Intranet` serialitzat anterior. La consulta de
+permisos de menú continua amb `LegacyInvoiceReadAuthorization` i
+`LegacyInvoiceMutationAuthorization` sobre `/alumnes/factura/`.
+
+Dependències transitives carregades: `ConnexioIntranet.php`, `ConnexioWeb.php`,
+`InvoiceReadDatabaseConnection.php`, `Text.php`, `Usuari.php`, `Intranet.php`,
+`IntranetProva.php` i `LegacyConnexioWeb.php`. Es registren al manifest sense
+modificar-les. La càrrega de les classes monolítiques no invoca els seus writers,
+SMTP o Moodle. No es promou la resta dels seus mètodes com a recorregut UC-076.
+El connector de lectura preparat només admet `SIF_ENV=development|test` i bases
+allowlisted: PRE/PROD requereixen una consolidació del canal de sessió al seu
+front, no només activar la flag UC-076. És un límit de codi conegut, sense
+modificar aquesta frontera ni afirmar que el circuit complet sigui publicable.
+
 La modalitat del formulari és una petició explícita per verificar al backend,
 no una classificació feta pel navegador. La compatibilitat amb l'estat AEAT,
 intents, tipus anterior, snapshot i política continua al codi canònic SIF.
