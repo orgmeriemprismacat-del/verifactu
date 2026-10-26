@@ -62,6 +62,8 @@ jobs:
           php -l sif/src/Service/GroupPaymentAllocationPayloadAdapter.php
           php -l sif/src/Service/SharedReceiptLegacyLedgerPolicy.php
           php -l sif/src/Service/SharedReceiptLegacyProjectionService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php
           php -l sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
           php -l sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
           php -l sif/tests/run-uc016-group-fiscal-source-id-no-db.php
