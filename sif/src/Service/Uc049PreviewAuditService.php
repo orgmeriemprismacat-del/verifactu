@@ -119,6 +119,27 @@ final class Uc049PreviewAuditService
                 || strtolower($review['invoice_uuid']) !== strtolower($invoiceUuid)
                 || !is_string($review['document_sha256'] ?? null)
                 || !hash_equals($expectedHash, strtolower($review['document_sha256']))
+                || ($review['document_integrity_verified'] ?? null) !== true
+                || !in_array($review['fiscal_contact_evidence'] ?? null, [
+                    'NO_OPERATOR_CONFIRMATION_RECORD',
+                    'UC069_OPERATOR_SNAPSHOT_CONFIRMED',
+                ], true)
+                || !in_array($review['relation_scope'] ?? null, [
+                    'SINGLE_ENROLLMENT_UNVERIFIED',
+                    'COMPLEX_REVIEW_REQUIRED',
+                ], true)
+                || ($review['reason'] ?? null) !== match ($review['relation_scope']) {
+                    'SINGLE_ENROLLMENT_UNVERIFIED' => 'VERIFIED_RECIPIENT_EVIDENCE_MISSING',
+                    'COMPLEX_REVIEW_REQUIRED' => 'COMPLEX_FISCAL_RECEIVER_SCOPE',
+                }
+                || !is_string($review['subject_preview'] ?? null)
+                || ($review['subject_preview'] ?? '') === ''
+                || strlen($review['subject_preview']) > 180
+                || strpbrk($review['subject_preview'], "\r\n\0") !== false
+                || !is_string($review['text_preview'] ?? null)
+                || ($review['text_preview'] ?? '') === ''
+                || strlen($review['text_preview']) > 1000
+                || str_contains($review['text_preview'], "\0")
             ) {
                 throw SifException::conflict('UC049 preview returned an unauthorized or changed scope');
             }
