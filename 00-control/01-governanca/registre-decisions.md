@@ -2380,3 +2380,19 @@ DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT LOCALMENT: 125 PASS;
 VERIFICAT AL HOSTING: NO; DESPLEGAT: NO. La petició no aprova migracions
 operatives, flags, desplegament ni la resolució del front compartit #1293.
 És traçabilitat d'execució del contracte existent, no una decisió fiscal nova.
+
+
+## 2026-10-26 — Continuació UC-044: revisió i correcció de la dependència #1293
+
+**ID de traçabilitat:** EXEC-UC044-2026-10-26-02. La resposta «fes» continua
+la revisió d'integració, la resolució del #1293 i la comprovació d'accés al hosting
+explicitades al lliurament anterior. **SUPERADA PARCIALMENT** la limitació de
+l'entrada anterior sobre #1293: el defecte compartit es corregeix a la candidata
+consolidada després de contrastar els paths de #997; no es reescriu #930 ni
+el seu worker. El contracte grup-document, els grups legacy tots absents i els
+permisos fiscals es conserven; no s'aprova una regla fiscal nova.
+
+[Dossier, prova negativa reproduïda, 138 PASS focals i bloquejos](../../documentacio/04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT focalment. Suite global: loader
+USOC de main bloquejat; hosting: sense accés. No s'infereix aprovació operativa
+ni es declaren migracions, flags, hosting o desplegament executats.

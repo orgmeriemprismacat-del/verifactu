@@ -191,6 +191,67 @@ $tests['fiscal_graph_and_money_unchanged']=function()use($sif,$web):void {
     check44((int)$sif->query('SELECT COUNT(*) FROM fact_rels WHERE VISIBLE_ALUMNE=0 AND ID_FACTURA_LINIA IS NULL')->fetchColumn()===3);
     check44($web->query('SELECT SIF_UUID_FACTURA FROM fact_rels')->fetchColumn()===strtoupper(U44_UUID));
 };
+// Canonical writer/outbox migrations; no edits to the historical DDL.
+$sif->exec(file_get_contents($root.'/sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql'));
+$sif->exec(file_get_contents($root.'/sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql'));
+$admin->exec("CREATE USER 'uc044_outbox'@'%' IDENTIFIED BY 'fixture_outbox_only'; CREATE USER 'uc044_writer'@'%' IDENTIFIED BY 'fixture_writer_only'");
+foreach(['factura','fact_rels','factura_linia','factura_rectificacio'] as $table) $admin->exec("GRANT SELECT ON sif_dev.$table TO 'uc044_outbox'@'%'");
+$admin->exec("GRANT SELECT,INSERT,UPDATE ON sif_dev.web_invoice_relation_outbox TO 'uc044_outbox'@'%'; GRANT SELECT,INSERT ON sif_dev.web_invoice_relation_projection_event TO 'uc044_outbox'@'%'");
+// The existing writer uses FOR UPDATE on sources. LOCK TABLES allows those
+// reads without granting the worker any enrollment UPDATE permission.
+$admin->exec("GRANT SELECT ON web_dev.inscripcions TO 'uc044_writer'@'%'; GRANT LOCK TABLES ON web_dev.* TO 'uc044_writer'@'%'; GRANT SELECT,INSERT,UPDATE (SYNC_STATE) ON web_dev.fact_rels TO 'uc044_writer'@'%'");
+function projectionWorker44(string $root):array {
+    $environment=[
+        'SIF_ENV'=>'development','SIF_RUNTIME_SECRETS_FILE'=>$root.'/sif/tests/uc044-no-private-file.ini',
+        'SIF_DB_DSN'=>'mysql:host=uc044-mysql;dbname=sif_dev;charset=utf8mb4',
+        'SIF_DB_USER'=>'uc044_outbox','SIF_DB_PASSWORD'=>'fixture_outbox_only',
+        'WEB_BRIDGE_WRITE_DSN'=>'mysql:host=uc044-mysql;dbname=web_dev;charset=utf8mb4',
+        'WEB_BRIDGE_WRITE_USER'=>'uc044_writer','WEB_BRIDGE_WRITE_PASSWORD'=>'fixture_writer_only',
+        'SIF_WEB_FACT_RELS_WORKER_ENABLED'=>'1','SIF_WEB_FACT_RELS_OUTBOX_ENABLED'=>'1',
+    ];
+    $proc=proc_open([PHP_BINARY,$root.'/sif/scripts/sync-web-invoice-relations.php','--max=1'],
+        [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$environment);
+    check44(is_resource($proc));fclose($pipes[0]);$out=stream_get_contents($pipes[1]);fclose($pipes[1]);
+    $err=stream_get_contents($pipes[2]);fclose($pipes[2]);check44(proc_close($proc)===0,$out.' '.$err);
+    return json_decode($out,true,64,JSON_THROW_ON_ERROR);
+}
+$tests['worker_mixed_evidence_review_retry_and_same_uuid_recovery']=function()use($sif,$web,$root):void {
+    $before=$web->query('SELECT * FROM fact_rels')->fetchAll();
+    $sif->prepare("INSERT INTO fact_rels (UUID_FACTURA,SOURCE_TYPE,SOURCE_ID,FACTURA_RELACIONADA,VISIBLE_ALUMNE) VALUES (?,'INSCRIPCIO',101,NULL,0)")->execute([U44_UUID]);
+    $duplicate=(int)$sif->lastInsertId();
+    $outbox=new \Prisma\Sif\Service\WebInvoiceRelationOutbox();
+    $sif->beginTransaction();$outbox->enqueue($sif,U44_UUID);$sif->commit();
+    try {
+        $r=projectionWorker44($root);check44($r['states']['REVIEW_REQUIRED']===1);
+        check44($sif->query('SELECT STATUS FROM web_invoice_relation_outbox')->fetchColumn()==='REVIEW_REQUIRED');
+        $r=projectionWorker44($root);check44($r['processed']===0,'review must not auto-retry');
+        // Explicit synthetic operator recheck: same source is still contradictory.
+        $sif->exec("UPDATE web_invoice_relation_outbox SET STATUS='RETRY',NEXT_ATTEMPT_AT=NOW(6)");
+        $r=projectionWorker44($root);check44($r['states']['REVIEW_REQUIRED']===1);
+        check44($before===$web->query('SELECT * FROM fact_rels')->fetchAll(),'conflict/recheck mutated WEB');
+        check44((int)$sif->query('SELECT COUNT(*) FROM web_invoice_relation_projection_event')->fetchColumn()===2);
+    } finally {
+        // Restore only this test's synthetic duplicate, never a production source.
+        $sif->prepare('DELETE FROM fact_rels WHERE ID=?')->execute([$duplicate]);
+    }
+    $sif->exec("UPDATE web_invoice_relation_outbox SET STATUS='RETRY',NEXT_ATTEMPT_AT=NOW(6)");
+    $r=projectionWorker44($root);check44($r['states']['DONE']===1);
+    check44($before===$web->query('SELECT * FROM fact_rels')->fetchAll(),'recovery duplicated or changed link');
+    check44((int)$sif->query('SELECT COUNT(*) FROM factura')->fetchColumn()===1,'recovery reissued invoice');
+};
+$tests['worker_web_outage_retries_same_document_without_second_link']=function()use($sif,$web,$root):void {
+    $before=$web->query('SELECT * FROM fact_rels')->fetchAll();
+    $sif->exec("UPDATE web_invoice_relation_outbox SET STATUS='RETRY',NEXT_ATTEMPT_AT=NOW(6)");
+    $web->exec('RENAME TABLE fact_rels TO uc044_fixture_unavailable_fact_rels');
+    try {
+        $r=projectionWorker44($root);check44($r['states']['RETRY']===1);
+        check44($sif->query('SELECT LAST_CODE FROM web_invoice_relation_outbox')->fetchColumn()==='WEB_PROJECTION_UNAVAILABLE');
+    } finally {$web->exec('RENAME TABLE uc044_fixture_unavailable_fact_rels TO fact_rels');}
+    $sif->exec('UPDATE web_invoice_relation_outbox SET NEXT_ATTEMPT_AT=NOW(6)');
+    $r=projectionWorker44($root);check44($r['states']['DONE']===1);
+    check44($before===$web->query('SELECT * FROM fact_rels')->fetchAll(),'outage recovery changed identity/key');
+    foreach(['payment_transaction','factura_registres','fiscal_queue'] as $t) check44((int)$sif->query('SELECT COUNT(*) FROM '.$t)->fetchColumn()===0);
+};
 // Real local HTTP -> HMAC/anti-replay -> service -> native MySQL.
 $sif->exec(file_get_contents($root.'/sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql'));
 $admin->exec("GRANT SELECT,INSERT ON sif_dev.internal_api_request TO 'uc044_sif'@'%'");

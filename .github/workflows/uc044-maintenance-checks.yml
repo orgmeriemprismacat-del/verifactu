@@ -42,6 +42,7 @@ jobs:
           php sif/tests/run-uc044-fact-rels-no-db.php
           php sif/tests/run-uc044-cli-no-db.php
           php sif/tests/run-web-invoice-relation-writer-no-db.php
+          php sif/tests/run-web-sif-bridge-no-db.php
 
   uc044-mysql-http:
     runs-on: ubuntu-latest
