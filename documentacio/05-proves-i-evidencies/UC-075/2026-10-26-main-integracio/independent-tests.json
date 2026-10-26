@@ -1,0 +1,168 @@
+{
+  "kind": "UC075_INDEPENDENT_POSTMERGE_REVIEW",
+  "reviewed_candidate": "2ad35a6dd94f307cb67fa7060c026b0f552cf28d",
+  "actual_merge_commit": "c9c055b642502ceab7777dc7256348061e807a30",
+  "current_main": "9755203d58a6b87092844288e8d2b1c0d07a75b4",
+  "original_candidate_is_ancestor_of_current_main": true,
+  "critical_files": [
+    {
+      "path": "sif/src/Service/FiscalCancellationExecutionEvidence.php",
+      "candidate_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "merged_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "main_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce"
+    },
+    {
+      "path": "sif/src/Service/FiscalCancellationWorkflow.php",
+      "candidate_blob": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "merged_blob": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "main_blob": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "candidate_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "merged_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "main_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "candidate_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "merged_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "main_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "candidate_blob": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "merged_blob": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "main_blob": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "candidate_blob": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "merged_blob": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "main_blob": "2e604a2b139df318c2469dff71728b687dd40c05"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "candidate_blob": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "merged_blob": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "main_blob": "ace3df61805bec4577deb6071cc2adb9492d51f7"
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "candidate_blob": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "merged_blob": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "main_blob": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f"
+    },
+    {
+      "path": "intranet/Uc075CancellationWorkflow.php",
+      "candidate_blob": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "merged_blob": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "main_blob": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045"
+    },
+    {
+      "path": "intranet/Uc075CancellationConfig.php",
+      "candidate_blob": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "merged_blob": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "main_blob": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65"
+    },
+    {
+      "path": "intranet/js/uc075-registre-anullacio.js",
+      "candidate_blob": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "merged_blob": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "main_blob": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "candidate_blob": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "merged_blob": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "main_blob": "21cb8656e285533f749e060e788c8f5d5cb27b7a"
+    },
+    {
+      "path": "intranet/js/invoice-fiscal-case.js",
+      "candidate_blob": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "merged_blob": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "main_blob": "bb15372875b3ccbd1059b1c5003a9ce75602f042"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "candidate_blob": "3abbcb28f83e1888ed233752940da195566c9082",
+      "merged_blob": "3abbcb28f83e1888ed233752940da195566c9082",
+      "main_blob": "3abbcb28f83e1888ed233752940da195566c9082"
+    }
+  ],
+  "critical_files_exact_count": 14,
+  "inventory_paths": 169,
+  "changed_inventory_paths": [
+    "00-control/01-governanca/registre-decisions.md",
+    "sif/config/pay-domain-deployment.json",
+    "sif/src/Repository/OperationalEventRepository.php"
+  ],
+  "shared_change_note": "OperationalEventRepository delegates INSERT to CommercialPdoBoundary::run (UC020 fail-closed). Public fields/signature preserved; shared source/executor and common pipeline runners pass.",
+  "executed_tests": [
+    {
+      "runner": "sif/tests/run-uc075-recovery-status-no-db.php",
+      "checks_passed": 36,
+      "exit_code": 0,
+      "scope": "PHP8.4.24/PDO model"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-services.php",
+      "checks_passed": 14,
+      "exit_code": 0,
+      "scope": "PHP8.4.24/PDO model"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-readback.php",
+      "checks_passed": 26,
+      "exit_code": 0,
+      "scope": "PHP8.4.24/synthetic responses"
+    },
+    {
+      "runner": "sif/tests/run-uc074-case-source-no-db.php",
+      "checks_passed": 36,
+      "exit_code": 0,
+      "scope": "PHP8.4.24/PDO model"
+    },
+    {
+      "runner": "sif/tests/run-uc074-case-executor-no-db.php",
+      "checks_passed": 39,
+      "exit_code": 0,
+      "scope": "PHP8.4.27/Docker network none/SQLite memory"
+    },
+    {
+      "runner": "sif/tests/run-uc075-common-case-no-db.php",
+      "checks_passed": 18,
+      "exit_code": 0,
+      "scope": "PHP8.4.27/Docker network none/SQLite memory"
+    }
+  ],
+  "first_executor_attempt": {
+    "exit_code": 2,
+    "status": "NO_EXECUTAT",
+    "reason": "native PHP lacks PDO SQLite; rerun with existing PHP8.4.27 image passes39 checks"
+  },
+  "static_current_main_checker": {
+    "command": "php documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php --uc077-candidate",
+    "exit_code": 1,
+    "output": "[FAIL] UC077 candidate provenance: Candidate historical binding differs: sif/config/pay-domain-deployment.json",
+    "origin": "New UC087 manifest after merged UC075/076; parent root repairing existing metadata only"
+  },
+  "remote_ci_note": "Previous candidate2ad:40FAIL. Sampled jobs expose steps:null, log404 BlobNotFound; no remote execution established. Not rerun by this agent.",
+  "edits_performed": false,
+  "merged_or_pushed_by_this_agent": false,
+  "deferred": [
+    "global#1309",
+    "MySQL/migrations/real concurrency/durability",
+    "hosting/RBAC/HMAC between servers",
+    "AEAT/SMTP/PDF/QR and activation"
+  ],
+  "defaults_checked_in_actual_main": {
+    "approval_enabled": false,
+    "execution_enabled": false,
+    "uc075_enabled": false,
+    "uc076_enabled": false,
+    "approval_role_count": 0,
+    "execution_role_count": 0,
+    "allowed_record_type_count": 0
+  }
+}

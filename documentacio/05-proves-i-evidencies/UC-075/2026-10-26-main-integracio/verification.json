@@ -1,0 +1,100 @@
+{
+  "pr": 1332,
+  "merged": true,
+  "merge_commit": "c9c055b642502ceab7777dc7256348061e807a30",
+  "merged_head": "ac732830f48b24f04998842b5e7638e1eba2d8fd",
+  "main_reviewed": "9755203d58a6b87092844288e8d2b1c0d07a75b4",
+  "uc075_original_candidate": "2ad35a6dd94f307cb67fa7060c026b0f552cf28d",
+  "local_tested_code": "72969168e13a60eb1131acaca7b11f6a179f8e09",
+  "critical_files": [
+    {
+      "path": "sif/src/Service/FiscalCancellationExecutionEvidence.php",
+      "candidate": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "merge": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "main": "19989c92d7a18539b672e5f2bcd79f64d7b356ce"
+    },
+    {
+      "path": "sif/src/Service/FiscalCancellationWorkflow.php",
+      "candidate": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "merge": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "main": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "candidate": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "merge": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "main": "3a50e966a4f75050687bbd391efd59aaf2de2591"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "candidate": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "merge": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "main": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "candidate": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "merge": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "main": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "candidate": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "merge": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "main": "2e604a2b139df318c2469dff71728b687dd40c05"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "candidate": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "merge": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "main": "ace3df61805bec4577deb6071cc2adb9492d51f7"
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "candidate": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "merge": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "main": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f"
+    },
+    {
+      "path": "intranet/Uc075CancellationWorkflow.php",
+      "candidate": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "merge": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "main": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045"
+    },
+    {
+      "path": "intranet/Uc075CancellationConfig.php",
+      "candidate": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "merge": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "main": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65"
+    },
+    {
+      "path": "intranet/js/uc075-registre-anullacio.js",
+      "candidate": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "merge": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "main": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "candidate": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "merge": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "main": "21cb8656e285533f749e060e788c8f5d5cb27b7a"
+    },
+    {
+      "path": "intranet/js/invoice-fiscal-case.js",
+      "candidate": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "merge": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "main": "bb15372875b3ccbd1059b1c5003a9ce75602f042"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "candidate": "3abbcb28f83e1888ed233752940da195566c9082",
+      "merge": "3abbcb28f83e1888ed233752940da195566c9082",
+      "main": "3abbcb28f83e1888ed233752940da195566c9082"
+    }
+  ],
+  "pre_receipt_checker": {
+    "exit_code": 1,
+    "output": "[FAIL] UC077 candidate provenance: Candidate historical binding differs: sif/config/pay-domain-deployment.json\n",
+    "explanation": "main975 manifest has advanced after UC087; candidate ledger still pins pre-UC087 manifest/release snapshot. Receipt refreshes metadata only, no checker or source adaptation."
+  }
+}

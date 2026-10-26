@@ -1,0 +1,13 @@
+{
+  "checked_doc_links": 18,
+  "broken": [],
+  "application_tree_unchanged": true,
+  "checker_private_count": 89,
+  "historical_bindings": 190,
+  "release_sources": 2023,
+  "provenance_negative_runner_pass": 16,
+  "uc087_declaration_contract_pass": true,
+  "application_or_original_mutations": false,
+  "mysql_or_migrations": false,
+  "deployed": false
+}
