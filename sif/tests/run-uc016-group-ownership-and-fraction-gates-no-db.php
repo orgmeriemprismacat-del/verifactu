@@ -84,6 +84,29 @@ $tests = [
             if ($sif->queries !== 0 || $web->queries !== 0) throw new RuntimeException('SQL reached for ' . $key);
         }
     },
+    'UC-088: deeply nested selected fiscal recipient cannot bypass the bank guard' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=0');
+        $sif = new Uc016GroupBoundaryPdo();
+        $web = new Uc016GroupBoundaryPdo();
+        uc016GateConflict(static fn () => uc016BoundaryService()->create(
+            $sif, $web, [
+                'idpag'=>1500, 'requested_amount'=>'80.00',
+                'audit_context'=>['new_form'=>['payment'=>['selected_payment_scope'=>[]]]],
+            ]
+        ), 409);
+        if ($sif->queries !== 0 || $web->queries !== 0) throw new RuntimeException('Nested selector reached SQL');
+    },
+    'UC-088: excessive input nesting fails before any Redsys or repository access' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=0');
+        $sif = new Uc016GroupBoundaryPdo();
+        $web = new Uc016GroupBoundaryPdo();
+        $nested = ['ordinary_metadata'=>true];
+        for ($i=0; $i<22; ++$i) $nested = ['wrapper'=>$nested];
+        uc016GateConflict(static fn () => uc016BoundaryService()->create(
+            $sif, $web, ['idpag'=>1500,'requested_amount'=>'80.00','nested'=>$nested]
+        ), 422);
+        if ($sif->queries !== 0 || $web->queries !== 0) throw new RuntimeException('Unbounded metadata reached SQL');
+    },
     'UC-016: invalid commercial IDPAG cannot pass even with UC130 flag OFF' => static function (): void {
         putenv('PRISMA_UC130_ENABLED=0');
         $sif = new Uc016GroupBoundaryPdo();
