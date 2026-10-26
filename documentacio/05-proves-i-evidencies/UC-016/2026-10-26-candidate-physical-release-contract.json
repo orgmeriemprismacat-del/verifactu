@@ -55,6 +55,43 @@
       "exit_code": 0,
       "method": "Exact byte-identical Git source parsed/executed in V8 with simulated fs derived from complete, nontruncated SIF and WEB Git trees; require(path,fs,assert) substituted; NOT an actual Node CLI against cloned checkout",
       "tested_source_blob": "5c7a262940dd19647a7b4b5556fc36a14c4711db"
+    },
+    "negative_controls": {
+      "status": "PASS_EXPECTED_FAILURE",
+      "method": "Exact Git source executed in V8 with Git tree-derived simulated fs and mutated manifest/filesystem; NOT native Node checkout",
+      "checks": [
+        {
+          "scenario": "GroupedPaymentTokenPolicy.php omitted from webRuntimeFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 2
+        },
+        {
+          "scenario": "PrismaPayUrls.php duplicated between webFiles and webRuntimeFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 2
+        },
+        {
+          "scenario": "GroupedPaymentAccessToken.php declared but missing from source tree",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 1
+        },
+        {
+          "scenario": "GroupConfirmedReceiptFundAttributionService.php present but undeclared from sifFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 1
+        }
+      ],
+      "baseline": {
+        "exit_code": 0,
+        "passed": 6,
+        "failed": 0
+      },
+      "controls_detected": 4,
+      "controls_total": 4
     }
   },
   "not_executed": [
