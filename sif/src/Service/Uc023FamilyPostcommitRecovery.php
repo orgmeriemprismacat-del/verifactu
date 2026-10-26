@@ -98,7 +98,7 @@ final class Uc023FamilyPostcommitRecovery
                 $summary = $this->applySummary !== null
                     ? ($this->applySummary)($sif, $config, $payment, $family)
                     : (new Uc047PostcommitInvoiceSummaryRuntime())
-                        ->afterCommit($sif, $config, $payment, $family + ['status' => 'PROJECTED']);
+                        ->afterCommit($sif, $config, $payment, array_replace($family, ['status' => 'PROJECTED']));
                 if (self::verifiedSummary($summary, $payment)) {
                     ++$summaryCount;
                     $typedFamily = [
