@@ -11,6 +11,7 @@ const cli = file('sif/scripts/inspect-uc049-invoice-email.php');
 const test = file('sif/tests/run-uc049-invoice-mail-preflight-pure.php');
 const frozenBridge = file('sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php');
 const contactEvidence = file('sif/src/Service/Uc049FiscalContactEvidenceReader.php');
+const receiverTest = file('sif/tests/run-uc049-immutable-receiver-equality-pure.php');
 let passed = 0;
 let failed = 0;
 function check(condition, label) {
@@ -120,5 +121,14 @@ check(contactEvidence.includes('snapshotName')
   && frozenBridge.includes('confirmed ')
   && frozenBridge.includes(' differs from frozen fiscal receiver before PDF read'),
   'operator-confirmed email is also bound to frozen fiscal receiver name and NIF');
+check(contactEvidence.includes('assertCurrentInvoiceMatchesFrozen(')
+  && s.includes('Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(')
+  && s.indexOf('assertCurrentInvoiceMatchesFrozen(') < s.indexOf('readVerified('),
+  'current mutable fiscal receiver is compared to frozen ALTA before private PDF');
+check(receiverTest.includes('array current NIF denied')
+  && receiverTest.includes('current invoice name changed')
+  && receiverTest.includes('Unicode lookalike name denied')
+  && receiverTest.includes("UC049 immutable fiscal receiver pure:"),
+  'native PHP regressions require name and NIF equality with bad-type denials');
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
