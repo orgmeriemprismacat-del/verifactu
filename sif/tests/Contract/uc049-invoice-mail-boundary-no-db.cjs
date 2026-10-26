@@ -117,7 +117,7 @@ check(contactEvidence.includes('snapshotName')
   && contactEvidence.includes('snapshotNif')
   && contactEvidence.includes('frozenName')
   && contactEvidence.includes('frozenNif')
-  && s.includes("is_array($frozen['payload']['billing'] ?? null)")
+  && s.includes("Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(")
   && frozenBridge.includes('confirmed ')
   && frozenBridge.includes(' differs from frozen fiscal receiver before PDF read'),
   'operator-confirmed email is also bound to frozen fiscal receiver name and NIF');
