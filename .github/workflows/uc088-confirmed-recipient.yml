@@ -5,7 +5,18 @@ on:
       - 'sif/src/Repository/PackRecipientLockedHistoryRepository.php'
       - 'sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php'
       - 'sif/src/Service/PackRecipient*.php'
-      - 'sif/tests/run-uc088-confirmed-party-mysql.php'
+      - 'sif/tests/run-uc088-*-mysql.php'
+      - 'sif/tests/Integration/PackRecipientCheckoutTest.php'
+      - 'sif/src/Service/InvoiceService.php'
+      - 'sif/src/Service/Redsys*Service.php'
+      - 'sif/src/Service/SharedReceiptWorkerBridge.php'
+      - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
+      - 'sif/src/Service/PackReturnReceiptStatusPolicy.php'
+      - 'sif/src/Service/VerifiedIntentRetirementService.php'
+      - 'sif/src/Repository/SharedCommercialInvoiceCoverageRepository.php'
+      - 'sif/src/Service/PackPaymentNotificationService.php'
+      - 'web/inc/Pack*.php'
+      - 'web/tests/uc088_pack_recipient_checkout_test.php'
       - 'sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php'
       - 'web/pagina_confirmar_facturacio_pack.php'
       - '.github/workflows/uc088-confirmed-recipient.yml'
@@ -33,7 +44,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql
+          extensions: pdo_mysql, mbstring, dom, openssl
           coverage: none
       - name: Syntax and existing recipient policies
         run: |
@@ -45,9 +56,19 @@ jobs:
           php sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php
           php sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php
           php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc088_pack_recipient_checkout_test.php
       - name: Confirmed recipient and locked history with disposable MySQL fixtures
         env:
           SIF_ENV: test
           UC088_TEST_RESET: '1'
           UC088_TEST_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc088_locked_history;charset=utf8mb4'
         run: php sif/tests/run-uc088-confirmed-party-mysql.php
+      - name: Full-schema recipient checkout and atomic settlement
+        env:
+          SIF_ENV: test
+          SIF_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc088_complete;charset=utf8mb4'
+          SIF_DB_USER: root
+          SIF_DB_PASSWORD: ''
+        run: |
+          php -r '(new PDO("mysql:host=127.0.0.1", "root", ""))->exec("CREATE DATABASE IF NOT EXISTS sif_test_uc088_complete");'
+          php sif/tests/run-uc088-recipient-checkout-mysql.php

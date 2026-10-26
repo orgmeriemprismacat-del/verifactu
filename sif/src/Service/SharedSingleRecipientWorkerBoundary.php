@@ -24,6 +24,7 @@ final class SharedSingleRecipientWorkerBoundary
         }
 
         foreach ([
+            'uc088_scope',
             'confirmed_pack_recipients',
             'confirmed_group_recipients',
             'confirmed_recipients',

@@ -1,5 +1,8 @@
 # UC-015 — Comprar pack
 
+> **Ampliació implementada en branca, PR #1346:** [PACK amb selecció i receptor confirmat per pagament](../UC-088/19-circuit-pack-receptor-per-pagament-2026-10-26.md). Completa la connexió UC088 que faltava després del PACK íntegre; 15 escenaris MySQL8 locals i 23 controls PAY PASS. Integració i acceptació DEV separades.
+
+
 > **Estat vigent 26/10/2026:** [PACK íntegre amb receptor únic: desenvolupament integrat per #946/#1311 i portes offline PASS; acceptació DEV pendent](2026-10-26-tancament-desenvolupament-i-acceptacio-dev.md). El tall següent és històric i no substitueix aquest estat. La UC015 global no es dona per tancada.
 
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**

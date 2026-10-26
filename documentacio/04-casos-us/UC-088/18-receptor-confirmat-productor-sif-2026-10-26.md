@@ -1,5 +1,8 @@
 # UC-088/18 — productor del receptor confirmat al checkout
 
+> **Tall històric del primer increment. SUPERADA PER [dossier 19](19-circuit-pack-receptor-per-pagament-2026-10-26.md)** la manca de caller PAY/API, intent per receptor, settlement i recuperació de fraccions. Es conserva l'evidència de les 27 proves del productor inicial.
+
+
 **Base:** main `9755203d58a6b87092844288e8d2b1c0d07a75b4` (UC087/#1307 ja integrat).
 **Codi provat:** `c0ccab3e6fd38704579e708ac4fe9be38af00cee`. Increment en branca, no a main.
 

@@ -33,6 +33,11 @@ final class RedsysPackPaymentIntentService
 
     private function createInternal(\PDO $db,array $input): array
     {
+        if (is_array($input['billing_confirmation']??null)
+            && array_key_exists('recipient_payment_scope',$input['billing_confirmation'])) {
+            if (is_array($input['snapshot']??null)) self::assertNoUntrustedFiscalRecipients($input['snapshot']);
+            return (new PackRecipientPaymentIntentService($this->intents))->create($db,$input);
+        }
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
@@ -610,6 +615,7 @@ final class RedsysPackPaymentIntentService
     private static function assertNoUntrustedFiscalRecipients(array $snapshot): void
     {
         foreach ([
+            'uc088_scope',
             'confirmed_pack_recipients', 'confirmed_recipients',
             'fiscal_recipients', 'billing_by_inscription',
             'recipient_by_inscription', 'billing_recipients',

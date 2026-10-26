@@ -589,18 +589,39 @@ Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat a
 
 Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
 
-## UC088 · vinculació del receptor confirmat al checkout (candidata)
+## UC088 · PACK amb un receptor fiscal per pagament (PR #1346)
 
-`SIF_UC088_FISCAL_PARTY_WRITER_ENABLED` és OFF per defecte; només el literal
-`1` en DEV/TEST permet invocar el servei intern
-`PackRecipientConfirmedPartyService::bindFirstPayment`. També comprova el nom
-real de la BD `sif_dev*`/`sif_test*`. Aquest servei exigeix una confirmació PAY
-ja autenticada, la normalitza amb UC087 i vincula només les inscripcions
-seleccionades en una transacció pròpia. No és un endpoint públic ni crea una
-intenció Redsys, factura o cobrament. No activar al hosting com a substitut del
-circuit bancari encara pendent de connexió.
+`SIF_UC088_RECIPIENT_CHECKOUT_ENABLED` és OFF per defecte. El literal `1`,
+conjuntament amb `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1`,
+`SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=1` i entorn DEV/TEST, habilita la
+selecció d'inscripcions a PAY i el consumidor autenticat de l'API PACK existent.
+La BD ha de ser sif_dev*/sif_test*. PRE/PROD continuen rebutjats encara que
+s'hi escriguin aquests flags. Les plantilles versionades els mantenen a `0`.
 
-`PackRecipientLockedHistoryRepository` només llegeix la família completa sota
-locks; retorna també intents pendents, moviments/assignacions i rectificacions.
-No certifica una signatura bancària ni el consentiment del checkout. Les proves
-MySQL del nou productor usen exclusivament `sif_test_uc088_locked_history` local.
+El checkout proposa les dades de l'alumne i permet introduir un altre receptor.
+La selecció, import, pagador declarat i dades UC087 queden confirmats amb sessió,
+CSRF i nonce; PAY reconstrueix el PACK des de BD i envia l'ordre amb HMAC.
+`PackRecipientPaymentIntentService` reserva una sola ordre pendent per IDPAG,
+comprova saldo SIF i historial complet i congela un receptor per DS_ORDER.
+Inscripcions d'altres receptors requereixen un altre pas de pagament.
+
+El worker reutilitza `InvoiceService::settleSharedConfirmedReceipt` amb un abast
+`PackRecipientSettlementScope` verificat: factura existent/nova, CHARGE, lots,
+propietari, outbox i cua fiscal són atòmics. Apagar només el nou flag atura
+nous checkouts; els intents ja congelats es processen mentre el motor atòmic
+DEV/TEST segueixi disponible. Les ordres caducades exigeixen retirada UC112
+amb prova externa, sense renovació automàtica; una evidència tardana les bloqueja.
+
+El primer servei intern `PackRecipientConfirmedPartyService::bindFirstPayment`
+continua com a utilitat de baix nivell, amb el seu flag independent
+`SIF_UC088_FISCAL_PARTY_WRITER_ENABLED` OFF; el circuit complet no el requereix.
+`PackRecipientLockedHistoryRepository` llegeix la família completa sota locks,
+però no certifica per si mateix signatura ni consentiment.
+
+Proves locals: `php sif/tests/run-uc088-recipient-checkout-mysql.php` només en
+una BD MySQL8 descartable sif_test*, amb `SIF_ENV=test`, `SIF_DB_DSN`,
+`SIF_DB_USER` i `SIF_DB_PASSWORD`. El runner aplica les migracions SIF i esborra
+les dades sintètiques; no crida banc, SMTP o AEAT. Prova PAY sense BD:
+`php web/tests/uc088_pack_recipient_checkout_test.php`. Límit defensiu de família
+UC088: 500 membres; receptors NIF sota els gates UC087 vigents. No s'ha activat
+cap flag al hosting. [Dossier](../../documentacio/04-casos-us/UC-088/19-circuit-pack-receptor-per-pagament-2026-10-26.md).

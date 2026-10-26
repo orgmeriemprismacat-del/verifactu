@@ -128,12 +128,22 @@ final class PackBillingConfirmation
             && ($confirmed['pack_scope'] ?? null) === $scope['pack_scope'];
         session_write_close();
         if (!$valid) throw new RuntimeException('PACK_BILLING_CONFIRMATION_REQUIRED');
-        return [
+        $result = [
             'billing' => CourseBillingConfirmation::normalize($confirmed['billing']),
             'payer' => $confirmed['payer'],
             'confirmed_at' => $confirmed['confirmed_at'],
             'pack_scope' => $confirmed['pack_scope'],
         ];
+        if (isset($scope['recipient_selection'])) {
+            $result['recipient_payment_scope'] = [
+                'idpag'=>$scope['pack_scope']['idpag'], 'pack_id'=>$scope['pack_scope']['pack_id'],
+                'recipient_key'=>'NIF:'.$result['billing']['nif'], 'receipt_amount'=>$scope['amount'],
+                'inscription_ids'=>$scope['recipient_selection'],
+                'snapshot_sha256'=>$scope['pack_scope']['snapshot_sha256'],
+            ];
+        }
+        return $result;
+
     }
 
     /** Each IDPAG has at most one live fiscal confirmation in this PAY session. */

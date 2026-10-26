@@ -353,6 +353,14 @@ final class PackReturnReceiptStatusPolicy
             if ($id === null || $itemIdpag !== (string) $idpag || isset($members[$id])) return null;
             $members[$id] = true;
         }
+        if (array_key_exists('uc088_scope', $snapshot)) {
+            try {
+                $selected = (new PackRecipientSettlementScope($snapshot))->ids();
+            } catch (SifException) {
+                return null;
+            }
+            $members = array_fill_keys($selected, true);
+        }
         return ['operation' => $operation, 'members' => $members];
     }
 

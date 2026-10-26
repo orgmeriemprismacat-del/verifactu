@@ -155,6 +155,7 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $items = [];
+        $pendingByInscription = [];
         $packId = null;
         $packTitle = null;
         $billing = null;
@@ -313,6 +314,7 @@ final class PackPaymentGate
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
 
+            $pendingByInscription[(int)$memberId] = $total - $paid;
             $totalCents += $total;
             $paidCents += $paid;
             $fraccionat = $fraccionat || ((int) ($row['FRACCIONAT'] ?? 0) === 1);
@@ -351,6 +353,28 @@ final class PackPaymentGate
             && (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
             && (getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1')
             && (getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1');
+        $recipientCheckout = in_array($environment, ['TEST','TESTING','DEV','DEVELOPMENT'], true)
+            && getenv('SIF_UC088_RECIPIENT_CHECKOUT_ENABLED') === '1'
+            && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
+            && getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1';
+        $fractionalCheckout = $fractionalCheckout || $recipientCheckout;
+        $selectedIds = array_keys(array_filter($pendingByInscription, static fn(int $pending):bool=>$pending>0));
+        if ($recipientCheckout && ($post['uc088_choose']??null)==='1' && !array_key_exists('pack_selected_ids',$post)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
+        if (array_key_exists('pack_selected_ids', $post)) {
+            if (!$recipientCheckout || !is_array($post['pack_selected_ids']) || !array_is_list($post['pack_selected_ids'])
+                || $post['pack_selected_ids'] === []) throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            $selected=[];
+            foreach($post['pack_selected_ids'] as $raw) {
+                if ((!is_int($raw)&&!is_string($raw)) || preg_match('/^[1-9][0-9]*$/D',(string)$raw)!==1
+                    || (string)(int)$raw!==(string)$raw || !array_key_exists((int)$raw,$pendingByInscription)
+                    || isset($selected[(int)$raw])) throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+                $selected[(int)$raw]=true;
+            }
+            $selectedIds=array_keys($selected);
+        }
+        sort($selectedIds,SORT_NUMERIC);
         if ($paidCents !== 0 && !$fractionalCheckout) {
             throw new RuntimeException('PACK_PARTIAL_REQUIRES_RECONCILIATION');
         }
@@ -360,13 +384,27 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
 
-        $requestedRaw = trim(str_replace(',', '.', (string) ($post['importPagare'] ?? '')));
+        if (array_key_exists('uc088_pay_selected_total', $post)
+            && (!$recipientCheckout || $post['uc088_pay_selected_total'] !== '1')) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
+        $requestedRaw = isset($post['uc088_pay_selected_total'])
+            ? self::amount(array_sum(array_intersect_key($pendingByInscription, array_fill_keys($selectedIds, true))))
+            : trim(str_replace(',', '.', (string) ($post['importPagare'] ?? '')));
         $requestedCents = self::cents($requestedRaw);
         if ($requestedCents <= 0 || $requestedCents > $pendingCents
             || (!$fractionalCheckout && $requestedCents !== $pendingCents)) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
 
+        if ($recipientCheckout) {
+            $selectedPending=0;$earlierPending=0;
+            foreach($selectedIds as $id){
+                if($pendingByInscription[$id]<=0 || $requestedCents<=$earlierPending)throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+                $selectedPending+=$pendingByInscription[$id];$earlierPending=$selectedPending;
+            }
+            if ($requestedCents > $selectedPending) throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
         $checkout = [
             'idpag' => $idpag,
             'pack_id' => $packId,
@@ -387,6 +425,11 @@ final class PackPaymentGate
                 ],
             ],
         ];
+        if ($recipientCheckout) {
+            $checkout['snapshot']['uc088_selection']=$selectedIds;
+            $checkout['recipient_selection']=$selectedIds;
+            $checkout['pending_by_inscription']=$pendingByInscription;
+        }
         if ($fractionalCheckout) {
             // This projection is a consistency assertion, not authorization
             // to issue an invoice or proof that the money reached SIF.

@@ -1198,7 +1198,10 @@
     "src/Service/FiscalCancellationWorkflow.php",
     "src/Service/FiscalCancellationExecutionEvidence.php",
     "src/Repository/PackRecipientLockedHistoryRepository.php",
-    "src/Service/PackRecipientConfirmedPartyService.php"
+    "src/Service/PackRecipientConfirmedPartyService.php",
+    "src/Service/PackRecipientCheckoutBinding.php",
+    "src/Service/PackRecipientPaymentIntentService.php",
+    "src/Service/PackRecipientSettlementScope.php"
   ],
   "webFiles": [
     ".htaccess",

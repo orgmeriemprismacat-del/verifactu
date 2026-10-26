@@ -46,6 +46,11 @@ final class PackPaymentNotificationService
             }
             $ids[] = (int) $id;
         }
+        if (isset($snapshot['uc088_scope'])) {
+            $selected=$snapshot['uc088_scope']['inscription_ids']??null;
+            if (!is_array($selected)||$selected===[]||array_diff($selected,$ids)!==[]) throw SifException::conflict('UC088 notification receipt scope is invalid');
+            $ids=$selected;
+        }
         sort($ids, SORT_NUMERIC);
 
         $uuidPayment = strtolower(trim((string) ($settled['uuid_payment'] ?? '')));

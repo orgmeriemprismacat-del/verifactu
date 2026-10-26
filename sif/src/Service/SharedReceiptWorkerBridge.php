@@ -19,7 +19,8 @@ final class SharedReceiptWorkerBridge
         string $uuidOperation,
         string $dsOrder,
         array $billing,
-        ?callable $onSettledInTransaction = null
+        ?callable $onSettledInTransaction = null,
+        ?PackRecipientSettlementScope $recipientScope = null
     ): array {
         if (!(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('Shared PACK/GRUP runtime is not authorized');
@@ -41,9 +42,8 @@ final class SharedReceiptWorkerBridge
         // The current shared executor creates at most one new fiscal F1.
         // Explicit per-inscription recipient maps must not be silently reduced
         // to its single confirmed_billing (even if upstream intent checks change).
-        SharedSingleRecipientWorkerBoundary::assertSupported(
-            $frozenSnapshot, (string) $intent['SOURCE_TYPE']
-        );
+        if ($recipientScope !== null) $recipientScope->assertFrozen($frozenSnapshot);
+        else SharedSingleRecipientWorkerBoundary::assertSupported($frozenSnapshot, (string) $intent['SOURCE_TYPE']);
         if (array_key_exists('confirmed_billing', $frozenSnapshot)) {
             if (!is_array($frozenSnapshot['confirmed_billing'])) {
                 throw SifException::conflict('Shared checkout has invalid confirmed recipient');
@@ -67,7 +67,7 @@ final class SharedReceiptWorkerBridge
             $uuidOperation, $dsOrder, $billing,
             [new SharedReceiptCheckoutPayerResolver(), 'resolve'],
             'ON_RECEIPT',
-            $validateBeforeCommit
+            $validateBeforeCommit, $recipientScope
         );
         if ($verifiedFiscalResult === null) {
             throw SifException::conflict('Shared receipt did not validate fiscal documents before commit');

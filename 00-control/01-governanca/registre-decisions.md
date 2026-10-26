@@ -2908,3 +2908,12 @@ i avís. [Regla, origen, alternatives i productor tècnic](DEC-UC088-RECEPTOR-CH
 SUPERADA la interpretació que requeria una autorització manual addicional de
 Secretaria per desenvolupar el productor UC088; segueix un receptor per pagament,
 validació de dades i confirmació immutable. Les altres UC implementades no es reobren.
+
+
+**Addenda d'implementació DEC-UC088-RECEPTOR-CHECKOUT-2026-10-26-02 (PR #1346):**
+completat en branca el circuit PACK de selecció i consentiment PAY/API autenticada,
+intent separat, settlement atòmic, historial de fraccions, saldo SIF, retirada
+verificada UC112 i retorn per rebut. **SUPERADA PER** aquest increment la
+fotografia del primer productor intern sense caller. [Dossier 19](../../documentacio/04-casos-us/UC-088/19-circuit-pack-receptor-per-pagament-2026-10-26.md).
+15 escenaris MySQL8 locals i 23 controls PAY PASS. No equival a integració a main,
+validació del hosting ni desplegament. Altres UC implementades preservades.

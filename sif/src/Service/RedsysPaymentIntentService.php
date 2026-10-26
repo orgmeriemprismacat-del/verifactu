@@ -38,6 +38,29 @@ final class RedsysPaymentIntentService
         $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'CANCELLED');
     }
 
+    /** Same UC112 bank-custody guard for the recipient-scoped PACK route. */
+    public function assertNoBankEvidenceForPackReuse(\PDO $db, array $existing): void
+    {
+        $this->assertLockedPackHasNoBankEvidence($db, $existing, 'PENDING');
+    }
+
+    public function assertNoBankEvidenceForRetiredPackOrder(\PDO $db, array $existing): void
+    {
+        $this->assertLockedPackHasNoBankEvidence($db, $existing, 'CANCELLED');
+    }
+
+    private function assertLockedPackHasNoBankEvidence(\PDO $db, array $existing, string $status): void
+    {
+        if (!$db->inTransaction() || ($existing['SOURCE_TYPE'] ?? null) !== 'PACK'
+            || ($existing['STATUS'] ?? null) !== $status) {
+            throw SifException::conflict('UC088 bank custody requires a locked PACK intent');
+        }
+        $locked = $this->intents->findByDsOrder($db, (string)$existing['DS_ORDER'], true);
+        if ($locked !== $existing) throw SifException::conflict('UC088 bank intent changed before reuse');
+        if ($status === 'PENDING') $this->assertUnexpiredExistingIntent($locked);
+        $this->assertNoBankEvidenceForReuse($db, $locked);
+    }
+
     private function assertSpecializedBankEvidenceForStatus(
         \PDO $db,
         array $existing,

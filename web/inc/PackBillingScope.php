@@ -28,7 +28,7 @@ final class PackBillingScope
             throw new RuntimeException('PACK_BILLING_SCOPE_INVALID');
         }
         $encoded = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
-        return [
+        $result = [
             'amount' => $amount,
             'billing' => $snapshot['billing'],
             'pack_scope' => [
@@ -39,5 +39,7 @@ final class PackBillingScope
                 'snapshot_sha256' => hash('sha256', $encoded),
             ],
         ];
+        if (isset($snapshot['uc088_selection'])) $result['recipient_selection']=$snapshot['uc088_selection'];
+        return $result;
     }
 }

@@ -175,8 +175,14 @@ final class VerifiedIntentRetirementService
                     throw SifException::conflict('Only an expired pending attempt verified after expiry can retire');
                 }
                 if ($this->shared) {
-                    $fiscal = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
-                        ->lockCoverage($db, $initialOperation);
+                    if (isset($initialSnapshot['uc088_scope'])) {
+                        $scope = new PackRecipientSettlementScope($initialSnapshot);
+                        $fiscal = $scope->lockCoverage($db, $initialOperation);
+                        $scope->prepareRoute($db, $initialOperation, $order, 'ON_RECEIPT');
+                    } else {
+                        $fiscal = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
+                            ->lockCoverage($db, $initialOperation);
+                    }
                     VerifiedSharedIntentRetirementPolicy::assertCompatible($intent, $initialSnapshot, $sharedOperation, $fiscal);
                     $active = $intents->findUnnotifiedByIdpag($db, (string) $intent['SOURCE_TYPE'], (int) $intent['IDPAG'], true, true);
                 } else {

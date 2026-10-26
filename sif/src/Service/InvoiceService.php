@@ -221,7 +221,8 @@ final class InvoiceService
         array $trustedBilling,
         callable $verifiedOwnershipResolver,
         string $fiscalTiming = 'ON_RECEIPT',
-        ?callable $onSettledInTransaction = null
+        ?callable $onSettledInTransaction = null,
+        ?PackRecipientSettlementScope $recipientScope = null
     ): array {
         $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
@@ -237,9 +238,13 @@ final class InvoiceService
 
         return $this->transactions->run(function (\PDO $db) use (
             $uuidOperation, $dsOrder, $trustedBilling,
-            $verifiedOwnershipResolver, $fiscalTiming, $onSettledInTransaction
+            $verifiedOwnershipResolver, $fiscalTiming, $onSettledInTransaction, $recipientScope
         ): array {
             (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+            if ($recipientScope !== null) {
+                $lock=$db->prepare('SELECT UUID_OPERATION FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
+                if($lock===false||!$lock->execute([$uuidOperation])||$lock->fetchColumn()!==$uuidOperation) throw SifException::conflict('UC088 operation lock unavailable');
+            }
             // Strictly validate the Redsys signature, approved response and
             // frozen intent EVEN during replay. Untrusted callbacks never
             // cause fiscal or economic writes.
@@ -294,6 +299,7 @@ final class InvoiceService
                     'Shared fiscal recipient differs from the locked PAY confirmation'
                 );
             }
+            if ($recipientScope !== null) $recipientScope->assertFrozen($intentSnapshot);
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, DS_ORDER, IDPAG, PROVIDER_REF,
                         METODE, SOURCE_CHANNEL, TIPUS_MOVIMENT, ESTAT
@@ -345,8 +351,8 @@ final class InvoiceService
                         'amount' => (string) $row['IMPORT_ASSIGNAT'],
                     ];
                 }
-                $family = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
-                    ->lockCoverage($db, $uuidOperation);
+                $family = $recipientScope !== null ? $recipientScope->lockCoverage($db, $uuidOperation)
+                    : (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())->lockCoverage($db, $uuidOperation);
                 if ($family['source_type'] !== (string) $intent['SOURCE_TYPE']) {
                     throw SifException::conflict('Replayed payment belongs to another commercial source');
                 }
@@ -358,6 +364,12 @@ final class InvoiceService
                     if (!isset($known[$allocation['uuid_factura']])) {
                         throw SifException::conflict('Replayed payment has a foreign invoice allocation');
                     }
+                }
+                if ($recipientScope !== null) {
+                    $q=$db->prepare("SELECT ID_INSC_DESTI AS id_insc, IMPORT AS amount FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' FOR UPDATE");
+                    $q->execute([$uuidPayment]);$fundRows=$q->fetchAll(\PDO::FETCH_ASSOC);
+                    foreach($fundRows as &$fundRow)$fundRow['id_insc']=(int)$fundRow['id_insc'];unset($fundRow);
+                    $recipientScope->assertAttributions($fundRows,$receiptAmount);
                 }
                 $newKey = 'SIF|ISSUE|IDPAG:' . $idpag
                     . '|RECEIPT:' . hash('sha256', $dsOrder);
@@ -386,9 +398,8 @@ final class InvoiceService
             // The already-committed CHARGE replay above remains immutable.
             (new SharedReceiptFirstSettlementIntentGate())->assertPending($intent);
 
-            $route = (new SharedSifReceiptRoutePreparationService())->prepare(
-                $db, $uuidOperation, $dsOrder, $fiscalTiming
-            );
+            $route = $recipientScope !== null ? $recipientScope->prepareRoute($db, $uuidOperation, $dsOrder, $fiscalTiming)
+                : (new SharedSifReceiptRoutePreparationService())->prepare($db, $uuidOperation, $dsOrder, $fiscalTiming);
             if (($route['source_type'] ?? null) !== $intent['SOURCE_TYPE']
                 || (int) ($route['idpag'] ?? 0) !== $idpag) {
                 throw SifException::conflict('Frozen shared obligation differs from signed intent');
@@ -405,8 +416,8 @@ final class InvoiceService
                     throw SifException::conflict('Invalid previous invoice assignment');
                 }
             }
-            $allPrior = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
-                ->lockCoverage($db, $uuidOperation);
+            $allPrior = $recipientScope !== null ? $recipientScope->lockCoverage($db, $uuidOperation)
+                : (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())->lockCoverage($db, $uuidOperation);
             foreach ($allPrior['issued_coverage'] as $coverage) {
                 $fiscalUuid = strtolower((string) $coverage['uuid_factura']);
                 $paidBefore[$fiscalUuid] = (string) $coverage['allocated_before'];
@@ -419,13 +430,17 @@ final class InvoiceService
             // yet been materialized as a fiscal invoice. Needed to prevent
             // paying a later issued invoice while an earlier inscription
             // remains unbilled; the browser cannot define this scope.
-            $frozenGlobal = (new SharedInstallmentCommercialCoverageRepository())
-                ->lockForNewInvoice($db, $uuidOperation, $idpag);
+            $frozenGlobal = $recipientScope !== null ? $recipientScope->lockCommercialCoverage($db, $uuidOperation, $idpag)
+                : (new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db, $uuidOperation, $idpag);
             if ($frozenGlobal['recipient_key'] !== $route['fiscal_recipient_key']) {
                 throw SifException::conflict('Recipient changed during shared fiscal routing');
             }
             if (is_string($route['new_invoice_amount'] ?? null)) {
                 $frozen = $frozenGlobal;
+                if ($recipientScope !== null) {
+                    $recipientScope->assertBilling($db, $uuidOperation, $trustedBilling, $route['fiscal_recipient_key']);
+                    $built = $recipientScope->buildInvoice($frozen, $route);
+                } else {
                 $payerStmt = $db->prepare(
                     "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
                      WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
@@ -446,6 +461,7 @@ final class InvoiceService
                     $route['new_invoice_amount'],
                     $route['fiscal_recipient_key']
                 );
+                }
                 $relations = $this->sharedReceiptRelations(
                     $db, $uuidOperation, $route['source_type'],
                     $idpag, $dsOrder, $frozen['lines']
@@ -513,10 +529,9 @@ final class InvoiceService
             $attributions = [];
             foreach ($expected as $allocation) {
                 $invoice = strtolower((string) $allocation['uuid_factura']);
-                $shares = (new SharedEnrollmentOrderedNetSharePlanner())->plan(
-                    $lockedFunds['products_by_invoice'][$invoice],
-                    (string) $allocation['amount']
-                );
+                $shares = $recipientScope !== null
+                    ? $recipientScope->attributionShares($route, $invoice, $lockedFunds['products_by_invoice'][$invoice], $invoice === $newInvoiceUuid)
+                    : (new SharedEnrollmentOrderedNetSharePlanner())->plan($lockedFunds['products_by_invoice'][$invoice], (string) $allocation['amount']);
                 foreach ($lockedFunds['products_by_invoice'][$invoice] as $product) {
                     $amount = $shares[$product['uuid_line']];
                     if ($this->sharedCents($amount) === 0) {
@@ -549,6 +564,9 @@ final class InvoiceService
             // must all honor the SAME approved global ID_INSC priority.
             // No CHARGE/AEAT record is written if older invoice routing
             // would skip an earlier enrollment on another invoice.
+            if ($recipientScope !== null) {
+                $recipientScope->assertAttributions($plan['attributions'], (string) $route['receipt_amount']);
+            } else {
             (new SharedOrderedReceiptAttributionGuard())->assertConsistent(
                 $lockedFunds['rows'],
                 $plan['attributions'],
@@ -560,6 +578,7 @@ final class InvoiceService
                 $plan['attributions'],
                 (string) $route['receipt_amount']
             );
+            }
             $paymentPayload = [
                 'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
                 'movement_type' => 'CHARGE', 'method' => 'REDSYS',

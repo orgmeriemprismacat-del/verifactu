@@ -39,14 +39,29 @@ fiscals fora dels gates UC087 vigents.
 
 ## Implementació i estat
 
-Increment en branca sobre main 9755203d5 (UC087 ja integrat). Reutilitza les
-polítiques de confirmació, selecció, preparació, col·lisions i referències UC088.
-Nou lector de famílies SIF amb locks i productor transaccional del receptor
-comercial per primer pagament, reservat a DEV/TEST amb flag OFF per defecte.
-No crea intenció Redsys, CHARGE o factura; el circuit bancari per receptor
-continua pendent de connexió i no es declara UC088 implementada íntegrament.
+**Actualització d'implementació — PR #1346, base main `159745089`:** el
+primer increment del productor intern queda completat pel circuit PACK de
+selecció PAY → confirmació/nonce → API HMAC → intent independent → worker
+atòmic → factures/CHARGE/fons/outbox → projecció WEB i retorn del rebut.
+La instrucció expressa de continuació és «CONTINUA FINS A ACABAR LA IMPLEMENTACIO».
+
+La selecció es vincula al hash del PACK complet i al receptor/import confirmats;
+cada DS_ORDER/UUID_PAYMENT només assigna factures d'aquell receptor. Es reutilitza
+el motor atòmic existent amb abast explícit, mantenint bloquejat el bypass antic.
+El saldo WEB es contrasta amb SIF abans del banc. Historial ambigu, ajustaments,
+receptor ja vinculat diferent o evidència bancària pendent exigeixen conciliació.
+L'absència de callback no autoritza una nova ordre: caducitat i retirada amb
+prova de banc continuen sota UC112, també en fraccions successives.
+
+**IMPLEMENTAT en branca / PROVAT localment:** 15 escenaris MySQL8 amb esquema
+SIF complet, HTTP/HMAC/rol/replay, concurrència, rollback i postcommit; 23 controls
+PAY de selecció/nonce. [Dossier del circuit complet i evidència](../../documentacio/04-casos-us/UC-088/19-circuit-pack-receptor-per-pagament-2026-10-26.md).
+**No integrat a main ni desplegat per aquesta anotació.** Flags OFF per defecte,
+runtime només DEV/TEST i bases sif_dev*/sif_test*. El perímetre és PACK amb NIF
+admès per UC087 i límit defensiu UC088 de 500 membres; no obre IDOtro ni modifica
+altres canals o factures emeses. La comprovació tributària externa continua
+separada de la confirmació funcional aprovada; no afegeix una aprovació manual.
 
 UC023, UC047, UC058 i UC087 es mantenen com a implementades; es consumeixen
 els seus contractes i no es reobren per aquesta implementació UC088.
-Sense merge autoritzat d'aquest nou front, activació, hosting, DDL operatiu,
-SMTP, FTP, banc o AEAT reals. Proves i evidència al dossier de l'increment.
+Sense activació, hosting, DDL operatiu, SMTP, FTP, banc o AEAT reals.

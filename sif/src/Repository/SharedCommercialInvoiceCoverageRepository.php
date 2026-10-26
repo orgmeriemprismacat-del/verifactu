@@ -23,6 +23,17 @@ final class SharedCommercialInvoiceCoverageRepository
      */
     public function lockCoverage(\PDO $db, string $uuidOperation): array
     {
+        return $this->readCoverage($db, $uuidOperation, false);
+    }
+
+    /** Complete family for the dedicated UC088 per-payment scope, never a mixed CHARGE. */
+    public function lockPartitionedCoverage(\PDO $db, string $uuidOperation): array
+    {
+        return $this->readCoverage($db, $uuidOperation, true);
+    }
+
+    private function readCoverage(\PDO $db, string $uuidOperation, bool $partitioned): array
+    {
         if (!$db->inTransaction()) {
             throw new \RuntimeException('Shared fiscal coverage requires an active SIF transaction');
         }
@@ -160,7 +171,7 @@ final class SharedCommercialInvoiceCoverageRepository
             }
             $orders[$issueOrder] = true;
             $key = 'NIF:' . $nif;
-            if ($recipient !== null && $recipient !== $key) {
+            if (!$partitioned && $recipient !== null && $recipient !== $key) {
                 throw SifException::conflict('Multiple fiscal invoice recipients require partitioned settlement');
             }
             $recipient = $key;

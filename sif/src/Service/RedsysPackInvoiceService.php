@@ -26,6 +26,14 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        if (isset($snapshot['uc088_scope'])) {
+            if (!(new SharedReceiptRuntimePolicy())->enabled()) throw SifException::conflict('UC088 receipt runtime unavailable');
+            return (new SharedReceiptWorkerBridge())->settle(
+                $sifDb, $this->invoices, (string)($snapshot['operation']['uuid']??''), $dsOrder,
+                (array)($snapshot['confirmed_billing']??[]), $this->atomicPackNotification($dsOrder,$snapshot),
+                new PackRecipientSettlementScope($snapshot)
+            );
+        }
         $basePayload = $this->legacyPayloads->build($snapshot);
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             return (new SharedReceiptWorkerBridge())->settle(
@@ -63,6 +71,11 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
 
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string)$intent['SNAPSHOT_JSON'],true,64,JSON_THROW_ON_ERROR) : null;
+        if (is_array($frozen) && isset($frozen['uc088_scope'])) {
+            return $this->issueFromIntentSnapshot($sifDb, $dsOrder, $frozen);
+        }
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
         if ((new SharedReceiptRuntimePolicy())->enabled()) {

@@ -71,6 +71,9 @@ try {
     $amount = $verifiedScope['amount'];
     $sourceDni = (string) $posted['dni'];
     $confirmed = $phase === '1';
+    $recipientCheckout = isset($approved['recipient_selection']);
+    $showRecipientSelection = $recipientCheckout && ($_POST['uc088_choose']??null)!=='1' && !$confirmed;
+
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
         $billingCsrf = $_POST['billing_csrf'] ?? null;
@@ -161,12 +164,32 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 @media(max-width:600px){.row{display:block}main{padding:18px}}
 </style></head><body><main>
 <h1>Confirma la facturació del pack</h1>
-<p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
-<p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen receptors fiscals diferents, cal fer pagaments separats per receptor. Aquest cobrament conjunt queda bloquejat fins que es puguin preparar les fraccions corresponents. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<p><?= count($approved['recipient_selection'] ?? $verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
+<p>Revisa les dades de la factura d'aquest pagament. Les inscripcions de destinataris fiscals diferents s'han de pagar separadament. El destinatari fiscal pot ser diferent de qui paga. Aquesta confirmació no efectua cap cobrament.</p>
 <?php if ($billingError !== null): ?>
 <p role="alert"><?= packBillingEscape($billingError) ?></p>
 <?php endif; ?>
-<?php if ($confirmed): ?>
+<?php if ($showRecipientSelection ?? false): ?>
+<form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/confirmarFacturacioPack/')) ?>">
+<input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
+<input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
+<input type="hidden" name="nom-titular" value="<?= packBillingEscape($payer['name']) ?>">
+<input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
+<input type="hidden" name="uc088_choose" value="1">
+<fieldset><legend>Inscripcions d'aquest pagament</legend>
+<p>Tria les inscripcions que vols facturar al mateix destinatari. Per a un altre destinatari, fes un altre pagament.</p>
+<?php foreach ($approved['snapshot']['items'] as $item): $inscription=$item['inscription']; $pending=$approved['pending_by_inscription'][$inscription['ID']]; ?>
+<label><input style="width:auto" type="checkbox" name="pack_selected_ids[]" value="<?= packBillingEscape($inscription['ID']) ?>" <?= $pending>0?'checked':'disabled' ?>>
+<?= packBillingEscape($item['course']['NOM_CURS']) ?> · <?= packBillingEscape(number_format($pending/100,2,',','.')) ?> € pendents</label>
+<?php endforeach; ?>
+</fieldset>
+<label><input style="width:auto" type="checkbox" name="uc088_pay_selected_total" value="1" checked>
+Pagar tot el pendent de les inscripcions seleccionades</label>
+<label for="uc088-amount">Si vols pagar una part, desmarca l'opció anterior i indica l'import</label>
+<input id="uc088-amount" name="importPagare" inputmode="decimal" required value="<?= packBillingEscape($amount) ?>">
+<p>L'import es distribueix per ordre d'inscripció. Desmarca les inscripcions que vols pagar després.</p>
+<p><button type="submit">Continuar amb les dades de facturació</button></p></form>
+<?php elseif ($confirmed): ?>
 <h2>Pagador declarat d'aquest rebut</h2>
 <p><strong><?= packBillingEscape($payer['name']) ?></strong> — <?= packBillingEscape($payer['document']) ?></p>
 <p>És una declaració al checkout, no una comprovació del titular de la targeta.</p>
@@ -182,6 +205,11 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
+<?php if ($recipientCheckout ?? false): ?>
+<input type="hidden" name="uc088_choose" value="1">
+<?php foreach ($approved['recipient_selection'] as $selectedId): ?>
+<input type="hidden" name="pack_selected_ids[]" value="<?= packBillingEscape($selectedId) ?>">
+<?php endforeach; endif; ?>
 <input type="hidden" name="importPagare" value="<?= packBillingEscape($amount) ?>">
 <input type="hidden" name="pack_billing_nonce" value="<?= packBillingEscape($nonce) ?>">
 <button type="submit">Continuar a efectuar el pagament</button>
@@ -191,6 +219,11 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
+<?php if ($recipientCheckout ?? false): ?>
+<input type="hidden" name="uc088_choose" value="1">
+<?php foreach ($approved['recipient_selection'] as $selectedId): ?>
+<input type="hidden" name="pack_selected_ids[]" value="<?= packBillingEscape($selectedId) ?>">
+<?php endforeach; endif; ?>
 <input type="hidden" name="importPagare" value="<?= packBillingEscape($amount) ?>">
 <input type="hidden" name="billing_csrf" value="<?= packBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_pack" value="1">
