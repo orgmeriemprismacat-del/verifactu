@@ -72,7 +72,7 @@ class PagamentGrupAutomatic {
       require_once 'Numero.php';
 
       if ( $stmt=$connexio->prepare($cnsGroup) ) {
-         $stmt->bind_param("d", $idPag);
+         $stmt->bind_param("i", $idPag);
          $stmt->execute();
          $stmt->store_result();
          if ( $stmt->num_rows() > 0 ) {
@@ -163,8 +163,8 @@ class PagamentGrupAutomatic {
           throw new Exception('',24043);
         }
 
-        $stmtAlumne->bind_param("d", $idPag);
-        $stmtInscAlumne->bind_param("d", $idPag);
+        $stmtAlumne->bind_param("i", $idPag);
+        $stmtInscAlumne->bind_param("i", $idPag);
         $stmtInfoPack->bind_param("d", $idInfoPack);
         $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
@@ -441,6 +441,18 @@ class PagamentGrupAutomatic {
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
       $preumarcat = false;
+      // These placeholders are consumed by the shared GRUP/PACK view.
+      // They must be defined even when no transfer or group-course loop runs.
+      $mostrar = '';
+      $vistaPag = '';
+      $textDades = '';
+      $priceTotalOrig = 0;
+      $textPriceCourseOffer = '';
+      $dates = '';
+      $durada = '';
+      $numeroCursosDiff = $this->tipusInsc === 'P' && is_array($this->edicions)
+         ? max(1, count($this->edicions)) : 0;
+      $fracc = $this->obtenirFraccionat();
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
@@ -455,11 +467,18 @@ class PagamentGrupAutomatic {
 
          $cnsNumCurs = "SELECT any, mes, curs FROM inscripcions WHERE idpag = ? GROUP BY any, mes, curs";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
-            $stmt->bind_param("d", $idPag);
             $idPag = $this->idpag;
+            $stmt->bind_param("i", $idPag);
             $stmt->execute();
             $stmt->store_result();
             $numeroCursosDiff = $stmt->num_rows();
+            $connexio->closeStmt();
+         }
+         else {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
+         }
+         if ($numeroCursosDiff < 1) {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_NOT_FOUND');
          }
          if ( $numeroCursosDiff > 1 ) {
             $cnsNumCurs2 = "SELECT i.any, i.mes, i.curs, a_pagar, c.datai, c.dataf, c.hores, c.id_preu
@@ -467,10 +486,14 @@ class PagamentGrupAutomatic {
             ON i.any = c.any and i.mes = c.mes and i.curs = c.curs WHERE idpag = ? ";
             $numPersona = 0;
             if ( $stmt=$connexio->prepare($cnsNumCurs2) ) {
-               $stmt->bind_param("d", $idPag);
+               $stmt->bind_param("i", $idPag);
                $stmt->execute();
                $stmt->store_result();
                $numeroCursosDiff = $stmt->num_rows();
+               if ($numeroCursosDiff < 1) {
+                  $connexio->closeStmt();
+                  throw new RuntimeException('GROUP_VIEW_COURSE_DATA_UNAVAILABLE');
+               }
                $priceTotalOrig = 0;
                $priceTotalAct = 0;
                $stmt->bind_result($anyCurs, $mesCurs, $codiCurs, $aPagar, $datai, $dataf, $hores, $idPreu);
@@ -496,12 +519,17 @@ class PagamentGrupAutomatic {
                $preumarcat = 1;
                $textPrice = new Text($priceTotalAct);
                $textPriceCourseOffer = $textPrice->replace(".", ",");
+               $connexio->closeStmt();
+            }
+            else {
+               throw new RuntimeException('GROUP_VIEW_COURSE_QUERY_UNAVAILABLE');
             }
          }
          else {
             $durada = $this->obtenirHores()->obtenirNumero();
             $dates = $this->__obtenirEdicio(0)->mostrarEdicio();
          }
+         $connexio->desconectarBD();
       }
       else if ( $this->tipusInsc == 'P' ) {
          $textInfoPack = "";
@@ -532,7 +560,7 @@ class PagamentGrupAutomatic {
          $mostrar = str_replace($names_template, $names_function, $msg);
       }
       else if ( $this->tipusInsc == 'P'  ) {
-         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc );
+         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc, $preuPagat );
          $names_template = array("[TITOL_PAGE]", "[TITOL]", "[PAY]", "[VISTA_PAY]",
             "[PREU_PAGAT]", "[FALTA_PAGAR]", "[TEXT_INFO_PACK]");
          $names_function   = array($titolPage, $titol, $preuAPagar, $vistaPag,
@@ -710,13 +738,13 @@ class PagamentGrupAutomatic {
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
-      $formNom .= str_replace($names_template, $names_function, $inputNom);
+      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_cognom_titular_erroni');
+      $formNom = str_replace($names_template, $names_function, $inputNom);
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
       $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
-      $formDni .= str_replace($names_template, $names_function, $inputDni);
+      $formDni = str_replace($names_template, $names_function, $inputDni);
 
       $input = $templates->getTemplate_Web_Formulari_Fraccionat();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -724,17 +752,20 @@ class PagamentGrupAutomatic {
       'importPagare', 'import_erroni', 'import', 'importPagat');
       $formFracc = str_replace($names_template, $names_function, $input);
 
+      // The installment variant also builds the full replacement array below.
+      // Keep this local defined on BOTH form branches (display only).
+      $valueInputPayFalta = $faltaPagar;
       if ( $this->obtenirFraccionat() ) {
          $valueInputPayOrig = $aPagar;
          $valueInputPayPayed = $preuPagat;
       }
       else {
          $valueInputPayOrig = $faltaPagar;
-         $valueInputPayFalta = $faltaPagar;
          $valueInputPayPayed = $preuPagat;
       }
 
-      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      $escapedIdpag = htmlspecialchars((string) $this->obtenirIdPag(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='" . $escapedIdpag . "'>";
       if ($packCheckoutToken !== '') {
          $textInputs .= "<input type='hidden' id='pack_checkout_token' name='pack_checkout_token' value='"
             . htmlspecialchars($packCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
@@ -743,8 +774,10 @@ class PagamentGrupAutomatic {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       }
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . $escapedDni . "\">";
+      $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
@@ -767,8 +800,20 @@ class PagamentGrupAutomatic {
       $templates = new Template();
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, $this->tipusInsc);
+      if ($this->tipusInsc === 'P') {
+         // PACK transfer instructions use only its PACK code, not course/month.
+         if (!($this->codi instanceof Text)) {
+            throw new RuntimeException('PACK_TRANSFER_REFERENCE_NOT_AVAILABLE');
+         }
+         $transferCode = $this->codi->obtenirText();
+         $transferMonth = '';
+      }
+      else {
+         $transferCode = $this->obtenirCodi()->obtenirText();
+         $transferMonth = $this->obtenirMesEdicio()->obtenirText();
+      }
    	$names_template = array("[CODI]", "[MES]");
-   	$names_function   = array($this->obtenirCodi()->obtenirText(), $this->obtenirMesEdicio()->obtenirText());
+   	$names_function   = array($transferCode, $transferMonth);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
       return $mostrar;

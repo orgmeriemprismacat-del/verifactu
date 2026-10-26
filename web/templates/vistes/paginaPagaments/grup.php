@@ -16,12 +16,10 @@
       }
       else {
          $textPreu .= "<p>Has triat l'opció de pagament fraccionat (sense recàrrec).</p>
-         <p>Pots triar les quantitats i el termini del pagament sempre que facis
-         un primer pagament abans de  l’inici del curs i que hagis abonat l’import complet
-         com a màxim una setmana després de la finalització del curs.</p>
-         <p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p>
-         </div>
-         </div>";
+         <p>Els pagaments fraccionats es poden fer abans o després de l'inici del curs.
+         Els imports no abonats continuen pendents segons els venciments acordats;
+         la data d'inici o de final del curs no genera per si sola cap cobrament.</p>
+         <p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p>";
       }
    }
 
@@ -36,6 +34,7 @@
       [DADES]
       ".$textPreu."
       [VISTA_PAY]
+      </div>
    </div>";
 
 ?>
