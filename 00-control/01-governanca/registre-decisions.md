@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-26 · UC087: encàrrec acotat dels tres pendents tècnics
+
+La resposta literal «fes» després d’enumerar consumidor GRUP, composició PACK i capacitat SIF es concreta en [DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02](DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02.md). Es preparen correccions selectives a #1307, sense nova política d’identitat/fiscalitat, activació o desplegament. Aclariment opcional demanat; no es considera el silenci aprovació. Proves natives i d’entorn ajornades, IDOtro OFF i fronts econòmics preservats.
+
 ## 2026-10-26 · UC087/37: respostes de confirmació i replays de producte
 
 Aplicació de les decisions existents UC087/UC107/UC106: no s'aprova una nova identitat, classificació fiscal o protocol criptogràfic.
