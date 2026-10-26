@@ -35,8 +35,9 @@ $command = [
     'source_channel' => 'INTRANET',
     'method' => 'TRANSFERENCIA',
     'movement_type' => 'CHARGE',
+    'amount' => '10.00', 'reference' => 'BBVA-ORIGINAL-001', 'bank' => 'BBVA',
     'idempotency_key' => 'INTRANET|PAGAMENT|COMMAND:44444444-4444-4444-8444-444444444444',
-    'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'uuid_factura' => $invoice]],
+    'allocations' => [['allocation_type' => 'INVOICE_PAYMENT', 'uuid_factura' => $invoice, 'amount'=>'10.00']],
 ];
 $receipt = ['ok'=>true, 'uuid_payment'=>$payment, 'idempotency_reused'=>false,
     'uuid_factura'=>$invoice, 'retry_payment'=>false];
@@ -97,6 +98,9 @@ try {
     foreach ([
         'bad channel'=>[array_replace($command,['source_channel'=>'TPV']),$receipt,$projection],
         'bad method'=>[array_replace($command,['method'=>'REDSYS']),$receipt,$projection],
+        'missing reference'=>[array_replace($command,['reference'=>'']),$receipt,$projection],
+        'missing bank'=>[array_replace($command,['bank'=>'']),$receipt,$projection],
+        'wrong movement amount'=>[array_replace($command,['amount'=>'10.001']),$receipt,$projection],
         'bad movement'=>[array_replace($command,['movement_type'=>'REFUND']),$receipt,$projection],
         'bad idempotency'=>[array_replace($command,['idempotency_key'=>'browser']),$receipt,$projection],
         'bad receipt'=>[$command,array_replace($receipt,['ok'=>false]),$projection],
