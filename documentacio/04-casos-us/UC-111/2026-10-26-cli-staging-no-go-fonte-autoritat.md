@@ -33,3 +33,15 @@
 **PENDENT DE CODI I DECISIÓ (#1173):** aprovar una font de persona estable i fiscalitat congelada abans d'afegir-ne la factory. No derivar-ho de DNI, `WEB.USUARI`, Moodle, correu, POST o tarifa viva. Quan es resolgui cal registrar la decisió al registre canònic, revisar la factory, QA i després un cutover separat expressament autoritzat.
 
 La branca pot contenir el worker com a **preparació compilable i apagada**; no es pot declarar la implementació funcional completada mentre la font no existeixi. `SUPERADA PARCIALMENT` només la descripció anterior «no hi ha cap entrada CLI»; ara existeix aquesta entrada inerta, sense canviar l'estat de #1173.
+
+
+## Evidència executada amb el mateix blob Git — 26/10/2026
+
+S'ha materialitzat exclusivament la còpia local dels **dos fitxers nous** al PHP 8.4.24 del contenidor d'auditoria, sense credencials ni bases de dades:
+- `web/scripts/process-uc111-jasom-stage.php`: blob Git `a29f5dd6f8079e1a7aaf120a59ae7377764f11fb`, **PHP -l PASS**.
+- `web/tests/uc111_jasom_stage_cli_offline.php`: blob Git `fd684ce55a860bb19569324b21c0d5ed989bba13`, **PHP -l PASS**.
+- `php -n web/tests/uc111_jasom_stage_cli_offline.php`: **20 PASS / 0 FAIL**. S'han comparat els SHA-1 Git blob de tots dos originals locals amb GitHub i són iguals.
+
+Els casos cobreixen només la frontera **abans de dependències/connexió**, amb fitxers #1173/#1018 absents: arguments invalidats, entorn PROD/PRE prohibit, flags OFF, DEV/TEST amb flags però dependències absents. No s'ha executat cap constructor mysqli, HMAC, SQL, PAY, alta ni SMTP. **NO EXECUTAT:** composició positiva quan existeixin factory aprovada i client #1018, tests d'integració del checkout complet, dues sessions, MySQL 8/Performance Schema, HTTPS, fiscalitat i E2E. Cap pretensió de GO.
+
+Aquesta evidència **substitueix parcialment** l'afirmació anterior «runner de 20 casos no executat» d'aquest mateix dossier. L'estat funcional i #1173 continuen NO-GO.
