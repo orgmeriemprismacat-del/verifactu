@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-26",
+  "owner_base": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "previous_processor_blob": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+  "blobs": {
+    "sif/src/Service/FiscalQueueProcessor.php": "293082ba35a49ab77dc9455ed750bfc23e2b32c0",
+    "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+    "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "54f4c6640b5c8177108bee4c2c02abd1f3a216c5",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046"
+  },
+  "environment": "Native PHP CLI in local verifactu-php:8.4 image, immutable read-only mount, Docker network none; real processor/repository, fake PDO only",
+  "results": [
+    {
+      "variant": "before",
+      "script": "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "exit": 1,
+      "stdout": "{\n    \"test\": \"same_instant_same_recovery_cutoff\",\n    \"status\": \"FAIL\",\n    \"observations\": {\n        \"UTC\": {\n            \"sql\": \"SELECT ID, UUID_FACTURA\\n                 FROM fiscal_queue\\n                 WHERE STATUS = 'PROCESSING' AND LOCKED_AT IS NOT NULL AND LOCKED_AT < ?\\n                 ORDER BY ID\\n                 FOR UPDATE\",\n            \"parameters\": [\n                \"2026-10-26 11:45:00\"\n            ]\n        },\n        \"Pacific/Honolulu\": {\n            \"sql\": \"SELECT ID, UUID_FACTURA\\n                 FROM fiscal_queue\\n                 WHERE STATUS = 'PROCESSING' AND LOCKED_AT IS NOT NULL AND LOCKED_AT < ?\\n                 ORDER BY ID\\n                 FOR UPDATE\",\n            \"parameters\": [\n                \"2026-10-26 01:45:00\"\n            ]\n        }\n    },\n    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "variant": "before",
+      "script": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "exit": 1,
+      "stdout": "[PASS] UC077 minimum threshold rejected before transaction\n",
+      "stderr": "[FAIL] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE: Expected clock, selection and update\n[FAIL] UC077 default runtime ignores PHP timezone: Timezone changed SQL or binds\n[FAIL] UC077 injected instant converted by MySQL, independent of representation: Clock override must be absolute\n[FAIL] UC077 clock SQL failure rolls back before queue access: Clock failure accepted\n[FAIL] UC077 invalid clock value 0 fails closed before queue access: Invalid clock accepted\n[FAIL] UC077 invalid clock value 1 fails closed before queue access: Invalid clock accepted\n[FAIL] UC077 invalid clock value 2 fails closed before queue access: Invalid clock accepted\n[FAIL] UC077 invalid clock value 3 fails closed before queue access: Invalid clock accepted\n[FAIL] UC077 invalid clock value 4 fails closed before queue access: Invalid clock accepted\n"
+    },
+    {
+      "variant": "after",
+      "script": "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "exit": 0,
+      "stdout": "{\n    \"test\": \"same_instant_same_recovery_cutoff\",\n    \"status\": \"PASS\",\n    \"observations\": {\n        \"UTC\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        },\n        \"Pacific/Honolulu\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        }\n    },\n    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "variant": "after",
+      "script": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "exit": 0,
+      "stdout": "[PASS] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE\n[PASS] UC077 default runtime ignores PHP timezone\n[PASS] UC077 injected instant converted by MySQL, independent of representation\n[PASS] UC077 minimum threshold rejected before transaction\n[PASS] UC077 clock SQL failure rolls back before queue access\n[PASS] UC077 invalid clock value 0 fails closed before queue access\n[PASS] UC077 invalid clock value 1 fails closed before queue access\n[PASS] UC077 invalid clock value 2 fails closed before queue access\n[PASS] UC077 invalid clock value 3 fails closed before queue access\n[PASS] UC077 invalid clock value 4 fails closed before queue access\n",
+      "stderr": ""
+    }
+  ],
+  "lint_log": "No syntax errors detected in sif/src/Service/FiscalQueueProcessor.php\nNo syntax errors detected in sif/tests/run-uc054-recovery-clock-no-db.php\nNo syntax errors detected in sif/tests/run-uc077-recovery-clock-no-db.php\nNo syntax errors detected in sif/tests/Integration/FiscalQueueProcessorTest.php\nNo syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php\n{\n    \"test\": \"same_instant_same_recovery_cutoff\",\n    \"status\": \"PASS\",\n    \"observations\": {\n        \"UTC\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        },\n        \"Pacific/Honolulu\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        }\n    },\n    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"\n}\n[PASS] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE\n[PASS] UC077 default runtime ignores PHP timezone\n[PASS] UC077 injected instant converted by MySQL, independent of representation\n[PASS] UC077 minimum threshold rejected before transaction\n[PASS] UC077 clock SQL failure rolls back before queue access\n[PASS] UC077 invalid clock value 0 fails closed before queue access\n[PASS] UC077 invalid clock value 1 fails closed before queue access\n[PASS] UC077 invalid clock value 2 fails closed before queue access\n[PASS] UC077 invalid clock value 3 fails closed before queue access\n[PASS] UC077 invalid clock value 4 fails closed before queue access\n",
+  "not_executed": [
+    "MySQL",
+    "migrations",
+    "HTTP",
+    "AEAT",
+    "hosting",
+    "SMTP",
+    "deployment",
+    "global UC009 suite"
+  ]
+}

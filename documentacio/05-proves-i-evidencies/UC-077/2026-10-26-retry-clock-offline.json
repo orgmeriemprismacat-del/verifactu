@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-26",
+  "previous_processor_blob": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+  "blobs": {
+    "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+    "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4"
+  },
+  "results": [
+    {
+      "variant": "before",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "[FAIL] UC077 retry 0: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 1: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 2: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 3: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 4: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 5: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry 6: DateTimeImmutable::modify(): Failed to parse time string (+9.2233720368548E+18 seconds) at position 15 (8): Unexpected character\n[FAIL] UC077 retry 7: Retry deadline/backoff did not use the database clock\n[FAIL] UC077 retry clock: Invalid deadline accepted\n[FAIL] UC077 retry clock: Invalid deadline accepted\n[FAIL] UC077 retry clock: Invalid deadline accepted\n"
+    },
+    {
+      "variant": "after",
+      "exit": 0,
+      "stdout": "[PASS] UC077 retry clock/backoff 0\n[PASS] UC077 retry clock/backoff 1\n[PASS] UC077 retry clock/backoff 2\n[PASS] UC077 retry clock/backoff 3\n[PASS] UC077 retry clock/backoff 4\n[PASS] UC077 retry clock/backoff 5\n[PASS] UC077 retry clock/backoff 6\n[PASS] UC077 retry clock/backoff 7\n[PASS] UC077 invalid retry clock 0\n[PASS] UC077 invalid retry clock 1\n[PASS] UC077 invalid retry clock 2\n",
+      "stderr": ""
+    }
+  ],
+  "limits": "Native PHP, PDO doubles, no MySQL/AEAT; integration test authored but deferred"
+}
