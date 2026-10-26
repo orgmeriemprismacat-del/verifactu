@@ -81,8 +81,34 @@ try {
         session_id(), time()
     );
 
-    // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
-    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc, true);
+    // UC091: read authoritative WEB pricing and verify the HMAC from a
+    // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
+    require_once __DIR__ . '/../inc/Uc118Uc091GroupHandoff.php';
+    try {
+        $commercialContext = $descompteGrup->obtenirContextComercialUc091();
+        $quoteDb = new ConnexioBBDDSTMT();
+        $quoteDb->connectarBD();
+        try {
+            $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(
+                $quoteDb->connexio, $commercialContext
+            );
+        } finally {
+            $quoteDb->desconectarBD();
+        }
+        $uc091Handoff = Uc118Uc091GroupHandoff::verifyPost(
+            $_SESSION, $commercialContext, $currentUc091Quote,
+            $_POST['uc091_quote_token'] ?? null, session_id(), time()
+        );
+    } catch (DomainException $quoteError) {
+        // Only PRE-transaction/pre-mail mismatches may be safely reviewed.
+        throw new DomainException('UC118_UC091_OFFER_STALE', 0, $quoteError);
+    }
+
+    // The existing enrollment transaction stages UC091 atomically, not here.
+    // A COMMITTED replay continues returning the original enrollment token.
+    $token = $descompteGrup->enviarDades(
+        $comentaris, $mailing, $tipusInsc, true, $uc091Handoff
+    );
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
@@ -99,7 +125,9 @@ try {
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',
             'UC118_GROUP_QUOTE_CHANGED',
-            'UC118_GROUP_PRESENTATION_REQUIRED'
+            'UC118_GROUP_PRESENTATION_REQUIRED',
+            'UC118_UC091_OFFER_STALE',
+            'UC118_UC091_HANDOFF_INVALID'
         ), true)) {
         // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
         http_response_code(409);
