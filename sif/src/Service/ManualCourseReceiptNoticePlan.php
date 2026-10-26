@@ -56,10 +56,13 @@ final class ManualCourseReceiptNoticePlan
             if (!$workspaceIdentity && !$directIdentity && !$canonicalFirstInvoiceIdentity) {
                 throw SifException::conflict('Installment notice requires immutable receipt identity');
             }
-            if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
-                || ($invoice['TIPUS_FACTURA'] ?? null) !== 'F1') {
-                throw SifException::conflict('Installment notice has no ordinary valid fiscal invoice');
-            }
+        }
+        // Existing-invoice receipts and installments share the same F1/A
+        // fiscal boundary. The notice must not describe an F2, credit note
+        // or a different fiscal series as an ordinary paid original invoice.
+        if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
+            || ($invoice['TIPUS_FACTURA'] ?? null) !== 'F1') {
+            throw SifException::conflict('Manual receipt has no ordinary valid F1/A fiscal invoice');
         }
         if (($payment['ESTAT'] ?? null) !== 'CONFIRMED'
             || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
