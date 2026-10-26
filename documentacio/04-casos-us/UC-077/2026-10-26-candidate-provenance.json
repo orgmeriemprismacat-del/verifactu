@@ -50,7 +50,7 @@
     "00-control/01-governanca/registre-decisions.md": {
       "historical_blob_sha": "d5dd81367579069db49037c7d11fd184562b7672",
       "base_main_blob_sha": "fb23e98979eaa4c07314f8255bfddc2a803d4514",
-      "candidate_blob_sha": "6fcb21e4e866b1c6a6054ee97f09456c00c2dbf7",
+      "candidate_blob_sha": "ce5ee033eef59a26e947ccd4db61fd5ec6ae29ab",
       "action": "UC077_ADAPTED",
       "reason": "Appends UC077 technical proposals, local evidence and deferred environment validation; preserves main history."
     },
