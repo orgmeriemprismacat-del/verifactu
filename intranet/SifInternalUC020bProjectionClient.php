@@ -11,7 +11,7 @@ final class SifInternalUC020bProjectionClient
 {
     private const PATH='/api/discount-sensitive/projection.php';
     private const ACTIONS=[
-        'inspect','prepare','acknowledge','complete',
+        'inspect','bind-approved-amount','prepare','acknowledge','complete',
         'reconcile','reconcile-notification',
     ];
 
@@ -126,10 +126,11 @@ final class SifInternalUC020bProjectionClient
                 ||($action!=='inspect' && ($result['request_id']??null)!==$businessId)
                 ||!is_string($result['status']??null)
                 ||!in_array($result['status'],[
-                    'QUOTE_PREVIEW','WAITING_RECONFIRMATION','READY_FOR_WEB',
+                    'QUOTE_PREVIEW','APPROVED_AMOUNT_BOUND','WAITING_RECONFIRMATION','READY_FOR_WEB',
                     'DONE','NOTIFICATION_RECORDED',
                 ],true)
                 ||($action==='inspect'&&$result['status']!=='QUOTE_PREVIEW')
+                ||($action==='bind-approved-amount'&&$result['status']!=='APPROVED_AMOUNT_BOUND')
                 ||($action==='prepare'&&!in_array($result['status'],
                     ['WAITING_RECONFIRMATION','READY_FOR_WEB'],true))
                 ||($action==='acknowledge'&&$result['status']!=='READY_FOR_WEB')

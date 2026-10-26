@@ -20,7 +20,8 @@ final class SensitiveDiscountProjectionApplication
     public function __construct(
         private SensitiveDiscountProjectionCaseAuthority $authority,
         private SensitiveDiscountProjectionPreflight $preflight,
-        private SensitiveDiscountAuthorizedProjectionAdapter $actions
+        private SensitiveDiscountAuthorizedProjectionAdapter $actions,
+        private ?SensitiveDiscountApprovedAmountBinder $approvedAmountBinder=null
     ) {}
 
     /**
@@ -54,7 +55,7 @@ final class SensitiveDiscountProjectionApplication
             throw SifException::validation('UC020b signed projection request shape not allowlisted.');
         }
         if (!in_array($action, [
-            'inspect','prepare','acknowledge','complete','reconcile','reconcile-notification'
+            'inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification'
         ], true)) {
             throw SifException::validation('UC020b projection action not supported.');
         }
@@ -65,6 +66,19 @@ final class SensitiveDiscountProjectionApplication
         $this->authority->assertAllowed(
             $sif, $actor, $roles, $validation, $businessId, $action
         );
+        if ($action==='bind-approved-amount') {
+            if ($this->approvedAmountBinder===null) {
+                throw SifException::unavailable('UC020b approved amount binder not configured.');
+            }
+            $bound=$this->approvedAmountBinder->bind($sif,$actor,$validation);
+            if (($bound['uuid_validation'] ?? null)!==$validation
+                || !is_bool($bound['idempotency_reused'] ?? null)
+                || ($bound['commercial_applied'] ?? null)!==false
+                || ($bound['payment_enabled'] ?? null)!==false) {
+                throw SifException::conflict('UC020b approved amount binding not confirmed.');
+            }
+            return ['request_id'=>$businessId,'status'=>'APPROVED_AMOUNT_BOUND']+$bound;
+        }
         if ($action === 'reconcile' || $action === 'reconcile-notification') {
             // A possible committed WEB CAS is not a fresh PENDING enrollment.
             // Never try to recompute an old proposal or repeat its WEB write.

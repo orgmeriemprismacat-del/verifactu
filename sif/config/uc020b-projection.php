@@ -37,6 +37,8 @@ if (!is_string($webDsn) || !str_starts_with($webDsn, 'mysql:')
 
 return [
     'roles_by_action' => $readJson('SIF_UC020B_PROJECTION_ROLES_JSON'),
+    // bind-approved-amount and reconcile-notification need distinct, explicitly
+    // approved roles/case grants. No role or code is supplied by this template.
     'grant_codes_by_action' => $readJson('SIF_UC020B_PROJECTION_GRANT_CODES_JSON'),
     'pending_operation_statuses' => $readJson('SIF_UC020B_PROJECTION_PENDING_STATUSES_JSON',true),
     'web_writer' => ['dsn'=>$webDsn,'user'=>$webUser,'password'=>$webPassword],

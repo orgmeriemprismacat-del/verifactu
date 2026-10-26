@@ -75,7 +75,8 @@ small{color:#555}
 <label for="uc020bProjectionRequestId">Identificador estable de petició de preu</label>
 <input id="uc020bProjectionRequestId" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Automàtic en consultar; o el mateix ID de la recuperació">
 <p><small>Conserva l'identificador en el registre restringit. Després d'un resultat incert, reutilitza'l; mai creïs una altra matrícula ni una segona petició amb un ID diferent.</small></p>
-<p><button id="uc020bProjectionInspect" type="button" disabled>Consultar tarifa autoritativa</button></p>
+<p>Si la revisió ha aprovat el descompte, prepara primer l’import aprovat. Si l’ha denegat, consulta directament la nova tarifa.</p>
+<p><button id="uc020bProjectionBind" type="button" disabled>Preparar import aprovat</button> <button id="uc020bProjectionInspect" type="button" disabled>Consultar tarifa autoritativa</button></p>
 <output id="uc020bProjectionOffer" aria-live="polite">Sense oferta vigent per aplicar.</output>
 <p><button id="uc020bProjectionPrepare" type="button" disabled>Preparar reconfirmació</button></p>
 <label for="uc020bProjectionConsentProof">Prova opaca de consentiment emesa per un canal prèviament autoritzat</label>

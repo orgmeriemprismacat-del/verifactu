@@ -11,7 +11,7 @@ declare(strict_types=1);
 final class UC020bSecretaryProjectionGate
 {
     private const ACTIONS=[
-        'inspect','prepare','acknowledge','complete','reconcile','reconcile-notification',
+        'inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification',
     ];
 
     /**
@@ -73,6 +73,16 @@ final class UC020bSecretaryProjectionGate
                 throw new RuntimeException('UC020b projection response request binding changed.',409);
             }
             $base['request_id']=$expectedRequestId;
+        }
+        if($action==='bind-approved-amount'){
+            if(($reply['status']??null)!=='APPROVED_AMOUNT_BOUND'
+                ||($reply['uuid_validation']??null)!==$uuid
+                ||!is_bool($reply['idempotency_reused']??null)
+                ||($reply['commercial_applied']??null)!==false){
+                throw new RuntimeException('UC020b approved amount binding unconfirmed.',409);
+            }
+            return $base+['status'=>'APPROVED_AMOUNT_BOUND',
+                'idempotency_reused'=>$reply['idempotency_reused'],'commercial_applied'=>false];
         }
         if($action==='inspect'){
             if(($reply['status']??null)!=='QUOTE_PREVIEW'

@@ -97,6 +97,21 @@ try {
     blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('acknowledge',$wrong,UUID,REQUEST),
         'acknowledge response from other business journal rejected');
 
+    $bound=['request_id'=>REQUEST,'uuid_validation'=>UUID,'payment_enabled'=>false,
+        'status'=>'APPROVED_AMOUNT_BOUND','commercial_applied'=>false,'idempotency_reused'=>false,
+        'amount'=>'20.00','private_cause'=>'PRIVATE'];
+    $safe=UC020bSecretaryProjectionGate::publicResult('bind-approved-amount',$bound,UUID,REQUEST);
+    ok($safe['status']==='APPROVED_AMOUNT_BOUND'&&!isset($safe['amount'])&&!isset($safe['private_cause']),
+        'bound amount response does not forward private or unneeded fields');
+    foreach([['request_id'=>'foreign:request:99'],['uuid_validation'=>null],['commercial_applied'=>true],['idempotency_reused'=>'true']] as $changes){
+        $bad=array_replace($bound,$changes);
+        blocked(409,fn()=>UC020bSecretaryProjectionGate::publicResult('bind-approved-amount',$bad,UUID,REQUEST),
+            'unconfirmed amount binding cannot become a public success');
+    }
+    $bindPost=['action'=>'bind-approved-amount','csrfToken'=>$csrf,'uuid_validation'=>UUID,'request_id'=>REQUEST];
+    ok(UC020bSecretaryProjectionGate::payload($bindPost)['action']==='bind-approved-amount','binder action accepts only identity and CSRF');
+    $bindPost['amount']='0.01';
+    blocked(422,fn()=>UC020bSecretaryProjectionGate::payload($bindPost),'binder amount never comes from browser');
     foreach(['complete','reconcile','reconcile-notification'] as $action){
         $reply=['request_id'=>REQUEST,'uuid_validation'=>UUID,'payment_enabled'=>false,'status'=>$action==='reconcile-notification'?'NOTIFICATION_RECORDED':'DONE',
             'idempotency_reused'=>true,'web_applied'=>true,'notification_recorded'=>true,'notification_delivery_performed'=>false];

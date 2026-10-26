@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
  * Compose the existing UC020b projector with independently trusted backend
@@ -22,6 +24,27 @@ final class SensitiveDiscountProjectionServiceFactory
     public static function make(
         \PDO $sif, \PDO $web, array $signedActor,
         array $request, array $policy
+    ): SensitiveDiscountProjectionApplication {
+        $path = $policy['hooks_path'] ?? null;
+        $expected = dirname(__DIR__, 2).'/config/private/uc020b-projection-hooks.php';
+        if (!is_string($path) || $path !== $expected
+            || !is_file($path) || !is_readable($path)) {
+            throw SifException::unavailable('UC020b commercial authority provider not installed.');
+        }
+        $canonical = realpath($path);
+        $public = realpath(dirname(__DIR__, 2).'/public');
+        if (!is_string($canonical) || !is_string($public)
+            || str_starts_with($canonical, $public . DIRECTORY_SEPARATOR)) {
+            throw SifException::unavailable('UC020b policy provider path unsafe.');
+        }
+        $hooks = require $canonical;
+        return self::compose($sif, $web, $signedActor, $request, $policy, $hooks);
+    }
+
+    /** Backend composition only. The HTTP endpoint never accepts provider code in a request. */
+    public static function compose(
+        \PDO $sif, \PDO $web, array $signedActor,
+        array $request, array $policy, mixed $hooks
     ): SensitiveDiscountProjectionApplication {
         $roles = $signedActor['roles'] ?? null;
         $actorId = $signedActor['actor_id'] ?? null;
@@ -43,25 +66,12 @@ final class SensitiveDiscountProjectionServiceFactory
             throw SifException::unavailable('UC020b safe pending operation states absent.');
         }
 
-        $path = $policy['hooks_path'] ?? null;
-        $expected = dirname(__DIR__, 2).'/config/private/uc020b-projection-hooks.php';
-        if (!is_string($path) || $path !== $expected
-            || !is_file($path) || !is_readable($path)) {
-            throw SifException::unavailable('UC020b commercial authority provider not installed.');
-        }
-        $canonical = realpath($path);
-        $public = realpath(dirname(__DIR__, 2).'/public');
-        if (!is_string($canonical) || !is_string($public)
-            || str_starts_with($canonical, $public . DIRECTORY_SEPARATOR)) {
-            throw SifException::unavailable('UC020b policy provider path unsafe.');
-        }
-        $hooks = require $canonical;
         $required = [
             'authorize_case','no_economic_effects','resolve_quote',
             'verify_fresh_quote','verify_consent','payment_fence',
             'resolve_fresh_proposal',
         ];
-        $actual = is_array($hooks) ? array_keys($hooks) : [];
+        $actual = is_array($hooks) ? array_keys(array_diff_key($hooks, ['notification'=>true])) : [];
         sort($actual);
         $expected = $required;
         sort($expected);
@@ -73,6 +83,8 @@ final class SensitiveDiscountProjectionServiceFactory
                 throw SifException::unavailable('UC020b projection provider is not a trusted callable.');
             }
         }
+
+        $notification = self::notificationPolicy($hooks['notification'] ?? null);
 
         $authorized = static function(
             string $actor, array $case, array $operation, array $context = []
@@ -118,8 +130,32 @@ final class SensitiveDiscountProjectionServiceFactory
             static fn(\PDO $db, array $case, array $operation): array =>
                 ($hooks['resolve_fresh_proposal'])($db, $case, $operation)
         );
+        // The notification action has its own current case grant. Completing a
+        // projection does not implicitly authorize or require an outbox write.
+        $outbox = null;
+        if ($action === 'reconcile-notification' && $notification !== null) {
+            $outbox = new SensitiveDiscountNeutralNotificationOutboxService(
+                new NotificationOutboxRepository(new UuidGenerator()),
+                new SensitiveDiscountNeutralNotificationPlan(
+                    $notification['template_code'], $notification['template_version']
+                ),
+                $receipt,
+                static fn(string $actor, array $case, array $operation): bool =>
+                    $authorized($actor, $case, $operation),
+                $notification['approve_template']
+            );
+        }
+        $quoteSource = new SensitiveDiscountApprovedAmountQuoteSource(
+            $web, $hooks['resolve_quote'], $hooks['no_economic_effects']
+        );
+        $binder = new SensitiveDiscountApprovedAmountBinder(
+            $statuses,
+            static fn(string $actor, array $case, array $operation): bool =>
+                $authorized($actor, $case, $operation),
+            $quoteSource->resolve(...)
+        );
         $coordinator = SensitiveDiscountProjectionCoordinator::fromServices(
-            $journal, $reconfirmation, $webWriter, $finalizer
+            $journal, $reconfirmation, $webWriter, $finalizer, $outbox
         );
 
         $adapter = new SensitiveDiscountAuthorizedProjectionAdapter(
@@ -131,7 +167,26 @@ final class SensitiveDiscountProjectionServiceFactory
             }
         );
         return new SensitiveDiscountProjectionApplication(
-            $authority, $preflight, $adapter
+            $authority, $preflight, $adapter, $binder
         );
     }
+
+    /** No default template, version or implicit commercial approval. */
+    private static function notificationPolicy(mixed $notification): ?array
+    {
+        if ($notification === null) return null;
+        if (!is_array($notification)) {
+            throw SifException::unavailable('UC020b notification provider malformed.');
+        }
+        $keys=array_keys($notification);sort($keys);
+        if ($keys !== ['approve_template','template_code','template_version']
+            || ($notification['template_code'] ?? null) !== 'COURSE_PRICE_UPDATED_ALUMNE'
+            || !is_string($notification['template_version'] ?? null)
+            || preg_match('/^[A-Za-z0-9._:-]{1,40}$/D',$notification['template_version']) !== 1
+            || !$notification['approve_template'] instanceof \Closure) {
+            throw SifException::unavailable('UC020b notification policy incomplete.');
+        }
+        return $notification;
+    }
+
 }

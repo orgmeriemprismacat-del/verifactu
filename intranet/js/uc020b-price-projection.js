@@ -11,6 +11,7 @@
   const previewOutput = get('uc020bProjectionOffer');
   const statusOutput = get('uc020bProjectionStatus');
   const buttons = {
+    'bind-approved-amount': get('uc020bProjectionBind'),
     inspect: get('uc020bProjectionInspect'),
     prepare: get('uc020bProjectionPrepare'),
     acknowledge: get('uc020bProjectionAcknowledge'),
@@ -41,6 +42,7 @@
   function refresh() {
     const trusted = !busy && !invalidated && caseMatches() && requestMatches();
     const paused = uncertain !== null;
+    buttons['bind-approved-amount'].disabled = !trusted || paused || stage !== 'IDLE';
     buttons.inspect.disabled = !trusted || paused || !['IDLE','QUOTED'].includes(stage);
     buttons.prepare.disabled = !trusted || paused || stage !== 'QUOTED' || quote === null;
     buttons.acknowledge.disabled = !trusted || paused || stage !== 'WAITING' ||
@@ -99,6 +101,7 @@
       throw new Error('La resposta no correspon a la petició original. Conserva l’identificador i concilia.');
     }
     const expected = {
+      'bind-approved-amount': ['APPROVED_AMOUNT_BOUND'],
       inspect: ['QUOTE_PREVIEW'], prepare: ['WAITING_RECONFIRMATION','READY_FOR_WEB'],
       acknowledge: ['READY_FOR_WEB'], complete: ['DONE'], reconcile: ['DONE'],
       'reconcile-notification': ['NOTIFICATION_RECORDED']
@@ -106,7 +109,11 @@
     if (!expected[action].includes(result.status)) {
       throw new Error('La fase rebuda no coincideix amb la sol·licitud. Cal conciliació.');
     }
-    if (action === 'inspect') {
+    if (action === 'bind-approved-amount') {
+      if (typeof result.idempotency_reused !== 'boolean' || result.commercial_applied !== false) {
+        throw new Error('No s’ha verificat la preparació de l’import aprovat.');
+      }
+    } else if (action === 'inspect') {
       if (result.requires_reconfirmation !== true || result.commercial_applied !== false ||
           !/^[0-9]{1,10}\.[0-9]{2}$/.test(result.proposed_net || '') ||
           !/^[A-Za-z0-9._:-]{2,80}$/.test(result.quote_revision || '') ||
@@ -138,11 +145,12 @@
       refresh(); return;
     }
     if (action === 'prepare' && (stage !== 'QUOTED' || quote === null)) return;
+    if (action === 'bind-approved-amount' && stage !== 'IDLE') return;
     if (action === 'acknowledge' && stage !== 'WAITING' && uncertain !== 'acknowledge') return;
     if (action === 'complete' && stage !== 'READY') return;
     if (action === 'reconcile-notification' && stage !== 'DONE') return;
     let binding;
-    try { binding = bindIdentity(action === 'inspect'); }
+    try { binding = bindIdentity(action === 'inspect' || action === 'bind-approved-amount'); }
     catch (error) { status(error.message); refresh(); return; }
     let proof = null;
     if (action === 'acknowledge') {
@@ -159,7 +167,9 @@
     try {
       const result = await call(action, binding.uuid, binding.requestId, proof);
       uncertain = null;
-      if (action === 'inspect') {
+      if (action === 'bind-approved-amount') {
+        status('Import aprovat preparat al SIF. Consulta la tarifa abans de reconfirmar; cap cobrament habilitat.');
+      } else if (action === 'inspect') {
         quote = {net: result.proposed_net, revision: result.quote_revision};
         stage = 'QUOTED'; confirmed.checked = false; proofInput.value = '';
         offer('Import proposat: ' + quote.net + ' € · Revisió: ' + quote.revision);
@@ -214,7 +224,7 @@
   }
   proofInput.addEventListener('input', refresh);
   confirmed.addEventListener('change', refresh);
-  for (const action of ['inspect','prepare','acknowledge','complete','reconcile','reconcile-notification']) {
+  for (const action of ['inspect','bind-approved-amount','prepare','acknowledge','complete','reconcile','reconcile-notification']) {
     buttons[action].addEventListener('click', () => { void execute(action); });
   }
   buttons.retry.addEventListener('click', () => { if (uncertain !== null) void execute(uncertain); });

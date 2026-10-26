@@ -17,7 +17,7 @@ function mock(state = {}, responses = {}) {
   const ids = [
     'evidence', 'validation', 'proof','decision','reviewed','submit','resolve','requestCase',
     'uc020bProjectionRequestId', 'uc020bProjectionConsentProof', 'uc020bProjectionConfirmed',
-    'uc020bProjectionOffer','uc020bProjectionStatus','uc020bProjectionInspect',
+    'uc020bProjectionOffer','uc020bProjectionStatus','uc020bProjectionInspect','uc020bProjectionBind',
     'uc020bProjectionPrepare','uc020bProjectionAcknowledge','uc020bProjectionComplete',
     'uc020bProjectionReconcile','uc020bProjectionNotify','uc020bProjectionRetry'
   ];
@@ -50,6 +50,8 @@ function mock(state = {}, responses = {}) {
       if (answer) return answer;
     }
     switch(action) {
+      case 'bind-approved-amount': return boundReply({status:'APPROVED_AMOUNT_BOUND',
+        idempotency_reused:false,commercial_applied:false});
       case 'inspect': return boundReply({status:'QUOTE_PREVIEW',proposed_net:'80.00',
         quote_revision:'rev1',requires_reconfirmation:true,commercial_applied:false,internal_reason:'PRIVATE'});
       case 'prepare': return boundReply({status:'WAITING_RECONFIRMATION',
@@ -76,6 +78,25 @@ function mock(state = {}, responses = {}) {
   return {elements, calls, fire};
 }
 (async () => {
+  const bound=mock();
+  await bound.fire('uc020bProjectionBind');
+  ok(bound.calls.length===1 && bound.calls[0].action==='bind-approved-amount'
+    && !bound.elements.uc020bProjectionInspect.disabled
+    && bound.elements.uc020bProjectionPrepare.disabled,
+    'amount binding only prepares SIF and still requires a read-only quote');
+  await bound.fire('uc020bProjectionInspect');
+  ok(bound.calls[1].requestId===bound.calls[0].requestId
+    && bound.elements.uc020bProjectionBind.disabled,
+    'bound amount keeps the original request and cannot bind after quoting');
+  const uncertainBinding=mock({}, {'bind-approved-amount':n=>n===1?new Error('uncertain commit'):null});
+  await uncertainBinding.fire('uc020bProjectionBind');
+  ok(uncertainBinding.elements.uc020bProjectionInspect.disabled
+    && !uncertainBinding.elements.uc020bProjectionRetry.disabled,
+    'uncertain amount binding blocks a new quote until same-case recovery');
+  await uncertainBinding.fire('uc020bProjectionRetry');
+  ok(uncertainBinding.calls.length===2 && uncertainBinding.calls[1].requestId===uncertainBinding.calls[0].requestId
+    && uncertainBinding.calls[1].action==='bind-approved-amount',
+    'amount recovery reuses the existing binder idempotency and original request');
   const a = mock();
   ok(a.elements.uc020bProjectionPrepare.disabled,'preparation disabled before authorized quote');
   ok(a.elements.uc020bProjectionAcknowledge.disabled,'confirmation disabled before preview and consent');
@@ -162,6 +183,12 @@ function mock(state = {}, responses = {}) {
   // A valid DONE for another journal must remain an uncertain response. The
   // same rule covers an omitted ID and notification-only recovery after DONE.
   for (const wrongId of [undefined, 'uc020b:foreign:request:99']) {
+    const badBinding=mock({}, {'bind-approved-amount':response({request_id:wrongId,
+      status:'APPROVED_AMOUNT_BOUND',commercial_applied:false,idempotency_reused:false})});
+    await badBinding.fire('uc020bProjectionBind');
+    ok(badBinding.elements.uc020bProjectionInspect.disabled
+      && !badBinding.elements.uc020bProjectionRetry.disabled,
+      'unbound amount response cannot enable the quote');
     const done = {request_id:wrongId,status:'DONE',idempotency_reused:false,web_applied:true};
     const complete = mock({}, {
       prepare:(_n,call)=>response({request_id:call.requestId,status:'READY_FOR_WEB',

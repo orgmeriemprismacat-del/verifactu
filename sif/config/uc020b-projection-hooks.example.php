@@ -7,6 +7,13 @@ declare(strict_types=1);
 // commercial configuration. An approved project owner must implement each
 // callback using independently trusted SIF/WEB sources and documented
 // category, retention, role and tax policies before any DEV activation.
+// Optional additional key `notification`:
+// ['template_code'=>'COURSE_PRICE_UPDATED_ALUMNE', 'template_version'=>APPROVED_VERSION,
+//  'approve_template'=>Closure(string $code,string $version,array $case):bool].
+// Omit until approved. Used ONLY by the separately granted reconcile-notification
+// action; complete/reconcile never implicitly enqueue. No default version/approval.
+// bind-approved-amount uses resolve_quote inside the existing binder transaction;
+// it requires its own explicitly configured role and UC020B_* case grant.
 return [
     // actor, locked case, locked operation, optional server-generated proposal
     'authorize_case' => static fn(

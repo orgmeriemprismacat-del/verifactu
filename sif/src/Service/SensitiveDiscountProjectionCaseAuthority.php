@@ -14,7 +14,7 @@ use Prisma\Sif\Exception\SifException;
 final class SensitiveDiscountProjectionCaseAuthority
 {
     private const ACTIONS = [
-        'inspect','prepare','acknowledge','complete',
+        'inspect','bind-approved-amount','prepare','acknowledge','complete',
         'reconcile','reconcile-notification',
     ];
     /** @var array<string,list<string>> */
@@ -131,7 +131,7 @@ final class SensitiveDiscountProjectionCaseAuthority
         if (count($work) > 1 || ($work !== []
             && (($work[0]['UUID_VALIDATION'] ?? null) !== $validation
                 || ($work[0]['WORK_KIND'] ?? null) !== 'PRICE_PROJECTION'))
-            || (!in_array($action, ['inspect','prepare'], true) && $work === [])) {
+            || (!in_array($action, ['inspect','bind-approved-amount','prepare'], true) && $work === [])) {
             throw SifException::forbidden('UC020b projection business request belongs to another case or does not exist.');
         }
 

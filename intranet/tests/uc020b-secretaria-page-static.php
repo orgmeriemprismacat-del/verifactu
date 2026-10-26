@@ -49,6 +49,7 @@ $checks=[
     'projection fieldset has a stable case-bound request id'=>str_contains($page,'id="uc020bProjectionPanel"')&&str_contains($page,'id="uc020bProjectionRequestId"'),
     'projection cannot collect raw sensitive category or price'=>str_contains($page,'id="uc020bProjectionConsentProof"')&&!str_contains($page,'id="uc020bProjectionInternalReason"'),
     'projection phases begin disabled'=>str_contains($page,'id="uc020bProjectionComplete" type="button" disabled')&&str_contains($page,'id="uc020bProjectionAcknowledge" type="button" disabled'),
+    'approved amount binding is an explicit disabled action'=>str_contains($page,'id="uc020bProjectionBind" type="button" disabled'),
     'projection JS uses CSP nonce and local path'=>str_contains($page,'src="js/uc020b-price-projection.js"')&&str_contains($page,'<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,\'UTF-8\') ?>" src="js/uc020b-price-projection.js"'),
 ];
 $pass=0;$fail=0;
