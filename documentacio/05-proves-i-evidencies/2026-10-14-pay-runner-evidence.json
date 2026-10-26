@@ -1,0 +1,311 @@
+{
+  "format": "prisma.pay-runner-offline-evidence/1",
+  "captured_at_utc": "2026-10-14T10:35:41.947119+00:00",
+  "baseline_commit": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "php_version": "8.4.24",
+  "source_acquisition": "selective connector-retrieved source snapshot; byte-for-byte Git blob SHA checks; not a full checkout",
+  "changed_php_files": [
+    {
+      "path": "sif/tests/run-pay-domain-tests.php",
+      "git_blob_sha": "2ab36cfef97f2baeaf36244ff1e64cb527771282",
+      "sha256": "7cd376c18c54700a249961bc21201fce289cb75ce02ec5c39c0bccfb48ee6dab"
+    },
+    {
+      "path": "sif/tests/run-pay-domain-runner-contract.php",
+      "git_blob_sha": "4804fde5eb97d9ccfd5b12f019ed25de014961da",
+      "sha256": "aa47f42ae623d7e85c6ed645b630e2c17a86b3e21a8303ede6979bb0caa08b10"
+    }
+  ],
+  "baseline_sources": [
+    {
+      "path": "sif/tests/bootstrap.php",
+      "git_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "sha256": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+      "matches_pinned_baseline": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "matches_pinned_baseline": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "git_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+      "matches_pinned_baseline": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "matches_pinned_baseline": true
+    },
+    {
+      "path": "sif/src/Service/RedsysSignatureValidator.php",
+      "git_blob_sha": "f4fb1bf713d9e63407bcbdb7f7f5f0250ea7c4be",
+      "sha256": "a1e952169eabe25e46c90cadc8f3c3a643628c8c2885a1a248ac0bd52c4ffedc",
+      "matches_pinned_baseline": true
+    },
+    {
+      "path": "sif/tests/Unit/RedsysSignatureValidatorTest.php",
+      "git_blob_sha": "055f0248746f4c32d87ec4ac297e27b43a4c3904",
+      "sha256": "62ef4de8483d0f580c1fd92b6bfcd20ad034184d774bd9e9362f1e56072e68d3",
+      "matches_pinned_baseline": true
+    }
+  ],
+  "php_lint": {
+    "passed": 8,
+    "failed": 0,
+    "files": [
+      {
+        "path": "sif/tests/run-pay-domain-tests.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/tests/run-pay-domain-runner-contract.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/tests/bootstrap.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/tests/Support/Assert.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/src/Service/RedsysSignatureValidator.php",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "path": "sif/tests/Unit/RedsysSignatureValidatorTest.php",
+        "exit_code": 0,
+        "status": "PASS"
+      }
+    ]
+  },
+  "runner_control": {
+    "command": "php sif/tests/run-pay-domain-runner-contract.php",
+    "exit_code": 0,
+    "checks_passed": 25,
+    "checks_failed": 0,
+    "scope": "synthetic runner fixtures, not application test-class coverage",
+    "stdout": "[PASS] offline inventory: 16 existing files, no bootstrap\n[PASS] MySQL inventory: 23 existing files, no bootstrap\n[PASS] help has no execution\n[PASS] invalid selection rejected before bootstrap: --typo\n[PASS] invalid selection rejected before bootstrap: --mysql --help\n[PASS] invalid selection rejected before bootstrap: --json --json\n[PASS] invalid selection rejected before bootstrap: --only=\n[PASS] invalid selection rejected before bootstrap: --only=UnknownTest\n[PASS] invalid selection rejected before bootstrap: --only=../RedsysSignatureValidatorTest\n[PASS] invalid selection rejected before bootstrap: --only=RedsysCallbackTest\n[PASS] missing source is NOT_RUN, never PASS\n[PASS] default profile preserves all 16 offline test classes\n[PASS] subset is explicitly labelled and executes only one class\n[PASS] offline PASS never promotes infrastructure or activation\n[PASS] executed test and observed source hashes are reported\n[PASS] zero discovered methods fails closed\n[PASS] failed assertion retains nonzero exit and counts\n[PASS] exception data not copied to JSON\n[PASS] test stdout cannot corrupt or leak into JSON\n[PASS] early exit zero is INCOMPLETE_ABORT, not success\n[PASS] entrypoint mutation invalidates passing assertions\n[PASS] parse error produces structured blocked report\n[PASS] constructor failure cannot become empty success\n[PASS] MySQL requires explicit flag and blocked setup is not a failed business test\n[PASS] missing MySQL test file blocks before setup\n25 runner-control checks, 0 failed; no real MySQL/SMTP/Redsys used.\n"
+  },
+  "baseline_comparison_and_http": {
+    "baseline_commit": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+    "baseline_runner_git_blob": "9ac2649d6201afd9d22ca3538bc174c4c7207df3",
+    "candidate_runner_git_blob": "2ab36cfef97f2baeaf36244ff1e64cb527771282",
+    "regressions": [
+      {
+        "case": "unknown_argument",
+        "fixture": "synthetic classes; no application bootstrap, PDO or real services",
+        "baseline": {
+          "exit_code": 0,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": false,
+          "stdout_sha256": "b01b6bd462db9b3824a83ecee6d4ff9e1593ce93e234c4e0ff4938c5ba9a087b",
+          "empty_success_summary": false
+        },
+        "candidate": {
+          "exit_code": 2,
+          "bootstrap_called": false,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": true,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty_success_summary": false
+        }
+      },
+      {
+        "case": "empty_profile",
+        "fixture": "synthetic classes; no application bootstrap, PDO or real services",
+        "baseline": {
+          "exit_code": 0,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": false,
+          "stdout_sha256": "3f06143f26680ea3eb481c60f821226c83698fd01f79ad83f53e87a06888a1ad",
+          "empty_success_summary": true
+        },
+        "candidate": {
+          "exit_code": 2,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": false,
+          "stdout_sha256": "98ce3d8ac3b02d0ccd5f00e20e98f31d79f21439c5c6a3cff57334c85a6e9bec",
+          "empty_success_summary": false
+        }
+      },
+      {
+        "case": "help_combined_with_mysql",
+        "fixture": "synthetic classes; no application bootstrap, PDO or real services",
+        "baseline": {
+          "exit_code": 255,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": true,
+          "stderr_present": true,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty_success_summary": false
+        },
+        "candidate": {
+          "exit_code": 2,
+          "bootstrap_called": false,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": true,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty_success_summary": false
+        }
+      },
+      {
+        "case": "early_exit_zero",
+        "fixture": "synthetic classes; no application bootstrap, PDO or real services",
+        "baseline": {
+          "exit_code": 0,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": false,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty_success_summary": false
+        },
+        "candidate": {
+          "exit_code": 2,
+          "bootstrap_called": true,
+          "synthetic_mysql_setup_called": false,
+          "stderr_present": false,
+          "stdout_sha256": "773ead69848f259652ee9dab90aeff17822b5984857b1cd99a0e1510a7311607",
+          "empty_success_summary": false
+        }
+      }
+    ],
+    "cli_only_http_boundary": {
+      "status": "PASS",
+      "transport": "local PHP built-in server on 127.0.0.1",
+      "http_status": 403,
+      "bootstrap_called": false,
+      "hosting_validated": false
+    }
+  },
+  "existing_signature_test": {
+    "command": "php sif/tests/run-pay-domain-tests.php --only=RedsysSignatureValidatorTest --json",
+    "exit_code": 0,
+    "behavioral_methods": 7,
+    "source_inspection_methods": 2,
+    "report": {
+      "format": "prisma.pay-domain-test-report/1",
+      "started_at_utc": "2026-10-14T10:35:41+00:00",
+      "php": "8.4.24",
+      "mode": "offline",
+      "selection": "subset",
+      "selected_files": [
+        "Unit/RedsysSignatureValidatorTest.php"
+      ],
+      "status": "PASSED_OFFLINE",
+      "passed": 9,
+      "failed": 0,
+      "files_completed": 1,
+      "results": [
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testValidNotificationDecodesAndNormalizesSignedPayload",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testValidSha512V2NotificationIsVerifiedAndNormalized",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testInvalidSha512V2SignatureIsRejected",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testExpectedMerchantCodeAcceptsMatchingSignedPayload",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testExpectedMerchantCodeRejectsDifferentSignedMerchant",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testUnexpectedTransactionTypeIsRejected",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testMissingMerchantKeyRejectsNotificationBeforeTrustingPayload",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testAmountNormalizationUsesIntegerCents",
+          "status": "PASS"
+        },
+        {
+          "test": "Prisma\\Sif\\Tests\\Unit\\RedsysSignatureValidatorTest::testSourceDoesNotHardcodeRedsysSecret",
+          "status": "PASS"
+        }
+      ],
+      "environment_validation": {
+        "hosting": "NOT_EXECUTED",
+        "smtp_real": "NOT_EXECUTED",
+        "mysql_hosting": "NOT_EXECUTED",
+        "redsys_sandbox": "NOT_EXECUTED"
+      },
+      "code_completeness": "NOT_ASSESSED",
+      "production_authorized": false,
+      "deployment_performed": false,
+      "readyToActivate": false,
+      "entrypoint_hashes_before_sha256": {
+        "bootstrap.php": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+        "Unit/RedsysSignatureValidatorTest.php": "62ef4de8483d0f580c1fd92b6bfcd20ad034184d774bd9e9362f1e56072e68d3"
+      },
+      "changed_entrypoints": [],
+      "loaded_php_hashes_at_finish_sha256": {
+        "sif/tests/run-pay-domain-tests.php": "7cd376c18c54700a249961bc21201fce289cb75ce02ec5c39c0bccfb48ee6dab",
+        "sif/tests/bootstrap.php": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+        "sif/src/autoload.php": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+        "sif/tests/Unit/RedsysSignatureValidatorTest.php": "62ef4de8483d0f580c1fd92b6bfcd20ad034184d774bd9e9362f1e56072e68d3",
+        "sif/src/Service/RedsysSignatureValidator.php": "a1e952169eabe25e46c90cadc8f3c3a643628c8c2885a1a248ac0bd52c4ffedc",
+        "sif/tests/Support/Assert.php": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+        "sif/src/Exception/SifException.php": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d"
+      },
+      "captured_output_bytes": 0,
+      "captured_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "finished_at_utc": "2026-10-14T10:35:41+00:00"
+    }
+  },
+  "not_executed": [
+    "full_real_offline_PAY_profile",
+    "full_general_suite",
+    "real_MySQL_test_suite",
+    "MySQL_multiprocess_concurrency",
+    "hosting",
+    "FTPS",
+    "SMTP",
+    "Redsys_sandbox",
+    "AEAT",
+    "full_release_build",
+    "CI"
+  ],
+  "production_authorized": false,
+  "deployment_performed": false,
+  "readyToActivate": false,
+  "limits": [
+    "Entrypoint hashes cover bootstrap and selected test files before/after; loaded PHP hashes are observed at finish, not an immutable full-repository manifest.",
+    "Runner is not an OS/network sandbox; only reviewed allowlisted test classes should be executed.",
+    "JSON omits captured test stdout and exception messages; stderr and outputs deliberately flushed by test code are not a complete data-loss-prevention boundary."
+  ]
+}
