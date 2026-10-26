@@ -2011,7 +2011,12 @@
     "inc/UC020bPendingSelectionGuard.php",
     "inc/UC020bPendingStageRecovery.php",
     "inc/UC020bSensitiveDiscountAdmission.php",
-    "inc/UC020bWebStageClient.php"
+    "inc/UC020bWebStageClient.php",
+    "inc/PackEnrollmentMoneyAllocator.php",
+    "inc/PackEnrollmentPostCommitMailer.php",
+    "inc/PackEnrollmentRequestFingerprint.php",
+    "inc/PackIntentResponseGuard.php",
+    "inc/PackPaymentConfirmationPost.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

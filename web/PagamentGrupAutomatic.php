@@ -51,9 +51,28 @@ class PagamentGrupAutomatic {
       WHERE rg.IDPAG = ? AND TIPUS_INSC = 'G' AND (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M')
       AND GTAF IS NOT NULL AND GTAF!='' GROUP BY rg.IDPAG";
 
-      $cnsInscPack = "SELECT SUM(i.A_PAGAR), SUM(i.PAGAMENT), i.CORREU, i.DNI, i.OBSERVACIONS, FRACCIONAT
-         FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
-         (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M') GROUP BY IDPAG";
+      $cnsInscPack = "SELECT
+         (SELECT CASE WHEN COUNT(*) = COUNT(p.A_PAGAR) THEN SUM(p.A_PAGAR) ELSE NULL END
+             FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_due,
+         (SELECT COALESCE(SUM(p.PAGAMENT),0) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_paid,
+         i.CORREU, i.DNI, i.OBSERVACIONS,
+         (SELECT MAX(p.FRACCIONAT) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_fractioned
+         FROM inscripcions i
+         WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
+           AND i.`INSC CURS` IN ('0','1','M')
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions mixed
+              WHERE mixed.IDPAG=i.IDPAG
+                AND mixed.`INSC CURS` IN ('0','1','M')
+                AND (mixed.TIPUS_INSC IS NULL OR mixed.TIPUS_INSC<>'P')
+           )
+         ORDER BY i.ID ASC LIMIT 1";
 
       $cnsInscripcionsPack = "SELECT ANY, MES, CURS
       FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
@@ -163,21 +182,25 @@ class PagamentGrupAutomatic {
           throw new Exception('',24043);
         }
 
-        $stmtAlumne->bind_param("d", $idPag);
-        $stmtInscAlumne->bind_param("d", $idPag);
-        $stmtInfoPack->bind_param("d", $idInfoPack);
-        $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
+        $stmtAlumne->bind_param("i", $idPag);
+        $stmtInscAlumne->bind_param("i", $idPag);
+        $stmtInfoPack->bind_param("i", $idInfoPack);
+        $stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
 
         /* Calculem les dades de la inscripcio */
-        $stmtAlumne->execute();
-        $stmtAlumne->store_result();
-        if ( $stmtAlumne->num_rows() > 0 ) {
-          $stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc);
-          $stmtAlumne->fetch();
+        if (!$stmtAlumne->execute() || !$stmtAlumne->store_result()) {
+          throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+        }
+        if ( $stmtAlumne->num_rows === 1 ) {
+          if (!$stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc)
+             || $stmtAlumne->fetch() !== true) {
+             throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+          }
 
-          // echo $cnsInscPack."<br>";
-          // echo $totalPag." ".$pagament." ".$correu." ".$dni." ".$observacions." ".$fraccInsc."<br>";
+          // No derived balance becomes a bank/fiscal entitlement here.
+          // PAY/SIF perform independent locked checks before any intent.
+          self::assertDisplayBalance($totalPag, $pagament);
 
           if ($totalPag!=null and $totalPag!='')
              $this->aPagar = new Numero($totalPag);
@@ -202,55 +225,59 @@ class PagamentGrupAutomatic {
           if ($fraccInsc == 0) $this->fraccInsc = false;
           else $this->fraccInsc = true;
 
-          //A partir d'observacions, busco el idpag
-          $arrObs = explode(' ',$observacions);
-          $i = 0; $trobat = 0;
-          while ( $i < count($arrObs) && !$trobat ) {
-             if ( explode('|', $arrObs[$i])[0] == 'PACK' ) {
-                $idPack = explode('|', $arrObs[$i])[1];
-                $trobat = 1;
-             }
-             $i++;
-          }
-
-          if ($idPack!=null and $idPack!='')
-             $this->codi = new Text($idPack);
-          else
-             $this->codi = null;
-
+          // Historical PACK identity is a single marker in OBSERVACIONS.
+          // Missing, malformed and conflicting markers must never be treated
+          // as a valid PAY checkout or as a different pack's title.
+          $idPack = self::packIdFromLegacyObservations((string) $observacions);
+          $this->codi = new Text((string) $idPack);
           $idInfoPack = $idPack;
-          $stmtInfoPack->execute();
-          $stmtInfoPack->bind_result($titolPack);
-          $stmtInfoPack->fetch();
-
-          if ($titolPack!=null and $titolPack!='')
-            $this->titol = new Text($titolPack);
-          else
-            $this->titol = null;
+          if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack)
+             || $stmtInfoPack->fetch() !== true
+             || !is_string($titolPack) || trim($titolPack) === '') {
+             throw new RuntimeException('PACK_VIEW_INFO_NOT_FOUND');
+          }
+          $this->titol = new Text($titolPack);
 
           $cnt = 0;
 
           require_once 'EdicioPack.php';
-          $stmtInscAlumne->execute();
-          $stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd);
-          while ( $stmtInscAlumne->fetch() ) {
+          if (!$stmtInscAlumne->execute()
+             || !$stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd)) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+          }
+          while (true) {
+            $memberFetch = $stmtInscAlumne->fetch();
+            if ($memberFetch === null) break;
+            if ($memberFetch !== true || $cnt >= 2000) {
+               throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+            }
             $anyInsc = $anyEd;
             $mesInsc = $mesEd;
             $cursInsc = $cursEd;
 
-            $stmtInfoCurs->execute();
-            $stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-            $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd);
-            $stmtInfoCurs->fetch();
+            if (!$stmtInfoCurs->execute()
+                || !$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+                    $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd)
+                || $stmtInfoCurs->fetch() !== true) {
+               throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
+            }
 
-            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, $dispositiu,
+            // This WEB constructor only receives IDPAG; $dispositiu was never
+            // initialized. Preserve the same desktop fallback as the GRUP view.
+            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, 'ordinador',
             $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
             $dataResEd, $fissEd, $estatEd);
 
             $this->edicions[$cnt]->setInfo();
             $cnt++;
           }
+          if ($cnt < 1) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_NOT_FOUND');
+          }
 
+        }
+        else {
+           throw new RuntimeException('PACK_VIEW_SCOPE_NOT_FOUND');
         }
         $connexio4->closeStmt();
         $connexio3->closeStmt();
@@ -262,6 +289,63 @@ class PagamentGrupAutomatic {
       $connexio3->desconectarBD();
       $connexio2->desconectarBD();
       $connexio->desconectarBD();
+   }
+
+   /**
+    * Validate read-only legacy group/pack totals in integer cents.
+    * This is a display safety boundary, never fiscal coverage or permission
+    * to allocate another CHARGE. The PAY/SIF intent checks remain mandatory.
+    */
+   private static function assertDisplayBalance(mixed $due, mixed $paid): void {
+      require_once __DIR__ . '/inc/RedsysExactMoney.php';
+      if ((!is_string($due) && !is_int($due))
+          || (!is_string($paid) && !is_int($paid))) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
+      try {
+         $dueCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $due)
+         );
+         $paidCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $paid)
+         );
+      } catch (RuntimeException $error) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE', 0, $error);
+      }
+      if ($dueCents <= 0 || $paidCents > $dueCents) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
+   }
+
+   /**
+    * Read one historical PACK|ID_PACK marker from the legacy description.
+    * ID_PACK is an INT column. This is display metadata only, not a payer,
+    * bank, fiscal-recipient or invoice authorization.
+    */
+   private static function packIdFromLegacyObservations(string $observacions): int {
+      $packId = null;
+      foreach (preg_split('/\\s+/', trim($observacions), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+         if ($token !== 'PACK' && !str_starts_with($token, 'PACK|')) {
+            continue;
+         }
+         if (preg_match('/^PACK\\|([0-9]+)$/D', $token, $match) !== 1) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $number = ltrim($match[1], '0');
+         if ($number === '' || strlen($number) > 10
+             || ($number !== '' && (strlen($number) === 10 && strcmp($number, '2147483647') > 0))) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $current = (int) $number;
+         if ($packId !== null && $packId !== $current) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_CONFLICT');
+         }
+         $packId = $current;
+      }
+      if ($packId === null) {
+         throw new RuntimeException('PACK_VIEW_REFERENCE_NOT_FOUND');
+      }
+      return $packId;
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -701,8 +785,11 @@ class PagamentGrupAutomatic {
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
       }
 
-      if ($this->tipusInsc === 'P'
-          && filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+      if ($this->tipusInsc === 'P') {
+         // A new PACK charge must never bypass fiscal confirmation.
+         if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+            return '<p role="status">El pagament del pack no està disponible temporalment. Contacta amb secretaria.</p>';
+         }
          require_once __DIR__ . '/PackCheckoutToken.php';
          $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');

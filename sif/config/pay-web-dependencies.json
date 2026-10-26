@@ -79,5 +79,7 @@
   "inc/PayPackStatusClient.php",
   "ajax/consultar_estat_pagament_pack.php",
   "js1619773569/pay-pack-return.js",
-  "respostaPagamentPack.php"
+  "respostaPagamentPack.php",
+  "inc/PackIntentResponseGuard.php",
+  "inc/PackPaymentConfirmationPost.php"
 ]

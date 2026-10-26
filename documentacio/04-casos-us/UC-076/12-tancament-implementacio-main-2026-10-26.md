@@ -54,3 +54,12 @@ Després de la integració: configurar i aprovar política, causes/justificacion
 
 
 Reconciliació reproduïda amb mainbf: el guard de persistència d’UC-020 converteix l’error PDO d’alerta operacional en `SifException` 503. S’adapta només l’expectativa tipada del test UC-077; es conserven les comprovacions de rollback conjunt de cua, registre, incidència i journal, i recuperació posterior. No es reverteix el guard integrat.
+
+
+## Reconciliació posterior amb main7bfe070 (UC015)
+
+GitHub ha rebutjat el primer merge per conflictes: UC015 s’havia integrat després del tall bf529. S’ha incorporat íntegrament `main@7bfe070da5398c5a26d5d9252ccafdb451820923`, arbre verificat `311370b65c5077149049d088aa1b9fd83cab608d`. El manifest en conflicte es resol per unió additiva, preservant els dos fronts. Cap writer UC076 ha canviat.
+
+El checker canònic reproduïa FAIL perquè UC015 havia afegit dues dependències privades i el recompte antic continuava81. **SUPERADA PARCIALMENT** l’afirmació anterior de comprovador executable intacte: s’actualitza el recompte exacte a83 i es comprova explícitament la presència de `PackIntentResponseGuard.php` i `PackPaymentConfirmationPost.php`, tots dos exactes de main7bf. No s’elimina cap validació ni s’altera el manifest històric/loader/gates.
+
+Procedència final **190 binds/2.012 fonts**, manifest1.194 SIF/128 WEB/690 WEB-runtime. Es repeteixen el checker, inspector, builder,19 comprovacions comuns UC076,22 casos d’implementació UC076 i15 casos de cua UC077, tots PASS. També passen tres runners UC015 de decimals, forma d’entrada i clausura PAY. Els97 runners del tall bf529 continuen evidència d’aquell arbre; aquestes repeticions acrediten el delta posterior, sense atribuir97 execucions noves a main7bf. Vegeu els fitxers `uc076-postmerge-*`. No s’executen proves d’entorn.

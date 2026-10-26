@@ -61,3 +61,14 @@ preparava l'operació. No és un rebuig d'aprovació ni un bypass pendent.
 S'incorpora el nou main a la candidata; únic conflicte al registre de decisions,
 resolt per unió de les dues entrades. Codi UC047 propi preservat i regressions
 reexecutades. El gate PACK es revalida també amb els nous serveis UC020.
+
+
+## Resultat verificat de la instrucció
+
+GitHub ha confirmat merged=true per #946 (`bf529eff422da73372b4441a9e2944f9456cd4b8`)
+i #1311 (`df6aebefdbb94ec62f85b9a6c2bb49212a71b026`). Reexecució sobre aquest
+main: UC015 57/57 + builder estricte/2 inspectors/2.810 fitxers PASS; UC047
+247 contractes core i runner offline PASS. [Tancament de desenvolupament del
+subcas i matriu d'acceptació DEV](../../documentacio/04-casos-us/UC-015/2026-10-26-tancament-desenvolupament-i-acceptacio-dev.md).
+Integració completada; verificació de hosting, acceptació DEV i desplegament
+continuen no executats pel bloqueig material d'accés descrit, sense activació.
