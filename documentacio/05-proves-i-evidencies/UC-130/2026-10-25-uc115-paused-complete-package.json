@@ -1,0 +1,257 @@
+{
+  "status": "CODE_PACKAGE_COMPLETE_VERIFIED_LOCALLY_NOT_DEPLOYED",
+  "recorded_at_utc": "2026-10-25T21:26:23.007181+00:00",
+  "decision": {
+    "reference": "00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+    "scope": "Temporary disable of the orphaned waiting-list UI following the responsible user continuation instruction; UC115 service remains postponed",
+    "waitlist_reservations_implemented": false,
+    "legacy_get_smtp_handler_promoted": false,
+    "stub_handler_added": false,
+    "dependency_gate_relaxed": false,
+    "manifest_entries_removed": 0
+  },
+  "user_instruction": {
+    "proposed_action": "Vols que desactivi aquests formularis mentre continuï ajornada?",
+    "response": "continua",
+    "scope": "continue temporary form deactivation; no new reservations/contact service or operations"
+  },
+  "owner_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+  "main_parent_sha": "3831f9142ddaf19eaa35f3b37ed713f83eeaed4f",
+  "runtime": {
+    "node": "v24.19.0",
+    "php": "8.4.27"
+  },
+  "source_provenance": [
+    {
+      "path": "web/Edicio.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "a2a8b70110406b0e071ccd6fead6f607268330cc",
+      "current_blob": "b8cdcc8f19fb19fea20798d2961f7e50a72fab44",
+      "sha256": "86203b41783ecab39511068d8c5074b0a1d1256c00c836ad8b1ffb8f723394bb",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/EdicioPack.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "1f03318350e543ee69d9d79da47d33d5f762b01c",
+      "current_blob": "24f82755bc40e138cb166d911b8a6e979820e9a4",
+      "sha256": "63c43680eb94c7950a8d3d93e533bfb309dcd011a58e0ddab1fb0c939e3ff75d",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/js1619773569/mostrarCursPostLoad.min.js",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "4e49c3cabbcd4d72ce2476cc723ab4a97fbd23c2",
+      "current_blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc",
+      "sha256": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/js1619773569/mostrarPackPostLoad.min.js",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "feddf01229ffe6a35fcc3b60d5e06911275c1440",
+      "current_blob": "5bc979c9d5830c338d91b5016bc0f1412ee00d2e",
+      "sha256": "f66c44381c62f47b9861b04632718460572a5d0924130b96303be35ef65d9445",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/js1619773569/mostrarTallerPostLoad.min.js",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "4e49c3cabbcd4d72ce2476cc723ab4a97fbd23c2",
+      "current_blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc",
+      "sha256": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/pagina_curs.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "b27553c1afe37b4cf01e1949c27a3da417171af9",
+      "current_blob": "c6c098d77469b2ab5d3901875d695c08d435d408",
+      "sha256": "dbb408d6b9b3e14df27625dfc69304d0143e108662a29be9257f5fce3eac820d",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/pagina_pack.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "bc328311a7d83c8c62d6f988bc452ea585a8c7b4",
+      "current_blob": "6dd21190d3b567a6e736d6e23e2b0cf309d6c116",
+      "sha256": "5d6bb0ca6ed5708453b9345124e576e5dde63ec5fdeccd9c7b667ed0b658afc8",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/pagina_taller.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "9e4b2693600c2cb363444b7a48dd632acf252ff4",
+      "current_blob": "349bd299140dda66941814245d17e26a295e5257",
+      "sha256": "6ffd513e741edbd1dc85f701cf7cfe8425eb422400172c21bb0bff1b5740d907",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": true
+    },
+    {
+      "path": "web/tests/web_pay_route_recovery_frontend_test.cjs",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": "01fc5c981dd380cc74f372eb74d696facfd8fa2a",
+      "current_blob": "08d6716a733d14fdccc3418e3434769fa9d5ab0c",
+      "sha256": "882db924be332b85b281aeb76eaf3d6091120726f9456b3ed9c3386ec4bf169c",
+      "classification": "BOUNDED_EXISTING_OWNER_FILE_CHANGE",
+      "production_runtime": false
+    },
+    {
+      "path": "web/tests/uc115_paused_forms_render_test.php",
+      "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+      "before_blob": null,
+      "current_blob": "9ef6aa1f5e37d8d0dd38e32136cdb8ac3ac5b836",
+      "sha256": "a573a63d9ae4b82dcb2e4d60ffcae2e7c7aac9af0e0d070714b5a6c0b26aa290",
+      "classification": "NEW_REPRODUCIBLE_RENDER_REGRESSION",
+      "production_runtime": false
+    }
+  ],
+  "native_package": {
+    "snapshot": "ATTEMPT_05_UC115_FORMS_DISABLED_SOURCE_VERIFIED",
+    "native_output": "/workspace/work/uc130-pay-complete-20261025-05",
+    "verified_at_utc": "2026-10-25T21:24:57Z",
+    "current_source_tree_rebuilt": true,
+    "source_parent_sha": "88a21efde567e0dea8b6ed7c5bc7872ad84980b1",
+    "source_working_tree_modified": true,
+    "copied_files": 2599,
+    "manifest_sha256": "54e0e53a09a1e0781cd96e1c1dd2e8638c76bc23e7ee285867fbcde7bcbc6c03",
+    "sif_code_report_sha256": "7aedc3e9376b61c0c9a8c451a53e02f2ff595018f9ac55f23575d21177294982",
+    "web_dependency_report_sha256": "e4a2b282e7bd6230d7c71d9367b32e6355a6c201c94ee20401174f6cd04478c8",
+    "sif_complete": true,
+    "sif_checked_php": 834,
+    "sif_missing": [],
+    "sif_syntax_errors": [],
+    "web_checked_php": 600,
+    "web_syntax_errors": [],
+    "missing_required_files": [],
+    "missing_web_ajax_files": [],
+    "include_operations": 1110,
+    "include_sources": 363,
+    "include_missing": 0,
+    "dynamic_includes_pending": 0,
+    "copied_file_hashes_and_source_bytes": "PASS_ALL_2599_AT_NATIVE_ATTEMPT_05",
+    "copied_file_sha256_mismatches": 0,
+    "current_source_copy_mismatches": 0,
+    "current_checkout_sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+    "private_pack_and_grouped_boundaries": "PASS",
+    "private_uc130_service_and_schema_boundaries": "PASS",
+    "safe_paths_and_no_sensitive_runtime_sources": "PASS_PATH_ALLOWLIST_ONLY_NOT_A_UNIVERSAL_CONTENT_SECRET_ATTESTATION",
+    "release_guide_source_and_copy_sha256": "PASS",
+    "code_dependencies_complete": true,
+    "ready_to_activate": false,
+    "complete_archive_created": true,
+    "complete_package_claim": true,
+    "complete_package_scope": "DECLARED_CODE_DEPENDENCY_GATE_ONLY_NOT_HOSTING_OR_GLOBAL_UC_ACCEPTANCE"
+  },
+  "pay_review_archive": {
+    "path": "/workspace/work/uc130-pay-review-complete-20261025-05.tar.gz",
+    "filename": "uc130-pay-review-complete-20261025-05.tar.gz",
+    "sha256": "c966da6eb8b44d4b1531e3840d55e379cb3af31aec7468ffb84b16a147afd668",
+    "bytes": 13637084,
+    "entries": 2604,
+    "prefix": "UC130-PAY-REVIEW-NOT-DEPLOYMENT/",
+    "all_archive_members_match_verified_package_bytes": true,
+    "regular_files_only": true,
+    "no_absolute_or_parent_paths": true,
+    "no_symlinks_or_hardlinks": true,
+    "effective_runtime_configuration_files_included": false,
+    "schema_candidate_files_included": false,
+    "review_only": true,
+    "activation_authorized": false
+  },
+  "tests": [
+    {
+      "suite": "web_pay_route_recovery_frontend_test.cjs",
+      "result": "PASS",
+      "recovery_cases": 106,
+      "contact_requests": 18,
+      "pack_fragment_cases": 4,
+      "paused_waitlist_calls": 18,
+      "scope": "production JavaScript executed with DOM/AJAX doubles; no external requests"
+    },
+    {
+      "suite": "pay_domain_frontend_test.cjs",
+      "result": "PASS",
+      "scope": "existing frontend domain regression with doubles"
+    },
+    {
+      "suite": "uc115_paused_forms_render_test.php",
+      "result": "PASS",
+      "cases": 6,
+      "checks": 24,
+      "scope": "actual PHP renderers/Text/Date/Numero with synthetic params and course metadata; no DB, HTTP or SMTP"
+    },
+    {
+      "suite": "native strict package and inventory",
+      "result": "PASS",
+      "details": "actual builder --require-complete exit0; executable package test checks every copy, source SHA and private boundary; 774 SIF/806 WEB inventory"
+    },
+    {
+      "suite": "uc130_package_test.py",
+      "result": "PASS",
+      "checks": 23,
+      "scope": "main review-archive boundaries over synthetic Git trees"
+    },
+    {
+      "suite": "syntax and diff",
+      "result": "PASS",
+      "js_checked": 3,
+      "production_php_checked": 5,
+      "scope": "changed production sources; native package inspector also parses SIF834/WEB600"
+    }
+  ],
+  "independent_review": {
+    "result": "NO_MATERIAL_BLOCKER",
+    "no_rec_news_byte_preservation": "PASS_LITERAL_PREFIX_AND_SUFFIX_COMPARISON",
+    "render_cases_and_checks": "PASS_6_CASES_24_CHECKS",
+    "runtime_manifest_builder_and_historical_sources_unchanged": true
+  },
+  "previous_tests_not_rerun": {
+    "full_migration_runner_checks": 125,
+    "native_pay_http_checks": 41,
+    "owner_cases": 15,
+    "fraction_cases": 5,
+    "bridge_checks_per_variant": 58,
+    "scope": "previous versioned increment; SIF/economic runtime unchanged in this increment"
+  },
+  "main_review_package": {
+    "status": "PASS_REVIEW_ONLY_NOT_DEPLOYMENT",
+    "manifest_entries": 52,
+    "verified_archive_members": 54,
+    "path": "/workspace/work/uc130-intranet-review-complete-20261025.tar.gz",
+    "bytes": 132977,
+    "sha256": "ea2a9a0289f273a6d5063f54259781f0117cd1327c817544a3dcb51f022b7531",
+    "manifest_sha256": "b7dcd9b7744b0866a26c3d88ae97711a76e0767bf6b1cced79db25502ba884f9",
+    "repository_parent_sha": "3831f9142ddaf19eaa35f3b37ed713f83eeaed4f",
+    "working_tree_clean_at_build": false,
+    "all_source_archive_bytes_and_sha256": "PASS_52",
+    "checksum_manifest": "PASS",
+    "separate_companion_runtime_not_copied": true,
+    "safe_to_deploy": false
+  },
+  "operational_changes": {
+    "merge": false,
+    "hosting_validation": false,
+    "ddl_or_grants": false,
+    "flag_activation": false,
+    "bank": false,
+    "smtp": false,
+    "aeat": false,
+    "deployment": false
+  },
+  "limits": [
+    "Completeness covers declared code dependencies and local checks only, not global UC130/WEB acceptance",
+    "UC115 capacity/reservations remain postponed",
+    "Browser holding all old JS in memory does not receive an automatic remote update; missing legacy endpoint is not restored",
+    "Hosting credentials/DNS/TLS and operational installation not validated",
+    "Global fence protocol technical/load review and post-payment fiscal validation remain pending",
+    "17 UC107 tests remain explicitly deferred"
+  ]
+}
