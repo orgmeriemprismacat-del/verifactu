@@ -1156,7 +1156,23 @@
     "src/Repository/PdoFactRelationMaintenanceStore.php",
     "src/Service/FactRelationAuditPolicy.php",
     "src/Service/FactRelationMaintenancePolicy.php",
-    "src/Service/FactRelationMaintenanceService.php"
+    "src/Service/FactRelationMaintenanceService.php",
+    "src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+    "src/Contract/FiscalCorrectionCaseSourceInterface.php",
+    "src/Contract/FiscalCorrectionCaseStoreInterface.php",
+    "src/Repository/FiscalCorrectionCaseRepository.php",
+    "src/Service/FiscalCorrectionCaseExecutor.php",
+    "src/Service/FiscalCorrectionCaseNoEffectVerifier.php",
+    "src/Service/FiscalCorrectionCaseRuntime.php",
+    "src/Service/FiscalCorrectionCaseService.php",
+    "src/Service/FiscalCorrectionCaseSource.php",
+    "src/Service/FiscalCorrectionPolicyVersionGuard.php",
+    "src/Service/FiscalNoEffectApprovalPolicy.php",
+    "src/Service/FiscalNoEffectApprovalService.php",
+    "src/Service/FiscalNoEffectSourceEvidenceGuard.php",
+    "src/Service/FiscalNoEffectSourceUnavailableVerifier.php",
+    "src/Service/FiscalNoEffectSourceVerifier.php",
+    "src/Service/InternalFiscalNoEffectScopeResolver.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1973,7 +1989,12 @@
     "inc/UC020bPendingSelectionGuard.php",
     "inc/UC020bPendingStageRecovery.php",
     "inc/UC020bSensitiveDiscountAdmission.php",
-    "inc/UC020bWebStageClient.php"
+    "inc/UC020bWebStageClient.php",
+    "inc/PackEnrollmentMoneyAllocator.php",
+    "inc/PackEnrollmentPostCommitMailer.php",
+    "inc/PackEnrollmentRequestFingerprint.php",
+    "inc/PackIntentResponseGuard.php",
+    "inc/PackPaymentConfirmationPost.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
