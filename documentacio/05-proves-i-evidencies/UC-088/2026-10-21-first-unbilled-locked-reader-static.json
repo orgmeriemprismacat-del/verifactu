@@ -1,0 +1,121 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-21",
+  "main_sha_at_review": "bf492db536817dd200d075a8308df656cd75fb84",
+  "pr_number": 1099,
+  "scope": "SIF locked first-unbilled-payment fiscal recipient reader, conservative read-only stage; not bank settlement",
+  "files": [
+    {
+      "path": "sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
+      "sha": "f229923b33ff9f7daec296be4d6343e11c1553cc"
+    },
+    {
+      "path": "sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php",
+      "sha": "d3191ff24deb8c619352c9e3d5a58e4875d7cea8"
+    },
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "sha": "24d165a3255401360cbc5c30b5e0dcd6c9ed8d81"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "35172ca495eb4dce2fb3dd44a14b2c825b098c81"
+    },
+    {
+      "path": "sif/src/Service/PackRecipientPaymentSlicePlanner.php",
+      "sha": "09a0a41288bbfe1a3037e3fb7639c896e3451756",
+      "origin": "main, separately authored by PR #856"
+    }
+  ],
+  "verified_static": {
+    "status": "PASS",
+    "checks": 13,
+    "failed": 0,
+    "topics": [
+      "requires caller active SIF transaction",
+      "LEFT JOIN never drops missing fiscal-party line silently",
+      "validates operation IDPAG and source type",
+      "EUR, BILLABLE and allowed first-payment lifecycle",
+      "rejects existing operation F1",
+      "rejects old commercial invoice links",
+      "checks direct F1 and factura relationships per inscription",
+      "checks all old payment_transaction and redsys_payment_intent for IDPAG",
+      "history checks occur before pure plan selection",
+      "fake PDO rejects mutating or unlocked queries",
+      "fake PDO test fixtures include both recipient A/B and invalid state",
+      "workflow has reader/test lint and test run commands",
+      "PAY deployment inventory contains reader"
+    ]
+  },
+  "verified_manifest": {
+    "status": "PASS",
+    "main_blob": "5472b4dcab7afdc9d0f47d026742b43758fb6b7d",
+    "branch_blob": "6c6d496585728f0d8a600b425ae0e002e1db8217",
+    "main_counts": {
+      "sifFiles": 965,
+      "webFiles": 127,
+      "webRuntimeFiles": 676
+    },
+    "branch_counts": {
+      "sifFiles": 974,
+      "webFiles": 127,
+      "webRuntimeFiles": 683
+    },
+    "lost_paths": 0,
+    "required_planner_packaged": true
+  },
+  "native_php_status": "NOT_EXECUTED; exact-source PHP lint and fake PDO test still pending. No CI steps from Actions can be credited.",
+  "excluded": [
+    "reader rejects every IDPAG with any prior F1, payment, or bank intent; cannot handle later fractions",
+    "no confirmed fiscal consent persistence by enrollment",
+    "no checkout selection authorizing receiver/fraction",
+    "no Redsys intent/charge for selected receiver",
+    "no MySQL concurrency, rollback, settlement, PDF/AEAT or notifications"
+  ],
+  "safety": "No DDL, flags, real payment, merge PR to main, FTP or deployment; always fail closed for incomplete lineage.",
+  "global_uc088": "PARTIAL_NO_GO",
+  "notes": "The separated-recipient pure planner from main and locked first-unbilled reader in #1099 remain unconnected to live checkout/settlement. A source-only manifest check is not native PHP execution.",
+  "post_main_sync": {
+    "date": "2026-10-21",
+    "main_sha": "e97d239b3d015990aad70b7411b7ee55629d55ae",
+    "candidate_commit": "671ef38906c0935f340b9d83ca88437a319e6e0e",
+    "fixed_bug": "First unbilled split reader previously ignored commercial_operation.UUID_INTENT while checking global pending intents; a stale/partial operation-level pointer can no longer be treated as pristine first split.",
+    "exact_blobs": [
+      {
+        "path": "sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
+        "sha": "f229923b33ff9f7daec296be4d6343e11c1553cc"
+      },
+      {
+        "path": "sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php",
+        "sha": "d3191ff24deb8c619352c9e3d5a58e4875d7cea8"
+      },
+      {
+        "path": "sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+        "sha": "26b3a759aa8c6d20daab1ccabcf628354f717946",
+        "origin": "main / owner #856"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "sha": "35172ca495eb4dce2fb3dd44a14b2c825b098c81"
+      }
+    ],
+    "static_checks": {
+      "passed": 12,
+      "failed": 0,
+      "details": [
+        "UUID_INTENT selected with operation row FOR UPDATE",
+        "stale UUID_INTENT rejected before any enrollment line route",
+        "missing UUID_INTENT projection rejected",
+        "old redsys_payment_intent rows rejected globally under FOR UPDATE",
+        "PACK stale pointer negative case present",
+        "GRUP stale pointer negative case present",
+        "fake PDO refuses query omitting UUID_INTENT",
+        "latest first PACK reader blocks prior Redsys intent",
+        "SIF bundle contains both first-split readers, slice planner and guards"
+      ]
+    },
+    "native_php_execution": "NOT EXECUTED for modified fake-PDO runner; source-level assertions only",
+    "operational_status": "IN PR #1099 ONLY, not main, no real bank/SQL writes",
+    "global_uc": "PARCIAL / NO-GO: first split read only; commercial per-enrollment fiscal producer and second-split ledger + atomic Redsys settlement missing"
+  }
+}

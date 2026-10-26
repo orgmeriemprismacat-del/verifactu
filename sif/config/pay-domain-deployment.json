@@ -1042,7 +1042,18 @@
     "public/api/payments/uc023-first-manual-settlement.php",
     "src/Service/Uc023FirstManualSettlementDispatcher.php",
     "src/Service/Uc023PostcommitManualNoticeRuntime.php",
-    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php"
+    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php",
+    "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+    "src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
+    "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+    "src/Service/PackRecipientPaymentSlicePlanner.php",
+    "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+    "src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
+    "src/Service/SharedPaymentFractionIngressBoundary.php",
+    "src/Service/PackReturnFiscalProjectionPolicy.php",
+    "src/Service/PackReturnReceiptStatusPolicy.php",
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "src/Service/GroupReceiptMailPolicy.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1850,7 +1861,14 @@
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
     "vendor/phpmailer/src/SMTP.php",
-    "uc116-acceptar-oferta.php"
+    "uc116-acceptar-oferta.php",
+    "inc/PackPaymentConfirmationPost.php",
+    "inc/PackIntentResponseGuard.php",
+    "inc/PrismaPayUrls.php",
+    "inc/GroupBillingHandoffPolicy.php",
+    "inc/PackEnrollmentMoneyAllocator.php",
+    "inc/PackEnrollmentPostCommitMailer.php",
+    "inc/PackEnrollmentRequestFingerprint.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

@@ -1,0 +1,47 @@
+{
+  "id": "UC016-GROUP-COURSE-GTAF-2026-10-19",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source": {
+    "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+    "sha": "0398db56e7a2eee4586bba5d5b9c88aef34a0087"
+  },
+  "unit": {
+    "path": "sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php",
+    "sha": "af793403972a246de7e636639371f9431339677e"
+  },
+  "runner": {
+    "path": "sif/tests/run-uc016-group-responsible-cardinality-no-db.php",
+    "sha": "8d089f201f0eadc3f5e1bba34729f3daabac0b8c",
+    "unit_methods": 9,
+    "full_runner_executed": false
+  },
+  "native_isolated": {
+    "php_version": "8.4.24",
+    "script": "/tmp/uc016_course_gtaf_probe_20261019.php",
+    "synthetic_pdo": true,
+    "normal_php": "PASS 7/7",
+    "php_n_with_pdo": "PASS 7/7",
+    "lint": "PASS",
+    "scope": "Exact findCourse logic reproduced; not whole production class"
+  },
+  "evidence": {
+    "web_preview_requires_nonempty_gtaf": true,
+    "sif_requires_nonempty_gtaf": true,
+    "preserves_snapshot_shape": true,
+    "no_hidden_staging_side_effects": true
+  },
+  "not_executed": [
+    "complete repository PHP unit runner",
+    "MySQL8 real course rows",
+    "Redsys/AEAT/PDF/SMTP",
+    "environment deploy"
+  ],
+  "no_merge": true,
+  "no_ddl": true,
+  "no_flags": true,
+  "status": "PARTIAL_NO_GO"
+}

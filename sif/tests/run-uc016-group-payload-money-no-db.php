@@ -72,6 +72,18 @@ $rejects422 = static function (array $snapshot) use ($builder): void {
     throw new RuntimeException('Invalid source money was accepted/normalized before fiscal validation');
 };
 
+$rejects409 = static function (array $snapshot) use ($builder): void {
+    try {
+        $builder->build($snapshot);
+    } catch (SifException $error) {
+        if ($error->getCode() !== 409) {
+            throw new RuntimeException('Expected conflict/409, got ' . $error->getCode());
+        }
+        return;
+    }
+    throw new RuntimeException('Contradictory group fiscal snapshot was accepted');
+};
+
 $invalid = [
     'third-decimal' => '10.005', 'zero-third-decimal' => '10.000',
     'scientific' => '1e2', 'comma' => '10,00', 'float' => 10.0,
@@ -126,6 +138,180 @@ $test('derived discount preserves one cent and provenance', static function () u
 });
 $test('negative derived discount remains rejected', static function () use ($fixture, $rejects422): void {
     $rejects422($fixture([['A_PAGAR' => '0.30', 'IMPORT_BASE' => '0.29']]));
+});
+$test('explicit gross discount and net cents must reconcile', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00', 'DESC_IMPORT' => '2.00',
+    ]]));
+    $check($result['lines'][0]['import_base'] === '12.00', 'Explicit gross lost');
+    $check($result['lines'][0]['discount_amount'] === '2.00', 'Explicit discount lost');
+    $check($result['lines'][0]['total'] === '10.00', 'Exact net lost');
+});
+$test('contradictory explicit discount rejected rather than silently invoiced', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00', 'DESC_IMPORT' => '1.00',
+    ]]));
+});
+$test('explicit discount without frozen gross cannot be ignored', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '2.00']]));
+});
+$test('explicit zero discount without gross keeps net as gross', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '0.00']]));
+    $check($result['lines'][0]['import_base'] === '10.00', 'Net-only source gross changed');
+    $check($result['lines'][0]['discount_amount'] === '0.00', 'Zero discount changed');
+});
+$test('invalid discount without base still fails strict money parsing', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '1.005']]));
+});
+$test('negative declared gross is not a valid group invoice', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'IMPORT_BASE' => '-1.00', 'DESC_IMPORT' => '0.00']]));
+});
+$test('negative net cannot be balanced by a negative fiscal gross', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '-1.00', 'IMPORT_BASE' => '-1.00', 'DESC_IMPORT' => '0.00']]));
+});
+// Once an identity has entered a fiscal snapshot, it must never be changed
+// by a PHP numeric cast (floats, exponent strings, leading zeroes, overflow).
+foreach (['077', ' 77 ', '77.0', '7.7e1', '-77', '9223372036854775808'] as $badIdpag) {
+    $test('reject nonliteral IDPAG/' . $badIdpag, static function () use ($fixture, $rejects422, $badIdpag): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['payment']['idpag'] = $badIdpag;
+        $rejects422($snapshot);
+    });
+}
+foreach ([true, 77.0, [], null] as $badIdpag) {
+    $test('reject typed IDPAG/' . get_debug_type($badIdpag), static function () use ($fixture, $rejects422, $badIdpag): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['payment']['idpag'] = $badIdpag;
+        $rejects422($snapshot);
+    });
+}
+foreach (['0101', '101.0', '1.01e2', '-101', '9223372036854775808', true, 101.0] as $badInscription) {
+    $test('reject nonliteral inscription ID/' . get_debug_type($badInscription) . '/' . json_encode($badInscription), static function () use ($fixture, $rejects422, $badInscription): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['ID'] = $badInscription;
+        $rejects422($snapshot);
+    });
+}
+foreach (['02025', '2025.0', '2.025e3', '-2025', '9223372036854775808', true, 2025.0] as $badYear) {
+    $test('reject nonliteral year/' . get_debug_type($badYear) . '/' . json_encode($badYear), static function () use ($fixture, $rejects422, $badYear): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['ANY'] = $badYear;
+        $rejects422($snapshot);
+    });
+}
+$test('canonical string year IDPAG and inscription stay unchanged', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['idpag'] = '77';
+    $snapshot['items'][0]['inscription']['ID'] = '101';
+    $snapshot['items'][0]['inscription']['ANY'] = '2025';
+    $payload = $builder->build($snapshot);
+    $check($payload['relations'][1]['source_id'] === 101, 'Canonical numeric inscription id lost');
+    $check($payload['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Canonical payment id lost');
+});
+$test('two participants may not share one source inscription ID', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00'], ['A_PAGAR' => '20.00']]);
+    $snapshot['items'][1]['inscription']['ID'] = 101;
+    $rejects409($snapshot);
+});
+$test('different group IDPAG in one member never enters invoice links', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00'], ['A_PAGAR' => '20.00']]);
+    $snapshot['items'][1]['inscription']['IDPAG'] = 78;
+    $rejects409($snapshot);
+});
+$test('explicit invalid member IDPAG is rejected without casts', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['IDPAG'] = '077';
+    $rejects422($snapshot);
+});
+$test('payment IDPAG absent may still inherit the canonical member source', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    unset($snapshot['payment']['idpag']);
+    $payload = $builder->build($snapshot);
+    $check($payload['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Missing legacy IDPAG fallback failed');
+});
+$test('explicit null payment IDPAG may not inherit participant identity', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['idpag'] = null;
+    $rejects422($snapshot);
+});
+foreach (['0800', '800.0', '8e2', '-800', '9223372036854775808', true, 800.0] as $invalidInvoice) {
+    $test('reject malformed FACTURA_RELACIONADA/' . get_debug_type($invalidInvoice), static function () use ($fixture, $rejects422, $invalidInvoice): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['FACTURA_RELACIONADA'] = $invalidInvoice;
+        $rejects422($snapshot);
+    });
+}
+$test('literal prior invoice relation remains intact', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['FACTURA_RELACIONADA'] = '800';
+    $result = $builder->build($snapshot);
+    $check($result['relations'][1]['factura_relacionada'] === 800, 'prior invoice identity changed');
+});
+$test('net TOTAL and A_PAGAR aliases cannot disagree', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([['A_PAGAR' => '10.00', 'TOTAL' => '11.00']]));
+});
+$test('invalid shadow net alias must not be ignored', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'total' => '1.005']]));
+});
+$test('contradictory frozen gross aliases are rejected', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'base' => '13.00', 'DESC_IMPORT' => '2.00',
+    ]]));
+});
+$test('contradictory frozen discount aliases are rejected', static function () use ($fixture, $rejects409): void {
+    $rejects409($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'DESC_IMPORT' => '2.00', 'discount_amount' => '1.00',
+    ]]));
+});
+$test('all matching money aliases retain original gross discount net', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([[
+        'A_PAGAR' => '10.00', 'TOTAL' => '10', 'total' => '10.0',
+        'IMPORT_BASE' => '12.00', 'base' => '12',
+        'DESC_IMPORT' => '2.00', 'DESCOMPTE' => '2',
+    ]]));
+    $check($result['totals']['total'] === '10.00', 'Net was not conserved');
+    $check($result['totals']['import_base'] === '12.00', 'Gross was not conserved');
+    $check($result['totals']['discount'] === '2.00', 'Discount was not conserved');
+});
+$test('missing primary net alias cannot consume a secondary value', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'TOTAL' => null]]));
+});
+$test('missing primary discount alias cannot hide second declared discount', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'DESC_IMPORT' => null, 'discount_amount' => '2.00',
+    ]]));
+});
+$test('malformed unused gross alias cannot bypass decimal guard', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00',
+        'PREU_BASE' => '12.001', 'DESC_IMPORT' => '2.00',
+    ]]));
+});
+$test('contradictory IDPAG aliases in payment fail closed', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['IDPAG'] = 78;
+    $rejects409($snapshot);
+});
+$test('contradictory IDPAG aliases in member fail closed', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['idpag'] = 78;
+    $rejects409($snapshot);
+});
+$test('invalid unused IDPAG alias in member cannot be ignored', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['idpag'] = '077';
+    $rejects422($snapshot);
+});
+$test('matching integer and decimal-string IDPAG aliases remain valid', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['IDPAG'] = '77';
+    $snapshot['items'][0]['inscription']['idpag'] = '77';
+    $result = $builder->build($snapshot);
+    $check($result['relations'][0]['source_id'] === 77, 'Group source identity mutated');
+    $check($result['relations'][1]['source_id'] === 101, 'Participant relation mutated');
 });
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));

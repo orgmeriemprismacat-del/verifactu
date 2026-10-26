@@ -15,6 +15,11 @@ $required = [
     'ajax/consultar_estat_pagament_grup.php',
     'js1619773569/pay-group-return.js',
     'js1619773569/pay-course-return.js',
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'respostaPagamentPack.php',
+    'js1619773569/pay-pack-return.js',
 ];
 foreach ($required as $item) {
     if (!in_array($item, $production, true)) {
@@ -36,6 +41,7 @@ try {
     $allowed = [
         ['inc/PayGroupReturnContext.php', 'js1619773569/pay-group-return.js'],
         ['inc/PayCourseReturnContext.php', 'js1619773569/pay-course-return.js'],
+        ['inc/PayPackReturnContext.php', 'js1619773569/pay-pack-return.js'],
         ['inc/RedsysGroupIntentSourceIdGuard.php', 'inc/PayGroupStatusClient.php'],
     ];
     foreach ($allowed as $values) {
@@ -49,6 +55,11 @@ try {
         ['js1619773569/other.min.js'],
         ['../private/secret.php'],
         ['/public/endpoint.php'],
+        ['//absolute/endpoint.php'],
+        ['inc//empty/path.php'],
+        ['inc/nested/../unsafe.php'],
+        ['inc\\\\windows.php'],
+        ['inc/.hidden.php'],
         ['inc/../../private/foo.php'],
         ['inc/class.php', 42],
         ['inc/foo.php', 'ajax/invalid.json'],
@@ -71,4 +82,4 @@ echo json_encode([
     'production_entries_checked' => count($required),
     'environment_verified' => false,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
-exit($failures === [] && $passes === 10 ? 0 : 1);
+exit($failures === [] && $passes === 16 ? 0 : 1);

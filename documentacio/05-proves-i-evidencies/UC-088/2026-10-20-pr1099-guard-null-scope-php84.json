@@ -1,0 +1,100 @@
+{
+  "uc": "UC-088 / UC-015 PACK-GRUP",
+  "date": "2026-10-20",
+  "branch": "integration/uc016-consolidacio-selectiva-20261017",
+  "main_baseline": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "status": "PURE_GUARD_CORRECTED_IN_INTEGRATOR_BRANCH_ONLY__NOT_MERGED",
+  "source_files": [
+    {
+      "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+      "sha": "318d860c01dde0b430192403e790335a65c1083b"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "sha": "cd313cdeffabcbab5b3a19f8805f79976bdeaa31"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": ".github/workflows/uc015-historical-pack-worker-failclosed.yml",
+      "sha": "5e51a52c0c3abfa043d5bd085a649b5d683fef11"
+    },
+    {
+      "path": "sif/tests/run-uc015-historical-pack-worker-denial-no-db.php",
+      "sha": "2463fe84c76d1d5ba327472bef04a1bac301a359",
+      "source": "existing integration-branch historic PACK test"
+    }
+  ],
+  "executed": [
+    {
+      "kind": "git hash-object exact source and dependencies",
+      "status": "PASS",
+      "checked_php_files": 4
+    },
+    {
+      "kind": "php -l 8.4.24",
+      "status": "PASS",
+      "php_files": 4
+    },
+    {
+      "kind": "php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "status": "PASS",
+      "assertions": 45,
+      "failures": 0,
+      "exit_code": 0
+    },
+    {
+      "kind": "negative control previous exact guard blob 441af643f3fb78c0615cee60d1497c89588fa754",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "PACK explicit null items: invalid scope accepted",
+      "source_restored": true
+    },
+    {
+      "kind": "re-run after exact guard restoration",
+      "status": "PASS",
+      "assertions": 45,
+      "failures": 0,
+      "source_sha": "318d860c01dde0b430192403e790335a65c1083b"
+    },
+    {
+      "kind": "git hash-object exact historic PACK PHP runner",
+      "status": "PASS",
+      "sha": "2463fe84c76d1d5ba327472bef04a1bac301a359"
+    },
+    {
+      "kind": "php 8.4.24 -l historic PACK runner",
+      "status": "PASS"
+    },
+    {
+      "kind": "php sif/tests/run-uc015-historical-pack-worker-denial-no-db.php",
+      "status": "PASS",
+      "assertions": 48,
+      "failures": 0,
+      "exit_code": 0,
+      "source_git_sha_exact": true
+    }
+  ],
+  "behavior": "Explicit snapshot.items:null and item.inscription:null reject 422 for PACK and GRUP; absent optional wrappers remain compatible; injected item billing and inscription recipient reject 409 for PACK, GRUP historic shape remains accepted as before.",
+  "not_executed": [
+    "main full repository integration tests",
+    "MySQL locks/concurrency",
+    "Redsys callback and one CHARGE settlement",
+    "N new F1 issuance transaction",
+    "AEAT/XML/PDF/QR",
+    "SMTP/outbox/WEB projections",
+    "DEV/PRE/PROD"
+  ],
+  "decisions_pending": [
+    "product decision: which authenticated actor confirms legally eligible fiscal recipient per enrollment and how correction after confirmation is handled",
+    "fiscal approval of recipients/issuer/regime for third-party payments"
+  ],
+  "no_go": "No production multirecipient executor; current single-recipient worker must remain fail closed. No merge, deployment, DDL, FTP, feature flags or real payment.",
+  "summary": "Both actual versioned real PHP runners reconstructed from GitHub blobs: 45/45 shared PACK+GRUP and 48/48 historical PACK = 93 PASS, 0 FAIL; exact 5 PHP SHA matched. Old exact owner guard reproduces the null failure. No MySQL or real payment tests."
+}

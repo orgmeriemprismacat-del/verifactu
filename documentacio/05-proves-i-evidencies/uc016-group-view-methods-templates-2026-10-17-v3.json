@@ -1,0 +1,80 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "branch": "audit/uc016-group-view-hidden-fields-20261017",
+  "pr": 1078,
+  "classification": "Local PHP execution on source-identical methods or templates with simulated dependencies; not integrated deployment testing.",
+  "blobs": {
+    "web/PagamentGrupAutomatic.php": "b46a416221b90e4e26e7181be420df4b3afb4c2d",
+    "web/Template.php": "d01fd373fc3f9054007d59c3a6037a7d8ccbfa32",
+    "web/templates/vistes/paginaPagaments/pack.php": "8fe01c8a0ad9fcb4f301d0bc4bffdbcfc04b20b8",
+    "web/templates/vistes/paginaPagaments/grup.php": "dca96ad13239162cba113f0dba3e9af7612476b5",
+    "web/tests/uc016_group_view_methods_no_db.php": "fdca3729143b0561a1c04966630f346be473a01b",
+    "web/tests/uc016_group_pack_summary_no_db.php": "e09de2451566ea39f15d57f5dcdfb4c35e45aada",
+    "web/tests/uc016_group_pack_transfer_reference_no_db.php": "73319c56f0ab0cafc3beb0125722f95d4d149a92"
+  },
+  "local_runtime": "PHP 8.4.24 CLI, no network or real data",
+  "passed": [
+    {
+      "name": "Exact-method GROUP/PACK checkout and fully-paid view, synthetic dependencies",
+      "count": 47,
+      "command": "php web/tests/uc016_group_view_methods_no_db.php --method-only",
+      "method_hashes": {
+        "__mostrarPagamentTargeta": {
+          "bytes": 4266,
+          "fnv32": 1428081636
+        },
+        "mostrar": {
+          "bytes": 6163,
+          "fnv32": 272269131
+        }
+      },
+      "limits": "Full canonical class not present locally, so method bodies were extracted byte-exactly and inserted into a surrogate."
+    },
+    {
+      "name": "Exact pack.php and grup.php partials with template method stubs",
+      "count": 58,
+      "command": "php web/tests/uc016_group_pack_summary_no_db.php",
+      "limits": "Partial templates matched Git blobs. Full Template.php not loaded in this local harness."
+    },
+    {
+      "name": "Exact __mostrarPagamentTransferencia, synthetic Template/section",
+      "count": 6,
+      "command": "php web/tests/uc016_group_pack_transfer_reference_no_db.php",
+      "method_hashes": {
+        "__mostrarPagamentTransferencia": {
+          "bytes": 944,
+          "fnv32": 986452775
+        }
+      },
+      "limits": "Transfer selector code source-exact, other class methods and Template simulated; no real bank transfer or real payment instructions invoked."
+    }
+  ],
+  "passed_assertions_total": 111,
+  "php_lint_local_pass": [
+    "Three source-identical new runner files",
+    "Two source-identical PHP template partials",
+    "Surrogate classes containing source-identical methods"
+  ],
+  "known_ci_state": {
+    "status": "FAIL with zero executed steps",
+    "interpretation": "Not a PHP test execution, no PASS or code-failure inference"
+  },
+  "not_executed": [
+    "Full PHP lint of complete main view or Template.php",
+    "Runners on complete canonical checkout",
+    "Full WEB/PAY/SIF integration",
+    "Redsys, real MySQL, concurrency, SMTP, AEAT, PDF",
+    "Builder with --require-complete",
+    "browser/HTTP tests",
+    "data migrations, flags, FTP, deployment"
+  ],
+  "owner_dependencies": [
+    "PR #1051 checkout contract",
+    "PR #976 settlement/worker/release",
+    "PR #1017 mail-ledger verification",
+    "PR #1006 other PACK flow",
+    "PR #856 multirecipient fiscal"
+  ],
+  "status": "Partial implementation in DRAFT PR only, no merge. Standalone display/transfer corrections covered offline with stubs."
+}
