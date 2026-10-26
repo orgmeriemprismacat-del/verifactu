@@ -34,6 +34,10 @@ $insert->execute([$intent,'001000',json_encode($owner,JSON_THROW_ON_ERROR)]);
 $handoff=new CommercialPaymentHandoff($intra,new HandoffSources(),$sif);$checks=0;
 $check=static function(bool $ok,string $name)use(&$checks):void{if(!$ok)throw new RuntimeException('FAIL '.$name);++$checks;};
 $reject=static function(callable $f,int $status,string $name)use($check):void{try{$f();}catch(Throwable$e){$check($e->getCode()===$status,$name.' status '.$e->getCode());return;}throw new RuntimeException('Expected '.$name);};
+$rejectCode=static function(callable $run,string $expected,string $name)use($check):void{
+    try{$run();}catch(Uc130Error $e){$check($e->getCode()===409&&$e->errorCode===$expected,$name.' exact code');return;}
+    throw new RuntimeException('Expected '.$name);
+};
 $bindings=CommercialPaymentSnapshot::resolveBindings($sif,[1,2]);
 $check(count($bindings)===2&&$bindings[1]===$bindings[2],'actual stored owner receiver binds selected scope');
 $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'missing-version'),422,'expected version mandatory');
@@ -41,6 +45,10 @@ $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'stale-version',2
 $queued=$handoff->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1);
 $check($queued['state']==='QUEUED'&&$queued['owner_snapshot_verified']===false&&$queued['payment_authorized']===false,'durable queue is not owner acceptance or payment');
 $check($queued['enrollment_ids']===[1,2]&&$queued['total_cents']===16000,'confirmed price snapshot durable');
+// An already-QUEUED smaller handoff may precede a later REVIEW on [1,2].
+$olderSubset=$handoff->prepare('secretaria',$groupId,[1],[],'queued-subset-before-review',1);
+$check($olderSubset['handoff_id']!==$queued['handoff_id']&&$olderSubset['state']==='QUEUED',
+    'overlapping but distinct historical handoff is queued before incident');
 
 // REVIEW is an incident state, not a valid source for any new owner action.
 // The historical request journal remains readable; fixtures restore QUEUED
@@ -51,8 +59,14 @@ $check($handoff->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1)==$queued,
     'REVIEW allows exact historical prepare replay without authorizing a new action');
 $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'review-new-request',1),409,
     'REVIEW outbox cannot be reused for a new prepare request');
-$reject(fn()=>$handoff->prepare('secretaria',$groupId,[1],[],'review-overlapping-subset',1),409,
-    'REVIEW also blocks a new snapshot hash covering the same affected enrollment');
+$rejectCode(fn()=>$handoff->prepare('secretaria',$groupId,[1],[],'review-overlapping-subset',1),'UC130_HANDOFF_IN_REVIEW',
+    'REVIEW prevents reusing an existing QUEUED subset [1]');
+$rejectCode(fn()=>$handoff->prepare('secretaria',$groupId,[2],[],'review-new-subset',1),'UC130_HANDOFF_IN_REVIEW',
+    'REVIEW prevents creating a different snapshot hash for subset [2]');
+$rejectCode(fn()=>$handoff->export('secretaria',$groupId,$olderSubset['handoff_id']),'UC130_HANDOFF_IN_REVIEW',
+    'REVIEW blocks export of another previously queued overlapping handoff');
+$rejectCode(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$olderSubset['handoff_id'],$intent,'review-older-subset-verify'),'UC130_HANDOFF_IN_REVIEW',
+    'REVIEW blocks fresh owner ACK on previously queued overlapping handoff');
 $reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
     'REVIEW outbox cannot be exported to the owner');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'review-owner-verify'),409,
@@ -63,10 +77,13 @@ $check($reviewStatus['state']==='REVIEW'&&$reviewStatus['verification_state']===
     'REVIEW is explicit in state and verification status, without live owner proof');
 $check($handoff->requestStatus('secretaria',$groupId,'prepare-1')['state']==='COMMITTED',
     'original journal remains recoverable after an operator review flag');
-$check((int)$intra->query('SELECT COUNT(*) FROM uc130_payment_handoff_request')->fetchColumn()===1,
+$check((int)$intra->query('SELECT COUNT(*) FROM uc130_payment_handoff_request')->fetchColumn()===2,
     'failed REVIEW actions create no additional request journal');
 $intra->prepare("UPDATE uc130_payment_handoff SET state='QUEUED' WHERE handoff_id=?")
     ->execute([$queued['handoff_id']]);
+// Delete only the temporary extra fixture, not a real commercial record.
+$intra->prepare('DELETE FROM uc130_payment_handoff_request WHERE handoff_id=?')->execute([$olderSubset['handoff_id']]);
+$intra->prepare('DELETE FROM uc130_payment_handoff WHERE handoff_id=?')->execute([$olderSubset['handoff_id']]);
 
 $check($handoff->prepare('secretaria',$groupId,[2,1],[],'prepare-1',1)==$queued,'prepare replay exact canonical scope');
 $offline=new CommercialPaymentHandoff($intra,new HandoffSources(),null);
