@@ -1,0 +1,55 @@
+{
+  "main": "76261957de7c39f780273b360e017fcf69965779",
+  "files": [
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "sha": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "error": false,
+      "candidate_base_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "sha": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "error": false,
+      "candidate_base_blob": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "error": false,
+      "candidate_base_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "error": false,
+      "candidate_base_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "error": false,
+      "candidate_base_blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "error": false,
+      "candidate_base_blob": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "unchanged_in_new_main": true
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "error": false,
+      "candidate_base_blob": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "unchanged_in_new_main": true
+    }
+  ],
+  "scope": "identity dependency paths only; later worker changes belong to integrated UC077 front"
+}

@@ -52,6 +52,21 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
             (new InternalRectificationScopeResolver((array) ($settings['write_roles'] ?? [])))->resolve($actor);
         } elseif ($decision === 'ANULACIO' || $decision === 'SUBSANACIO') {
             $this->assertRecordRole($actor, (array) ($fiscal['workflow_record_write_roles'] ?? []));
+            $policy = $this->recordPolicy();
+            (new InternalFiscalRecordExecutionScopeResolver((array) ($policy['execution_roles'] ?? [])))->resolve($actor);
+            if ($enforceCurrentPolicy) {
+                if (($policy['approval_enabled'] ?? false) !== true || ($policy['execution_enabled'] ?? false) !== true) {
+                    throw SifException::forbidden('UC-074 fiscal record approval/execution is disabled');
+                }
+                (new InternalFiscalRecordApprovalScopeResolver((array) ($policy['approval_roles'] ?? [])))->resolve($actor);
+                $types = $this->recordCodes((array) ($policy['allowed_record_types'] ?? []));
+                $causes = $this->recordCodes((array) ($policy[$decision === 'ANULACIO'
+                    ? 'anulacio_reason_codes' : 'subsanacio_reason_codes'] ?? []));
+                if (!in_array($decision, $types, true)
+                    || !in_array($case['proposal']['reason_code'] ?? null, $causes, true)) {
+                    throw SifException::forbidden('UC-074 fiscal record type/reason is not approved');
+                }
+            }
         } elseif ($decision === 'NO_FISCAL_EFFECT') {
             if (($fiscal['no_effect_enabled'] ?? false) !== true) throw SifException::forbidden('UC-074 no-effect approval is disabled');
             (new InternalFiscalNoEffectScopeResolver((array) ($fiscal['no_effect_write_roles'] ?? [])))->resolve($actor);
@@ -76,11 +91,20 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
         if ($decision === 'RECTIFICATION') return $this->rectify($actor, $case, $plan);
         if ($decision === 'ANULACIO' || $decision === 'SUBSANACIO') {
             $input = $this->recordInput($actor, $case);
-            $service = $this->records();
+            $policy = $this->recordPolicy();
+            $approvalActor = (new InternalFiscalRecordApprovalScopeResolver(
+                (array) ($policy['approval_roles'] ?? [])
+            ))->resolve($actor);
+            $approval = $this->approveRecord($approvalActor, $case, $input);
+            $executionActor = (new InternalFiscalRecordExecutionScopeResolver(
+                (array) ($policy['execution_roles'] ?? [])
+            ))->resolve($actor);
+            $service = $this->records($executionActor, $decision);
             $result = $decision === 'ANULACIO'
-                ? $service->createCancellationByUuid($case['uuid_factura'], $input)
-                : $service->createSubsanationByUuid($case['uuid_factura'], $input);
-            return $this->safeResult($proposal['target_uc'], $result);
+                ? $service->createApprovedCancellationByUuid($case['uuid_factura'], $input,
+                    $approval, FiscalRecordUc075ExecutionContext::fromAuthenticatedActor($executionActor, $case['environment']))
+                : $service->createApprovedSubsanationByUuid($case['uuid_factura'], $input, $approval);
+            return $this->safeResult($proposal['target_uc'], $result) + ['decision_event_uuid' => $approval];
         }
         if ($decision === 'NO_FISCAL_EFFECT') {
             $fiscal = $this->config['fiscal_correction'];
@@ -121,12 +145,21 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
         }
         if ($decision === 'ANULACIO' || $decision === 'SUBSANACIO') {
             $input = $this->recordInput($actor, $case);
+            // Resolve the immutable classification by the case's stable key.
+            // A queue reference alone cannot attest a UC074-approved result.
+            $approval = $this->recordApproval($case, $input);
+            if ($approval === null) return null;
+            $input['classification_event_uuid'] = $approval;
             $key = $decision . '|REF:' . $this->reference($case);
             $hash = (new PayloadIdempotencyValidator())->calculateHash([
                 'invoice' => $case['uuid_factura'], 'type' => $decision, 'input' => $input,
             ]);
-            $result = (new FiscalRecordRepository(new HashCalculator()))->findQueuedResult($this->db, $key, false, $hash);
-            return $result === null ? null : $this->safeResult($case['proposal']['target_uc'], $result);
+            $result = (new FiscalRecordRepository(new HashCalculator()))->findQueuedResult($this->db, $key, false, $hash, $approval);
+            if ($result !== null && $decision === 'ANULACIO') {
+                (new FiscalCancellationExecutionEvidence())->resolve($this->db, $approval, $result, $case['environment']);
+            }
+            return $result === null ? null : $this->safeResult($case['proposal']['target_uc'], $result)
+                + ['decision_event_uuid' => $approval];
         }
         if ($decision !== 'NO_FISCAL_EFFECT') return null;
         $statement = $this->db->prepare(
@@ -301,10 +334,99 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
             (array) ($f['no_effect_reason_codes'] ?? []), (array) ($f['no_effect_operation_types'] ?? []));
     }
 
-    private function records(): FiscalRecordService
+    private function recordPolicy(): array
+    {
+        $policy = $this->config['fiscal_record_correction'] ?? null;
+        if (!is_array($policy)) {
+            throw SifException::unavailable('UC-074 fiscal record configuration is unavailable');
+        }
+        return $policy;
+    }
+
+    private function recordCodes(array $values): array
+    {
+        foreach ($values as $value) {
+            if (!is_string($value)) throw SifException::unavailable('Invalid UC-074 fiscal record configuration');
+        }
+        return array_map(static fn (string $value): string => strtoupper(trim($value)), $values);
+    }
+
+    private function recordApprovalRequest(array $case): string
+    {
+        return 'UC074-RECORD:' . $this->uuid($case['case_uuid']);
+    }
+
+    private function approveRecord(array $actor, array $case, array $input): string
+    {
+        $policy = $this->recordPolicy();
+        $result = (new FiscalRecordUc074ApprovalService(
+            new ManualPaymentInvoiceRepository(), new FiscalRecordRepository(new HashCalculator()),
+            new FiscalRecordPayloadBuilder(), new SifAuditEventRepository(),
+            new FiscalCorrectionSourceFingerprint(), new FiscalRecordUc074Fingerprint(),
+            $case['environment'], $case['policy_version'],
+            $this->recordCodes((array) ($policy['allowed_record_types'] ?? [])),
+            ['ANULACIO' => $this->recordCodes((array) ($policy['anulacio_reason_codes'] ?? [])),
+                'SUBSANACIO' => $this->recordCodes((array) ($policy['subsanacio_reason_codes'] ?? []))],
+            new FiscalSubsanationFrozenInvoiceSource()
+        ))->approve($this->db, $actor, $case['uuid_factura'], $case['proposal']['decision'], $input,
+            ['legal_basis' => $case['request']['legal_basis'] ?? null,
+                'business_facts' => $case['request']['business_facts'] ?? null], $this->recordApprovalRequest($case));
+        return $this->uuid($result['decision_event_uuid'] ?? null);
+    }
+
+    /** Read only; recovery never creates a classification or a fiscal write. */
+    private function recordApproval(array $case, array $input): ?string
+    {
+        $statement = $this->db->prepare(
+            "SELECT UUID_EVENT, REQUEST_ID, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                    ACTOR_ID, ACTOR_ROLE, SOURCE_ENVIRONMENT, CHANGESET_JSON
+             FROM sif_audit_event WHERE REQUEST_ID = ? AND ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+             ORDER BY ID LIMIT 1"
+        );
+        $statement->execute([$this->recordApprovalRequest($case)]);
+        $event = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($event)) return null;
+        try {
+            $data = json_decode((string) ($event['CHANGESET_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('UC-074 record classification cannot be recovered');
+        }
+        $type = $case['proposal']['decision'];
+        $classification = $data['classification'] ?? null;
+        $evidence = ['legal_basis' => trim((string) ($case['request']['legal_basis'] ?? '')),
+            'business_facts' => trim((string) ($case['request']['business_facts'] ?? ''))];
+        $hashes = new PayloadIdempotencyValidator();
+        if (($event['ACTION'] ?? null) !== 'FISCAL_CORRECTION_CLASSIFIED'
+            || ($event['RESULT'] ?? null) !== 'SUCCEEDED' || ($event['RESOURCE_TYPE'] ?? null) !== 'FACTURA'
+            || ($event['RESOURCE_ID'] ?? null) !== $case['uuid_factura']
+            || ($event['ACTOR_ID'] ?? null) !== $case['actor_id']
+            || trim((string) ($event['ACTOR_ROLE'] ?? '')) === ''
+            || ($event['SOURCE_ENVIRONMENT'] ?? null) !== $case['environment']
+            || !is_array($classification)
+            || ($classification['decision'] ?? null) !== ($type === 'ANULACIO' ? 'REGISTER_CANCELLATION' : 'REGISTER_SUBSANATION')
+            || ($classification['source_uc'] ?? null) !== 'UC-74'
+            || ($classification['record_type'] ?? null) !== $type
+            || ($classification['record_mode'] ?? null) !== ($input['cancellation_mode'] ?? $input['subsanation_kind'] ?? null)
+            || ($classification['reason_code'] ?? null) !== $input['reason']
+            || ($classification['policy_version'] ?? null) !== $case['policy_version']
+            || ($data['source_fingerprint'] ?? null) !== $case['proposal']['source_fingerprint']
+            || ($data['request_fingerprint'] ?? null) !== (new FiscalRecordUc074Fingerprint())->calculate($type, $input)
+            || !is_array($data['approved_record_input'] ?? null)
+            || $hashes->calculateHash($data['approved_record_input']) !== $hashes->calculateHash($input)
+            || ($data['approval_evidence'] ?? null) !== $evidence) {
+            throw SifException::conflict('UC-074 record classification does not match the frozen case');
+        }
+        return $this->uuid($event['UUID_EVENT'] ?? null);
+    }
+
+    private function records(?array $executionActor = null, ?string $recordType = null): FiscalRecordService
     {
         return new FiscalRecordService(new TransactionRunner($this->db), new ManualPaymentInvoiceRepository(),
-            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder());
+            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder(),
+            new FiscalRecordUc074EvidenceGuard((string) $this->config['env'],
+                (string) $this->config['fiscal_correction']['policy_version']),
+            new FiscalSubsanationFrozenInvoiceSource(), null,
+            $executionActor === null || $recordType !== 'SUBSANACIO' ? null : new FiscalSubsanationExecutionAudit($executionActor, (string) $this->config['env']));
     }
 
     private function classifier(): FiscalCorrectionClassifier

@@ -61,6 +61,9 @@
         var documentGeneration = 0;
         var dirty = false;
         var currentUuid = null;
+        var subsanationEntry = null;
+        var workflowController = null;
+        var dirtySources = {};
         var facts = null;
         var operation = null;
         var mode = criterion ? validMode(criterion.value) : 'uuid_factura';
@@ -85,22 +88,31 @@
             status.dataset.state = state;
         }
 
+        function fiscalCase() {
+            return win.InvoiceFiscalCase ? win.InvoiceFiscalCase.mount(doc) : null;
+        }
+
+        function canLeaveWork() {
+            var common = fiscalCase();
+            return (!workflowController || workflowController.canLeave())
+                && (!common || common.canLeave());
+        }
+
         function beforeUnload(event) {
-            if (!dirty) return;
+            if (!dirty && canLeaveWork()) return;
             event.preventDefault();
             event.returnValue = '';
         }
 
-        function setDirty(value) {
-            dirty = value;
-            // A native navigation warning covers both links and browser exit
-            // without a second custom confirmation on the same action.
-            win.removeEventListener('beforeunload', beforeUnload);
-            if (dirty) win.addEventListener('beforeunload', beforeUnload);
+        function setDirty(value, source) {
+            dirtySources[source || 'local'] = value === true;
+            dirty = Object.keys(dirtySources).some(function (key) { return dirtySources[key]; });
         }
-
+        // Each fiscal consumer retains its own draft/uncertainty. Clearing one
+        // panel must not remove the other's navigation protection.
+        win.addEventListener('beforeunload', beforeUnload);
         doc.addEventListener('invoice-treatment-draft-state', function (event) {
-            if (event.detail && typeof event.detail.dirty === 'boolean') setDirty(event.detail.dirty);
+            if (event.detail && typeof event.detail.dirty === 'boolean') setDirty(event.detail.dirty, 'uc074');
         });
 
         function stopDocumentDownload() {
@@ -110,9 +122,13 @@
         }
 
         function resetResult() {
+            if (subsanationEntry) subsanationEntry.destroy();
+            subsanationEntry = null;
             stopDocumentDownload();
             doc.dispatchEvent(new win.CustomEvent('invoice-treatment-cleared'));
             result.replaceChildren();
+            workflowController = null;
+            dirtySources = {};
             setDirty(false);
             currentUuid = null;
             facts = operation = null;
@@ -128,6 +144,10 @@
         }
 
         function mayDiscard() {
+            if (!canLeaveWork()) {
+                setStatus('Cal recuperar o completar l’operació fiscal pendent abans de canviar de consulta.', 'error');
+                return false;
+            }
             return !dirty || confirmDiscard('Descartes els fets que has escrit? Encara no s’han desat ni enviat.');
         }
 
@@ -575,7 +595,7 @@
             facts.maxLength = 4000;
             facts.rows = 5;
             facts.autocomplete = 'off';
-            function markDirty() { setDirty(operation.value !== '' || facts.value !== ''); }
+            function markDirty() { setDirty(operation.value !== '' || facts.value !== '', fiscalCase() ? 'uc074' : 'local'); }
             operation.addEventListener('input', markDirty);
             facts.addEventListener('input', markDirty);
             draft.append(operationLabel, operation, factsLabel, facts);
@@ -584,9 +604,10 @@
             cancel.id = 'treatment-discard';
             cancel.addEventListener('click', function () {
                 if (!mayDiscard()) return;
+                if (workflowController && !workflowController.discard()) return;
                 operation.value = '';
                 facts.value = '';
-                setDirty(false);
+                dirtySources = {}; setDirty(false);
                 doc.dispatchEvent(new win.CustomEvent('invoice-treatment-draft-discarded'));
                 setStatus('Esborrany descartat. La factura continua en consulta.', 'ready');
             });
@@ -603,6 +624,44 @@
                 draft.appendChild(button);
             });
             result.appendChild(draft);
+            if (win.InvoiceTreatmentWorkflow) {
+                var commonCase = fiscalCase();
+                var workflowPanel = draft, workflowFacts = facts;
+                if (commonCase) {
+                    // Keep the specialized UC005 recovery panel outside the
+                    // common case's fields and invalidation listeners.
+                    workflowPanel = element('section', null, 'treatment-rectification');
+                    var workflowFactsLabel = element('label', 'Fets de la rectificació o aprovació que cal reprendre');
+                    workflowFacts = element('textarea');
+                    workflowFacts.id = 'treatment-workflow-facts'; workflowFacts.maxLength = 4000;
+                    workflowFactsLabel.htmlFor = workflowFacts.id;
+                    workflowPanel.append(workflowFactsLabel, workflowFacts);
+                    result.appendChild(workflowPanel);
+                } else {
+                    unavailable.remove();
+                    Array.from(draft.querySelectorAll('#treatment-request-proposal, #treatment-confirm-classification')).forEach(function (node) { node.remove(); });
+                    draft.querySelector('p').textContent = 'Els fets es mantenen localment fins que demanes una proposta. El SIF en conserva després l’evidència; descartar el text no esborra l’auditoria.';
+                    operationLabel.hidden = true; operation.hidden = true; operation.disabled = true;
+                }
+                workflowController = win.InvoiceTreatmentWorkflow.mount(workflowPanel, {
+                    uuid: currentUuid, billing: view.invoice.billing, facts: workflowFacts,
+                    dirty: function (value) { setDirty(value, commonCase ? 'uc005' : 'local'); }
+                });
+            }
+            if (win.Uc076InvoiceSelection) {
+                var entryContext = doc.getElementById('invoice-treatment-review');
+                subsanationEntry = win.Uc076InvoiceSelection.mount(result, {
+                    uuid: currentUuid, csrf: entryContext ? entryContext.dataset.uc076EntryCsrf : '',
+                    beforeNavigate: function () {
+                        if (workflowController && !workflowController.canLeave()) {
+                            setStatus('Cal consultar o completar l’operació pendent abans de canviar de circuit.', 'error');
+                            return false;
+                        }
+                        return mayDiscard();
+                    },
+                    onNavigate: function () { dirtySources = {}; setDirty(false); }
+                });
+            }
             var link = element('a', 'Obrir la consulta de factures i el circuit autoritzat disponible');
             link.id = 'treatment-query-link';
             link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
@@ -652,7 +711,7 @@
                     return;
                 }
                 render(view);
-                setStatus('Consulta carregada. La proposta fiscal i la seva confirmació continuen pendents del circuit autoritzat.', 'ready');
+                setStatus('Consulta carregada. Les accions disponibles es validen separadament amb el servei fiscal.', 'ready');
             } catch (error) {
                 if (requestGeneration !== generation) return;
                 resetResult();

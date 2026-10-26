@@ -1,0 +1,26 @@
+{
+  "reviewed_main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "local_tested_commit": "7169f8eddec55ada770b0b506eec0c0529dc3bcb",
+  "published_code_commit": "72890bc63fbc075789e8535941e6e61d7e7aa6a3",
+  "same_code_tree": "1e8bef5efde1549c483fb509ecae049326efeb41",
+  "protected_main_paths_exact": {
+    "original": true,
+    "codi-drive": true,
+    "sif/database": true,
+    "sif/config/sif.php": true,
+    "intranet/InvoiceReadDatabaseConnection.php": true,
+    "sif/src/Service/FiscalQueueProcessor.php": true,
+    "sif/src/Repository/IncidentRepository.php": true,
+    "sif/src/Service/IncidentLifecycleService.php": true
+  },
+  "after_test_changes": "documentation and evidence only",
+  "not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "application migrations",
+    "flag activation",
+    "real AEAT/SMTP/data"
+  ],
+  "source_publication": "same existing #1316 and #1333; fast-forward with expected SHA; concurrent UC005 increment preserved"
+}

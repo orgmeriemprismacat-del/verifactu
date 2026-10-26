@@ -1,0 +1,12 @@
+[PASS] equivalent command has stable fingerprint
+[PASS] server-owned actor fields do not alter approval
+[PASS] adding classification event does not alter frozen business request
+[PASS] type change alters fingerprint
+[PASS] reason change alters fingerprint
+[PASS] mode change alters fingerprint
+[PASS] unknown record type rejected
+[PASS] missing role configuration is blocked
+[PASS] explicitly configured secretaria, gestio and facturacio are eligible
+[PASS] cannot forge server-owned fiscal role
+[PASS] UC005-only permissions do not grant record approval
+UC-074 fiscal record approval gates: 11 PASS / 0 FAIL

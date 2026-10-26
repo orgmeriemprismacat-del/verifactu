@@ -1,0 +1,10 @@
+{
+  "output": "/workspace/work/uc076-candidate-pay-overlay-2463ac38d0",
+  "local_only": true,
+  "manifests": [
+    "manifest.json"
+  ],
+  "files_on_disk": 2713,
+  "source_commit": "2463ac38d02172d6665c044a431568495c358ba2",
+  "git_status_at_build": ""
+}

@@ -1,0 +1,66 @@
+{
+  "code_commit": "2463ac38d02172d6665c044a431568495c358ba2",
+  "all_runtime_and_test_paths_match_owners": true,
+  "main_release_entries_missing": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": []
+  },
+  "main_registry_missing_lines": [],
+  "registry_drift_fixed": {
+    "introduced_by": "58a3b04eb",
+    "entries": [
+      "PACK/GRUP reference PR240/627/655",
+      "Debt boundary #741"
+    ],
+    "before": [
+      "UC-002/015/016/022/023",
+      "UC-006/015/016/022/023"
+    ],
+    "after": [
+      "UC-002/015/016/021/023",
+      "UC-006/015/016/021/023"
+    ],
+    "same_as_main": true
+  },
+  "runtime_changed_after_tests": [],
+  "effective_config_delta": [
+    "sif/config/pay-domain-deployment.json"
+  ],
+  "merge_commits_created": [],
+  "protected_paths": {
+    "original": {
+      "base": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "candidate": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d"
+    },
+    "codi-drive": {
+      "base": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "candidate": "162bed8e8165308b0efb216d61ef85427d1901dd"
+    },
+    "sif/database": {
+      "base": "f7fa7b770af617c7ab7388fa4cfba416930794d1",
+      "candidate": "f7fa7b770af617c7ab7388fa4cfba416930794d1"
+    },
+    "sif/config/sif.php": {
+      "base": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+      "candidate": "ae3d16d0f5bc04b4183c2995b427e7efa8118896"
+    },
+    "sif/config/uc074-fiscal-record.php": {
+      "base": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "candidate": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e"
+    },
+    "intranet/InvoiceReadDatabaseConnection.php": {
+      "base": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "candidate": "bf7e41629cb654bcf06f91af7b86f33c326efe63"
+    },
+    "intranet/SifInternalApiClient.php": {
+      "base": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "candidate": "194b799b2aa2f44de7f9074526a8f4cb9647c111"
+    },
+    "intranet/Uc075CancellationWorkflow.php": {
+      "base": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "candidate": "734be96f028ed5de5e5555dd98913c05c8571f70"
+    }
+  },
+  "prod_template_unchanged": true
+}

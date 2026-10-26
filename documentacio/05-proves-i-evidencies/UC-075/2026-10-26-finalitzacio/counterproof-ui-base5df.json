@@ -1,0 +1,20 @@
+[
+  {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "intranet/tests/test-uc075-cancellation-readback.php"
+    ],
+    "exit": 255,
+    "stdout": "\nFatal error: Uncaught RuntimeException: FAIL legacy handoff narrative is replaced by the authoritative approved command in /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-readback.php:10\nStack trace:\n#0 /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-readback.php(44): check(false, 'legacy handoff ...')\n#1 {main}\n  thrown in /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-readback.php on line 10\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "intranet/tests/test-uc075-cancellation-environment.php"
+    ],
+    "exit": 255,
+    "stdout": "\nFatal error: Uncaught RuntimeException: FAIL accepted preproduction UC075 flag cannot bypass identity preparation in /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-environment.php:9\nStack trace:\n#0 /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-environment.php(22): deny(Object(Closure), 'preproduction U...')\n#1 {main}\n  thrown in /workspace/work/uc075-ui-counterproof/intranet/tests/test-uc075-cancellation-environment.php on line 9\n",
+    "stderr": ""
+  }
+]
