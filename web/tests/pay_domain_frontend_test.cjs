@@ -51,7 +51,12 @@ for (const file of fs.readdirSync(root).filter(f => /^pagina.*\.php$/.test(f) &&
     assert.ok(page.indexOf('prisma-pay.js') > 0, file);
     for (const script of initiating.filter(f => page.includes('/' + f))) {
         assert.ok(page.indexOf('prisma-pay.js') < page.indexOf('/' + script), file + ': helper must load first');
-        assert.ok(page.includes(script + '?ver=pay-2'), file + ': stale bundle must not be reused');
+        // UC107's reviewed individual enrollment bundles intentionally moved
+        // beyond pay-2; retain exact version pins rather than rolling pages back.
+        const version = ['mostrarInscripcions.min.js', 'mostrarInscripcionsAfiliats.min.js',
+            'mostrarInscripcioTaller.min.js'].includes(script)
+            ? 'pay-5-uc107-aead-fragment' : 'pay-2';
+        assert.ok(page.includes(script + '?ver=' + version), file + ': stale bundle must not be reused');
     }
 }
 const pack = read('js1619773569/mostrarInscripcioPack.min.js');

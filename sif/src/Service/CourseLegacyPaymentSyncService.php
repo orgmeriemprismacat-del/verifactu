@@ -12,7 +12,8 @@ final class CourseLegacyPaymentSyncService
         int $idpag,
         int $idInsc,
         string $uuidFactura,
-        string $numVisible
+        string $numVisible,
+        ?string $uc130DsOrder = null
     ): array {
         if ($idpag < 1 || $idInsc < 1) {
             throw SifException::validation('Invalid legacy course sync identity');
@@ -44,7 +45,7 @@ final class CourseLegacyPaymentSyncService
 
         try {
             $result = $this->syncWhileLocked(
-                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible
+                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible, $uc130DsOrder
             );
         } finally {
             // Advisory locks are connection scoped, not transaction scoped.
@@ -86,7 +87,8 @@ final class CourseLegacyPaymentSyncService
         int $idpag,
         int $idInsc,
         string $uuidFactura,
-        string $numVisible
+        string $numVisible,
+        ?string $uc130DsOrder
     ): array {
         // This is a post-COMMIT SIF -> WEB projection. A transaction opened
         // earlier on SIF could hold an old REPEATABLE READ snapshot even after
@@ -148,21 +150,36 @@ final class CourseLegacyPaymentSyncService
             if ($contractTotalCents <= 0) {
                 throw SifException::conflict('Legacy inscription has invalid contract total');
             }
+            $uc130Snapshot = null;
+            if ($uc130DsOrder !== null) {
+                // The price committed by UC130 belongs to the SIF obligation.
+                // Keep historical WEB.A_PAGAR intact; derive PAID and the cap
+                // from the actual, settled immutable owner intent instead.
+                [$contractTotalCents, $uc130Snapshot] = $this->uc130ContractTotal(
+                    $sifDb, $uc130DsOrder, $idpag, $idInsc,
+                    $uuidFactura, $contractTotalCents
+                );
+            }
 
             // Read AFTER obtaining the WEB row lock. The sum deliberately
             // includes refunds and compensation: MAX(old, new) would break
             // legitimate adjustments. Never use browser/PAGAMENT as source.
-            $stmt = $sifDb->prepare(
-                "SELECT COALESCE(SUM(CASE
-                    WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
-                    WHEN TIPUS_MOVIMENT = 'REFUND' THEN -IMPORT
-                    ELSE 0 END), 0)
-                 FROM payment_transaction
-                 WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
-            );
-            $stmt->execute([$idpag]);
-            $confirmedRaw = $stmt->fetchColumn();
-            $confirmedCents = max(0, $this->signedCents($confirmedRaw, 'confirmed payment total'));
+            if ($uc130Snapshot === null) {
+                $stmt = $sifDb->prepare(
+                    "SELECT COALESCE(SUM(CASE
+                        WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
+                        WHEN TIPUS_MOVIMENT = 'REFUND' THEN -IMPORT
+                        ELSE 0 END), 0)
+                     FROM payment_transaction
+                     WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
+                );
+                $stmt->execute([$idpag]);
+                $confirmedCents = max(0, $this->signedCents($stmt->fetchColumn(), 'confirmed payment total'));
+            } else {
+                // Shared historical IDPAG receipts are individually proven
+                // and counted only for their actual funded enrollment.
+                $confirmedCents = $this->uc130ConfirmedTotal($sifDb, $idpag, $idInsc, $uc130Snapshot);
+            }
             $confirmed = $this->amount($confirmedCents);
 
             $projectedCents = min($contractTotalCents, $confirmedCents);
@@ -218,6 +235,113 @@ final class CourseLegacyPaymentSyncService
             }
             throw $error;
         }
+    }
+
+    private function uc130ContractTotal(
+        \PDO $sifDb, string $dsOrder, int $idpag,
+        int $idInsc, string $uuidFactura, int $legacyTotalCents
+    ): array {
+        if ($dsOrder === '' || strlen($dsOrder) > 40) {
+            throw SifException::conflict('UC130 projection requires the original settled order');
+        }
+        $stmt = $sifDb->prepare(
+            "SELECT i.SOURCE_TYPE, i.SOURCE_ID, i.IDPAG, i.CURRENCY, i.EXPECTED_AMOUNT,
+                    i.SNAPSHOT_JSON, b.IDPAG AS BALANCE_IDPAG, b.CONTRACT_TOTAL,
+                    p.IDPAG AS PAYMENT_IDPAG, p.IMPORT AS PAYMENT_AMOUNT,
+                    p.ESTAT AS PAYMENT_STATUS, p.TIPUS_MOVIMENT, p.METODE,
+                    a.IMPORT_ASSIGNAT
+             FROM redsys_payment_intent i
+             LEFT JOIN redsys_course_balance_lock b ON b.ID_INSC = ?
+             LEFT JOIN payment_transaction p ON p.DS_ORDER = i.DS_ORDER
+             LEFT JOIN payment_allocation a ON a.UUID_PAYMENT = p.UUID_PAYMENT AND a.UUID_FACTURA = ?
+             WHERE i.DS_ORDER = ?"
+        );
+        $stmt->execute([$idInsc, $uuidFactura, $dsOrder]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('UC130 projection has no unique settled owner intent');
+        }
+        $row = $rows[0];
+        try {
+            $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('UC130 projection owner snapshot is corrupt');
+        }
+        $commercial = is_array($snapshot) ? ($snapshot['uc130_commercial_snapshot'] ?? null) : null;
+        $line = is_array($commercial) ? ($commercial['lines'][0] ?? null) : null;
+        $inscription = is_array($snapshot) ? ($snapshot['inscription'] ?? null) : null;
+        $payment = is_array($snapshot) ? ($snapshot['payment'] ?? null) : null;
+        $handoff = is_array($snapshot) ? ($snapshot['uc130_handoff'] ?? null) : null;
+        if (!is_array($commercial) || ($commercial['contract_version'] ?? null) !== 'UC130-PAYMENT-SNAPSHOT-V1'
+            || ($commercial['enrollment_ids'] ?? null) !== [$idInsc]
+            || !is_array($commercial['lines'] ?? null) || count($commercial['lines']) !== 1
+            || !is_array($line) || ($line['id_insc'] ?? null) !== $idInsc
+            || !is_int($line['commercial_cents'] ?? null) || $line['commercial_cents'] < 1
+            || $line['commercial_cents'] > 100000000000
+            || ($commercial['total_cents'] ?? null) !== $line['commercial_cents']
+            || ($line['origin_idpag_reference'] ?? null) !== (string) $idpag
+            || !is_array($inscription) || (string) ($inscription['ID'] ?? '') !== (string) $idInsc
+            || (string) ($inscription['IDPAG'] ?? '') !== (string) $idpag
+            || !is_array($payment) || (string) ($payment['idpag'] ?? '') !== (string) $idpag
+            || !is_array($handoff) || !is_array($handoff['enrollment_ids'] ?? null)
+            || !in_array($idInsc, $handoff['enrollment_ids'], true)
+            || ($row['SOURCE_TYPE'] ?? null) !== 'CURS' || (string) ($row['SOURCE_ID'] ?? '') !== (string) $idInsc
+            || (string) ($row['IDPAG'] ?? '') !== (string) $idpag || ($row['CURRENCY'] ?? null) !== 'EUR'
+            || (string) ($row['BALANCE_IDPAG'] ?? '') !== (string) $idpag
+            || (string) ($row['PAYMENT_IDPAG'] ?? '') !== (string) $idpag
+            || ($row['PAYMENT_STATUS'] ?? null) !== 'CONFIRMED'
+            || ($row['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE' || ($row['METODE'] ?? null) !== 'REDSYS'
+        ) {
+            throw SifException::conflict('UC130 projection source differs from its immutable settled contract');
+        }
+        $total = $line['commercial_cents'];
+        foreach ([$inscription['A_PAGAR'] ?? null, $payment['contract_total'] ?? null, $row['CONTRACT_TOTAL'] ?? null] as $amount) {
+            if ($this->signedCents($amount, 'UC130 frozen contract') !== $total) {
+                throw SifException::conflict('UC130 projection contract differs from the frozen SIF obligation');
+            }
+        }
+        $receipt = $this->signedCents($row['EXPECTED_AMOUNT'] ?? null, 'UC130 expected receipt');
+        $allocated = $this->signedCents($row['IMPORT_ASSIGNAT'] ?? null, 'UC130 invoice allocation');
+        if ($receipt <= 0 || $receipt > $total || $allocated <= 0 || $allocated > $receipt
+            || $this->signedCents($payment['amount'] ?? null, 'UC130 frozen receipt') !== $receipt
+            || $this->signedCents($row['PAYMENT_AMOUNT'] ?? null, 'UC130 confirmed receipt') !== $receipt
+            || $this->signedCents($handoff['legacy_contract_total'] ?? null, 'UC130 historical contract') !== $legacyTotalCents
+        ) {
+            throw SifException::conflict('UC130 projection receipt or historical WEB price changed');
+        }
+        return [$total, $snapshot];
+    }
+
+    private function uc130ConfirmedTotal(\PDO $db, int $idpag, int $idInsc, array $snapshot): int
+    {
+        $stmt = $db->prepare(
+            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
+                    p.TIPUS_MOVIMENT, p.METODE, p.ESTAT, i.SOURCE_TYPE, i.SOURCE_ID,
+                    (SELECT COALESCE(SUM(m.IMPORT), 0) FROM enrollment_fund_movement m
+                     WHERE m.UUID_PAYMENT = p.UUID_PAYMENT AND m.ID_INSC_DESTI = ?
+                       AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')) AS ALLOCATED
+             FROM payment_transaction p
+             LEFT JOIN redsys_payment_intent i ON i.DS_ORDER = p.DS_ORDER
+             WHERE p.IDPAG = ? AND p.ESTAT = 'CONFIRMED'"
+        );
+        $stmt->execute([$idInsc, $idpag]);
+        $total = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $payment) {
+            if (Uc130CourseReceiptScope::belongsToSibling($db, $payment, $snapshot, $idInsc, $idpag)) continue;
+            $amount = $this->signedCents($payment['IMPORT'] ?? null, 'UC130 enrollment receipt');
+            if (($payment['SOURCE_TYPE'] ?? null) !== 'CURS'
+                || (string) ($payment['SOURCE_ID'] ?? '') !== (string) $idInsc
+                || (string) ($payment['IDPAG'] ?? '') !== (string) $idpag
+                || ($payment['ESTAT'] ?? null) !== 'CONFIRMED'
+                || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
+                || ($payment['METODE'] ?? null) !== 'REDSYS' || $amount <= 0
+                || $this->signedCents($payment['ALLOCATED'] ?? null, 'UC130 enrollment allocation') !== $amount
+            ) {
+                throw SifException::conflict('UC130 projection has an unattributed receipt or reversal requiring reconciliation');
+            }
+            $total += $amount;
+        }
+        return $total;
     }
 
     private function signedCents(mixed $value, string $label): int

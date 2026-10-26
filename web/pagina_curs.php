@@ -101,7 +101,7 @@
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.5' />
 
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCurs.min.js?ver=9.0"></script>
-   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=routes-20261014"></script>
+   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=uc115-paused-20261025"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

@@ -118,8 +118,17 @@ final class CourseBillingConfirmationPolicy
         $expected = $confirmation['billing'];
         $stored = $storedSnapshot['confirmed_billing'] ?? null;
         $payer = $storedSnapshot['declared_payer'] ?? null;
+        // MySQL's native JSON representation may reorder object keys.
+        // Canonicalize keys only; fiscal values and their types stay exact.
+        $canonical = static function (mixed $value) use (&$canonical): mixed {
+            if (!is_array($value)) return $value;
+            if (!array_is_list($value)) ksort($value, SORT_STRING);
+            foreach ($value as $key => $item) $value[$key] = $canonical($item);
+            return $value;
+        };
         if (!is_array($stored) || !is_array($payer)
-            || $stored !== $expected || $payer !== $confirmation['payer']) {
+            || $canonical($stored) !== $canonical($expected)
+            || $canonical($payer) !== $canonical($confirmation['payer'])) {
             throw SifException::conflict(
                 'UC014 Redsys pending intent has a different confirmed fiscal recipient or payer; reconcile first'
             );
