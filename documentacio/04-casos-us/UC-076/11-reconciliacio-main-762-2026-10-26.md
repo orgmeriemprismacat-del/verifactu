@@ -79,6 +79,10 @@ UC077/UC044 indicat al dossier10. Es preserven els talls anteriors, amb resultat
 fixats al seu arbre. El codi del recorregut suportat i la dependència d'identitat
 són implementats en candidata; no es declara la UC integrada o operativament acabada.
 
+**Codi provat `797c24c821554e26ced49af74ef62ee190a942b5`: 77/77 runners PASS,
+111 lints, inspector950 PHP, 190 binds i1.916 fonts de release PASS.** Builder
+local2.724 fitxers, readyToActivate=false, cap runtime absent.
+
 [Proves noves, ordres i estat separat](../../05-proves-i-evidencies/UC-076/2026-10-26-main762/README.md).
 Pendents: revisió/integració autoritzada, causes/rols/política i validació fiscal
 aplicables, configuració i aprovació de fonts/credencials/orígens, seguretat legacy,

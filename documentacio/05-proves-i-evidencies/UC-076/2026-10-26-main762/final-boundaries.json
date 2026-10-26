@@ -1,0 +1,19 @@
+{
+  "main": "76261957de7c39f780273b360e017fcf69965779",
+  "code_commit": "797c24c821554e26ced49af74ef62ee190a942b5",
+  "local_code_commit": "8fb8f0db81b36eb88bb0a3ec6d0268560951f698",
+  "code_tree": "3a2117793203962e5cc0707fccbe7bbea8d9ce03",
+  "protected_paths_exact_main": {
+    "original": true,
+    "codi-drive": true,
+    "sif/database": true,
+    "web/database": true,
+    "sif/config/sif.php": true,
+    "sif/config/runtime-secrets.example.ini": true
+  },
+  "canonical_checker_loader_historical_manifest": "exact main; unchanged guards and schema; existing candidate ledger updated",
+  "changed_source_whitespace_exit": 0,
+  "changed_source_whitespace_output": "",
+  "historic_raw_logs": "existing trailing spaces retained to preserve original evidence",
+  "activation": "OFF; no effective flags, credentials, source approvals, migration, merge, FTP or deploy"
+}
