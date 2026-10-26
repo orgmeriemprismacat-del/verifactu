@@ -109,6 +109,13 @@ foreach ([0,1,2,2001] as $count)$run('bad-size-'.$count,static function()use($co
     $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',$count));
     if($db->sql!==[]) throw new RuntimeException('Invalid count reached DB');
 });
+foreach ([1999,2200,2201] as $year) {
+    $run('reject-invalid-UC118-academic-year-'.$year,static function()use($year,$reject){
+        $db=new mysqli();
+        $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',$year,'10',3));
+        if($db->sql!==[])throw new RuntimeException('Invalid academic year reached SQL');
+    });
+}
 foreach (['G01;DROP TABLE x','',str_repeat('A',41)] as $bad)$run('bad-code-'.$bad,static function()use($bad,$reject){
     $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,$bad,2026,'10',3));
     if($db->sql!==[])throw new RuntimeException('Bad code reached SQL');
