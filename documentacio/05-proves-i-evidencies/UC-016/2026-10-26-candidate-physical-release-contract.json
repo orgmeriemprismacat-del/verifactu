@@ -44,10 +44,18 @@
   },
   "read_only_node_test": {
     "path": "sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs",
-    "status": "PUBLISHED_NOT_EXECUTED_IN_REAL_CHECKOUT",
+    "status": "PASS_IN_V8_SYNTHETIC_GIT_TREE; NOT_EXECUTED_NATIVE_NODE",
     "syntax_parse_of_fetched_exact_blob": "PASS_STATIC_PARSE",
     "claims": "Checks duplicate copy targets, manifest/dependency completeness, physical paths, and SIF PHP/SQL inventory.",
-    "workflow_updated": "uc016-grup-funds-and-projection-no-db.yml"
+    "workflow_updated": "uc016-grup-funds-and-projection-no-db.yml",
+    "v8_fake_filesystem_execution": {
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "method": "Exact byte-identical Git source parsed/executed in V8 with simulated fs derived from complete, nontruncated SIF and WEB Git trees; require(path,fs,assert) substituted; NOT an actual Node CLI against cloned checkout",
+      "tested_source_blob": "5c7a262940dd19647a7b4b5556fc36a14c4711db"
+    }
   },
   "not_executed": [
     "Complete node release gate in checkout",
