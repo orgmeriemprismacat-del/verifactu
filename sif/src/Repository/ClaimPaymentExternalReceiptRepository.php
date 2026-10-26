@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Exception\SifException;
 
 final class ClaimPaymentExternalReceiptRepository
@@ -61,13 +62,15 @@ final class ClaimPaymentExternalReceiptRepository
         );
         $stmt->execute([$uuidPayment, $uuidFactura]);
 
-        $amount = number_format((float) $stmt->fetchColumn(), 2, '.', '');
-        if ($amount === '0.00') {
+        $cents = StrictMoneyCents::parse((string) $stmt->fetchColumn());
+        if ($cents <= 0) {
             throw SifException::conflict(
                 'External receipt is already linked to a different invoice'
             );
         }
 
-        return $amount;
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }

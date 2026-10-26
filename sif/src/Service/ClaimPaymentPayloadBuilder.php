@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Exception\SifException;
 
 final class ClaimPaymentPayloadBuilder
@@ -151,16 +152,20 @@ final class ClaimPaymentPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        // No silent cent rounding: the same exact amount feeds the receipt,
+        // idempotency key, allocation and legacy reconciliation.
+        $cents = StrictMoneyCents::parse((string) $value);
+        if ($cents <= 0) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        return number_format($amount, 2, '.', '');
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredString(array $data, array $keys, string $label): string
