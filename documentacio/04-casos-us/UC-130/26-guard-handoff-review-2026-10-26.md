@@ -53,3 +53,16 @@ La PR #1320 està integrada i el circuit CURS preparat però inactiu; no cal fus
 
 **PENDENT de validació:** `php -l` sobre els fitxers del HEAD real, prova pura del repositori, regressió MySQL del handoff i bridge owner en variants completa/fraccionada, HTTP/UI i CI. Només després d'aquests passos correspon valorar integrar la PR; l'activació a DEV continua ajornada expressament.
 
+## Continuació UI — no oferir ni presentar èxit d'una preparació en REVIEW
+
+El codi principal d'Intranet i el consumidor CURS ja consten a `main` per #1315 i #1320. Aquesta PR compleix la separació **codi inactiu / no desplegat**, sense fusió. Durant la revisió del frontend real `intranet/js/uc130-groups.js` s'han detectat tres incoherències d'interfície quan la preparació econòmica ja consta com a incidència:
+
+1. El selector «Verificar instantània econòmica» encara permetia triar un handoff `REVIEW`, amb versió obsoleta o `verification_state=REVIEW`. Ara només presenta `QUEUED/ACKNOWLEDGED` vigents i revalida la mateixa condició a l'event `submit` (el backend manté el guard sota lock).
+2. Un replay històric `COMMITTED` podia retornar el DTO original encara que el handoff vigent fos `REVIEW`, i la UI mostrava un missatge d'èxit. Ara, després del POST o d'una recuperació de journal, es rellegeixen `payment_handoffs` i `payment_checkout`; `continuationNeedsReview` evita proclamar la preparació com a disponible quan la lectura o el consumidor indiquen `REVIEW`, situació incerta, versió obsoleta o habilitació pendent.
+3. El `409 UC130_HANDOFF_IN_REVIEW` mostrava una instrucció genèrica per recalcular una proposta nova. Ara el missatge indica que cal consultar els intents originals i conciliar la incidència, **sense reactivació automàtica ni crear una altra petició com a reparació**.
+
+La prova de navegador `intranet/tests/uc130_owner_checkout_browser_test.cjs` incorpora fixtures de `REVIEW`, `ACKNOWLEDGED` amb verificació incerta, `QUEUED` vigent, resposta `COMMITTED` històrica incoherent amb estat actual i error HTTP 409 tipat. En tots els casos els límits SIF, PAY, consentiment fiscal i pagament real continuen en els seus serveis propietaris; la UI no modifica imports ni ordres.
+
+**Verificació real del nou increment:** el parser V8 ha compilat correctament **els dos fitxers complets de GitHub** (font UI i prova de navegador) i s'han executat **27/27 casos PASS sobre expressions i helpers aïllats extrets de la font real**: 8 de selector/guard de verificació, 15 d'estat rellegit després de POST/journal i 4 de missatges HTTP. Això **no** és execució de Chromium/Playwright ni d'HTTP i no justifica PASS de la suite de navegador. Evidència amb els SHA: `documentacio/05-proves-i-evidencies/UC-130/2026-10-26-review-guard-ui-v8-evidence.json`.
+
+**NO EXECUTAT / PENDENT:** les suites amb l'aplicació PHP completa, MySQL complet/fraccionat, navegador Playwright, CI, DEV, banc, SMTP i AEAT. Cap DDL/grant operatiu, flags, FTP, merge ni desplegament per aquest increment. La fiscalitat postcobrament continua **PENDENT VALIDACIÓ FISCAL**.
