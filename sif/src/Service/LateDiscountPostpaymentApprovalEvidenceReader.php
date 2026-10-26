@@ -191,7 +191,8 @@ final class LateDiscountPostpaymentApprovalEvidenceReader
     {
         if (!is_string($value) || strlen($value) < 8 || strlen($value) > 200
             || preg_match('~^[A-Za-z0-9/_.:-]+$~D', $value) !== 1
-            || str_contains($value, '..') || str_contains($value, '://')) {
+            || str_contains($value, '..') || str_contains($value, '://')
+            || str_starts_with($value, '/')) {
             throw new \DomainException('UC090 private evidence reference invalid.');
         }
         return $value;
