@@ -62,7 +62,14 @@
     "conclusion": "failure",
     "runner_id": 0,
     "executed_steps": 0,
-    "interpretation": "INFRASTRUCTURE_NOT_EXECUTED; not a functional test fail"
+    "interpretation": "INFRASTRUCTURE_NOT_EXECUTED; not a functional test fail",
+    "run_attempt": 2,
+    "rerun_requested": true,
+    "rerun_status": "completed",
+    "rerun_conclusion": "failure",
+    "rerun_runner_id": 0,
+    "rerun_executed_steps": 0,
+    "rerun_interpretation": "Retried in GitHub Actions; infrastructure failure before any job step"
   },
   "not_executed": [
     "full checkout offline suite (16 scripts, PHP lint)",
