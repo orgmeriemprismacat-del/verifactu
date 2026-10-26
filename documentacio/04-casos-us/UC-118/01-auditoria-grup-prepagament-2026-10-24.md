@@ -292,3 +292,25 @@ La proposta està vinculada a `DescompteGrup::obtenirEmpremtaOfertaGrup()`: dade
 **Límits necessaris per completar UC-118/091/016:** aquest gate no substitueix l'HMAC de `Uc091GroupQuotePresentationGate` en PR #1291, la custòdia irreversible en el COMMIT comercial, els locks sobre tarifes i participants, ni la comprovació fiscal SIF sota saldo bloquejat abans de `DS_ORDER` (owners #1291/#1099/#976). Cal integrar els contractes sense crear un token d'acceptació només al POST i sense duplicar els escriptors. No s'ha fet merge, DDL, FTP, flags ni desplegament. UC-130 d'Intranet és independent.
 
 **Enduriment posterior en el mateix HEAD (25/10):** `DescompteGrup::enviarDades` ara exigeix el quart paràmetre `$uc118PresentedQuoteVerified === true` abans d'obrir la BD, reservar `IDPAG`, activar SMTP o fer inserts; l'endpoint només passa `true` després de validar el token GET, CSRF, checkbox i sessió. Una crida directa amb la signatura legacy de tres paràmetres es denega quan arriba al guard, sense saltar-se la recuperació d'errors anteriors al control. El test de contracte CJS inclou dues comprovacions més, **preparat però no executat en Node CLI**. Inspecció estructural específica nova sobre els blobs GitHub: **14/14 PASS**; aquest resultat no equival a PHP lint, HTTP ni E2E.
+
+
+## 16. Escapament HTML de les pantalles de participants i del resum — 26/10/2026
+
+**Detectat i corregit en PR #1287 (branca, no `main`).** Els camps lliures del responsable i dels participants es concatenaven sense escapar als atributs HTML `value` i a les cel·les de la llista, tant a `mostraFormulariDadesCursIGrup` (pantalla 4 / recuperació d'un POST incert) com a `mostraResumDades` (pantalla 5 / consentiment). Això podia interpretar text aportat al formulari com a HTML en el navegador; la confirmació de l'oferta no s'ha de presentar sobre un resum manipulable.
+
+### Abast del fix
+
+- Nou `web/inc/Uc118GroupSummaryHtml.php`: `htmlspecialchars` amb `ENT_QUOTES | ENT_SUBSTITUTE` en UTF-8, per a representació exclusiva; rebutja arrays i objectes no convertibles en text. No normalitza DNI, preus ni dades persistides.
+- `web/DescompteGrup.php`: els **11 usos de dades de contacte** del resum es renderitzen des d'una còpia HTML escapada. També s'escapen nom del curs i cel·les de participants al resum i a la pantalla 4 de recuperació. L'HTML de la interfície i `alertaInscripcio()` continuen separats; aquest fix no acredita auditoria de totes les altres plantilles.
+- L'escapament s'aplica **després** de `groupQuoteFingerprint()`; `groupQuotedSnapshotHash`, sessió, preus, `PAYLOAD_SHA256`, `IDPAG`, SMTP, inserts i cobrament queden sense modificacions.
+- Nous tests `web/tests/uc118_group_summary_html_escaping_pure.php` (casos hostils d'atribut, script, cometes, accents, ampersand, nuls i tipus invàlids) i `web/tests/uc118_group_html_rendering_wiring_test.cjs` (contracte estructural de les dues pantalles).
+
+### Evidència i límits
+
+- **PHP 8.4.24 executat, 11 PASS / 0 FAIL**: helper i test reproduïts localment, amb `php -l` PASS i comparació de `git hash-object` amb els blobs GitHub **`e26ff5498a63f1247cdc44cc52fc17e319d28730`** (helper) i **`ee39e6c9b274ba0da1bf1c98fe172c500857f4bb`** (test).
+- **13/13 comprovacions estructurals PASS** en una inspecció read-only del blob real del monòlit `c545f738f970901685125f2a3d51c92ec001260d`. Aquest control no és execució PHP del monòlit.
+- El runner Node de cablejat ha quedat publicat, **no executat al checkout complet**. `php -l web/DescompteGrup.php`, navegació HTTP/session real, verificació de renderitzat en browser i E2E continuen **PENDENTS**.
+- **Dependència de release:** incorporar el helper nou a l'inventari/manifest WEB del tall de deploy quan es prepari la integració, sense tocar ara el manifest dels fronts #976/#1099 que avancen en paral·lel.
+- **Resta pendent** el contracte durador UC-091 i la verificació comercial/fiscal de UC-016 abans de `DS_ORDER`; la correcció d'XSS no els substitueix.
+
+**Estat:** correcció tècnica en branca DRAFT, no merge, no FTP, no DDL, no flags ni desplegament. No es declara UC-118 completada.
