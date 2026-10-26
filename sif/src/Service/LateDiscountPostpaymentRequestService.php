@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 
 /**
  * UC-090: authenticated intake of a claim AFTER a confirmed CHARGE.
@@ -48,6 +49,10 @@ final class LateDiscountPostpaymentRequestService
         if (!is_int($type) || $type < 1 || $type > 99) {
             throw new \InvalidArgumentException('UC090 invalid requested discount type.');
         }
+
+        // Serialize with the SIF enrollment payment writers before CHARGE.
+        // No WEB/SIF distributed transaction or bank ownership is inferred.
+        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db, $enrollment);
 
         $paymentRows = $this->rows($db,
             'SELECT UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IDPAG,IMPORT,DATA_MOVIMENT '
