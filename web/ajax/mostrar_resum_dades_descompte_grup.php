@@ -36,9 +36,29 @@ try {
     if (!in_array($_GET['tipusInsc'], ['grup', 'centre-escolar'], true)) {
         throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
     }
+    // Invalidate any earlier presentation even if the new quote cannot be read.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    require_once __DIR__ . '/../inc/Uc118Uc091GroupHandoff.php';
+    Uc118GroupPresentedQuoteGate::invalidate($_SESSION);
+    Uc118Uc091GroupHandoff::invalidate($_SESSION);
+
     $mostrar = $descompteGrup->mostraResumDades(
         $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
         $_GET['any'], $_GET['edicio'], $_GET['conegut']
+    );
+    $quoteContext = $descompteGrup->obtenirContextComercialUc091();
+    $quoteDb = new ConnexioBBDDSTMT();
+    $quoteDb->connectarBD();
+    try {
+        $uc091ServerQuote = Uc118Uc091GroupHandoff::readCurrentQuote(
+            $quoteDb->connexio, $quoteContext
+        );
+    } finally {
+        $quoteDb->desconectarBD();
+    }
+    // UC091 HMAC bound to the real GET; the final enrollment hash does not exist yet.
+    $uc091Token = Uc118Uc091GroupHandoff::present(
+        $_SESSION, $quoteContext, $uc091ServerQuote, session_id(), time()
     );
     // The summary must be served on a distinct GET before the accepting POST.
     // A random bearer is shown to the session, but only its digest is retained server-side.
@@ -50,7 +70,9 @@ try {
     );
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $mostrar . "<input type='hidden' id='uc118_quote_token' value='" .
-        htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>";
+        htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>" .
+        "<input type='hidden' id='uc091_quote_token' value='" .
+        htmlspecialchars($uc091Token, ENT_QUOTES, 'UTF-8') . "'>";
 } catch (DomainException $error) {
     // GET està completament abans d'IDPAG, SMTP i INSERT. Nova selecció necessària.
     http_response_code(409);
