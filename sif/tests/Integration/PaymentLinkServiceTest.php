@@ -208,8 +208,35 @@ final class PaymentLinkServiceTest
             'expires_at' => '2026-10-01 10:00:00',
         ]);
 
+        // Expiry is exclusive: the exact expiry instant must also fail closed.
+        Assert::throws(SifException::class, static function () use ($service): void {
+            $service->resolve('expired-token', '2026-10-01 10:00:00');
+        }, 403);
+
         Assert::throws(SifException::class, static function () use ($service): void {
             $service->resolve('expired-token', '2026-10-01 10:00:01');
+        }, 403);
+    }
+
+    public function testCommercialOperationExpiryExactMomentCannotResolveLink(): void
+    {
+        $db = TestDatabase::fresh();
+        $operation = $this->createOperation($db);
+        $service = $this->service($db, 'commercial-expiry-token');
+
+        $service->issue([
+            'uuid_operation' => $operation['uuid_operation'],
+            'expected_amount' => '90.00',
+            'currency' => 'EUR',
+            'expires_at' => '2026-10-05 20:00:00',
+        ]);
+
+        // Expiry of the commercial operation can move earlier than the link.
+        $db->prepare('UPDATE commercial_operation SET EXPIRES_AT = ? WHERE UUID_OPERATION = ?')
+            ->execute(['2026-10-02 08:00:00', $operation['uuid_operation']]);
+
+        Assert::throws(SifException::class, static function () use ($service): void {
+            $service->resolve('commercial-expiry-token', '2026-10-02 08:00:00');
         }, 403);
     }
 

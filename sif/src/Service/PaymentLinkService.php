@@ -135,7 +135,8 @@ final class PaymentLinkService
             }
 
             $expiresAt = (string) $link['EXPIRES_AT'];
-            if (strtotime($expiresAt) < strtotime($accessedAt)) {
+            // At the exact expiry instant, the link is no longer valid.
+            if (strtotime($expiresAt) <= strtotime($accessedAt)) {
                 throw SifException::forbidden('Payment link has expired');
             }
 
@@ -154,7 +155,7 @@ final class PaymentLinkService
             if (
                 is_string($operationExpiry)
                 && $operationExpiry !== ''
-                && strtotime($operationExpiry) < strtotime($accessedAt)
+                && strtotime($operationExpiry) <= strtotime($accessedAt)
             ) {
                 throw SifException::forbidden('Commercial operation has expired');
             }
