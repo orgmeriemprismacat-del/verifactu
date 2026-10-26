@@ -21,6 +21,7 @@
   "inc/GiftBillingScopeReader.php",
   "inc/GroupBillingConfirmation.php",
   "inc/GroupBillingScopeReader.php",
+  "inc/GroupEnrollmentConfirmation.php",
   "inc/GroupedPaymentAccessToken.php",
   "inc/GroupedPaymentLegacyCompatibility.php",
   "inc/GroupedPaymentTokenPolicy.php",

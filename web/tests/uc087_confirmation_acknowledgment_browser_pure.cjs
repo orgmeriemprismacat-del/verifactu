@@ -94,7 +94,9 @@ module.exports=async function runConfirmationAcknowledgmentContract(read,evaluat
         check(s.submitted[0].children.length===1&&s.submitted[0].children[0].name==='confirmationToken'&&s.submitted[0].children[0].value===token,'PACK sends trimmed original token');
         check(s.removed.length===1&&result.requestId===null,'PACK clears original request only after a shaped response');
       } else if(channel==='GRUP') {
-        check(s.redirects.length===1&&s.redirects[0]==='https://web.example.invalid/descompte-curs-grup/confirmacio/'+token,'GRUP preserves its existing legacy route and token bytes');
+        check(s.submitted.length===1&&s.redirects.length===0,'GRUP performs one private confirmation POST');
+        check(s.submitted[0].action==='https://pay.example.invalid/descompte-curs-grup/confirmacio/'&&s.submitted[0].method==='POST','GRUP uses PAY in the same environment');
+        check(s.submitted[0].children.length===1&&s.submitted[0].children[0].name==='confirmationToken'&&s.submitted[0].children[0].value===token,'GRUP preserves original legacy token bytes in POST');
         check(s.removed.length===0&&s.cleared===0,'GRUP does not clear unrelated capabilities');
       } else {
         const route=channel==='TALLER'?'/tallers/confirmacio/':'/confirmacio/';

@@ -9,6 +9,7 @@ const os = require('node:os');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const academic = Object.freeze([
+  'inc/GroupEnrollmentConfirmation.php',
   'inc/Uc087EnrollmentDocumentInput.php',
   'inc/Uc087EnrollmentSchemaGuard.php',
   'inc/Uc087GroupStudentDocument.php',

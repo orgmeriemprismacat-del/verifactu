@@ -1,6 +1,7 @@
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
+	<script src="/js1619773569/prisma-pay.js?ver=2"></script>
 	<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -92,7 +93,7 @@
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='/css1619773569/descompte-grup.min.css?ver=5.1' />
-   <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc087-confirmation-ack-20261026"></script>
+   <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc087-group-confirmation-20261026"></script>
    <script async src="/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
