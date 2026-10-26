@@ -1,0 +1,3 @@
+# UC074 — evidència de reconciliació amb main46
+
+Font37, executor39, lector26, aprovació13, estat48, destinatari22, snapshot26, context38 i confirm183 PASS en composició selectiva. Els dos logs de productors són d'aquest front; el manifest fixa també dependències dels altres fronts, no integrades implícitament. Ordres: php sif/tests/run-uc074-case-source-no-db.php i php sif/tests/run-uc074-approval-snapshot-no-db.php; cal la composició main46 + #880/#1296/#1322. No executar TestDatabase::fresh. Document i límits al dossier UC074 d'aquest increment; evidència conjunta al #1322. NO EXECUTAT MySQL/hosting/transport real/AEAT/PDF/SMTP/banc/crash. Sense merge/DDL/flags/deploy.

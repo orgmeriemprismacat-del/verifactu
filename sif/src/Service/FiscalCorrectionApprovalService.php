@@ -33,7 +33,8 @@ final class FiscalCorrectionApprovalService
         array $correction,
         array $classification,
         array $evidence,
-        ?string $approvalRequestId = null
+        ?string $approvalRequestId = null,
+        ?string $expectedSourceFingerprint = null
     ): array {
         if (($actor['fiscal_correction_scope']['approve_rectification'] ?? false) !== true
             || trim((string) ($actor['fiscal_correction_role'] ?? '')) === ''
@@ -125,6 +126,12 @@ final class FiscalCorrectionApprovalService
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice, $fiscalRecord
             );
+            if ($expectedSourceFingerprint !== null
+                && (preg_match('/^[a-f0-9]{64}$/D', $expectedSourceFingerprint) !== 1
+                    || !hash_equals($sourceFingerprint, $expectedSourceFingerprint))
+            ) {
+                throw SifException::conflict('UC-074 fiscal source changed after human review');
+            }
             $stmt = $db->prepare(
                 "SELECT UUID_EVENT, RESOURCE_ID, ACTOR_ID, CHANGESET_JSON
                  FROM sif_audit_event
@@ -140,7 +147,9 @@ final class FiscalCorrectionApprovalService
                 if (($existing['RESOURCE_ID'] ?? '') !== $uuidInvoice
                     || ($existing['ACTOR_ID'] ?? '') !== $actorId
                     || !is_array($stored)
-                    || ($stored['classification'] ?? null) !== $resolved
+                    || !is_array($stored['classification'] ?? null)
+                    || (new PayloadIdempotencyValidator())->calculateHash(['classification' => $stored['classification']])
+                        !== (new PayloadIdempotencyValidator())->calculateHash(['classification' => $resolved])
                     || ($stored['correction_fingerprint'] ?? '') !== $fingerprint
                     || ($stored['source_fingerprint'] ?? '') !== $sourceFingerprint
                     || !is_array($stored['correction'] ?? null)

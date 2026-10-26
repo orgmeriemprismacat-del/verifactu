@@ -1,3 +1,5 @@
+> **Reconciliació vigent amb main46 (26/10):** [circuit comú preservat, snapshot estricte i proves](2026-10-26-main46-owner.md). La revisió manual explícita ja està integrada a main; aquests deltes de #1296 són candidates. SUPERADA PARCIALMENT la manca de circuit manual, sense classificació jurídica automàtica ni desplegament.
+
 > **Increment de proposta (26/10):** [UC074-RECIPIENT-PROPOSAL-V1](2026-10-26-recipient-proposal-owner.md), productor/aprovació dins #1296, 20 PASS offline. Consumidor Intranet separat. SUPERADA PARCIALMENT la manca de proposta només per destinatari R4/S; no main, no circuit general complet.
 
 > **CONTINUACIÓ 26/10 — contracte UC005 dins #1296:** [snapshot executable, normalització compartida i línies fiscals](2026-10-26-rectification-snapshot-owner.md). 26 PASS offline propis i 30 amb helpers #880; no MySQL/HTTP ni confirm complet. SUPERADA PARCIALMENT la manca de snapshot al productor alternatiu i de línies al lector, només a la candidata. Main i circuit comú continuen parcials; sense merge/DDL/flags/deploy.

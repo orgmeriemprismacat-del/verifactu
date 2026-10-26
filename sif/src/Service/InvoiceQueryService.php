@@ -110,7 +110,9 @@ final class InvoiceQueryService
         $decision = $this->correctionDecisionProjection(
             $this->invoices->latestFiscalCorrectionDecision($this->db, $uuid)
         );
-        if ($decision !== null) {
+        if ($decision !== null
+            && ($decision['classification']['decision'] ?? null) === 'RECTIFICATION'
+        ) {
             $execution = $this->invoices->findRectificationExecutionByDecisionEvent(
                 $this->db,
                 (string) $decision['event_uuid']
@@ -165,15 +167,30 @@ final class InvoiceQueryService
         }
 
         $classification = $changeset['classification'] ?? null;
-        $fingerprint = strtolower(trim((string) ($changeset['correction_fingerprint'] ?? '')));
-        if (!is_array($classification)
-            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
-        ) {
+        if (!is_array($classification)) {
             return null;
         }
 
-        $decision = strtoupper(trim((string) ($classification['decision'] ?? '')));
-        $sourceUc = strtoupper(trim((string) ($classification['source_uc'] ?? '')));
+        if (!is_string($classification['decision'] ?? null)) {
+            return null;
+        }
+        $decision = strtoupper(trim($classification['decision']));
+        $sourceUc = is_string($classification['source_uc'] ?? null)
+            ? strtoupper(trim($classification['source_uc'])) : '';
+        if ($decision === 'NO_FISCAL_EFFECT') {
+            return $this->noEffectDecisionProjection($event, $changeset, $classification, $sourceUc);
+        }
+        // Do not fabricate a rectification-shaped view of a future decision.
+        if ($decision !== 'RECTIFICATION') {
+            return null;
+        }
+        if (!is_string($changeset['correction_fingerprint'] ?? null)) {
+            return null;
+        }
+        $fingerprint = strtolower(trim($changeset['correction_fingerprint']));
+        if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+            return null;
+        }
         $invoiceType = strtoupper(trim((string) ($classification['invoice_type'] ?? '')));
         $mode = strtoupper(trim((string) ($classification['rectification_mode'] ?? '')));
 
@@ -203,6 +220,58 @@ final class InvoiceQueryService
                 'policy_version' => trim((string) ($classification['policy_version'] ?? '')),
                 'invoice_type' => $invoiceType,
                 'rectification_mode' => $mode,
+            ],
+            'occurred_at' => $event['OCCURRED_AT'] ?? null,
+            'recorded_at' => $event['RECORDED_AT'] ?? null,
+        ];
+    }
+
+    private function noEffectDecisionProjection(
+        array $event,
+        array $changeset,
+        array $classification,
+        string $sourceUc
+    ): ?array {
+        // This is an already-recorded approval, not a new classification or
+        // proof of current executability. Keep the no-effect producer's own
+        // shape; its source evidence is not a rectification fingerprint.
+        $reason = $classification['reason_code'] ?? null;
+        $version = $classification['policy_version'] ?? null;
+        $operation = $classification['source_operation_type'] ?? null;
+        $operationId = $classification['source_operation_id'] ?? null;
+        if ($sourceUc !== 'UC-74'
+            || !is_string($reason) || preg_match('/^[A-Z0-9_.:-]{1,80}$/D', $reason) !== 1
+            || !is_string($version) || trim($version) === '' || strlen($version) > 40
+            || !is_string($operation) || preg_match('/^[A-Z0-9_.:-]{1,80}$/D', $operation) !== 1
+            || !is_string($operationId) || preg_match('/^[A-Za-z0-9._:|-]{1,120}$/D', $operationId) !== 1
+        ) {
+            return null;
+        }
+        foreach (['source_fingerprint', 'business_source_fingerprint'] as $field) {
+            if (!is_string($changeset[$field] ?? null)
+                || preg_match('/^[a-f0-9]{64}$/Di', $changeset[$field]) !== 1
+            ) {
+                return null;
+            }
+        }
+
+        return [
+            'event_uuid' => strtolower((string) ($event['UUID_EVENT'] ?? '')),
+            'eligible_for_uc005' => false,
+            'correction_fingerprint_valid' => false,
+            'ready_for_uc005_ui' => false,
+            'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
+            'correction_fingerprint' => null,
+            'correction' => null,
+            'classification' => [
+                'decision' => 'NO_FISCAL_EFFECT',
+                'source_uc' => 'UC-74',
+                'reason_code' => $reason,
+                'policy_version' => trim($version),
+                'source_operation_type' => $operation,
+                'source_operation_id' => $operationId,
+                'invoice_type' => null,
+                'rectification_mode' => null,
             ],
             'occurred_at' => $event['OCCURRED_AT'] ?? null,
             'recorded_at' => $event['RECORDED_AT'] ?? null,
