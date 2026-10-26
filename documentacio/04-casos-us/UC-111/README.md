@@ -1,5 +1,10 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+**Tall vigent · lliurament sobre main:** [reconciliació amb main `1cd9bfc12`,
+proves executades i límits de tancament](2026-10-26-reconciliacio-main-i-lliurament-font-preu.md).
+La captura del preu original, el lector i la factory estan implementats. Falta
+la dada fiscal real; #1018 i la qualificació d'entorn continuen separades.
+
 **Tall posterior · imports originals i factory:** [preu calculat al servidor,
 snapshot transaccional a l'outbox i factory implementada](2026-10-26-font-preu-congelada-i-factory.md).
 El registre de regles fiscals continua buit fins a confirmar IVA/exempció JASOM.

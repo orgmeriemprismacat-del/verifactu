@@ -1,5 +1,9 @@
 # UC-111 #1109 — font de preu congelada i factory implementades
 
+**Tall posterior:** implementació `995193977`, reconciliada amb
+`main@1cd9bfc12` a `28ae8bf1e` i reprovada.
+[SHA, controls entrants i evidència del resultat combinat](2026-10-26-reconciliacio-main-i-lliurament-font-preu.md).
+
 Continuació expressa «fes». HEAD inicial del lot `b97c6ae80ff0172eebac68282fcbc8e62c9fc569`,
 main de partida `46da43261aa29de0360ac4d99bf7830c6a7c5e6a`.
 [Encàrrec i contracte](../../../00-control/01-governanca/DEC-UC111-FONT-PREU-2026-10-26-02.md).
