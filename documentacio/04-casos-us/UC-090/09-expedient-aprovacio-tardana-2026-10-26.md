@@ -27,3 +27,12 @@ L'adaptador futur que proveeixi `LateDiscountChoiceJournal` ha de confirmar UC-0
 - **NO EXECUTAT:** MySQL 8, DDL, locks físics, transaccions concurrents, rols a HTTP, lectura comercial real, fiscal UC-074, pagador, outbox, banca/AEAT, E2E/host.
 - **PENDENT D'IMPLEMENTACIÓ:** productor comercial postcobrament amb permisos + prova privada; lligam transaccional del proveïdor de concessió; reconciliació i classificador fiscal; elecció autenticada i executor de devolució/saldo amb outbox i recuperació. També falta integrar els guards de prepagament als owners WEB/PAY.
 - **Integració prohibida en aquest lot:** sense merge, desplegament, FTP, flags, DDL executat o moviments econòmics. Hi ha divergència a `registre-decisions.md` entre main i la branca #1295: no sobreescriure main.
+
+
+## Addenda 26/10 — lectura congelada i verificació de la concessió
+
+També implementat en aquesta PR `sif/src/Service/LateDiscountPostpaymentApprovalEvidenceReader.php`, blob `35f903c8916b3ed87db60f25c4a710401c25358e`: lector **de només lectura** de l'expedient creat pel journal. Necessita transacció SIF del caller, bloqueja amb `FOR UPDATE` la concessió i el `CHARGE/CONFIRMED`, confirma els IDs, `IDPAG`, data posterior al cobrament, imports exactes en cèntims, camp privat i reconstrueix tots els camps de la petjada `SNAPSHOT_HASH`. Divergències, manipulacions, factura/pagament aliens i fonts malformades fallen tancat.
+
+`sif/tests/Unit/LateDiscountPostpaymentApprovalEvidenceReaderFakePdoTest.php`, blob `67a850ed957a990ef852b0bc374953d63553fccb`, prova **44 PASS / 0 FAIL** amb PDO simulat; `php -l` del lector i el test **2 PASS**. Sumant el journal escrit anteriorment, **94 PASS** i **4 lints PASS**, amb hashes comprovats dels quatre PHP. No són proves de transacció real, MySQL8, concurrència ni consumidor final.
+
+**Lector i journal no constitueixen una font d'aprovació per si sols**: manca encara un productor autentificat que comprovi en dades reals la concessió comercial postcobrament. El lector retorna sempre `reconciliation_complete=false`, `available_surplus_cents=null`, `payer_party_key=null` i autoritzacions fiscals/econòmiques `false`. No fer-lo servir com a substitut del criteri fiscal UC074 ni de la validació de pagador bancari.
