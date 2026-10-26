@@ -1,0 +1,95 @@
+{
+  "use_case": "UC-016",
+  "date": "2026-10-24",
+  "target": "PR #1312 (branched from #1099)",
+  "scope": "postcommit GRUP one IDPAG / 3 enrollments / 3 confirmed receipts / real production projection + ledger, fake PDO",
+  "php_version": "8.4.24 CLI",
+  "source_git_blobs": {
+    "sif/src/Service/SharedReceiptLegacyProjectionService.php": "77fb52509c2913543306fa90c0ddf979d4c3339d",
+    "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php": "779eed96bd87e5df9c6475197eecce4a095f9652",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/run-uc016-shared-projection-caller-no-db.php": "67e5067b20a7be2411d49a9de41c4cf7feb4f1d5"
+  },
+  "verification": {
+    "git_blobs_matched_locally": true,
+    "php_lint": "PASS - projector, ledger, runner",
+    "php_cli_runner": {
+      "status": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0,
+      "run_with_real_source_classes_and_fake_pdo": true
+    },
+    "negative_control_prepatch": {
+      "status": "EXPECTED_FAILURE",
+      "passed": 11,
+      "failed": 1,
+      "meaning": "noncanonical IDPAG accepted through int coercion by old service"
+    },
+    "php_n_runner": {
+      "status": "NOT_RUNNABLE",
+      "reason": "PHP -n does not load PDO/PDOStatement in the available CLI runtime; not an application failure"
+    },
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "concurrent_transactions": "NOT_EXECUTED",
+    "web_dev_pay_dev_e2e": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "aeat": "NOT_EXECUTED",
+    "release_builder": "NOT_EXECUTED"
+  },
+  "cases": [
+    "three receipts one commercial IDPAG update three enrollments",
+    "idempotent replay keeps absolute balance",
+    "first partial receipt does not mark group fully paid",
+    "canonical numeric string IDPAG is accepted",
+    "invalid IDPAG forms rejected before SQL or WEB mutation",
+    "wrong bank IDPAG cannot pick charge",
+    "foreign SIF operation blocked",
+    "foreign enrollment IDPAG rolls back",
+    "incomplete verified fund lots blocked",
+    "historical adjustment blocks ordinary projection",
+    "foreign legacy membership type rolls back",
+    "WEB ahead of SIF confirmed money rolls back"
+  ],
+  "test_limits": "Local PHP execution with verified byte-identical Git blobs and simulated PDO. SQL is not executed by MySQL. No real money/invoices/notifications.",
+  "integration_status": "PR #1312 remains draft; source and three additional regression scenarios are published, not merged or deployed.",
+  "historical_execution_note": "The 12 PASS PHP CLI refer only to the prior byte-identical blob pair 77fb5250/67e5067b recorded earlier on 2026-10-24; the source and runner have since changed.",
+  "current_candidate": {
+    "timestamp_local": "2026-10-24 evening",
+    "source_git_blob": "d8d9734a15117d107139dd854fbb5ed9f953c648",
+    "runner_git_blob": "0afccaee6f4ff5d1edfc014030a290eabac33210",
+    "scenarios_in_runner": 15,
+    "added_scenarios": [
+      "canonical numeric strings in immutable fiscal source_id and WEB enrollment IDPAG still pass",
+      "noncanonical immutable fiscal source_id rejected before projection",
+      "noncanonical WEB enrollment IDPAG rejected and earlier WEB writes rolled back"
+    ],
+    "static_git_source_contract": {
+      "status": "PASS_STATIC",
+      "assertions": 6,
+      "sha_verified": true
+    },
+    "standalone_php_native_identifier_contract": {
+      "status": "PASS",
+      "passed": 16,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "scope": "Literal reproduction of canonicalPositiveId method; not execution of the full production projector"
+    },
+    "full_15_case_runner": {
+      "status": "NOT_EXECUTED",
+      "passed": null,
+      "failed": null,
+      "reason": "full exact Git source+test checkout not run in this continuation"
+    },
+    "php_lint_current_git_files": {
+      "status": "NOT_EXECUTED"
+    },
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "end_to_end": "NOT_EXECUTED",
+    "merge": "NOT_MERGED",
+    "deploy": "NOT_DEPLOYED"
+  }
+}
