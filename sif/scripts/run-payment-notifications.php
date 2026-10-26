@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /**
  * Private CLI; never expose under DocumentRoot or invoke from a Redsys
- * callback. DEV defaults to real delivery to its test inbox only. Elsewhere
- * dry-run remains the default. Explicit --dry-run never claims or mutates rows.
+ * callback. DEV defaults to redirect-only SMTP; elsewhere dry-run remains the default.
+ * Explicit --dry-run never claims or mutates outbox rows.
  *
  * php sif/scripts/run-payment-notifications.php --limit=25
  * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
@@ -91,13 +91,10 @@ if ($limit < 1 || $limit > 100
 
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
-    // DEV runs the real path, redirected by NotificationPhpMailerTransport.
-    // Do not turn retry/reconciliation commands into sends. --dry-run wins
-    // when explicitly requested; PRE/PROD retain their original opt-ins.
-    if (!$deliveryModeExplicit
-        && ($config['env'] ?? '') === 'development'
-        && $retryPreSend === null && $reconcileAccepted === null
-    ) {
+    // DEV sends to the private test inbox by default; explicit dry-run wins.
+    // No automatic SEND for manual retries, reconciliation, PRE or PROD.
+    if (!$deliveryModeExplicit && ($config['env'] ?? '') === 'development'
+        && $retryPreSend === null && $reconcileAccepted === null) {
         $sendReal = true;
     }
     if ($sendReal) {
