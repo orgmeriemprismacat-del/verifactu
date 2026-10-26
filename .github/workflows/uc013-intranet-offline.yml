@@ -1,0 +1,167 @@
+name: UC013 intranet financing boundary
+on:
+  pull_request:
+    paths:
+      - 'intranet/**'
+      - 'web/database/migrations/*usoc*'
+      - 'web/database/bootstrap/web_dev_2026-10-10.sql'
+      - 'web/inc/UsocFinancingTariff.php'
+      - 'sif/src/Service/*Usoc*'
+      - 'sif/src/Repository/Usoc*'
+      - 'sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php'
+      - 'sif/src/Service/FiscalCorrectionApprovalService.php'
+      - 'sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php'
+      - 'sif/src/Service/CourseBillingConfirmationPolicy.php'
+      - 'sif/src/Service/CoursePaymentNotificationService.php'
+      - 'sif/src/Service/RedsysLegacySyncingProcessor.php'
+      - 'sif/public/api/redsys/callback.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/scripts/process-course-notification-outbox.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/run-uc058-worker-preflight-pure.php'
+      - 'sif/tests/Contract/uc058-consumer-ownership-no-db.php'
+      - 'sif/tests/Support/CourseNotificationCliFixture.php'
+      - 'sif/tests/Integration/RedsysUsocWorkerEndToEndTest.php'
+      - 'sif/tests/Integration/RedsysUsocInvoiceServiceTest.php'
+      - 'sif/tests/Integration/UsocEntityInvoiceServiceTest.php'
+      - 'sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php'
+      - 'sif/tests/Support/UsocCheckoutWebFixture.php'
+      - 'sif/tests/Unit/CourseBillingConfirmationPolicyTest.php'
+      - 'sif/tests/Unit/CoursePaymentNotificationContractTest.php'
+      - 'sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php'
+      - 'sif/src/Repository/EnrollmentFundMovementRepository.php'
+      - 'sif/database/migrations/*'
+      - 'sif/tests/run-tests.php'
+      - 'sif/tests/run-uc013-test-file.php'
+      - 'sif/tests/Integration/UsocCourseChange*'
+      - 'sif/tests/**/*Usoc*'
+      - 'sif/tests/Integration/UsocCancellationExecutionServiceTest.php'
+      - 'sif/tests/Integration/UsocValidationDecisionServiceTest.php'
+      - 'sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php'
+      - 'sif/tests/Integration/UsocEndToEndFlowTest.php'
+      - 'sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php'
+      - 'sif/src/Database/UsocValidationSerializationSchemaInspector.php'
+      - 'sif/tests/run-uc019-serialization-policy-pure.php'
+      - 'sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php'
+      - 'sif/public/api/usoc/manage.php'
+      - 'sif/tests/run-uc013-*'
+      - 'sif/scripts/*usoc*.php'
+      - '.github/workflows/uc013-intranet-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP and local HTTP boundary (no database or remote SIF)
+        run: |
+          php intranet/tests/test-uc013-financing-boundary.php
+          php sif/tests/run-uc019-serialization-policy-pure.php
+          php sif/tests/run-uc058-worker-preflight-pure.php
+          php sif/tests/Contract/uc058-consumer-ownership-no-db.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Integration/UsocCourseChangePreflightScriptTest.php
+          for file in intranet/LegacyUsocContext.php intranet/UsocInput.php intranet/alumnes-usoc-financament.php intranet/ajax/alumnes/sifUsoc.php intranet/ajax/alumnes/usocFinancament.php sif/src/Service/UsocEntityPaymentService.php sif/scripts/preview-usoc-entity.php sif/scripts/preview-redsys-usoc.php sif/scripts/process-redsys-usoc.php sif/scripts/process-usoc-entity-payment.php sif/src/Repository/UsocCourseChangePricingReader.php sif/src/Repository/UsocLifecycleExecutionRepository.php sif/src/Service/UsocCourseChangeCommandService.php sif/src/Service/UsocCourseChangeExecutionPreparationService.php sif/src/Service/UsocCourseChangeTargetResolver.php sif/src/Service/UsocCourseChangeFundPlanService.php sif/src/Service/UsocLifecycleGuardService.php sif/src/Service/UsocLifecyclePlanService.php sif/public/api/usoc/manage.php intranet/SifInternalUsocClient.php; do
+            php -l "$file"
+          done
+          for file in sif/tests/run-uc013-*-no-db.php sif/tests/run-uc013-claim-boundary-pure.php; do
+            php "$file"
+          done
+      - name: JavaScript syntax
+        run: |
+          node --check intranet/js/alumnes-mostrar-alumne-usoc.js
+          node --check intranet/js/alumnes-usoc-financament.js
+          node --check intranet/js/alumnes-usoc-canvi-curs.js
+          node intranet/tests/test-uc013-course-change-ui.cjs
+          node --check intranet/js/alumnes-usoc-canvi-curs-fiscal.js
+          node intranet/tests/test-uc013-course-change-fiscal-ui.cjs
+          node --check intranet/js/alumnes-usoc-cancellation.js
+          node intranet/tests/test-uc013-cancellation-ui.cjs
+  preparation-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: uc013-fixture-only
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: sif_test_uc013_preparation
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -puc013-fixture-only --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc013_preparation;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: uc013-fixture-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Preparation persistence, replay and concurrent MySQL writers
+        run: php sif/tests/run-uc013-course-change-preparation-mysql.php
+  execution-and-migration-recovery:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: uc013-fixture-only
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: sif_test_uc013_execution
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -puc013-fixture-only --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc013_execution;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: uc013-fixture-only
+      SIF_LEGACY_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_legacy_test;charset=utf8mb4'
+      SIF_LEGACY_DB_USER: root
+      SIF_LEGACY_DB_PASSWORD: uc013-fixture-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, curl
+          coverage: none
+      - name: Create disposable fixture databases
+        run: |
+          php -r '$db=new PDO("mysql:host=127.0.0.1",getenv("SIF_DB_USER"),getenv("SIF_DB_PASSWORD")); foreach(["sif_legacy_test","sif_test_uc013_migration_recovery","sif_test_uc013_legacy_validation","sif_test_uc013_academic_web","sif_test_uc013_academic_moodle","sif_test_uc013_academic_previous"] as $name) $db->exec("CREATE DATABASE ".$name." CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");'
+      - name: Reproduce historical FK failure, recover and replay all migrations
+        env:
+          SIF_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc013_migration_recovery;charset=utf8mb4'
+        run: php sif/tests/run-uc013-migration-recovery-mysql.php
+      - name: Complete USOC Unit and Integration selection (one process per file)
+        env:
+          SIF_LEGACY_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc013_legacy_validation;charset=utf8mb4'
+        run: php sif/tests/run-uc013-suite.php
+      - name: Central fiscal approval replay and source fingerprint
+        run: php sif/tests/run-uc013-test-file.php sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php
+      - name: Shared bank evidence, billing and notification regressions
+        env:
+          SIF_LEGACY_DB_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc013_legacy_validation;charset=utf8mb4'
+        run: |
+          php sif/tests/run-uc013-test-file.php sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Unit/CourseBillingConfirmationPolicyTest.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Unit/CoursePaymentNotificationContractTest.php
+          php sif/tests/run-uc013-test-file.php sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php

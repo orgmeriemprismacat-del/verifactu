@@ -44,7 +44,7 @@ function uc023FiscalPayloadFixture(): array
         'created_by'=>'authenticated-fiscal-actor',
         'billing'=>['name'=>'Estudiant verificat', 'nif'=>'B12345678',
             'address'=>'Adreça fiscal verificada', 'cp'=>'08001',
-            'city'=>'Barcelona','country'=>'ES'],
+            'city'=>'Barcelona','province'=>'Barcelona','country'=>'ES'],
         'product'=>[
             'concept'=>'Curs de formació',
             'detail'=>"Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.",

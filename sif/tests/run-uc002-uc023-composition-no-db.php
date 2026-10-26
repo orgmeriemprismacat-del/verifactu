@@ -6,6 +6,10 @@ declare(strict_types=1);
  * Offline source-composition guard. Does not include code under test and never
  * opens a DB, sends a request, issues a payment, or authorizes a release.
  */
+require_once __DIR__ . '/Support/Uc002CompositionGuards.php';
+
+use Prisma\Sif\Tests\Support\Uc002CompositionGuards;
+
 $root = dirname(__DIR__, 2);
 $failures = 0;
 $checks = 0;
@@ -127,18 +131,9 @@ try {
         && strpos($projectionRuntime, 'self::assertCommittedReceiptIdentity(')
             < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
     $check('Ordinary projection requires original INVOICE_PAYMENT allocation type',
-        str_contains($projectionRuntime, 'pa.TIPUS_ASSIGNACIO')
-        && str_contains($projectionRuntime, "'TIPUS_ASSIGNACIO'")
-        && str_contains($projectionRuntime, "'INVOICE_PAYMENT'")
-        && strpos($projectionRuntime, '($row[\'TIPUS_ASSIGNACIO\'] ?? null) !== \'INVOICE_PAYMENT\'')
-            < strpos($projectionRuntime, '$writerConfig = self::writerConfig('));
+        Uc002CompositionGuards::projectionHasCommittedScope($projectionRuntime));
     $check('Replay derives original locked fund lot and never backfills missing funds',
-        str_contains($orderedPlan, 'findByIdempotencyKey(')
-        && str_contains($orderedPlan, 'findByExternalReceipt(')
-        && str_contains($orderedPlan, 'findExternalAllocationsForPayment(')
-        && str_contains($orderedPlan, 'Existing receipt has no original enrollment attribution')
-        && str_contains($fundAllocator, 'assertExistingPlanMatches(')
-        && str_contains($fundAllocator, 'Confirmed payment replay has no original enrollment fund attribution'));
+        Uc002CompositionGuards::replayHasOriginalPlan($orderedPlan, $fundAllocator));
     $check('Lost-ACK recovery CLI excludes other invoice allocation types and shared receipts',
         str_contains($recoveryCli, "pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'")
         && str_contains($recoveryCli, 'PAYMENT_ALLOCATION_COUNT')

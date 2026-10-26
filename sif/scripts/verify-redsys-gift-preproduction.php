@@ -60,6 +60,7 @@ $result['ds_order'] = $dsOrder;
 
 try {
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($db, $config, 'verify-redsys-gift-preproduction', 'EXPORT');
     $intents = new RedsysPaymentIntentRepository();
     $notifications = new RedsysNotificationRepository();
     $queue = new RedsysCallbackQueueRepository(new UuidGenerator());

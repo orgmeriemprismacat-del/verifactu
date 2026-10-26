@@ -1,0 +1,2292 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "STATIC_SOURCE_INVENTORY",
+  "runtime_verified": false,
+  "sources": [
+    {
+      "path": "original/intranet/Intranet.php",
+      "git_blob_sha1": "2aa4eeb9ced56f196c6119463623752e74c73356",
+      "sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096",
+      "methods": {
+        "anularFactura": {
+          "start_line": 14949,
+          "end_line": 15211,
+          "sha256": "c74f131bee5e0e79831ca48c1a01b0aeee5ea5d030b36ae9586c05a983abdae9",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc2",
+            "consultesBD_Web.buscarLastOrdreFact",
+            "consultesBD_Web.insertFacturaAut",
+            "consultesBD_Web.updPayInscrByIdPag2",
+            "consultesBD_Web.updPagObsByIdPag",
+            "consultesBD_Web.updInscDataPagAnulFact",
+            "consultesBD_Web.searchMembresGrup2",
+            "consultesBD_Web.updPayInscr2",
+            "consultesBD_Web.updDateInscr",
+            "consultesBD_Web.updInscFraccAnulFact",
+            "consultesBD_Web.updObsFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalAnularFactura_Factures": {
+          "start_line": 14855,
+          "end_line": 14937,
+          "sha256": "dbfba62a5dedfcfb19fd277825df00835a991da4d441ac59f7502081fbaa1d2e",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "guardarDadesFactura_Factures": {
+          "start_line": 14829,
+          "end_line": 14849,
+          "sha256": "ef3fa59619920d4de9c916caee62d8fc89cc4dec8b93968ed4810349226530f2",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updDadesFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "confirmaBaixa_modalDonarBaixa": {
+          "start_line": 9179,
+          "end_line": 9473,
+          "sha256": "37445f6177c142b317012cb9e5a8683104f9329861536c508b3e4b99c224d243",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__donarBaixaRegistreInscripcions"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarSiTeCursFutur"
+          ],
+          "inline_sql_literals": []
+        },
+        "realitzarCanviCurs_modalCanviCurs": {
+          "start_line": 8513,
+          "end_line": 9082,
+          "sha256": "aea320741bd939e62d056611d755a135cd0ab1575956fb81d4508f2ecb34e5f5",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__mostrarDatesIniciFi"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarIdPagInsc",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.insertRegInscCanvi",
+            "consultesBD_Web.updInscCanviCurs",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaRegistreInscripcions": {
+          "start_line": 9479,
+          "end_line": 9497,
+          "sha256": "0c64210c6ff4630264e9be90b3947326838e615f4e3999ebdc2716a1c02b47c4",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updInscBaixaCurs"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleNou": {
+          "start_line": 9503,
+          "end_line": 9549,
+          "sha256": "650c252409d2e79ebc8f121bf9aed44b69d36d5bdbcc64b69fd3467a0e51f152",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Moodle.buscarUsuariMoodle",
+            "consultesBD_Moodle.deleteMdlUserEnrol",
+            "consultesBD_Moodle.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleAntic": {
+          "start_line": 9555,
+          "end_line": 9599,
+          "sha256": "63d4e793d8fe679c4acc23f3a935ecd6741b460fbe57c67c84b604d0ffb065d8",
+          "calls": [],
+          "query_references": [
+            "consultesBD_MoodleAntic.buscarUsuariMoodle",
+            "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+            "consultesBD_MoodleAntic.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__modalAnularFactura_Factures": {
+          "start_line": 14665,
+          "end_line": 14683,
+          "sha256": "298c9371c1548bc17e5ed30e5da0fb092c97cddfdf200c19d9d2a0206d3e700c",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "modalDonarBaixa_resultatCerca": {
+          "start_line": 9114,
+          "end_line": 9172,
+          "sha256": "2965fae58d897ae276ba2f50c68a89bac863dbbfcc287fe19c42a96df51f5dc9",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalCanviCurs_resultatCerca": {
+          "start_line": 7707,
+          "end_line": 7920,
+          "sha256": "928325af58e35fbc4dca1043fed27c7d6aba2b7cdadc3743b53262ff2a498fea",
+          "calls": [
+            "__mostrarInput",
+            "buscarAnys_modalCanviCurs",
+            "buscarMesos_modalCanviCurs",
+            "buscarCursosTotal_modalCanviCurs",
+            "buscarPreuAPagar_modalCanviCurs",
+            "comprovaAlumnaEsMoros",
+            "mostrarSelect",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoCanviCurs",
+            "consultesBD_Web.buscarInfoCanviJor",
+            "consultesBD_Web.buscarCanvisUser"
+          ],
+          "inline_sql_literals": []
+        },
+        "__mostrarInput": {
+          "start_line": 38910,
+          "end_line": 38932,
+          "sha256": "5b3f56401e0d35344c9b967781a59f8f9e5189950f71d9f7e97d0cb757d2e2c4",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarTextarea": {
+          "start_line": 38979,
+          "end_line": 38986,
+          "sha256": "46c57806bc4126af2a3b8b6f9d8c0c2a34641301eb1dc200959423674a575031",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarDatesIniciFi": {
+          "start_line": 39055,
+          "end_line": 39081,
+          "sha256": "79a658fec9201654558af0f2ce0761b4891a435f5c9651f1f340b5dedd845834",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "buscarAnys_modalCanviCurs": {
+          "start_line": 7926,
+          "end_line": 7997,
+          "sha256": "2541aac994bcb2615516a284a115265294a52f53eafd098bcef0988d012b1374",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarAnysDispoCurs",
+            "consultesBD_Web.buscarAnysDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarMesos_modalCanviCurs": {
+          "start_line": 8003,
+          "end_line": 8072,
+          "sha256": "33ceb5c32432ce836c15fd009385fe9bb09a0433e3a974783cba12987ca0c390",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarMesosDispoCurs",
+            "consultesBD_Web.buscarMesosDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarCursosTotal_modalCanviCurs": {
+          "start_line": 8155,
+          "end_line": 8226,
+          "sha256": "5eb400ff1b3b28e6ef49822754a68fb9fcc6a61f2cf62c5373f29d9699bb872a",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarCursosDispoAny",
+            "consultesBD_Web.buscarJorDispoAnyMes"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarPreuAPagar_modalCanviCurs": {
+          "start_line": 8239,
+          "end_line": 8430,
+          "sha256": "851b00712aaa374c1087aa1cf0161fae7d639df25d8c3832abedeb92b459e1c8",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarIdSegonsObsID",
+            "consultesBD_Web.buscarDataInscDNISegID",
+            "consultesBD_Web.inscrEsAlumneCanvi",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarPreuDescompte",
+            "consultesBD_Web.buscarPreuCar"
+          ],
+          "inline_sql_literals": [
+            {
+              "line": 8346,
+              "sql_literal": "\"SELECT ID FROM descomptes where tipus >= 10 and curs = ? and mes = ? and datai <= ? and ( ? <= dataf or dataf is null) and preu = ?\""
+            },
+            {
+              "line": 8362,
+              "sql_literal": "\"SELECT PREU FROM descomptes\n\t\t\t\t\tWHERE tipus = ? AND ID_PREU = ? AND (curs = ? OR curs = 'TOTS') AND\n\t\t\t\t\t(mes = ? OR mes = 'TOTS') AND datai <= ? AND ( ? <= dataf or dataf is null)\""
+            }
+          ]
+        },
+        "comprovaAlumnaEsMoros": {
+          "start_line": 38656,
+          "end_line": 38674,
+          "sha256": "369c8f8f95c88fc72861fc5a46bf8a41dd44c1baeb96b2768625c3a6f745fb91",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.cnsExMoros"
+          ],
+          "inline_sql_literals": []
+        },
+        "mostrarSelect": {
+          "start_line": 39000,
+          "end_line": 39015,
+          "sha256": "c85aab0843ef220318991660e62dc70c823e8f5e72a912985851d3237030da04",
+          "calls": [
+            "construirLlistatSelect"
+          ],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "construirLlistatSelect": {
+          "start_line": 39027,
+          "end_line": 39044,
+          "sha256": "eaa917fc057cce23b2e57949b0bf3f1be0e9aa4492facc72f81edf15841b0208",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        }
+      },
+      "query_definitions": [
+        {
+          "reference": "consultesBD_Web.cnsExMoros",
+          "line": 119,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE\n\t\t\t\t\t\t\t\t\t\t\t DNI = ? AND `INSC CURS`= 'M' AND (ENTITAT != '' AND ENTITAT IS NOT NULL)\n\t\t\t\t\t\t\t\t\t\t\t LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursSegEd",
+          "line": 127,
+          "sql_literal": "\"SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM curs WHERE ANY = ? AND MES = ? AND CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorSegEd",
+          "line": 129,
+          "sql_literal": "\"SELECT TITOL, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuCar",
+          "line": 131,
+          "sql_literal": "\"SELECT IMPORT FROM preu WHERE ID = ?\n\t\t\t\t\t\t\t\t\t\t\t AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuDescompte",
+          "line": 134,
+          "sql_literal": "\"SELECT PREU FROM descomptes WHERE ID_PREU = ?\n\t\t\t\t\t\t\t\t\t\t\t AND TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarIdSegonsObsID",
+          "line": 142,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE OBSERVACIONS LIKE ? AND ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDataInscDNISegID",
+          "line": 143,
+          "sql_literal": "\"SELECT DATA_INSC, DNI FROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.inscrEsAlumneCanvi",
+          "line": 144,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE DNI = ? AND\n                  \t\t\t\t\t( (A_PAGAR > 0 AND PAGAMENT > 0) OR\n                  \t\t\t\t\t(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )\n\t\t\t\t\t\t\t\t\t\t\tAND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoInscCurs",
+          "line": 148,
+          "sql_literal": "\"SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,\n\t\t\t\t\t\t\t\t\t\t\tCORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\ti.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,\n\t\t\t\t\t\t\t\t\t\t\tPAGAMENT, `DATA PAG`, IDPAG, FACTURA_RELACIONADA,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, FRACCIO, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tCONEGUT, MOTIU_BAIXA, usuari, PERENNE, HORES,\n\t\t\t\t\t\t\t\t\t\t\tID_PREU, NOM_CURS, DATAI, DATAF, DNI_TUTOR\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY = c.ANY AND i.CURS = c.CURS AND i.MES = c.MES\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA = a.ID_AULA AND\n\t\t\t\t\t\t\t\t\t\t\ti.Grup = a.AULA INNER JOIN rel_cuho AS r ON a.ID_CUHO = r.id_cuho\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN honoraris AS h ON r.id_hono=h.ID\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ? AND PUBLIC = 1 AND h.PERFIL = 'tutor'\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarIdPagInsc",
+          "line": 161,
+          "sql_literal": "\"SELECT IDPAG FROM inscripcions ORDER BY IDPAG DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarParam",
+          "line": 162,
+          "sql_literal": "\"SELECT VALOR FROM params WHERE TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tAND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPersonal",
+          "line": 171,
+          "sql_literal": "\"SELECT NOM, COGNOMS, MAIL_PRISMA, MAIL_PERSONAL\n\t\t\t \t\t\t\t\t\t\t\tFROM personal WHERE DNI = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviCurs",
+          "line": 268,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG, TIPUS_DESC,VALID_DESC\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviJor",
+          "line": 275,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN jornades AS j ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=j.ANY AND i.CURS=j.CODI_CURS AND i.MES=j.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCanvisUser",
+          "line": 282,
+          "sql_literal": "\"SELECT i.ANY, i.MES, DATA_INSC, PAGAMENT, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\t`DATA PAG`, MOTIU_BAIXA, DATAI, DATEDIFF(DATA_BAIXA,DATA_INSC),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA,DATAI)\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE DNI = ? AND i.CURS = ? AND ID != ? AND UPPER(`INSC CURS`) != 'D'\n\t\t\t\t\t\t\t\t\t\t\tAND ((i.ANY>=2015 AND i.FACTURA_RELACIONADA=?) OR\n\t\t\t\t\t\t\t\t\t\t\t(i.ANY<2015 AND `DATA PAG` IS NOT NULL))\n\t\t\t\t\t\t\t\t\t\t\tORDER BY i.ANY DESC, i.MES DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoCurs",
+          "line": 291,
+          "sql_literal": "\"SELECT ANY FROM curs WHERE ANY >= ?  AND ESTAT != '0' GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoCurs",
+          "line": 292,
+          "sql_literal": "\"SELECT MES FROM curs WHERE CURS = ? AND ANY = ?  AND ESTAT != '0' GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursosDispoAny",
+          "line": 294,
+          "sql_literal": "\"SELECT CURS FROM curs WHERE ANY = ? AND ESTAT != '0' GROUP BY CURS ORDER BY CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoJor",
+          "line": 297,
+          "sql_literal": "\"SELECT ANY FROM jornades WHERE ANY >= ? GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoJor",
+          "line": 298,
+          "sql_literal": "\"SELECT MES FROM jornades WHERE CODI_CURS = ? AND ANY = ? GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorDispoAnyMes",
+          "line": 299,
+          "sql_literal": "\"SELECT CODI_CURS FROM jornades WHERE ANY = ? AND MES = ? GROUP BY CODI_CURS ORDER BY CODI_CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDadesBaixaInsc",
+          "line": 349,
+          "sql_literal": "\"SELECT ANY, MES, CURS, Grup, A_PAGAR, PAGAMENT,\n\t\t\t\t\t\t\t\t\t\t\tusuari, `INSC CURS`, PERENNE, NOM, CORREU\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarSiTeCursFutur",
+          "line": 352,
+          "sql_literal": "\"SELECT DATAF FROM inscripcions AS i INNER JOIN curs AS c\n\t\t\t\t\t\t\t\t\t\t\tON ( i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS )\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA AND i.Grup = a.AULA\n\t\t\t\t\t\t\t\t\t\t\tWHERE usuari = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')\n\t\t\t\t\t\t\t\t\t\t\tAND DATAF > now() ORDER BY i.ANY DESC, i.MES DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarLastOrdreFact",
+          "line": 358,
+          "sql_literal": "\"SELECT ordre FROM factures WHERE ANY=? AND TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tORDER BY any DESC, ordre DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFacturaId",
+          "line": 407,
+          "sql_literal": "\"SELECT id, factura_relacionada, any, ordre,\n\t\t\t\t\t\t\t\t\t\t\tnum, data, data_pagament, generada, rao, cif,\n\t\t\t\t\t\t\t\t\t\t\tadreca, cp, poblacio, concepte1, concepte2,\n\t\t\t\t\t\t\t\t\t\t\timport, entitat, forma_pagament, curs, hores,\n\t\t\t\t\t\t\t\t\t\t\tobservacions, E_FACT\n\t\t\t\t\t\t\t\t\t\t\tFROM factures WHERE id = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc",
+          "line": 419,
+          "sql_literal": "\"SELECT DNI, FRACCIONAT, FRACCIO, A_PAGAR, PAGAMENT, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tfROM factures AS f INNER JOIN inscripcions as i\n\t\t\t\t\t\t\t\t\t\t\tON f.factura_relacionada=i.FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tWHERE f.ID LIKE ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc2",
+          "line": 423,
+          "sql_literal": "\"SELECT DNI, TIPUS_INSC, FRACCIONAT, FRACCIO, SUM(A_PAGAR), SUM(PAGAMENT), IDPAG, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tFROM factures AS f INNER JOIN inscripcions as i ON\n\t\t\t\t\t\t\t\t\t\t\tf.factura_relacionada=i.FACTURA_RELACIONADA WHERE\n\t\t\t\t\t\t\t\t\t\t\tf.ID LIKE ? GROUP BY IDPAG ORDER BY A_PAGAR DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.searchMembresGrup2",
+          "line": 628,
+          "sql_literal": "\"SELECT ID, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE TIPUS_INSC = ? AND\n\t\t\t\t\t\t\t\t\t\t\t(`INSC CURS` = '0' OR `INSC CURS` = '1' OR\n\t\t\t\t\t\t\t\t\t\t\t`INSC CURS` = 'M') AND IDPAG = ? ORDER BY ID DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.cnsSiTePromocioDispo",
+          "line": 926,
+          "sql_literal": "\"SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF\n\t\t\t\t\t\t\t\t\t\t\tFROM promocions\n\t\t\t\t\t\t\t\t\t\t\tWHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Web.insertRegInscCanvi",
+          "line": 1008,
+          "sql_literal": "\"INSERT INTO inscripcions (ANY, MES, CURS,\n\t\t\t\t\t\t\t\t\t\t\tDATA_INSC, NOM, COGNOMS, CORREU, DNI, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCodi_Postal, Poblacio, PERFIL, Titulacio, TELEFON,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, FRACCIO, PAGAMENT, `DATA PAG`,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC,\n\t\t\t\t\t\t\t\t\t\t\tOBSERVACIONS, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, usuari, INSC_MAILING, CONEGUT,\n\t\t\t\t\t\t\t\t\t\t\tIDPAG, TIPUS_DESC, VALID_DESC)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.insertFacturaAut",
+          "line": 1024,
+          "sql_literal": "\"INSERT INTO factures (factura_relacionada, TIPUS, ANY,\n\t\t\t\t\t\t\t\t\t\t\tORDRE, NUM, DATA, data_pagament, NUM_COMANDA, RAO, CIF, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCP, POBLACIO, CONCEPTE1, CONCEPTE2, IMPORT, ENTITAT,\n\t\t\t\t\t\t\t\t\t\t\tFORMA_PAGAMENT, CURS, HORES, observacions, E_FACT)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscCanviCurs",
+          "line": 1041,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT = 0, `INSC CURS`\n\t\t\t\t\t\t\t\t\t\t\t= 'C', PERENNE = 'X', DATA_BAIXA=?, QUI_BAIXA=?,\n\t\t\t\t\t\t\t\t\t\t\tMOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscBaixaCurs",
+          "line": 1044,
+          "sql_literal": "\"UPDATE inscripcions SET `INSC CURS` = 'X', PERENNE = 'X',\n\t\t\t\t\t\t\t\t\t\t\tDATA_BAIXA=?, QUI_BAIXA=?, MOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDadesFact",
+          "line": 1062,
+          "sql_literal": "\"UPDATE factures SET factura_relacionada=?, rao=?,\n\t\t\t\t\t\t\t\t\t\t\tcif=?, adreca=?, cp=?, poblacio=?, concepte1=?,\n\t\t\t\t\t\t\t\t\t\t\tconcepte2=?, observacions=? WHERE id=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscDataPagAnulFact",
+          "line": 1084,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG` = NULL\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscFraccAnulFact",
+          "line": 1086,
+          "sql_literal": "\"UPDATE inscripcions SET FRACCIONAT = 1\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updObsFact",
+          "line": 1088,
+          "sql_literal": "\"UPDATE factures SET observacions=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPagObsByIdPag",
+          "line": 1092,
+          "sql_literal": "\"UPDATE inscripcions SET pag_observacions=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDateInscr",
+          "line": 1093,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG`=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscr2",
+          "line": 1096,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscrByIdPag2",
+          "line": 1099,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDataFPromocio",
+          "line": 1133,
+          "sql_literal": "\"UPDATE promocions SET DATAF=CURRENT_TIME WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Moodle.buscarUsuariMoodle",
+          "line": 1216,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM `mdl_enrol` AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol='manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM `mdl_course` AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM `mdl_user` AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlUserEnrol",
+          "line": 1222,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlRoleAssig",
+          "line": 1223,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.buscarUsuariMoodle",
+          "line": 1250,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM mdl_enrol AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol = 'manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+          "line": 1256,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlRoleAssig",
+          "line": 1257,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        }
+      ]
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "git_blob_sha1": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "sha256": "68174809c8e5b01888325401cc1e3804ae44ac365e30cfa5481bedc76111e99c",
+      "methods": {
+        "anularFactura": {
+          "start_line": 15462,
+          "end_line": 15724,
+          "sha256": "c74f131bee5e0e79831ca48c1a01b0aeee5ea5d030b36ae9586c05a983abdae9",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc2",
+            "consultesBD_Web.buscarLastOrdreFact",
+            "consultesBD_Web.insertFacturaAut",
+            "consultesBD_Web.updPayInscrByIdPag2",
+            "consultesBD_Web.updPagObsByIdPag",
+            "consultesBD_Web.updInscDataPagAnulFact",
+            "consultesBD_Web.searchMembresGrup2",
+            "consultesBD_Web.updPayInscr2",
+            "consultesBD_Web.updDateInscr",
+            "consultesBD_Web.updInscFraccAnulFact",
+            "consultesBD_Web.updObsFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalAnularFactura_Factures": {
+          "start_line": 15368,
+          "end_line": 15450,
+          "sha256": "dbfba62a5dedfcfb19fd277825df00835a991da4d441ac59f7502081fbaa1d2e",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "guardarDadesFactura_Factures": {
+          "start_line": 15342,
+          "end_line": 15362,
+          "sha256": "ef3fa59619920d4de9c916caee62d8fc89cc4dec8b93968ed4810349226530f2",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updDadesFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "confirmaBaixa_modalDonarBaixa": {
+          "start_line": 9629,
+          "end_line": 9923,
+          "sha256": "7ba26ea8fdc4bfa8ab41747b3a0b5154a011db3f9d8a26872522f0d10a260a30",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__donarBaixaRegistreInscripcions"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarSiTeCursFutur"
+          ],
+          "inline_sql_literals": []
+        },
+        "realitzarCanviCurs_modalCanviCurs": {
+          "start_line": 8521,
+          "end_line": 9107,
+          "sha256": "0ea125cc4725445c83aaf3e734ab813b4ce3fba989f72cb4c6b5080b1e249dd5",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__mostrarDatesIniciFi"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.insertRegInscCanvi",
+            "consultesBD_Web.updInscCanviCurs",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaRegistreInscripcions": {
+          "start_line": 9929,
+          "end_line": 9947,
+          "sha256": "0c64210c6ff4630264e9be90b3947326838e615f4e3999ebdc2716a1c02b47c4",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updInscBaixaCurs"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleNou": {
+          "start_line": 9953,
+          "end_line": 9999,
+          "sha256": "650c252409d2e79ebc8f121bf9aed44b69d36d5bdbcc64b69fd3467a0e51f152",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Moodle.buscarUsuariMoodle",
+            "consultesBD_Moodle.deleteMdlUserEnrol",
+            "consultesBD_Moodle.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleAntic": {
+          "start_line": 10005,
+          "end_line": 10053,
+          "sha256": "b9a6878a665dbe78852a842541340d08870eea0facf1e639796d6a2640978449",
+          "calls": [],
+          "query_references": [
+            "consultesBD_MoodleAntic.buscarUsuariMoodle",
+            "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+            "consultesBD_MoodleAntic.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__modalAnularFactura_Factures": {
+          "start_line": 15169,
+          "end_line": 15187,
+          "sha256": "298c9371c1548bc17e5ed30e5da0fb092c97cddfdf200c19d9d2a0206d3e700c",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "modalDonarBaixa_resultatCerca": {
+          "start_line": 9431,
+          "end_line": 9488,
+          "sha256": "0b5f7510524f629dcf77c5008a2a41e0d3d5f0a4b46cb5b9e3f1e222793229f0",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalCanviCurs_resultatCerca": {
+          "start_line": 7715,
+          "end_line": 7928,
+          "sha256": "928325af58e35fbc4dca1043fed27c7d6aba2b7cdadc3743b53262ff2a498fea",
+          "calls": [
+            "__mostrarInput",
+            "buscarAnys_modalCanviCurs",
+            "buscarMesos_modalCanviCurs",
+            "buscarCursosTotal_modalCanviCurs",
+            "buscarPreuAPagar_modalCanviCurs",
+            "comprovaAlumnaEsMoros",
+            "mostrarSelect",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoCanviCurs",
+            "consultesBD_Web.buscarInfoCanviJor",
+            "consultesBD_Web.buscarCanvisUser"
+          ],
+          "inline_sql_literals": []
+        },
+        "__mostrarInput": {
+          "start_line": 39471,
+          "end_line": 39493,
+          "sha256": "5b3f56401e0d35344c9b967781a59f8f9e5189950f71d9f7e97d0cb757d2e2c4",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarTextarea": {
+          "start_line": 39540,
+          "end_line": 39547,
+          "sha256": "46c57806bc4126af2a3b8b6f9d8c0c2a34641301eb1dc200959423674a575031",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarDatesIniciFi": {
+          "start_line": 39616,
+          "end_line": 39642,
+          "sha256": "79a658fec9201654558af0f2ce0761b4891a435f5c9651f1f340b5dedd845834",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "aplicaBaixaAcademicaSif": {
+          "start_line": 9499,
+          "end_line": 9627,
+          "sha256": "767fc46393986307dc0f2ac8d815d03bacca4086dadd570e055746647850617c",
+          "calls": [
+            "__donarBaixaRegistreInscripcions",
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "projectarEconomiaCanviCursSif_modalCanviCurs": {
+          "start_line": 9113,
+          "end_line": 9278,
+          "sha256": "2aa3c97be3a57db9d11b0e9077669bec4e3d15d469df1557e72925dfe86530d1",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": [
+            {
+              "line": 9142,
+              "sql_literal": "\"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,\n\t\t\t\t        pag_observacions\n\t\t\t\t FROM inscripcions\n\t\t\t\t WHERE ID = ?\n\t\t\t\t LIMIT 1\n\t\t\t\t FOR UPDATE\""
+            },
+            {
+              "line": 9229,
+              "sql_literal": "\"UPDATE inscripcions\n\t\t\t\t SET PAGAMENT = ?, `DATA PAG` = ?, FRACCIONAT = ?,\n\t\t\t\t     pag_observacions = ?\n\t\t\t\t WHERE ID = ? AND `INSC CURS` = '0'\""
+            }
+          ]
+        },
+        "finalitzarCanviCursSif_modalCanviCurs": {
+          "start_line": 9287,
+          "end_line": 9399,
+          "sha256": "66ac6785879b448e719402d9d76fbde59b2675c3cc9efb89ecb90ab57a09192c",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.updInscCanviCurs"
+          ],
+          "inline_sql_literals": [
+            {
+              "line": 9330,
+              "sql_literal": "\"SELECT ANY, MES, CURS, DNI, OBS, INSCRIT FROM inscripcions WHERE ID = ? LIMIT 1\""
+            }
+          ]
+        },
+        "buscarAnys_modalCanviCurs": {
+          "start_line": 7934,
+          "end_line": 8005,
+          "sha256": "2541aac994bcb2615516a284a115265294a52f53eafd098bcef0988d012b1374",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarAnysDispoCurs",
+            "consultesBD_Web.buscarAnysDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarMesos_modalCanviCurs": {
+          "start_line": 8011,
+          "end_line": 8080,
+          "sha256": "33ceb5c32432ce836c15fd009385fe9bb09a0433e3a974783cba12987ca0c390",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarMesosDispoCurs",
+            "consultesBD_Web.buscarMesosDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarCursosTotal_modalCanviCurs": {
+          "start_line": 8163,
+          "end_line": 8234,
+          "sha256": "5eb400ff1b3b28e6ef49822754a68fb9fcc6a61f2cf62c5373f29d9699bb872a",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarCursosDispoAny",
+            "consultesBD_Web.buscarJorDispoAnyMes"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarPreuAPagar_modalCanviCurs": {
+          "start_line": 8247,
+          "end_line": 8438,
+          "sha256": "851b00712aaa374c1087aa1cf0161fae7d639df25d8c3832abedeb92b459e1c8",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarIdSegonsObsID",
+            "consultesBD_Web.buscarDataInscDNISegID",
+            "consultesBD_Web.inscrEsAlumneCanvi",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarPreuDescompte",
+            "consultesBD_Web.buscarPreuCar"
+          ],
+          "inline_sql_literals": [
+            {
+              "line": 8354,
+              "sql_literal": "\"SELECT ID FROM descomptes where tipus >= 10 and curs = ? and mes = ? and datai <= ? and ( ? <= dataf or dataf is null) and preu = ?\""
+            },
+            {
+              "line": 8370,
+              "sql_literal": "\"SELECT PREU FROM descomptes\n\t\t\t\t\tWHERE tipus = ? AND ID_PREU = ? AND (curs = ? OR curs = 'TOTS') AND\n\t\t\t\t\t(mes = ? OR mes = 'TOTS') AND datai <= ? AND ( ? <= dataf or dataf is null)\""
+            }
+          ]
+        },
+        "comprovaAlumnaEsMoros": {
+          "start_line": 39209,
+          "end_line": 39227,
+          "sha256": "369c8f8f95c88fc72861fc5a46bf8a41dd44c1baeb96b2768625c3a6f745fb91",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.cnsExMoros"
+          ],
+          "inline_sql_literals": []
+        },
+        "mostrarSelect": {
+          "start_line": 39561,
+          "end_line": 39576,
+          "sha256": "c85aab0843ef220318991660e62dc70c823e8f5e72a912985851d3237030da04",
+          "calls": [
+            "construirLlistatSelect"
+          ],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "construirLlistatSelect": {
+          "start_line": 39588,
+          "end_line": 39605,
+          "sha256": "eaa917fc057cce23b2e57949b0bf3f1be0e9aa4492facc72f81edf15841b0208",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        }
+      },
+      "query_definitions": [
+        {
+          "reference": "consultesBD_Web.cnsExMoros",
+          "line": 119,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE\n\t\t\t\t\t\t\t\t\t\t\t DNI = ? AND `INSC CURS`= 'M' AND (ENTITAT != '' AND ENTITAT IS NOT NULL)\n\t\t\t\t\t\t\t\t\t\t\t LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursSegEd",
+          "line": 127,
+          "sql_literal": "\"SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM curs WHERE ANY = ? AND MES = ? AND CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorSegEd",
+          "line": 129,
+          "sql_literal": "\"SELECT TITOL, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuCar",
+          "line": 131,
+          "sql_literal": "\"SELECT IMPORT FROM preu WHERE ID = ?\n\t\t\t\t\t\t\t\t\t\t\t AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuDescompte",
+          "line": 134,
+          "sql_literal": "\"SELECT PREU FROM descomptes WHERE ID_PREU = ?\n\t\t\t\t\t\t\t\t\t\t\t AND TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarIdSegonsObsID",
+          "line": 142,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE OBSERVACIONS LIKE ? AND ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDataInscDNISegID",
+          "line": 143,
+          "sql_literal": "\"SELECT DATA_INSC, DNI FROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.inscrEsAlumneCanvi",
+          "line": 144,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE DNI = ? AND\n                  \t\t\t\t\t( (A_PAGAR > 0 AND PAGAMENT > 0) OR\n                  \t\t\t\t\t(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )\n\t\t\t\t\t\t\t\t\t\t\tAND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoInscCurs",
+          "line": 148,
+          "sql_literal": "\"SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,\n\t\t\t\t\t\t\t\t\t\t\tCORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\ti.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,\n\t\t\t\t\t\t\t\t\t\t\tPAGAMENT, `DATA PAG`, IDPAG, FACTURA_RELACIONADA,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, FRACCIO, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tCONEGUT, MOTIU_BAIXA, usuari, PERENNE, HORES,\n\t\t\t\t\t\t\t\t\t\t\tID_PREU, NOM_CURS, DATAI, DATAF, DNI_TUTOR\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY = c.ANY AND i.CURS = c.CURS AND i.MES = c.MES\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA = a.ID_AULA AND\n\t\t\t\t\t\t\t\t\t\t\ti.Grup = a.AULA INNER JOIN rel_cuho AS r ON a.ID_CUHO = r.id_cuho\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN honoraris AS h ON r.id_hono=h.ID\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ? AND PUBLIC = 1 AND h.PERFIL = 'tutor'\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarParam",
+          "line": 162,
+          "sql_literal": "\"SELECT VALOR FROM params WHERE TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tAND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPersonal",
+          "line": 171,
+          "sql_literal": "\"SELECT NOM, COGNOMS, MAIL_PRISMA, MAIL_PERSONAL\n\t\t\t \t\t\t\t\t\t\t\tFROM personal WHERE DNI = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviCurs",
+          "line": 268,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG, TIPUS_DESC,VALID_DESC\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviJor",
+          "line": 275,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN jornades AS j ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=j.ANY AND i.CURS=j.CODI_CURS AND i.MES=j.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCanvisUser",
+          "line": 282,
+          "sql_literal": "\"SELECT i.ANY, i.MES, DATA_INSC, PAGAMENT, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\t`DATA PAG`, MOTIU_BAIXA, DATAI, DATEDIFF(DATA_BAIXA,DATA_INSC),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA,DATAI)\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE DNI = ? AND i.CURS = ? AND ID != ? AND UPPER(`INSC CURS`) != 'D'\n\t\t\t\t\t\t\t\t\t\t\tAND ((i.ANY>=2015 AND i.FACTURA_RELACIONADA=?) OR\n\t\t\t\t\t\t\t\t\t\t\t(i.ANY<2015 AND `DATA PAG` IS NOT NULL))\n\t\t\t\t\t\t\t\t\t\t\tORDER BY i.ANY DESC, i.MES DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoCurs",
+          "line": 291,
+          "sql_literal": "\"SELECT ANY FROM curs WHERE ANY >= ?  AND ESTAT != '0' GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoCurs",
+          "line": 292,
+          "sql_literal": "\"SELECT MES FROM curs WHERE CURS = ? AND ANY = ?  AND ESTAT != '0' GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursosDispoAny",
+          "line": 294,
+          "sql_literal": "\"SELECT CURS FROM curs WHERE ANY = ? AND ESTAT != '0' GROUP BY CURS ORDER BY CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoJor",
+          "line": 297,
+          "sql_literal": "\"SELECT ANY FROM jornades WHERE ANY >= ? GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoJor",
+          "line": 298,
+          "sql_literal": "\"SELECT MES FROM jornades WHERE CODI_CURS = ? AND ANY = ? GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorDispoAnyMes",
+          "line": 299,
+          "sql_literal": "\"SELECT CODI_CURS FROM jornades WHERE ANY = ? AND MES = ? GROUP BY CODI_CURS ORDER BY CODI_CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDadesBaixaInsc",
+          "line": 349,
+          "sql_literal": "\"SELECT ANY, MES, CURS, Grup, A_PAGAR, PAGAMENT,\n\t\t\t\t\t\t\t\t\t\t\tusuari, `INSC CURS`, PERENNE, NOM, CORREU\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarSiTeCursFutur",
+          "line": 352,
+          "sql_literal": "\"SELECT DATAF FROM inscripcions AS i INNER JOIN curs AS c\n\t\t\t\t\t\t\t\t\t\t\tON ( i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS )\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA AND i.Grup = a.AULA\n\t\t\t\t\t\t\t\t\t\t\tWHERE usuari = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')\n\t\t\t\t\t\t\t\t\t\t\tAND DATAF > now() ORDER BY i.ANY DESC, i.MES DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarLastOrdreFact",
+          "line": 358,
+          "sql_literal": "\"SELECT ordre FROM factures WHERE ANY=? AND TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tORDER BY any DESC, ordre DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFacturaId",
+          "line": 413,
+          "sql_literal": "\"SELECT id, factura_relacionada, any, ordre,\n\t\t\t\t\t\t\t\t\t\t\tnum, data, data_pagament, generada, rao, cif,\n\t\t\t\t\t\t\t\t\t\t\tadreca, cp, poblacio, concepte1, concepte2,\n\t\t\t\t\t\t\t\t\t\t\timport, entitat, forma_pagament, curs, hores,\n\t\t\t\t\t\t\t\t\t\t\tobservacions, E_FACT\n\t\t\t\t\t\t\t\t\t\t\tFROM factures WHERE id = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc",
+          "line": 425,
+          "sql_literal": "\"SELECT DNI, FRACCIONAT, FRACCIO, A_PAGAR, PAGAMENT, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tfROM factures AS f INNER JOIN inscripcions as i\n\t\t\t\t\t\t\t\t\t\t\tON f.factura_relacionada=i.FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tWHERE f.ID LIKE ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc2",
+          "line": 429,
+          "sql_literal": "\"SELECT DNI, TIPUS_INSC, FRACCIONAT, FRACCIO, SUM(A_PAGAR), SUM(PAGAMENT), IDPAG, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tFROM factures AS f INNER JOIN inscripcions as i ON\n\t\t\t\t\t\t\t\t\t\t\tf.factura_relacionada=i.FACTURA_RELACIONADA WHERE\n\t\t\t\t\t\t\t\t\t\t\tf.ID LIKE ? GROUP BY IDPAG ORDER BY A_PAGAR DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.searchMembresGrup2",
+          "line": 634,
+          "sql_literal": "\"SELECT ID, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE TIPUS_INSC = ? AND\n\t\t\t\t\t\t\t\t\t\t\t(`INSC CURS` = '0' OR `INSC CURS` = '1' OR\n\t\t\t\t\t\t\t\t\t\t\t`INSC CURS` = 'M') AND IDPAG = ? ORDER BY ID DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.cnsSiTePromocioDispo",
+          "line": 932,
+          "sql_literal": "\"SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF\n\t\t\t\t\t\t\t\t\t\t\tFROM promocions\n\t\t\t\t\t\t\t\t\t\t\tWHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Web.insertRegInscCanvi",
+          "line": 1014,
+          "sql_literal": "\"INSERT INTO inscripcions (ANY, MES, CURS,\n\t\t\t\t\t\t\t\t\t\t\tDATA_INSC, NOM, COGNOMS, CORREU, DNI, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCodi_Postal, Poblacio, PERFIL, Titulacio, TELEFON,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, FRACCIO, PAGAMENT, `DATA PAG`,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC,\n\t\t\t\t\t\t\t\t\t\t\tOBSERVACIONS, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, usuari, INSC_MAILING, CONEGUT,\n\t\t\t\t\t\t\t\t\t\t\tIDPAG, TIPUS_DESC, VALID_DESC)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.insertFacturaAut",
+          "line": 1030,
+          "sql_literal": "\"INSERT INTO factures (factura_relacionada, TIPUS, ANY,\n\t\t\t\t\t\t\t\t\t\t\tORDRE, NUM, DATA, data_pagament, NUM_COMANDA, RAO, CIF, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCP, POBLACIO, CONCEPTE1, CONCEPTE2, IMPORT, ENTITAT,\n\t\t\t\t\t\t\t\t\t\t\tFORMA_PAGAMENT, CURS, HORES, observacions, E_FACT)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscCanviCurs",
+          "line": 1047,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT = 0, `INSC CURS`\n\t\t\t\t\t\t\t\t\t\t\t= 'C', PERENNE = 'X', DATA_BAIXA=?, QUI_BAIXA=?,\n\t\t\t\t\t\t\t\t\t\t\tMOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscBaixaCurs",
+          "line": 1050,
+          "sql_literal": "\"UPDATE inscripcions SET `INSC CURS` = 'X', PERENNE = 'X',\n\t\t\t\t\t\t\t\t\t\t\tDATA_BAIXA=?, QUI_BAIXA=?, MOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDadesFact",
+          "line": 1068,
+          "sql_literal": "\"UPDATE factures SET factura_relacionada=?, rao=?,\n\t\t\t\t\t\t\t\t\t\t\tcif=?, adreca=?, cp=?, poblacio=?, concepte1=?,\n\t\t\t\t\t\t\t\t\t\t\tconcepte2=?, observacions=? WHERE id=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscDataPagAnulFact",
+          "line": 1090,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG` = NULL\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscFraccAnulFact",
+          "line": 1092,
+          "sql_literal": "\"UPDATE inscripcions SET FRACCIONAT = 1\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updObsFact",
+          "line": 1094,
+          "sql_literal": "\"UPDATE factures SET observacions=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPagObsByIdPag",
+          "line": 1098,
+          "sql_literal": "\"UPDATE inscripcions SET pag_observacions=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDateInscr",
+          "line": 1099,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG`=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscr2",
+          "line": 1102,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscrByIdPag2",
+          "line": 1105,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDataFPromocio",
+          "line": 1139,
+          "sql_literal": "\"UPDATE promocions SET DATAF=CURRENT_TIME WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Moodle.buscarUsuariMoodle",
+          "line": 1222,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM `mdl_enrol` AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol='manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM `mdl_course` AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM `mdl_user` AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlUserEnrol",
+          "line": 1228,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlRoleAssig",
+          "line": 1229,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.buscarUsuariMoodle",
+          "line": 1256,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM mdl_enrol AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol = 'manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+          "line": 1262,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlRoleAssig",
+          "line": 1263,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        }
+      ]
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "git_blob_sha1": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+      "methods": {
+        "anularFactura": {
+          "start_line": 15466,
+          "end_line": 15731,
+          "sha256": "203886549e5834d05aec68648710b7dc05f82d0ef20aef02a92a0f0f85f219b7",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc2",
+            "consultesBD_Web.buscarLastOrdreFact",
+            "consultesBD_Web.insertFacturaAut",
+            "consultesBD_Web.updPayInscrByIdPag2",
+            "consultesBD_Web.updPagObsByIdPag",
+            "consultesBD_Web.updInscDataPagAnulFact",
+            "consultesBD_Web.searchMembresGrup2",
+            "consultesBD_Web.updPayInscr2",
+            "consultesBD_Web.updDateInscr",
+            "consultesBD_Web.updInscFraccAnulFact",
+            "consultesBD_Web.updObsFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalAnularFactura_Factures": {
+          "start_line": 15372,
+          "end_line": 15454,
+          "sha256": "2ba33b2e3a2b56db031ffd53a62ab76e9fd71f096f98836795f062dfb3695e43",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoFacturaId",
+            "consultesBD_Web.buscarInfoFactInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "guardarDadesFactura_Factures": {
+          "start_line": 15343,
+          "end_line": 15366,
+          "sha256": "d09b72a3180869e46a463af6ffda114e0c30b4e634cc074276a0ad018d30c8bf",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updDadesFact"
+          ],
+          "inline_sql_literals": []
+        },
+        "confirmaBaixa_modalDonarBaixa": {
+          "start_line": 9624,
+          "end_line": 9918,
+          "sha256": "06989ecfc4a880f580cc365dd85d0f3af131bc3c6f32228658dd0c6b3f64dc0b",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__donarBaixaRegistreInscripcions"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarSiTeCursFutur"
+          ],
+          "inline_sql_literals": []
+        },
+        "realitzarCanviCurs_modalCanviCurs": {
+          "start_line": 8521,
+          "end_line": 9102,
+          "sha256": "11ae462502ec386bb6e78185b398705ae0fa2928e7a54a69f155a09535c10cd6",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic",
+            "__mostrarDatesIniciFi"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.cnsSiTePromocioDispo",
+            "consultesBD_Web.updDataFPromocio",
+            "consultesBD_Web.buscarParam",
+            "consultesBD_Web.insertRegInscCanvi",
+            "consultesBD_Web.updInscCanviCurs",
+            "consultesBD_Web.buscarPersonal",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaRegistreInscripcions": {
+          "start_line": 9924,
+          "end_line": 9942,
+          "sha256": "d805cde40f4df417c2ae9a6900a48ce3838475777bc5bfa72f3926aee13e590a",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.updInscBaixaCurs"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleNou": {
+          "start_line": 9948,
+          "end_line": 9994,
+          "sha256": "650c252409d2e79ebc8f121bf9aed44b69d36d5bdbcc64b69fd3467a0e51f152",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Moodle.buscarUsuariMoodle",
+            "consultesBD_Moodle.deleteMdlUserEnrol",
+            "consultesBD_Moodle.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__donarBaixaMoodleAntic": {
+          "start_line": 10000,
+          "end_line": 10048,
+          "sha256": "b9a6878a665dbe78852a842541340d08870eea0facf1e639796d6a2640978449",
+          "calls": [],
+          "query_references": [
+            "consultesBD_MoodleAntic.buscarUsuariMoodle",
+            "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+            "consultesBD_MoodleAntic.deleteMdlRoleAssig"
+          ],
+          "inline_sql_literals": []
+        },
+        "__modalAnularFactura_Factures": {
+          "start_line": 15170,
+          "end_line": 15188,
+          "sha256": "298c9371c1548bc17e5ed30e5da0fb092c97cddfdf200c19d9d2a0206d3e700c",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "modalDonarBaixa_resultatCerca": {
+          "start_line": 9426,
+          "end_line": 9483,
+          "sha256": "a3abfcfb5a3b0bcb66f7fcebf06c85cbf36917eaa2c2bdeac5aae9476ec8230c",
+          "calls": [
+            "__mostrarInput",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "modalCanviCurs_resultatCerca": {
+          "start_line": 7715,
+          "end_line": 7928,
+          "sha256": "85e049c6f345079c2a591105747c158a01e2e0787654a62105d178918a018256",
+          "calls": [
+            "__mostrarInput",
+            "buscarAnys_modalCanviCurs",
+            "buscarMesos_modalCanviCurs",
+            "buscarCursosTotal_modalCanviCurs",
+            "buscarPreuAPagar_modalCanviCurs",
+            "comprovaAlumnaEsMoros",
+            "mostrarSelect",
+            "__mostrarTextarea"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoCanviCurs",
+            "consultesBD_Web.buscarInfoCanviJor",
+            "consultesBD_Web.buscarCanvisUser"
+          ],
+          "inline_sql_literals": []
+        },
+        "__mostrarInput": {
+          "start_line": 39478,
+          "end_line": 39500,
+          "sha256": "5b3f56401e0d35344c9b967781a59f8f9e5189950f71d9f7e97d0cb757d2e2c4",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarTextarea": {
+          "start_line": 39547,
+          "end_line": 39554,
+          "sha256": "46c57806bc4126af2a3b8b6f9d8c0c2a34641301eb1dc200959423674a575031",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "__mostrarDatesIniciFi": {
+          "start_line": 39623,
+          "end_line": 39649,
+          "sha256": "79a658fec9201654558af0f2ce0761b4891a435f5c9651f1f340b5dedd845834",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "aplicaBaixaAcademicaSif": {
+          "start_line": 9494,
+          "end_line": 9622,
+          "sha256": "4ee4b16eb57410b50c3739b8fa04dbb25d747cc9d2727e491aef7be97ffcbafe",
+          "calls": [
+            "__donarBaixaRegistreInscripcions",
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarDadesBaixaInsc"
+          ],
+          "inline_sql_literals": []
+        },
+        "projectarEconomiaCanviCursSif_modalCanviCurs": {
+          "start_line": 9108,
+          "end_line": 9273,
+          "sha256": "d3f675aa161ad50c2c38481a6d1c7724e2a5ec75674754e7880aa971dcbb8620",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": [
+            {
+              "line": 9137,
+              "sql_literal": "\"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,\n\t\t\t\t        pag_observacions\n\t\t\t\t FROM inscripcions\n\t\t\t\t WHERE ID = ?\n\t\t\t\t LIMIT 1\n\t\t\t\t FOR UPDATE\""
+            },
+            {
+              "line": 9224,
+              "sql_literal": "\"UPDATE inscripcions\n\t\t\t\t SET PAGAMENT = ?, `DATA PAG` = ?, FRACCIONAT = ?,\n\t\t\t\t     pag_observacions = ?\n\t\t\t\t WHERE ID = ? AND `INSC CURS` = '0'\""
+            }
+          ]
+        },
+        "finalitzarCanviCursSif_modalCanviCurs": {
+          "start_line": 9282,
+          "end_line": 9394,
+          "sha256": "7a0c95943c9b0625421c3f13b303bbef0b1c8111d1dab638fd03a8fa3bca15b5",
+          "calls": [
+            "__donarBaixaMoodleNou",
+            "__donarBaixaMoodleAntic"
+          ],
+          "query_references": [
+            "consultesBD_Web.buscarInfoInscCurs",
+            "consultesBD_Web.updInscCanviCurs"
+          ],
+          "inline_sql_literals": [
+            {
+              "line": 9325,
+              "sql_literal": "\"SELECT ANY, MES, CURS, DNI, OBS, INSCRIT FROM inscripcions WHERE ID = ? LIMIT 1\""
+            }
+          ]
+        },
+        "buscarAnys_modalCanviCurs": {
+          "start_line": 7934,
+          "end_line": 8005,
+          "sha256": "94327ea61cc5f15bfe456e20e1ccaa7807b913b46681e085297aa2fafe92cb6b",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarAnysDispoCurs",
+            "consultesBD_Web.buscarAnysDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarMesos_modalCanviCurs": {
+          "start_line": 8011,
+          "end_line": 8080,
+          "sha256": "47d4fb43a6729d0e8bf32ef86d28f72be97d744ee1423d68ba1aa495a5caaa9a",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarMesosDispoCurs",
+            "consultesBD_Web.buscarMesosDispoJor"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarCursosTotal_modalCanviCurs": {
+          "start_line": 8163,
+          "end_line": 8234,
+          "sha256": "572397d08635b5b17791cf63a7c5fb5c0fa704734ec510efd7afc47fcd17df6a",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarCursosDispoAny",
+            "consultesBD_Web.buscarJorDispoAnyMes"
+          ],
+          "inline_sql_literals": []
+        },
+        "buscarPreuAPagar_modalCanviCurs": {
+          "start_line": 8247,
+          "end_line": 8438,
+          "sha256": "9a72991b84ba532f16704c0e7207bc223e4050ea2134c1ce2b77ffe2c04521ca",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.buscarIdSegonsObsID",
+            "consultesBD_Web.buscarDataInscDNISegID",
+            "consultesBD_Web.inscrEsAlumneCanvi",
+            "consultesBD_Web.buscarCursSegEd",
+            "consultesBD_Web.buscarJorSegEd",
+            "consultesBD_Web.buscarPreuDescompte",
+            "consultesBD_Web.buscarPreuCar"
+          ],
+          "inline_sql_literals": [
+            {
+              "line": 8354,
+              "sql_literal": "\"SELECT ID FROM descomptes where tipus >= 10 and curs = ? and mes = ? and datai <= ? and ( ? <= dataf or dataf is null) and preu = ?\""
+            },
+            {
+              "line": 8370,
+              "sql_literal": "\"SELECT PREU FROM descomptes\n\t\t\t\t\tWHERE tipus = ? AND ID_PREU = ? AND (curs = ? OR curs = 'TOTS') AND\n\t\t\t\t\t(mes = ? OR mes = 'TOTS') AND datai <= ? AND ( ? <= dataf or dataf is null)\""
+            }
+          ]
+        },
+        "comprovaAlumnaEsMoros": {
+          "start_line": 39216,
+          "end_line": 39234,
+          "sha256": "52e46ff9929a274346c0cdd014b9ea84ea9d1f427e7b20b32ca08629de63d183",
+          "calls": [],
+          "query_references": [
+            "consultesBD_Web.cnsExMoros"
+          ],
+          "inline_sql_literals": []
+        },
+        "mostrarSelect": {
+          "start_line": 39568,
+          "end_line": 39583,
+          "sha256": "c85aab0843ef220318991660e62dc70c823e8f5e72a912985851d3237030da04",
+          "calls": [
+            "construirLlistatSelect"
+          ],
+          "query_references": [],
+          "inline_sql_literals": []
+        },
+        "construirLlistatSelect": {
+          "start_line": 39595,
+          "end_line": 39612,
+          "sha256": "eaa917fc057cce23b2e57949b0bf3f1be0e9aa4492facc72f81edf15841b0208",
+          "calls": [],
+          "query_references": [],
+          "inline_sql_literals": []
+        }
+      },
+      "query_definitions": [
+        {
+          "reference": "consultesBD_Web.cnsExMoros",
+          "line": 120,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE\n\t\t\t\t\t\t\t\t\t\t\t DNI = ? AND `INSC CURS`= 'M' AND (ENTITAT != '' AND ENTITAT IS NOT NULL)\n\t\t\t\t\t\t\t\t\t\t\t LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursSegEd",
+          "line": 128,
+          "sql_literal": "\"SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM curs WHERE ANY = ? AND MES = ? AND CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorSegEd",
+          "line": 130,
+          "sql_literal": "\"SELECT TITOL, DATAI, DATAF, HORES, ID_PREU\n\t\t\t\t\t\t\t\t\t\t\tFROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuCar",
+          "line": 132,
+          "sql_literal": "\"SELECT IMPORT FROM preu WHERE ID = ?\n\t\t\t\t\t\t\t\t\t\t\t AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPreuDescompte",
+          "line": 135,
+          "sql_literal": "\"SELECT PREU FROM descomptes WHERE ID_PREU = ?\n\t\t\t\t\t\t\t\t\t\t\t AND TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarIdSegonsObsID",
+          "line": 143,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE OBSERVACIONS LIKE ? AND ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDataInscDNISegID",
+          "line": 144,
+          "sql_literal": "\"SELECT DATA_INSC, DNI FROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.inscrEsAlumneCanvi",
+          "line": 145,
+          "sql_literal": "\"SELECT ID FROM inscripcions WHERE DNI = ? AND\n                  \t\t\t\t\t( (A_PAGAR > 0 AND PAGAMENT > 0) OR\n                  \t\t\t\t\t(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )\n\t\t\t\t\t\t\t\t\t\t\tAND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoInscCurs",
+          "line": 149,
+          "sql_literal": "\"SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,\n\t\t\t\t\t\t\t\t\t\t\tCORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\ti.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,\n\t\t\t\t\t\t\t\t\t\t\tPAGAMENT, `DATA PAG`, IDPAG, FACTURA_RELACIONADA,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, FRACCIO, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tCONEGUT, MOTIU_BAIXA, usuari, PERENNE, HORES,\n\t\t\t\t\t\t\t\t\t\t\tID_PREU, NOM_CURS, DATAI, DATAF, DNI_TUTOR\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY = c.ANY AND i.CURS = c.CURS AND i.MES = c.MES\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA = a.ID_AULA AND\n\t\t\t\t\t\t\t\t\t\t\ti.Grup = a.AULA INNER JOIN rel_cuho AS r ON a.ID_CUHO = r.id_cuho\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN honoraris AS h ON r.id_hono=h.ID\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ? AND PUBLIC = 1 AND h.PERFIL = 'tutor'\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarParam",
+          "line": 162,
+          "sql_literal": "\"SELECT VALOR FROM params WHERE TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tAND DATAI <= CURRENT_TIMESTAMP AND\n\t\t\t\t\t\t\t\t\t\t\t(DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarPersonal",
+          "line": 171,
+          "sql_literal": "\"SELECT NOM, COGNOMS, MAIL_PRISMA, MAIL_PERSONAL\n\t\t\t \t\t\t\t\t\t\t\tFROM personal WHERE DNI = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviCurs",
+          "line": 268,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG, TIPUS_DESC,VALID_DESC\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoCanviJor",
+          "line": 275,
+          "sql_literal": "\"SELECT i.ANY, i.CURS, i.MES, i.OBSERVACIONS, DATA_INSC,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, PAGAMENT, DATEDIFF(CURRENT_DATE, DATAI),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA, DATAI), MOTIU_BAIXA, DNI,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, CERTIFICAT, IDPAG\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN jornades AS j ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=j.ANY AND i.CURS=j.CODI_CURS AND i.MES=j.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE i.ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCanvisUser",
+          "line": 282,
+          "sql_literal": "\"SELECT i.ANY, i.MES, DATA_INSC, PAGAMENT, i.OBSERVACIONS,\n\t\t\t\t\t\t\t\t\t\t\t`DATA PAG`, MOTIU_BAIXA, DATAI, DATEDIFF(DATA_BAIXA,DATA_INSC),\n\t\t\t\t\t\t\t\t\t\t\tDATEDIFF(DATA_BAIXA,DATAI)\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions AS i INNER JOIN curs AS c ON\n\t\t\t\t\t\t\t\t\t\t\ti.ANY=c.ANY AND i.CURS=c.CURS AND i.MES=c.MES\n\t\t\t\t\t\t\t\t\t\t\tWHERE DNI = ? AND i.CURS = ? AND ID != ? AND UPPER(`INSC CURS`) != 'D'\n\t\t\t\t\t\t\t\t\t\t\tAND ((i.ANY>=2015 AND i.FACTURA_RELACIONADA=?) OR\n\t\t\t\t\t\t\t\t\t\t\t(i.ANY<2015 AND `DATA PAG` IS NOT NULL))\n\t\t\t\t\t\t\t\t\t\t\tORDER BY i.ANY DESC, i.MES DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoCurs",
+          "line": 291,
+          "sql_literal": "\"SELECT ANY FROM curs WHERE ANY >= ?  AND ESTAT != '0' GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoCurs",
+          "line": 292,
+          "sql_literal": "\"SELECT MES FROM curs WHERE CURS = ? AND ANY = ?  AND ESTAT != '0' GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarCursosDispoAny",
+          "line": 294,
+          "sql_literal": "\"SELECT CURS FROM curs WHERE ANY = ? AND ESTAT != '0' GROUP BY CURS ORDER BY CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarAnysDispoJor",
+          "line": 297,
+          "sql_literal": "\"SELECT ANY FROM jornades WHERE ANY >= ? GROUP BY ANY ORDER BY ANY\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarMesosDispoJor",
+          "line": 298,
+          "sql_literal": "\"SELECT MES FROM jornades WHERE CODI_CURS = ? AND ANY = ? GROUP BY MES ORDER BY MES\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarJorDispoAnyMes",
+          "line": 299,
+          "sql_literal": "\"SELECT CODI_CURS FROM jornades WHERE ANY = ? AND MES = ? GROUP BY CODI_CURS ORDER BY CODI_CURS\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarDadesBaixaInsc",
+          "line": 349,
+          "sql_literal": "\"SELECT ANY, MES, CURS, Grup, A_PAGAR, PAGAMENT,\n\t\t\t\t\t\t\t\t\t\t\tusuari, `INSC CURS`, PERENNE, NOM, CORREU\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarSiTeCursFutur",
+          "line": 352,
+          "sql_literal": "\"SELECT DATAF FROM inscripcions AS i INNER JOIN curs AS c\n\t\t\t\t\t\t\t\t\t\t\tON ( i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS )\n\t\t\t\t\t\t\t\t\t\t\tINNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA AND i.Grup = a.AULA\n\t\t\t\t\t\t\t\t\t\t\tWHERE usuari = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')\n\t\t\t\t\t\t\t\t\t\t\tAND DATAF > now() ORDER BY i.ANY DESC, i.MES DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarLastOrdreFact",
+          "line": 358,
+          "sql_literal": "\"SELECT ordre FROM factures WHERE ANY=? AND TIPUS = ?\n\t\t\t\t\t\t\t\t\t\t\tORDER BY any DESC, ordre DESC LIMIT 1\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFacturaId",
+          "line": 413,
+          "sql_literal": "\"SELECT id, factura_relacionada, any, ordre,\n\t\t\t\t\t\t\t\t\t\t\tnum, data, data_pagament, generada, rao, cif,\n\t\t\t\t\t\t\t\t\t\t\tadreca, cp, poblacio, concepte1, concepte2,\n\t\t\t\t\t\t\t\t\t\t\timport, entitat, forma_pagament, curs, hores,\n\t\t\t\t\t\t\t\t\t\t\tobservacions, E_FACT\n\t\t\t\t\t\t\t\t\t\t\tFROM factures WHERE id = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc",
+          "line": 425,
+          "sql_literal": "\"SELECT DNI, FRACCIONAT, FRACCIO, A_PAGAR, PAGAMENT, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tfROM factures AS f INNER JOIN inscripcions as i\n\t\t\t\t\t\t\t\t\t\t\tON f.factura_relacionada=i.FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tWHERE f.ID LIKE ?\""
+        },
+        {
+          "reference": "consultesBD_Web.buscarInfoFactInsc2",
+          "line": 429,
+          "sql_literal": "\"SELECT DNI, TIPUS_INSC, FRACCIONAT, FRACCIO, SUM(A_PAGAR), SUM(PAGAMENT), IDPAG, pag_observacions\n\t\t\t\t\t\t\t\t\t\t\tFROM factures AS f INNER JOIN inscripcions as i ON\n\t\t\t\t\t\t\t\t\t\t\tf.factura_relacionada=i.FACTURA_RELACIONADA WHERE\n\t\t\t\t\t\t\t\t\t\t\tf.ID LIKE ? GROUP BY IDPAG ORDER BY A_PAGAR DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.searchMembresGrup2",
+          "line": 634,
+          "sql_literal": "\"SELECT ID, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA\n\t\t\t\t\t\t\t\t\t\t\tFROM inscripcions WHERE TIPUS_INSC = ? AND\n\t\t\t\t\t\t\t\t\t\t\t(`INSC CURS` = '0' OR `INSC CURS` = '1' OR\n\t\t\t\t\t\t\t\t\t\t\t`INSC CURS` = 'M') AND IDPAG = ? ORDER BY ID DESC\""
+        },
+        {
+          "reference": "consultesBD_Web.cnsSiTePromocioDispo",
+          "line": 932,
+          "sql_literal": "\"SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF\n\t\t\t\t\t\t\t\t\t\t\tFROM promocions\n\t\t\t\t\t\t\t\t\t\t\tWHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Web.insertRegInscCanvi",
+          "line": 1014,
+          "sql_literal": "\"INSERT INTO inscripcions (ANY, MES, CURS,\n\t\t\t\t\t\t\t\t\t\t\tDATA_INSC, NOM, COGNOMS, CORREU, DNI, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCodi_Postal, Poblacio, PERFIL, Titulacio, TELEFON,\n\t\t\t\t\t\t\t\t\t\t\tA_PAGAR, FRACCIO, PAGAMENT, `DATA PAG`,\n\t\t\t\t\t\t\t\t\t\t\tFACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC,\n\t\t\t\t\t\t\t\t\t\t\tOBSERVACIONS, COMENTARIS, pag_observacions,\n\t\t\t\t\t\t\t\t\t\t\tFRACCIONAT, usuari, INSC_MAILING, CONEGUT,\n\t\t\t\t\t\t\t\t\t\t\tIDPAG, TIPUS_DESC, VALID_DESC)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.insertFacturaAut",
+          "line": 1030,
+          "sql_literal": "\"INSERT INTO factures (factura_relacionada, TIPUS, ANY,\n\t\t\t\t\t\t\t\t\t\t\tORDRE, NUM, DATA, data_pagament, NUM_COMANDA, RAO, CIF, ADRECA,\n\t\t\t\t\t\t\t\t\t\t\tCP, POBLACIO, CONCEPTE1, CONCEPTE2, IMPORT, ENTITAT,\n\t\t\t\t\t\t\t\t\t\t\tFORMA_PAGAMENT, CURS, HORES, observacions, E_FACT)\n\t\t\t\t\t\t\t\t\t\t\tVALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscCanviCurs",
+          "line": 1047,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT = 0, `INSC CURS`\n\t\t\t\t\t\t\t\t\t\t\t= 'C', PERENNE = 'X', DATA_BAIXA=?, QUI_BAIXA=?,\n\t\t\t\t\t\t\t\t\t\t\tMOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscBaixaCurs",
+          "line": 1050,
+          "sql_literal": "\"UPDATE inscripcions SET `INSC CURS` = 'X', PERENNE = 'X',\n\t\t\t\t\t\t\t\t\t\t\tDATA_BAIXA=?, QUI_BAIXA=?, MOTIU_BAIXA=? WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDadesFact",
+          "line": 1068,
+          "sql_literal": "\"UPDATE factures SET factura_relacionada=?, rao=?,\n\t\t\t\t\t\t\t\t\t\t\tcif=?, adreca=?, cp=?, poblacio=?, concepte1=?,\n\t\t\t\t\t\t\t\t\t\t\tconcepte2=?, observacions=? WHERE id=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscDataPagAnulFact",
+          "line": 1090,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG` = NULL\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updInscFraccAnulFact",
+          "line": 1092,
+          "sql_literal": "\"UPDATE inscripcions SET FRACCIONAT = 1\n\t\t\t\t\t\t\t\t\t\t\tWHERE FACTURA_RELACIONADA=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updObsFact",
+          "line": 1094,
+          "sql_literal": "\"UPDATE factures SET observacions=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPagObsByIdPag",
+          "line": 1098,
+          "sql_literal": "\"UPDATE inscripcions SET pag_observacions=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDateInscr",
+          "line": 1099,
+          "sql_literal": "\"UPDATE inscripcions SET `DATA PAG`=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscr2",
+          "line": 1102,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE ID=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updPayInscrByIdPag2",
+          "line": 1105,
+          "sql_literal": "\"UPDATE inscripcions SET PAGAMENT=? WHERE IDPAG=?\""
+        },
+        {
+          "reference": "consultesBD_Web.updDataFPromocio",
+          "line": 1139,
+          "sql_literal": "\"UPDATE promocions SET DATAF=CURRENT_TIME WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME\""
+        },
+        {
+          "reference": "consultesBD_Moodle.buscarUsuariMoodle",
+          "line": 1222,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM `mdl_enrol` AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol='manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM `mdl_course` AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM `mdl_user` AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlUserEnrol",
+          "line": 1228,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_Moodle.deleteMdlRoleAssig",
+          "line": 1229,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.buscarUsuariMoodle",
+          "line": 1256,
+          "sql_literal": "\"SELECT ID FROM mdl_user_enrolments WHERE\n\t\t\t\t\t\t\t\t\t\t\tenrolid = (SELECT e.id FROM mdl_enrol AS e\n\t\t\t\t\t\t\t\t\t\t\tWHERE enrol = 'manual' AND courseid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlUserEnrol",
+          "line": 1262,
+          "sql_literal": "\"DELETE FROM mdl_user_enrolments WHERE ID = ?\""
+        },
+        {
+          "reference": "consultesBD_MoodleAntic.deleteMdlRoleAssig",
+          "line": 1263,
+          "sql_literal": "\"DELETE from mdl_role_assignments WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextid in (SELECT id FROM mdl_context WHERE\n\t\t\t\t\t\t\t\t\t\t\tcontextlevel = 50 and instanceid =\n\t\t\t\t\t\t\t\t\t\t\t(SELECT c.id FROM mdl_course AS c WHERE shortname = ?))\n\t\t\t\t\t\t\t\t\t\t\tAND userid = (SELECT u.id FROM mdl_user AS u\n\t\t\t\t\t\t\t\t\t\t\tWHERE username = ?)\""
+        }
+      ]
+    }
+  ],
+  "baseline_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "related_pr_refs": [
+    {
+      "pr": 1296,
+      "head": "77adaea33b8486e056159073189d4f3dee6d2c5c",
+      "state": "NOT_VERIFIED_API_DENIED",
+      "changed_paths": [
+        "00-control/01-governanca/DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md",
+        "documentacio/04-casos-us/UC-074/2026-10-24-auditoria-consolidacio.md",
+        "documentacio/04-casos-us/UC-074/README.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-policy-version-pure.log",
+        "sif/public/api/factures/rectify.php",
+        "sif/src/Service/FiscalCorrectionPolicyVersionGuard.php",
+        "sif/tests/run-uc074-policy-version-no-db.php"
+      ]
+    },
+    {
+      "pr": 1313,
+      "head": "7039d528ede10dc7e7fee99a364fef8d7d8ed7d2",
+      "state": "NOT_VERIFIED_API_DENIED",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-074/2026-10-24-02-no-fiscal-effect-producer.md",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-no-effect-pure.log",
+        "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-source-evidence-guard.log",
+        "sif/config/sif.php",
+        "sif/public/api/factures/classify-correction.php",
+        "sif/src/Service/FiscalNoEffectApprovalPolicy.php",
+        "sif/src/Service/FiscalNoEffectApprovalService.php",
+        "sif/src/Service/FiscalNoEffectSourceEvidenceGuard.php",
+        "sif/src/Service/FiscalNoEffectSourceUnavailableVerifier.php",
+        "sif/src/Service/FiscalNoEffectSourceVerifier.php",
+        "sif/src/Service/InternalFiscalNoEffectScopeResolver.php",
+        "sif/tests/Integration/FiscalNoEffectApprovalServiceTest.php",
+        "sif/tests/run-uc074-no-effect-mysql.php",
+        "sif/tests/run-uc074-no-effect-no-db.php",
+        "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"
+      ]
+    },
+    {
+      "pr": 880,
+      "head": "ce3f64160f71cb7ff30f89475e36744d76fcb600",
+      "state": "NOT_VERIFIED_API_DENIED",
+      "changed_paths": [
+        ".github/workflows/uc005-money-boundaries.yml",
+        ".github/workflows/uc087-rectification-identity-no-db.yml",
+        "documentacio/04-casos-us/UC-005/2026-10-14-auditoria-consolidacio-i-fronteres-monetaries.md",
+        "documentacio/04-casos-us/UC-005/2026-10-14-money-boundaries-manifest.json",
+        "documentacio/04-casos-us/UC-005/2026-10-16-uc087-identificacio-original.md",
+        "documentacio/04-casos-us/UC-005/README-historic-78e6878c.md",
+        "documentacio/04-casos-us/UC-005/README.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-uc005-money-boundaries.log",
+        "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-connexion-rect.json",
+        "intranet/ajax/alumnes/sifRectificarFactura.php",
+        "sif/scripts/preview-manual-rectification.php",
+        "sif/scripts/process-manual-rectification.php",
+        "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+        "sif/src/Service/ManualRectificationPayloadBuilder.php",
+        "sif/tests/run-uc005-money-boundaries-no-db.php",
+        "sif/tests/run-uc087-rectification-identity-no-db.php"
+      ]
+    },
+    {
+      "pr": 905,
+      "head": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+      "state": "NOT_VERIFIED_API_DENIED",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-006/15-auditoria-boundary-refund-redsys-2026-10-15.md",
+        "sif/src/Service/CancellationRedsysRefundEvidenceGuard.php",
+        "sif/src/Service/EnrollmentCancellationExecutionService.php",
+        "sif/tests/Unit/CancellationRedsysRefundEvidenceGuardTest.php",
+        "sif/tests/run-uc006-refund-money-no-db.php"
+      ]
+    },
+    {
+      "pr": 908,
+      "head": "8372ecb0cb490743ac89d3965de600f250e8a756",
+      "state": "NOT_VERIFIED_API_DENIED",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-072/00-auditoria-consolidacio-baixa-2026-10-15.md",
+        "sif/public/api/enrollment-cancellations/manage.php",
+        "sif/src/Service/EnrollmentCancellationInputValidator.php",
+        "sif/tests/run-uc072-input-boundary-pure.php"
+      ]
+    }
+  ],
+  "related_files": [
+    {
+      "path": "original/intranet/alumnes-factura.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "ce505f9bf1e61ae46cac804a5a69fdbe8d18e5c9",
+      "sha256": "7e17db3661692efb245d6b730fea3dc79e01866c298191106ed433190b299e78"
+    },
+    {
+      "path": "original/intranet/alumnes-mostrar-alumne.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "dd97d9047081f26ce9765fc7250a6a9ff6b92b4b",
+      "sha256": "fc8d6673b3269ed55922b2661ef3061c40e7895963f27a5d9e43dddaa209481d"
+    },
+    {
+      "path": "original/intranet/js/alumnes-factura.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+      "sha256": "e463c1edaa17b1b8b90421fd3e0682e34bf073e0a2fe58e73210448f21fe2ba9"
+    },
+    {
+      "path": "original/intranet/js/alumnes-mostrar-alumne.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "4f1a8d0b39a7b9be28d895a2dc49ef708d77a0e5",
+      "sha256": "02f8e845d6a8e0e843cc4dafd5b99328202a44b9db547a203f7317945b65085d"
+    },
+    {
+      "path": "original/intranet/js/alumnes-canvi-curs-sif.js",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "original/intranet/js/alumnes-baixa-sif.js",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/anularFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+      "sha256": "df6f8fc71b87fec856b33561c45bcf385f18b04652c6b0bf172d12079fe19dea"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "sha256": "7fbd26023ec2eee682d568a58340624f879e62399f6bba8359b49733c8e1f6d5"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/mostrarModalAnulaFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "35ff5fb35083f8820a8f79ce26e9beb5b1309876",
+      "sha256": "66a6de66475347a9cc0e5b572f8cafdc03fe927f48eee7a3a8792e04f04aedd7"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/confirmacioBaixa_DonarBaixa.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d1d6e2c7dcb756f376599d837e2e9f2d79b33fb2",
+      "sha256": "41548cc2841a42c7aecad63228d8cd9cb69e12283aa7bb8ea7b663621cc32349"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/sifBaixa.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "8c597b8472d55f4d365616691df91f634ce9447a",
+      "sha256": "992b7b3aa1b36fb660c66cc85f2d91cb3fd1970e8cce668034d35f4b0130c222"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/sifCanviCursPreview.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "original/intranet/MailSMTPComvive.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "7caeb11c24e32fa79492c9e124318de4d8f3ead0",
+      "sha256": "27f16200c09ff5ae8c4262c16a12c97b2cc257cd78d9bd6e2a8a27ccb33959f2"
+    },
+    {
+      "path": "original/intranet/Date.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "567fc49567a90297169cca4cc81d81625e3833ca",
+      "sha256": "859b0e0b77b12043efcbe0693da41662f6beca3b91adec7c67e398693f18dae3"
+    },
+    {
+      "path": "original/intranet/Text.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde"
+    },
+    {
+      "path": "original/intranet/Template.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d808303992d2ce84977463ed4575b82623406f88",
+      "sha256": "274a904039057dcde710f3c90a78df17d71498a1e5453fc188e659752239ba89"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-factura.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc",
+      "sha256": "1a99069193ba3f3762940d9289fa5f95ef2c81b1452457d582ebf2f9297f84e8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
+      "sha256": "da436b5a26853b06670dff11b141d2cdb427658e3f0271966ffe87008b5a4be1"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+      "sha256": "d7819992ca533c080ae9a9eb37f3f7a1966f5ee7fbbae35f2a7ff1476d90b5ff"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "e2c11a4db8b19b3783ac859a46fabe1ea91dec95",
+      "sha256": "61292cf392ae4278c7f09e9ebb05c6e02ac20734b8fb0e4c391472aa4e161ca9"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "c3549ab4262395b801cc4c04f16023514c938b78",
+      "sha256": "786bed6391f4fa01f11553b4e6a453086d52beb33f037970ad14f7495e11f7e0"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-baixa-sif.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "a5af63bcdb88b6258ba4155538b817dc8b30599a",
+      "sha256": "4cdd75911f81d813cdfc6ae7b4624bba1cdbf53c285207aa20c6b9e56eca905d"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/anularFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+      "sha256": "ea9c9c7706480468b66988f742e1a8bd96812bd7659b1e5da053abf09a6ad253"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+      "sha256": "c83bbdfc040d65377d3d18549f680b7f4b2cb0652e042fcda2a50e8b7f1c0217"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/mostrarModalAnulaFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "b4e57599e88a35bd8734a3466e98b55d6967fa27",
+      "sha256": "35a94b8078a54146c0be846e5fa96f942c172ee4f1dc936f53acc2d11f50297d"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "ef942ef6242bce005dbf6d222b8a7288bb24a70f",
+      "sha256": "eba87339ff0783bb6d9e7238553d84e8fb85d775cf89553b9bed14fec096b74a"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "ac48cd23ed0a8f4ed95a74a064d4650c6c3abf9a",
+      "sha256": "3391db4d84c5f7d4f67478ace821e0d85bb5850467d9da83425d7e953acbbf6f"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/sifBaixa.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "1bcca5256482c501106c5d4cd7c158955a11ce40",
+      "sha256": "8e3bea97d953e407f9eeb5547d5595d9b7adcc7ed6356f15beddb0fb2d0fccde"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "9230ed71caee0e2a307fa32394cc0c250dede2c6",
+      "sha256": "82d4f59374c9e4aba93012e552df3d2e7858f1af97233a065c8855a2e79bd56c"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "00fffd9b116996d6e422c39e776d28e926a216fb",
+      "sha256": "0a3a643c2ee35747ce97d1f795306aa9b906d67a25094882387ce44d260bb272"
+    },
+    {
+      "path": "codi-drive/intranet-actual/MailSMTPComvive.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d21b85ae7b96a945ef534573ba8cf1b87ebf1c76",
+      "sha256": "0053fc1f8e9da56142e76901e4864f4d43a5a8bcdb45855e0ddf59b7e89ecd1c"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Date.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "567fc49567a90297169cca4cc81d81625e3833ca",
+      "sha256": "859b0e0b77b12043efcbe0693da41662f6beca3b91adec7c67e398693f18dae3"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Text.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Template.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "sha256": "08216a55893825e1ff9ea91e27c37c0c0b83097c56aada255360f0f8c51ca4a6"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "sha256": "69cad71546e28ca76d25f33bf443fbe9a45efff0af082b48ba9ffe9a53e6b2d1"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "2fe8679ca7f4d6915afaa184eade7eb9c3a02026",
+      "sha256": "dbae56b5a9e76974d89bfbf871818455656115a20e475f795e10fb99cf562fbb"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "state": "PRESENT",
+      "git_blob_sha1": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "sha256": "d2061c6dcbb28afb8bcc797bdf324dfcdd89729a6e29bd4b15a8e5179181a0b8"
+    },
+    {
+      "path": "intranet/js/alumnes-mostrar-alumne.js",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/js/alumnes-canvi-curs-sif.js",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/js/alumnes-baixa-sif.js",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "sha256": "a9046b67eff0ae6a9003844555e0bfa49661b7f87244cc7adf932ad169a2e81c"
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "sha256": "7292e80fd453084e06a1c455036411eac466a9ae5bb7369b65d803585fcd999b"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarModalAnulaFactura_Factures.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/confirmacioBaixa_DonarBaixa.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifBaixa.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifCanviCursPreview.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/MailSMTPComvive.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/Date.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "567fc49567a90297169cca4cc81d81625e3833ca",
+      "sha256": "859b0e0b77b12043efcbe0693da41662f6beca3b91adec7c67e398693f18dae3"
+    },
+    {
+      "path": "intranet/Text.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde"
+    },
+    {
+      "path": "intranet/Template.php",
+      "state": "ABSENT",
+      "git_blob_sha1": null,
+      "sha256": null
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "sha256": "3b58fdb3e999a58e9d7a199c1613b8bace56de5669a2710beaedf2fa14c3c7ec"
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "sha256": "31d168a474f71daf121ccaed86e49ab9a19c76d3ad9657615c0d3c46969adb82"
+    },
+    {
+      "path": "original/intranet/ConnexioWeb.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+      "sha256": "540c645e32f5e6141c384696471165082aa9ea8abeeab2e491b6118169d65777"
+    },
+    {
+      "path": "intranet/SifRectificationAccess.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+      "sha256": "78037b83dbbaed02180131ef042d13393ba5e16ec176f599f4a6135e3baa16a5"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "214e56495463059d426261cc20d1877fa2601944",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "sha256": "56cc2046404b250f6a159e40220f6aeee605d248afb988fc2150f3d13a8247fd"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "sha256": "7530f6b7e70ca90a3a1e9587b69cfa49e046e4cb4025366b51acef1ffdb3660d"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "28e95b284d4a40dbc6f2f74425572ab4c9ce5854",
+      "sha256": "4673df723a143bd256e05e8273876074295875c39842c1208fecad1a38aafbee"
+    },
+    {
+      "path": "sif/public/api/factures/classify-correction.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202",
+      "sha256": "10f02f4b5fa132ef918c5777776fb0942e4fa591fa05fc3bc3162c7f6a1895ca"
+    },
+    {
+      "path": "sif/public/api/factures/rectify.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "b1da29a85317e28891f01279e8ebe7eb61064209",
+      "sha256": "1e7cf1b8776217cf6b84be212647a8fb3dc3cb95ebe0081370aae899b55a0c3d"
+    },
+    {
+      "path": "sif/public/api/enrollment-cancellations/manage.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "25bea9dd6b9e82e9da9c105e0222afe498317a8c",
+      "sha256": "dd4c693c22c27c339946d218b161c7e48e289535d0d14b1c4408c6955e48fde9"
+    },
+    {
+      "path": "sif/public/api/course-changes/manage.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "dbec7adcddbca19dde2f986c7840f5c86f892542",
+      "sha256": "9ca79a74727005878eadfe35a4254c539faa5a8d5d5f284fcdec34f786b3441a"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "361a5c17df62575ea628edc23cb969613bdddd01",
+      "sha256": "b3093a4dbca0b05ac4d388e787b2d2100c105e5a6a27ee54fc128dd8fbb64143"
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+      "sha256": "182233be4575174e2a87f21203ddf20f98f81fc4a3df5888868ce4e907f9ae1d"
+    },
+    {
+      "path": "sif/src/Service/RectificationCommandService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "8c0e3436c567e9cf4c304d0ac6b9dc424120a0ce",
+      "sha256": "9ed20aebe72a538e9303ae73fa008bb6131a2cd7de6c7d1f1036a4649910a003"
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "f8e4ca27f4505986587ab8a4737076a78d2622fc",
+      "sha256": "1505fbf489f280f991026151b98f49eb4b5c3c9775d3198f86133d204aa281c8"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "cf41203e3c743cd48adc18751a881773d35ed986",
+      "sha256": "3844c7a1af959068ddbab2cb2bd252d68d1f3ea87b206db71fde7f3175b811e4"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "4e8d5c1c97996810a8f257576c445823ce902fde",
+      "sha256": "54a7c819221da64a48f6804956b6f61e6a8f50e2ce0568055190961d06556e49"
+    },
+    {
+      "path": "sif/src/Service/CreditBalanceService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "1ecee2381a277307e67265f84d7dd4f9a9698fbd",
+      "sha256": "d6fc007f6f3d24e55c8df68a0106d1b81e89b0f1a36b548cf3c562787ce321db"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "0f7e4bc4d1dac89eb49b478a2039da8260f68293",
+      "sha256": "891e179fdde886f6bd17e120161c9023ead16776505c5a29e04706298f62d3c8"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationPreviewService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "062e76e4fe4ffcae5a526b10f63812dff277e8dc",
+      "sha256": "3797b3b3de551acbf88437a99106a16ed7db298b79df0cab67f4aaa5909bf081"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "b01c79beee50f56b9ecc347253a5c6a76e990a9d",
+      "sha256": "88ba50cc12f74887f2ab4feb8a6315e30acb70bafea7323ccb76de799ead8b4a"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "f70d431148f03aec5ea97231431de3e955e8bb34",
+      "sha256": "c0961258979c681df21d2648cb95579371c017642e271a28475095c4683cf33f"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationFinalizeService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "84f34b8f39bddf486ab45ee4577dbc07af1d1a82",
+      "sha256": "e91b2d7d18f3c4ae6b04424cd0a45deb35c63f1a005e24dd1730a85214960ffa"
+    },
+    {
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "7515820aa03d9f11b883606b58aadce3880e2a33",
+      "sha256": "bd7898aa5a003d90c4817815aafbf58d8660fdc12d2de9ac15e23091b7a28a5f"
+    },
+    {
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "3e5dadf4fe423c83144ac937e61478dffe765913",
+      "sha256": "46c8640dabb2562e8d77026a2c9718a80147609270e2e3f8ff4dd18f4472a4ee"
+    },
+    {
+      "path": "sif/src/Service/CourseChangePreviewService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "dc152cf02c0b3d2718b699e7b8ba54a95036060e",
+      "sha256": "018ad9ccccca24e3a38b6a2178a696797de2612e2e8ffa24da0f0369f8b9186d"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "e52114a6c64b20e34d8bcff033cd03654785bcd2",
+      "sha256": "285d3c0567692482b47a18fd2ecb2333b10a13abe4dbe1f6aaa87e848f0360b1"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "8242e00d6cd571a65f29f186a047aa13b37e7923",
+      "sha256": "7f33351cf26a384b0a69808a0b02a418ac7943e0cacc1788e122c926c0ce6f3f"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "f8a952102398703cda74492ed2f240c2bfdabce9",
+      "sha256": "27aa860bb97e750882687e100615d666b3990715e413b960c6522060925cd0eb"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "20c920879653da7abd1eb36ebb72358988fb884e",
+      "sha256": "c8d7efc3b8649ac4a9a791ace5353b4e98fa47f0f26276c0471d925b64a08f36"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeFundReconciliationService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "cb49146ae9a2d4f019035e2af7af7e30fcdda82e",
+      "sha256": "d78defca6ba3cd6fe995e6b8443e46c88fc78d3d79b419a84dcc716c0c8f51df"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeTargetInvoiceBindingService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "0c42333abb3164221cb38aee957b09fa2c6aa617",
+      "sha256": "e58490a6abf3dc6f3e2951c17bdddd35e1902eef175f5e9609c098f73aa67e3a"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "state": "PRESENT",
+      "git_blob_sha1": "778295d0b32c02666cd3ad89e0dde9622376093f",
+      "sha256": "95202b3a94c8de77287240e6ebb99f1aae5ef699a361e18f182cbe58ee1f24a4"
+    }
+  ]
+}

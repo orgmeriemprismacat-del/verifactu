@@ -55,6 +55,59 @@ final class FiscalCorrectionClassifier
         $this->typeCompatibility ??= new FiscalRectificationTypeCompatibility();
     }
 
+    /**
+     * Validate a server-produced rectification candidate without recording an
+     * approval. The workflow freezes this result before human confirmation.
+     * All fiscal validation remains in the existing guard and payload builder.
+     */
+    public function proposeRectification(
+        array $actor,
+        string $uuidFactura,
+        array $correction,
+        array $approval
+    ): array {
+        $actor = $this->assertActor($actor);
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if ($uuidFactura === '') {
+            throw SifException::validation('SIF invoice UUID is required for fiscal classification');
+        }
+        $correction = $this->normalizeCorrection($correction);
+        $classification = $this->classification($approval, $correction);
+
+        return $this->transactions->run(function (\PDO $db) use (
+            $uuidFactura, $correction, $classification, $actor
+        ): array {
+            $invoice = $this->invoices->findByUuid($db, $uuidFactura, true);
+            if ($invoice === null) {
+                throw SifException::validation('SIF invoice was not found for fiscal classification');
+            }
+            $record = $this->originalFiscalRecord($db, $uuidFactura, true);
+            $this->sourceGuard->assertUsable($invoice, $record);
+            $this->typeCompatibility->assertCompatible($invoice, $classification['invoice_type']);
+            $payload = $this->rectificationBuilder->forOriginalInvoice(
+                $invoice,
+                array_merge($correction, ['type' => $classification['invoice_type'],
+                    'created_by' => $actor['actor_id']]),
+                $this->aeatSnapshot($record)
+            );
+            $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
+            $payload = (new InvoicePayloadValidator())->validate($payload);
+
+            return [
+                'classification' => $classification,
+                'correction' => $correction,
+                'correction_fingerprint' => $this->fingerprints->calculate($correction),
+                'source_fingerprint' => $this->sourceFingerprints->calculate($invoice, $record),
+                'payload_idempotency_key' => (string) $payload['idempotency_key'],
+                'invoice_payload' => $payload,
+                'payload_hash' => (new PayloadIdempotencyValidator())->calculateHash($payload),
+                'preview' => array_intersect_key($payload, array_flip([
+                    'billing', 'totals', 'lines', 'rectification',
+                ])),
+            ];
+        });
+    }
+
     public function approveRectification(
         array $actor,
         string $uuidFactura,

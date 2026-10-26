@@ -1,0 +1,23 @@
+flowchart TD
+    F[Factura i cas de negoci autoritatiu] --> P[UC-074: proposta validada i congelada]
+    P -->|font/regla insuficient o UC no disponible| R[REVIEW_REQUIRED amb traça]
+    P -->|persona autoritzada confirma| C[Revalidar permisos, política, caducitat i font]
+    C --> E[EXECUTION_STARTED amb referència estable]
+    E --> U5[UC-005: rectificativa]
+    E --> U75[UC-075: anul·lació de registre]
+    E --> U76[UC-076: subsanació de registre]
+    E --> N[NO_FISCAL_EFFECT amb prova documental]
+    E -.->|només amb productor comercial complet| U1[UC-001: nova ordinària]
+    U5 --> D[COMPLETED: resultat fiscal recuperable]
+    U75 --> D
+    U76 --> D
+    N --> D
+    U1 --> D
+    E -->|resposta perduda| I[EXECUTION_UNCERTAIN]
+    I --> S[Consulta del mateix cas i reconciliació canònica]
+    S -->|efecte ja compromès| D
+    S -->|cap efecte acreditat| C
+    R -.-> U4[UC-004 pendent]
+    R -.-> U8[UC-008/081 en desenvolupament]
+    B[Baixa UC-027/072] -.->|futur adaptador amb proves pròpies| F
+    CC[Canvi de curs UC-026/071] -.->|futur adaptador amb proves pròpies| F

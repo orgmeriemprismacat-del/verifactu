@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-26",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "local synthetic MySQL/evidence/loopback HTTP; no remote AEAT/SMTP",
+  "mysql_version": "8.4.13",
+  "checks": [
+    {
+      "command": "php sif/tests/run-uc077-mysql.php",
+      "passed": 92,
+      "failed": 0,
+      "classes": {
+        "FiscalQueueProcessorTest": 13,
+        "FiscalQueueIncidentJournalTest": 5,
+        "AeatWorkflowTest": 24,
+        "AeatReviewReconciliationServiceTest": 7,
+        "AeatEvidenceReconciliationServiceTest": 13,
+        "AeatOperationsReadRepositoryTest": 5,
+        "AeatOperationalAlertPublisherTest": 11,
+        "Uc077WorkerConcurrencyTest": 2,
+        "FiscalQueueMetricsRepositoryTest": 2,
+        "AeatWorkerPreflightScriptTest": 2,
+        "AeatOperationsPreflightContractTest": 6,
+        "Uc077QueuePreflightTest": 2
+      }
+    },
+    {
+      "name": "PHP lint",
+      "passed": 37,
+      "failed": 0
+    },
+    {
+      "command": "node sif/scripts/build-pay-dev-overlay.cjs <fresh-local-dir> --require-complete",
+      "result": "PASS",
+      "files": 2690,
+      "code_dependencies_complete": true,
+      "all_package_hashes_match_source": true,
+      "ready_to_activate": false
+    }
+  ],
+  "flow_control_contract": {
+    "certified_not_sent": "60s DB deadline and RETRY",
+    "unknown_exception": "persistent HOLD and REVIEW",
+    "explicit_uncertain_exception": "persistent HOLD and UNCERTAIN attempt",
+    "invalid_terminal_result": "persistent HOLD and REVIEW",
+    "invalid_wait": "preserve terminal fiscal outcome, alert and persistent HOLD",
+    "evidence_reconciliation": "does not implicitly clear global HOLD"
+  },
+  "source_sha256": {
+    "sif/config/pay-domain-deployment.json": "0010b4f711239eda6138fd9ced4822c945cbddaea7544e042c10b3e9aae502fb",
+    "sif/config/runtime-secrets.example.ini": "0b6f694eda2f10b77bb839c92a0e0eb199b04c3db65d133cb7ccbceb4c2edb42",
+    "sif/config/sif.php": "d2ef48ca2db939219d80f8e8196dd6903ab8c773037c56418eb94dc57f0add00",
+    "sif/public/api/aeat/operations.php": "afc8fc3a37e3e9b894b3ce9e428f826e8a54fa9c88ae02545af36fce2a4935ee",
+    "sif/scripts/preflight-aeat-worker.php": "93fd142e69dfb6110d614a375d5f4b32efe2228fe1d407d6761f43bf2ec19930",
+    "sif/scripts/publish-aeat-alerts.php": "1f28a29d33fedbcd1bb32c12a2e528ba33c6bf9fa4c315b6d116310d2282a8b3",
+    "sif/src/Aeat/FlowControlledTransport.php": "3dca07912a37776c457767aeca6b6b04ac0512d4d31577328a71cf8c932d872f",
+    "sif/src/Aeat/SerialWorker.php": "9da1b73ce01ef70188d9453e57b76a8595251654a2ac26d7f4ac91998bd556b4",
+    "sif/src/Aeat/SoapTransport.php": "74ad7ebdef70a210324afc4d36e95a1fe3c50646dd233cf746866f8e7e86da2e",
+    "sif/src/Contract/AeatTransport.php": "616ae2e362e2cdf16e768e1ab3c1cca0092a67bd669c7bd122a51cedc233d792",
+    "sif/src/Exception/AeatNotSentException.php": "18b6038b3045bbcc0dc8eecefc91cbc8a6e9e7362b8812d13d243cc926663986",
+    "sif/src/Repository/AeatOperationsReadRepository.php": "57da25f1c9c80aa9c46caaa1021aec18807b76c74b1eb8fcb4be1c7549828680",
+    "sif/src/Repository/FiscalQueueIncidentRepository.php": "1d2d7885c783c4de1cb55a66991345ef0fcaac0e6735a9c729c40c7024c80a3a",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "c37ed817c13485b99397db8b03355904bb92e4d7abd318599d014e44161496ca",
+    "sif/src/Repository/FiscalQueueRepository.php": "65416945f7d089771105439e9e4bc160081b696b185c78b9f254b31c120f52bf",
+    "sif/src/Service/AeatEvidenceReconciliationService.php": "4e9b2e94c7d2ae7d9770b4fc55801941a59c5f2e07b55ae9f00fd32d928d13ff",
+    "sif/src/Service/AeatOperationalAlertPublisher.php": "d96293121ec80a16c71f6a5e05b8d93f53345965fd1f3e16b1aea79d5e70670a",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "dc422f50734f5454eb37ee1172961786d554284733e2d8a253d9638ac5998504",
+    "sif/src/Service/AeatReviewReconciliationService.php": "19c74d7827e558aba16f6441ef22174809db8bdf8e8ed0d4d38a7aaa97528dc4",
+    "sif/src/Service/DashboardNotificationService.php": "46535cf369a431940e3e1efeabeb073ca8cfde8dc99fa9a4a4f9a8311923f7f6",
+    "sif/src/Service/FiscalQueueProcessor.php": "7ebcaa2dde677a72f167f8b079ed0c13ec4ae556f5204150efc67efe9b28c535",
+    "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php": "fc4a38d1bc3401e283ab8b27977dab5a7c360cde0fb207f2d8ad5f05920bb694",
+    "sif/tests/Integration/AeatOperationalAlertPublisherTest.php": "490981cdecc59ff20e561367f99b41d1ac1ee008e89c8eb06ebb70671f71e433",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "9909e0b4d6f09ffcb8d6f67380dda70209ba3ab64593b194fc81bd904d07731d",
+    "sif/tests/Integration/AeatOperationsReadRepositoryTest.php": "a838e5487a727b9a1aee266f96e9f08bed714b6fb2bf906ac026fa0645059927",
+    "sif/tests/Integration/AeatReviewReconciliationServiceTest.php": "a72109bc5a5ad1bd45ed0b9a40c664d003bfe7a28172e4d311c65bc8f015098d",
+    "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": "9f29c79fce6c5a287e6930f577bc4d92802677156eb4073b157ecfd54fefb7b1",
+    "sif/tests/Integration/AeatWorkflowTest.php": "b3b0f498a5a4a02d329e3836299dfb8c073c28fa35dd38ab8678a7edc9013660",
+    "sif/tests/Integration/FiscalQueueIncidentJournalTest.php": "cffd856bc7f77623385b9bfcba547a2a0a25a559eef4e98bc07d34fda75dbfeb",
+    "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php": "7ef3dc4cfbb7afbba400a55dd0c17bff7397674ad2790f26e432a46a91996580",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "684980ace543c6bcf4817a5ef33534321dce418538ac06e54f99154af55b5cb1",
+    "sif/tests/Integration/Uc077QueuePreflightTest.php": "74179254212cfbfa7e6757366e742afd2b702105307a2937e25e804a686d591d",
+    "sif/tests/Integration/Uc077WorkerConcurrencyTest.php": "0af41ddc58e207bc1658ffb6429ed195d9d22e152cb23c51d7bc010ebdd512bb",
+    "sif/tests/Support/Uc077ConcurrentAeatWorker.php": "7139e1926c765d89b977b6b82f76b9c1059b17fea0bfbf7aef48bf9a4c1394a0",
+    "sif/tests/run-aeat-invoice-types-pure.php": "cc6d3b53409f51876eca6dce01d0c9f34a3107a551b3bb0d479fc1726660fd3d",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "def6e05e7d6826e0f68bde355f767128c81445793281d72efb533c6823d0eb90",
+    "sif/tests/run-uc054-queue-head-no-db.php": "7d6840b091ee1192e44cdc9f8ceb2b49a3f5b56c2ebba55508ec61eb67c6114d",
+    "sif/tests/run-uc077-mysql.php": "cb3142e1a03d4fd04744274e066fd0bc3451b3f08b46ad134ba452618503e753",
+    "sif/tests/run-uc077-queue-sqlite.php": "f20602aed7fdafd7a954c7e012499865435ad3e55d1c8b73921731326edc5d45"
+  },
+  "not_verified": [
+    "real AEAT SOAP/certificate",
+    "hosting HTTPS/browser/CSRF",
+    "PRE/PROD",
+    "GitHub Actions execution"
+  ],
+  "operational_flags_activated": false,
+  "deployed": false
+}

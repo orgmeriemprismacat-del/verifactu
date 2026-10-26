@@ -69,48 +69,53 @@ try {
         $invoiceService
     );
 
-    $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder);
-    $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
+    $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(
+        $sifDb, $config, $dsOrder, 'redsys-group-cli',
+        static function (\PDO $sifDb) use ($service, $legacyDb, $dsOrder, $syncLegacy, $config): array {
+        $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder);
+        $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
-    if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
+        if ($syncLegacy && ($result['ok'] ?? false) === true) {
+            $legacySyncService = new LegacySyncService(new LegacySyncRepository());
 
-        if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
-            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
-            $paidTotal = trim((string) ($legacySync['paid_total'] ?? ''));
-            $idpag = (int) ($legacySync['idpag'] ?? 0);
-            if ($movementDate === '' || $paidTotal === '' || $idpag <= 0) {
-                throw new \RuntimeException(
-                    'Incomplete group payment projection for CLI legacy sync'
+            if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
+                $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
+                $paidTotal = trim((string) ($legacySync['paid_total'] ?? ''));
+                $idpag = (int) ($legacySync['idpag'] ?? 0);
+                if ($movementDate === '' || $paidTotal === '' || $idpag <= 0) {
+                    throw new \RuntimeException(
+                        'Incomplete group payment projection for CLI legacy sync'
+                    );
+                }
+                $legacySyncService->syncGroupPaymentProjection(
+                    $sifDb,
+                    $legacyDb,
+                    $legacySync['relations'] ?? [],
+                    $paidTotal,
+                    $movementDate,
+                    $idpag,
+                    (string) $result['uuid_factura']
                 );
             }
-            $legacySyncService->syncGroupPaymentProjection(
-                $sifDb,
-                $legacyDb,
+
+            // Match the queue wrapper: monetary projection first, then summary.
+            $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
+                Uc047LegacyWebWriterConnection::open($config, $legacyDb),
                 $legacySync['relations'] ?? [],
-                $paidTotal,
-                $movementDate,
-                $idpag,
-                (string) $result['uuid_factura']
+                (string) $result['uuid_factura'],
+                (string) $result['num_visible'],
+                (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+                $sifDb,
+                isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
             );
+
+            $result['legacy_sync_executed'] = true;
+        } else {
+            $result['legacy_sync_executed'] = false;
         }
 
-        // Match the queue wrapper: monetary projection first, then summary.
-        $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
-            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
-            $legacySync['relations'] ?? [],
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
-            $sifDb,
-            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
-        );
-
-        $result['legacy_sync_executed'] = true;
-    } else {
-        $result['legacy_sync_executed'] = false;
-    }
-
+        return $result;
+    });
     unset($result['legacy_sync']);
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

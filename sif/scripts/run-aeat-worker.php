@@ -15,6 +15,21 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+// Reject typo/duplicate flags before reading private configuration or touching SQL.
+$seenOptions = [];
+foreach (array_slice($argv, 1) as $option) {
+    if (!in_array($option, ['--send-test', '--send-production', '--recover-stale'], true)
+        || isset($seenOptions[$option])) {
+        fwrite(STDERR, "AEAT worker arguments invalid; no record was sent.\n");
+        exit(1);
+    }
+    $seenOptions[$option] = true;
+}
+if (isset($seenOptions['--send-test']) === isset($seenOptions['--send-production'])) {
+    fwrite(STDERR, "Choose exactly one target: --send-test or --send-production.\n");
+    exit(1);
+}
+
 // UC-054: the canonical retry parser and private INI loader can fail before
 // transport starts. Never disclose private paths through PHP warnings/traces.
 set_error_handler(static function (int $severity): never {

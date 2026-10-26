@@ -241,7 +241,10 @@ try {
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         $processor,
         new IncidentRepository(),
-        5
+        5,
+        null,
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator()),
+        (string) ($config['env'] ?? 'local')
     );
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];

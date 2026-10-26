@@ -131,7 +131,6 @@ else {
 <?php } ?>
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
-		<script src="/js/alumnes-usoc-lifecycle-preview.js?ver=1.0"></script>
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>

@@ -241,18 +241,20 @@ final class AeatEvidenceReconciliationService
                 $response
             );
 
+            // Resolve only the previous uncertainty before the terminal result
+            // opens its own rejection/warning incident in the same transaction.
+            $this->incidents->resolveAeatQueueReview(
+                $db,
+                (string) $item['UUID_FACTURA'],
+                $queueId
+            );
+
             $this->queue->reconcileReview(
                 $db,
                 $item,
                 $remoteStatus,
                 $response,
                 $requestXml
-            );
-
-            $this->incidents->resolveAeatQueueReview(
-                $db,
-                (string) $item['UUID_FACTURA'],
-                $queueId
             );
 
             (new OperationalEventRepository(new UuidGenerator()))->append($db, [
@@ -272,7 +274,7 @@ final class AeatEvidenceReconciliationService
                     'evidence_id' => $evidenceId,
                 ],
                 'after_snapshot' => [
-                    'queue_status' => 'SENT',
+                    'queue_status' => $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
                     'aeat_status' => $remoteStatus,
                     'evidence_response_sha256' => (string) (
                         $pair['response_sha256'] ?? ''
@@ -292,7 +294,7 @@ final class AeatEvidenceReconciliationService
                 'queue_id' => $queueId,
                 'attempt_uuid' => $attemptUuid,
                 'evidence_id' => $evidenceId,
-                'queue_status' => 'SENT',
+                'queue_status' => $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
                 'aeat_status' => $remoteStatus,
                 'reconciled_from_verified_evidence' => true,
                 'reconciled_without_resend' => true,

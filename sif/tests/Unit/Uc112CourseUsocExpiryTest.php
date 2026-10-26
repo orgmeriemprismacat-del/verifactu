@@ -175,6 +175,14 @@ final class Uc112CourseUsocExpiryTest
             ->invoke($service, $value);
     }
 
+    public function testSpecializedReuseStillRejectsEveryBankCustodySource(): void
+    {
+        foreach (['redsys_signed_callback_evidence','redsys_notifications','payment_transaction','payment_external_receipt_claim','redsys_callback_queue'] as $table) {
+            Assert::throws(SifException::class,fn()=> $this->reuseCourse('2099-12-31 23:59:59',evidenceTable:$table),409);
+            Assert::throws(SifException::class,fn()=> $this->reuseUsoc('2099-12-31 23:59:59',evidenceTable:$table),409);
+        }
+    }
+
     private function rejectPrePay(?string $expiresAt): void
     {
         Assert::throws(SifException::class, fn () => $this->invokePrePay(
@@ -193,11 +201,14 @@ final class Uc112CourseUsocExpiryTest
         ?string $expiresAt,
         string $status = 'PENDING',
         bool $notified = false,
-        ?string $storedOrder = null
+        ?string $storedOrder = null,
+        ?string $evidenceTable = null
     ): array {
         $db = new Uc112CourseUsocFakePdo();
+        $db->evidenceTable = $evidenceTable;
         $db->notification = $notified ? ['STATUS' => 'VALIDATED'] : null;
         $service = $this->service();
+        $db->intent = $this->record('CURS', $expiresAt, $status, $storedOrder);
         return (new \ReflectionMethod(RedsysCoursePaymentIntentService::class, 'existingIntentResult'))
             ->invoke(
                 $service,
@@ -217,14 +228,17 @@ final class Uc112CourseUsocExpiryTest
         string $status = 'PENDING',
         bool $notified = false,
         ?array $snapshotOverride = null,
-        ?string $storedOrder = null
+        ?string $storedOrder = null,
+        ?string $evidenceTable = null
     ): array {
         $db = new Uc112CourseUsocFakePdo();
+        $db->evidenceTable = $evidenceTable;
         $db->notification = $notified ? ['STATUS' => 'VALIDATED'] : null;
         $service = $this->service();
         $frozen = ['reference' => 'usoc', 'course' => ['id' => 101]];
         $record = $this->record('USOC_ALUMNE', $expiresAt, $status, $storedOrder);
         $record['SNAPSHOT_JSON'] = json_encode($frozen, JSON_THROW_ON_ERROR);
+        $db->intent = $record;
         return (new \ReflectionMethod(RedsysCoursePaymentIntentService::class, 'reuseUsocIntent'))
             ->invoke(
                 $service, $db, $record, 42, 101, '12.30', '1', $snapshotOverride ?? $frozen
@@ -258,6 +272,8 @@ final class Uc112CourseUsocExpiryTest
             ->newInstanceWithoutConstructor();
         (new \ReflectionProperty(RedsysCoursePaymentIntentService::class, 'notifications'))
             ->setValue($service, new RedsysNotificationRepository());
+        (new \ReflectionProperty(RedsysCoursePaymentIntentService::class, 'intents'))->setValue($service,
+            new \Prisma\Sif\Service\RedsysPaymentIntentService(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new \Prisma\Sif\Domain\UuidGenerator()));
         return $service;
     }
 
@@ -276,32 +292,40 @@ final class Uc112CourseUsocExpiryTest
 final class Uc112CourseUsocFakePdo extends \PDO
 {
     public ?array $notification = null;
+    public ?array $intent = null;
+    public ?string $evidenceTable = null;
+    public function inTransaction(): bool { return true; }
 
     public function __construct() {}
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
-        if (!str_starts_with($query, 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?')) {
+        if (preg_match('/^SELECT (?:\*|1) FROM (redsys_notifications|redsys_payment_intent|redsys_signed_callback_evidence|payment_transaction|payment_external_receipt_claim|redsys_callback_queue)\b/', $query) !== 1) {
             throw new \LogicException('Unexpected query in UC-112 course/USOC offline PDO');
         }
-        return new Uc112CourseUsocFakeStatement($this);
+        return new Uc112CourseUsocFakeStatement($this,$query);
     }
 }
 
 final class Uc112CourseUsocFakeStatement extends \PDOStatement
 {
-    public function __construct(private Uc112CourseUsocFakePdo $db) {}
+    public function __construct(private Uc112CourseUsocFakePdo $db,private string $sql) {}
 
     public function execute(?array $params = null): bool
     {
         return true;
     }
 
+    public function fetchColumn(int $column = 0): mixed {
+        return $this->db->evidenceTable !== null && str_contains($this->sql,'FROM '.$this->db->evidenceTable.' ') ? 1 : false;
+    }
+    public function errorCode(): ?string { return '00000'; }
+
     public function fetch(
         int $mode = \PDO::FETCH_DEFAULT,
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->db->notification ?: false;
+        return str_contains($this->sql,'FROM redsys_payment_intent ') ? ($this->db->intent ?: false) : ($this->db->notification ?: false);
     }
 }

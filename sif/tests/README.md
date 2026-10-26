@@ -209,3 +209,27 @@ PDFs i `manifest.json`; aquest últim es passa localment a
 El runner de generació no declara PASS òptic pel seu compte. No accedeix
 al hosting ni envia dades a AEAT. Evidència inicial completa:
 `documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`.
+
+## Aïllament del carregador (UC-044, 26/10/2026)
+
+`run-tests.php` conserva el guard d'entorn/BD, les migracions i el lock global.
+Executa seqüencialment cada fitxer `*Test.php` en un procés PHP independent
+mitjançant `run-test-file.php`. El worker verifica la BD de test i que la
+connexió del pare encara sigui propietària del lock, abans de carregar el fitxer.
+No s'executen dos fitxers simultàniament sobre la mateixa BD.
+
+Un error de càrrega, constructor, sintaxi, redeclaració fatal o sortida prematura
+continua sent una fallada i fa retornar exit 1, però permet obtenir els resultats
+dels altres fitxers. Un fitxer amb càrrega parcial no s'executa com si estigués
+complet. El pare només accepta recomptes estructurats d'un worker finalitzat;
+la sortida d'un test no decideix els recomptes. Un fitxer interromput compta com
+una fallada de procés; els seus recomptes incomplets no s'afegeixen al total.
+
+Els dobles compartits entre fitxers han de declarar `require_once` explícit
+(o residir a `Support/` amb autoload). El filtre de classes evita executar dues
+vegades els tests d'un fitxer inclòs com a dependència d'un altre.
+
+`php sif/tests/run-test-runner-no-db.php` executa 12 contractes del carregador
+amb bootstrap/BD sintètics en subprocessos; no connecta a MySQL. Aquesta prova
+no substitueix l'execució completa amb una BD aïllada. La comparació amb main
+instrumentat utilitza el mateix carregador i les mateixes fixtures d'infraestructura.

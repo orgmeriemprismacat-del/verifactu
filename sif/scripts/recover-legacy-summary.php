@@ -33,6 +33,7 @@ if (!isset($pairs[$environment])) {
 
 try {
     $sif = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sif, $config, 'recover-legacy-summary', 'SYNC_LEGACY');
     if ($sif->query('SELECT DATABASE()')->fetchColumn() !== $pairs[$environment][0]) {
         throw new RuntimeException('UC-047 SIF environment mismatch');
     }

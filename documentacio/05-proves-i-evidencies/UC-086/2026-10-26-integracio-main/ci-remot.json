@@ -1,0 +1,23 @@
+{
+  "pr": 1342,
+  "code_head": "4e76cc791cf7ec5043d1d6b5337c1472bccf6f71",
+  "observed_at_utc": "2026-10-26T20:51:22.487Z",
+  "workflow_run": 40399133197,
+  "job": 121839985484,
+  "conclusion": "failure",
+  "steps": [],
+  "logs_error": "404 BlobNotFound; no log available",
+  "interpretation": "No remote PASS claimed; no evidence of test steps executing. Local validation is recorded separately.",
+  "branch": {
+    "name": "main",
+    "observed_sha": "6ca587229bba883bce046d07763b47e9e1631524",
+    "protected": false,
+    "required_status_checks": {
+      "enforcement_level": "off",
+      "contexts": [],
+      "checks": []
+    }
+  },
+  "protection_endpoint": "403 Resource not accessible by integration; no protection changes attempted",
+  "merge_policy": "ordinary PR merge with expected head; no override or bypass"
+}
