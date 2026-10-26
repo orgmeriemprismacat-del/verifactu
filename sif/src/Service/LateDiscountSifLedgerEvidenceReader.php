@@ -73,6 +73,9 @@ final class LateDiscountSifLedgerEvidenceReader
         $hasShared = false;
         $ambiguousRelation = false;
         $paymentIds = [];
+        $paymentSources = [];
+        $unconfirmedPayments = false;
+        $unsupportedPaymentKinds = false;
         foreach ($invoiceIds as $invoiceId => $_) {
             $composition = $this->rows($db,
                 'SELECT ID, UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, TOTAL
@@ -111,10 +114,52 @@ final class LateDiscountSifLedgerEvidenceReader
                 if ($this->uuid($allocation['UUID_FACTURA'] ?? null) !== $invoiceId) {
                     throw new \DomainException('UC090 allocation is linked to a different invoice.');
                 }
-                $paymentIds[$this->uuid($allocation['UUID_PAYMENT'] ?? null)] = true;
+                $paymentId = $this->uuid($allocation['UUID_PAYMENT'] ?? null);
+                $kind = $allocation['TIPUS_MOVIMENT'] ?? null;
+                $paymentStatus = $allocation['PAYMENT_STATUS'] ?? null;
+                if (!is_string($kind) || strlen($kind) > 30
+                    || preg_match('/^[A-Z][A-Z0-9_]*$/D', $kind) !== 1
+                    || !is_string($paymentStatus) || strlen($paymentStatus) > 30
+                    || preg_match('/^[A-Z][A-Z0-9_]*$/D', $paymentStatus) !== 1) {
+                    throw new \DomainException('UC090 payment ledger classification is malformed.');
+                }
+                if (isset($paymentSources[$paymentId])
+                    && ($paymentSources[$paymentId]['kind'] !== $kind
+                        || $paymentSources[$paymentId]['status'] !== $paymentStatus)) {
+                    throw new \DomainException('UC090 one payment has contradictory invoice classifications.');
+                }
+                $paymentSources[$paymentId] = ['kind'=>$kind,'status'=>$paymentStatus];
+                $paymentIds[$paymentId] = true;
+                if (!in_array($kind, ['CHARGE', 'REFUND', 'COMPENSATION'], true)) {
+                    $unsupportedPaymentKinds = true;
+                }
+                if ($paymentStatus !== 'CONFIRMED') {
+                    $unconfirmedPayments = true;
+                }
             }
             $paymentAllocations[$invoiceId] = $allocations;
         }
+        ksort($paymentSources, SORT_STRING);
+        $chargeIds = [];
+        $refundIds = [];
+        $compensationIds = [];
+        foreach ($paymentSources as $paymentId => $class) {
+            if ($class['kind'] === 'CHARGE') $chargeIds[] = $paymentId;
+            if ($class['kind'] === 'REFUND') $refundIds[] = $paymentId;
+            if ($class['kind'] === 'COMPENSATION') $compensationIds[] = $paymentId;
+        }
+        // Movement sources not represented in invoice allocation must be
+        // escalated. They can include a refund or transfer, not a second CHARGE.
+        $unmatchedFundPaymentIds = [];
+        foreach ($movements as $movement) {
+            $paymentId = $movement['UUID_PAYMENT'] ?? null;
+            if ($paymentId === null) continue;
+            $paymentId = $this->uuid($paymentId);
+            if (!isset($paymentSources[$paymentId])) {
+                $unmatchedFundPaymentIds[$paymentId] = true;
+            }
+        }
+        ksort($unmatchedFundPaymentIds, SORT_STRING);
         // These rows are evidence, not a sum: REVERSAL, CREDIT_CREATE,
         // REFUND_EXIT and shared allocations have different semantics and may
         // refer to other enrollments, invoices or payment transactions.
@@ -131,6 +176,13 @@ final class LateDiscountSifLedgerEvidenceReader
             'id_insc' => $idInsc,
             'invoice_count' => count($invoiceIds),
             'payment_count' => count($paymentIds),
+            'original_charge_payment_uuids' => $chargeIds,
+            'registered_refund_payment_uuids' => $refundIds,
+            'compensation_payment_uuids' => $compensationIds,
+            'unmatched_fund_payment_uuids' => array_keys($unmatchedFundPaymentIds),
+            'has_unconfirmed_payment_sources' => $unconfirmedPayments,
+            'has_unclassified_payment_sources' => $unsupportedPaymentKinds,
+            'has_multi_charge_scope' => count($chargeIds) > 1,
             'has_shared_invoice' => $hasShared,
             'has_ambiguous_relation' => $ambiguousRelation,
             'snapshot_fingerprint' => hash('sha256', json_encode($snapshot,
