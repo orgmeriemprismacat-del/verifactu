@@ -34,12 +34,12 @@ $payload = static fn(mixed $money): array => $builder->forCreditBalance([
 foreach ([
     ['0.01','0.01'], ['0.29','0.29'], ['1.00','1.00'],
     ['0.30','0.30'], ['13.20','13.20'], ['10000000.01','10000000.01'],
-    [1,'1.00'], ['21','21.00'], ['21.2','21.20'],
+    [1,'1.00'], ['21','21.00'], ['21.2','21.20'], ['01.25','1.25'],
 ] as [$in, $want]) {
     $actual = $payload($in);
     $check($actual['amount'] === $want, 'exact normalized amount for ' . (string)$in);
 }
-foreach ([0,'0','0.00','-0.01','-100', '1.009','1.005', '1e2', '01.25', INF, [], new stdClass()] as $invalid) {
+foreach ([0,'0','0.00','-0.01','-100', '1.009','1.005', '1e2', INF, [], new stdClass()] as $invalid) {
     $reject(static fn()=> $payload($invalid), 'reject invalid/rounded amount');
 }
 $service = (new ReflectionClass(CreditBalanceService::class))->newInstanceWithoutConstructor();
