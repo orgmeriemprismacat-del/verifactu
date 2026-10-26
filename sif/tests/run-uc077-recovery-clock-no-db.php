@@ -106,6 +106,20 @@ $cases = [
         uc077Assert(count($db->executed) === 1 && $db->rolledBack && !$db->committed, 'Clock failure did not stop queue access');
     },
 ];
+$cases['PDO fractional zeros preserve one exact second-resolution cutoff'] = static function (): void {
+    $db = new Uc077RecoveryPdo('2026-10-26 11:45:00.000000');
+    uc077Processor($db)->recoverStaleLocks(900);
+    uc077Assert($db->executed[1][1] === ['2026-10-26 11:45:00'], 'Selection must bind the same SQL instant');
+    uc077Assert($db->executed[2][1] === ['2026-10-26 11:45:00'], 'Update must reuse the same canonical cutoff');
+};
+$cases['non-zero unsupported clock precision is never silently truncated'] = static function (): void {
+    $db = new Uc077RecoveryPdo('2026-10-26 11:45:00.000001');
+    try { uc077Processor($db)->recoverStaleLocks(900); throw new LogicException('Precision was silently discarded'); }
+    catch (RuntimeException $error) {
+        uc077Assert($error->getMessage() === 'AEAT stale recovery database clock is unavailable.', 'Unexpected precision error');
+    }
+    uc077Assert(count($db->executed) === 1 && $db->rolledBack, 'Unsupported precision accessed the queue');
+};
 foreach ([false, null, '', 'invalid', 123] as $index => $cutoff) {
     $cases['invalid clock value ' . $index . ' fails closed before queue access'] = static function () use ($cutoff): void {
         $db = new Uc077RecoveryPdo($cutoff);

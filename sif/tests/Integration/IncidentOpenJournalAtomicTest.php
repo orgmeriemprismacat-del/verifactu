@@ -120,7 +120,7 @@ final class IncidentOpenJournalAtomicTest
         );
 
         $opened = $service->open(
-            ['actor_id' => 'manager', 'roles' => ['SIF_ADMIN']],
+            ['actor_id' => 'manager', 'roles' => ['SIF_ADMIN'], 'request_id' => 'uc008-managed-open'],
             [
                 'type' => 'MANAGED_OPEN',
                 'message' => 'Manager creation',

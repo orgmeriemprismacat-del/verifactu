@@ -2365,6 +2365,110 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
 
+
+
+## 26/10/2026 — UC-008: implementació local del contracte existent
+
+Traça d’encàrrec **UC008-IMPLEMENTACIO-2026-10-26**: «implementa el cas d'us uc-008».
+S’apliquen els requisits del dossier UC-008 i #733: obertura manual al SIF,
+permisos/CSRF existents, journal i conflicte de replay després de reobertura
+o criteri divergent. Sense decisió fiscal nova ni aprovació d’activació.
+[Abast, alternatives i dependència #864, proves i límits](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md).
+Canvis locals; CI, integració i acceptació d’entorn no acreditades.
+
+
+### Continuació UC008-IMPLEMENTACIO-2026-10-26
+
+«fes»: reconciliació local del front #864 amb l'obertura manual existent,
+57 regressions Node natives PASS i navegador PASS. Contrastada #1176 com
+candidata separada, sense absorbir ni aprovar el seu ledger experimental.
+[Procedència, SHA, control negatiu i bloqueig de hosting](../../documentacio/04-casos-us/UC-008/15-implementacio-panell-i-replay-2026-10-26.md#continuació-reconciliació-864-sobre-el-panell-local).
+Hosting no verificat: xarxa no permet hosts PrisMa i no hi ha credencials
+configurades. Sense merge, flags, DDL, FTP o desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Port selectiu del contracte existent
+
+«continua»: preparar revisió a GitHub i avançar proves de #1176. Es reutilitzen
+els tres components del propietari #920 via #1176, amb traçabilitat exacta i
+regressions de journal/col·lació/callers. Substitueix el guard local mínim del
+dossier 15; no aprova el ledger experimental ni modifica criteris fiscals.
+[Fonts, alternatives, proves i límits](../../documentacio/04-casos-us/UC-008/26-consolidacio-core-i-proves-natives-2026-10-26.md).
+Proposta de codi en branca per revisió; no merge ni activació.
+
+
+### UC008-CONTINUACIO-2026-10-26 — HTTP local i error boundary
+
+Nova continuació expressa «continua»: prova del consumidor de launch i del
+circuit HTTP amb sessió/rol/CSRF reals sobre fixtures locals; 17/17 PASS.
+Reproduït i corregit el retorn de diagnòstics interns de PDO al panell; es
+conserven les denegacions funcionals i s'emet 503 genèric per errors inesperats.
+Cap regla fiscal o aprovació del ledger durable; mateix encàrrec d'implementació.
+[Control negatiu, cobertura i límits](../../documentacio/04-casos-us/UC-008/27-http-sessio-csrf-i-errors-2026-10-26.md).
+Sense merge, configuració operativa ni desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Recuperació: prova i proposta, no aprovació
+
+Lectura d'identitat #1176 provada amb MySQL real: 7/7 PASS, sense acreditació
+de payload. [Contracte concret de binding/transacció](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+**PROPOSAT / PENDENT DE DECISIÓ**. Les continuacions autoritzen preparar i
+revisar la proposta, no aprovar ni activar el ledger.
+[Fonts i abast exacte](../../documentacio/04-casos-us/UC-008/28-revisio-recuperacio-i-decisio-2026-10-26.md).
+
+
+## 26/10/2026 — UC008: comprovació de resposta incerta aprovada per a local
+
+La responsable respon «si m'agrada aquesta comprovacio» a l'explicació del
+cas «Resoldre» amb connexió tallada i a la petició d'implementar/provar només
+en local. [DEC-UC008-RECOVERY-BINDING-2026-10-26](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+passa a ACORDADA per a aquest desenvolupament i proves sintètiques. SUPERADA
+la seva marca PENDENT només en aquest abast. Mantenir bloqueig davant manca
+de prova i cap reintent automàtic. La proposta antiga de #1176 no s'activa
+ni se n'aprova el DDL del hosting; retenció operativa i desplegament separats.
+
+
+### Implementació local de la comprovació UC008 aprovada
+
+[Increment 29](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md):
+reserva mínima, marca conservadora d'intent, claim/mutació/journal/binding/
+finalització amb un PDO i una transacció, OPEN inclòs. Consulta de contingut
+exacte i bloqueig de resultats no acreditats, sense reintent automàtic.
+22 MySQL + 10 HTTP de recuperació PASS; 124 regressions anteriors PASS.
+La migració nova només s'ha aplicat a fixtures. Cap flag/configuració del
+hosting, SQL històric, merge o desplegament. Retenció i cutover operatius pendents.
+
 ## 2026-10-26 · DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01 — regla preexistent de tres intents i incidència
 
 Confirmació expressa de la responsable de la regla documentada a UC077: retry limitat de cua (3 intents totals per defecte segons contracte existent) i, en esgotar-lo, incidència/revisió; resultats remots incerts no s'autoreenvien. [Regla, procedència i rectificació del dictamen](../../documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md). **SUPERAT PARCIALMENT** el bloqueig del dictamen anterior que exigia tornar a decidir la política de reintents a partir d'una proposta d'alertes. No s'alteren els llindars ni s'aproven salts de cadena, reobertura de DEAD_LETTER, flags, entorn o desplegament. La integració de #1297 queda autoritzada per la responsable si la certificació de tota la UC054 és positiva; no és una autorització operativa AEAT.
+
+
+### UC008 — reconciliació de main i verificació de concurrència
+
+Main `33f16191f` incorporat només a la branca #1336, preservant la decisió
+UC054. Deadlock S→X d'actor reproduït i corregit amb lock X directe i ordre
+uniforme, sense retries de mutació. Normalització de zeros fraccionaris PDO
+per al rellotge MySQL de segons i fixture UC005 pel camí auditat; cap guard
+fiscal relaxat. 22 proves atòmiques i 152 regressions ampliades PASS.
+[Detall, control negatiu i abast](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md).
+Sense fusió de #1336 a main ni actuacions al hosting.
+
+
+## 26/10/2026 — DEC-UC008-INTEGRACIO-INACTIVA-2026-10-26
+
+**ACORDADA.** La responsable indica expressament «revisa i fusiona la pr doncs»,
+referida a #1336. Autoritza revisar i integrar a main el codi inactiu d'UC008.
+SUPERADA només la limitació anterior de no fusionar #1336; continuen pendents
+l'activació, retenció operativa, DDL del hosting i desplegament. No es modifica
+cap criteri fiscal ni s'integra el prototip de #1176. Alternativa descartada:
+deixar el codi revisat indefinidament en esborrany malgrat l'encàrrec explícit.
+
+Revisió del codi 524cbe785: transacció compartida, permisos/CSRF, identitat i
+integritat del rebut, bloqueig conservador, migració additiva i flag OFF.
+Sense conflictes amb main 33f16191f ni comentaris de revisió pendents.
+Reexecució local: 22/22 atòmiques i 57/57 panell; regressions ampliades segons
+l'informe UC008/29 i reexecució prèvia a la fusió. CI HTTP 40298958394, job
+121491834073: failure sense passos ni logs, causa no determinada. La fusió
+normal queda condicionada a les regles que GitHub apliqui; sense bypass ni
+modificació de proteccions. Estat: DOCUMENTAT, IMPLEMENTAT i PROVAT local;
+no acreditat per CI ni VERIFICAT al hosting ni DESPLEGAT.
