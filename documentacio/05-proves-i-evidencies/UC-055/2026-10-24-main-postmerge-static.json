@@ -1,0 +1,143 @@
+{
+  "audit_id": "UC-055-POSTMERGE-2026-10-24",
+  "checked_at": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source_ref": "main",
+  "source_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "checks_type": "static textual/structural inspection of GitHub file contents; NOT PHP execution",
+  "result": "PASS",
+  "passed": 19,
+  "failed": 0,
+  "checks": [
+    "PDF job only in CLI worker",
+    "private custody root constructed before PDO",
+    "transactional document completion",
+    "retry reuses published immutable bytes",
+    "job lock before completion",
+    "full idempotent job identity guard",
+    "ERROR terminal excluded from claim",
+    "reject empty PDF metadata",
+    "reject non-throwing SQL preparation/execution failure",
+    "writer rejects symbolic-link ancestors",
+    "QR embedded in rendered PDF and EOF contract",
+    "POST method and 128 KiB body cap",
+    "HMAC authentication before document id parse",
+    "ACL evaluated before byte read",
+    "READY or ARCHIVED only",
+    "SHA-256 + path symlink private reader guard",
+    "intranet delivery disabled unless configured",
+    "retired legacy downloader returns HTTP 410",
+    "deploy manifest declares download ID + worker"
+  ],
+  "provenance": {
+    "merged_prs": [
+      1170,
+      1177,
+      939
+    ],
+    "merged_from_without_direct_merge": [
+      921,
+      923,
+      876,
+      928
+    ],
+    "superseded_unmerged_candidate": 1084,
+    "promoted_private_read_test_sha": "6550524bbb338884f96b067e969e79962c67f2cc"
+  },
+  "test_executions_in_this_audit": {
+    "exact_repository_php_suites": "ISOLATED_SOURCE_SUBSET_RUN; exact complete checkout NOT_EXECUTED",
+    "mysql_concurrency": "NOT_EXECUTED",
+    "actual_http_hmac_acl": "NOT_EXECUTED",
+    "optical_qr_from_final_pdf": "NOT_EXECUTED",
+    "production_or_staging": "NOT_EXECUTED",
+    "crash_physical_696": "EXPLICITLY_DEFERRED",
+    "php_8_4_24_local_isolated": {
+      "total_cases": 78,
+      "passed": 78,
+      "failed": 0,
+      "runners": [
+        {
+          "name": "run-uc055-document-metadata-no-db.php",
+          "test_blob": "049a211e424cfbe2e384175511a8f13017bae3bd",
+          "result": "15/15 PASS"
+        },
+        {
+          "name": "run-uc055-document-queue-no-db.php",
+          "test_blob": "766e4bc4d775e2b24a5ef910d2b1ac264f702852",
+          "result": "29/29 PASS"
+        },
+        {
+          "name": "run-uc055-invoice-queue-no-db.php",
+          "test_blob": "b31419c23b0b258241b04b82053d743587632dff",
+          "result": "5/5 PASS"
+        },
+        {
+          "name": "run-uc055-private-read-no-db.php",
+          "test_blob": "6550524bbb338884f96b067e969e79962c67f2cc",
+          "result": "10/10 PASS"
+        },
+        {
+          "name": "run-uc055-document-availability-no-db.php",
+          "test_blob": "05fce18b5f9e45ba4b3b494107cc79b3a9e7f4fc",
+          "result": "19/19 PASS"
+        }
+      ],
+      "source_blobs_exact": {
+        "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+        "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+        "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+        "sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php": "50ea0e4d9872adfe58e6f1cf92e128a28003fc26",
+        "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php": "a911b34cc7cab6554ebdd46532ea96232f361daa",
+        "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+        "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+        "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": "6da6056a103ba8472a102b16c0479aa9380854f8"
+      },
+      "document_job_repository_scope": "An isolated class containing precisely the 6 main method bodies exercised by the runners, not the full 554-line source",
+      "method_fingerprints_FNV1a32_exact_match": {
+        "__construct": "3f51f744",
+        "ensurePending": "31df4e93",
+        "findByIdempotencyKey": "2923e109",
+        "idempotencyKey": "d1b5901f",
+        "assertMatchingIdempotentJob": "c14d5c29",
+        "result": "848f7489"
+      },
+      "lint": "5/5 UC055 runner files PASS; pertinent production files lint PASS",
+      "caveats": [
+        "no full checkout or composer runtime, only source files reached by isolated runners",
+        "PDO fake, not MySQL8",
+        "no real HTTP/HMAC/ACL or QR optical, SMTP/AEAT/hosting",
+        "no deferred crash #696"
+      ]
+    }
+  },
+  "historical_results_not_reexecuted": {
+    "pr921_php": "49/49 PASS on owner blobs",
+    "pr1084_private_reader": "10/10 PASS on source blobs"
+  },
+  "deployment": "NOT_PERFORMED",
+  "merge": "NOT_PERFORMED",
+  "database_migrations": "NOT_PERFORMED",
+  "flags_changed": false,
+  "audit_update": "2026-10-24: reproduced CREATED-as-READY defect and implemented guarded projection in same PR",
+  "correction": {
+    "path": "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
+    "baseline_main_blob": "bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4",
+    "corrected_branch_blob": "a911b34cc7cab6554ebdd46532ea96232f361daa",
+    "defect": "Both COMPLETED job and pre-job fallback accepted persisted CREATED as downloadable READY. Actual private download service accepts only READY/ARCHIVED.",
+    "fix": "Align status projection and assertCurrentDownload with READY/ARCHIVED only, fail closed on CREATED, preserve status when no ready document.",
+    "baseline_negative": "old CREATED guard reproduced exit=255 with false READY/download_available=true (synthetic fixture, not production request)",
+    "positive": "19/19 PASS PHP 8.4.24, new exact branch service and new runner blob",
+    "no_fiscal_mutations": true
+  },
+  "producer_routes_review": {
+    "direct_issue": "sif/public/api/factures/issue.php -> InvoiceService::issueInvoice -> withPdfJob inside issue transaction",
+    "before_payment": "sif/public/api/factures/before-payment.php -> InvoiceBeforePaymentService -> InvoiceService::issueInvoice -> withPdfJob; UC004 extra ensurePdf is idempotent fallback",
+    "rectify": "sif/public/api/factures/rectify.php -> ManualRectificationService -> InvoiceService",
+    "manual_course": "ManualCourseInvoiceService -> InvoiceService",
+    "redsys_course": "RedsysCourseInvoiceService -> InvoiceService",
+    "recovery": "recover-missing-pdf-jobs.php defaults to dry-run, explicit --apply --confirm-env required; no invocation",
+    "consumers": "sif/public/api/factures/before-payment-document.php exposes projection; sif/public/api/documents/download.php applies HMAC and InvoiceDocumentAccessService ACL; intranet/ajax/alumnes/sifDocument.php gate OFF; historic downloader HTTP410",
+    "scope_limit": "selectively traced relevant SIF entrypoints and their consumers, not all organization notifications, and not all future legacy pathways",
+    "notifications": "receipt mail does not attach PDFs in reviewed ManualCourseReceiptMailComposer (attachments=[]); document delivery notification gate remains cross-UC-049/058/080 operational QA"
+  }
+}

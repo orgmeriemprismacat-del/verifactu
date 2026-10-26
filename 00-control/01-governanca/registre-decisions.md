@@ -2256,6 +2256,115 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
 
+
+## 2026-10-24 · UC-130: increment independent, sense activació
+
+Implementació parcial segons l’encàrrec exprés UC-130: consumir les decisions
+DEC-UC118-UC130-PREVISUALITZACIO-GRUP-2026-10-24-01 i DEC-UC130
+-GRUPS-PERMISOS-PREUS-PAGAMENT-2026-10-24-02 / -CONFIRMACIO-CONJUNTA-2026-10-24-03
+/ -BLOQUEIG-PRIMER-COBRAMENT-CONFIRMAT-2026-10-24-04, llegides a
+[PR #1301](https://github.com/orgmeriemprismacat-del/verifactu/pull/1301), encara OPEN/DRAFT, NO MAIN.
+Cap regla nova aprovada implícitament. Model SQL candidat PENDENT REVISIÓ,
+no aplicat; numeració encara proposada. Helper #1310 reutilitzat literalment,
+política pura de bloqueig, preview de composició, port de lectura i maqueta
+P0–P6 sintètica. [Abast, SHA, proves i bloquejos](../../documentacio/04-casos-us/UC-130/11-implementacio-independent-i-bloquejos-2026-10-24.md).
+17 comprovacions de navegador sintètic PASS; PHP/MySQL/auth/CSRF/SIF NO EXECUTATS.
+Coordinador i adaptadors reals ABSENTS; UC-130 global INCOMPLETA, NO DESPLEGADA.
+No merge, DDL aplicada, flags, FTP ni operacions econòmiques.
+
+
+## 2026-10-24 · UC-130: continuació de pantalla i persistència (mateixa PR #1315)
+
+Encàrrec explícit de la responsable: «vull que implementis aquest apartat de la intranet».
+Implementació de les mateixes decisions UC130 -01/-02/-03/-04 de #1301, sense
+reobrir-les ni crear permisos fiscals. **SUPERADA PARCIALMENT PER aquesta continuació**
+la fotografia anterior «només maqueta / coordinador i adaptadors absents».
+Pantalla real P0–P6, API autenticada amb rols reals/CSRF, repositori i servei
+comercial MySQL, versions/pactes/journal, adaptadors de lectura INTRA/WEB/SIF i
+derivació econòmica implementats en branca.
+[Fitxers, comportament, fonts i límits](../../documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md) ·
+[GI-01..54 i verificació local](../../documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md).
+Proves PHP/MySQL8/concurrència/navegador locals amb fixtures, no hosting ni
+SIF real. Confirmar falla tancat sense fencing autoritatiu; nous enllaços
+requereixen consum/verificació del snapshot comercial pel propietari econòmic.
+Aquests dos protocols resten dependències d’integració, no noves regles aprovades
+implícitament. DDL comercial candidat preparat/provat només en BD sintètica.
+No flags activats, migració operativa, merge, FTP ni desplegament.
+Tractament postcobrament: PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-10-24 · UC-130: protocol candidat, adscripcions reprenables i handoff
+
+La responsable demana continuar la implementació; mateixos requisits funcionals
+-01/-02/-03/-04, sense nou permís fiscal ni autorització de desplegament.
+[DEC-UC130-RECEIPT-FENCE-2026-10-24-05](DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md)
+és **PROPOSADA/PENDENT REVISIÓ TÈCNICA**: codi i tests locals del protocol
+global amb27triggers SIF, MDL, mutex, primari i permisos verificats, sense DDL/grants
+operatius. Els triggers serialitzen escriptors també fora d'una confirmació;
+cal validar càrrega i operació abans d'activar.
+Implementats també locks de fonts WEB, verificació InnoDB comercial, registre
+UC107 reprenable sense duplicar/cancel·lar matrícules, outbox de snapshots i
+verificació d'un intent econòmic real amb prova de receptor/import/edició exactes.
+[Estat de codi, regressions i prova HTTP integrada](../../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+La qualificació «només callback/no HTTP complet» anterior queda SUPERADA
+PARCIALMENT PER aquesta continuació. El consumidor automàtic per crear nous
+enllaços amb aquesta versió segueix sent dependent dels owners econòmics;
+cap ACK no s'equipara a cobrament. Postcobrament PENDENT VALIDACIÓ FISCAL.
+NO MERGE / DDL operativa / FLAGS / FTP / DEPLOY.
+
+
+## 25/10/2026 — UC130: consum econòmic, consentiment inicial i preparació d’entorn
+
+[DEC-UC130-CONSUM-OWNER-2026-10-25-06](DEC-UC130-CONSUM-OWNER-2026-10-25-06.md): proposta tècnica implementada per revisió de l’encàrrec autoritzat, sense política fiscal nova ni autorització operativa. #1315 incorpora el pont Intranet i el paquet/preflight; una PR acompanyant sobre l’owner #976 incorpora la prova UC130 al servei canònic CURS, consentiment immutable i launch DEV. Preserva IDPAG, imports WEB històrics, saldo/fons/callback canònics i les fronteres dels descomptes especialitzats. RequestId econòmic estable per recuperar fraccions després d’un resultat incert; cap atomicitat distribuïda promesa.
+
+SUPERADA PARCIALMENT PER aquesta continuació la nota anterior que deixava el consumidor íntegrament sense implementació: hi ha codi i proves locals acotades en la PR acompanyant, encara no integrats a main. No equival a GO global, hosting verificat ni desplegament. El protocol global -05 continua pendent revisió tècnica/càrrega; postcobrament pendent validació fiscal. Sense merge, DDL/grants operatius, flags, FTP o deploy.
+
+
+## 25/10/2026 — Formularis UC115 ajornats i tancament del paquet UC130
+
+[DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08](DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md): la responsable respon «continua» a la proposta concreta de desactivar temporalment els formularis de llista d’espera. Avís sense captació i handlers sense enviament, preservant contacte existent, altes/pagaments ordinaris i ajornament UC115. Cap endpoint legacy restaurat ni gate relaxat. Implementació a #1318, documentació/dependència a #1315; cap integració a main ni autorització operativa.
+
+Confirmació posterior de -08: «vale ho ajornem ara i després ho farem, per ara continua amb el que queda» i «Continua amb la preparació local; connectarem DEV després». Es manté la pausa UC115 i s’acota aquesta continuació a reparacions, proves i integració preparatòria locals, sense connexió ni activació al hosting.
+
+## 25/10/2026 — Revisió tècnica i reconciliació local UC130
+
+[DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09](DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md): continuar localment segons la resposta expressa de la responsable. Reparacions d’espera MDL i preflight de servidor/identitats, mesura sintètica de contenció i assaig aïllat de reconciliació sobre #1099, sense autorització operativa ni canvi fiscal.
+
+## Annex històric preservat del companion anterior
+
+Fotografia literal dels registres addicionals de #1318 i de l’assaig inicial. Es conserva per traçabilitat; la dependència activa i la revisió local queden SUPERADES PER -09, dossier23 i #1319. No reobre cap aprovació operativa ni substitueix els registres canònics anteriors.
+
+
+## 25/10/2026 — UC130: consum econòmic, consentiment inicial i preparació d’entorn
+
+[DEC-UC130-CONSUM-OWNER-2026-10-25-06](DEC-UC130-CONSUM-OWNER-2026-10-25-06.md): proposta tècnica implementada per revisió de l’encàrrec autoritzat, sense política fiscal nova ni autorització operativa. #1315 incorpora el pont Intranet i el paquet/preflight; una PR acompanyant sobre l’owner #976 incorpora la prova UC130 al servei canònic CURS, consentiment immutable i launch DEV. Preserva IDPAG, imports WEB històrics, saldo/fons/callback canònics i les fronteres dels descomptes especialitzats. RequestId econòmic estable per recuperar fraccions després d’un resultat incert; cap atomicitat distribuïda promesa.
+
+SUPERADA PARCIALMENT PER aquesta continuació la nota anterior que deixava el consumidor íntegrament sense implementació: hi ha codi i proves locals acotades en la PR acompanyant, encara no integrats a main. No equival a GO global, hosting verificat ni desplegament. El protocol global -05 continua pendent revisió tècnica/càrrega; postcobrament pendent validació fiscal. Sense merge, DDL/grants operatius, flags, FTP o deploy.
+
+
+## 25/10/2026 — UC130: resolució de dependències PAY i migració històrica compatible
+
+[DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07](DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md): instrucció expressa de resoldre els bloquejos de codi/paquet/migració. Promoció individual de dependències absents de main/#1099 amb procedència i preservació dels deltes de #976/#1318; tancament PACK i retorns privats PAY. Prelude nou de migració i validació d'esquema preservant SQL/hashes històrics, dades i UUID de factura. Cap política fiscal nova. [Dossier 21](../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md) amb proves i límits.
+
+SUPERADA PARCIALMENT la nota de fonts absents/outbox omès del dossier 20 segons les evidències noves; conservar el tall anterior. Runner complet i builder locals no equivalen a hosting verificat ni desplegament. Sense merge, operacions fiscals, DDL/grants operatius, flags o FTP.
+
+
+## 25/10/2026 — Formularis UC115 ajornats i tancament del paquet UC130
+
+[DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08](DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md): la responsable respon «continua» a la proposta concreta de desactivar temporalment els formularis de llista d’espera. Avís sense captació i handlers sense enviament, preservant contacte existent, altes/pagaments ordinaris i ajornament UC115. Cap endpoint legacy restaurat ni gate relaxat. Implementació a #1318, documentació/dependència a #1315; cap integració a main ni autorització operativa.
+
+## 25/10/2026 — Continuació local i reconciliació UC130 sobre #1099
+
+La responsable confirma l’ajornament UC115 i indica «Continua amb la preparació local; connectarem DEV després». [DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09](DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md): reparacions MDL, preflight i assaig de reconciliació amb proves locals; [dossier23](../../documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md). El companion reconciliat es revisa sobre #1099 en substitució del basat en #976, sense fusionar cap PR ni canviar les branques propietàries. Cap política fiscal nova ni actuació al hosting.
+
+## 26/10/2026 — Integració del codi Intranet UC130, sense activació
+
+[DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10](DEC-UC130-INTEGRACIO-CODI-INACTIU-2026-10-26-10.md): la petició «podem fusionar doncs la branca amb main?» s’aplica únicament a #1315 com a integració de desenvolupament inactiu. Es documenta el criteri local amb CI encara no executada; merge normal amb SHA esperat, sense bypass de regles. #1099/#1319, DEV, fiscalitat postcobrament, DDL/grants/flags i desplegament continuen fora de l’abast.
+
+## 26/10/2026 — Checkout UC130 selectiu sobre main
+
+[DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
 ## 2026-10-24 — DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01: descompte posterior al cobrament, decisió del client
 
 **ACORDADA expressament per la responsable el 24/10/2026.** En la compra ordinària, quan s'ha sol·licitat un descompte, es resol i s'aplica abans de facilitar l'enllaç de pagament. Si excepcionalment es reconeix un descompte després de pagar, es concilien factura, import ja pagat, deute pendent i pagador; només si existeix un import real a favor del pagador se li demana escollir entre **devolució** o **saldo a favor**. Sense resposta confirmada no s'executa cap dels dos. En PACK/GRUP, el pagador pot no ser l'alumne, i s'ha de respectar la identitat i titularitat de l'operació; sense fragmentar CHARGE, reescriure factura ni crear REFUND sense sortida real. No canvia la política d'elegibilitat ni resol la classificació fiscal.

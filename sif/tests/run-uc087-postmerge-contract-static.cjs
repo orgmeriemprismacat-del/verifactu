@@ -115,9 +115,29 @@ check('factory validates recipient before frozen invoice snapshot',
 check('registration checks the frozen recipient before previous chain read',
   before(registration, 'FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration(',
     '$previous = $this->previous($db, $chain);'));
+const simplifiedF2 = between(factory,
+  "if (in_array($type, ['F2', 'R5'], true)) {",
+  "\n        $billing = $payload['billing'] ?? null;");
+check('F2 rejects non-array supplied billing before name access',
+  simplifiedF2.includes("if (array_key_exists('billing', $payload)")
+  && simplifiedF2.includes("&& !is_array($payload['billing'])) {")
+  && before(simplifiedF2,
+    "throw SifException::validation('Invalid simplified invoice recipient billing');",
+    "$billing = $payload['billing'] ?? [];"));
 check('F2 postal exception retains AEAT name-length guard',
-  factory.includes("in_array($type, ['F2', 'R5'], true)")
-  && factory.includes('self::assertAeatRecipientNameLength($simplifiedName);'));
+  simplifiedF2.includes("if (in_array($type, ['F2', 'R5'], true)) {")
+  && simplifiedF2.includes("self::assertAeatRecipientNameLength($billing['name']);"));
+check('F2 supplied name validates XML before 120-character length guard',
+  before(simplifiedF2,
+    "if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {",
+    "self::assertAeatRecipientNameLength($billing['name']);"));
+check('F2 supplied name remains gated by executable XML and length checks',
+  before(simplifiedF2,
+    "if (array_key_exists('name', $billing)) {",
+    "if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {")
+  && before(simplifiedF2,
+    "if (array_key_exists('name', $billing)) {",
+    "self::assertAeatRecipientNameLength($billing['name']);"));
 check('AEAT map uses 120 Unicode code points for fiscal name',
   mapper.includes("textLength($name, 120, 'billing name')"));
 check('WEB and signed SIF agree on fiscal-recipient 120',
@@ -138,4 +158,4 @@ check('PDF refuses a different mutable recipient versus fiscal snapshot',
   && pdf.includes('PDF recipient differs from immutable fiscal snapshot')
   && pdf.includes('PDF requires one immutable AEAT recipient'));
 
-console.log('UC-087 postmerge static contract: ' + passed + '/17 PASS; PHP/DB/HTTP/AEAT not executed.');
+console.log('UC-087 postmerge static contract: ' + passed + '/20 PASS; PHP/DB/HTTP/AEAT not executed.');
