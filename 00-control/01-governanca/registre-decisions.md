@@ -2466,6 +2466,7 @@ SUPERADA PARCIALMENT la limitació diagnòstica d'EXEC-UC-IMPLEMENTADES-2026-10-
 per aquesta revisió; les 239 fallades restants continuen visibles i prioritzades.
 
 DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca separada
-`fix/remaining-suite-review-20261026`, dependent de #1337 i #1329. Triatge complet
+`fix/remaining-suite-review-20261026`, publicada a la PR esborrany
+[#1338](https://github.com/orgmeriemprismacat-del/verifactu/pull/1338), dependent de #1337 i #1329. Triatge complet
 no equival a auditoria funcional acabada de les 23 UC. Sense merge, actuació al
 hosting, DDL operativa, activació ni desplegament.

@@ -111,7 +111,8 @@ No s'han modificat les branques propietàries ni enviat missatges als seus autor
 ## Estat
 
 Branca `fix/remaining-suite-review-20261026` sobre #1337, que al seu torn depèn
-de #1329 UC044. Increment preparat per revisió separada; sense absorbir les
+de #1329 UC044. Publicada a la PR esborrany
+[#1338](https://github.com/orgmeriemprismacat-del/verifactu/pull/1338) per revisió separada; sense absorbir les
 integradores GRUP/PACK ni les PR fiscals en curs.
 
 S'aplica el contracte existent
