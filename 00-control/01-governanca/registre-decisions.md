@@ -13,6 +13,8 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 
 ## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
 
+**Dependència d’identitat PRE/PROD preparada, inactiva:** connector/gate compartits, perfils segons ENVIRONMENTS, fonts amb aprovació externa i proves locals. [Contracte i límits](../../documentacio/04-casos-us/UC-076/10-preparacio-identitat-pre-prod-2026-10-26.md). SUPERADA PARCIALMENT la manca d’aquest codi, sense aprovar flags, credencials, criteris fiscals o entorn.
+
 **Continuació d'entrada comuna:** el mateix encàrrec es materialitza amb context
 de factura autoritzat, POST de navegació protegit i consum del workflow UC-076
 existent. Suport a #1316 i hooks a la mateixa #1333, sense segon classificador.

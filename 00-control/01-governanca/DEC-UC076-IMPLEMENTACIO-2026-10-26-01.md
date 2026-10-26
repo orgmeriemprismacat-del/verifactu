@@ -95,3 +95,13 @@ pàgina valida el token de propòsit i context de sessió abans de mostrar la fa
 **SUPERADA PARCIALMENT** la manca d'entrada UC-076 per a aquesta variant als
 talls anteriors. No equival a tancar totes les sortides UC-074, habilitar PRE/PROD,
 verificar entorn o autoritzar merge, FTP, BD, desplegament o flags.
+
+## Preparació de la dependència compartida d’identitat PRE/PROD
+
+Continuació tècnica de l’encàrrec d’implementar UC076: s’adapten el connector
+read-only i el gate existents als noms de BD/PAY ja acordats a ENVIRONMENTS.
+Nou gate de preparació OFF i aprovació externa de fonts, sense valors efectius
+aprovats, secrets, canvis d’autenticador o regla fiscal.
+**SUPERADA PARCIALMENT** la manca de codi d’aquesta dependència; es conserven
+la validació ajornada, seguretat legacy, causes/rols i activació pendents.
+[Contracte i proves](../../documentacio/04-casos-us/UC-076/10-preparacio-identitat-pre-prod-2026-10-26.md).

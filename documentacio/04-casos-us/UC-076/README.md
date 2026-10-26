@@ -1,5 +1,7 @@
 # UC-076 — Crear un registre de subsanació
 
+**Continuació d’identitat:** [suport PRE/PROD preparat, inactiu i amb proves](10-preparacio-identitat-pre-prod-2026-10-26.md). SUPERADA PARCIALMENT la manca d’aquest codi compartit; no autoritza activacions.
+
 **Entrada comuna implementada (continuació 26/10):** [traspàs autoritzat de la
 factura seleccionada i recorregut UC-076](08-entrada-comuna-2026-10-26.md).
 **SUPERADA PARCIALMENT** la manca d'entrada comuna dels talls anteriors per a
