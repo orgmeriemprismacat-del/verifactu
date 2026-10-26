@@ -35,3 +35,8 @@ PHP CLI 8.4.24: **67 comprovacions PASS**; `php -l` dels **6 fitxers PHP nous PA
 - Moviments de sortida `REFUND_EXIT`, crèdits, reversions i diverses factures/fraccions necessiten una conciliació final per pagador. Les noves sumes són de **CHARGE històric**, no el superàvit definitiu.
 - La classificació de la UC-074 segueix el seu front propietari #1296, i el saldament final ha de reutilitzar UC-028/029/105 després d'aprovació, checkpoints idempotents, evidència d'execució real i outbox postcommit.
 - **NO EXECUTAT:** MySQL 8, concurrència/locks físics i coherència entre bases WEB i SIF, Redsys, AEAT, correus, HTTP/HMAC, captura del consentiment del client o E2E. No donar per finalitzat el desenvolupament de UC-090.
+
+
+## Errata de proves detectada en reconciliar el 26/10
+
+**SUPERADA com a acreditació reproducible dels blobs del runner** l'atribució literal anterior de `33+23+11 = 67 PASS` a les tres ordres del checkout GitHub: els fitxers test carregaven les classes de `tests/Unit` en lloc de `sif/src/Service`. La prova del codi del reader i binder és conceptualment útil però el registre de resultats no substitueix una execució reproduïble després de corregir les rutes. En #1295 s'han corregit **els tres includes** sense canviar la lògica; el lot **no s'ha reexecutat**. [Detall i SHA dels fitxers reparats](../../05-proves-i-evidencies/UC-090/2026-10-25-payment-global-scope-offline.md). NO-GO fins a proves actuals i integració funcional.
