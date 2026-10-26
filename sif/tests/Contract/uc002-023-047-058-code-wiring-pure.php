@@ -44,6 +44,10 @@ $required = [
     'src/Service/Uc023PostcommitManualNoticeRuntime.php',
     'src/Service/ManualCourseReceiptNoticeService.php',
     'src/Service/ManualCourseReceiptDeliveryWorker.php',
+    'src/Service/ManualCourseReceiptNoticeService.php',
+    'src/Service/ManualCourseReceiptNoticePlan.php',
+    'src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php',
+    'public/api/payments/register.php',
     'public/api/payments/uc023-first-manual-settlement.php',
     'scripts/process-redsys-callback-queue.php',
     'src/Service/LegacySyncService.php',
@@ -68,6 +72,10 @@ $intraPayment = $read('intranet/ajax/alumnes/efectuarPagament.php');
 $intraF1 = $read('intranet/ajax/alumnes/uc023FirstManualSettlement.php');
 $intraPage = $read('intranet/alumnes-pagaments.php');
 $front = $read('intranet/js/uc023-first-manual-settlement.js');
+$register = $read('sif/public/api/payments/register.php');
+$ordinary = $read('sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php');
+$manualNotice = $read('sif/src/Service/ManualCourseReceiptNoticeService.php');
+$manualPlan = $read('sif/src/Service/ManualCourseReceiptNoticePlan.php');
 
 $pos = static fn (string $source, string $needle): int => strpos($source, $needle) === false
     ? -1 : (int) strpos($source, $needle);
@@ -122,6 +130,38 @@ $checks['SIF signed first F1 route remains hard 503'] =
     $pos($api, 'http_response_code(503);') >= 0
     && $pos($api, 'http_response_code(503);') <
         $pos($api, 'require dirname(__DIR__,3)');
+$checks['UC002 ordinary notice follows committed SIF and WEB projection'] =
+    $pos($register, 'PaymentActionGateway(') >= 0
+    && $pos($register, '$result[\'web_projection\'] =') >= 0
+    && $pos($register, '$result[\'manual_receipt_notice\'] =') >
+        $pos($register, '$result[\'web_projection\'] =');
+$checks['UC002 ordinary notice keeps separate original and UC047 gates'] =
+    str_contains($ordinary, 'SIF_UC002_ORDINARY_POSTCOMMIT_NOTICE_ENABLED')
+    && str_contains($ordinary, 'SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED')
+    && str_contains($ordinary, 'SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED')
+    && str_contains($ordinary, 'SIF_UC047_WEB_WRITE_ENABLED');
+$checks['UC002 ordinary notice requires original ACK and cents before UC047 writer'] =
+    str_contains($ordinary, 'Uc002PostcommitAckGuard::assertCoherent($receipt)')
+    && str_contains($ordinary, 'Uc002PostcommitReceiptSourceGuard::assertPayload($command)')
+    && str_contains($ordinary, 'StrictMoneyCents::parse(')
+    && $pos($ordinary, "if ($amount <= 0 || $allocated !== $amount)") <
+        $pos($ordinary, 'new Uc047PostcommitInvoiceSummaryRuntime(');
+$checks['UC047 only accepts static flow flags, preserving UC023 default'] =
+    str_contains($summary, "SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED")
+    && str_contains($summary, "SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED")
+    && str_contains($summary, "getenv($this->flowGate)")
+    && str_contains($summary, "Unsupported UC-047 postcommit flow gate");
+$checks['UC058 manual receipts require live F1/A even for ordinary existing invoice'] =
+    str_contains($manualNotice, "Manual receipt requires an ordinary original F1/A invoice")
+    && str_contains($manualNotice, "Manual receipt invoice has a linked rectification")
+    && str_contains($manualPlan, "Manual receipt has no ordinary valid F1/A fiscal invoice");
+$checks['UC002 ordinary notice does not create money or SMTP'] =
+    !str_contains($ordinary, '->registerPayment(')
+    && !str_contains($ordinary, '->executeHumanReviewed(')
+    && !str_contains($ordinary, '->send(');
+$checks['orphaned manual notice HTTP route is deliberately not introduced'] =
+    !is_file($root . '/sif/public/api/payments/manual-notice.php')
+    && !str_contains($intraApi, 'function queueManualReceiptNotice(');
 $checks['old money GET never used for UC023 first F1'] =
     str_contains($api, "strtoupper((string) (\$_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST'")
     && str_contains($intraF1, "strtoupper((string)(\$_SERVER['REQUEST_METHOD']??''))!=='POST'");
