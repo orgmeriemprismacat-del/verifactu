@@ -1,6 +1,6 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**UC-044 · 26/10/2026:** [revisió d’integració i #1293 corregit amb 138 PASS focals](04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md), amb worker/MySQL/HTTP reals. Candidata en branca; suite global bloquejada per dependència USOC absent, hosting sense accés.
+**UC-044 · 26/10/2026:** [revisió d’integració i #1293 corregit amb 138 PASS focals](04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md), amb worker/MySQL/HTTP reals. [Comparació global posterior](04-casos-us/UC-044/10-suite-global-aillada-i-comparacio-main-2026-10-26.md): 2.963 PASS / 389 FAIL, amb les mateixes fallades que main instrumentat; hosting sense accés.
 
 > **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
 

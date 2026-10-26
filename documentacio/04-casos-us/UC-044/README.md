@@ -1,6 +1,8 @@
 # UC-044 · Consulta i manteniment de relacions d'origen
 
-**Vista vigent (continuació 26/10/2026):** [revisió d’integració, #1293 corregit i 138 PASS focals; suite global i hosting bloquejats](09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
+**Vista vigent (suite global, 26/10/2026):** [carregador aïllat, 2.963 PASS / 389 FAIL, mateixes fallades que main](10-suite-global-aillada-i-comparacio-main-2026-10-26.md). Cap fallada nova en la comparació; suite global encara FAIL.
+
+**Vista anterior (continuació 26/10/2026):** [revisió d’integració, #1293 corregit i 138 PASS focals; suite global i hosting bloquejats](09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
 
 **Vista anterior (26/10/2026):** [consolidació sobre main, bloquejos amb permisos mínims i 125 proves locals PASS, incloent MySQL/HTTP reals](08-consolidacio-main-i-proves-natives-2026-10-26.md). Implementat en candidata; integració i hosting pendents.
 
@@ -14,7 +16,7 @@
 **Continuació anterior (guard de rectificatives):** [codi, proves PHP i límits](03-continuacio-rectificatives-policy-2026-10-18.md).
 **Reauditoria anterior (16/10/2026):** [SHAs, procedència i recorregut històrics](02-reauditoria-main-d86dbe-2026-10-16.md).
 **Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
-**Estat:** implementació documental en candidata sobre main, procedent de #930; 138 proves focals PASS, incloent worker/MySQL/HTTP natius i correcció #1293. Suite global aturada per dependència USOC absent a main; hosting sense accés. Vegeu dossier 09; no desplegat.
+**Estat:** implementació documental en candidata sobre main, procedent de #930; 138 proves focals PASS, incloent worker/MySQL/HTTP natius i correcció #1293. Suite global executada fins al recompte final: 2.963 PASS / 389 FAIL, amb el mateix conjunt de fallades que main instrumentat. Hosting sense accés; vegeu dossier 10. No desplegat.
 
 - [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
 - [Evidència PHP intranet: 12 PASS / 0 FAIL (ACL, CSRF, URL)](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).

@@ -2396,3 +2396,20 @@ permisos fiscals es conserven; no s'aprova una regla fiscal nova.
 DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT focalment. Suite global: loader
 USOC de main bloquejat; hosting: sense accés. No s'infereix aprovació operativa
 ni es declaren migracions, flags, hosting o desplegament executats.
+
+
+## 2026-10-26 — Continuació UC-044: diagnòstic de regressió global
+
+**Traçabilitat:** EXEC-UC044-2026-10-26-03. «continua» manté l'encàrrec de
+completar i revisar UC044. El carregador aïlla cada fitxer en un procés PHP,
+conserva els guards/lock de test i registra errors sense aturar la resta. Una
+dependència de doble PDO de prova UC112 es declara explícitament, amb les
+mateixes assercions. No es promocionen les versions històriques USOC pendents
+#826 ni es canvia la regla o el servei de negoci per satisfer tests.
+
+[Comparació, manifest i límits](../../documentacio/04-casos-us/UC-044/10-suite-global-aillada-i-comparacio-main-2026-10-26.md):
+candidata 2.963 PASS / 389 FAIL; main amb la mateixa infraestructura de proves
+2.960 PASS / 389 FAIL. Mateix conjunt de fallades, cap de nova; 12 contractes
+del runner PASS. **SUPERADA PARCIALMENT** l'aturada abans dels tests registrada
+a EXEC-UC044-2026-10-26-02, però suite global encara FAIL i hosting sense accés.
+Implementat/provat localment; sense merge, activació, hosting o desplegament.

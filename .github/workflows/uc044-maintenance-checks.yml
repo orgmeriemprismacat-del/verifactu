@@ -26,11 +26,14 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
+          extensions: pdo_mysql, openssl, mbstring
           coverage: none
       - name: Execute real UC-044 PHP policy and synthetic PDO transactions
         run: |
           php sif/tests/run-uc044-policy-smoke-no-db.php
           php sif/tests/run-uc044-maintenance-no-db.php
+      - name: Verify suite worker failure isolation
+        run: php sif/tests/run-test-runner-no-db.php
       - name: Verify operator access and disabled entry gates
         run: |
           php intranet/tests/uc044-access.php
