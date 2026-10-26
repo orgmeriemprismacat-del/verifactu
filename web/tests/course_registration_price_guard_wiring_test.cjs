@@ -25,7 +25,20 @@ const insert = send.indexOf('INSERT INTO inscripcions');
 check(validate >= 0 && validate < reserve && reserve < internalSmtp && internalSmtp < insert,
     'must validate price before short IDPAG reservation, first internal SMTP and INSERT');
 check(send.includes("$preuDescompte = $approvedPrice['net'];"), 'server price must own A_PAGAR');
-check(send.includes('bind_param("dsssssssssssdssdssddssdds"'), 'A_PAGAR remains bound as DECIMAL text in the USOC-extended INSERT');
+// Follow the actual column/placeholder/argument mapping. UC087 adds document
+// columns, so an old full bind signature no longer identifies A_PAGAR's type.
+const enrollmentSql = send.slice(insert).match(/^INSERT INTO inscripcions\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)/);
+const enrollmentBind = send.slice(insert).match(/\$stmt->bind_param\(\s*"([idsb]+)"\s*,([\s\S]*?)\);/);
+const columns = enrollmentSql?.[1].split(',').map(s => s.trim()) ?? [];
+const values = enrollmentSql?.[2].split(',').map(s => s.trim()) ?? [];
+const parameters = columns.filter((_, i) => values[i] === '?');
+const argumentsBound = enrollmentBind?.[2].split(',').map(s => s.trim()) ?? [];
+const priceParameter = parameters.indexOf('A_PAGAR');
+check(enrollmentSql && enrollmentBind && columns.length === values.length
+    && parameters.length === argumentsBound.length && enrollmentBind[1].length === argumentsBound.length
+    && priceParameter >= 0 && argumentsBound[priceParameter] === '$preuDescompte'
+    && enrollmentBind[1][priceParameter] === 's',
+  'A_PAGAR remains bound as DECIMAL text at its actual INSERT column');
 check(guard.includes('COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE'), 'credit cannot be charged as a discount');
 check(guard.includes('CourseRegistrationPromotionGuard::validate'), 'promo must be derived from server database');
 check(promo.includes('COURSE_PROMOTION_REQUIRES_INNODB'), 'unique code requires transactional WEB tables');

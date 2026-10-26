@@ -1,6 +1,11 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
-**Tall vigent · lliurament sobre main:** [reconciliació amb main `1cd9bfc12`,
+**Tall final · main UC087 `9755203d5`:** [identitat tipada, preu/factory i
+46 lints/21 runners UC111 executats](2026-10-26-uc087-i-tall-final.md).
+Fonts reals reutilitzades; IVA/exempció encara sense acreditar. Cap DDL,
+activació, merge a main o desplegament.
+
+**Tall anterior · lliurament sobre main:** [reconciliació amb main `1cd9bfc12`,
 proves executades i límits de tancament](2026-10-26-reconciliacio-main-i-lliurament-font-preu.md).
 La captura del preu original, el lector i la factory estan implementats. Falta
 la dada fiscal real; #1018 i la qualificació d'entorn continuen separades.

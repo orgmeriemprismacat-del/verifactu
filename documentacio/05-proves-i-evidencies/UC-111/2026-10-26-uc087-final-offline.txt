@@ -1,0 +1,363 @@
+UC-111 #1109 - final typed identity and original-price factory
+Merged main: 9755203d58a6b87092844288e8d2b1c0d07a75b4
+Merge INTO owner branch: c594621c5b63835f9c8216324423a7b9f4bcb03f
+Exact tested source blobs below, after adapting person reader to typed documents.
+Actual fiscal registry remains EMPTY; no course VAT/exemption approved.
+No DDL, flags, deployment, SMTP, Redsys, real fiscal operations or merge TO main.
+
+Execution: docker local verifactu-php:8.4, --network none, /app /runtime /dependency mounts read-only.
+PHP 8.4.24 -n: 46 lints, 21 WEB UC111 runners, 4 pricing regressions,
+2 documentary selection/admission and 1 reused UC087 document runner, all exit 0.
+PHP 8.4.27: SIF pure journal 10/10 and recipient 13/13, exit 0.
+Client #1018 pinned checkout: 81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560.
+Factory positive tests use explicit synthetic tax authority; actual tax registry
+negative tests prove unavailability before DB. Neither proves real VAT treatment.
+No MySQL/Performance Schema/duas sessions/HTTP/TLS/E2E or hosting tests.
+
+Commands actually executed:
+  /runtime/usr/bin/php8.4 -n -v
+  /runtime/usr/bin/php8.4 -n -l FILE (the 46 exact files below)
+  /runtime/usr/bin/php8.4 -n RUNNER (web/tests/uc111*.php except composition)
+  /runtime/usr/bin/php8.4 -n web/tests/uc111_jasom_stage_hmac_composition_offline.php --client-file=/dependency/web/inc/SifNoviceEnrollmentStageClient.php
+  /runtime/usr/bin/php8.4 -n web/tests/course_registration_price_guard_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_base_tariff_proof_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_pricing_rollback_pure_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_unique_promotion_note_pure_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020b_pending_selection_pure.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020b_sensitive_admission_pure.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc087_student_document_no_db.php
+  php sif/tests/run-uc111-pure-tests.php
+  php sif/tests/run-uc111-smtp-recipient-pure.php
+  node web/tests/course_registration_price_guard_wiring_test.cjs
+  node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+
+Exact 46 source/lint/runner blobs:
+web/ajax/enviarInscripcio.php -> 500a804cc19e6f1a2f318d37c8a9dc3ea6740533
+web/inc/CourseRegistrationPriceGuard.php -> 60e8861137e4a108e714539e152395544bdf7419
+web/inc/Uc087StudentDocument.php -> f4ac0c1e832ae76b24b02d2e7d3c540512d68258
+web/inc/Uc111JasomApprovedSourceFactory.php -> dd5378d6e467578e71d671947f26fc42531e81dd
+web/inc/Uc111JasomCommercialPriceSnapshot.php -> cca299a248cc237251761a026e4f5e3a55589d74
+web/inc/Uc111JasomEnrollmentFacts.php -> 1e41bc1a3e0e23086bec0b1316569dc6b8334590
+web/inc/Uc111JasomEnrollmentLink.php -> 6609ca19b23108226edcd7b9670dc3f9f687853a
+web/inc/Uc111JasomEnrollmentPersonSource.php -> d5ad5e12d0916558e69668d9b42278a60347717a
+web/inc/Uc111JasomEnrollmentPriceSource.php -> bdb11a1b2a34914fbd16e53cd1473bd2bdd2ec70
+web/inc/Uc111JasomFiscalPolicy.php -> 21ef09c45153868f75999c226a039ebd833cc6f9
+web/inc/Uc111JasomStageBatchProcessor.php -> b786afee36c5038fc6edddd45c01479ab42360a6
+web/inc/Uc111JasomStageDispatchCoordinator.php -> 00d433c015071cfb477075f883a11a0750440ea6
+web/inc/Uc111JasomStageOutbox.php -> 989faba80742b6c29c87f6dd521ecdc5544e0af7
+web/inc/Uc111JasomStageOutboxDelivery.php -> ce9e1ef48d790ff30a14cfbaf05cc678e9a2c5dc
+web/inc/Uc111JasomStageRecoveryAssessment.php -> 543e29595194ccf69d9883431f8480402995ac00
+web/inc/Uc111JasomStageRecoveryPreview.php -> a5cb004c4605bfba64dad65ae7fbf6092396bcf0
+web/inc/Uc111JasomStageSessionGuard.php -> 42eff135ef7852baee44770a0a3abe3ee77934b0
+web/inc/Uc111JasomStageSourceInspector.php -> 7f72f5b0d5be0703a2d807a85881734451268696
+web/inc/Uc111JasomStageTrustedContext.php -> df3f4b682aeb226982061fd1a020f941addf5d94
+web/inc/Uc111JasomStageTrustedContextSource.php -> 9e2d3883eac135a8a79854f5cbfa26d480ee9a7a
+web/inc/Uc111JasomStageWebDbBoundary.php -> 16d9a6c3b57d003715f6fe10c0930584616487b9
+web/inc/uc087/AeatRecipientCountryCatalog.php -> 9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180
+web/scripts/process-uc111-jasom-stage.php -> 54649939ac9f340423349f55fce2e6d57d8489d1
+web/tests/support/Uc111JasomDispatchFixtures.php -> 634a6da8347985fafd90520a661dd9381984cb7b
+web/tests/support/Uc111JasomPriceFixtures.php -> 37f086774c25e768147f8338036c6a50223b99cd
+web/tests/uc111_jasom_approved_source_fake_mysqli.php -> 767444efffc2a64ca3ab025fc7f0724f132e7e6d
+web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php -> 7d5ab74a4e9e6d979352cc6231209469bf545dab
+web/tests/uc111_jasom_atomic_link_offline.php -> 944644f631769148f4f1159ff3267416b971638a
+web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php -> c881b143b6fa0a5da3df0123c3ddcbfec293dde4
+web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php -> 576212f70cc6aba6e96f5eb93b4fe262c9b915eb
+web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php -> 794b4895444d9ebc4e9805c6d57492d105cd9239
+web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php -> a4c6275036a312ce5f4dd8bd1f6f8d65c814427f
+web/tests/uc111_jasom_fiscal_policy_offline.php -> 66551998c6eb02bfd2f241ce69bd8198bc834d57
+web/tests/uc111_jasom_recovery_origin_fake_mysqli.php -> c06a8aaa152b5ff8bf2e0ee43209e0f60872a3b7
+web/tests/uc111_jasom_recovery_preview_fake_mysqli.php -> 511c90a728078361df7329a31f665f6bf8a107b5
+web/tests/uc111_jasom_stage_batch_fake_mysqli.php -> 507f440b97061c98fd780bdc1c98654cffe7fb08
+web/tests/uc111_jasom_stage_cli_offline.php -> fd684ce55a860bb19569324b21c0d5ed989bba13
+web/tests/uc111_jasom_stage_dispatcher_offline.php -> 347d6cefbaf86301c5b0cab83dcf9c7ce612fda6
+web/tests/uc111_jasom_stage_hmac_composition_offline.php -> 84cfde64b7cccb00cd34a1567ad7359338031f4e
+web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php -> 81efd40368aed84b6186dc1f05f822f6f3c8b2f0
+web/tests/uc111_jasom_stage_outbox_fake_mysqli.php -> f50435f5746482afde2808a2779f9fc3aab3820d
+web/tests/uc111_jasom_stage_outbox_wiring.php -> 992942dd009f828575bac2e881921a8055b978c7
+web/tests/uc111_jasom_stage_recovery_assessment_offline.php -> f0e6d6a91f8359b20b84e71c0b8c89e24fbb9548
+web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php -> 01813f89d6978c5e86ce42266c7a5387a9c673b9
+web/tests/uc111_jasom_stage_source_fake_mysqli.php -> 1eacf4b2952f392ca8ecef1668495db0c9a4f25e
+web/tests/uc111_jasom_stage_web_db_boundary_offline.php -> e1317d2751e93524b63da68c277ff56ad4836c58
+
+Actual PHP stdout (trailing spaces stripped for text storage):
+Raw captured stdout SHA256: 8c824dcc3fe9d71c8ea1bd079c15c1fe396bc1f45f23eeeac3439df6f9cb4298
+PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)
+Copyright (c) The PHP Group
+Built by Debian
+Zend Engine v4.4.24, Copyright (c) Zend Technologies
+No syntax errors detected in web/inc/Uc111JasomApprovedSourceFactory.php
+No syntax errors detected in web/inc/Uc111JasomCommercialPriceSnapshot.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentFacts.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentLink.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPersonSource.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPriceSource.php
+No syntax errors detected in web/inc/Uc111JasomFiscalPolicy.php
+No syntax errors detected in web/inc/Uc111JasomStageBatchProcessor.php
+No syntax errors detected in web/inc/Uc111JasomStageDispatchCoordinator.php
+No syntax errors detected in web/inc/Uc111JasomStageOutbox.php
+No syntax errors detected in web/inc/Uc111JasomStageOutboxDelivery.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryAssessment.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryPreview.php
+No syntax errors detected in web/inc/Uc111JasomStageSessionGuard.php
+No syntax errors detected in web/inc/Uc111JasomStageSourceInspector.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContext.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContextSource.php
+No syntax errors detected in web/inc/Uc111JasomStageWebDbBoundary.php
+No syntax errors detected in web/inc/CourseRegistrationPriceGuard.php
+No syntax errors detected in web/inc/Uc087StudentDocument.php
+No syntax errors detected in web/inc/uc087/AeatRecipientCountryCatalog.php
+No syntax errors detected in web/scripts/process-uc111-jasom-stage.php
+No syntax errors detected in web/ajax/enviarInscripcio.php
+No syntax errors detected in web/tests/uc111_jasom_approved_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_offline.php
+No syntax errors detected in web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_fiscal_policy_offline.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_origin_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_preview_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_batch_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_cli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_dispatcher_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_hmac_composition_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_wiring.php
+No syntax errors detected in web/tests/uc111_jasom_stage_recovery_assessment_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_web_db_boundary_offline.php
+No syntax errors detected in web/tests/support/Uc111JasomDispatchFixtures.php
+No syntax errors detected in web/tests/support/Uc111JasomPriceFixtures.php
+UC111 real source factory composition: 12 PASS / 0 FAIL; synthetic tax authority, no DB/PAY.
+UC111 fake mysqli (PHP -n): 71 PASS / 0 FAIL; synthetic statements, no database.
+UC111 JASOM atomic enrollment: 46 PASS / 0 FAIL; no MySQL/SMTP.
+UC111 authoritative commercial quote/outbox/reader: 94 PASS / 0 FAIL; no MySQL or tax inference.
+UC111 integrated fake-mysqli coordinator: 71 PASS / 0 FAIL; no real DB, HTTP, HMAC.
+UC111 academic-source continuity: 84 PASS / 0 FAIL; no real DB or fiscal identity.
+UC111 persisted DNI/NIE person source: 77 PASS / 0 FAIL; no DB, directory or fiscal approval.
+UC111 actual fiscal policy/factory availability: 9 PASS / 0 FAIL; no invented tax policy or DB.
+UC111 proof-backed recovery preview offline: 73 PASS / 0 FAIL (no DB/HTTP).
+UC111 WEB/PAY recovery preview: 64 PASS / 0 FAIL; offline, read-only.
+UC111 stage batch (offline): 62 PASS / 0 FAIL; no DB/HTTP.
+UC111 staging CLI offline: 20 PASS / 0 FAIL; no MySQL or HTTP.
+UC111 HMAC staging dispatch contract: 81 PASS / 0 FAIL, no DB/network.
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 stage claim/disposition fake mysqli: 95 PASS / 0 FAIL (no PAY/MySQL).
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 staging outbox writer contract: 25 PASS / 0 FAIL; static only.
+UC111 staging recovery assessment: 36 PASS / 0 FAIL (no DB/HTTP/state change).
+UC111 MySQL8 session guard fake-mysqli: 113 PASS / 0 FAIL; NO real MySQL or PAY.
+UC111 source inspector: 76 PASS / 0 FAIL (PHP fake mysqli, no real DB).
+UC111 staging selected WEB schema (offline): 41 PASS / 0 FAIL; no MySQL or PAY.
+UC111 #1109 + #1018 HMAC composition: 50 PASS / 0 FAIL; client blob db91b5a17196239670b53f40d73ed09f0285af14; fake cURL/mysqli only.
+CourseRegistrationPriceGuard: 33 offline checks PASS
+UC020dBaseTariffProof: 19 PASS
+UC020dPricingRollback: 10 PASS
+UC020dUniquePromotionNote: 21 PASS
+[PASS] documentary type 5 can request provisional enrollment
+[PASS] documentary type 6 can request provisional enrollment
+[PASS] documentary type 7 can request provisional enrollment
+[PASS] documentary type 8 can request provisional enrollment
+[PASS] supported nonfractional WEB value no
+[PASS] supported nonfractional WEB value No
+[PASS] supported nonfractional WEB value NO
+[PASS] supported nonfractional WEB value 0
+[PASS] no novice discount value no
+[PASS] no novice discount value No
+[PASS] no novice discount value NO
+[PASS] no novice discount value 0
+[PASS] fractional or ambiguous checkout denied "yes"
+[PASS] fractional or ambiguous checkout denied "Yes"
+[PASS] fractional or ambiguous checkout denied "YES"
+[PASS] fractional or ambiguous checkout denied "1"
+[PASS] fractional or ambiguous checkout denied 1
+[PASS] fractional or ambiguous checkout denied true
+[PASS] fractional or ambiguous checkout denied ""
+[PASS] novice or ambiguous discount denied "yes"
+[PASS] novice or ambiguous discount denied "Yes"
+[PASS] novice or ambiguous discount denied "YES"
+[PASS] novice or ambiguous discount denied "1"
+[PASS] novice or ambiguous discount denied 1
+[PASS] novice or ambiguous discount denied true
+[PASS] novice or ambiguous discount denied ""
+[PASS] promotion or credit claim denied promocioAplicada
+[PASS] promotion or credit claim denied promocioATrobadaplicada
+[PASS] promotion or credit claim denied saldoSeleccionat
+[PASS] promotion or credit claim denied importSaldoSollicitat
+[PASS] other benefit cannot stack checkUSOC
+[PASS] other benefit cannot stack checkCarnet
+[PASS] other benefit cannot stack checkNovell
+[PASS] missing documentary selection 5
+[PASS] two documentary types selected 5
+[PASS] missing documentary selection 6
+[PASS] two documentary types selected 6
+[PASS] missing documentary selection 7
+[PASS] two documentary types selected 7
+[PASS] missing documentary selection 8
+[PASS] two documentary types selected 8
+[PASS] unrecognized sensitive category 0
+[PASS] unrecognized sensitive category 1
+[PASS] unrecognized sensitive category 2
+[PASS] unrecognized sensitive category 3
+[PASS] unrecognized sensitive category 4
+[PASS] unrecognized sensitive category 9
+[PASS] unrecognized sensitive category 15
+[PASS] credit application denied
+[PASS] non-scalar USOC claim denied
+[PASS] malformed fraction claim denied
+UC020b pending selection guard: 51 PASS / 0 FAIL
+[PASS] empty
+[PASS] missing
+[PASS] array
+[PASS] malformed
+[PASS] zero-padded
+[PASS] decimal
+[PASS] scientific
+[PASS] negative
+[PASS] zero-int
+[PASS] zero-string
+[PASS] AP
+[PASS] CJ
+[PASS] type3
+[PASS] USOC
+[PASS] type5
+[PASS] type6
+[PASS] type7
+[PASS] type8
+[PASS] type15
+[PASS] type99
+[PASS] normalized type guarded before DB; postprice mutex released before IDPAG/SMTP
+UC-020b admission: 20 cases, 0 failures
+PASS: valid student document 0
+PASS: valid student document 1
+PASS: valid student document 2
+PASS: valid student document 3
+PASS: valid student document 4
+PASS: valid student document 5
+PASS: valid student document 6
+PASS: valid student document 7
+PASS: valid student document 8
+PASS: valid student document 9
+PASS: valid student document 10
+PASS: valid student document 11
+PASS: canonical document number matches WEB text_maj and UC107
+PASS: canonical issuers exposed to the forms
+PASS: issuer list has sequential indexes
+PASS: academic issuer catalog covers all ISO-3166-1 countries and territories
+PASS: academic-only ISO issuer included: AX
+PASS: academic-only ISO issuer accepted and normalized: AX/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: AX/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: AX/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: BL
+PASS: academic-only ISO issuer accepted and normalized: BL/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: BL/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: BL/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: EH
+PASS: academic-only ISO issuer accepted and normalized: EH/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: EH/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: EH/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: GF
+PASS: academic-only ISO issuer accepted and normalized: GF/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: GF/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: GF/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: GP
+PASS: academic-only ISO issuer accepted and normalized: GP/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: GP/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: GP/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: MF
+PASS: academic-only ISO issuer accepted and normalized: MF/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: MF/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: MF/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: MQ
+PASS: academic-only ISO issuer accepted and normalized: MQ/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: MQ/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: MQ/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: SJ
+PASS: academic-only ISO issuer accepted and normalized: SJ/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: SJ/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: SJ/ALTRE_ACREDITATIU
+PASS: invalid issuer excluded: QU
+PASS: invalid issuer rejected: QU
+PASS: invalid issuer excluded: XB
+PASS: invalid issuer rejected: XB
+PASS: invalid issuer excluded: XU
+PASS: invalid issuer rejected: XU
+PASS: invalid issuer excluded: XN
+PASS: invalid issuer rejected: XN
+PASS: invalid issuer excluded: XG
+PASS: invalid issuer rejected: XG
+PASS: invalid issuer excluded: XX
+PASS: invalid issuer rejected: XX
+PASS: invalid issuer excluded: ZZ
+PASS: invalid issuer rejected: ZZ
+PASS: invalid issuer excluded:
+PASS: invalid issuer rejected:
+PASS: invalid student document 0
+PASS: invalid student document 1
+PASS: invalid student document 2
+PASS: invalid student document 3
+PASS: invalid student document 4
+PASS: invalid student document 5
+PASS: invalid student document 6
+PASS: invalid student document 7
+PASS: invalid student document 8
+PASS: invalid student document 9
+PASS: invalid student document 10
+PASS: invalid student document 11
+PASS: invalid student document 12
+PASS: invalid student document 13
+PASS: invalid student document 14
+PASS: invalid student document 15
+PASS: invalid student document 16
+PASS: invalid student document 17
+PASS: invalid student document 18
+PASS: invalid student document 19
+PASS: invalid student document 20
+PASS: invalid student document 21
+PASS: invalid student document 22
+PASS: invalid student document 23
+PASS: invalid student document 24
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testMakesTwoDistinctDeterministicIntentsWithoutExposingAddresses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testRejectedDecisionSelectsSeparateTemplatesButSameImmutableRecipientKeys
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testFailsClosedOnUncommittedDecisionInvalidOriginAndRecipients
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testStagesAreStrictAndIdempotent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testCannotSkipPhasesOrRecoverReviewRequiredWithoutApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testLegacyStatusesHaveSingleSifMeaning
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testDetectsCanonicalUc111NoticeKeyOrTemplate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testOtherNoticesDoNotBecomeBlockedByJournalGate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMigrationIsImmutableAndRecipientHashesUseAnAdditiveMigration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMembershipLookupIsIndexedAdditively
+UC-111 pure gates: 10 passed, 0 failed, 10 total
+NOTE: no MySQL, HTTP, SMTP, concurrency or production behavior tested.
+[PASS] student address normalized and frozen
+[PASS] secretary role uses frozen hash and template
+[PASS] different recipient blocked
+[PASS] journal under review blocked
+[PASS] failed delivery attempt blocked
+[PASS] changed SIF decision blocked
+[PASS] participant drift blocked
+[PASS] extra recipient payload field blocked
+[PASS] notification journal binding mismatch blocked
+[PASS] missing evidence blocked
+[PASS] ambiguous evidence blocked
+[PASS] SQL outage fails closed
+[PASS] invalid address rejected before evidence lookup
+UC111 recipient guard: 13/13 passed; no SMTP
+
+Actual final Node stdout, both exit 0:
+Course registration price wiring: 39 checks PASS (static; not MySQL/E2E)
+UC020dBaseTariffWiring: 27 structural PASS; MySQL NOT EXECUTED
+
+The first Node run failed because an old full INSERT bind signature predated
+UC087 type/country columns. Corrected to map A_PAGAR column -> actual placeholder
+-> bound argument -> string type, also checking cardinalities; final run passed.
+No runtime writer binding or legacy column was reverted to satisfy this test.
+
+Additional exact tested/workflow blobs:
+web/tests/uc087_student_document_no_db.php -> 8cd1571ce8ae8b40ef70aaf941290d06a0edf140
+web/tests/course_registration_price_guard_wiring_test.cjs -> 7627b9476d7b1a7baf34535e3197327bf10c2e72
+web/tests/uc020d_base_tariff_wiring_contract_test.cjs -> 3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4
+.github/workflows/uc111-jasom-academic-witness-offline.yml -> bbf6cba020d59a72e93a68407bff70f801582da9

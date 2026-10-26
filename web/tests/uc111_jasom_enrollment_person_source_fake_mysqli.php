@@ -46,7 +46,8 @@ function personDenied(callable $fn,string $case):void {
 }
 function personRow(array $delta=[]):array {
     return array_replace(['id'=>77,'idpag'=>90,'document'=>'12345678Z','course'=>'JASOM',
-        'state'=>0,'novice'=>0,'receipt_channel'=>'CURS','receipt_status'=>'COMMITTED','receipt_idpag'=>90],$delta);
+        'state'=>0,'novice'=>0,'receipt_channel'=>'CURS','receipt_status'=>'COMMITTED','receipt_idpag'=>90,
+        'document_type'=>'DNI','document_country'=>'ES'],$delta);
 }
 $fp=hash('sha256','uc111:stage-intent:v1|77|90');
 $base=Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(),77,90,$fp);
@@ -59,7 +60,8 @@ personCheck($base['party_key']==='legacy-dni-sha256:'.hash('sha256','12345678Z')
 $sif=new ReflectionClass(Prisma\Sif\Service\CoursePaymentCommercialStager::class);
 $stager=$sif->newInstanceWithoutConstructor();$method=$sif->getMethod('participantPartyKey');
 foreach (['12345678Z',' 12.345.678-z ','00000001R','x1234567l','Y0000000Z','Z7654321H'] as $document) {
-    $person=Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['document'=>$document]),77,90,$fp);
+    $type=in_array(strtoupper(trim($document))[0],['X','Y','Z'],true)?'NIE':'DNI';
+    $person=Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['document'=>$document,'document_type'=>$type]),77,90,$fp);
     personCheck($person['party_key']===$method->invoke($stager,['DNI'=>$document]),'exact SIF participant key parity');
 }
 personCheck($base===Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['document'=>'12.345.678-z']),77,90,$fp),
@@ -67,8 +69,9 @@ personCheck($base===Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow
 $next=Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['id'=>78,'idpag'=>91,'receipt_idpag'=>91]),78,91,hash('sha256','uc111:stage-intent:v1|78|91'));
 personCheck($next['party_key']===$base['party_key']&&$next['verification_sha256']!==$base['verification_sha256'],
     'same person across enrollments with separately bound provenance');
-foreach (['12345678A','X1234567L','01234567L'] as $other) {
-    personCheck(Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['document'=>$other]),77,90,$fp)['party_key']!==$base['party_key'],
+foreach (['87654321X','X1234567L','01234567L'] as $other) {
+    $type=$other[0]==='X'?'NIE':'DNI';
+    personCheck(Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(['document'=>$other,'document_type'=>$type]),77,90,$fp)['party_key']!==$base['party_key'],
         'complete document including letters, never USUARI digits');
 }
 $numeric=personRow(['id'=>'77','idpag'=>'90','receipt_idpag'=>'90','state'=>'0','novice'=>'0']);
@@ -80,6 +83,10 @@ foreach ([
  ['document'=>null],['document'=>''],['document'=>'12345678'],['document'=>'X1234567'],
  ['document'=>'B12345678'],['document'=>'PASSPORT-1234'],['document'=>str_repeat('x',65)],
  ['document'=>"12345678Z\n"],['document'=>"12345678\u{200b}Z"],['document'=>"\xff"],
+ ['document_type'=>null,'document_country'=>null],['document_type'=>null],['document_country'=>null],
+ ['document_type'=>'PASSAPORT'],['document_type'=>'DOC_ID_ESTRANGER'],['document_type'=>'ALTRE_ACREDITATIU'],
+ ['document_type'=>'NIE'],['document_country'=>'FR'],['document_country'=>'es'],
+ ['document'=>'12345678A'],['document'=>'X1234567A','document_type'=>'NIE'],
  ['USUARI'=>'12345678'],
 ] as $delta) personDenied(static fn()=>Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow($delta),77,90,$fp),'untrusted persisted source');
 personDenied(static fn()=>Uc111JasomEnrollmentPersonSource::fromPersistedRow(personRow(),77,90,str_repeat('a',64)),'wrong intent');
@@ -92,6 +99,8 @@ personCheck($db->statements[0]->closed,'success closes statement');
 personCheck(str_contains($db->queries[0],'uc107_enrollment_receipt')&&str_contains($db->queries[0],'INNODB')
     &&str_contains($db->queries[0],'LIMIT 2'),'committed unambiguous InnoDB origin');
 personCheck(!str_contains($db->queries[0],'USUARI')&&!str_contains($db->queries[0],'CORREU'),'no account/email identity inference');
+personCheck(str_contains($db->queries[0],'i.TIPUS_DOCUMENT')&&str_contains($db->queries[0],'i.PAIS_EMISSOR_DOCUMENT'),
+    'classification read from the same persisted row, never inferred');
 foreach ([['rows'=>[]],['rows'=>[$dbRow,$dbRow]],['rows'=>[array_values(personRow(['receipt_status'=>'STARTED']))]],
     ['prepare_ok'=>false],['execute_ok'=>false],['store_ok'=>false],['result_ok'=>false],
     ['bind_ok'=>false],['fetch_error'=>true],['throw'=>true]] as $plan) {

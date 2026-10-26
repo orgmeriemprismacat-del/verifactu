@@ -33,7 +33,7 @@ $approved=CourseRegistrationPriceGuard::validate($db,12,'JASOM','30','10','12345
 ]);
 $json=Uc111JasomCommercialPriceSnapshot::freeze($approved,77,90,2026,'10',Uc111JasomFiscalPolicy::record());
 $fp=hash('sha256','uc111:stage-intent:v1|77|90');
-$person=[77,90,'12345678Z','JASOM',0,0,'CURS','COMMITTED',90];
+$person=[77,90,'12345678Z','JASOM',0,0,'CURS','COMMITTED',90,'DNI','ES'];
 $price=['77',$fp,$json,90,'JASOM','80.00',5,2026,'10'];
 $db=new mysqli([['rows'=>[$person]],['rows'=>[$price]],['rows'=>[$person]],['rows'=>[$price]]]);
 $source=Uc111JasomApprovedSourceFactory::create($db);

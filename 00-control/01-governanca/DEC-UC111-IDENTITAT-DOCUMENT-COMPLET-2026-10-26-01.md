@@ -47,3 +47,17 @@ merge a main. #1018/#915/#1046 continuen sent dependències separades.
 Traça: PR #1109; `Uc111JasomEnrollmentPersonSource`, validador de context i
 proves offline. Estat: DOCUMENTAT en branca; IMPLEMENTACIÓ/PROVES segons
 evidència del commit; HOSTING/E2E/DESPLEGAMENT no acreditats.
+
+## Adaptació tècnica a UC087 incorporada a main (26/10/2026)
+
+`main@9755203d5` incorpora tipus/país persistits i el validador acadèmic UC087.
+La font UC111 ara els llegeix de la mateixa fila: només `DNI`/`NIE`, emissor
+`ES`, amb la comprovació automàtica de sintaxi/lletra de control ja existent.
+Un passaport que sembli un DNI no es reclassifica; files històriques sense
+tipus/país fallen com a font indisponible. Cap backfill ni revisió d'autenticitat
+manual. No s'aprova una identitat per a altres documents ni una clau composta.
+
+La clau de participant completa existent es manté; el testimoni de procedència
+v2 lliga també tipus i país. Aplicació conjunta d'aquesta decisió i de
+DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, sense regla nova del saldo.
+[Reconciliació i proves del tall final](../../documentacio/04-casos-us/UC-111/2026-10-26-uc087-i-tall-final.md).

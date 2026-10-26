@@ -131,6 +131,7 @@ composed(count($GLOBALS['uc111_requests'])===2&&$db->state==='ACKNOWLEDGED','loo
 $person=Uc111JasomEnrollmentPersonSource::fromPersistedRow([
     'id'=>77,'idpag'=>90,'document'=>'12345678Z','course'=>'JASOM','state'=>0,
     'novice'=>0,'receipt_channel'=>'CURS','receipt_status'=>'COMMITTED','receipt_idpag'=>90,
+    'document_type'=>'DNI','document_country'=>'ES',
 ],77,90,hash('sha256','uc111:stage-intent:v1|77|90'));
 [$db,$source,$coordinator]=setupComposition($success);$source->personOverride=$person;
 composed($coordinator->dispatch($db,77)['ok']===true,'approved document source composes with real HMAC client');
