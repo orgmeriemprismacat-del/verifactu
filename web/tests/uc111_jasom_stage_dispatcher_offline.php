@@ -192,7 +192,7 @@ check(Uc111JasomStageSourceInspector::$events===$beforeEvents
     && $transport->calls===0,'production denies before reads, claims or PAY');
 resetFixture();$result=$svc->dispatch($db,77);
 check($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ack');
-check(Uc111JasomStageSessionGuard::$checks===3,'session checked at every boundary');
+check(Uc111JasomStageSessionGuard::$checks===4,'session checked at every boundary');
 check(Uc111JasomEnrollmentFacts::$reads===3,'academic source read three times');
 check($source->calls===3,'three source resolutions including post-PAY');
 check($transport->calls===1,'one send');
@@ -208,12 +208,18 @@ check(Uc111JasomStageSourceInspector::$events===[]
 resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
 Uc111JasomStageSessionGuard::$failAt=2;
 $svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'initial resolver left a transaction');
+check($source->calls===1 && $tx->calls===0
+    && Uc111JasomStageOutboxDelivery::$events===[], 'no claim inside resolver transaction');
+resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomStageSessionGuard::$failAt=3;
+$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
 denies(static fn()=>$svc->dispatch($db,77),'new transaction before PAY');
 check($tx->calls===0
     && Uc111JasomStageOutboxDelivery::$events===['claim','review:SOURCE_CHANGED'],
     'session drift before PAY requires review');
 resetFixture();$source=new TrustedStageFixture();$tx=new StageTransportFixture();
-Uc111JasomStageSessionGuard::$failAt=3;
+Uc111JasomStageSessionGuard::$failAt=4;
 $svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
 denies(static fn()=>$svc->dispatch($db,77),'transaction before ACK');
 check($tx->calls===1

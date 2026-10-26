@@ -82,13 +82,14 @@ final class MockUc111Statement {
     public function close():void {$this->closed=true;}
 }
 // The real transaction guard has its own fixture against the actual class.
-// The coordinator fixture injects failures at each of its three boundaries.
+// The coordinator fixture injects failures at each of its four boundaries.
 final class Uc111JasomStageSessionGuard {
     public static int $checks=0;
     public static int $failAt=0;
+    public static int $failFrom=0;
     public static function assertOutsideTransaction(mysqli $db):void {
         ++self::$checks;
-        if (self::$checks===self::$failAt)
+        if (self::$checks===self::$failAt || (self::$failFrom>0 && self::$checks>=self::$failFrom))
             throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
     }
 }
@@ -165,7 +166,7 @@ final class StageClientFake {
 $passed=0;
 function yes(bool $x,string $msg):void {global $passed;if(!$x)throw new RuntimeException('FAILED '.$msg);++$passed;}
 function denied(callable $fn,string $msg):void {global $passed;try{$fn();}catch(Throwable $e){++$passed;return;}throw new RuntimeException('Unexpected acceptance '.$msg);}
-function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');Uc111JasomStageSessionGuard::$checks=0;Uc111JasomStageSessionGuard::$failAt=0;Uc111JasomEnrollmentFacts::$reads=0;Uc111JasomEnrollmentFacts::$changeAt=0;}
+function resetRun():void {putenv('SIF_ENV=test');putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');Uc111JasomStageSessionGuard::$checks=0;Uc111JasomStageSessionGuard::$failAt=0;Uc111JasomStageSessionGuard::$failFrom=0;Uc111JasomEnrollmentFacts::$reads=0;Uc111JasomEnrollmentFacts::$changeAt=0;}
 // The public BatchProcessor has a DEV/TEST guard, but a direct caller can
 // instantiate this coordinator. Both entrypoints must reject non-test env
 // before source/authority/claim, never send a signed PAY request.
@@ -202,7 +203,7 @@ $result=$sut->dispatch($db,77);
 yes($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ACK');
 yes($db->state==='ACKNOWLEDGED'&&$db->token===null,'DB terminal');
 yes($source->calls===3&&$client->calls===1,'three authority reads, one PAY call');
-yes(Uc111JasomStageSessionGuard::$checks===3,'three clean-session checks before read, PAY and ACK');
+yes(Uc111JasomStageSessionGuard::$checks===4,'four clean-session checks before read, claim, PAY and ACK');
 yes(Uc111JasomEnrollmentFacts::$reads===3,'three academic witnesses before and after PAY');
 yes(count($db->sql)===7,'five source reads two CAS updates');
 yes(count(array_filter($db->sql,static fn($s)=>str_contains($s,'SELECT o.SOURCE_KIND')))===5,'source reads');
@@ -215,10 +216,23 @@ denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->d
 yes($db->sql===[]&&$source->calls===0&&$client->calls===0,'bad session before any SQL or PAY');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
 Uc111JasomStageSessionGuard::$failAt=2;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened by initial resolver');
+yes($db->state==='PENDING'&&$db->attempts===0&&$source->calls===1&&$client->calls===0,
+    'initial resolver cannot create an uncommitted claim');
+yes(count($db->sql)===1,'no mutation before clean-session proof');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomStageSessionGuard::$failFrom=3;
+denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'persistent transaction after claim');
+yes($db->state==='PROCESSING'&&$db->token!==null&&$client->calls===0,
+    'committed claim stays non-retryable without pretending review committed');
+yes(!array_filter($db->sql,static fn($s)=>str_contains($s,"SET STATUS='REVIEW_REQUIRED'")),
+    'no review write inside untrusted transaction');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
+Uc111JasomStageSessionGuard::$failAt=3;
 denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened during source checks');
 yes($db->state==='REVIEW_REQUIRED'&&$client->calls===0,'pre-PAY session change reviewed, no send');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();
-Uc111JasomStageSessionGuard::$failAt=3;
+Uc111JasomStageSessionGuard::$failAt=4;
 denied(static fn()=>(new Uc111JasomStageDispatchCoordinator($source,$client))->dispatch($db,77),'transaction opened after PAY');
 yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1,'post-PAY transaction drift never ACKs');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();

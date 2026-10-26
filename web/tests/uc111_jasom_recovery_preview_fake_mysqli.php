@@ -10,6 +10,7 @@ if (extension_loaded('mysqli')) {
 if (!class_exists('mysqli', false)) {
     class mysqli
     {
+        public int $sessionChecks=0; public int $sessionFailAt=0;
         public int $reads = 0;
         public array $sql = [];
         public array $statements = [];
@@ -66,6 +67,14 @@ final class SifNoviceEnrollmentStageClient
         return $this->response;
     }
 }
+// Session policy is exercised separately against the real guard; this double
+// verifies that recovery calls it before PAY and before the second WEB read.
+final class Uc111JasomStageSessionGuard {
+    public static function assertOutsideTransaction(mysqli $db):void {
+        if (++$db->sessionChecks === $db->sessionFailAt)
+            throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
+    }
+}
 require dirname(__DIR__) . '/inc/Uc111JasomStageRecoveryPreview.php';
 $passed = 0;
 function check(bool $condition, string $case): void
@@ -113,6 +122,14 @@ denied(static fn()=> $preview->preview($db,77),'UC111_RECOVERY_PREVIEW_DISABLED'
 check($db->reads===0,'flag off before I/O');
 enablePreview();
 denied(static fn()=> $preview->preview($db,0),'UC111_RECOVERY_PREVIEW_INVALID_ID');
+foreach ([1,2] as $boundary) {
+    $dirty=new mysqli([[$base],[$base]]);$dirty->sessionFailAt=$boundary;
+    $pay=new SifNoviceEnrollmentStageClient($eligible);
+    denied(static fn()=>(new Uc111JasomStageRecoveryPreview($pay))->preview($dirty,77),
+        'UC111_STAGE_WEB_SESSION_UNTRUSTED');
+    check($dirty->reads===$boundary-1 && count($pay->calls)===$boundary-1,
+        'dirty session cannot contact PAY or return stale WEB classification');
+}
 check($db->reads===0,'bad id before I/O');
 $result=$preview->preview($db,77);
 check($result===['classification'=>'PAY_FOUND_WEB_UNCERTAIN_MANUAL_REVIEW','manual_review'=>true], 'PAY found WEB uncertain');

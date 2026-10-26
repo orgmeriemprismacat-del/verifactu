@@ -36,3 +36,32 @@ La matriu de proves final i les fonts/contractes absents es completen en aquest
 mateix dossier amb els resultats executats. No confondre els dobles amb MySQL,
 HTTP/TLS, hosting o E2E. No merge, desplegament, DDL/migracions, activació de
 flags d'entorn, SMTP, Redsys o operacions fiscals reals.
+
+## Sessions MySQL, claim et recuperació
+
+Correcció del guard: `@@autocommit=1` i els comptadors d'instrumentació actuals
+no acrediten l'absència d'una transacció iniciada quan la instrumentació estava
+desactivada. Ara s'observen fil/event, es fa `SELECT 1 FROM
+web_sif_integration_outbox LIMIT 1` i es torna a observar Performance Schema.
+Cal el mateix `THREAD_ID`, `EVENT_ID` nou, `STATE=COMMITTED`, `AUTOCOMMIT=YES` i
+instrument/consumidors actius a les dues observacions. Un event antic o absent,
+`ACTIVE`, permisos insuficients, taula absent/no transaccional o canvi de fil
+fallen tancats. No s'executa COMMIT, ROLLBACK, SET, DDL o canvi d'instrumentació.
+L'outbox existent ha de ser InnoDB; no es crea ni modifica esquema.
+
+El coordinador comprova la sessió també després del primer `resolve()` i abans
+del claim: el proveïdor no pot deixar un claim no confirmat que torni a PENDING
+en tancar-se la connexió. La disposició a REVIEW_REQUIRED exigeix sessió neta;
+si no es pot acreditar, queda el claim PROCESSING ja confirmat i no reintentable.
+No es confirma una escriptura de review pendent dins d'una transacció aliena.
+La consulta de recuperació exigeix sessió neta abans del primer SELECT i després
+de PAY, evitant dues lectures iguals d'una instantània antiga de REPEATABLE READ.
+Continua retornant només classificació, sense ACK ni reenviament.
+
+**Executat després d'aquests canvis:** 31 lints PASS i 16/16 runners WEB amb codi
+0. Resultats de les suites afectades: guard **113**, coordinador integrat **63**,
+coordinador aïllat **81**, recovery origin **73**, recovery preview **64**
+comprovacions PASS / 0 FAIL. Dobles de mysqli/transport; **MySQL real no executat**.
+El comportament d'`EVENT_ID`/transacció de lectura i permisos de Performance Schema
+ha de qualificar-se al MySQL 8 del hosting abans d'activar. Un resultat offline
+no acredita aquesta compatibilitat. No s'ha iniciat MySQL ni executat DDL local.

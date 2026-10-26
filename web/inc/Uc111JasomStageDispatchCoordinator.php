@@ -65,6 +65,9 @@ final class Uc111JasomStageDispatchCoordinator
         $context=Uc111JasomStageTrustedContext::validate(
             $raw,$idInsc,$first['idpag'],$first['fingerprint']
         );
+        // A resolver must not leave the CAS claim inside its own transaction.
+        // Otherwise closing/rolling back the session could restore PENDING.
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         // Resolve-before-claim: no network and no claim without authorization.
         $token=Uc111JasomStageOutboxDelivery::claim($webDb,$idInsc);
         try {
@@ -163,7 +166,12 @@ final class Uc111JasomStageDispatchCoordinator
 
     private function review(mysqli $db,int $id,string $token,string $reason): void
     {
-        try { Uc111JasomStageOutboxDelivery::requireReview($db,$id,$token,$reason); }
+        try {
+            // Do not write a misleading, uncommitted review inside a resolver's
+            // transaction. The already committed PROCESSING claim blocks retry.
+            Uc111JasomStageSessionGuard::assertOutsideTransaction($db);
+            Uc111JasomStageOutboxDelivery::requireReview($db,$id,$token,$reason);
+        }
         catch (Throwable $ignored) { /* PROCESSING remains non-retryable. */ }
     }
 }

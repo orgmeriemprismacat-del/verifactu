@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc111JasomStageRecoveryAssessment.php';
+if (!class_exists('Uc111JasomStageSessionGuard', false)) {
+    require_once __DIR__ . '/Uc111JasomStageSessionGuard.php';
+}
 
 /**
  * UC-111: read-only operator preview of an uncertain WEB -> PAY staging result.
@@ -28,6 +31,9 @@ final class Uc111JasomStageRecoveryPreview
             throw new InvalidArgumentException('UC111_RECOVERY_PREVIEW_INVALID_ID');
         }
 
+        // A caller transaction could make both WEB reads agree on a stale
+        // snapshot even though PAY sees a different committed origin.
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         $before = self::readWebState($webDb, $enrollmentId);
         try {
             // #1018 uses a signed read-only PAY recovery endpoint. Never
@@ -42,6 +48,7 @@ final class Uc111JasomStageRecoveryPreview
 
         // The WEB row could change while PAY was queried. Reread the whole
         // technical state before reporting even ALREADY_ACKNOWLEDGED_NO_ACTION.
+        Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         $after = self::readWebState($webDb, $enrollmentId);
         if ($before !== $after) {
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_SOURCE_CHANGED', 503);

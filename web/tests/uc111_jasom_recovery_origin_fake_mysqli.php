@@ -5,6 +5,7 @@ declare(strict_types=1);
 if (extension_loaded('mysqli')) { fwrite(STDERR, "Use php -n\n"); exit(2); }
 if (!class_exists('mysqli', false)) {
     class mysqli {
+        public int $sessionChecks=0; public int $sessionFailAt=0;
         public array $sql=[]; public array $statements=[];public int $reads=0;
         public function __construct(public array $plans, public ?string $fault=null) {}
         public function prepare(string $sql): FakeOriginStmt|false {
@@ -44,6 +45,14 @@ final class SifNoviceEnrollmentStageClient {
         if (is_callable($this->onLookup))($this->onLookup)();
         if($this->reply instanceof Throwable)throw $this->reply;
         return $this->reply;
+    }
+}
+// Session policy is exercised separately against the real guard; this double
+// verifies that recovery calls it before PAY and before the second WEB read.
+final class Uc111JasomStageSessionGuard {
+    public static function assertOutsideTransaction(mysqli $db):void {
+        if (++$db->sessionChecks === $db->sessionFailAt)
+            throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
     }
 }
 require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryPreview.php';
@@ -121,4 +130,12 @@ foreach ([[],[row(),row()]] as $rows) {
 }
 $db=new mysqli([[row()],[row()]]);$client=new SifNoviceEnrollmentStageClient(new RuntimeException('secret'));reject(static fn()=>(new Uc111JasomStageRecoveryPreview($client))->preview($db,77),'UC111_RECOVERY_PREVIEW_PAY_UNAVAILABLE');
 yes($db->reads===1,'no retry on network uncertainty');
+foreach ([1,2] as $boundary) {
+ $db=new mysqli([[row()],[row()]]);$db->sessionFailAt=$boundary;
+ $client=new SifNoviceEnrollmentStageClient($found);
+ reject(static fn()=>(new Uc111JasomStageRecoveryPreview($client))->preview($db,77),
+     'UC111_STAGE_WEB_SESSION_UNTRUSTED');
+ yes($db->reads===$boundary-1 && count($client->calls)===$boundary-1,
+     'untrusted transaction cannot produce a recovery classification');
+}
 echo "UC111 proof-backed recovery preview offline: $pass PASS / 0 FAIL (no DB/HTTP).\n";
