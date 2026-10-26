@@ -1053,7 +1053,30 @@
     "src/Service/PackReturnFiscalProjectionPolicy.php",
     "src/Service/PackReturnReceiptStatusPolicy.php",
     "src/Service/RedsysPackPaymentStatusService.php",
-    "src/Service/GroupReceiptMailPolicy.php"
+    "src/Service/GroupReceiptMailPolicy.php",
+    "public/uc130-checkout.php",
+    "src/Service/Uc130BillingConsentService.php",
+    "src/Service/Uc130CheckoutLaunch.php",
+    "src/Service/Uc130CourseCheckoutConsumer.php",
+    "src/Service/Uc130CourseCheckoutContext.php",
+    "src/Service/Uc130CourseReceiptScope.php",
+    "src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+    "src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+    "src/Service/Uc130CheckoutWaitLimits.php",
+    "database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+    "src/Service/Uc130ReceiptFence.php",
+    "database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+    "database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+    "database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql",
+    "public/api/groups/school-payer.php",
+    "src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php",
+    "src/Repository/Uc023FrozenFiscalApprovalRepository.php",
+    "src/Service/GroupSchoolPayerTakeoverCommitService.php",
+    "src/Service/PackRecipientCommercialPartyMutationGuard.php",
+    "src/Service/PackRecipientCommercialPartyPreparation.php",
+    "src/Service/PackRecipientCommercialPartyReferenceGuard.php",
+    "src/Service/PackRecipientHistoricalAllocationProjection.php",
+    "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1868,7 +1891,9 @@
     "inc/GroupBillingHandoffPolicy.php",
     "inc/PackEnrollmentMoneyAllocator.php",
     "inc/PackEnrollmentPostCommitMailer.php",
-    "inc/PackEnrollmentRequestFingerprint.php"
+    "inc/PackEnrollmentRequestFingerprint.php",
+    "inc/PayPackReturnContext.php",
+    "inc/PayPackStatusClient.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
