@@ -1,5 +1,9 @@
 # UC-002 — Estat canònic de consolidació de codi
 
+
+> **Reauditoria de cablejat 26/10/2026 · PR #1331 (DRAFT):** la recuperació d'una fracció manual ja projectada a WEB reprèn resum UC-047 i outbox UC-058 per UUID_PAYMENT original, amb IDPAG i imports revalidats abans del primer writer. [Dossier](2026-10-26-recuperacio-postcommit-uc023-047-058.md) i [24 controls estructurals de fonts/503](../../05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json). La candidata continua fora de main, i el circuit complet manté barreres 503/410/flags OFF i dependències de notes, activació i proves ajornades a #1239. **Aquesta addenda no declara UC-002/023/047/058 completament implementades ni desplegades.**
+
+
 **Tall revisat:** 23/10/2026 · **main després de #1247:** `cbab095a18307217c046c15d6cdac1951dad1fad`.  
 **Estat:** COBRAMENT ORDINARI SOBRE F1/A EXISTENT **INTEGRAT COM A CODI AMB PILOT OFF**; **NO VALIDAT**, **NO ACTIVAT**, **NO DESPLEGAT**. La UC-002 global continua **PARCIAL / NO-GO**.
 
