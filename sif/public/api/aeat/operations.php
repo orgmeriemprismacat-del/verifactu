@@ -17,6 +17,7 @@ use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatPreflight,
     AeatQueueOperationalAlerts,
+    AeatQueueIdInput,
     AeatReviewReconciliationService,
     InternalApiAuthenticator,
     InvoiceTypeCoverageAuditService
@@ -99,7 +100,7 @@ try {
     if ($action === 'detail') {
         JsonResponse::send([
             'ok' => true,
-            'data' => $repository->detail($db, (int) ($payload['queue_id'] ?? 0)),
+            'data' => $repository->detail($db, AeatQueueIdInput::parse($payload['queue_id'] ?? null)),
             'capabilities' => [
                 'reconcile' => $canReconcile,
             ],
@@ -170,7 +171,7 @@ try {
             (string) ($config['aeat']['evidence_directory'] ?? '')
         );
         JsonResponse::send($service->reconcile(
-            (int) ($payload['queue_id'] ?? 0),
+            AeatQueueIdInput::parse($payload['queue_id'] ?? null),
             (string) ($payload['attempt_uuid'] ?? ''),
             (string) ($actor['actor_id'] ?? ''),
             $effectiveReconcileRole
@@ -184,7 +185,7 @@ try {
             new IncidentRepository()
         );
         JsonResponse::send($service->reconcile(
-            (int) ($payload['queue_id'] ?? 0),
+            AeatQueueIdInput::parse($payload['queue_id'] ?? null),
             (string) ($payload['attempt_uuid'] ?? ''),
             (string) ($actor['actor_id'] ?? ''),
             $effectiveReconcileRole

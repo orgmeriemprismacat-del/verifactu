@@ -24,6 +24,7 @@ $checks = [
     ['Frozen record linkage pure', PHP_BINARY, 'sif/tests/run-uc009-record-binding-pure.php'],
     ['Real repository frozen linkage FakePDO', PHP_BINARY, 'sif/tests/run-uc009-record-binding-pdo-no-db.php'],
     ['Terminal AEAT response pure', PHP_BINARY, 'sif/tests/run-uc009-terminal-response-pure.php'],
+    ['Strict AEAT queue ID input', PHP_BINARY, 'sif/tests/run-uc009-queue-id-pure.php'],
     ['Evidence XML integrity pure', PHP_BINARY, 'sif/tests/run-uc009-evidence-pure.php'],
     ['Ledger and environment context pure', PHP_BINARY, 'sif/tests/run-uc009-ledger-pure.php'],
     ['Production release gate isolated fixture', PHP_BINARY, 'sif/tests/run-uc009-release-gate-pure.php'],

@@ -49,3 +49,7 @@ Nou script: `sif/tests/run-uc009-offline-gate-selftest.php` (**blob Git SHA `0d9
 **Execució efectiva de la font exacta** amb PHP CLI 8.4.24 i Node.js v22.16.0: `php -l` **PASS**, `php sif/tests/run-uc009-offline-gate-selftest.php` **6 PASS / 0 FAIL**. Escenaris: `--list` retorna 23; 23 subprocessos stubs acaben bé; un subprocessament amb `exit(42)` força error global; fitxer de checkout absent fa fallar tancat; opció desconeguda rebutjada; error de lint d'un guard sintètic es propaga. Aquest PASS és de l'**orquestrador**, no de les 23 suites fiscals, ni del checkout complet, ni de MySQL8, HTTP, AEAT o desplegament.
 
 `uc009-integration-offline.yml` incorpora el self-test (i el seu `php -l`) i el dispara quan canvia el script. GitHub Actions continua sense runner validat, per tant no hi ha resultats de CI atribuïbles al HEAD. El manifest de procedència passa a **73 fonts i 71 auxiliars pinats** més ell mateix, i el checker read-only valida el recompte nou. Panell Intranet HTTP 503 i PROD OFF inalterats. Seguiment de la validació real a #1309.
+
+## Extensió 26/10 — input de cua AEAT fail-closed
+
+S'incorpora el test `php sif/tests/run-uc009-queue-id-pure.php` (21 casos purs de `queue_id`) al runner local, que passa de **23 a 24 ordres**. El seu self-test comprova ara els 24 subprocessos sintètics. Els PASS anteriors sobre 23 ordres i els seus HEAD queden com a històric, no s'extrapolen a la versió nova. Vegeu `documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md`.

@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 73
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 47
     || ($expectedCounts['adapted'] ?? null) !== 26
-    || count($extra) !== 103
+    || count($extra) !== 106
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -131,6 +131,7 @@ $includedPayFiles = is_array($payManifestData)
 $requiredAeatRuntime = [
     'src/Service/AeatQueueOperationalAlerts.php',
     'src/Service/AeatTerminalResponseConsistency.php',
+    'src/Service/AeatQueueIdInput.php',
     'src/Service/AeatReconciliationRecordGuard.php',
     'src/Service/AeatLatestSubmissionAttemptGuard.php',
 ];

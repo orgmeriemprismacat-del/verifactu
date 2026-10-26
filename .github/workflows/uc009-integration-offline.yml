@@ -17,6 +17,7 @@ on:
       - "sif/tests/run-uc009-offline-gate-selftest.php"
       - "sif/src/Service/Aeat*Reconciliation*.php"
       - "sif/src/Service/AeatTerminalResponseConsistency.php"
+      - "sif/src/Service/AeatQueueIdInput.php"
       - "sif/src/Service/AeatLatestSubmissionAttemptGuard.php"
       - "sif/src/Service/AeatReconciliationRecordGuard.php"
       - "sif/src/Service/AeatQueueOperationalAlerts.php"
@@ -80,6 +81,9 @@ jobs:
           php -l intranet/preflight-sif-registres-aeat-menu.php
           php -l sif/src/Aeat/AeatReleaseGate.php
           php -l sif/src/Service/AeatTerminalResponseConsistency.php
+          php -l sif/src/Service/AeatQueueIdInput.php
+          php -l sif/tests/run-uc009-queue-id-pure.php
+          php -l sif/public/api/aeat/operations.php
           php -l sif/src/Service/AeatReconciliationRecordGuard.php
           php -l sif/tests/run-uc009-record-binding-pdo-no-db.php
           php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
@@ -155,6 +159,7 @@ jobs:
         run: |
           php sif/tests/run-uc009-release-controls-no-db.php
           php sif/tests/run-uc009-terminal-response-pure.php
+          php sif/tests/run-uc009-queue-id-pure.php
           php sif/tests/run-uc009-record-binding-pure.php
           php sif/tests/run-uc009-record-binding-pdo-no-db.php
           php sif/tests/run-uc009-latest-attempt-pure.php

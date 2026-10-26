@@ -1075,7 +1075,8 @@
     "src/Service/AeatLatestSubmissionAttemptGuard.php",
     "src/Service/AeatQueueOperationalAlerts.php",
     "src/Service/AeatReconciliationRecordGuard.php",
-    "src/Service/AeatTerminalResponseConsistency.php"
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/AeatQueueIdInput.php"
   ],
   "webFiles": [
     ".htaccess",

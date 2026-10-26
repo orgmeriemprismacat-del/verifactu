@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Offline self-test for the UC-009 23-command orchestrator.
+ * Offline self-test for the UC-009 24-command orchestrator.
  *
  * Copies the actual runner and invokes it against throwaway PHP/Node stubs.
  * NEVER executes a fiscal service, database query or AEAT request.
@@ -24,7 +24,7 @@ if (preg_match_all(
     '~^\s*\[\'[^\']+\',\s*(?:PHP_BINARY|\'node\'),\s*(?:\'(?:-l|--check)\',\s*)?\'([^\']+)\'~m',
     $runner,
     $matches
-) !== 23 || count(array_unique($matches[1])) !== 23) {
+) !== 24 || count(array_unique($matches[1])) !== 24) {
     fwrite(STDERR, "[FAIL] UC009 runner command list changed; review self-test fixtures\n");
     exit(1);
 }
@@ -89,17 +89,17 @@ try {
     }
 
     [$exit, $out, $err] = $run(['--list']);
-    $check('--list enumerates exactly 23 checks', $exit === 0 && $err === ''
-        && count(preg_grep('/^\d+\. /', explode("\n", $out))) === 23);
+    $check('--list enumerates exactly 24 checks', $exit === 0 && $err === ''
+        && count(preg_grep('/^\d+\. /', explode("\n", $out))) === 24);
 
     [$exit, $out, $err] = $run([]);
-    $check('23 child processes succeed in isolated fixture', $exit === 0 && $err === ''
-        && str_contains($out, '23/23 checks passed, 0 failed'));
+    $check('24 child processes succeed in isolated fixture', $exit === 0 && $err === ''
+        && str_contains($out, '24/24 checks passed, 0 failed'));
 
     $write('sif/tests/run-uc009-evidence-pure.php', "<?php fwrite(STDERR, 'SYNTHETIC_FAILURE\\n'); exit(42);\n");
     [$exit, $out, $err] = $run([]);
     $check('child exit 42 propagates as gate exit 1', $exit === 1
-        && str_contains($out, '22/23 checks passed, 1 failed')
+        && str_contains($out, '23/24 checks passed, 1 failed')
         && str_contains($err, 'SYNTHETIC_FAILURE')
         && str_contains($err, '[FAIL] Evidence XML integrity pure: exit=42'));
     $write('sif/tests/run-uc009-evidence-pure.php', "<?php echo 'UC009_STUB_PASS\\n';\n");
@@ -107,7 +107,7 @@ try {
     unlink($tmp . '/intranet/tests/test-uc009-menu-discovery.php');
     [$exit, $out, $err] = $run([]);
     $check('missing checkout file fails closed', $exit === 1
-        && str_contains($out, '22/23 checks passed, 1 failed')
+        && str_contains($out, '23/24 checks passed, 1 failed')
         && str_contains($err, 'checkout file missing'));
     $write('intranet/tests/test-uc009-menu-discovery.php', "<?php echo 'UC009_STUB_PASS\\n';\n");
 
@@ -118,7 +118,7 @@ try {
     $write('sif/src/Service/AeatLatestSubmissionAttemptGuard.php', "<?php syntax error\n");
     [$exit, $out, $err] = $run([]);
     $check('PHP lint failure propagates', $exit === 1
-        && str_contains($out, '22/23 checks passed, 1 failed')
+        && str_contains($out, '23/24 checks passed, 1 failed')
         && str_contains($err, '[FAIL] Latest attempt guard PHP syntax: exit='));
 } catch (Throwable $error) {
     ++$failed;
