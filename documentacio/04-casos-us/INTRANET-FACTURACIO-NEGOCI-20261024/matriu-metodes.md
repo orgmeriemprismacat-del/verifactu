@@ -1,5 +1,21 @@
 # Matriu per mètode: origen, destí, SHA, integració i defectes
 
+## Actualització del circuit comú UC-074 — 26/10/2026
+
+Els SHA originals i per mètode de les taules següents es conserven: no s’ha editat cap monòlit. Els hashes exactes de les peces noves i portades són a `uc074-circuit-fonts-20261026.json`. [Contracte, proves i límits](uc074-implementacio-circuit-comu-20261026.md).
+
+| Mètode original | Destinació actual | Integració en branca / defectes |
+| --- | --- | --- |
+| `anularFactura()` | Tombstone 410; efectes legítims a UC-074 → UC-005/075/076 | Writer fiscal antic retirat; no es restaura. Anul·lació de registre i rectificació són resultats diferenciats. |
+| `modalAnularFactura_Factures()` | `factura-tractament.php`, `InvoiceFiscalCase*`, `sifCasFiscal.php`, `FiscalCorrectionCase*` | Consulta, causa/fets, proposta, confirmació expressa i resultat recuperable implementats. Rols reals i hosting per verificar; sense fonts comercials suficients/UC externs pendents, REVIEW_REQUIRED explícit. |
+| `guardarDadesFactura_Factures()` | Tombstone 410; correccions de contingut via proposta/confirmació UC-074/005 | No hi ha actualització directa del snapshot emès. Reparat el snapshot de l’aprovació alternativa i la lectura de no efecte. |
+| `confirmaBaixa_modalDonarBaixa()` | Consumidor futur UC-027/072 del mateix contracte | Fora d’aquest front; auditada, sense restaurar SQL fiscal, Moodle o notificacions antigues. |
+| `realitzarCanviCurs_modalCanviCurs()` | Consumidor futur UC-026/071 del mateix contracte; economia UC-006 | Fora d’aquest front; proves autoritatives d’origen/destí i tota l’operació acadèmica pertanyen al seu UC. |
+
+La connexió d’un executor no equival a certificar íntegrament el seu UC. La revisió interna d’UC-005/075/076 queda en l’ordre indicat per la responsable. UC-001 ordinària només es pot executar quan el productor aporta una font/payload complets, mai per clonar una factura revisada; UC-004/008/081 conserven el seu estat extern.
+
+## Matriu històrica i identitat completa de fonts
+
 Tall base `175bb506144a2b13223f310a83e5a79e8eb4536f`. SHA-1 Git = hash del blob complet (proveniència); SHA-256 = bytes exactes del mètode entre modificador/function i clau final. Cap hash prova desplegament o correcció fiscal. Les línies apunten als fitxers del tall, no a fitxers copiats.
 
 **Abast vigent (26/10/2026):** segons [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md), `confirmaBaixa_modalDonarBaixa` i `realitzarCanviCurs_modalCanviCurs` es conserven auditats però queden **fora de l’abast actiu d’implementació**. Els seus pendents es resolen als UC-027/072 i UC-026/071 (economia UC-006), sense condicionar el tancament d’aquest front.

@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC074-IMPLEMENTACIO-CIRCUIT-2026-10-26-02
+
+**ACORDADA:** la responsable demana implementar tot el circuit UC-074. [Abast, consum selectiu de #1296/#1313 i límits](DEC-UC074-IMPLEMENTACIO-CIRCUIT-2026-10-26-02.md). Branca pròpia, sense merge/desplegament/migracions/flags; verificació del hosting ajornada. Implementació i evidència final: [circuit comú, sortides suportades, proves i límits](../../documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc074-implementacio-circuit-comu-20261026.md).
+
 ## 2026-10-26 · DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01 — sortides fiscals i criteri de tancament
 
 **ACORDADA EXPRESSAMENT per la responsable (26/10/2026):** el recorregut comú UC-074 ha de rebre el cas autoritatiu, proposar el tractament, exigir confirmació autoritzada, integrar els executors UC-005/075/076 i les altres sortides aplicables (UC-001/004, `NO_FISCAL_EFFECT`, revisió/UC-008/081), i retornar evidència correlacionada sense duplicacions. Les funcions Intranet de factures, baixa UC-027/072 i canvi UC-026/071 reutilitzaran aquest servei; la resta d’economia/acadèmia/comunicacions continua al procés d’origen. **Correcció d’ID:** UC-006 és devolució/saldo/compensació, no canvi de curs complet. La verificació d’entorn queda per quan es pengi el codi. No es crea un segon classificador ni es declara completa la integració actual. [Decisió i criteris detallats](DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md) · [Mapa i diagrama](../../documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc074-criteri-tancament-i-processos-20261026.md).

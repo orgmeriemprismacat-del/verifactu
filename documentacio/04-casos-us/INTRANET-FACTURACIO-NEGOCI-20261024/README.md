@@ -1,5 +1,9 @@
 # Auditoria i reconstrucció del negoci Intranet — Facturació
 
+**Continuació vigent — implementació del circuit comú UC-074 (26/10/2026):** [contracte, adaptadors, consumidor i límits](uc074-implementacio-circuit-comu-20261026.md). Proposta, confirmació i recuperació ja tenen codi en la branca `feat/uc074-common-workflow-20261026`; els paràgrafs següents sobre la seva absència descriuen el tall històric anterior als nous canvis. Es consumeixen selectivament #1296/#1313, sense merge. [Draft d’aquest lliurament](uc074-circuit-comu-PR-DRAFT.md). Flags OFF, hosting ajornat i cap desplegament. Les sortides sense font suficient i UC externs pendents retornen revisió explícita; no són èxits fiscals simulats.
+
+## Evidència històrica anterior a la continuació
+
 **Circuit comú UC-074 ratificat:** [criteri de tancament, sortides i reutilització des de la Intranet](uc074-criteri-tancament-i-processos-20261026.md), amb diagrama i correspondència correcta dels UC. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).
 
 **Revisió acotada d’UC-074 acabada (26/10/2026):** [resultat, troballes i estat propi](uc074-revisio-acotada-20261026.md). 79 PASS en runners existents; diagnòstic addicional amb 1 control PASS i **2 FAIL de contracte** reproduïts. La implementació general continua parcial. UC-001 implementada, UC-004 pendent i UC-008/081 en curs, segons informa la responsable; revisió interna d’UC-005/075/076 posterior. Hosting ajornat, sense frenar la programació.

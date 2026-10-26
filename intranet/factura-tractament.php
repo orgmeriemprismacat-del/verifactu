@@ -7,6 +7,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
+$workflow = ['enabled' => false, 'csrf' => ''];
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
@@ -18,7 +19,16 @@ try {
         if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
-    InvoiceTreatmentReviewRuntime::authorize(false);
+    $identity = InvoiceTreatmentReviewRuntime::authorize(false);
+    if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
+        foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
+            if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1) {
+                throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
+            }
+        }
+        require_once __DIR__ . '/InvoiceFiscalCaseAccess.php';
+        $workflow = InvoiceFiscalCaseAccess::bootstrap($identity);
+    }
 } catch (Throwable $error) {
     [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);
     http_response_code($status);
@@ -34,8 +44,14 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
-    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=6">
-    <script src="/js/invoice-treatment-review.js?v=6" defer></script>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=7">
+    <script src="/js/invoice-treatment-review.js?v=7" defer></script>
+<?php if ($workflow['enabled']): ?>
+    <meta name="uc074-workflow-enabled" content="1">
+    <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
+    <script src="/js/invoice-fiscal-case.js?v=1" defer></script>
+<?php endif; ?>
 </head>
 <body><main class="invoice-treatment-review">
     <a href="/alumnes/factura/">← Consulta de factures</a>

@@ -99,6 +99,10 @@
             if (dirty) win.addEventListener('beforeunload', beforeUnload);
         }
 
+        doc.addEventListener('invoice-treatment-draft-state', function (event) {
+            if (event.detail && typeof event.detail.dirty === 'boolean') setDirty(event.detail.dirty);
+        });
+
         function stopDocumentDownload() {
             documentGeneration++;
             if (documentPending) documentPending.abort();
@@ -107,6 +111,7 @@
 
         function resetResult() {
             stopDocumentDownload();
+            doc.dispatchEvent(new win.CustomEvent('invoice-treatment-cleared'));
             result.replaceChildren();
             setDirty(false);
             currentUuid = null;
@@ -582,6 +587,7 @@
                 operation.value = '';
                 facts.value = '';
                 setDirty(false);
+                doc.dispatchEvent(new win.CustomEvent('invoice-treatment-draft-discarded'));
                 setStatus('Esborrany descartat. La factura continua en consulta.', 'ready');
             });
             draft.appendChild(cancel);
@@ -601,6 +607,7 @@
             link.id = 'treatment-query-link';
             link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
             result.appendChild(link);
+            doc.dispatchEvent(new win.CustomEvent('invoice-treatment-loaded', {detail: {uuid_factura: invoice.uuid}}));
         }
 
         async function search(event) {

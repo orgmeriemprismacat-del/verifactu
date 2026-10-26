@@ -306,6 +306,17 @@ final class RectificationCommandService
 
         $input['created_by'] = $actorId;
         $decision = $this->decisionGuard->assertRectification($classification, $input);
+        // UC-074's strict resolver verifies this server-owned source binding.
+        // The general classification normalizer intentionally returns only
+        // legal decision fields; retain its source evidence for the locked
+        // confirmation check instead of losing it at this adapter boundary.
+        if (array_key_exists('source_fingerprint', $classification)) {
+            $source = $classification['source_fingerprint'];
+            if (!is_string($source) || preg_match('/^[a-f0-9]{64}$/D', $source) !== 1) {
+                throw SifException::conflict('UC-074 approved source fingerprint is malformed');
+            }
+            $decision['source_fingerprint'] = $source;
+        }
         $input['type'] = $decision['invoice_type'];
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);

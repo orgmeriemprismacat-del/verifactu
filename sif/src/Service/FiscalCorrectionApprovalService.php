@@ -150,6 +150,9 @@ final class FiscalCorrectionApprovalService
                     'classification' => $resolved,
                     'correction_fingerprint' => $fingerprint,
                     'source_fingerprint' => $sourceFingerprint,
+                    // The immutable approval must remain consumable by the
+                    // canonical reader, not only by callers retaining a copy.
+                    'correction' => $correction,
                     'approval_evidence' => [
                         'legal_basis' => $legalBasis,
                         'business_facts' => $businessFacts,
