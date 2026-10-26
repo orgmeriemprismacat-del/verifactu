@@ -76,3 +76,47 @@ El servei consulta dins de la **mateixa transacció comercial i després del loc
 Regressió afegida al test MySQL opt-in `uc130_payment_handoff_mysql_test.php`: una preparació `[1,2]` marcada `REVIEW` rebutja també una nova preparació `[1]` amb un altre requestId, que generaria un altre hash. La prova encara és **NO EXECUTADA** en MySQL, perquè no hi ha un servidor de fixtures `uc130-test-mysql` en aquesta sessió; no atribuir aquest canvi als PASS antics.
 
 Això implementa el bloqueig preventiu dels intents incerts sense definir cap política de resolució ni regularització postcobrament. La revisió i qualsevol tractament fiscal queden sota els circuits propietaris; **PENDENT VALIDACIÓ FISCAL** quan correspongui. Cap flag, DDL, grants, hosting, FTP, banca o desplegament.
+
+## Tancament de recorreguts alternatius REVIEW — Intranet, SIF i PAY
+
+Revisió complementària sobre el mateix perímetre després de detectar que **l'outbox seleccionat pot continuar en QUEUED mentre un altre outbox del mateix grup que comparteix ID_INSC entra en REVIEW**. El primer guard de `prepare()` només protegia snapshots nous; no bastava per impedir un `export`, un `verifyOwnerIntent`, el consum SIF amb una capacitat signada antiga o l'ús d'un token PAY anteriorment emès.
+
+### Regles implementades a la PR
+
+- **Intranet:** `CommercialPaymentHandoff::assertNoReviewedOverlap()` s'executa sota el lock de grup, a `prepare`, `export` i `verifyOwnerIntent`. Rebutja `409 UC130_HANDOFF_IN_REVIEW` si comparteix una matrícula amb qualsevol instantània REVIEW, sense crear peticions, retocar imports ni alterar el journal. L'evidència malformada continua fail-closed. El reintent idempotent original només llegeix el resultat enregistrat i no constitueix un nou consentiment.
+- **Consumidor SIF:** `Uc130CourseCheckoutContext::load()` revalida les instantànies REVIEW **abans** de processar cap matrícula o crear/reutilitzar intents canònics. El nou mètode compartit `assertNoReviewedOverlap()` revisa el grup, versió comercial, hash, ordre, unicitat i tipus dels ID_INSC; utilitza `FOR UPDATE` durant el consum owner.
+- **PAY:** `Uc130CheckoutLaunch::authorizedIntents()`, utilitzat tant per `mint` com per `resolve`, crida el mateix guard amb `FOR SHARE`. Un token emès abans d'entrar en REVIEW un altre snapshot solapat deixa de ser utilitzable. El formulari PAY continua subjecte als guards del circuit econòmic existent.
+- **Consulta Intranet:** `CommercialOwnerCheckout::verifyReceipt()` contrasta igualment la presència d'altres snapshots REVIEW (sense mutació); retorna `REVIEW`, `launch_review_required=true`, conserva els UUID/estats històrics verificats i no genera `launch_url`. La vista `uc130-groups.js` fa una comprovació preventiva amb la llista visible i impedeix oferir verificació, preparació i consum quan veu solapament o incidència al launcher. **La llista UI té límit de 50; no és cap guard autoritatiu:** els serveis tornen a consultar la taula completa amb els locks pertinents.
+- Un subconjunt **sense** cap matrícula solapada no queda bloquejat per aquesta regla. No s'autoritza cap desmarcatge `REVIEW → QUEUED` productiu, ni es modifica `A_PAGAR`, IDPAG, factura, CHARGE o Redsys.
+
+### Tests preparats
+
+- `intranet/tests/uc130_payment_handoff_mysql_test.php`: una preparació `[1,2]` i una altra `[1]` existeixen abans de posar la primera en REVIEW. La segona no pot exportar-se, verificar-se ni reutilitzar-se per un nou request; `[2]` tampoc pot generar una preparació nova. Es comprova el codi exacte 409 i journal. Les eliminacions de fixture es fan exclusivament en les BD descartables.
+- `intranet/tests/uc130_owner_checkout_mysql_test.php`: fixture `[410,411]` amb intents CURS preparats, i un segon snapshot `[410]` en REVIEW. Verifica bloqueig Intranet, guard SIF amb locks, token PAY antic inservible, consulta i replay amb estat REVIEW i absència de nous intents. El segon snapshot es crea i elimina **únicament dins la BD de prova**.
+- `intranet/tests/uc130_owner_checkout_browser_test.cjs`: selector/submit/avisos davant una segona preparació REVIEW, l'owner en revisió, un journal històric i error HTTP 409.
+- Dos nous tests PHP sense MySQL: `intranet/tests/uc130_review_overlap_pure_test.php` (Reflection del guard real) i `sif/tests/run-uc130-review-overlap-pure.php` (classe real amb PDO/Statement falsos).
+
+### Evidència i estat
+
+**Comprovacions efectivament executades en aquest entorn:** PHP 8.4.24, codi de guard SIF extret de la font i fixture local reduïda **12/12 PASS**; reproducció local del test SIF amb classe reconstruïda **17/17 PASS**; reproducció del test Intranet amb classe reconstruïda **10/10 PASS**; comprovació estàtica de 20 contractes directament sobre els SHA GitHub **20/20 PASS** i parser V8 dels dos fitxers JS complets **PASS**. Això **NO equival** a executar els tests PHP sobre el checkout complet, ni a PDO MySQL, Playwright, banc o CI. Els manifests existents inclouen tots cinc fitxers de producció afectats; no requereixen addicions.
+
+Evidència per SHA i distinció explícita dels límits: `documentacio/05-proves-i-evidencies/UC-130/2026-10-26-review-cross-boundary-evidence.json`.
+
+**Ordre de proves encara pendent sobre un checkout complet amb dependències:** 
+
+```sh
+php -l intranet/uc130/CommercialPaymentHandoff.php
+php -l intranet/uc130/CommercialOwnerCheckout.php
+php -l sif/src/Service/Uc130CourseCheckoutContext.php
+php -l sif/src/Service/Uc130CheckoutLaunch.php
+php intranet/tests/uc130_handoff_review_state_pure_test.php
+php intranet/tests/uc130_review_overlap_pure_test.php
+php sif/tests/run-uc130-review-overlap-pure.php
+# Només en MySQL local descartable amb les variables de prova opt-in:
+# UC130_HANDOFF_MYSQL_TEST=1 / UC130_OWNER_BRIDGE_MYSQL_TEST=1 i
+# UC130_MYSQL_HOST=uc130-test-mysql amb credencials exclusives de fixture.
+# Executar les suites del handoff i del bridge owner completa/fraccionada;
+# després la suite Playwright/Chromium i HTTP/CSRF.
+```
+
+**NO MERGE / NO ACTIVATE:** aquesta PR continua DRAFT i no desplegada. Sense DDL/grants operatius, flags, FTP, Redsys, SMTP ni AEAT. El protocol de càrrega SIF -05 necessita revisió tècnica, DEV i les 17 proves UC107 continuen ajornades; les rectificacions postcobrament continuen **PENDENT VALIDACIÓ FISCAL**.
