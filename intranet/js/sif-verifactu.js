@@ -7,7 +7,11 @@
     const csrf = document.querySelector('.mainpanel')?.dataset.csrf || '';
     const queryEndpoint = '/ajax/sif/sifIncidents.php';
     const launchEndpoint = '/ajax/sif/sifPanelLaunch.php';
-    const cacheKey = 'sif-verifactu:last-valid-summary:v1';
+    // The cache scope is random per authenticated server session. It is not
+    // a CSRF token or an access credential and is never sent to PAY.
+    const cacheScope = document.querySelector('.mainpanel')?.dataset.cacheScope || '';
+    const cacheKey = /^[a-f0-9]{32}$/.test(cacheScope)
+        ? 'sif-verifactu:last-valid-summary:v2:' + cacheScope : null;
     const alertBox = document.getElementById('sif-verifactu-alert');
     const summary = document.getElementById('sif-verifactu-summary');
     const rows = document.getElementById('sif-verifactu-incidents');
@@ -33,8 +37,13 @@
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({...payload, csrf_token: csrf})
         });
-        const json = await response.json().catch(() => ({ok:false,error:'Resposta JSON no vàlida'}));
-        if (!response.ok || json.ok === false) throw new Error(json.error || 'Operació SIF fallida');
+        const json = await response.json().catch(() => null);
+        if (!response.ok || json === null || typeof json !== 'object' ||
+            Array.isArray(json) || json.ok !== true) {
+            const message = json && typeof json.error === 'string' && json.error.trim()
+                ? json.error : 'Resposta SIF invàlida o operació no confirmada';
+            throw new Error(message);
+        }
         return json;
     }
 
@@ -47,6 +56,39 @@
     function hideAlert() {
         alertBox.classList.add('d-none');
         alertBox.textContent = '';
+    }
+
+    // The SIF query contract returns numeric totals even for an empty table.
+    // Never cache an absent/malformed summary as a successful zero-incidents read.
+    function validSummary(data) {
+        const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
+        if (!data || typeof data !== 'object' || Array.isArray(data) ||
+            !nonnegative(data.total) ||
+            !nonnegative(data.open_total) ||
+            !nonnegative(data.critical_open) ||
+            data.total < data.open_total ||
+            data.open_total < data.critical_open ||
+            !data.by_status || typeof data.by_status !== 'object' ||
+            Array.isArray(data.by_status)) return false;
+        const counts = Object.values(data.by_status);
+        if (!counts.every(nonnegative)) return false;
+        const totalByStatus = counts.reduce((sum, count) => sum + count, 0);
+        const openByStatus = (data.by_status.OPEN ?? 0) + (data.by_status.IN_PROGRESS ?? 0);
+        return Number.isSafeInteger(totalByStatus)
+            && totalByStatus === data.total
+            && openByStatus === data.open_total;
+    }
+
+    function validIncidents(items, declaredCount) {
+        const validId = id => (Number.isSafeInteger(id) && id > 0)
+            || (typeof id === 'string' && /^[1-9]\d*$/.test(id));
+        return Array.isArray(items)
+            && Number.isSafeInteger(declaredCount)
+            && declaredCount === items.length
+            && items.every(item => item !== null && typeof item === 'object'
+                && !Array.isArray(item) && validId(item.ID)
+                && ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'].includes(item.ESTAT)
+                && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(item.SEVERITY));
     }
 
     function metricsFrom(data) {
@@ -85,24 +127,31 @@
             total: Number(data.total || 0),
             open_total: Number(data.open_total || 0),
             critical_open: Number(data.critical_open || 0),
-            by_status: {
-                OPEN: Number(data.by_status?.OPEN || 0),
-                IN_PROGRESS: Number(data.by_status?.IN_PROGRESS || 0),
-                RESOLVED: Number(data.by_status?.RESOLVED || 0),
-                DISMISSED: Number(data.by_status?.DISMISSED || 0)
-            },
+            // Preserve the full validated status distribution; dropping future
+            // statuses would turn a valid cache into contradictory totals.
+            by_status: Object.fromEntries(Object.entries(data.by_status)),
             validated_at: new Date().toISOString()
         };
-        sessionStorage.setItem(cacheKey, JSON.stringify(safe));
+        // The browser may deny sessionStorage (privacy mode, disabled storage).
+        // A cache failure must not turn a successful live SIF read into an error.
+        if (cacheKey === null) return;
+        try {
+            sessionStorage.setItem(cacheKey, JSON.stringify(safe));
+        } catch (_) {
+            // No persisted fallback for this tab; the live result remains valid.
+        }
     }
 
     function readValidatedSummary() {
+        if (cacheKey === null) return null;
         try {
             const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
-            if (!cached || typeof cached !== 'object' || !cached.validated_at) return null;
+            if (!cached || !validSummary(cached)
+                || typeof cached.validated_at !== 'string'
+                || !Number.isFinite(Date.parse(cached.validated_at))) return null;
             return cached;
         } catch (_) {
-            sessionStorage.removeItem(cacheKey);
+            try { sessionStorage.removeItem(cacheKey); } catch (_) {}
             return null;
         }
     }
@@ -127,7 +176,8 @@
         let summaryResponse;
         try {
             summaryResponse = await post(queryEndpoint, {action:'summary'});
-            const data = summaryResponse.summary || {};
+            const data = summaryResponse.summary;
+            if (!validSummary(data)) throw new Error('Resum SIF invàlid');
             renderSummary(data);
             saveValidatedSummary(data);
         } catch (error) {
@@ -143,7 +193,8 @@
 
         try {
             const list = await post(queryEndpoint, {action:'list', filters:{}, limit:8});
-            renderIncidents(Array.isArray(list.incidents) ? list.incidents : []);
+            if (!validIncidents(list.incidents, list.count)) throw new Error('Llistat SIF invàlid');
+            renderIncidents(list.incidents);
         } catch (error) {
             rows.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Llistat temporalment indisponible. El resum anterior sí que ha estat validat.</td></tr>';
             showAlert('El resum SIF és actual, però no s’ha pogut carregar el llistat: ' + error.message, 'warning');

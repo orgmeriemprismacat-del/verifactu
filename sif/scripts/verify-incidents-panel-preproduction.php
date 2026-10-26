@@ -10,6 +10,12 @@ if (PHP_SAPI !== 'cli') {
 $baseDir = dirname(__DIR__);
 $config = require $baseDir . '/config/sif.php';
 $environment = (string) ($config['env'] ?? 'local');
+$runtimeRevision = strtolower(trim((string) (
+    ($config['version_governance'] ?? [])['runtime_git_revision'] ?? ''
+)));
+$expectedRevision = strtolower(trim((string) (
+    getenv('SIF_UC008_EXPECTED_GIT_REVISION') ?: ''
+)));
 
 $result = [
     'ok' => false,
@@ -18,6 +24,8 @@ $result = [
     'environment' => $environment,
     'executed_at' => (new DateTimeImmutable('now'))->format(DATE_ATOM),
     'php_version' => PHP_VERSION,
+    'runtime_git_revision' => $runtimeRevision !== '' ? $runtimeRevision : null,
+    'expected_git_revision' => $expectedRevision !== '' ? $expectedRevision : null,
     'checks' => [],
 ];
 
@@ -27,6 +35,25 @@ if (!in_array($environment, ['test', 'preproduction'], true)) {
     output($result, 1);
 }
 $result['checks']['environment_not_production'] = true;
+// Reject absent or mismatched release fingerprints before touching the DB or
+// starting the preflight/E2E scripts. Selectively recovered from PR #236.
+$result['checks']['runtime_git_revision_valid'] =
+    preg_match('/^[0-9a-f]{40}$/D', $runtimeRevision) === 1;
+$result['checks']['expected_git_revision_valid'] =
+    preg_match('/^[0-9a-f]{40}$/D', $expectedRevision) === 1;
+$result['checks']['runtime_git_revision_matches_expected'] =
+    $result['checks']['runtime_git_revision_valid']
+    && $result['checks']['expected_git_revision_valid']
+    && hash_equals($expectedRevision, $runtimeRevision);
+
+$revisionFailed = array_keys(array_filter(
+    $result['checks'],
+    static fn ($ok): bool => $ok !== true
+));
+if ($revisionFailed !== []) {
+    $result['failed'] = $revisionFailed;
+    output($result, 1);
+}
 
 $preflight = runJsonScript($baseDir . '/scripts/preflight-incidents-panel.php');
 $result['preflight'] = $preflight['json'];

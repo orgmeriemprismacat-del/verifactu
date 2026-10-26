@@ -1,0 +1,61 @@
+name: UC-008 evidence contract
+
+on:
+  pull_request:
+    paths:
+      - 'sif/scripts/validate-uc008-evidence.php'
+      - 'sif/scripts/verify-incidents-panel-preproduction.php'
+      - 'sif/scripts/lib/Uc008EvidenceContract.php'
+      - 'intranet/SifUc008BridgeEvidence.php'
+      - 'intranet/scripts/uc008-bridge-preflight.php'
+      - 'intranet/tests/test-uc008-bridge-evidence.php'
+      - 'intranet/js/sif-verifactu.js'
+      - 'intranet/sif-verifactu.php'
+      - 'intranet/tests/uc008-intranet-read-contract.test.cjs'
+      - 'sif/tests/run-uc008-evidence-contract.php'
+      - '.github/workflows/uc008-evidence-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of validator and contract
+        run: |
+          php -l sif/scripts/validate-uc008-evidence.php
+          php -l sif/scripts/verify-incidents-panel-preproduction.php
+          php -l sif/scripts/lib/Uc008EvidenceContract.php
+          php -l sif/tests/run-uc008-evidence-contract.php
+          php -l intranet/SifUc008BridgeEvidence.php
+          php -l intranet/scripts/uc008-bridge-preflight.php
+          php -l intranet/tests/test-uc008-bridge-evidence.php
+          php -l intranet/sif-verifactu.php
+      - name: Offline contract tests (synthetic evidence only)
+        run: php sif/tests/run-uc008-evidence-contract.php
+      - name: Node intranet read-only JSON contract
+        run: |
+          node --check intranet/js/sif-verifactu.js
+          node --check intranet/tests/uc008-intranet-read-contract.test.cjs
+          node intranet/tests/uc008-intranet-read-contract.test.cjs
+      - name: Offline PRE bridge and constructor regressions
+        run: php intranet/tests/test-uc008-bridge-evidence.php
+      - name: Fail-closed wrong environment before DB or secrets
+        env:
+          SIF_ENV: production
+        run: |
+          set +e
+          output=$(php intranet/scripts/uc008-bridge-preflight.php)
+          status=$?
+          set -e
+          test "$status" -eq 2
+          printf '%s' "$output" | grep -q UC008_PRE_BRIDGE_ENVIRONMENT_BLOCKED
