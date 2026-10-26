@@ -100,5 +100,36 @@
       "sha256": "3f403fa145db3a1774d530acaf11579ed2573d077b68626ea56587c622003416",
       "git_blob": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08"
     }
-  ]
+  ],
+  "pull_request": {
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1329",
+    "state": "OPEN_DRAFT",
+    "source_code_head": "b9bda65f582bf6abd08072658ff3dabd9f7ce6a2"
+  },
+  "github_actions_observed": {
+    "commit": "b9bda65f582bf6abd08072658ff3dabd9f7ce6a2",
+    "runs": [
+      40272132091,
+      40272132330
+    ],
+    "jobs": [
+      {
+        "id": 121407017851,
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 121407017930,
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 121407017912,
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "cause": "not established; no executed steps returned",
+    "local_pass_is_not_ci_pass": true
+  }
 }

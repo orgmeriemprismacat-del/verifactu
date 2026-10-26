@@ -101,3 +101,25 @@ La seqüència concreta de rutes, flags, esquemes i permisos és al
 Integració efectiva pendent dels checks/revisió de la PR; la suite global
 està bloquejada pel carregador USOC de main. Hosting i desplegament no verificats.
 La manca d'accés no és un resultat satisfactori de validació.
+
+
+## Publicació i checks d'integració
+
+[PR #1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329),
+OPEN/DRAFT, head de codi `b9bda65f582bf6abd08072658ff3dabd9f7ce6a2`.
+La PR agrupa la candidata selectiva sobre main i la correcció dependent,
+preservant la PR #930 original.
+
+Al head de codi, el workflow UC044
+[40272132091](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40272132091)
+retorna `failure` als jobs `uc044-offline` (121407017851) i
+`uc044-mysql-http` (121407017930). El workflow SIF
+[40272132330](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40272132330),
+job `sif-tests` (121407017912), també retorna `failure`. El connector de
+passos de cadascun dels tres jobs retorna **steps=[]**. Això no acredita cap
+execució PHP/Node/MySQL a Actions ni identifica la causa del rebuig d'arrencada.
+No es declara un PASS de CI a partir dels PASS locals.
+
+La PR es conserva en esborrany, sense merge ni bypass de comprovacions.
+Els eventuals commits posteriors d'evidència només documenten aquest head de
+codi; no transformen els resultats dels seus workflows en checks del nou SHA.
