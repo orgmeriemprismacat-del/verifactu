@@ -112,9 +112,49 @@ final class Uc118Uc091GroupHandoff
             'presentation_session' => [self::SESSION_SLOT => $session[self::SESSION_SLOT] ?? null],
             'token' => $token,
             'session_id' => $sessionId,
-            // Only an in-request local variable. Never serialize this into WEB session.
-            'secret' => $secret,
+            // Bound to the successful POST verification instant, not the later
+            // end of a possibly slow enrollment transaction.
+            'verified_at' => $now,
         ];
+    }
+
+    /**
+     * Required also for internal callers of DescompteGrup::enviarDades().
+     * Check the signed GET->POST consent *again* before opening the legacy DB,
+     * reserving IDPAG or dispatching any SMTP. Never trust the boolean flag
+     * or a caller-supplied signing key by itself.
+     */
+    public static function assertVerifiedBeforeEffects(mixed $handoff, array $context, int $now): void
+    {
+        self::assertContext($context);
+        if (!is_array($handoff)
+            || !is_string($handoff['request_key'] ?? null)
+            || !hash_equals($context['request_key'], $handoff['request_key'])
+            || !is_string($handoff['commercial_sha256'] ?? null)
+            || !hash_equals($context['commercial_sha256'], $handoff['commercial_sha256'])
+            || !is_array($handoff['quote'] ?? null)
+            || array_key_exists('group_payload_sha256', $handoff['quote'])
+            || !is_array($handoff['presentation_session'] ?? null)
+            || !is_string($handoff['token'] ?? null)
+            || !is_string($handoff['session_id'] ?? null)
+            || $handoff['session_id'] === ''
+            || !is_int($handoff['verified_at'] ?? null)
+            || $handoff['verified_at'] < 1
+            || $handoff['verified_at'] > $now
+            || $now - $handoff['verified_at'] > 60
+        ) {
+            throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+        }
+        self::assertCommercialIdentity($context, $handoff['quote']);
+        try {
+            Uc091GroupQuotePresentationGate::verifySubmitted(
+                $handoff['presentation_session'], $handoff['token'], $handoff['quote'],
+                $context['request_key'], $handoff['session_id'],
+                self::signingSecret(), $now
+            );
+        } catch (DomainException|InvalidArgumentException $error) {
+            throw new DomainException('UC118_UC091_HANDOFF_INVALID', 0, $error);
+        }
     }
 
     /**
@@ -135,8 +175,9 @@ final class Uc118Uc091GroupHandoff
             || !is_array($handoff['presentation_session'] ?? null)
             || !is_string($handoff['token'] ?? null)
             || !is_string($handoff['session_id'] ?? null)
-            || !is_string($handoff['secret'] ?? null)
-            || strlen($handoff['secret']) < 32
+            || !is_int($handoff['verified_at'] ?? null)
+            || $handoff['verified_at'] <= 0
+            || $handoff['verified_at'] > time()
             || preg_match('/^[a-f0-9]{64}$/D', $finalPayloadHash) !== 1
             || $idpag <= 0
             || count($insertedIds) < 3
@@ -149,11 +190,15 @@ final class Uc118Uc091GroupHandoff
         // This final hash is intentionally NOT signed in the previous GET.
         // The UC-091 journal compares it with the real enrollment attempt.
         $quote['group_payload_sha256'] = $finalPayloadHash;
-        return Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
+        $stage = Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
             $db, $handoff['presentation_session'], $idpag, $requestKey,
             $quote, $insertedIds, $handoff['token'],
-            $handoff['session_id'], $handoff['secret'], time()
+            $handoff['session_id'], self::signingSecret(), $handoff['verified_at']
         );
+        if ($stage !== 'STAGED_UNCOMMITTED') {
+            throw new DomainException('UC118_UC091_UNEXPECTED_QUOTE_STAGE');
+        }
+        return $stage;
     }
 
     public static function invalidate(array &$session): void
