@@ -1,5 +1,11 @@
 # UC-108 · Tastet gratuït — dossier d'auditoria vigent
 
+> **Revalidació del 14/10/2026, main `78e6878c15b86092f80fc294c69df74a97a77d6c`:** [consolidació de confirmació, recorregut real, procedència i pendents](17-consolidacio-confirmacio-i-recorregut-2026-10-14.md), [resultats i blobs provats](18-resultats-consolidacio-2026-10-14.json).
+>
+> **SUPERADA PER la fitxa 17, només per a l'estat executable i les rutes revalidades:** la lectura dels documents 00–05 que situava tot el handler desenvolupat a `codi-drive`, el token v2 pendent i els JS sense consumidors canònics. A main hi ha confirmació POST amb token, plantilles consumidores i una alta que retorna 503; el catàleg actual és de només lectura. Això no acredita un circuit d'alta ni desplegament.
+>
+> La fitxa 17 registra una correcció de seguretat candidata, amb impacte explícit sobre un format legacy manipulable; no aprova caducitats ni activa cap flag. **UC-108 continua NO-GO.** Les entrades datades següents es conserven com a cronologia, no com a certificació del HEAD actual.
+
 **Estat funcional: NO-GO.** Documentació i helpers parcials validats; cap evidència de desplegament de la UC.
 
 ## Documents de consulta i evidència

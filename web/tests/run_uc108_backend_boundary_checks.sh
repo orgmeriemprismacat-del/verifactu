@@ -33,3 +33,6 @@ php "$WEB_DIR/tests/uc108_composed_read_transaction_test.php"
 php "$WEB_DIR/tests/uc108_strict_composed_transaction_test.php"
 php "$WEB_DIR/tests/uc108_strict_read_session_test.php"
 php "$WEB_DIR/tests/uc108_named_lock_contention_test.php"
+
+# Canonical confirmation security and recovery (offline, without activating signup).
+bash "$WEB_DIR/tests/run_uc108_confirmation_checks.sh"

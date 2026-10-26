@@ -1,0 +1,88 @@
+{
+  "uc": "UC-108",
+  "date": "2026-10-14",
+  "baseline_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "baseline_tree": "b67889ed369c932ac3bc1830112b423cca759050",
+  "uc_status": "NO_GO",
+  "implementation_status": "BRANCH_CANDIDATE_NOT_MERGED",
+  "environment": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "source_materialization": "selected connector-read files reconstructed and baseline Git blob hashes verified",
+    "full_clone": false
+  },
+  "executed": {
+    "token": {
+      "result": "PASS",
+      "assertions": 204
+    },
+    "endpoint_cli": {
+      "result": "PASS",
+      "scenarios": 17,
+      "assertions": 102,
+      "real_components": [
+        "canonical endpoint",
+        "token"
+      ],
+      "doubles": [
+        "database",
+        "confirmation renderer"
+      ]
+    },
+    "recovery_js": {
+      "result": "PASS",
+      "assertions": 82,
+      "real_components": [
+        "inline template script"
+      ],
+      "doubles": [
+        "DOM",
+        "jQuery AJAX error hook"
+      ]
+    },
+    "php_lint": {
+      "result": "PASS",
+      "files": 5
+    },
+    "bash_syntax": {
+      "result": "PASS",
+      "files": 2
+    }
+  },
+  "baseline_security": {
+    "result": "FAIL_REPRODUCED",
+    "synthetic_original_id": 1234,
+    "synthetic_id_after_iv_change": 9234,
+    "unbound_v2_accepted_different_route": true
+  },
+  "not_executed": [
+    "complete pre-existing UC108 backend suite",
+    "complete repository tests",
+    "new PR CI",
+    "HTTP/Apache",
+    "full browser E2E",
+    "MySQL and concurrent clients",
+    "SMTP",
+    "Moodle",
+    "production checks"
+  ],
+  "forbidden_operations_performed": [],
+  "source_references": {
+    "main_token_blob": "51c2bc51f7d68cc36dabf311388d7035a53caaad",
+    "codi_drive_token_blob": "588dd6c8ded4247dfde4dc1a32f2feae20877a4f",
+    "codi_drive_token_test_blob": "0f3598fbd60a9d6af144946c2b2f6f8ef9e7fbbd",
+    "original_confirmation_endpoint_blob": "1dcae17974dae399f747c86aa61ca205bc429bbb",
+    "unchanged_signup_stub_blob": "d463f9b25d51f3de9c6d2b6c706d74f7edd833ac"
+  },
+  "candidate_git_blobs": {
+    "web/Uc108ConfirmationToken.php": "f3c9b4251bc6b6a79fd78d2108516e02cc9b19d1",
+    "web/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php": "dbdf023384f4a8f824d2a453b44a7a02fa8e1d7b",
+    "web/pagina_confirmacio_tastets_automatic.php": "d64f2bb4c9a0814063e5ba8a33f69aa4a5077534",
+    "web/tests/uc108_confirmation_token_test.php": "3450952ab522bc3865049a3fbe6c1ef95c8f2097",
+    "web/tests/uc108_confirmation_endpoint_test.php": "df64117d3bebb06bcd63141af20f2a67c653f35c",
+    "web/tests/uc108_confirmation_recovery_test.cjs": "51581e199f9ae7a2e9f751006c9f8c582f17ec34",
+    "web/tests/run_uc108_confirmation_checks.sh": "bf3a08bb47810955a56fc97d1c7be39077ff6ed3",
+    "web/tests/run_uc108_backend_boundary_checks.sh": "df812bd86f7c1c5cb6b9be58dfeafce77ab9fc81"
+  },
+  "note": "388 assertions in the new offline subset; not an enrollment E2E or a full-UC PASS. Compatibility change pending review before merge."
+}
