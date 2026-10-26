@@ -31,4 +31,14 @@ try {
     $p->assertBound($test,$binding);
     throw new RuntimeException('Unexpected acceptance');
 } catch (DomainException) { ++$n; }
+$test=$proof;$test['evidence_ref']='https://example.test/consent';
+try {
+    $p->assertBound($test,$binding);
+    throw new RuntimeException('Unexpected acceptance of external URL');
+} catch (DomainException) { ++$n; }
+$test=$proof;$test['evidence_ref']='custom://internal-token';
+try {
+    $p->assertBound($test,$binding);
+    throw new RuntimeException('Unexpected acceptance of URL scheme');
+} catch (DomainException) { ++$n; }
 echo "UC090 consent proof: {$n} PASS\n";
