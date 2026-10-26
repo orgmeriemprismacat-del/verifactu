@@ -19,7 +19,7 @@ final class ReadOnlyProjectionPdo extends \PDO {
     public function prepare(string $sql, array $options = []): \PDOStatement|false {
         if (!str_starts_with($sql, 'SELECT') || !str_contains($sql, "pt.ESTAT = 'CONFIRMED'")
             || !str_contains($sql, "pt.SOURCE_CHANNEL = 'INTRANET'")) throw new \LogicException('Unexpected SQL');
-        if (str_contains($sql, 'LIMIT 101') &&
+        if (str_contains($sql, 'SELECT DISTINCT pa.UUID_FACTURA') &&
             (!str_contains($sql, "pa.TIPUS_ASSIGNACIO = 'INVOICE_PAYMENT'")
             || substr_count($sql, 'NOT EXISTS') !== 2
             || !str_contains($sql, 'pa.IMPORT_ASSIGNAT = pt.IMPORT')
@@ -36,7 +36,7 @@ final class ReadOnlyProjectionStatement extends \PDOStatement {
     public function __construct(private string $sql) {}
     public function execute(?array $params = null): bool { $this->params = $params ?? []; return true; }
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array {
-        if (str_contains($this->sql, 'LIMIT 101')) {
+        if (str_contains($this->sql, 'SELECT DISTINCT pa.UUID_FACTURA')) {
             if ($this->params[0] !== '' || in_array(getenv('UC002_RECOVERY_CASE'), ['mixed_discovery', 'duplicated_discovery', 'partial_discovery'], true)) return [];
             $rows = []; for ($i = 1; $i <= 101; ++$i) $rows[] = ['UUID_FACTURA' => sprintf('11111111-1111-4111-8111-%012d', $i)];
             return $rows;
@@ -49,6 +49,7 @@ final class ReadOnlyProjectionStatement extends \PDOStatement {
         ];
         $scenario = getenv('UC002_RECOVERY_CASE') ?: 'ordinary';
         if ($scenario === 'missing') return [];
+        if ($scenario === 'oversized') return array_fill(0, 101, $row);
         if ($scenario === 'installment') $row['TIPUS_ASSIGNACIO'] = 'INSTALLMENT_PAYMENT';
         if ($scenario === 'missing_type') unset($row['TIPUS_ASSIGNACIO']);
         if ($scenario === 'shared') $row['PAYMENT_ALLOCATION_COUNT'] = '2';
@@ -109,7 +110,7 @@ try {
         $check('discovery excludes mismatched receipt or duplicate invoice allocation: ' . $case,
             $exit === 0 && $json['invoices'] === [] && !$opened);
     }
-    foreach (['installment', 'missing_type', 'shared', 'mixed_invoice', 'wrong_total', 'invalid_uuid', 'missing'] as $scenario) {
+    foreach (['installment', 'missing_type', 'shared', 'mixed_invoice', 'wrong_total', 'invalid_uuid', 'missing', 'oversized'] as $scenario) {
         [$exit, $json, $stderr, $opened] = $run(
             ['11111111-1111-4111-8111-111111111111', '--apply'], $scenario, '1');
         $check('unsafe or missing original receipt fails closed before WEB writer: ' . $scenario,
