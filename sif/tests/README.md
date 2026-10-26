@@ -10,6 +10,41 @@ Community 8.4.10. Els binaris, les dades, les credencials i els logs viuen
 exclusivament a `sif/var/`, exclòs de Git. No requereix Composer ni servei
 Windows global. MySQL escolta només a `127.0.0.1:3307`, amb MySQL X desactivat.
 
+## UC-058 — contracte offline de propietat dels consumidors (PR #1220)
+
+El contracte `Contract/uc058-consumer-ownership-no-db.php` **no** es descobreix
+automàticament amb `run-tests.php`: la suite general només carrega les carpetes
+`Database/`, `Integration/` i `Unit/`, i pot reinicialitzar `sif_test*`.
+Per provar l'exclusivitat dels consumidors de notificacions sense obrir MySQL,
+sense tocar dades i sense enviar correus, s'ha afegit un **punt d'entrada explícit**
+al repositori:
+
+```text
+php -l sif/tests/run-uc058-contracts-no-db.php
+php -l sif/tests/Contract/uc058-consumer-ownership-no-db.php
+php sif/tests/run-uc058-contracts-no-db.php
+```
+
+El runner només accepta PHP CLI, no carrega `tests/bootstrap.php`, no necessita
+`pdo_mysql` ni secrets i delega directament al contracte. Aquest llegeix
+exclusivament fitxers PHP i `sif/config/pay-domain-deployment.json` del
+checkout, retorna **codi 0** quan totes les comprovacions són PASS i **1**
+si alguna falla (2 si la invocació del runner és incorrecta).
+
+L'abast de la comprovació és **estructural**: propietat exclusiva CURS versus
+PACK/GRUP/REGAL, ruta de lot i UUID, estats terminals/pendent futur, i packaging
+privat de l'inspector #1020 amb estat pre/postintegració complet. No prova
+enviament, cobrament confirmat, carrera MySQL ni recepció d'un correu.
+El `--dry-run` dels workers és un altre flux i **no** s'activa aquí.
+
+**Estat a 21/10/2026:** runner i contracte versionats a la PR #1220, que
+segueix oberta i en esborrany; PHP natiu, MySQL, SMTP, E2E i builder PAY
+**NO EXECUTATS per ajornament**. Les comprovacions JS/V8 fetes en altres
+blobs no substitueixen la comanda PHP anterior ni certifiquen cap entorn.
+Consulteu el [dossier UC-058](../../documentacio/04-casos-us/UC-058/2026-10-21-auditoria-contracte-propietat-consumidors.md).
+
+---
+
 ## Com interpretar aquest README
 
 Les instruccions d'execució són vives. En canvi, els recomptes i execucions datades que apareixen més avall són **evidència històrica del commit/tall indicat** i no s'han d'usar com a resultat de `main` actual.
