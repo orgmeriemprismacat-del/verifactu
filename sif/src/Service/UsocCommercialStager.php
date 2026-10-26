@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -281,6 +282,10 @@ final class UsocCommercialStager
         );
 
         if ($operation === null) {
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                $db,
+                $this->requiredString($context['participant']['nif'] ?? null, 'participant nif')
+            );
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [

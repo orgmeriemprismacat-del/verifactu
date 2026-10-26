@@ -2,10 +2,17 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
+
 final class CommercialOperationPartyRepository
 {
     public function insert(\PDO $db, array $party): array
     {
+        CommercialOperationPartyDocumentCapacityGuard::assertRoleValue($party['party_role'], $party['nif_cif']);
+        if ($party['party_role'] === 'PARTICIPANT' && $party['nif_cif'] !== null) {
+            // Also protect an incomplete replay that creates its missing party.
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($db, $party['nif_cif']);
+        }
         $db->prepare(
             'INSERT INTO commercial_operation_party (
                 UUID_OPERATION, PARTY_KEY, PARTY_ROLE, LEGACY_PERSON_ID,

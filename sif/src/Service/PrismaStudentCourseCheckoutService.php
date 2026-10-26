@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\PrismaStudentDiscountPolicy;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -241,6 +242,10 @@ final class PrismaStudentCourseCheckoutService
                 }
             } else {
                 $createdOperation = true;
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                    $sifDb,
+                    (string) $enrollment['DNI']
+                );
                 $uuidOperation = $this->uuids->generate();
                 $this->operations->insert($sifDb, [
                     'uuid_operation' => $uuidOperation,

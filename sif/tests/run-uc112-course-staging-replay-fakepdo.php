@@ -20,6 +20,15 @@ final class Uc112StageReplayPdo extends PDO
     public array $lines = [];
     public int $reads = 0;
     public int $writes = 0;
+    // Keep metadata reads separate from the existing commercial-read counts.
+    public int $documentCapacityReads = 0;
+    public array $documentColumnRows = [
+        [
+            'DATA_TYPE' => 'varchar', 'CHARACTER_MAXIMUM_LENGTH' => 30,
+            'IS_NULLABLE' => 'YES', 'EXTRA' => '',
+        ],
+    ];
+    public ?string $documentCapacityFailure = null;
     public bool $transactionOpen = true;
     // Mimic two requests racing for the same idempotency key.
     public bool $missNextIdempotencyLookup = false;
@@ -43,6 +52,8 @@ final class Uc112StageReplayStmt extends PDOStatement
 {
     private array $rows = [];
     private int $affected = 0;
+    private bool $metadataQuery = false;
+    private bool $metadataFetched = false;
 
     public function __construct(private Uc112StageReplayPdo $db, private string $sql) {}
 
@@ -52,6 +63,17 @@ final class Uc112StageReplayStmt extends PDOStatement
         $s = preg_replace('/\s+/', ' ', strtoupper(trim($this->sql)));
         $this->rows = [];
         $this->affected = 0;
+        $this->metadataQuery = false;
+        $this->metadataFetched = false;
+
+        if (str_starts_with($s, 'SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA FROM INFORMATION_SCHEMA.COLUMNS')
+            && str_contains($s, "TABLE_NAME = 'COMMERCIAL_OPERATION_PARTY'")
+            && str_contains($s, "COLUMN_NAME = 'NIF_CIF'")) {
+            $this->metadataQuery = true;
+            $this->rows = $this->db->documentColumnRows;
+            ++$this->db->documentCapacityReads;
+            return $this->db->documentCapacityFailure !== 'execute_false';
+        }
 
         if (str_starts_with($s, 'INSERT INTO COMMERCIAL_OPERATION (')
             && $this->db->insertIntegrityError !== null) {
@@ -135,7 +157,50 @@ final class Uc112StageReplayStmt extends PDOStatement
     {
         $rows = $this->rows;
         $this->rows = [];
+        $this->metadataFetched = $this->metadataQuery;
+        if ($this->metadataQuery && $this->db->documentCapacityFailure === 'fetch_hy000') {
+            // A valid-looking prefix cannot prove the metadata read completed.
+            return array_slice($rows, 0, 1);
+        }
         return $rows;
+    }
+
+    public function errorCode(): ?string
+    {
+        if ($this->metadataQuery) {
+            if ($this->db->documentCapacityFailure === 'error_code_empty') {
+                return '';
+            }
+            if ($this->metadataFetched && $this->db->documentCapacityFailure === 'fetch_hy000') {
+                return 'HY000';
+            }
+        }
+        return '00000';
+    }
+
+    public function errorInfo(): array
+    {
+        if ($this->metadataQuery) {
+            if ($this->metadataFetched && $this->db->documentCapacityFailure === 'fetch_hy000') {
+                return ['HY000', 2013, 'Synthetic partial metadata read'];
+            }
+            if ($this->db->documentCapacityFailure === 'driver_code') {
+                return ['00000', 2013, null];
+            }
+            if ($this->db->documentCapacityFailure === 'driver_message') {
+                return ['00000', null, 'Synthetic metadata warning'];
+            }
+        }
+        return ['00000', null, null];
+    }
+
+    public function closeCursor(): bool
+    {
+        if ($this->metadataQuery && $this->db->documentCapacityFailure === 'close_false') {
+            return false;
+        }
+        $this->rows = [];
+        return true;
     }
 
     public function rowCount(): int
@@ -426,6 +491,97 @@ try {
         && count($db->operations) === 2);
     $check('next installment retains paid-before balance',
         json_decode($db->operations[$next['uuid_operation']]['PRICE_SNAPSHOT_JSON'], true)['paid_before'] === '20.00');
+
+    // UC087 native fixtures are prepared here; no real schema or SQL engine
+    // is involved. Each case owns its synthetic connection and state.
+    $capacityStage = static fn (Uc112StageReplayPdo $connection, array $candidate) =>
+        (new CoursePaymentCommercialStager(new UuidGenerator()))->stage(
+            $connection, $candidate, 42, '20.00', '0.00', '50.00', true, 'uc087-capacity-synthetic'
+        );
+    $longContext = $context;
+    $longDocument = 'ABCDEFGHIJKLMNOPQRSTUVWXY12345';
+    $longContext['inscription']['DNI'] = $longDocument;
+
+    $oldCapacityDb = new Uc112StageReplayPdo();
+    $oldCapacityDb->documentColumnRows[0]['CHARACTER_MAXIMUM_LENGTH'] = 20;
+    $reject('30-character document on schema20 is denied before any commercial INSERT', 409,
+        static fn () => $capacityStage($oldCapacityDb, $longContext));
+    $check('schema20 refusal leaves no partial operation, participant or line',
+        $oldCapacityDb->documentCapacityReads === 1 && $oldCapacityDb->writes === 0
+        && $oldCapacityDb->operations === [] && $oldCapacityDb->parties === []
+        && $oldCapacityDb->lines === []);
+
+    $longCapacityDb = new Uc112StageReplayPdo();
+    $longStage = $capacityStage($longCapacityDb, $longContext);
+    $longParticipant = $longCapacityDb->parties[array_key_first($longCapacityDb->parties)];
+    $check('schema30 stores the complete 30-character academic document verbatim',
+        $longStage['operation_created'] && $longCapacityDb->writes === 3
+        && $longParticipant['NIF_CIF'] === $longDocument);
+    $capacityReadsBeforeReplay = $longCapacityDb->documentCapacityReads;
+    $longCapacityDb->documentColumnRows = [];
+    $longReplay = $capacityStage($longCapacityDb, $longContext);
+    $check('complete immutable replay does not require a new capacity read or INSERT',
+        !$longReplay['operation_created']
+        && $longReplay['uuid_operation'] === $longStage['uuid_operation']
+        && $longReplay['uuid_operation_line'] === $longStage['uuid_operation_line']
+        && $longCapacityDb->documentCapacityReads === $capacityReadsBeforeReplay
+        && $longCapacityDb->writes === 3
+        && $longCapacityDb->parties[array_key_first($longCapacityDb->parties)]['NIF_CIF'] === $longDocument);
+
+    $shortCapacityDb = new Uc112StageReplayPdo();
+    $shortCapacityDb->documentColumnRows[0]['CHARACTER_MAXIMUM_LENGTH'] = 20;
+    $shortStage = $capacityStage($shortCapacityDb, $context);
+    $check('schema20 continues to store an existing short academic document',
+        $shortStage['operation_created'] && $shortCapacityDb->writes === 3
+        && $shortCapacityDb->parties[array_key_first($shortCapacityDb->parties)]['NIF_CIF']
+            === $context['inscription']['DNI']);
+
+    $readyDocumentColumn = [
+        'DATA_TYPE' => 'varchar', 'CHARACTER_MAXIMUM_LENGTH' => 30,
+        'IS_NULLABLE' => 'YES', 'EXTRA' => '',
+    ];
+    foreach ([
+        'missing column' => [],
+        'wrong column type' => [array_replace($readyDocumentColumn, ['DATA_TYPE' => 'char'])],
+        'insufficient actual capacity' => [array_replace($readyDocumentColumn, ['CHARACTER_MAXIMUM_LENGTH' => 8])],
+        'not nullable column' => [array_replace($readyDocumentColumn, ['IS_NULLABLE' => 'NO'])],
+        'generated column' => [array_replace($readyDocumentColumn, ['EXTRA' => 'VIRTUAL GENERATED'])],
+    ] as $capacityLabel => $columnRows) {
+        $invalidCapacityDb = new Uc112StageReplayPdo();
+        $invalidCapacityDb->documentColumnRows = $columnRows;
+        $reject($capacityLabel . ' refuses new staging', 409,
+            static fn () => $capacityStage($invalidCapacityDb, $context));
+        $check($capacityLabel . ' never leaves commercial writes',
+            $invalidCapacityDb->writes === 0 && $invalidCapacityDb->operations === []
+            && $invalidCapacityDb->parties === [] && $invalidCapacityDb->lines === []);
+    }
+
+    foreach ([
+        'execute_false', 'fetch_hy000', 'error_code_empty',
+        'driver_code', 'driver_message', 'close_false',
+    ] as $capacityFailure) {
+        $failedReadDb = new Uc112StageReplayPdo();
+        $failedReadDb->documentCapacityFailure = $capacityFailure;
+        $reject('metadata ' . $capacityFailure . ' refuses staging as unavailable', 503,
+            static fn () => $capacityStage($failedReadDb, $context));
+        $check('metadata ' . $capacityFailure . ' cannot authorize commercial INSERT',
+            $failedReadDb->documentCapacityReads === 1 && $failedReadDb->writes === 0
+            && $failedReadDb->operations === [] && $failedReadDb->parties === []
+            && $failedReadDb->lines === []);
+    }
+
+    $partialCapacityDb = new Uc112StageReplayPdo();
+    $partialStage = $capacityStage($partialCapacityDb, $longContext);
+    $partialCapacityDb->parties = [];
+    $partialCapacityDb->documentColumnRows[0]['CHARACTER_MAXIMUM_LENGTH'] = 20;
+    $partialWritesBefore = $partialCapacityDb->writes;
+    $reject('existing operation with missing long-document participant still checks physical capacity', 409,
+        static fn () => $capacityStage($partialCapacityDb, $longContext));
+    $check('incomplete replay cannot insert a truncated or substitute participant',
+        $partialCapacityDb->writes === $partialWritesBefore
+        && count($partialCapacityDb->operations) === 1
+        && isset($partialCapacityDb->operations[$partialStage['uuid_operation']])
+        && $partialCapacityDb->parties === [] && count($partialCapacityDb->lines) === 1);
 } catch (Throwable $error) {
     echo '[FAIL] unexpected ' . get_class($error) . ': ' . $error->getMessage() . PHP_EOL;
     ++$failed;
