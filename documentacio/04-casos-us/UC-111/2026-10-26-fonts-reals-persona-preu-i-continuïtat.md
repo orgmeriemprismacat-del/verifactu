@@ -1,5 +1,11 @@
 # UC-111 A111-01 · contrast de fonts originals i continuïtat acadèmica (26/10/2026)
 
+**Continuació posterior amb execució PHP real:** [runner corregit, testimoni v2,
+guard transaccional, proves amb #1018 i qualificació d'`external_identity_link`](2026-10-26-execucio-offline-i-limits-integracio.md).
+Les indicacions «NO EXECUTAT» de sota descriuen els talls històrics corresponents;
+el nou dossier i l'evidència fixen els resultats dels blobs actuals. No acredita
+MySQL real, hosting ni E2E, ni elimina el contracte pendent de #1173.
+
 **Abast:** PR #1109, sense fusionar ni activar. Auditoria de dependències estrictament sobre dades WEB acadèmiques, identificació del titular de dret i preu comercial/fiscal JASOM. **No és una decisió comercial nova**; l'única concessió per persona després del cobrament íntegre ja està aprovada per `DEC-USOC-JASOM-SALDOS-2026-10-15-01`. Es conserva `original/` i `codi-drive/` com a fonts de contrast, sense copiar cap escriptor insegur.
 
 ## Fonts contrastades i límits de confiança

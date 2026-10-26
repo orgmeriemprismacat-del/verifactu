@@ -1,5 +1,15 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+**Continuació executable #1109 · 26/10/2026:** [correccions, fonts reals,
+proves PHP executades i contractes pendents](2026-10-26-execucio-offline-i-limits-integracio.md).
+33 lints, 17 runners WEB (inclosa composició amb el client real #1018), gates
+SIF i proves de dependència executats offline. Inclou el candidat existent
+`external_identity_link` i explica per què no acredita encara la factory.
+Regles comercials ja aprovades; manca d'integració/procedència, sense nou
+tràmit de Secretaria. La UC continua parcial, sense merge ni activació.
+
+Les fotografies històriques de sota no substitueixen aquesta evidència datada.
+
 **Tall de revisió:** 09/10/2026 · **`main` de partida:** `3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`.
 
 **Estat:** **AUDITORIA PARCIAL CONTRASTADA · NO APTA PER CERTIFICAR PROD NI LLIURAMENT FINAL**. La documentació vigent en aquesta carpeta és una auditoria de diferències i contractes revalidats, **no** una còpia acrítica del paquet històric.
