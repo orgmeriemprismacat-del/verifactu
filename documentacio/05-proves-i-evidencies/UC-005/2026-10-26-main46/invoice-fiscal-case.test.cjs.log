@@ -1,4 +1,5 @@
 PASS absent workflow bootstrap preserves read-only behavior despite forged read capabilities
+PASS an existing UC074 approval remains reachable with common workflow enabled, through one selected form and no browser fiscal identifiers
 PASS valid bootstrap enables a case request; missing facts and justification never reach transport
 PASS request freezes exact strings and canonical modes; proposal amounts render safely without private server fields
 PASS common workflow and legacy asset coexist with one form; an uncertain execution blocks clearing or navigating
@@ -13,4 +14,4 @@ PASS changing the invoice aborts and discards a stale proposal response instead 
 PASS legal-only draft participates in the native discard guard and survives a rejected discard
 PASS explicit renewal of an expired unexecuted case preserves facts and uses a fresh functional UUID only on the next request
 PASS confirmed, started, uncertain and completed cases retain their recovery identity and never expose proposal renewal
-PASS 15 workflow browser groups
+PASS 16 workflow browser groups

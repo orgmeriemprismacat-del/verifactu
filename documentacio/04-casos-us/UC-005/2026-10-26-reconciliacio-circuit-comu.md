@@ -61,7 +61,7 @@ El contrast per rutes homòlogues/noms a `codi-drive/` i `original/` no troba aq
 | Serveis + SQL modelat | proposta comuna / executor comú / lector tipat / aprovació real i snapshot | 37 / 39 / 26 / 13 PASS |
 | Serveis + SQL modelat | estat durable comú / productor destinatari / snapshot executable / context aprovat | 48 / 22 / 26 / 38 PASS |
 | Serveis i emissor reals + SQL en memòria | confirm UC005 R1/R3/R4 I/S, mixt, replay, drift, error terminal | 183 PASS |
-| Navegador real, HTTP sintètic | comú amb asset UC005 / lectura / UC005 DOM / UC005 Chromium | 15 grups / 40 / 27 / 20 PASS |
+| Navegador real, HTTP sintètic | comú amb asset UC005 / lectura / UC005 DOM / UC005 Chromium | 16 grups / 40 / 27 / 20 PASS |
 | HTTP PHP/HMAC real en loopback, sessió i SIF de fixture | circuit comú / UC005 / lectura | 76 / 64 / 65 PASS |
 | Contractes PHP locals | orquestrador UC005 / consumidor comú | 35 / 62 PASS |
 | Revisió estàtica | 9 PHP lint, 3 JS syntax i diff-check | PASS |
@@ -79,3 +79,9 @@ El codi de les sortides suportades té recorregut executor i consumidor implemen
 Les causes/fonts sense productor autoritatiu continuen en revisió. La classificació automàtica general, nova factura UC004 i actuacions dels processos d'origen no s'han certificat com a part d'UC005. L'evidència manual autoritzada ja permet el recorregut R suportat; cap nou assessorament fiscal s'ha substituït amb heurístiques.
 
 Després de publicar/pujar el codi per la responsable: comprovar configuració d'entorn i URL/HMAC fixes, política/versionat, rols/scopes/ACL/pins i esquema existent; usar factures i classificacions sintètiques coherents, amb línies mixtes si escau; executar els tests d'entorn ajornats. Previews anteriors poden requerir regeneració; cap backfill fiscal, nova referència per esquivar idempotència, activació, migració o desplegament autoritzats en aquest lot.
+
+## Verificació final — preservar aprovacions anteriors amb el comú actiu
+
+S'afegeix una selecció explícita del consumidor de rectificacions ja aprovades, també quan el bootstrap comú és vàlid. La pantalla substitueix el formulari actiu i permet tornar al circuit comú, sense crear un cas nou ni transmetre identificadors fiscals des del navegador. La selecció, neteja i navegació es bloquegen davant d'un resultat incert de qualsevol dels dos consumidors. Es preserva la recuperació per status. Chromium exerceix context → load_approved amb el comú habilitat i comprova que no s'envia propose_case ni una emissió; després torna al formulari comú. 16 grups PASS, lectura40/UC00520/HTTP76/lectura65 PASS en la nova passada; la resta de suites no afectades conserva el resultat anterior.
+
+La verificació de la primera publicació (commits e5992523ef683db85e42c3a3536e7f810aca0bca / c2d025fcf390ccf6e401536eb2d1de238fc95fbf / 7c96e7460e8267158170ada2f8068584c00403a9) acredita60/60 blobs coincidents, preservada a published-verification.json. Aquest addendum actualitza les fonts de canal i les seves evidències; els commits contenidors finals fixen els blobs nous.
