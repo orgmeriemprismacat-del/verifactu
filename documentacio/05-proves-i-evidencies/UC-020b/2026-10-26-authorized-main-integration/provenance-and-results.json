@@ -852,5 +852,6 @@
   },
   "environment_validation": "NOT_RUN",
   "deployment": "NOT_RUN",
-  "merge_result": "Recorded separately by GitHub PR1317 and issue1304; no claim of merge before API confirmation"
+  "merge_result": "NOT_MERGED: automatic approval review rejected the merge because the initial no-merge instruction was not unambiguously superseded; no bypass attempted",
+  "approval_status": "PENDING_EXPLICIT_CONFIRMATION_AFTER_AUTO_REVIEW_REJECTION"
 }

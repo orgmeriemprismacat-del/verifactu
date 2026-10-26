@@ -1,6 +1,6 @@
-# UC020/020a–d · Integració autoritzada a main
+# UC020/020a–d · Integració preparada; confirmació d’execució pendent
 
-La responsable demana «podem integra la branca en el main doncs?». [DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04](../../../00-control/01-governanca/DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04.md) registra l’autorització de fusionar #1317, sense autoritzar DDL, flags/grants, FTP o desplegament. La restricció anterior de no fer merge queda superada exclusivament per aquesta consolidació. No hi ha cap nova regla funcional/fiscal.
+La responsable pregunta «podem integra la branca en el main doncs?». [DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04](../../../00-control/01-governanca/DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04.md) queda **PENDENT DE CONFIRMACIÓ EXPLÍCITA D’EXECUCIÓ**. La interpretació inicial d’autorització de merge ha estat rebutjada per la revisió automàtica d’aprovació: la prohibició inicial de merge no es considera inequívocament anul·lada per aquesta pregunta. **RECTIFICADA PER aquesta anotació** la qualificació anterior «autoritzada». Cap merge executat, cap bypass intentat. La candidata és concreta, revisable i provada; no falta desenvolupament per demanar aquesta confirmació.
 
 ## Resultat combinat revisat
 
