@@ -215,6 +215,30 @@ $tests = [
         [$s,$w,$i]=uc016Fixture(); array_pop($s->data['lots']);
         uc016Blocked(static fn()=> $service->sync($s,$w,$i)); uc016Equal([],$w->writes);
     },
+    'malformed fund destination ID cannot alias another enrollment' => static function () use ($service): void {
+        foreach (['701tail', '0701', '7.01e2', true, []] as $alias) {
+            [$s,$w,$i]=uc016Fixture();
+            $s->data['lots'][0]['ID_INSC_DESTI']=$alias;
+            uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+            uc016Equal([],$w->writes);
+        }
+    },
+    'malformed immutable fiscal fund SOURCE_ID blocks WEB projection' => static function () use ($service): void {
+        foreach (['701tail', '0701', '7.01e2', true, []] as $alias) {
+            [$s,$w,$i]=uc016Fixture();
+            $s->data['lots'][0]['FISCAL_SOURCE_ID']=$alias;
+            uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+            uc016Equal([],$w->writes);
+        }
+    },
+    'malformed invoice line ID blocks the entire fiscal lot' => static function () use ($service): void {
+        foreach (['11tail', '011', '1.1e1', true, []] as $alias) {
+            [$s,$w,$i]=uc016Fixture();
+            $s->data['lots'][0]['ID_FACTURA_LINIA']=$alias;
+            uc016Blocked(static fn()=> $service->sync($s,$w,$i));
+            uc016Equal([],$w->writes);
+        }
+    },
     'historical refund or adjustment blocks the ordinary projector' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $s->data['adjustments']=1;
         uc016Blocked(static fn()=> $service->sync($s,$w,$i));
