@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/LateDiscountMultiPayerSettlementPreview.php';
+require_once __DIR__ . '/../../src/Service/LateDiscountMultiPayerSettlementPreview.php';
+require_once __DIR__ . '/../../src/Service/LateDiscountUseCasePlanner.php';
 
 use Prisma\Sif\Service\LateDiscountMultiPayerSettlementPreview;
 
@@ -89,5 +90,11 @@ rejects(fn()=>$preview->preview([$line],[$lot,$conflict],2000), 'one payment can
 rejects(fn()=>$preview->preview([],[$lot],2000), 'missing frozen scope');
 rejects(fn()=>$preview->preview([$line],[$lot],0), 'zero approved discount');
 rejects(fn()=>$preview->preview([$line],[$lot],2000.0), 'approved discount must be int');
+
+$planner = (new ReflectionClass(\Prisma\Sif\Service\LateDiscountUseCasePlanner::class))
+    ->newInstanceWithoutConstructor();
+$fromPlanner = $planner->afterPaymentWithFundLots([$line], [$lot], 2000);
+ok($fromPlanner['candidate_surplus_cents'] === 2000
+    && $fromPlanner['financial_effect_authorized'] === false, 'UC090 planner uses safe N:M preview');
 
 echo "$count PASS / 0 FAIL\n";
