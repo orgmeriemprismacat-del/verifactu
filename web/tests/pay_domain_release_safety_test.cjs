@@ -63,7 +63,9 @@ function fixture(options, test) {
             'js1619773569/pay-pack-return.js',
         ];
         for (const file of returnPaths) put('web/' + file, '// synthetic, not executed\n');
-        for (const file of [...(options.extraWebFiles || []), ...(options.extraWebRuntimeFiles || [])]) {
+        // Extra manifest entries are not implicitly present on disk: a missing
+        // source must remain missing in the negative regression.
+        for (const file of options.fixtureExtraWebSources || []) {
             put('web/' + file, '// additional broad-manifest fixture, never executed\n');
         }
         // .php doubles are executed by Node, not included by the application.
@@ -192,6 +194,7 @@ for (const [catalog, option] of [
 check('same canonical URL helper in two WEB manifests copies once', () => fixture({
     extraWebFiles:['inc/PrismaPayUrls.php'],
     extraWebRuntimeFiles:['inc/PrismaPayUrls.php'],
+    fixtureExtraWebSources:['inc/PrismaPayUrls.php'],
 }, ({result, output, read}) => {
     assert.equal(result.status, 0, result.stderr);
     const records = read('manifest.json').files;
