@@ -15,6 +15,12 @@ on:
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/tests/run-uc015-single-recipient-isolated-offline.cjs'
       - 'sif/tests/run-uc015-pay-closure-no-db.cjs'
+      - 'sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs'
+      - 'sif/src/Service/RedsysLegacySyncingProcessor.php'
+      - 'sif/src/Service/LegacySyncService.php'
+      - 'sif/src/Service/PackPaymentNotificationService.php'
+      - 'sif/scripts/process-redsys-pack.php'
+      - 'sif/src/Service/ManualCourseReceiptDeliveryWorker.php'
       - 'sif/scripts/build-pay-dev-overlay.cjs'
       - 'web/database/bootstrap/*.sql'
       - 'web/database/schema-next/*.sql'
@@ -61,5 +67,6 @@ jobs:
       - name: PACK single-recipient offline regressions
         run: |
           node --check sif/tests/run-uc015-pay-closure-no-db.cjs
+          node --check sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs
           node --check sif/tests/run-uc015-single-recipient-isolated-offline.cjs
           node sif/tests/run-uc015-single-recipient-isolated-offline.cjs
