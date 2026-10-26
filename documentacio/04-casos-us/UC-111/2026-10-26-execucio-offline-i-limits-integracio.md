@@ -45,9 +45,10 @@ desactivada. Ara s'observen fil/event, es fa `SELECT 1 FROM
 web_sif_integration_outbox LIMIT 1` i es torna a observar Performance Schema.
 Cal el mateix `THREAD_ID`, `EVENT_ID` nou, `STATE=COMMITTED`, `AUTOCOMMIT=YES` i
 instrument/consumidors actius a les dues observacions. Un event antic o absent,
-`ACTIVE`, permisos insuficients, taula absent/no transaccional o canvi de fil
-fallen tancats. No s'executa COMMIT, ROLLBACK, SET, DDL o canvi d'instrumentació.
-L'outbox existent ha de ser InnoDB; no es crea ni modifica esquema.
+`ACTIVE`, permisos insuficients, taula absent o canvi de fil fallen tancats.
+No s'executa COMMIT, ROLLBACK, SET, DDL o canvi d'instrumentació.
+L'outbox existent ha de ser InnoDB, condició comprovada també per l'inspector
+d'origen abans de claim/PAY; no es crea ni modifica esquema.
 
 El coordinador comprova la sessió també després del primer `resolve()` i abans
 del claim: el proveïdor no pot deixar un claim no confirmat que torni a PENDING
@@ -188,6 +189,7 @@ en el DDL prohibit per l'encàrrec. Tampoc s'ha consultat cap BD real ni executa
 el diagnòstic de col·lisions, API remota o flux fiscal.
 
 Traça de canvis: `446b5c8d7` corregeix runner/testimoni acadèmic;
-`8adadcd4b` corregeix evidència de sessió, claim/review i recovery. La composició,
-workflow, fonts i evidències s'afegeixen al mateix front #1109. El manifest fixa
+`8adadcd4b` corregeix evidència de sessió, claim/review i recovery;
+`6be38fa48` incorpora composició HMAC, workflow, fonts i evidències al mateix
+front #1109. El manifest fixa
 els bytes efectivament provats, independentment dels commits documentals posteriors.
