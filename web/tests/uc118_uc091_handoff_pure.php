@@ -21,18 +21,17 @@ $context = [
     'unit_base' => '120.00',
     'unit_group' => '100.00',
 ];
-$quote = [
-    'edition' => ['course_code'=>'C01', 'year'=>2026, 'month'=>'10', 'id_preu'=>33],
-    'pricing' => [
-        'source'=>'descomptes_grup', 'id_preu'=>33, 'participant_count'=>3,
-        'unit_base_amount'=>'120.00', 'unit_group_amount'=>'100.00',
-        'rule_hash'=>str_repeat('c',64),
-    ],
-    'participant' => ['IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'],
-    'group_total' => '300.00',
-    'quoted_at' => '2026-10-26 10:00:00',
-    'group_quoted_snapshot_sha256' => str_repeat('b',64),
-];
+// Use the REAL UC091 pricing policy, not an invented rule_hash.
+$quote = Uc091GroupTierQuotePolicy::resolve(
+    33, 3, '120.00', '2026-01-01', null,
+    [[
+        'ID_PREU'=>'33', 'NUM_ALUMN_MIN'=>'3', 'NUM_ALUMN_MAX'=>'5',
+        'PREU'=>'100.00', 'DATAI'=>'2026-01-01', 'DATAF'=>null,
+    ]],
+    '2026-10-26 10:00:00'
+);
+$quote['edition'] = ['course_code'=>'C01','year'=>2026,'month'=>'10','id_preu'=>33];
+$quote['group_quoted_snapshot_sha256'] = str_repeat('b',64);
 $passed=0; $failed=[];
 $test=static function(string $name, callable $check) use (&$passed,&$failed):void {
     try { $check(); ++$passed; }
@@ -46,6 +45,11 @@ $mutate=static function(array $source, string $field, mixed $value):array {
     $source[$field]=$value; return $source;
 };
 
+$test('academic-edition-code-with-no-calendar-month-assumption',static function()use($context,$quote):void {
+    $academicContext=$context;$academicContext['month']='A1';
+    $academicQuote=$quote;$academicQuote['edition']['month']='A1';
+    Uc118Uc091GroupHandoff::assertCommercialIdentity($academicContext,$academicQuote);
+});
 $test('commercial-quote-matches', static fn() =>
     Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$quote)
 );
