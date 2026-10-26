@@ -37,6 +37,7 @@ final class LateDiscountPayerConsentProofPolicy
         $hash = $proof['evidence_hash'] ?? null;
         if (!is_string($ref) || preg_match('/^[A-Za-z0-9._:\/-]{8,200}$/D', $ref) !== 1
             || str_contains($ref, '..') || str_starts_with($ref, '/')
+            || str_contains($ref, '://')
             || !is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
             throw new \DomainException('UC090 private consent proof reference is invalid.');
         }
