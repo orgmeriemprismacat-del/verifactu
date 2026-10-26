@@ -1292,13 +1292,17 @@ class DescompteGrup {
 		$preuSenseDescompte = $basePreview;
 		$i = 0;
 		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
+		// Escapem únicament la representació HTML: la sessió i el hash es mantenen originals.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
+		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
+		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
 
 		// GET conté textos informatius: escapem el HTML sense canviar-ne
 		// el valor comercial o el format que es guarda a la sessio.
 		$datesVisuals = htmlspecialchars((string) $dates, ENT_QUOTES, 'UTF-8');
 		$conegutVisual = htmlspecialchars((string) $conegut, ENT_QUOTES, 'UTF-8');
 		$dadesCurs = "<h3>Dades del curs</h3>
-			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+			<p>Nom del curs: <strong>".$nomCursVisual."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
 			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
@@ -1315,7 +1319,7 @@ class DescompteGrup {
 					<label  class='position-absolute mb-0 active'>
 						<span class='camp'>Nom</span>
 					</label>
-					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$this->dadesContacte[0][$pos]."\">
+					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$contacteVisuals[$pos]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -1323,7 +1327,7 @@ class DescompteGrup {
 					<label class='position-absolute mb-0 active'>
 						<span class='camp'>Cognoms</span>
 					</label>
-					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$this->dadesContacte[0][$pos+1]."\">
+					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$contacteVisuals[$pos+1]."\">
 				</div>
 			</div>
 		</div>";
@@ -1332,13 +1336,13 @@ class DescompteGrup {
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='active'><span class='fons'></span><span class='camp'>DNI amb lletra</span></label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative w-100'>
 					<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 				</div>
 			</div>
 		</div>";
@@ -1350,7 +1354,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Nom del centre</span></label>
-						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$this->dadesContacte[0][0]."\">
+						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$contacteVisuals[0]."\">
 					</div>
 				</div>
 			</div>";
@@ -1359,13 +1363,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 					<div class='form-group field-wrap position-relative'>
 						<label class='active'><span class='fons'></span><span class='camp'>CIF</span></label>
-						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 					</div>
 				</div>
 			</div>";
@@ -1384,7 +1388,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Correu electrònic</span></label>
-						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$this->dadesContacte[0][$pos+4]."\">
+						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$contacteVisuals[$pos+4]."\">
 					</div>
 				</div>
 			</div>
@@ -1393,7 +1397,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Adreça (carrer, número,...)</span></label>
-						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+5]."\">
+						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$contacteVisuals[$pos+5]."\">
 					</div>
 				</div>
 			</div>
@@ -1401,13 +1405,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative' id='cp_box'>
 						<label class='active'><span class='fons'></span><span class='camp'>Codi postal</span></label>
-						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$this->dadesContacte[0][$pos+6]."\">
+						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$contacteVisuals[$pos+6]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap' id='poble_box'>
 						<label class='active'><span class='camp'>Població</span></label>
-						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$this->dadesContacte[0][$pos+7]."\">
+						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$contacteVisuals[$pos+7]."\">
 					</div>
 				</div>
 			</div>
@@ -1421,7 +1425,7 @@ class DescompteGrup {
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
 				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
+					$dadesAlumnesInscrits .= "<td>".Uc118GroupSummaryHtml::escape($this->dadesGrup[$i][$j])."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
 			}
