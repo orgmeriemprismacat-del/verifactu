@@ -1,0 +1,194 @@
+<?php
+
+// Offline UC-054 regression: no DB, certificate, HTTP, SOAP or environment access.
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\AeatQueueOperationalAlerts;
+
+$policy = new AeatQueueOperationalAlerts();
+$healthy = [
+    'counts' => [
+        'PENDING' => 0, 'PROCESSING' => 0, 'RETRY' => 0,
+        'REVIEW' => 0, 'SENT' => 0, 'DEAD_LETTER' => 0,
+    ],
+    'due' => 0,
+    'stale_locks' => 0,
+    'head' => null,
+    'flow_control_hold' => false,
+];
+$reviewHead = [
+    'queue_id' => 7, 'status' => 'REVIEW', 'attempts' => 2,
+    'next_retry_at' => null, 'locked_at' => null,
+];
+$deadHead = array_replace($reviewHead, ['status' => 'DEAD_LETTER']);
+$processingHead = array_replace($reviewHead, ['status' => 'PROCESSING', 'locked_at' => '2026-10-18 00:00:00']);
+$cases = [
+    ['name' => 'empty', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'review_even_without_due', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['REVIEW' => 1],
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED']],
+    ['name' => 'all_alerts', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 1, 'REVIEW' => 1], 'due' => 100, 'stale_locks' => 1,
+    ]), 'dead' => 1, 'due' => 100,
+        'expected' => ['DEAD_LETTER_THRESHOLD', 'AEAT_REVIEW_REQUIRED', 'DUE_QUEUE_THRESHOLD', 'STALE_WORKER_LOCK']],
+    ['name' => 'configurable_threshold', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'due' => 99,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => []],
+    ['name' => 'pdo_decimal_strings', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['PENDING' => '12', 'PROCESSING' => '0', 'RETRY' => '2', 'REVIEW' => '0',
+            'SENT' => '43', 'DEAD_LETTER' => '0'], 'due' => '2', 'stale_locks' => '0',
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'padded_decimal_strings', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['PENDING' => '0004', 'REVIEW' => '0000'], 'due' => '0000',
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'review_head_after_counts_read', 'metrics' => array_replace($healthy, [
+        'head' => $reviewHead,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED']],
+    ['name' => 'dead_letter_head_default_threshold', 'metrics' => array_replace($healthy, [
+        'head' => $deadHead,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
+    ['name' => 'dead_letter_head_blocks_even_below_threshold', 'metrics' => array_replace($healthy, [
+        'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['AEAT_DEAD_LETTER_HEAD_BLOCKED']],
+    ['name' => 'dead_letter_head_and_count_below_threshold', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['AEAT_DEAD_LETTER_HEAD_BLOCKED']],
+    ['name' => 'dead_letter_head_at_threshold_uses_existing_alert', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 3], 'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
+    ['name' => 'processing_head_without_stale_lock', 'metrics' => array_replace($healthy, [
+        'head' => $processingHead,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'durable_flow_control_hold', 'metrics' => array_replace($healthy, [
+        'flow_control_hold' => true,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_FLOW_CONTROL_HOLD']],
+    ['name' => 'flow_hold_with_review', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['REVIEW' => 1], 'flow_control_hold' => true,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED', 'AEAT_FLOW_CONTROL_HOLD']],
+];
+
+$thresholdCases = [
+    ['name' => 'threshold_default_unset', 'raw' => false, 'default' => 100, 'expected' => 100],
+    ['name' => 'threshold_explicit', 'raw' => '3', 'default' => 1, 'expected' => 3],
+    ['name' => 'threshold_zero_padded', 'raw' => '0003', 'default' => 1, 'expected' => 3],
+];
+$invalidThresholds = [
+    ['name' => 'threshold_explicit_zero', 'raw' => '0'],
+    ['name' => 'threshold_negative', 'raw' => '-1'],
+    ['name' => 'threshold_empty', 'raw' => ''],
+    ['name' => 'threshold_decimal', 'raw' => '1.5'],
+    ['name' => 'threshold_overflow', 'raw' => ((string) PHP_INT_MAX) . '0'],
+    ['name' => 'threshold_non_numeric', 'raw' => 'abc'],
+];
+
+$failed = 0;
+foreach ($thresholdCases as $case) {
+    try {
+        $actual = AeatQueueOperationalAlerts::positiveThreshold($case['raw'], $case['default']);
+        if ($actual !== $case['expected']) {
+            throw new \RuntimeException('Invalid threshold result');
+        }
+        echo '[PASS] UC054 ' . $case['name'] . PHP_EOL;
+    } catch (\Throwable $error) {
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ': ' . $error->getMessage() . PHP_EOL);
+        $failed++;
+    }
+}
+foreach ($invalidThresholds as $case) {
+    try {
+        AeatQueueOperationalAlerts::positiveThreshold($case['raw'], 1);
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ' accepted' . PHP_EOL);
+        $failed++;
+    } catch (InvalidArgumentException) {
+        echo '[PASS] UC054 ' . $case['name'] . ' rejected' . PHP_EOL;
+    }
+}
+foreach ($cases as $case) {
+    $actual = $policy->evaluate($case['metrics'], $case['dead'], $case['due']);
+    if ($actual !== $case['expected']) {
+        fwrite(STDERR, '[FAIL] UC054 queue alerts ' . $case['name'] . PHP_EOL);
+        $failed++;
+    } else {
+        echo '[PASS] UC054 queue alerts ' . $case['name'] . PHP_EOL;
+    }
+}
+
+$withoutStatus = $healthy;
+unset($withoutStatus['counts']['PENDING']);
+$withoutReview = $healthy;
+unset($withoutReview['counts']['REVIEW']);
+$withoutDue = $healthy;
+unset($withoutDue['due']);
+$unknownStatus = $healthy;
+$unknownStatus['counts']['UNKNOWN'] = 1;
+$withoutHead = $healthy;
+unset($withoutHead['head']);
+$withoutFlowControl = $healthy;
+unset($withoutFlowControl['flow_control_hold']);
+$invalidHead = array_replace($reviewHead, ['status' => 'SENT']);
+$invalidAttempt = array_replace($reviewHead, ['attempts' => -1]);
+$invalidLockedAt = array_replace($reviewHead, ['locked_at' => 123]);
+$missingId = $reviewHead;
+unset($missingId['queue_id']);
+
+$invalid = [
+    ['name' => 'counts_not_array', 'metrics' => array_replace($healthy, ['counts' => 'invalid']), 'dead' => 1, 'due' => 100],
+    ['name' => 'invalid_due_threshold', 'metrics' => $healthy, 'dead' => 1, 'due' => 0],
+    ['name' => 'invalid_negative_dead_letter_threshold', 'metrics' => $healthy, 'dead' => -1, 'due' => 100],
+    ['name' => 'missing_pending_count', 'metrics' => $withoutStatus, 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_review_count', 'metrics' => $withoutReview, 'dead' => 1, 'due' => 100],
+    ['name' => 'unknown_queue_status', 'metrics' => $unknownStatus, 'dead' => 1, 'due' => 100],
+    ['name' => 'negative_review_count', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['REVIEW' => -1],
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'invalid_processing_count', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['PROCESSING' => '1.5'],
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'boolean_sent_count', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['SENT' => true],
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'overflow_pending_count', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['PENDING' => ((string) PHP_INT_MAX) . '0'],
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_due', 'metrics' => $withoutDue, 'dead' => 1, 'due' => 100],
+    ['name' => 'negative_stale_locks', 'metrics' => array_replace($healthy, [
+        'stale_locks' => -1,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'boolean_due', 'metrics' => array_replace($healthy, [
+        'due' => true,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'overflow_due', 'metrics' => array_replace($healthy, [
+        'due' => ((string) PHP_INT_MAX) . '0',
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_head', 'metrics' => $withoutHead, 'dead' => 1, 'due' => 100],
+    ['name' => 'head_not_array', 'metrics' => array_replace($healthy, [
+        'head' => 'invalid',
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'sent_cannot_be_queue_head', 'metrics' => array_replace($healthy, [
+        'head' => $invalidHead,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'negative_head_attempts', 'metrics' => array_replace($healthy, [
+        'head' => $invalidAttempt,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'invalid_head_locked_at', 'metrics' => array_replace($healthy, [
+        'head' => $invalidLockedAt,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'head_missing_queue_id', 'metrics' => array_replace($healthy, [
+        'head' => $missingId,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_flow_control', 'metrics' => $withoutFlowControl, 'dead' => 1, 'due' => 100],
+    ['name' => 'flow_control_not_boolean', 'metrics' => array_replace($healthy, [
+        'flow_control_hold' => '0',
+    ]), 'dead' => 1, 'due' => 100],
+];
+foreach ($invalid as $case) {
+    try {
+        $policy->evaluate($case['metrics'], $case['dead'], $case['due']);
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ' accepted' . PHP_EOL);
+        $failed++;
+    } catch (InvalidArgumentException) {
+        echo '[PASS] UC054 ' . $case['name'] . ' rejected' . PHP_EOL;
+    }
+}
+
+exit($failed === 0 ? 0 : 1);
