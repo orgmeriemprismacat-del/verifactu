@@ -1,0 +1,12 @@
+[
+  {
+    "root": "uc005-owner880",
+    "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+    "lint_exit": 0
+  },
+  {
+    "root": "uc005-owner880",
+    "path": "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php",
+    "lint_exit": 0
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "parent_owner": "ce3f64160f71cb7ff30f89475e36744d76fcb600",
+  "main_reviewed": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "incremental owner patch; not main integration or deployment",
+  "files": [
+    {
+      "path": ".github/workflows/uc005-money-boundaries.yml",
+      "base_blob": "2ae97885bcdd8782a19f80b539988c8215011057",
+      "candidate_blob": "bf7ea641460bed6aed90373001a639cbf2b9b8b9",
+      "sha256": "6b9e6108d82486c3fcd5b35f0cb5f1884db1b89062d031141d757efc0272c24c"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/README.md",
+      "base_blob": "d33321d8a0c121a890e11a41ba5c4b46b6f30dbd",
+      "candidate_blob": "bc3fa2a888a7e1a1ff635a802a6e4d0ecf2a9ef6",
+      "sha256": "e4a4ad94c0bec4b48230800311d44383caf308f213e84a7cec586a1a8a7f3836"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+      "base_blob": "28e95b284d4a40dbc6f2f74425572ab4c9ce5854",
+      "candidate_blob": "57aa8b2a38938f0920d91536792174d1a2b8fe02",
+      "sha256": "012dd94c679143c89d81161b73e051ad22e5cde7bba52521796455abe7ee6bfc"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-26-fiscal-lines-owner.md",
+      "base_blob": null,
+      "candidate_blob": "d352c6d5ae4fcbb4b7401564ee276a2c019ebb31",
+      "sha256": "ba9d62603e8d121ac70e7daf4f20096f03ffb773d7b25918bbf12cc3ff1c3721"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-lines/880-baseline.log",
+      "base_blob": null,
+      "candidate_blob": "6d32854c0a81d6288aa135126de1bba51af92ef7",
+      "sha256": "43ff13f32ca926714df971860c28c9993e91c3310d5f4696c0432a7739532edb"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-lines/880-current.log",
+      "base_blob": null,
+      "candidate_blob": "f5515afb8e07c8468a2b0f44d1cc476e64860b77",
+      "sha256": "8e138ff16bfe9197bb9b834983cd3ff10d3d383b34420dc8edfe59bc1a748d2c"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-lines/lint.json",
+      "base_blob": null,
+      "candidate_blob": "71a29ef94357cdeef78f83b6e817965b1a686f41",
+      "sha256": "200433d994268761316195264ae407d69459a8a510cb9ef39cdbab091b2c4e79"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-lines/uc005-owner880-run-uc005-money-boundaries-no-db.php.log",
+      "base_blob": null,
+      "candidate_blob": "dace1afeeb758f864ef1c751b61f61794bcb21f7",
+      "sha256": "5f1c794448623d09b7f8a103e75a8ff75a72f97bc54b3fd3532f1a12f8efafe4"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-lines/uc005-owner880-run-uc087-rectification-identity-no-db.php.log",
+      "base_blob": null,
+      "candidate_blob": "a6f200c41c6ba9f830cef0e1f37d4492db192d0c",
+      "sha256": "c302a3e347008ed6408134488bb71e778bdd1a7149b5bcbfd6f45dc6b8de3e36"
+    },
+    {
+      "path": "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php",
+      "base_blob": null,
+      "candidate_blob": "f1203589f766dbe9980ac1797b02cae5db75993a",
+      "sha256": "90d7370988f270e086237b378c7e281d630db96ad81c5bd1176c55c4b932a662"
+    }
+  ]
+}
