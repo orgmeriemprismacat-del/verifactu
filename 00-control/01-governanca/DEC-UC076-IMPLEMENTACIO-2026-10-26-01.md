@@ -48,3 +48,24 @@ La configuració nova d'Intranet és OFF amb allowlists buides, sense canviar la
 configuració efectiva de cap entorn. Proves locals noves: 79 PASS segons el
 dossier. Hosting, MySQL, HMAC real i AEAT queden NO EXECUTATS / AJORNATS segons
 l'encàrrec. No s'autoritza merge, FTP, desplegament, migracions ni flags.
+
+## Seguiment de consolidació sobre main després de #1297
+
+La continuació expressa «continua» es materialitza a la mateixa candidata
+[#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332), amb font
+executable congelada d'aquesta PR `2ee892600b5adea43c48f55e31f81acf25d29fad`.
+Main reconsultat `33f16191f1d8006c94a742e011ddd04162a02a90` ja ha integrat #1297
+fins a `147145f699cfdd7422bbfc366459c9a261995c40`. Es preserva el codi canònic,
+no es duplica el seu worker ni es declara integrada UC-076 per aquell merge.
+
+La confirmació `DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01` de main supera el
+bloqueig d'implementació que s'havia atribuït a la proposta d'alertes: tres
+intents totals per defecte, incidència/revisió i incertesa sense autoreenviar.
+No s'alteren llindars o capçal ni s'aprova cap activació. Es conserva el límit
+de la font immutable correcta i la derivació comuna UC-076 pendent de #1333.
+
+La candidata i les proves pròpies són al seu dossier; aquest front font només
+rep documentació i la restitució de dos IDs UC aliens al seu valor `021` de
+main. L'històric anterior de #1332 es conserva en branca d'arxiu per poder
+rebasar la mateixa candidata amb lease al SHA revisat, sense merge propi.
+Cap canvi de runtime, secrets, dades o configuració efectiva aquí.

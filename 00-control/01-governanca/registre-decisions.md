@@ -13,6 +13,15 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 
 ## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
 
+**Seguiment de consolidació:** el delta executable `2ee8926` s'incorpora a
+[#1332 sobre main `33f16191f`](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332).
+#1297 ja és integrada a main, inclosa la confirmació de reintents UC-054;
+no es manté com a bloqueig d'implementació la proposta d'alertes històrica.
+**SUPERADA PARCIALMENT** la manca del delta UC-076 a #1332 del tall anterior.
+Es restitueixen dues referències alienes del registre alterades a `022` al
+commit antic `58a3b04eb`: corresponen a `021`, com a main. No es revisen ni
+canvien regles PACK/GRUP/deute. Aquesta continuació del front font és documental.
+
 **Continuació de l'encàrrec:** consumidor Intranet específic sobre el mateix
 contracte i executor, amb confirmació i recuperació duradora de la mateixa
 operació. [Rutes, procedència i dependències de codi](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
@@ -1896,7 +1905,7 @@ d'un cobrament compartit. Alternativa descartada: fusionar literalment #240 o
 utilitzar #627 com si ja fos un settlement transaccional.
 
 **Traça:** [contracte de decisió](DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md);
-PR #240, #627, #655 i nova PR de reconciliació. UC-002/015/016/022/023.
+PR #240, #627, #655 i nova PR de reconciliació. UC-002/015/016/021/023.
 DOCUMENTAT en branca, IMPLEMENTACIÓ PARCIAL en classes pures, connector de persistència transaccional additiu i proves sense executar; workers PACK/GRUP no connectats,
 PROVAT/VERIFICAT MySQL: NO ACREDITAT, DESPLEGAT: no; PENDENT VALIDACIÓ FISCAL.
 Encara falten connectors SIF, propietat immutable, workers, proves reals i
@@ -2119,7 +2128,7 @@ Flux online: pàgina de pagament → confirmar dades de facturació → efectuar
 
 **PENDENT DE DECISIÓ/IMPLEMENTACIÓ (NO APROVAT COM A DETALL):** quines obligacions concretes subsisteixen després d'una baixa, com s'acredita l'assumpció del pagament per part de l'escola, tractament de factures prèvies/rectificatives, canal de cobrament d'un deute residual sense matrícula activa i mecanisme de revocació de l'intent amb callback tardà. No s'aprova un cobrament general sobre baixes ni es retira cap 409 fins definir aquestes regles i provar concurrència. La revocació d'un link no pot amagar un pagament Redsys ja confirmat; gestionar-lo amb conciliació/REVIEW.
 
-**Traçabilitat i abast:** [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [E2E #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), PR #711, #713, #719; UC-006/015/016/022/023. La taula `debt_claim_case` (UC-012 candidata #393, no fusionada) és d'expedients de reclamació, **no** de saldo universal de la persona. No hi ha en aquest canvi revocador de pagaments en producció, migració, E2E ni desplegament.
+**Traçabilitat i abast:** [issue #741](https://github.com/orgmeriemprismacat-del/verifactu/issues/741), [E2E #702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702), PR #711, #713, #719; UC-006/015/016/021/023. La taula `debt_claim_case` (UC-012 candidata #393, no fusionada) és d'expedients de reclamació, **no** de saldo universal de la persona. No hi ha en aquest canvi revocador de pagaments en producció, migració, E2E ni desplegament.
 
 
 

@@ -1,5 +1,15 @@
 # UC-076 — Crear un registre de subsanació
 
+**Consolidació posterior:** [#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332)
+recull el codi font d'aquest front `2ee8926` sobre main
+`33f16191f1d8006c94a742e011ddd04162a02a90`, que ja integra AEAT #1297.
+[Tall, fonts, regla vigent i evidència de la candidata](https://github.com/orgmeriemprismacat-del/verifactu/blob/integration/uc075-main-candidate-20261026/documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md).
+**SUPERADA PARCIALMENT PER aquesta consolidació** la manca del delta UC-076 a
+#1332 indicada a les notes històriques. La font executable d'aquest front es
+conserva; aquí només es corregeixen dues referències alienes del registre a
+`021`, com a main, i s'actualitza la traça documental. No s'han canviat regla,
+causes, rols o flags. Entrada comuna #1333 i entorn continuen pendents.
+
 **Continuació Intranet 26/10/2026:** consumidor específic implementat sobre el
 contracte real de #1316: proposta, confirmació, execució, consulta i recuperació
 després de pèrdua de resposta/sessió. 79 comprovacions noves PASS (38 SQL,
