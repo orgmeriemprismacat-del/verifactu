@@ -95,9 +95,14 @@ final class ManualCourseReceiptDeliveryWorker
             if (!is_array($afterClaim) || ($afterClaim['STATUS'] ?? null) !== 'SENDING') {
                 throw new \RuntimeException('Manual receipt outbox changed after claim');
             }
+            // These identity columns must be byte-identical. PAYLOAD_JSON
+            // is deliberately not compared as raw text: a JSON object's
+            // member order is irrelevant. Composer::prepare re-reads the
+            // original SIF/WEB receipt and strictly checks every payload
+            // field/type/value below before any transport call.
             foreach ([
                 'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
-                'RECIPIENT_TYPE', 'RECIPIENT_HASH', 'PAYLOAD_JSON',
+                'RECIPIENT_TYPE', 'RECIPIENT_HASH',
                 'UUID_FACTURA', 'UUID_PAYMENT', 'CORRELATION_ID',
             ] as $field) {
                 if (($afterClaim[$field] ?? null) !== ($row[$field] ?? null)) {
