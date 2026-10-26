@@ -1,5 +1,22 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01 — sortides fiscals i criteri de tancament
+
+**Continuació UC076 de l'encàrrec d'implementació:** aquesta mateixa pantalla
+incorpora l'entrada al consumidor canònic #1316 mitjançant selecció autoritzada,
+CSRF i POST amb context de sessió, sense UUID/fets a la URL. Proposta/aprovació/
+execució continuen al seu servei propietari. [Recorregut i límits](../../documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc076-entrada-context-20261026.md).
+No es modifica cap regla fiscal ni s'habilita una via retirada; la resta del
+circuit general i la verificació d'entorn conserven els seus pendents.
+
+**ACORDADA EXPRESSAMENT per la responsable (26/10/2026):** el recorregut comú UC-074 ha de rebre el cas autoritatiu, proposar el tractament, exigir confirmació autoritzada, integrar els executors UC-005/075/076 i les altres sortides aplicables (UC-001/004, `NO_FISCAL_EFFECT`, revisió/UC-008/081), i retornar evidència correlacionada sense duplicacions. Les funcions Intranet de factures, baixa UC-027/072 i canvi UC-026/071 reutilitzaran aquest servei; la resta d’economia/acadèmia/comunicacions continua al procés d’origen. **Correcció d’ID:** UC-006 és devolució/saldo/compensació, no canvi de curs complet. La verificació d’entorn queda per quan es pengi el codi. No es crea un segon classificador ni es declara completa la integració actual. [Decisió i criteris detallats](DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md) · [Mapa i diagrama](../../documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc074-criteri-tancament-i-processos-20261026.md).
+
+**Ordre i estats informats posteriorment:** acabar ara la revisió UC-074; UC-005/075/076 es revisaran després. La responsable informa UC-001 implementada, UC-004 pendent i UC-008/081 en curs. [Revisió de codi/contractes i proves locals](../../documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc074-revisio-acotada-20261026.md): 79 PASS existents i sonda addicional amb 1 control PASS / 2 FAIL reproduïts. Revisió lliurada; implementació general parcial; sense certificació nova dels UC externs ni verificació d’entorn.
+
+## 2026-10-26 · DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01 — revisió de factures; baixes i canvis als seus UC
+
+**ACORDADA EXPRESSAMENT per la responsable (26/10/2026):** continuar aquest front només amb la revisió del tractament de factures. La implementació de baixes UC-027/072 i canvis UC-026/071 (economia UC-006) queda als seus casos d’ús i no condiciona el tancament d’aquest front; es conserva l’auditoria com a traspàs. La consulta dels lots 1–6 està implementada/provada localment; proposta, confirmació i execució continuen pendents del contracte canònic UC-074 i executors propietaris, sense duplicar-los. La **verificació d’entorn es farà quan es pengi el codi**, separada de la implementació i les proves locals. Cap autorització de merge, desplegament, FTP, migracions o flags. [Regla, origen, alternatives, vigència i criteris de tancament](DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md).
+
 ## 2026-10-24 · DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01 — paquet únic de consolidació
 
 **ACORDADA EXPRESSAMENT per la responsable (24/10/2026):** UC-002, UC-023, UC-047 i UC-058 estan vinculades i s'han de consolidar com **un sol recorregut**. No considerar implementada completament la unitat mentre algun productor, consumidor, journal, worker, DDL necessari o enllaç de pantalla obligatori continuï només en una PR draft o staged. El cobrament únic SIF, la primera F1 quan correspon, la projecció WEB postcommit i la notificació de rebut tenen propietaris separats però criteri de completitud conjunt. **No confondre integració de codi amb validació d'entorn, GO o desplegament**; 503/410/flags OFF i proves ajornades #1239 continuen. Preservar el SAVE_SEND de notes separat d'UC-058 i de les seves notificacions de rebut. [Decisió canònica, alternatives, evidència i pendents](DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md).

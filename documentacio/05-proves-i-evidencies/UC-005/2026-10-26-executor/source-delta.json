@@ -1,0 +1,92 @@
+[
+  {
+    "path": "intranet/InvoiceTreatmentWorkflow.php",
+    "blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "5f6899e59ee8b9c9dbee89cff920763f21603f37",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/factura-tractament.php",
+    "blob": "11af5a87c6cd2a00f6d2013b217fba1015d2cd1d",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "9c5b92d712b6d79f38e5ad515ecb1c2ddb5b259f",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/js/invoice-treatment-workflow.js",
+    "blob": "877ece0023fc0191e85d7363ae587d4ee93d5681",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "4faf424538abc2ced0b72282b1796bc7d2d0ff04",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/tests/test-invoice-treatment-workflow.php",
+    "blob": "9b13c98011906d4e8f8f68e02f220b678b25eb8b",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "c08c82cb255ea4057644240131565d4b1274c46b",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/tests/invoice-treatment-workflow.test.cjs",
+    "blob": "a38fc661bba4eeaffa7e09c073c9cb5a3c83727c",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "43d11f9f75bec8953c3ee85cba9cb04ee52b810d",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+    "blob": "403d3e8165870235bd11bb3c0bd21a6496be54c2",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "dce9cda8d45e050a1717e72a67bde652e6fb843f",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/tests/test-invoice-treatment-workflow-http.py",
+    "blob": "4e14612a799ff72d23835b4c11d05deffd79c9a9",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "02da68b4fc71d50be87d8b71787351a967117103",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "intranet/tests/test-invoice-treatment-review-http.py",
+    "blob": "67368571f9a67203fadd88b5a7b30ec9c8e7d6c9",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "51213bddd362053f937e3b301fb6d6164cac856c",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/INTRANET-FACTURACIO-NEGOCI-20261024/uc005-destinatari-20261026.md",
+    "blob": "3625b6eb64d68d454300b461b6dfdb5f8da5e26e",
+    "base_ref": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+    "base_blob": "4b3769b6602db2277e4580ba13a18da55c5da4d4",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  }
+]

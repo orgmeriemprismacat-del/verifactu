@@ -1,0 +1,29 @@
+[
+  {
+    "test": "invoice-treatment-review.test.cjs",
+    "exit": 0,
+    "tail": [
+      "PASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority",
+      "PASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort",
+      "40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only"
+    ]
+  },
+  {
+    "test": "invoice-treatment-status.test.cjs",
+    "exit": 0,
+    "tail": [
+      "PASS a denied new query removes previous states, divergence and fiscal details without leaking backend text",
+      "PASS a late response cannot restore a former invoice divergence or fiscal record after a newer query",
+      "11 PASS / 0 FAIL; real Chromium DOM, synthetic HTTP only"
+    ]
+  },
+  {
+    "test": "invoice-treatment-documents.test.cjs",
+    "exit": 0,
+    "tail": [
+      "PASS query and return links each use one native unload warning; declining preserves the draft and accepting navigates",
+      "PASS unload warnings are installed only for an actual unsent draft and removed on discard",
+      "14 PASS / 0 FAIL; real Chromium, synthetic HTTP only"
+    ]
+  }
+]
