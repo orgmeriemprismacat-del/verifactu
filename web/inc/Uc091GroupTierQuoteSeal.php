@@ -109,7 +109,9 @@ final class Uc091GroupTierQuoteSeal
         if (!is_string($edition['course_code'] ?? null)
             || trim($edition['course_code']) === ''
             || !is_int($edition['year'] ?? null)
-            || !is_string($edition['month'] ?? null)) {
+            || $edition['year'] < 2000 || $edition['year'] > 2199
+            || !is_string($edition['month'] ?? null)
+            || preg_match('/^[A-Za-z0-9]{1,2}$/D', $edition['month']) !== 1) {
             throw new DomainException('UC-091 incomplete edition identity');
         }
         $accepted = [

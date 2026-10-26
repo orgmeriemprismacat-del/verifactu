@@ -59,6 +59,28 @@ $test('final-fraction',static function()use($base):void{
 $test('permuted-group-items-still-match',static function():void{
     [$q,$items]=fixture();$items=array_reverse($items);Quote::verify(seal($q),$items,77,'1.00','0.00','IDPAG:77|PAID_BEFORE:0');
 });
+foreach (['A','B2','00'] as $edition) {
+    $test('accept-UC118-alphanumeric-MES-'.$edition,static function()use($edition):void{
+        [$q,$items]=fixture();$q['edition']['month']=$edition;
+        foreach($items as &$item){$item['inscription']['MES']=$edition;}unset($item);
+        $verified=Quote::verify(seal($q),$items,77,'75.00','0.00','IDPAG:77|PAID_BEFORE:0');
+        if($verified['commercial_total']!=='300.00')throw new RuntimeException('Quoted value changed');
+    });
+}
+foreach (['AAA','é', '', '1/'] as $edition) {
+    $test('reject-UC118-invalid-MES-'.json_encode($edition),static function()use($edition,$reject):void{
+        [$q,$items]=fixture();$q['edition']['month']=$edition;
+        foreach($items as &$item){$item['inscription']['MES']=$edition;}unset($item);
+        $reject(static fn()=>Quote::verify(seal($q),$items,77,'75.00','0.00','IDPAG:77|PAID_BEFORE:0'));
+    });
+}
+foreach ([1999,2200] as $year) {
+    $test('reject-UC118-invalid-year-'.$year,static function()use($year,$reject):void{
+        [$q,$items]=fixture();$q['edition']['year']=$year;
+        foreach($items as &$item){$item['inscription']['ANY']=$year;}unset($item);
+        $reject(static fn()=>Quote::verify(seal($q),$items,77,'75.00','0.00','IDPAG:77|PAID_BEFORE:0'));
+    });
+}
 $mutations = [
     'missing-quote-hash' => static function(&$q,&$i,&$id,&$amount,&$paid,&$source):void{$q['snapshot_sha256']=null;},
     'forged-quote-hash' => static function(&$q,&$i,&$id,&$amount,&$paid,&$source):void{$q['snapshot_sha256']=str_repeat('a',64);},
