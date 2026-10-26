@@ -1629,6 +1629,13 @@ class DescompteGrup {
 		if (!is_array($uc091Handoff)) {
 			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
+		// Prevent internal callers from relying on the legacy boolean proof:
+		// validate the HMAC and the actually accepted UC118 offer BEFORE
+		// opening a DB, reserving IDPAG, or sending any SMTP.
+		require_once __DIR__ . '/inc/Uc118Uc091GroupHandoff.php';
+		Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects(
+			$uc091Handoff, $this->obtenirContextComercialUc091(), time()
+		);
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
 		$textTitolCurs = $this->obtenirNomCurs();
@@ -2393,6 +2400,8 @@ class DescompteGrup {
 				// a safe-to-retry preflight 409: return review-required 503.
 				throw new RuntimeException('UC091_GROUP_STAGE_POST_SMTP_REVIEW_REQUIRED', 0, $uc091StageError);
 			}
+			// The UC107 group lease must still be held after all UC091 SQL reads.
+			$uc107GroupBatch->assertOwned();
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
