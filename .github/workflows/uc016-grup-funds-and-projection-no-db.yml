@@ -13,6 +13,13 @@ on:
       - 'sif/tests/run-uc016-group-fiscal-source-id-no-db.php'
       - 'sif/tests/run-uc016-group-attribution-exact-money-no-db.php'
       - 'sif/tests/run-uc016-shared-projection-caller-no-db.php'
+      - 'sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'web/inc/GroupedPaymentAccessToken.php'
+      - 'web/inc/GroupedPaymentLegacyCompatibility.php'
+      - 'web/inc/GroupedPaymentTokenPolicy.php'
       - '.github/workflows/uc016-grup-funds-and-projection-no-db.yml'
   workflow_dispatch:
 
@@ -30,6 +37,13 @@ jobs:
           php-version: '8.4'
           coverage: none
           extensions: pdo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify PAY private copy paths and release manifest (no package/DB)
+        run: |
+          node --check sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
+          node sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
       - name: Require PDO for the synthetic postcommit test
         run: |
           php -r 'if (!extension_loaded("PDO")) { fwrite(STDERR, "PDO unavailable\n"); exit(1); }'
