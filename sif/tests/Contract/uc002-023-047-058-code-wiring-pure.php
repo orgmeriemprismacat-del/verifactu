@@ -144,7 +144,7 @@ $checks['UC002 ordinary notice requires original ACK and cents before UC047 writ
     str_contains($ordinary, 'Uc002PostcommitAckGuard::assertCoherent($receipt)')
     && str_contains($ordinary, 'Uc002PostcommitReceiptSourceGuard::assertPayload($command)')
     && str_contains($ordinary, 'StrictMoneyCents::parse(')
-    && $pos($ordinary, "if ($amount <= 0 || $allocated !== $amount)") <
+    && $pos($ordinary, 'if ($amount <= 0 || $allocated !== $amount)') <
         $pos($ordinary, 'new Uc047PostcommitInvoiceSummaryRuntime(');
 $checks['UC047 only accepts static flow flags, preserving UC023 default'] =
     str_contains($summary, "SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED")
