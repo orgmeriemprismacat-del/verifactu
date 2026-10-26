@@ -17,6 +17,33 @@ use Prisma\Sif\Exception\SifException;
  */
 final class Uc049FiscalContactEvidenceReader
 {
+    /**
+     * Guard against a mutable invoice row diverging from the immutable ALTA
+     * fiscal recipient. This is an integrity check, NOT mail authorization.
+     * No database, document access, or transport side effects.
+     */
+    public static function assertCurrentInvoiceMatchesFrozen(
+        array $invoice,
+        mixed $frozenBilling
+    ): void {
+        $currentName = $invoice['BILLING_NOM_RAO'] ?? null;
+        $currentNif = $invoice['BILLING_NIF_CIF'] ?? null;
+        $frozenName = is_array($frozenBilling) ? ($frozenBilling['name'] ?? null) : null;
+        $frozenNif = is_array($frozenBilling) ? ($frozenBilling['nif'] ?? null) : null;
+        if (!is_string($currentName) || trim($currentName) === ''
+            || !is_string($currentNif) || trim($currentNif) === ''
+            || !is_string($frozenName) || trim($frozenName) === ''
+            || !is_string($frozenNif) || trim($frozenNif) === ''
+            || !hash_equals(trim($frozenName), trim($currentName))
+            || !hash_equals(
+                strtoupper(trim($frozenNif)),
+                strtoupper(trim($currentNif))
+            )
+        ) {
+            throw SifException::conflict('UC049 current fiscal receiver differs from immutable ALTA');
+        }
+    }
+
     public function inspect(
         \PDO $db,
         string $invoiceUuid,
