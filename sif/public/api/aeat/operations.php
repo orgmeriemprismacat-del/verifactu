@@ -18,6 +18,7 @@ use Prisma\Sif\Service\{
     AeatPreflight,
     AeatQueueOperationalAlerts,
     AeatQueueIdInput,
+    AeatQueueHeadJsonProjection,
     AeatReviewReconciliationService,
     InternalApiAuthenticator,
     InvoiceTypeCoverageAuditService
@@ -127,7 +128,7 @@ try {
                 $db,
                 AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'))
             );
-            $queueHead = $queueMetrics['head'] ?? null;
+            $queueHead = AeatQueueHeadJsonProjection::project($queueMetrics['head'] ?? null);
             $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(
                 $queueMetrics,
                 AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1),

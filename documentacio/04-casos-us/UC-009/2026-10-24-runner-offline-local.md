@@ -53,3 +53,7 @@ Nou script: `sif/tests/run-uc009-offline-gate-selftest.php` (**blob Git SHA `0d9
 ## Extensió 26/10 — input de cua AEAT fail-closed
 
 S'incorpora el test `php sif/tests/run-uc009-queue-id-pure.php` (21 casos purs de `queue_id`) al runner local, que passa de **23 a 24 ordres**. El seu self-test comprova ara els 24 subprocessos sintètics. Els PASS anteriors sobre 23 ordres i els seus HEAD queden com a històric, no s'extrapolen a la versió nova. Vegeu `documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md`.
+
+## Extensió de projecció JSON del capçal — 26/10
+
+El runner ara agrupa **25 passos**: incorpora `sif/tests/run-uc009-head-json-pure.php` (10 casos, 10/10 PASS en PHP 8.4.24 sobre fonts byte-idèntiques a GitHub). Els recomptes 18, 23 i 24 dels talls previs són històrics; el self-test sintètic ara espera 25, però **no és una execució del checkout complet**. Vegeu `2026-10-26-preflight-head-bigint.md`.

@@ -486,8 +486,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "215c7c53b06b7fe18bb98271147a29849d869e46",
-      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge. UC009 26/10: strict decimal queue ID parser used before detail and both reconciliation actions, without HMAC/role changes."
+      "candidate_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "adaptation_reason": "Independent UC009 composed changes on top of exact current UC054 head; preserve latest owner source and document candidate delta before merge. UC009 26/10: strict decimal queue ID parser used before detail and both reconciliation actions, without HMAC/role changes. 26/10: serialize operational queue-head BIGINT as a string only at UC009 JSON boundaries."
     },
     {
       "path": "sif/scripts/preflight-aeat-worker.php",
@@ -558,8 +558,8 @@
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "9dc365d4b5ac22da77a4468deae2794ab8fc48a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "44fbc6471aea0511bb001e36c4198577e74e572e",
-      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss."
+      "candidate_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out. Follow-up 26/10: protect signed BIGINT queue IDs from JavaScript Number precision loss. 26/10: serialize operational queue-head BIGINT as a string only at UC009 JSON boundaries."
     },
     {
       "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
@@ -673,7 +673,7 @@
     "exact_git_blobs": 47,
     "adapted": 26,
     "manifest_files": 1,
-    "additional_integration_files": 109
+    "additional_integration_files": 112
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -746,9 +746,9 @@
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
-    ".github/workflows/uc009-integration-offline.yml": "dc4d60f942a96a8ac85a1f0af06271fec335c3f7",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "c30aa2ae626a4444406082a07f3854bc039b0b8b",
-    "sif/config/pay-domain-deployment.json": "c53fb52d6e680e705eb6021e1858e655d76ed775",
+    ".github/workflows/uc009-integration-offline.yml": "f309451392a2c11df2cd49013d0963dc439a861b",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8c66726189df3387e1c25df3f60f3323ae02a7a4",
+    "sif/config/pay-domain-deployment.json": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
@@ -813,9 +813,9 @@
     "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": "75b099ac596a48480247abc9ce735636f919efea",
     "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": "a2e82628447c5dc3f711c2644a56527b06f7929b",
-    "sif/scripts/run-uc009-offline.php": "37e5381165dab66449af3aa364efc5a47155e865",
-    "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": "b98c93dd62a9339b06d0aeb45609a99729ea06cf",
-    "sif/tests/run-uc009-offline-gate-selftest.php": "2e06d041111c20be9f252275c298536433c37a82",
+    "sif/scripts/run-uc009-offline.php": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
+    "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": "213dd296f347f03d41304c7f83c10474c7f9d560",
+    "sif/tests/run-uc009-offline-gate-selftest.php": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
     "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
     "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d",
     "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
@@ -853,7 +853,10 @@
     "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
     "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": "c600ecea69e59a01c946b057fcd7daf777c9b153",
     "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md": "40fbe8755441630d1c24604d87b2a2d343550683",
-    "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json": "d66fea935c2c6ab030f57a27c3c292d4beb83780"
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
+    "sif/src/Service/AeatQueueHeadJsonProjection.php": "be66275b3e3300f8036b96596ba2025eef740cbd",
+    "sif/tests/run-uc009-head-json-pure.php": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+    "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1285,7 +1288,7 @@
   "release_inventory_snapshot_2026_10_26": {
     "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
     "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
-    "sifFiles": 1076,
+    "sifFiles": 1077,
     "webFiles": 128,
     "webRuntimeFiles": 678,
     "main_sifFiles": 1071,
@@ -1309,7 +1312,8 @@
       "src/Service/AeatQueueOperationalAlerts.php",
       "src/Service/AeatReconciliationRecordGuard.php",
       "src/Service/AeatTerminalResponseConsistency.php",
-      "src/Service/AeatQueueIdInput.php"
+      "src/Service/AeatQueueIdInput.php",
+      "src/Service/AeatQueueHeadJsonProjection.php"
     ],
     "web_runtime_entries_reconciled": [
       "inc/PayPackReturnContext.php",
@@ -1330,7 +1334,7 @@
     "reconciled_declared_file_missing": 0,
     "unlisted_critical_runtime_sources": 0,
     "pinned_blob_sha_drifts": 0,
-    "candidate_php_sql_runtime_source_count": 858
+    "candidate_php_sql_runtime_source_count": 859
   },
   "latest_main_reconciliation_2026_10_26": {
     "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
@@ -1426,5 +1430,29 @@
       "mutations_detected": 2,
       "environment": "V8 NODE_SHIMS; NATIVE_NODE_CLI_NOT_EXECUTED"
     }
+  },
+  "uc009_head_json_projection_2026_10_26": {
+    "consumers": [
+      "sif/src/Repository/AeatOperationsReadRepository.php:summary",
+      "sif/public/api/aeat/operations.php:preflight"
+    ],
+    "service": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+    "service_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+    "pure_test": "sif/tests/run-uc009-head-json-pure.php",
+    "pure_test_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+    "doc": "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md",
+    "tests": {
+      "php_version": "8.4.24",
+      "passed": 10,
+      "failed": 0,
+      "mode": "isolated byte-exact sources; no checkout"
+    },
+    "release_sif_files": 1077,
+    "critical_source_count": 859,
+    "runner_commands": 25,
+    "uc054_policy_unchanged": true,
+    "checkout_and_aeat_test": "NOT_EXECUTED",
+    "http503": true,
+    "prod_off": true
   }
 }

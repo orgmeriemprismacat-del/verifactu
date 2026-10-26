@@ -3,12 +3,16 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\AeatQueueHeadJsonProjection;
 
 final class AeatOperationsReadRepository
 {
     public function summary(\PDO $db): array
     {
         $queue = (new FiscalQueueMetricsRepository())->snapshot($db);
+        // JSON consumers must see the exact fiscal queue BIGINT, never a
+        // rounded JavaScript Number. Preserve the UC-054 metrics policy.
+        $queue['head'] = AeatQueueHeadJsonProjection::project($queue['head'] ?? null);
         $attempts = [];
         foreach ($db->query(
             'SELECT STATUS, COUNT(*) AS TOTAL FROM aeat_submission_attempt GROUP BY STATUS'
