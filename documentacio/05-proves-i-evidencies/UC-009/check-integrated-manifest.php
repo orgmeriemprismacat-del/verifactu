@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 73
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 48
     || ($expectedCounts['adapted'] ?? null) !== 25
-    || count($extra) !== 75
+    || count($extra) !== 87
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -212,9 +212,9 @@ if (count($includedWeb) !== count(array_unique($includedWeb))
 }
 // Exact counts are pinned to a reviewed main snapshot in the companion
 // provenance manifest. Do not silently keep 21/10 counts after main advances.
-$inventorySnapshot = $manifest['release_inventory_snapshot_2026_10_24'] ?? null;
+$inventorySnapshot = $manifest['release_inventory_snapshot_2026_10_26'] ?? null;
 if (!is_array($inventorySnapshot)
-    || ($inventorySnapshot['main_sha'] ?? null) !== '62755589d449ea8ba2ce49a43f37bf2987e4bd74'
+    || ($inventorySnapshot['main_sha'] ?? null) !== 'c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45'
     || count($includedPayFiles) !== ($inventorySnapshot['sifFiles'] ?? null)
     || count($includedWeb) !== ($inventorySnapshot['webFiles'] ?? null)
     || count($includedWebRuntime) !== ($inventorySnapshot['webRuntimeFiles'] ?? null)
@@ -261,6 +261,30 @@ foreach ([
             $failures[] = 'Declared release source missing or outside root: '
                 . $channel . '/' . $relative;
         }
+    }
+}
+
+// Preserve current main's 11 additional SIF entries without claiming UC130 is tested.
+foreach ([
+    'public/uc130-checkout.php',
+    'src/Service/Uc130BillingConsentService.php',
+    'src/Service/Uc130CheckoutLaunch.php',
+    'src/Service/Uc130CourseCheckoutConsumer.php',
+    'src/Service/Uc130CourseCheckoutContext.php',
+    'src/Service/Uc130CourseReceiptScope.php',
+    'src/Service/Uc130LegacyCheckoutOwnershipGuard.php',
+    'src/Database/WebInvoiceRelationOutboxMigrationGuard.php',
+    'src/Service/Uc130CheckoutWaitLimits.php',
+    'database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql',
+    'src/Service/Uc130ReceiptFence.php',
+] as $mainRuntime) {
+    if (!in_array($mainRuntime, $includedPayFiles, true)) {
+        $failures[] = 'Current main PAY runtime missing: ' . $mainRuntime;
+    }
+}
+foreach (['inc/PayPackReturnContext.php', 'inc/PayPackStatusClient.php'] as $mainWebRuntime) {
+    if (!in_array($mainWebRuntime, $includedWebRuntime, true)) {
+        $failures[] = 'Current main WEB-runtime missing: ' . $mainWebRuntime;
     }
 }
 

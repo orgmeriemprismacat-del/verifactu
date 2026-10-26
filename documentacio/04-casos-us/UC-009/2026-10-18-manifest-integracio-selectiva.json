@@ -672,7 +672,7 @@
     "exact_git_blobs": 48,
     "adapted": 25,
     "manifest_files": 1,
-    "additional_integration_files": 75
+    "additional_integration_files": 87
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -746,8 +746,8 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc0f75409f26a4c3fc4d4205792fc91e7c9968b2",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "e5e5054aa45cb4528739ef65dc52d9be9ec0002d",
-    "sif/config/pay-domain-deployment.json": "31553f63d2f25ba6ba0f514586e06430c34eae70",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "7910a2525c9e95ced8e05ad77027d7c2f5fc89c6",
+    "sif/config/pay-domain-deployment.json": "90b0869cb4efb892bf1650982ea67321b0965db8",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
     "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
@@ -818,7 +818,19 @@
     "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
     "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": "f5d5129010cbef23956fb10e3c575cd601319d0d",
     "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
-    "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315"
+    "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
+    "sif/public/uc130-checkout.php": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
+    "sif/src/Service/Uc130BillingConsentService.php": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
+    "sif/src/Service/Uc130CheckoutLaunch.php": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
+    "sif/src/Service/Uc130CourseCheckoutConsumer.php": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
+    "sif/src/Service/Uc130CourseReceiptScope.php": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
+    "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+    "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
+    "sif/src/Service/Uc130CheckoutWaitLimits.php": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
+    "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "27b6d659da4ffdfa100603f678e84d847da9d134",
+    "sif/src/Service/Uc130ReceiptFence.php": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
+    "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "55fbf9cc88a4ae4ea8f180e72956f12b93f53cec"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1246,5 +1258,55 @@
     "mutation_control": "Expected failure observed",
     "full_checkout_execution": "NOT_EXECUTED",
     "backend_untouched": true
+  },
+  "release_inventory_snapshot_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_manifest_blob_sha": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+    "sifFiles": 1075,
+    "webFiles": 128,
+    "webRuntimeFiles": 678,
+    "main_sifFiles": 1071,
+    "main_webFiles": 128,
+    "main_webRuntimeFiles": 678,
+    "main_only_sources_imported": [
+      "sif/public/uc130-checkout.php",
+      "sif/src/Service/Uc130BillingConsentService.php",
+      "sif/src/Service/Uc130CheckoutLaunch.php",
+      "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sif/src/Service/Uc130CourseReceiptScope.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "sif/src/Service/Uc130ReceiptFence.php"
+    ],
+    "candidate_aeat_only_files": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php"
+    ],
+    "web_runtime_entries_reconciled": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php"
+    ],
+    "duplicate_entries": 0,
+    "web_destination_overlap": 0,
+    "execution": "STATIC_GIT_ONLY"
+  },
+  "latest_main_reconciliation_2026_10_26": {
+    "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "manifest_counters": [
+      1075,
+      128,
+      678
+    ],
+    "imported_main_sif_sources": 11,
+    "web_runtime_entries_added": 2,
+    "aeat_sources_retained": 4,
+    "document": "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md",
+    "merge": "NO",
+    "deployment": "NO"
   }
 }
