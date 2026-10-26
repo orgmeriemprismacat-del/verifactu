@@ -73,6 +73,7 @@ $intraF1 = $read('intranet/ajax/alumnes/uc023FirstManualSettlement.php');
 $intraPage = $read('intranet/alumnes-pagaments.php');
 $front = $read('intranet/js/uc023-first-manual-settlement.js');
 $register = $read('sif/public/api/payments/register.php');
+$ordinaryRecovery = $read('sif/scripts/recover-uc002-web-payment.php');
 $ordinary = $read('sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php');
 $manualNotice = $read('sif/src/Service/ManualCourseReceiptNoticeService.php');
 $manualPlan = $read('sif/src/Service/ManualCourseReceiptNoticePlan.php');
@@ -136,6 +137,25 @@ $checks['UC002 ordinary notice follows committed SIF and WEB projection'] =
     && $pos($register, '$result[\'web_projection\'] =') >= 0
     && $pos($register, '$result[\'manual_receipt_notice\'] =') >
         $pos($register, '$result[\'web_projection\'] =');
+$checks['UC002 ordinary recovery resumes after successful WEB commit'] =
+    $pos($ordinaryRecovery, '->sync($sif, $web, $invoice)') >= 0
+    && $pos($ordinaryRecovery, '->afterCommit($sif, $config, $originalCommand, $typedReceipt, $projectionAck)') >
+        $pos($ordinaryRecovery, '->sync($sif, $web, $invoice)')
+    && str_contains($ordinaryRecovery, 'UC002_WEB_RECOVERY_ACK_NOT_VERIFIED');
+$checks['UC002 recovery source is persisted SIF, not browser'] =
+    str_contains($ordinaryRecovery, 'pt.IDEMPOTENCY_KEY, pt.IDPAG')
+    && str_contains($ordinaryRecovery, 'pt.REFERENCIA_BANCARIA, pt.BANK_NAME')
+    && str_contains($ordinaryRecovery, "'idempotency_reused' => true");
+$checks['UC002 recovery postcommit construction is within try'] =
+    str_contains($ordinaryRecovery,
+        "try {\n                \$notice = (new Uc002OrdinaryManualReceiptPostcommitRuntime())")
+    && str_contains($ordinaryRecovery, "'UC002_RECOVERED_NOTICE_REQUIRES_REVIEW'");
+$checks['UC002 recovery keeps inspection and no CHARGE retry'] =
+    str_contains($ordinaryRecovery, "if (!$apply)")
+    && str_contains($ordinaryRecovery, "count($receipts) > 100")
+    && !str_contains($ordinaryRecovery, '->registerPayment(')
+    && !str_contains($ordinaryRecovery, '->executeHumanReviewed(')
+    && !str_contains($ordinaryRecovery, '->send(');
 $checks['UC002 ordinary notice keeps separate original and UC047 gates'] =
     str_contains($ordinary, 'SIF_UC002_ORDINARY_POSTCOMMIT_NOTICE_ENABLED')
     && str_contains($ordinary, 'SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED')
