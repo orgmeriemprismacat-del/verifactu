@@ -1,5 +1,8 @@
 # UC-023 → UC-047 → UC-058 · Recuperació d'un rebut original (26/10/2026)
 
+> **Revalidació propietària 26/10/2026 — mateix codi que la candidata conjunta [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331):** `Uc023FamilyPostcommitRecovery.php` blob `42f931b201304cdae41f777de5f4dfa0691e8ddf` i runner PDO fake blob `bdaa85f1579e0cc0ea6ffe9464fa771a229c6607`, promocionats byte-idèntics des de la composició. Ara es comprova `IDPAG` original de `payment_transaction` contra `family.idpag` verificat, es prohibeix que la suma dels rebuts recuperats superi `family.projected_payment` i s'exigeix `invoice_count===1` abans d'encuar UC-058. Nous casos negatius sense executar: IDPAG aliè/absent, quantitats exagerades i resum multifactura. No modifica ni reemet diners. **NO EXECUTAT** PHP, MySQL, HTTP, SMTP o DEV segons #1239; #1218 continua DRAFT/NO-GO i no es pot fusionar en bloc per la seva divergència històrica.
+
+
 ## Abast, decisió i propietat
 
 S'aplica [DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01](../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md), les regles de fraccionament i `AGENTS.md`. L'únic CLI de recuperació continua sent `sif/scripts/recover-uc023-web-family.php` del front propietari #1218. **No hi ha segon executor, nou cobrament, F1, DS_ORDER ni transport SMTP.**
