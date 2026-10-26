@@ -32,7 +32,7 @@ final class PaymentScopeFakeStatement extends PDOStatement {
         };
     }
     public function execute(?array $params=null): bool {return !$this->db->failExecute && is_array($params);}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array|false {return $this->db->fixtures[$this->kind] ?? [];}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array {return $this->db->fixtures[$this->kind] ?? [];}
 }
 
 $uuid='aaaaaaaa-1111-4222-8333-123456789012';

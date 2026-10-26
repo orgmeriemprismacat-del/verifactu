@@ -36,7 +36,7 @@ final class Uc090LineageStatement extends PDOStatement {
         $this->params=$params;
         return true;
     }
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array|false {
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array {
         if ($this->kind === 'payment') return $this->db->fixtures['payment'][$this->params[0]] ?? [];
         return $this->db->fixtures[$this->kind] ?? [];
     }

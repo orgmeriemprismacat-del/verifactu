@@ -1,5 +1,7 @@
 # UC-090 · Reconciliació de main i auditoria de completitud del recorregut (26/10/2026)
 
+> **Actualització posterior:** [dossier 11](11-expedient-multipagament-i-origen-pagador-2026-10-26.md) implementa l'attachment SIF multipagament/multifactura, la seva revalidació i la correcció del lector de pagador de fraccions. [Suite nativa actual: 711 PASS i 41 lints](../../05-proves-i-evidencies/UC-090/2026-10-26-cobertura-persistent-i-fraccions.md). L'àncora única ja no limita la **persistència de l'evidència** a un cobrament. Continua pendent el productor comercial i el pla liquidable N:M, fiscalitat, consentiment i executor. La matriu d'aquest dossier és la fotografia anterior a aquests canvis, conservada com a antecedent.
+
 **Estat global: DESENVOLUPAMENT INCOMPLET — PR #1295 DRAFT / NO-GO.** Aquest dossier és una verificació del codi i de les dependències, no una prova funcional E2E ni una ordre de desplegament.
 
 ## 1. Identitat i reconciliació feta

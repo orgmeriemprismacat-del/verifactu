@@ -173,13 +173,26 @@ final class LateDiscountPaymentScopeReader
             'has_attribution_gaps' => $uncertain,
             'has_unreviewed_allocation_type' => $unknownAllocationType,
             'allocation_types_observed' => array_keys($allocationTypes),
-            'snapshot_fingerprint' => hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+            'snapshot_fingerprint' => hash('sha256', json_encode(self::canonicalRows($snapshot), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
             'payer_party_key' => null,
             'reconciliation_complete' => false,
             'available_surplus_cents' => null,
             'bank_refund_verified' => false,
             'financial_effect_authorized' => false,
         ];
+    }
+
+    /** PDO integer/string fetch settings must not change an evidence hash. */
+    private static function canonicalRows(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            if (!array_is_list($value)) ksort($value, SORT_STRING);
+            foreach ($value as $key => $item) $value[$key] = self::canonicalRows($item);
+            return $value;
+        }
+        if (is_int($value)) return (string)$value;
+        if ($value === null || is_bool($value) || is_string($value)) return $value;
+        throw new \DomainException('UC090 payment scope contains inexact evidence.');
     }
 
     private static function uuid(mixed $uuid): string

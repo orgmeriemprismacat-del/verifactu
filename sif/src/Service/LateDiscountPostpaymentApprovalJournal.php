@@ -24,6 +24,31 @@ final class LateDiscountPostpaymentApprovalJournal
     public function __construct(private \Closure $readLockedApproval) {}
 
     /**
+     * Create the commercial approval and its immutable N:M SIF attachment in
+     * one caller-owned transaction. On failure the caller MUST roll back both.
+     * A legacy approval without coverage cannot be silently upgraded on retry.
+     */
+    public function recordWithCoverage(
+        \PDO $db, string $approvalId, string $requestId, string $sourceRef,
+        int $idInsc, string $uuidPayment
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 approval and coverage require a caller-owned SIF transaction.');
+        }
+        // Reuse the coordination lock used by the canonical enrollment writers.
+        // This does not claim atomicity with WEB or with uncoordinated writers.
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db, $idInsc);
+        $result = $this->record($db, $approvalId, $requestId, $sourceRef, $idInsc, $uuidPayment);
+        $approval = (new LateDiscountPostpaymentApprovalEvidenceReader())->inspect(
+            $db, $approvalId, $sourceRef, $uuidPayment, $idInsc
+        );
+        $result['sif_coverage'] = (new LateDiscountPostpaymentCoverageJournal())->record(
+            $db, $approval, $result['reused']
+        );
+        return $result;
+    }
+
+    /**
      * @return array{approval_id:string,source_ref:string,status:string,candidate_reduction_cents:int,reused:bool,fiscal_effect_authorized:bool,financial_effect_authorized:bool}
      */
     public function record(

@@ -42,7 +42,7 @@ final class LedgerStatement extends PDOStatement
         if ($params === null || $params === []) throw new RuntimeException('Unbound query');
         return true;
     }
-    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array|false
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         return $this->db->fixtures[$this->kind] ?? [];
     }

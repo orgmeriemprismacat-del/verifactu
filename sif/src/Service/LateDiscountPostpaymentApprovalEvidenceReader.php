@@ -12,6 +12,19 @@ namespace Prisma\Sif\Service;
  */
 final class LateDiscountPostpaymentApprovalEvidenceReader
 {
+    /** Read the grant and revalidate the recorded N:M graph without updating it. */
+    public function inspectWithCoverage(
+        \PDO $db, string $approvalId, string $sourceRef, string $uuidPayment, int $idInsc
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 approval coverage requires a caller-owned SIF transaction.');
+        }
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db, $idInsc);
+        $approval = $this->inspect($db, $approvalId, $sourceRef, $uuidPayment, $idInsc);
+        $approval['sif_coverage'] = (new LateDiscountPostpaymentCoverageJournal())->inspect($db, $approval);
+        return $approval;
+    }
+
     /** @return array<string,mixed> */
     public function inspect(\PDO $db, string $approvalId, string $sourceRef, string $uuidPayment, int $idInsc): array
     {

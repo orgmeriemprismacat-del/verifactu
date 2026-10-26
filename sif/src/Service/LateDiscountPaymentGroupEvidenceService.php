@@ -19,10 +19,28 @@ final class LateDiscountPaymentGroupEvidenceService
 
     public function inspect(\PDO $webDb, \PDO $sifDb, int $idInsc, string $uuidPayment): array
     {
+        return $this->inspectGroup($webDb, $sifDb, $idInsc, $uuidPayment, false);
+    }
+
+    /** WEB first, then canonical SIF enrollment locks, then payment evidence. */
+    public function inspectWithEnrollmentLock(\PDO $webDb, \PDO $sifDb, int $idInsc, string $uuidPayment): array
+    {
+        return $this->inspectGroup($webDb, $sifDb, $idInsc, $uuidPayment, true);
+    }
+
+    private function inspectGroup(\PDO $webDb, \PDO $sifDb, int $idInsc, string $uuidPayment, bool $lockEnrollments): array
+    {
         if (!$webDb->inTransaction() || !$sifDb->inTransaction()) {
             throw new \LogicException('UC090 group scope needs WEB and SIF transactions.');
         }
         $web = $this->web->inspect($webDb, $idInsc);
+        if ($lockEnrollments) {
+            $relations = [];
+            foreach ($web['group_enrollment_ids'] as $member) {
+                $relations[] = ['source_type' => 'INSCRIPCIO', 'source_id' => $member];
+            }
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockRelations($sifDb, $relations);
+        }
         $payment = $this->payment->inspect($sifDb, $uuidPayment);
         $result = $this->binding->check($web, $payment);
         $result['discount_source_state'] = $web['status'];
@@ -77,6 +95,20 @@ final class LateDiscountPaymentGroupEvidenceService
             || preg_match('/^[A-Za-z0-9._:-]{1,100}$/D', $declared) !== 1)) {
             throw new \DomainException('UC090 commercial payer key invalid.');
         }
+        $operational = $payer['operational_payer'] ?? null;
+        if ($operational !== null) {
+            if (!is_array($operational) || count($operational) !== 2
+                || !in_array($operational['type'] ?? null, ['PERSON', 'ENTITY'], true)
+                || !is_string($operational['ref'] ?? null)
+                || preg_match('/^DOC-SHA256:[a-f0-9]{64}$/D', $operational['ref']) !== 1
+                || ($payer['operational_payer_source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
+                || ($payer['payment_operation_link_source'] ?? null) !== 'FROZEN_RECEIPT_INTENT') {
+                throw new \DomainException('UC090 operational payer requires immutable checkout provenance.');
+            }
+            $operational = ['type' => $operational['type'], 'ref' => $operational['ref']];
+        } elseif (($payer['operational_payer_source'] ?? null) !== null) {
+            throw new \DomainException('UC090 payer provenance has no corresponding identity.');
+        }
         $readyForReview = $declared !== null
             && ($group['status'] ?? null) === 'PAYER_IDENTITY_AND_FISCAL_REVIEW';
         return [
@@ -86,6 +118,8 @@ final class LateDiscountPaymentGroupEvidenceService
             'uuid_payment' => strtolower($uuidPayment),
             'uuid_operation' => $payer['uuid_operation'] ?? null,
             'declared_payer_party_key' => $readyForReview ? $declared : null,
+            'operational_payer' => $operational,
+            'operational_payer_source' => $operational === null ? null : 'PAY_CHECKOUT_DECLARED',
             'snapshot_fingerprint' => hash('sha256', $group['fingerprint'] . ':' . $payer['snapshot_fingerprint']),
             'bank_payer_verified' => false,
             'payer_party_key' => null,

@@ -57,7 +57,7 @@ final class GroupEvidenceStatement extends PDOStatement {
         };
     }
     public function execute(?array $params=null): bool {return is_array($params);}
-    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array|false {return $this->db->fixtures[$this->kind] ?? [];}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array {return $this->db->fixtures[$this->kind] ?? [];}
 }
 $web=new GroupEvidenceDb();$sif=new GroupEvidenceDb();
 $payment='aaaaaaaa-1111-4222-8333-123456789012';

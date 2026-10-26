@@ -18,6 +18,27 @@ final class LateDiscountPostpaymentGroupEvidenceService
         private ?LateDiscountSifLedgerEvidenceReader $ledger = null
     ) {}
 
+    /** Bind the existing WEB/group readers to a frozen, re-read N:M approval. */
+    public function inspectWithRecordedCoverage(
+        \PDO $webDb, \PDO $sifDb, int $idInsc, string $uuidPayment,
+        string $approvalId, string $sourceRef
+    ): array {
+        if (!$webDb->inTransaction() || !$sifDb->inTransaction()) {
+            throw new \LogicException('UC090 postpayment coverage requires WEB and SIF caller-owned transactions.');
+        }
+        $group = $this->group->inspectWithEnrollmentLock($webDb, $sifDb, $idInsc, $uuidPayment);
+        $approval = $this->approval->inspectWithCoverage($sifDb, $approvalId, $sourceRef, $uuidPayment, $idInsc);
+        $result = self::bind($group, $approval, $uuidPayment, $idInsc);
+        $coverage = $approval['sif_coverage'];
+        $result['sif_coverage'] = $coverage;
+        $result['status'] = $coverage['current_matches_recorded'] === true
+            ? 'POSTPAY_RECORDED_COVERAGE_PAYER_FISCAL_REVIEW'
+            : 'POSTPAY_RECORDED_COVERAGE_CHANGED_REVIEW';
+        $result['snapshot_fingerprint'] = hash('sha256', $result['snapshot_fingerprint'] . ':'
+            . $coverage['coverage_fingerprint'] . ':' . $coverage['current_evidence_hash']);
+        return $result;
+    }
+
     /** @return array<string,mixed> */
     public function inspect(
         \PDO $webDb, \PDO $sifDb, int $idInsc, string $uuidPayment,

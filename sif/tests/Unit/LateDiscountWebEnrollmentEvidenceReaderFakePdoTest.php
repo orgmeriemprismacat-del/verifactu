@@ -41,7 +41,7 @@ final class Uc090WebStatement extends PDOStatement
         if ($this->db->failExecute) return false;
         return $params !== null;
     }
-    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array|false
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         return $this->db->data[$this->kind] ?? [];
     }

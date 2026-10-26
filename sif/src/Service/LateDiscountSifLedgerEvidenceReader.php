@@ -42,19 +42,19 @@ final class LateDiscountSifLedgerEvidenceReader
                     f.ESTAT_FACTURA, f.ESTAT_COBRAMENT, f.ESTAT_AEAT
              FROM factura_linia fl JOIN factura f ON f.UUID_FACTURA = fl.UUID_FACTURA
              WHERE fl.SOURCE_TYPE = 'INSCRIPCIO' AND fl.SOURCE_ID = ?
-             ORDER BY fl.ID FOR UPDATE", [$idInsc]);
+             ORDER BY fl.ID LIMIT 301 FOR UPDATE", [$idInsc]);
         $relations = $this->rows($db,
             "SELECT ID, UUID_FACTURA, ID_FACTURA_LINIA, SOURCE_TYPE, SOURCE_ID, RELATION_TYPE
              FROM fact_rels
              WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
-             ORDER BY ID FOR UPDATE", [$idInsc]);
+             ORDER BY ID LIMIT 301 FOR UPDATE", [$idInsc]);
         $movements = $this->rows($db,
-            'SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, UUID_PAYMENT, UUID_FACTURA,
+            'SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA,
                     ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
                     REVERSES_UUID_MOVEMENT
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?
-             ORDER BY ID FOR UPDATE', [$idInsc, $idInsc]);
+             ORDER BY ID LIMIT 301 FOR UPDATE', [$idInsc, $idInsc]);
 
         $invoiceIds = [];
         foreach ([$direct, $relations] as $collection) {
@@ -65,6 +65,13 @@ final class LateDiscountSifLedgerEvidenceReader
                 }
                 $id = $this->uuid($entry['UUID_FACTURA'] ?? null);
                 $invoiceIds[$id] = true;
+            }
+        }
+        // A transfer, refund or historical attribution may be the only link
+        // to an invoice. Do not limit N:M coverage to factura_linia/fact_rels.
+        foreach ($movements as $movement) {
+            if (($movement['UUID_FACTURA'] ?? null) !== null) {
+                $invoiceIds[$this->uuid($movement['UUID_FACTURA'])] = true;
             }
         }
         ksort($invoiceIds, SORT_STRING);
@@ -79,7 +86,7 @@ final class LateDiscountSifLedgerEvidenceReader
         foreach ($invoiceIds as $invoiceId => $_) {
             $composition = $this->rows($db,
                 'SELECT ID, UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, TOTAL
-                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID FOR UPDATE', [$invoiceId]);
+                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 301 FOR UPDATE', [$invoiceId]);
             $allLines = [];
             foreach ($composition as $line) {
                 if ($this->uuid($line['UUID_FACTURA'] ?? null) !== $invoiceId) {
@@ -109,7 +116,7 @@ final class LateDiscountSifLedgerEvidenceReader
                         pt.IMPORT AS PAYMENT_AMOUNT
                  FROM payment_allocation pa
                  JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-                 WHERE pa.UUID_FACTURA = ? ORDER BY pa.ID FOR UPDATE', [$invoiceId]);
+                 WHERE pa.UUID_FACTURA = ? ORDER BY pa.ID LIMIT 301 FOR UPDATE', [$invoiceId]);
             foreach ($allocations as $allocation) {
                 if ($this->uuid($allocation['UUID_FACTURA'] ?? null) !== $invoiceId) {
                     throw new \DomainException('UC090 allocation is linked to a different invoice.');

@@ -1,5 +1,13 @@
 # UC-090 — Descompte validat després de la compra
 
+## Actualització de codi i proves — 26/10/2026
+
+[Dossier 11: expedient multipagament i origen del pagador](11-expedient-multipagament-i-origen-pagador-2026-10-26.md). Corregit el rebuig incorrecte de segones fraccions online; PACK/GRUP reutilitza el resolver de pagador declarat del checkout. Afegida persistència immutable de la cobertura SIF de l'expedient (factures, cobraments, rectificacions, reversions, procedència i consum de saldos), amb relectura que detecta canvis sense substituir l'històric. Connexió als journals/readers existents, no un nou executor de diners.
+
+**Prova nativa del lot actual: 22/22 runners, 711 PASS / 0 FAIL, 41/41 lints PHP, sense warnings.** [Evidència, abast i blobs](../../05-proves-i-evidencies/UC-090/2026-10-26-cobertura-persistent-i-fraccions.md). Els resultats anteriors que consten sota aquest apartat són fotografies històriques: les noves execucions superen les mencions de runners encara no executats, sense convertir-les en MySQL/E2E ni en comprovació d'entorn.
+
+**Continua pendent de codi:** productor autenticat de concessió, guards als emissors WEB/PAY, conciliació liquidable i selecció dels lots del titular, correcció fiscal, resposta real del client i executor/terminal/outbox. **PR #1295 DRAFT; no integrada a main ni desplegada.**
+
 **DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01 ACORDADA:** el descompte sol·licitat durant la compra ha d'estar resolt abans de facilitar l'enllaç de pagament. Si se n'aprova excepcionalment un després de cobrar, cal conciliar les quantitats i oferir **al pagador legítim** la possibilitat d'escollir entre devolució i saldo a favor, mai per defecte. [Decisió versionada](../../../00-control/01-governanca/DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md).
 
 **Estat de desenvolupament:** PENDENT de la integració funcional. Aquesta PR conté **diversos components SIF en branca**: càlcul per línia, política d'elecció, conciliació i lectors WEB/SIF/pagador, control de cobraments compartits, expedient d'aprovació comercial postcobrament i journals preparatoris. Cap d'ells autoritza una resolució econòmica per si sol. **Els lectors de WEB/SIF només s'orquestren des de serveis interns read-only; no hi ha HTTP/experiència de client o Secretaria, ni connexió amb l'executor fiscal o de diners.**
@@ -19,7 +27,7 @@
 - [Barrera de confirmació del pagador](../../05-proves-i-evidencies/UC-090/2026-10-24-choice-policy-pure.md): 18 PASS del segon lot.
 - [Conciliació + journal](../../05-proves-i-evidencies/UC-090/2026-10-24-settlement-journal-offline.md): 26 PASS aritmètics + 25 PASS sobre PDO simulat, amb SHA exactes.
 
-**DDL només preparat** en `sif/database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql` i `sif/database/migrations/2026_10_26_000090_uc090_postpay_commercial_approval.sql`, no aplicat en cap base de dades. Sense merge, FTP, flags, SMTP o trasllats de diners. No acreditar MySQL real o idempotència concurrent amb una prova PDO simulada.
+**Tres DDL només preparats**: `2026_10_24_000090_uc090_late_discount_customer_choice.sql`, `2026_10_26_000090_uc090_postpay_commercial_approval.sql` i `2026_10_26_000091_uc090_postpay_coverage.sql`, tots sota `sif/database/migrations/` i no aplicats en cap base de dades. Sense merge, FTP, flags, SMTP o trasllats de diners. No acreditar MySQL real o idempotència concurrent amb una prova PDO simulada.
 
 **Dependència propietària:** UC-074 té la PR #1296, que no s'ha duplicat aquí. UC-019/020/116, UC-014/112, UC-015/016 i UC-028/029/105 mantenen els seus propis serveis/controls.
 
