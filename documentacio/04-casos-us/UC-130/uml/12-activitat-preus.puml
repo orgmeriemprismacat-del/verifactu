@@ -1,0 +1,42 @@
+@startuml
+title UC-130 — P4 imports i confirmació conjunta de composició/preus
+start
+:Llegir esborrany de membres, preus vigents i fonts;
+if (Primer cobrament confirmat (parcial inclos) o estat incert?) then (si)
+ :Bloquejar edició en UI i backend;
+ stop
+endif
+:Resoldre trams i descomptes per curs per separat;
+:Conservar preus pactats per matrícula com a vigents;
+if (Modificar import?) then (si)
+ :Separar proposta comercial d'ajust de pendent SIF;
+ :Registrar candidat comercial motivat sense aplicar;
+endif
+:Preview automàtic dels membres i preus abans/després;
+if (Dades incompletes o SIF incert?) then (si)
+ :No confirmar; 503/REVIEW;
+ stop
+endif
+if (Descartar?) then (si)
+ :Sense canvi efectiu de membres o imports;
+ stop
+endif
+if (Confirmar proposta completa?) then (si)
+ :Validar Secretaria/Gestió, CSRF, versió/hash i requestId;
+ :Revalidar tarifa, places, pactes, unicitat i cobertura;
+ if (Conflicte o error?) then (si)
+  :Rollback COMERCIAL, sense efectes parcials;
+ else (no)
+  :Commit COMERCIAL únic de membres + imports + journal;
+  :Habilitar handoff a pagament per UC propietària;
+ endif
+else (no)
+ :Cap canvi efectiu;
+endif
+stop
+note right
+ Sense escriptures fiscals en aquest cas d'ús.
+ Les altes UC-107 externes requereixen conciliació
+ si l'adscripció comercial no arriba a confirmar-se.
+end note
+@enduml

@@ -1,0 +1,57 @@
+@startuml
+title UC-130 — Confirmació CONJUNTA de membres i preus (D130-11 APROVADA)
+actor "Secretaria / Gestió" as A
+boundary "Pantalla grup" as UI
+control "Autorització i CSRF" as Auth
+control "ConfirmCoordinator (candidat)" as C
+control "UC-107 alta/places" as U107
+control "Tarifes i pactes curs" as T
+control "Lector cobertura SIF" as SIF
+database "BD comercial + journal (mateix domini)" as DB
+A -> UI : Revisar esborrany membres + preus i clicar Confirmar
+UI -> Auth : validar sessió, rol, CSRF i accés al grup
+alt Sense permís
+ Auth --> UI : 401 / 403
+else Autoritzat
+ Auth --> UI : OK
+ UI -> C : confirm(draftId, groupVersion, proposalHash, requestId)
+ C -> U107 : verificar existència/places i unicitat matrícula
+ U107 --> C : elegibilitat o error tipificat
+ C -> T : reconstruir preview per curs + pacte vigent
+ T --> C : tarifes/versions fiables
+ C -> SIF : consultar COBRAMENT confirmat de qualsevol membre / intent
+ SIF --> C : cap cobrament / primer cobrament (parcial o total) / incert
+ alt qualsevol cobrament confirmat, cobertura incompatible o estat incert
+  C --> UI : 409 / 503 / REVIEW; sense mutacions
+ else Elegible
+  C -> DB : BEGIN; lock grup/inscripcions; claim requestId
+  alt Replay mateix requestId + payload
+   DB --> C : resultat anterior
+   C --> UI : mateixa resposta, cap nou escrit
+  else Conflicte versió o requestId amb altre payload
+   C -> DB : ROLLBACK
+   C --> UI : 409 + nou preview
+  else Nova confirmació
+   C -> DB : revalidar versions, unicitat i dades sota lock
+   C -> SIF : revalidar cobrament abans de publicar nova versio
+   SIF --> C : estat autoritatiu actual
+   alt Primer cobrament (parcial inclos), estat incert, error o canvi de tarifa/participants
+    C -> DB : ROLLBACK
+    C --> UI : 409/422; ni membres ni imports canviats
+   else Validació superada
+    C -> DB : guardar membres efectius + preus en UNA versió
+    C -> DB : escriure audit + journal idempotent
+    C -> DB : COMMIT comercial únic
+    DB --> C : versió confirmada
+    C --> UI : estat confirmat; preparació PAY separada
+   end
+  end
+ end
+end
+note over U107,DB
+ Si una matrícula nova ja es va crear via UC-107,
+ un error comercial NO la desfà interserveis:
+ queda sense adscripció efectiva i es reconcilia.
+ No s'inventa transacció distribuïda WEB/SIF.
+end note
+@enduml

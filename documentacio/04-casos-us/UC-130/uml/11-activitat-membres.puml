@@ -1,0 +1,32 @@
+@startuml
+title UC-130 — P2/P3 membres i previsualització conjunta D130-11
+start
+:Llegir grup, versió, estat SIF i participants efectius;
+if (Qualsevol membre amb cobrament confirmat, encara parcial, o estat incert?) then (si)
+ :Mostrar mode només consulta;
+ :Desactivar i refusar accions d'edició al backend;
+ stop
+endif
+:Secretaria o Gestió afegeix o retira participant en esborrany;
+:Si és matrícula nova, alta validada via UC-107;
+:Validar places, curs/edició i adscripció activa única;
+if (Dades vàlides?) then (si)
+ :Guardar esborrany versionat sense membres efectius nous;
+ :Previsualitzar automàticament COMPOSICIÓ i PREUS per curs;
+ :Mostrar abans/després i pactes sense aplicar;
+ if (Descartar?) then (si)
+  :Descartar esborrany; grup efectiu intacte;
+ else (no)
+  :Exigir UNA confirmació de membres i imports;
+  :Delegar al coordinador comercial amb locks i idempotència;
+ endif
+else (no)
+ :409/422 sense canvis comercials;
+endif
+stop
+note right
+ Matrícula UC-107 creada en altre servei:
+ no simular rollback distribuït; només
+ l'adscripció comercial és efectiva en confirmar.
+end note
+@enduml

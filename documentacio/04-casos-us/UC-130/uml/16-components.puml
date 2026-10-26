@@ -1,0 +1,37 @@
+@startuml
+title UC-130 — Components i propietaris (FINAL candidat)
+left to right direction
+package "Navegador autenticat" {
+ [UI Gestio grups] as UI
+}
+package "Intranet" {
+ [Endpoint UC-130 / ACL / CSRF] as E
+ [Consultes i historial] as Q
+ [Esborrany i versions] as D
+ [Preview i confirmacio] as C
+}
+package "WEB i academic (UC-091, UC-107)" {
+ [Matricules / places] as M
+ [Tarifes i pactes] as T
+}
+package "PAY/SIF (UC-112/016/021/088)" {
+ [Lector cobertura] as F
+ [Orquestrador pagament existent] as P
+}
+database "BD comercial (esquema pendent)" as DB
+UI --> E : HTTP autenticat
+E --> Q
+E --> D
+E --> C
+Q --> DB : lectura
+D --> DB : draft idempotent
+C --> DB : nova versio comercial
+Q --> M : lectura valida
+C --> T : tarifes per curs/pacte
+C --> F : consulta autoritativa
+E --> P : handoff de pagament, no escriptura fiscal directa
+note bottom
+ No fer joins entre servidors com si fossin una sola BD.
+ PR #976/#1099 son propietaries de serveis PAY/SIF.
+end note
+@enduml

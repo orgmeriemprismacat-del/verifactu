@@ -1,0 +1,80 @@
+@startuml
+title UC-130 — Classes FINAL (disseny conceptual, no fitxers aprovats)
+skinparam classAttributeIconSize 0
+hide circle
+package "Presentation / access" {
+ class GroupScreen <<candidate>>
+ class GroupEndpoint <<candidate>>
+ class GroupAuthorization <<candidate>>
+}
+package "Application" {
+ class GroupQueryService <<candidate>>
+ class GroupDraftService <<candidate>>
+ class GroupPriceProposalService <<candidate>>
+ class GroupConfirmationCoordinator <<candidate>>
+ class GroupPaymentHandoff <<candidate>>
+}
+package "Domain" {
+ class CommercialGroup <<concept>> {
+   groupId
+   companyId
+   version
+   state
+ }
+ class GroupMembership <<concept>> {
+   idInsc
+   edition
+   originalIdpag
+ }
+ class GroupPriceProposal <<concept>> {
+   draftId
+   sourceVersion
+   proposalHash
+   state
+ }
+ class ProposalLine <<concept>> {
+   idInsc
+   currentCents
+   suggestedCents
+   effectiveCents
+ }
+ class CommercialAgreement <<concept>> {
+   source
+   validFrom
+   agreedCents
+ }
+}
+package "Adapters (read/write via owners)" {
+ interface GroupRepository
+ interface GroupTariffSource
+ interface AcademicEnrollmentSource
+ interface FiscalCoverageReader
+ interface GroupJournal
+ interface PaymentUc112Uc016Adapter
+}
+GroupScreen --> GroupEndpoint
+GroupEndpoint --> GroupAuthorization
+GroupEndpoint --> GroupQueryService
+GroupEndpoint --> GroupDraftService
+GroupEndpoint --> GroupPriceProposalService
+GroupEndpoint --> GroupConfirmationCoordinator
+GroupEndpoint --> GroupPaymentHandoff
+GroupQueryService ..> GroupRepository
+GroupDraftService ..> AcademicEnrollmentSource
+GroupPriceProposalService ..> GroupTariffSource
+GroupConfirmationCoordinator ..> GroupRepository
+GroupConfirmationCoordinator ..> GroupJournal
+GroupConfirmationCoordinator ..> FiscalCoverageReader
+GroupPaymentHandoff ..> FiscalCoverageReader
+GroupPaymentHandoff ..> PaymentUc112Uc016Adapter
+CommercialGroup "1" o-- "0..*" GroupMembership
+CommercialGroup "1" o-- "0..*" GroupPriceProposal
+GroupPriceProposal "1" o-- "1..*" ProposalLine
+GroupMembership "0..*" --> "0..1" CommercialAgreement
+note bottom of GroupConfirmationCoordinator
+ Membres i preus efectius es confirmen conjuntament;
+ transaction comercial + journal, sense rollback entre serveis.
+ Sense decisio de DDL/rols ni endpoint implementat.
+ Escriure nomes la versio comercial autoritzada.
+end note
+@enduml

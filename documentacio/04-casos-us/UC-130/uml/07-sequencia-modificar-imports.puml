@@ -1,0 +1,33 @@
+@startuml
+title UC-130 — Sequencia import especial/pactat (FINAL, permisos PENDENTS)
+actor "Gestio autoritzada?" as A
+boundary "Pantalla preus" as UI
+control "Authorization" as Auth
+control "ProposalService" as S
+database "Commercial agreements" as DB
+control "SIF coverage reader" as F
+A -> UI : Modificar imports + motiu
+UI -> Auth : actor/rol/esfera/CSRF
+alt rol no autoritzat
+ Auth --> UI : 403
+else permis adequat
+ Auth --> UI : ok
+ UI -> S : proposeManualPrice(idInsc,cents,motiu,version)
+ S -> DB : llegir pacte vigent i versio
+ DB --> S : pactat anterior
+ S -> F : llegir si import ja cobert
+ F --> S : unknown/none/existing
+ alt cobertura incompatible o desconeguda
+  S --> UI : REVIEW o 503 (sense aplicar)
+ else prepagament coherent
+  S -> DB : guardar proposta, no pacte vigent
+  DB --> S : proposalId
+  S --> UI : pactat actual vs alternativa suggerida
+  UI --> A : confirmar expressament per altra operacio
+ end
+end
+note over S,DB
+ No existeix permís ni DDL aprovat encara.
+ Proposar import NO modifica A_PAGAR ni factures.
+end note
+@enduml

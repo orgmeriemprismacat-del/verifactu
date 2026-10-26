@@ -1,0 +1,77 @@
+@startuml
+title UC-130 — Model de dades conceptual; NO aprova cap DDL
+hide circle
+skinparam classAttributeIconSize 0
+class CommercialGroup <<conceptual>> {
+ groupUuid
+ empresaRef
+ responsableRef
+ version
+ status
+}
+class Membership <<conceptual>> {
+ groupUuid
+ idInsc
+ editionRef
+ originalIdpag
+ validFrom
+ validTo
+}
+class CommercialAgreement <<conceptual>> {
+ agreementId
+ scope
+ source
+ currentCents
+ validFrom
+ author
+ reason
+}
+class PriceProposal <<conceptual>> {
+ proposalUuid
+ draftUuid
+ baseVersion
+ proposalHash
+ status
+ requestId
+}
+class PriceProposalLine <<conceptual>> {
+ idInsc
+ beforeCents
+ suggestedCents
+ effectiveCents
+ ruleRef
+ fiscalStatus
+}
+class AuditEvent <<conceptual>> {
+ eventUuid
+ actorRef
+ reason
+ timestamp
+ status
+}
+class FiscalReference <<readonly>> {
+ invoiceUuid
+ paymentUuid
+ recipientRef
+ originalIdpag
+}
+class Enrollment <<existing WEB>> {
+ ID
+ IDPAG
+ CURS
+ ANY
+ MES
+}
+CommercialGroup "1" o-- "0..*" Membership
+Membership "*" --> "1" Enrollment : referent; no reescriure IDPAG
+CommercialGroup "1" o-- "0..*" PriceProposal
+PriceProposal "1" o-- "1..*" PriceProposalLine
+Membership "*" --> "0..1" CommercialAgreement
+CommercialGroup "1" o-- "0..*" AuditEvent
+Membership "0..*" ..> "0..*" FiscalReference : SIF lectura
+note bottom
+ Entitats i atributs NO SON taules ni camps aprovats.
+ Confirmacio conjunta de membres i preus en el domini comercial;
+ confirmar esquema i migracions additives per separat.
+end note
+@enduml

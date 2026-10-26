@@ -1,0 +1,25 @@
+@startuml
+title UC-130 — Estats del grup comercial (proposta; no implementats)
+hide empty description
+[*] --> Proposat : crear esborrany
+Proposat --> Actiu : confirmar creacio [autoritzacio PENDENT]
+Proposat --> Descartat : cancel·lar
+Actiu --> Actiu : canvis en draft, mantenir versio efectiva
+Actiu --> BloquejatPagat : PRIMER cobrament confirmat (fraccio inclosa)
+Actiu --> EnRevisio : estat de cobrament incert / SIF caigut
+EnRevisio --> Actiu : revalidacio sense cap cobrament
+EnRevisio --> BloquejatPagat : es confirma qualsevol cobrament, encara parcial
+Actiu --> Arxivat : tancament administratiu [PENDENT DECISIO]
+EnRevisio --> Arxivat : tancament justificat [PENDENT]
+Descartat --> [*]
+Arxivat --> [*]
+note right of BloquejatPagat
+ Consulta i historial permesos;
+ cobrar fraccions restants per UC economica.
+ Botons edicio OFF i guard backend 403/409.
+end note
+note right of Actiu
+ No equival a oferta de pagament immutabilitzada.
+ GroupId comercial != IDPAG ni Grup academic.
+end note
+@enduml

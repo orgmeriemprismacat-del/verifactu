@@ -1,0 +1,23 @@
+@startuml
+title UC-130 — Estats proposta CONJUNTA (D130-11 APROVADA)
+hide empty description
+[*] --> Esborrany
+Esborrany --> Previsualitzada : canvis membres + proposta de preus completa
+Esborrany --> Bloquejada : fonts incompletes / cobertura incerta
+Previsualitzada --> Previsualitzada : modificar draft / regenerar preview complet
+Previsualitzada --> Confirmada : confirmació única membres+preus, commit comercial
+Previsualitzada --> Descartada : descartar sense efecte
+Previsualitzada --> Caducada : canvi versió / tarifa / places
+Previsualitzada --> Revisio : factura o intent incompatible
+Previsualitzada --> Bloquejada : PRIMER cobrament confirmat (parcial inclos) o incert
+Bloquejada --> Esborrany : revalidacio NOMES si no hi ha cap cobrament confirmat
+Revisio --> Esborrany : resolució externa i nou esborrany elegible
+Caducada --> Esborrany : rellegir i previsualitzar
+Confirmada --> [*]
+Descartada --> [*]
+note bottom
+ Confirmada = una nova versió comercial coherent
+ de membres + imports. Cap factura ni pagament nou.
+ Un intent UC-107 extern pot requerir conciliació.
+end note
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+title UC-130 — P5 consulta i cobraments de fraccions restants
+start
+:Obrir consulta o preparar pagament;
+:Validar Secretaria/Gestio i versio comercial;
+:Consultar estat SIF, factures, CHARGE, allocations i intents;
+if (SIF indeterminat o intent incert?) then (si)
+ :REVIEW/503; conciliar; no duplicar intent;
+ stop
+endif
+if (Grup te un cobrament confirmat?) then (si)
+ :Mantenir editor comercial bloquejat;
+ :Mostrar imports cobrats i fraccions pendents;
+endif
+if (Existeix import pendent legitim?) then (no)
+ :Consulta d'enllacos/justificants/estat;
+ :No generar cobrament duplicat;
+ stop
+else (si)
+ :Verificar receptor fiscal per cada pagament;
+endif
+if (Hi ha diferents receptors?) then (si)
+ :Separar operacions per receptor;
+endif
+:Delegar enllac nou/existent, transferencia o manual;
+:Cridar UC-112/016/021/023/088, no cobrar a UC130;
+if (Resposta definitiva?) then (si)
+ :Mostrar estat autoritatiu i enllac si escau;
+else (no)
+ :Consultar intent per idempotencia; sense doble CHARGE;
+endif
+stop
+note right
+ El bloqueig per primer cobrament es de
+ l'EDITOR COMERCIAL, no dels canals
+ legitims de fraccions pendents.
+end note
+@enduml

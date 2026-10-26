@@ -1,0 +1,42 @@
+@startuml
+title UC-130 — Preparar pagament per receptors (sense mutacio fiscal nova)
+actor "Secretaria/Gestio" as A
+boundary "Pantalla pagaments" as UI
+control "GroupPaymentHandoff" as H
+database "Versio comercial confirmada" as DB
+control "SIF/UC112 estat + fiscal" as F
+control "PAY/UC016/021/088" as P
+A -> UI : Preparar pagament
+UI -> H : preparePayment(groupId, version)
+H -> DB : obtenir version comercial confirmada
+DB --> H : membres, fonts, imports
+alt hi ha proposta pendent o incompleta
+ H --> UI : 409; no generar DS_ORDER
+else versio valida
+ H -> F : consultar factures, payments, saldo i intents
+ alt SIF no disponible o intent PENDING incert
+  F --> H : unknown / REVIEW
+  H --> UI : 503/REVIEW; no duplicar intent
+ else cobertura resolta
+  F --> H : imports pendents i receptors admissibles
+  note over H,F
+   Un primer cobrament confirmat (fraccio inclosa)
+   bloqueja editor de grup, pero no les fraccions restants.
+   Reusar cobertura/factura segons UC propietaries.
+  end note
+  alt diversos receptors fiscals
+   H --> UI : separar pagaments per receptor
+   UI --> A : seleccionar operacio fiscal individual
+  else un receptor
+   H -> P : delegar confirmacio fiscal i preparacio PAY
+   P --> H : enllac/estat o error tipificat
+   H --> UI : estat delegat, sense factura directa
+  end
+ end
+end
+note over H,P
+ Un pagament = un receptor fiscal.
+ Mai reeditar DS_ORDER, factura o IDPAG historic.
+ Les PR #976/#1099 son propietaries de PAY/SIF.
+end note
+@enduml
