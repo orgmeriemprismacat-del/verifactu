@@ -312,6 +312,11 @@
       "exists": true
     },
     {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-main33/ci-observation.json",
+      "exists": true
+    },
+    {
       "source": "documentacio/04-casos-us/UC-076/README.md",
       "target": "07-reconciliacio-main-33f-2026-10-26.md",
       "exists": true
@@ -522,6 +527,76 @@
       "exists": true
     },
     {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "../../../04-casos-us/UC-076/2026-10-26-integracio-candidata-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "sif-inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "uc009-provenance.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "aeat-ui-static.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "builder.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "package-summary.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "static-consolidation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "configuration-defaults.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "external-front-review.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "ci-observation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "document-links.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
       "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
       "target": "results.json",
       "exists": true
@@ -649,71 +724,6 @@
     {
       "source": "sif/tests/README.md",
       "target": "../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "results.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "../../../04-casos-us/UC-076/2026-10-26-integracio-candidata-fonts.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "lint.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "sif-inspector.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "uc009-provenance.log",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "aeat-ui-static.log",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "builder.log",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "package-summary.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "static-consolidation.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "configuration-defaults.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "document-links.json",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
-      "exists": true
-    },
-    {
-      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
-      "target": "external-front-review.json",
       "exists": true
     }
   ],

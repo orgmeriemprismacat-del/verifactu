@@ -91,6 +91,10 @@ capçal i fallada tècnica de lectura immutable → retry limitat. Builder local
 `readyToActivate=false`. Els canvis posteriors són documentació/evidències;
 no es declara verificació d'entorn ni PASS de CI.
 
+La reconsulta d'Actions al commit publicat `6a61c5c06` informa FAILURE. Quatre
+jobs relacionats exposen zero passos i no hi ha log disponible a la consulta
+de mostra; no acredita una fallada de codi executada. [Evidència CI separada](../../05-proves-i-evidencies/UC-076/2026-10-26-main33/ci-observation.json).
+
 **NO EXECUTAT / AJORNAT:** MySQL8 i concurrència real, hosting/sessió/RBAC,
 HMAC/TLS entre servidors del projecte, navegador, certificat/AEAT TEST, PDF/QR/SMTP,
 gate global #1309 i E2E d'entorn. **Pendents de codi:** derivació comuna UC-076

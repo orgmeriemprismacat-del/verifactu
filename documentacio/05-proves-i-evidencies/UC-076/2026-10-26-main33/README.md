@@ -27,6 +27,7 @@ certificar aquest codi. Els commits posteriors només afegeixen documentació/ev
 - [Builder](builder.log), [resum/hash del paquet](package-summary.json), [preservació i invariància del codi provat](static-consolidation.json).
 - [Defaults OFF de la configuració UC-074 promoguda](configuration-defaults.json).
 - [Reconsulta final de #1333/#1296 i dependència UC-076](external-front-review.json).
+- [GitHub Actions després de publicar: FAIL sense passos executats als jobs inspeccionats](ci-observation.json).
 - [Enllaços nous revalidats](document-links.json).
 - [Regla, recorregut, fonts, recuperació i pendents vigents](../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md).
 
@@ -48,9 +49,16 @@ contenidor. Lints, pins i contractes de fitxers són revisió estàtica executad
 Els logs són literals; conserven espais finals de noms de casos d'ID invàlids.
 El diff de codi/documentació es revisa excloent els logs crus.
 
-**FAIL final:** zero runners/checks fallant. S'ha corregit la deriva de dos IDs
+**Proves locals finals:** zero runners/checks fallant. S'ha corregit la deriva de dos IDs
 UC aliens introduïda per `58a3b04eb`, restituïts al valor `021` de main; la
 comprovació de preservació n'acredita el resultat. No canvia cap regla funcional.
+
+**CI separat:** al commit publicat `6a61c5c06`, Actions informa 36 runs FAILURE.
+S'han inspeccionat els jobs UC-009 audit/offline, UC-054 read-only i SIF:
+tots quatre retornen `steps=[]`, sense URL de logs; una consulta de logs falla.
+No s'hi ha executat ni reproduït cap error de codi. La causa no és exposada;
+no s'inventa un diagnòstic ni es modifica codi/workflows per fer verd el status.
+Els 44 runners locals continuen PASS al seu SHA i no són un PASS de CI.
 
 **Regla actual:** la confirmació UC-054 integrada a main supera el bloqueig
 antic atribuït a la proposta d'alertes. Tres intents totals per defecte;
