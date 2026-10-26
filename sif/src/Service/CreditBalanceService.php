@@ -298,7 +298,7 @@ final class CreditBalanceService
             'ok' => true,
             'idempotency_reused' => $reused,
             'uuid_credit' => (string) $existing['UUID_CREDIT'],
-            'import_disponible' => number_format((float) $existing['IMPORT_DISPONIBLE'], 2, '.', ''),
+            'import_disponible' => \Prisma\Sif\Domain\DecimalAmount::normalize((string) $existing['IMPORT_DISPONIBLE']),
             'estat' => (string) $existing['ESTAT'],
         ];
     }
@@ -756,11 +756,11 @@ final class CreditBalanceService
 
     private function cents(string $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        return \Prisma\Sif\Domain\DecimalAmount::cents($amount);
     }
 
     private function amount(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return \Prisma\Sif\Domain\DecimalAmount::format($cents);
     }
 }
