@@ -2696,3 +2696,13 @@ Continuació tècnica del mateix encàrrec: [regressions UC-013 i preflight can�
 ## 2026-10-26 · EXEC-UC013-INTEGRACIO-2026-10-26-01: integrar el codi implementat
 
 **ACORDADA per Meriem**, al fil de treball, després de confirmar l'absència del codi a main: «llavors l'hauriem dintegrar no?». Autoritza integrar la implementació UC-013 al repositori, amb conciliació de main i comprovació de la PR. [Abast, composició selectiva, alternativa descartada i proves](../../documentacio/04-casos-us/UC-013/2026-10-26-integracio-main.md). Es descarta fusionar implícitament les branques anteriors d'auditoria/circuit comú UC-074; es promociona el delta propi i es conserven els avanços concurrents. No s'aprova cap nova tarifa, qualificació fiscal, política de quotes zero/excessos, desplegament, DDL de hosting, activació o operació real. Mateixes decisions vigents; PENDENT VALIDACIÓ FISCAL dels casos reals. Integració, proves locals, CI remot i desplegament són estats independents; aquesta entrada registra l'autorització, no un merge encara no comprovat.
+
+
+## 26/10/2026 — DEC-UC015-UC047-INTEGRACIO-2026-10-26-01
+
+**ACORDADA:** resposta expressa «fes» a la proposta de revisar/fusionar #946 i
+#1311, validar DEV i registrar l'acceptació. Autoritza integració revisada del
+PACK íntegre amb receptor únic i postcommit UC047, sense bypass de GitHub.
+[Abast, alternativa, proves i bloqueig material d'accés DEV](DEC-UC015-UC047-INTEGRACIO-2026-10-26-01.md).
+SUPERADA només la limitació anterior DRAFT/sense merge d'aquestes candidates;
+no es canvien criteris fiscals ni es declara tota UC015 o el hosting validats.
