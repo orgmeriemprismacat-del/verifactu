@@ -17,6 +17,13 @@ La PR [#1243](https://github.com/orgmeriemprismacat-del/verifactu/pull/1243) pro
 
 ## Codi i proves preparades
 
+## Represa del mateix cobrament després d'un ACK perdut
+
+A més del camí en línia de `register.php`, el **CLI original privat** `sif/scripts/recover-uc002-web-payment.php` conserva `--list` i `UUID_FACTURA` com a consultes sense escriptura. Amb `UUID_FACTURA --apply` i un `OrdinaryEnrollmentPaymentProjection::sync` confirmat, reprèn *per cada `UUID_PAYMENT` SIF confirmat* el mateix `Uc002OrdinaryManualReceiptPostcommitRuntime`.
+
+Els camps d'origen no venen d'un navegador: es llegeixen de `payment_transaction` i `payment_allocation` (`IDEMPOTENCY_KEY`, `BANK_NAME`, referència, mètode, import, UUID_PAYMENT, factura). El resum/avís només es consumeixen sota els mateixos flags privats OFF; si hi ha més de 100 rebuts, import incert o dependències postcommit absents, es retorna `PENDING` sense repetir CHARGE/F1/SMTP. El constructor, el journal i l'outbox postcommit estan **aïllats de l'ACK WEB ja confirmat**. Les execucions, permís del writer i MySQL estan ajornats a #1239.
+
+
 - `sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php`: orquestració sense escriptor fiscal o SMTP.
 - `sif/public/api/payments/register.php`: consumidor després de l'ACK de WEB i del COMMIT SIF, envoltat d'un `catch (\\Throwable)` específic.
 - `sif/src/Service/Uc047PostcommitInvoiceSummaryRuntime.php`: gate UC-002 restringit sense alterar l'UC-023 predeterminat.
