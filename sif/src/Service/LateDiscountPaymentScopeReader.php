@@ -13,6 +13,9 @@ namespace Prisma\Sif\Service;
 final class LateDiscountPaymentScopeReader
 {
     private const MAX_ROWS = 200;
+    // Observed ordinary charge allocation kinds in the canonical payment path.
+    // Unknown types remain REVIEW, not invented refunds or balances.
+    private const KNOWN_CHARGE_ALLOCATION_TYPES = ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'];
 
     /** @return array<string,mixed> */
     public function inspect(\PDO $db, string $uuidPayment): array
@@ -47,11 +50,22 @@ final class LateDiscountPaymentScopeReader
 
         $allocatedByInvoice = [];
         $invoiceTotal = 0;
+        $allocationTypes = [];
+        $unknownAllocationType = false;
         foreach ($invoiceRows as $row) {
             if (self::uuid($row['UUID_PAYMENT'] ?? null) !== $uuidPayment) {
                 throw new \DomainException('UC090 invoice allocation payment mismatch.');
             }
             $invoice = self::uuid($row['UUID_FACTURA'] ?? null);
+            $type = $row['TIPUS_ASSIGNACIO'] ?? null;
+            if (!is_string($type) || strlen($type) > 30
+                || preg_match('/^[A-Z][A-Z0-9_]*$/D', $type) !== 1) {
+                throw new \DomainException('UC090 payment allocation type is malformed.');
+            }
+            $allocationTypes[$type] = true;
+            if (!in_array($type, self::KNOWN_CHARGE_ALLOCATION_TYPES, true)) {
+                $unknownAllocationType = true;
+            }
             $amount = self::cents($row['IMPORT_ASSIGNAT'] ?? null);
             if ($amount === 0) {
                 throw new \DomainException('UC090 invoice allocation must be positive.');
@@ -68,7 +82,7 @@ final class LateDiscountPaymentScopeReader
         $seenMovements = [];
         $fundByInvoice = [];
         $movements = [];
-        $uncertain = false;
+        $uncertain = $unknownAllocationType;
         foreach ($fundRows as $row) {
             if (self::uuid($row['UUID_PAYMENT'] ?? null) !== $uuidPayment
                 || ($row['CURRENCY'] ?? null) !== 'EUR') {
@@ -144,6 +158,7 @@ final class LateDiscountPaymentScopeReader
         }
         ksort($byEnrollment, SORT_NUMERIC);
         ksort($allocatedByInvoice, SORT_STRING);
+        ksort($allocationTypes, SORT_STRING);
         $snapshot = [$uuidPayment, $p, $invoiceRows, $fundRows, $reversed];
         return [
             'status' => 'REVIEW_REQUIRED',
@@ -156,6 +171,8 @@ final class LateDiscountPaymentScopeReader
             'by_invoice' => $allocatedByInvoice,
             'reversal_count' => count($reversed),
             'has_attribution_gaps' => $uncertain,
+            'has_unreviewed_allocation_type' => $unknownAllocationType,
+            'allocation_types_observed' => array_keys($allocationTypes),
             'snapshot_fingerprint' => hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
             'payer_party_key' => null,
             'reconciliation_complete' => false,
