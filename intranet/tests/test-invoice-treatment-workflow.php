@@ -3,12 +3,12 @@ declare(strict_types=1);
 require dirname(__DIR__).'/InvoiceTreatmentWorkflow.php';
 $uuid='11111111-1111-4111-8111-111111111111';$proposal='22222222-2222-4222-8222-222222222222';$decision='33333333-3333-4333-8333-333333333333';$r='44444444-4444-4444-8444-444444444444';
 $correction=['amount'=>'120.00','mode'=>'SUBSTITUCIO','reason'=>'RECIPIENT_CORRECTION','billing'=>['name'=>'Corrected','nif'=>'12345678Z'],'fiscal'=>['total'=>'120.00']];
-$phase='NONE';$requests=[];$lost=false;$deny=false;$executed=false;$badPreview=false;
+$phase='NONE';$requests=[];$lost=false;$deny=false;$executed=false;$badPreview=false;$remoteExecution=null;
 $view=function($id)use(&$deny,&$executed,$decision,$r){if($deny)return ['ok'=>false,'_http_status'=>403];return ['ok'=>true,'invoice'=>['uuid_factura'=>$id],'fiscal_correction_decision'=>['event_uuid'=>$decision,'executed'=>$executed,'execution'=>['uuid_factura_rectificativa'=>$r]]];};
-$gateway=function($p)use(&$requests,&$phase,&$lost,&$badPreview,$proposal,$decision,$correction,$uuid,$r){$requests[]=$p;switch($p['action']){
+$gateway=function($p)use(&$requests,&$phase,&$lost,&$badPreview,&$remoteExecution,$proposal,$decision,$correction,$uuid,$r){$requests[]=$p;switch($p['action']){
  case 'propose_recipient_correction':$phase='PROPOSED';return ['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'classification'=>['invoice_type'=>'R4','rectification_mode'=>'SUBSTITUCIO'],'totals'=>['total'=>'120.00']];
  case 'approve_proposal':$phase='APPROVED';return ['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction];
- case 'proposal_status':return $phase==='NONE'?['ok'=>true,'state'=>'NONE']:['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction];
+ case 'proposal_status':return $phase==='NONE'?['ok'=>true,'state'=>'NONE']:['ok'=>true,'state'=>$phase,'proposal_uuid'=>$proposal,'decision_event_uuid'=>$decision,'correction'=>$correction]+($remoteExecution===null?[]:['execution'=>$remoteExecution]);
  case 'preview':if($badPreview)return ['ok'=>false,'_http_status'=>409];return ['ok'=>true,'uuid_factura_rectificada'=>$uuid,'fingerprint'=>str_repeat('a',64),'totals'=>['total'=>'120.00'],'fiscal_effect'=>['amount'=>'0.00','refund_amount'=>null]];
  case 'confirm':if($lost)throw new RuntimeException('Response lost',502);return ['ok'=>true,'uuid_factura_rectificada'=>$uuid,'uuid_factura'=>$r,'num_visible'=>'R2026/1','document_status'=>'PENDING'];
  default:throw new RuntimeException('Unexpected request');
@@ -36,4 +36,13 @@ $count=count($requests);reject(fn()=>$run('preview'),409,'must inspect status be
 $executed=true;check($run('status')['state']==='COMMITTED','status recovers the correlated committed result');
 $count=count($requests);check($run('confirm',['confirmed'=>true])['state']==='COMMITTED'&&count($requests)===$count,'double confirm never re-sends after known success');
 $deny=true;$count=count($requests);reject(fn()=>$run('status'),403,'per-invoice permission rechecked on recovery');check(count($requests)===$count,'denied object never reaches fiscal gateway');
+$deny=false;$executed=false;$remoteExecution=['decision_event_uuid'=>$decision,'audit_event_uuid'=>'55555555-5555-4555-8555-555555555555','result'=>'SUCCEEDED','uuid_factura_rectificativa'=>$r];
+check($run('status')['state']==='COMMITTED','proposal-specific recovery works independently of latest read execution');
+$count=count($requests);check($run('confirm',['confirmed'=>true])['state']==='COMMITTED'&&count($requests)===$count,'proposal-specific recovery prevents another confirm');
+check(!isset($run('status')['execution']['decision_event_uuid']),'recovery keeps fiscal decision identifier private');
+$state['phase']='UNKNOWN';$remoteExecution['decision_event_uuid']='66666666-6666-4666-8666-666666666666';
+reject(fn()=>$run('status'),502,'a mismatched execution cannot mark this proposal committed');
+check($state['phase']==='UNKNOWN','invalid recovery cannot clear uncertain state');
+$remoteExecution['decision_event_uuid']=$decision;$remoteExecution['result']='REQUESTED';
+reject(fn()=>$run('status'),502,'requested audit is not committed execution');
 echo "Invoice treatment workflow: $pass passed, $fail failed (gateway fixtures; no HTTP/SIF issue)\n";exit($fail?1:0);

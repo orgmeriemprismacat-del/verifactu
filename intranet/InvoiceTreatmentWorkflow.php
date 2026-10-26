@@ -106,20 +106,35 @@ final class InvoiceTreatmentWorkflow
             || ($phase !== 'NONE' && !self::uuid($remote['proposal_uuid'] ?? null))) {
             throw new RuntimeException('Invalid canonical proposal state', 502);
         }
-        $state = ['phase' => $phase];
-        if ($phase === 'NONE') return;
-        $state['proposal_uuid'] = $remote['proposal_uuid'];
-        $state['expires_at'] = $remote['expires_at'] ?? null;
-        $state['classification'] = $remote['classification'] ?? null;
-        $state['facts'] = is_string($remote['facts'] ?? null) ? $remote['facts'] : null;
-        $state['billing'] = $remote['billing'] ?? ($remote['correction']['billing'] ?? null);
-        $state['totals'] = $remote['totals'] ?? ($remote['correction']['fiscal'] ?? null);
+        $next = ['phase' => $phase];
+        if ($phase === 'NONE') { $state = $next; return; }
+        $next['proposal_uuid'] = $remote['proposal_uuid'];
+        $next['expires_at'] = $remote['expires_at'] ?? null;
+        $next['classification'] = $remote['classification'] ?? null;
+        $next['facts'] = is_string($remote['facts'] ?? null) ? $remote['facts'] : null;
+        $next['billing'] = $remote['billing'] ?? ($remote['correction']['billing'] ?? null);
+        $next['totals'] = $remote['totals'] ?? ($remote['correction']['fiscal'] ?? null);
         if ($phase === 'APPROVED') {
             if (!self::uuid($remote['decision_event_uuid'] ?? null) || !is_array($remote['correction'] ?? null)) {
                 throw new RuntimeException('Missing approved SIF snapshot', 502);
             }
-            $state['approved'] = ['decision_event_uuid' => $remote['decision_event_uuid'], 'correction' => $remote['correction']];
+            $next['approved'] = ['decision_event_uuid' => $remote['decision_event_uuid'], 'correction' => $remote['correction']];
+            if (array_key_exists('execution', $remote)) {
+                $execution = $remote['execution'];
+                if (!is_array($execution)
+                    || ($execution['decision_event_uuid'] ?? null) !== $remote['decision_event_uuid']
+                    || !self::uuid($execution['audit_event_uuid'] ?? null)
+                    || !self::uuid($execution['uuid_factura_rectificativa'] ?? null)
+                    || !in_array($execution['result'] ?? null, ['SUCCEEDED','REUSED'], true)) {
+                    throw new RuntimeException('Invalid correlated proposal execution',502);
+                }
+                $next['phase'] = 'COMMITTED';
+                // The decision identifier stays private to this channel.
+                $next['execution'] = array_intersect_key($execution,
+                    array_flip(['audit_event_uuid','result','uuid_factura_rectificativa']));
+            }
         }
+        $state = $next;
     }
     private static function publicState(array &$state, bool $canExecute): array
     {

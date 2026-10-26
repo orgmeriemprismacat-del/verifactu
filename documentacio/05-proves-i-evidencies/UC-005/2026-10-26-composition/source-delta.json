@@ -1,0 +1,20 @@
+[
+  {
+    "path": "intranet/InvoiceTreatmentWorkflow.php",
+    "blob": "5f6899e59ee8b9c9dbee89cff920763f21603f37",
+    "classification": "adaptat",
+    "action": "publicar al mateix front propietari",
+    "origin": "canònic existent o prova nova, sense promoció d’orígens",
+    "codi_drive_and_original": "cap canvi; comparació/prioritat i fonts del lot anterior preservades",
+    "evidence": "UC005-RECOVERY-02; baseline17/3, candidat20/0 i proves del propietari"
+  },
+  {
+    "path": "intranet/tests/test-invoice-treatment-workflow.php",
+    "blob": "c08c82cb255ea4057644240131565d4b1274c46b",
+    "classification": "adaptat",
+    "action": "publicar al mateix front propietari",
+    "origin": "canònic existent o prova nova, sense promoció d’orígens",
+    "codi_drive_and_original": "cap canvi; comparació/prioritat i fonts del lot anterior preservades",
+    "evidence": "UC005-RECOVERY-02; baseline17/3, candidat20/0 i proves del propietari"
+  }
+]
