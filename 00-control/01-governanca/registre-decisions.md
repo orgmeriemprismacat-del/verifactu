@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-26 · UC087/34: continuació tècnica i preservació de main
+
+La nova instrucció «continua» manté l'abast i els límits autoritzats de #1307. Aplicació de DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 i DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: majúscules ASCII, listeners de captura, lector d'historial i errors recuperables. **Cap nova decisió d'identitat/fiscalitat ni autorització de proves natives.** Main c9cea286 es porta a la branca amb merge0535247, preservant les decisions UC130/UC115; no s'escriu a main. Codi b4d94aeed07d63003df6f1106b9bb6a9a27aa933.
+
+[Dossier, proves i estats](../../documentacio/04-casos-us/UC-087/34-continuacio-validacio-events-i-main-2026-10-26.md). Nou contracte pendent dels owners #1096/#976: capacitat del participant acadèmic SIF, encara VARCHAR(20); cap truncament ni relaxació fiscal implementats. IMPLEMENTAT EN BRANCA, PROVAT només fonts/JS V8, NO MAIN per UC087, NO ENTORN/DEPLOY. No s'estén l'autorització específica de merge/proves d'altres UCs a aquesta PR.
+
 ## 2026-10-25 · Continuació tècnica UC087/33: exactitud sense nova identitat
 
 Segona continuació autoritzada amb «continua»: es preserven DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 i DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02. Es corregeixen la composició runtime, les consultes amb document canònic i payload cru de replay, el flux USOC, l’ack de titulació específica, el marcador de consentiment i el diagnòstic de classificacions. **USUARI conserva la mateixa conversió històrica i sentinel0; ara valida INT signat/rang abans de nous efectes i es vincula com string. No s’aprova cap username, identitat composta, custòdia nova o regla fiscal.** [Dossier, commits i pendents](../../documentacio/04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md).

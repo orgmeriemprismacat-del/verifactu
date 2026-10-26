@@ -1,5 +1,7 @@
 # UC-087/33 · Continuació: consultes coherents, capacitat acadèmica i composició runtime
 
+> **Fotografia històrica del 25/10. Estat actual parcialment SUPERAT PER [dossier 34 del 26/10](34-continuacio-validacio-events-i-main-2026-10-26.md): nou main reconciliat, correccions de captura/historial i capacitat comercial SIF encara pendent dels owners.**
+
 **25/10/2026.** Continuació sobre la mateixa PR [#1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307).
 Baseline d'aquest torn: **88b5e58fbf5ec1e2493d35fba4f853297049ae4b**.
 Main reconsultat: **175bb506144a2b13223f310a83e5a79e8eb4536f**.
