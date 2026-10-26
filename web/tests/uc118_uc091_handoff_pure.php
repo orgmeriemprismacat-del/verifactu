@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+// The pure invalid-input test never connects to MySQL. Some CI PHP images
+// intentionally have no mysqli extension; a harmless type-only stand-in lets
+// the validation branch be tested without misreporting this as a DB test.
+if (!class_exists('mysqli', false)) {
+    class mysqli {}
+}
 
 require_once dirname(__DIR__) . '/inc/Uc118Uc091GroupHandoff.php';
 
