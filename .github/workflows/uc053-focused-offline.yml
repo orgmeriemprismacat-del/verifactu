@@ -1,0 +1,45 @@
+name: UC-053 focused offline contract
+
+on:
+  push:
+    branches:
+      - audit/uc053-detail-summary-contract-20261016
+  pull_request:
+    branches:
+      - audit/uc-053-offline-identity-diagnostics-20261015
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  uc053-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+      - name: PHP syntax and runtime availability
+        run: |
+          php --version
+          php -l sif/src/Service/LegacyDivergenceSnapshotInspector.php
+          php -l sif/tests/Contract/uc053_detail_summary_contract.php
+          php -l sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php
+          php -l sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php
+      - name: Detailed counters and legacy inspector contracts
+        run: |
+          php sif/tests/Contract/uc053_detail_summary_contract.php
+          php sif/tests/run-uc053-snapshot-no-db.php
+          php sif/tests/run-uc053-inspector-compatibility-no-db.php
+      - name: Item workflow, PDO boundaries and shared-family evidence
+        run: |
+          php sif/tests/run-uc053-workflow-no-db.php
+          php sif/tests/run-uc053-pdo-boundaries-no-db.php
+          php sif/tests/run-uc053-shared-economic-no-db.php
+          php sif/tests/run-uc053-shared-source-no-db.php
+          php sif/tests/run-uc053-versioned-evidence-pure.php
+          php sif/tests/run-uc053-versioned-summary-no-db.php
+          php sif/tests/run-uc053-versioned-source-no-db.php
+      - name: CLI security boundary without configuration or network
+        run: |
+          python3 sif/tests/Contract/uc053_cli_contract_test.py
