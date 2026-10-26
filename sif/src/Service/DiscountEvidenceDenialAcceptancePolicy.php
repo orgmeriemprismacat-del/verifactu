@@ -29,6 +29,7 @@ final class DiscountEvidenceDenialAcceptancePolicy
             || !preg_match('/^legacy-dni-sha256:[a-f0-9]{64}$/D', $validatedSubjectKey)) {
             throw SifException::validation('UC116 authenticated acceptance binding missing.');
         }
+        SensitiveDiscountEconomicEffectGuard::assertNoLegacyInvoice($enrollment['FACTURA_RELACIONADA'] ?? null);
         $id = (int) ($enrollment['ID'] ?? 0);
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
         $document = strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) ($enrollment['DNI'] ?? ''))));
@@ -38,7 +39,6 @@ final class DiscountEvidenceDenialAcceptancePolicy
             || (string) ($enrollment['VALID_DESC'] ?? '') !== '0'
             || (string) ($enrollment['GENERAT'] ?? '') !== '0'
             || !in_array((string) ($enrollment['INSC CURS'] ?? ''), ['0','1'], true)
-            || trim((string) ($enrollment['FACTURA_RELACIONADA'] ?? '')) !== ''
             || (string) ($projection['ID_INSC'] ?? '') !== (string) $id
             || (string) ($projection['IDPAG'] ?? '') !== (string) $idpag
             || (string) ($projection['ORIGINAL_TYPE'] ?? '') !== (string) $enrollment['TIPUS_DESC']

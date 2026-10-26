@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-17",
+  "pr": 973,
+  "parent_head": "170e96d5b8c26a6d8354fad0bf5cdf6cfc826935",
+  "scope": "WEB provisional enrollment -> signed SIF nonfiscal commercial operation bridge",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "ae3cba29cb4acdf1926e09843ba7302d72600e78",
+    "sif/config/uc020b-stage.php": "b1ed73eb41c612360de61497765215f791add57e",
+    "sif/public/api/discount-sensitive/stage-pending.php": "281cfbb1158b876c92e146ade5142b5ffe3c29fa",
+    "web/inc/UC020bWebStageClient.php": "4655f07c121407da99add22a2c5c2189587f3f67",
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": "d760821eb7763c970c0d905b1c8cfb978dd6a300",
+    "web/tests/uc020b_web_stage_hmac_pure.php": "86bc74444c1e1003afaf49118b8d448bf7ce1b68",
+    "web/ajax/requestSensitiveDiscountPendingEnrollment.php": "0053f70ed0d4833cb058a9803784dd901fa90718"
+  },
+  "staging_status": "IMPLEMENTED_IN_DRAFT_BRANCH_NOT_MERGED_NOT_DEPLOYED",
+  "previously_executed": {
+    "runner": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+    "passes": 39,
+    "fails": 0,
+    "php_lints": 3
+  },
+  "new_stager_fakepdo_runner": "VERSIONED_NOT_EXECUTED",
+  "new_signed_client_pure_runner": "VERSIONED_NOT_EXECUTED",
+  "default_flags": "OFF, no roles, no discounts or tax rules approved",
+  "no_real_world_effects": [
+    "no DDL run",
+    "no SMTP",
+    "no payment or invoice",
+    "no server rollout",
+    "no production enrollment"
+  ]
+}

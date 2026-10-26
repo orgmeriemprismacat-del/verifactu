@@ -1,0 +1,51 @@
+{
+  "schema": "uc020b-pipeline-coordinator-commit-checks-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "reference_main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "previous_branch_head": "c11b260e242b11f7269693b27dadf69c696b0ae1",
+  "new_source_blobs": {
+    "sif/src/Service/SensitiveDiscountProjectionCoordinator.php": "a94600350905f66283a77ce3fbba2dff9bfb8a48",
+    "sif/tests/run-uc020b-projection-coordinator-pure.php": "1f064d566afb318491f63f62bbbfdf6d94a792ce"
+  },
+  "runtime": "PHP 8.4.24 CLI",
+  "tests": [
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "passed": 37,
+      "failed": 0,
+      "driver": "fakePDO with four service-signature test adapters"
+    }
+  ],
+  "lint": {
+    "passed": 2,
+    "failed": 0
+  },
+  "modified_existing": [
+    "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+    "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+    "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+    "sif/tests/run-uc020b-projection-finalizer-fakepdo.php"
+  ],
+  "modified_existing_actual_executed": false,
+  "static_invariants": [
+    "BEGIN false rejects before mutation",
+    "WEB COMMIT false treated as ambiguous, no success",
+    "SIF COMMIT false after WEB commit treated as conflict",
+    "finalizer COMMIT false cannot report DONE",
+    "reconcile does not repeat WEB CAS"
+  ],
+  "not_executed": [
+    "fakePDO existing writer and finalizer runners with newly added failure cases",
+    "MySQL real, HTTP HMAC/CSRF, payment fence",
+    "SMTP, PDF, Redsys, AEAT, DEV/PRE/E2E"
+  ],
+  "note": "Pure coordinator tests only. No enabling of UC020b sensitive discount or payment, no merge/DDL/flags.",
+  "privacy_guards": [
+    "allowlist of prepare/acknowledge response fields",
+    "requires_reconfirmation===true for prepare",
+    "SIF DONE response must carry a syntactically valid UUID"
+  ]
+}

@@ -165,16 +165,19 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
-        $this->legacySync->syncAfterSifSuccess(
-            $this->legacyDb,
-            $relations,
-            $uuidFactura,
-            $numVisible,
-            $estatCobrament
-        );
-
+        if (getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1') {
+            // Journaled projection uses the independent writer; never update
+            // legacy summary markers first or project the same receipt twice.
+            $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
+                $this->summaryWriterDb, $relations, $uuidFactura, $numVisible,
+                $estatCobrament, $sifDb, $result['uuid_payment']
+            );
+        } else {
+            $this->legacySync->syncAfterSifSuccess(
+                $this->legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
+            );
+        }
         $result['legacy_sync_executed'] = true;
-        $this->maybeProjectSummary($sifDb, $result);
 
         return $result;
     }
@@ -192,6 +195,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $projectable = is_array($result['legacy_sync'] ?? null)
             || is_array($result['shared_receipt_sync'] ?? null)
             || $source === 'WITHDRAWN_COURSE_DEBT'
+            || $source === 'USOC_ALUMNE'
             || ($source === 'CURS' && $this->coursePaymentSync !== null);
         if (!$projectable) {
             return;
@@ -203,12 +207,15 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $result['uuid_factura']) !== 1) {
             throw SifException::conflict('UC047 summary requires committed confirmed invoice/payment');
         }
-        if ($this->summaryWriterDb === null
-            || $this->summaryWriterDb === $this->legacyDb
+        if ($this->summaryWriterDb === null) {
+            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_READY');
+        }
+        if ($this->summaryWriterDb === $this->legacyDb
             || $this->summaryWriterDb === $sifDb
+            || $this->legacyDb === $sifDb
             || $this->summaryWriterDb->inTransaction()
             || $this->legacyDb->inTransaction()) {
-            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_READY');
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_NOT_READY');
         }
     }
 

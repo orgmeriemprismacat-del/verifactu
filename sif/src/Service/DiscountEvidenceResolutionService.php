@@ -31,10 +31,7 @@ final class DiscountEvidenceResolutionService
             $proof=$this->gate->assertDecidable($db,$actor,$roles,$validation,$operation,$subject);
             if(!hash_equals($expectedContentHash,$proof['content_hash']))throw SifException::conflict('UC116 reviewed evidence version changed.');
             $utc=$now->setTimezone(new \DateTimeZone('UTC'));
-            $anniversary=$utc->add(new \DateInterval('P3M'));
-            // An unresolved month-end interpretation holds purge; it must not
-            // prevent recording a valid manual review or silently select a date.
-            $due=$anniversary->format('d')===$utc->format('d')?$anniversary->format('Y-m-d H:i:s'):null;
+            $due=DiscountEvidenceRetentionGate::dueAfterManualResolution($utc)->format('Y-m-d H:i:s');
             $s=$db->prepare('INSERT INTO discount_evidence_work
                 (REQUEST_ID,WORK_KIND,UUID_VALIDATION,UUID_EVIDENCE,ACTOR_ID,PAYLOAD_HASH,PAYLOAD_JSON,STATUS)
                 VALUES (?,\'REVIEW\',?,?,?,?,?,\'PENDING_PROJECTION\')');

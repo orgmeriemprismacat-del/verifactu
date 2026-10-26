@@ -1,0 +1,72 @@
+[
+  {
+    "file": "web/tests/uc020c_stacked_writer_mysqli_offline_test.php",
+    "exit": 0,
+    "output": "UC-020c stacked WEB pair writer with fake mysqli: 16 PASS (no database)\n"
+  },
+  {
+    "file": "web/tests/uc020cd_stacked_claim_mysqli_offline_test.php",
+    "exit": 0,
+    "output": "UC020cdStackedClaimMysqliOffline: 23 PASS (fake MySQL, no writes)\n"
+  },
+  {
+    "file": "web/tests/uc020c_sequential_quote_offline_test.php",
+    "exit": 0,
+    "output": "UC-020c sequential coupon pricing ACUM=1/0: 4255 PASS (pure, no DB)\n"
+  },
+  {
+    "file": "web/tests/uc020_ap_fallback_validate_simulated_test.php",
+    "exit": 255,
+    "output": "\nFatal error: Uncaught RuntimeException: Unexpected SQL for UC-020 simulation in /workspace/work/uc020/web/tests/uc020_ap_fallback_validate_simulated_test.php:75\nStack trace:\n#0 /workspace/work/uc020/web/tests/uc020_ap_fallback_validate_simulated_test.php(34): FakeDatabase->lookup('SELECT IMPORT, ...', Array)\n#1 /workspace/work/uc020/web/inc/CourseRegistrationPriceGuard.php(171): FakeStatement->execute()\n#2 /workspace/work/uc020/web/tests/uc020_ap_fallback_validate_simulated_test.php(98): CourseRegistrationPriceGuard::validate(Object(FakeDatabase), 1, 'C01', '30', '10', '00000000T', 'N', Array)\n#3 /workspace/work/uc020/web/tests/uc020_ap_fallback_validate_simulated_test.php(113): price(Object(FakeDatabase), 2, '100.00')\n#4 {main}\n  thrown in /workspace/work/uc020/web/tests/uc020_ap_fallback_validate_simulated_test.php on line 75\n"
+  },
+  {
+    "file": "web/tests/uc107_mutex_raw_lookup_offline_test.php",
+    "exit": 0,
+    "output": "UC107 exact SQL lookup: 16 PASS, 0 FAIL (synthetic binary collation)\n"
+  },
+  {
+    "file": "web/tests/uc107_enrollment_mutex_offline_test.php",
+    "exit": 0,
+    "output": "UC107 mutex offline PASS 55 assertions\n"
+  },
+  {
+    "file": "web/tests/uc107_mutex_interleaving_offline_test.php",
+    "exit": 0,
+    "output": "UC107 mutex interleaving offline PASS 15 assertions\n"
+  },
+  {
+    "file": "web/tests/uc107_v2_master_key_blank_no_db_test.php",
+    "exit": 0,
+    "output": "UC107 V2 master key fail-closed: 29 PASS, 0 FAIL (synthetic only)\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php",
+    "exit": 0,
+    "output": "UC-020c sequential quote -> SIF line projections: 11 PASS (no real invoice)\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php",
+    "exit": 0,
+    "output": "UC-020c WEB/SIF dual immutable evidence parity: 32 PASS (pure, no claim/invoice)\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php",
+    "exit": 0,
+    "output": "UC020c stacked frozen ledger coverage regression: 5 PASS (synthetic, no DB)\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php",
+    "exit": 0,
+    "output": "UC020cStackedFiscalGuardOfflineTest: 47 PASS; no DB/SMTP/Redsys/AEAT\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php",
+    "exit": 0,
+    "output": "UC-020c stacked WEB read-only PDO spy: 18 PASS (no DB)\n"
+  },
+  {
+    "file": "sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php",
+    "exit": 0,
+    "output": "UC020cStackedRepositoryRoutingOfflineTest: 12 PASS; no MySQL/HTTP/Redsys/SIF writes\n"
+  }
+]

@@ -60,30 +60,7 @@ final class DiscountEvidenceCheckoutProvenancePolicy
         }
         $storage=(string)($evidence['STORAGE_STATUS']??'');
         if($storage==='DELETED') {
-            // Retention erasure does not retroactively withdraw the decision.
-            $deletedAt=(string)($evidence['DELETED_AT']??'');
-            $digest=(string)($evidence['DELETION_PROOF_HASH']??'');
-            $evidenceUuid=(string)($evidence['UUID_EVIDENCE']??'');
-            $bindingHash=(string)($erasure['PAYLOAD_HASH']??'');
-            if($deletedAt==='' || !preg_match('/^[a-f0-9]{64}$/D',$digest)
-                || !is_array($erasure)
-                || (string)($erasure['WORK_KIND']??'')!=='ERASURE'
-                || (string)($erasure['STATUS']??'')!=='DONE'
-                || (string)($erasure['REQUEST_ID']??'')!=='uc116-erase:'.$evidenceUuid
-                || (string)($erasure['UUID_VALIDATION']??'')!==$uuid
-                || (string)($erasure['UUID_EVIDENCE']??'')!==$evidenceUuid
-                || (string)($erasure['COMPLETED_AT']??'')!==$deletedAt
-                || !preg_match('/^[a-f0-9]{64}$/D',$bindingHash)) {
-                throw SifException::conflict('UC116 deleted evidence lacks a completed matching erasure journal.');
-            }
-            $expected=hash('sha256',json_encode([
-                'request'=>$erasure['REQUEST_ID'],
-                'binding_hash'=>$bindingHash,
-                'absent_at'=>$deletedAt,
-            ],JSON_THROW_ON_ERROR));
-            if(!hash_equals($expected,$digest)){
-                throw SifException::conflict('UC116 deleted evidence has an inconsistent physical erasure proof.');
-            }
+            self::assertErasureProof($evidence,$erasure,$uuid);
         } elseif($storage!=='READY'||($evidence['DELETED_AT']??null)!==null) {
             throw SifException::conflict('UC116 proof has no valid custody lineage.');
         }
@@ -110,6 +87,28 @@ final class DiscountEvidenceCheckoutProvenancePolicy
                 throw SifException::conflict('UC116 approved documentary payment lacks final projection.');
             }
         } elseif($rejected) {
+            if((string)($review['STATUS']??'')==='PROJECTED'
+                &&(string)($projection['STATE']??'')==='APPLIED'){
+                if(!in_array((string)($enrollment['TIPUS_DESC']??''),['0','1'],true)
+                    ||(string)($projection['TARGET_TYPE']??'')!==(string)$enrollment['TIPUS_DESC']
+                    ||(string)($enrollment['VALID_DESC']??'')!=='1'||$acceptance!==null){
+                    throw SifException::conflict('UC116 denied tariff lacks its completed administrative projection.');
+                }
+                try{$gross=DecimalAmount::cents($projection['BASE_AMOUNT']??null);}
+                catch(\InvalidArgumentException){throw SifException::conflict('UC116 reviewed base price is unavailable.');}
+                if($gross<$net)throw SifException::conflict('UC116 reviewed price exceeds its base.');
+                $pricingDigest=hash('sha256',json_encode([
+                    'validation'=>$uuid,'review_request'=>$review['REQUEST_ID'],'id'=>$id,'idpag'=>$idpag,
+                    'original_type'=>$origin,'target_type'=>(int)$enrollment['TIPUS_DESC'],
+                    'gross'=>DecimalAmount::format($gross),'net'=>DecimalAmount::format($net),
+                ],JSON_THROW_ON_ERROR));
+                return ['provenance'=>'UC116_VERIFIED','decision'=>'REJECTED',
+                    'enrollment_id'=>$id,'idpag'=>$idpag,'payable_amount'=>DecimalAmount::format($net),
+                    'gross_amount'=>DecimalAmount::format($gross),'discount_amount'=>DecimalAmount::format($gross-$net),
+                    'quote_revision'=>'UC116_MANUAL_REVIEW_V2','projection_sha256'=>$pricingDigest];
+            }
+            // Compatibility for historical, already accepted projections.
+            // New reviews always produce PROJECTED/APPLIED, with no acceptance.
             if((string)($review['STATUS']??'')!=='AWAITING_RECONFIRMATION'
                 ||(string)($projection['STATE']??'')!=='AWAITING_RECONFIRMATION'
                 ||!in_array((string)($enrollment['TIPUS_DESC']??''),['0','1'],true)
@@ -138,4 +137,32 @@ final class DiscountEvidenceCheckoutProvenancePolicy
         return ['provenance'=>'UC116_VERIFIED','decision'=>$approved?'APPROVED':'REJECTED',
             'enrollment_id'=>$id,'idpag'=>$idpag,'payable_amount'=>DecimalAmount::format($net)];
     }
+    public static function assertErasureProof(array $evidence,?array $erasure,string $uuid):void
+    {
+            // Retention erasure does not retroactively withdraw the decision.
+            $deletedAt=(string)($evidence['DELETED_AT']??'');
+            $digest=(string)($evidence['DELETION_PROOF_HASH']??'');
+            $evidenceUuid=(string)($evidence['UUID_EVIDENCE']??'');
+            $bindingHash=(string)($erasure['PAYLOAD_HASH']??'');
+            if($deletedAt==='' || !preg_match('/^[a-f0-9]{64}$/D',$digest)
+                || !is_array($erasure)
+                || (string)($erasure['WORK_KIND']??'')!=='ERASURE'
+                || (string)($erasure['STATUS']??'')!=='DONE'
+                || (string)($erasure['REQUEST_ID']??'')!=='uc116-erase:'.$evidenceUuid
+                || (string)($erasure['UUID_VALIDATION']??'')!==$uuid
+                || (string)($erasure['UUID_EVIDENCE']??'')!==$evidenceUuid
+                || (string)($erasure['COMPLETED_AT']??'')!==$deletedAt
+                || !preg_match('/^[a-f0-9]{64}$/D',$bindingHash)) {
+                throw SifException::conflict('UC116 deleted evidence lacks a completed matching erasure journal.');
+            }
+            $expected=hash('sha256',json_encode([
+                'request'=>$erasure['REQUEST_ID'],
+                'binding_hash'=>$bindingHash,
+                'absent_at'=>$deletedAt,
+            ],JSON_THROW_ON_ERROR));
+            if(!hash_equals($expected,$digest)){
+                throw SifException::conflict('UC116 deleted evidence has an inconsistent physical erasure proof.');
+            }
+    }
+
 }

@@ -1,0 +1,25 @@
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testOfficialFirstRecordHashVector
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testAltaXsdEscapingAndStableRetry
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testParsesAllLineStates
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync
+24 PASS / 0 FAIL; no DB/HTTP, no environment certification

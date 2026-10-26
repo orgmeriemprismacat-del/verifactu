@@ -1,0 +1,110 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 946,
+  "topic": "SIF operational cursor integrity: persist revision before WEB, reject malformed previous hash",
+  "source": {
+    "class_file": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+    "old_blob": "f5586836d5d28f53d3e332eb2e2ea056da226d33",
+    "intermediate_blob": "c7096619f940d34a4e06998727a3d3f745f37e82",
+    "final_blob": "da7f5f9641e77a22ef258050aeb108ac391b9a08",
+    "commits": [
+      "f9c2d536278408e2c5f80e955f5fa258fa21d42b",
+      "306479f96c366470e5577d0d990518079a07154f",
+      "8a7b336fbfa500c9d944977366f09c9c85562e6b"
+    ]
+  },
+  "regression": {
+    "test_file": "sif/tests/Contract/uc047-revision-postconditions-no-db.php",
+    "final_blob": "3d8a5ce8ee7dcb6eea2e73782d33fd87a1c27093",
+    "commits": [
+      "be0f505f23886a944065f14a11bae0d078329bd0",
+      "d140bc4048f5894cf2b7adcdba652492192aff89",
+      "600d88c5d504ac6d46a951d6386f621f73b56bd0"
+    ],
+    "double_file": "sif/tests/Support/Uc047JournalPdo.php",
+    "double_blob": "6639584b26c6236f5d853a0273cf66d2d846922e",
+    "test_before_first_fix": {
+      "pass": 12,
+      "fail": 3,
+      "exit": 1
+    },
+    "test_after_persistence_fix": {
+      "pass": 15,
+      "fail": 0,
+      "exit": 0
+    },
+    "test_before_hash_integrity_fix": {
+      "pass": 15,
+      "fail": 3,
+      "exit": 1
+    },
+    "test_before_char_padding_fix": {
+      "status": "fatal",
+      "expected_detection": true
+    },
+    "test_final": {
+      "pass": 19,
+      "fail": 0,
+      "exit": 0
+    },
+    "cases": [
+      "First observation revision 1, stored hash",
+      "Same observation idempotent",
+      "PAID to REFUNDED and PAID revision monotonic",
+      "Silent UPDATE cannot invent revision 3",
+      "Silent initial cursor write returns 409 and rolls back",
+      "Corrupt revision number does not reset",
+      "Empty hash on established revision rejected with 409",
+      "Non-hex hash on established revision rejected with 409",
+      "Nonempty hex hash on version-0 sentinel rejected with 409",
+      "MySQL CHAR(64) space-padded empty sentinel accepted",
+      "Active SIF transaction rejected",
+      "SQL exception sanitized 503 and rollback"
+    ]
+  },
+  "runner": {
+    "path": "sif/tests/run-uc047-contracts-no-db.php",
+    "blob": "cd82a8357ba5e3e6028f41aa7af6870675ef7647",
+    "status": "EXECUTED_REAL_PHP",
+    "pass": 171,
+    "fail": 0,
+    "exit": 0,
+    "stdout_sha256": "043ece1670ef7f5974569fbf2a3239ecd1242f0424003a152f8e765b06cec4bb"
+  },
+  "php": {
+    "version": "8.4.24",
+    "syntax": "PASS",
+    "git_hash_object_verified_exact": true,
+    "isolation": "Sparse checkout reconstructed from GitHub blob bytes, fake PDO/mysqli, no actual SQL server, bank or HTTP"
+  },
+  "workflow": {
+    "canonical_offline_runner": "sif/tests/run-uc047-offline.php",
+    "canonical_offline_runner_blob": "9e5e9047c13edde4db5bcbe49527594caed690f0",
+    "lint_workflow": ".github/workflows/uc047-offline.yml",
+    "lint_blob": "701c78c02e669e14f23ec7e71deae1d080b5ef03",
+    "ci_run": 39620177327,
+    "ci_outcome": "failure with uc047-offline and uc047-release jobs both 0 steps; PHP NOT EXECUTED"
+  },
+  "not_executed": [
+    "Full UC047 offline suite on full checkout",
+    "Native MySQL8/InnoDB FK, GET_LOCK, separate connections or grants",
+    "WEB PHP HTTP/REGAL checkout with mysqli extension against DB",
+    "Redsys callbacks/worker and external HTTP flow",
+    "DEV/PRE/PROD, SMTP, AEAT"
+  ],
+  "dependencies": {
+    "pr_976": "sif/scripts/process-redsys-callback-queue.php; sif/config/pay-domain-deployment.json",
+    "missing_manifest": "8 SIF paths + 1 WEB reader",
+    "missing_worker_writer": "Sixth separate summaryWriterDb PDO"
+  },
+  "no_mutations": [
+    "main",
+    "DDL",
+    "FTP/deploy",
+    "secrets/flags/cron",
+    "fiscal payment"
+  ],
+  "status": "CODE FIX IMPLEMENTED IN DRAFT BRANCH, 171 FOCAL PASS, GLOBAL RELEASE NO-GO"
+}

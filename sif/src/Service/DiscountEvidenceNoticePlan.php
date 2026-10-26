@@ -34,9 +34,12 @@ final class DiscountEvidenceNoticePlan
         $approved = $decision === 'APPROVED' && $state === 'PROJECTED'
             && $projectState === 'APPLIED' && $kind === $original
             && (string)($enrollment['VALID_DESC'] ?? '') === '1';
-        $rejected = $decision === 'REJECTED' && $state === 'AWAITING_RECONFIRMATION'
-            && $projectState === 'AWAITING_RECONFIRMATION' && $kind === $original
-            && (string)($enrollment['VALID_DESC'] ?? '') === '0';
+        $rejected = $decision === 'REJECTED' && (
+            ($state==='PROJECTED'&&$projectState==='APPLIED'&&in_array($kind,['0','1'],true)
+                &&(string)($enrollment['VALID_DESC']??'')==='1')
+            ||($state==='AWAITING_RECONFIRMATION'&&$projectState==='AWAITING_RECONFIRMATION'
+                &&$kind===$original&&(string)($enrollment['VALID_DESC']??'')==='0')
+        );
         if (!$approved && !$rejected) {
             throw SifException::conflict('UC116 notice requires a finalized matching commercial projection.');
         }

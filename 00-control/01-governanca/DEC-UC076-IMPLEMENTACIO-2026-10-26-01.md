@@ -146,3 +146,6 @@ candidata #1332 conserva la font #1316 i la comuna #1333, amb identitat preparad
 i sense activació. [Fonts i proves](../../documentacio/04-casos-us/UC-076/11-reconciliacio-main-762-2026-10-26.md).
 **SUPERADA PARCIALMENT** la reconciliació pendent del tall anterior, no les
 autoritzacions/validacions d’entorn o materials.
+
+
+**SUPERADA PARCIALMENT PER [DEC-UC076-FUSIO-2026-10-26-02](DEC-UC076-FUSIO-2026-10-26-02.md):** la responsable autoritza expressament la integració d’aquest lot a main. La resta de límits operatius i fiscals continua vigent.

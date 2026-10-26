@@ -196,6 +196,9 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        // Includes canonical issuers and credit compensation that call the
+        // repository directly instead of the generic PaymentService facade.
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();

@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Exception\SifException;
+
 final class DiscountValidationRepository
 {
     public function findByIdempotencyKey(\PDO $db, string $idempotencyKey, bool $forUpdate = false): ?array
@@ -11,11 +13,7 @@ final class DiscountValidationRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idempotencyKey]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return $this->fetchOne($db, $sql, [$idempotencyKey]);
     }
 
     public function findByUuid(\PDO $db, string $uuidValidation, bool $forUpdate = false): ?array
@@ -25,24 +23,19 @@ final class DiscountValidationRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidValidation]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return $row ?: null;
+        return $this->fetchOne($db, $sql, [$uuidValidation]);
     }
 
     public function insert(\PDO $db, array $validation): array
     {
-        $db->prepare(
-            'INSERT INTO discount_validation (
+        $sql = 'INSERT INTO discount_validation (
                 UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, SUBJECT_PARTY_KEY,
                 STATUS, RULE_VERSION, RULE_SNAPSHOT_JSON, EVIDENCE_STORAGE_REF,
                 EVIDENCE_HASH, REQUESTED_AT, VALIDATED_AT, VALIDATED_BY,
                 REJECTION_REASON, RESULT_DISCOUNT_AMOUNT, FUTURE_ENTITLEMENT_REF,
                 IDEMPOTENCY_KEY
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        $this->executeRequired($db, $sql, [
             $validation['uuid_validation'],
             $validation['uuid_operation'],
             $validation['discount_type'],
@@ -67,5 +60,45 @@ final class DiscountValidationRepository
             'status' => $validation['status'],
             'idempotency_reused' => false,
         ];
+    }
+
+    /**
+     * A failed statement is not an absent discount validation: returning null
+     * here may cause a second validation to be staged under the same key.
+     */
+    private function fetchOne(\PDO $db, string $sql, array $params): ?array
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Discount validation lookup unavailable');
+            }
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                $sqlState = $stmt->errorCode();
+                if (!in_array($sqlState, ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Discount validation lookup unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('Discount validation lookup unavailable');
+            }
+            return $row;
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Discount validation lookup unavailable');
+        }
+    }
+
+    private function executeRequired(\PDO $db, string $sql, array $params): void
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Discount validation insert unavailable');
+            }
+        } catch (\PDOException $e) {
+            throw SifException::unavailable('Discount validation insert unavailable');
+        }
     }
 }

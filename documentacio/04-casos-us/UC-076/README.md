@@ -1,5 +1,7 @@
 # UC-076 — Crear un registre de subsanació
 
+**Tall de tancament de la implementació i fusió expressament autoritzada:** [recorregut canònic, SHA, consolidació i proves](12-tancament-implementacio-main-2026-10-26.md). SUPERATS PARCIALMENT els talls següents quant al bloqueig de merge i la connexió del circuit comú. La integració efectiva es comprova a #1332; no desplegat, entorn ajornat.
+
 **Tall vigent reconciliat amb main762:** [circuit, identitat preparada i proves noves](11-reconciliacio-main-762-2026-10-26.md). Històric dels talls anteriors a continuació.
 
 **Continuació d’identitat:** [suport PRE/PROD preparat, inactiu i amb proves](10-preparacio-identitat-pre-prod-2026-10-26.md). SUPERADA PARCIALMENT la manca d’aquest codi compartit; no autoritza activacions.

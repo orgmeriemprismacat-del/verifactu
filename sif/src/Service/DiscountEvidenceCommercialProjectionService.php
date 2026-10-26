@@ -13,7 +13,7 @@ final class DiscountEvidenceCommercialProjectionService
         if (!preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$request)) throw SifException::validation('Invalid UC116 review work.');
         $sif->beginTransaction();
         try {
-            $job=$this->single($sif, 'SELECT w.REQUEST_ID,w.STATUS AS WORK_STATUS,w.UUID_VALIDATION,w.UUID_EVIDENCE,'
+            $job=$this->single($sif, 'SELECT w.REQUEST_ID,w.STATUS AS WORK_STATUS,w.UUID_VALIDATION,w.UUID_EVIDENCE,w.PAYLOAD_JSON,w.PAYLOAD_HASH,'
                 .'v.UUID_OPERATION,v.DISCOUNT_TYPE,v.SUBJECT_PARTY_KEY,v.STATUS AS DECISION,v.VALIDATED_AT,v.VALIDATED_BY,'
                 .'v.RULE_SNAPSHOT_JSON,o.SOURCE_ID,o.SOURCE_TYPE,o.PRODUCT_CODE,o.PRODUCT_EDITION,'
                 .'o.CLASSIFICATION,o.UUID_INTENT,o.UUID_FACTURA FROM discount_evidence_work w '
@@ -30,11 +30,26 @@ final class DiscountEvidenceCommercialProjectionService
             }
             $id=(int)$job['SOURCE_ID'];$validation=(string)$job['UUID_VALIDATION'];
             $parties=$this->many($sif,"SELECT PARTY_KEY FROM commercial_operation_party WHERE UUID_OPERATION=? AND PARTY_ROLE='PARTICIPANT' LIMIT 2 FOR UPDATE",[$job['UUID_OPERATION']]);
-            $proofs=$this->many($sif,"SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE",[$validation]);
+            $proofs=$this->many($sif,"SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2 FOR UPDATE",[$validation]);
             if (count($parties)!==1 || (string)$parties[0]['PARTY_KEY']!==(string)$job['SUBJECT_PARTY_KEY']
                 || count($proofs)!==1 || (string)$proofs[0]['UUID_EVIDENCE']!==(string)$job['UUID_EVIDENCE']) {
                 throw SifException::conflict('UC116 decision participant/proof inconsistent.');
             }
+            $review=json_decode((string)($job['PAYLOAD_JSON']??''),true);
+            $reviewCanonical=json_encode(['actor'=>$job['VALIDATED_BY'],'validation'=>$validation,
+                'operation'=>$job['UUID_OPERATION'],'subject'=>$job['SUBJECT_PARTY_KEY'],
+                'decision'=>$job['DECISION'],'content_hash'=>$proofs[0]['CONTENT_HASH']??null],JSON_THROW_ON_ERROR);
+            if(!is_array($review) || ($review['actor']??null)!==$job['VALIDATED_BY']
+                || ($review['validation']??null)!==$validation || ($review['operation']??null)!==$job['UUID_OPERATION']
+                || ($review['subject']??null)!==$job['SUBJECT_PARTY_KEY'] || ($review['decision']??null)!==$job['DECISION']
+                || !is_string($job['PAYLOAD_HASH']??null)
+                || !hash_equals($job['PAYLOAD_HASH'],hash('sha256',$reviewCanonical))) {
+                throw SifException::conflict('UC116 review digest does not match its decision and evidence.');
+            }
+            DiscountEvidenceReviewedCustody::assertReviewed($sif,
+                ['UUID_VALIDATION'=>$validation,'STATUS'=>$job['DECISION'],
+                    'VALIDATED_BY'=>$job['VALIDATED_BY'],'VALIDATED_AT'=>$job['VALIDATED_AT']],
+                $proofs[0],(string)($review['content_hash']??''));
             $source=json_decode((string)$job['RULE_SNAPSHOT_JSON'],true);
             $idpag=$source['idpag']??null;
             if (!is_int($idpag)||$idpag<1||($source['document_only']??null)!==true) {
@@ -129,13 +144,14 @@ final class DiscountEvidenceCommercialProjectionService
             (int)$enrollment['TIPUS_DESC'],$plan['original_amount'],$plan['decision'],
             $plan['target_type'],$plan['base_amount'],$plan['target_amount'],$plan['state']]);
         if ($plan['state']==='APPLIED') {
-            $stmt=$web->prepare('UPDATE inscripcions SET VALID_DESC=1 WHERE ID=? AND IDPAG=? '
-                .'AND TIPUS_DESC=? AND VALID_DESC=0 AND PAGAMENT=0 AND GENERAT=0');
-            $stmt->execute([(int)$enrollment['ID'],(int)$enrollment['IDPAG'],(int)$enrollment['TIPUS_DESC']]);
+            $stmt=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? WHERE ID=? AND IDPAG=? '
+                .'AND TIPUS_DESC=? AND VALID_DESC=0 AND A_PAGAR=? AND PAGAMENT=0 AND GENERAT=0');
+            $stmt->execute([$plan['target_type'],$plan['target_amount'],(int)$enrollment['ID'],
+                (int)$enrollment['IDPAG'],(int)$enrollment['TIPUS_DESC'],$plan['original_amount']]);
             if ($stmt->rowCount()!==1) throw SifException::conflict('UC116 approval changed under WEB lock.');
         }
-        // Rejection does not authorize payment: original discount and VALID_DESC=0
-        // remain unchanged until a fresh, authenticated replacement acceptance.
+        // No money is collected here. Canonical checkout still verifies the
+        // completed projection, identity, ledger and payment controls.
     }
 
     private function uniqueAmount(\PDO $db,string $sql,array $params): mixed

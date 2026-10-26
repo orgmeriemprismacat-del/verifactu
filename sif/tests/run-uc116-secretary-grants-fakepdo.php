@@ -88,5 +88,22 @@ deny(fn()=>$service->change($db,$role,'admin',$id,'retention-worker','RETENTION_
 $db=new FakeGrantDb();deny(fn()=>$service->change($db,$role,'admin',$id,'staff-user','BILLING','READ_EVIDENCE',24,true),'unconfigured role denied');
 $db=new FakeGrantDb();deny(fn()=>$service->change(...[$db,...array_slice($args,0,6),721,true]),'ttl denied');
 ok(!$db->inTransaction(),'transactions released');
+$priceRoles=['UC020B_APPLY'=>['SECRETARY']];
+$priceArgs=[$priceRoles,'owner',$id,'staff-user','SECRETARY','UC020B_APPLY',24];
+foreach(['APPROVED','REJECTED'] as $decision){
+    $db=new FakeGrantDb();$db->state['case']=array_replace($db->state['case'],[
+        'STATUS'=>$decision,'SOURCE_TYPE'=>'INSCRIPCIO',
+        'RULE_SNAPSHOT_JSON'=>'{"kind":"SENSITIVE_DOCUMENTARY_PENDING","discount_type":"5"}']);
+    $db->state['ready']=[]; // The file may already have reached its retention deadline.
+    $result=$service->change(...[$db,...$priceArgs,true]);
+    ok($result['applied']&&$db->state['grant']['GRANTED_BY']==='owner','owner explicitly grants documentary price action');
+    $result=$service->change(...[$db,...$priceArgs,true,true]);
+    ok($result['revoked'],'owner can revoke after manual resolution and physical erasure');
+}
+$db=new FakeGrantDb();$service->change(...[$db,...$args,true]);
+$db->state['case']['STATUS']='APPROVED';$db->state['ready']=[];
+ok($service->change(...[$db,...$args,true,true])['revoked'],'owner can revoke document access after erasure');
+$db=new FakeGrantDb();$db->state['case']['STATUS']='APPROVED';
+deny(fn()=>$service->change(...[$db,...$priceArgs,true]),'price grant rejects unrelated UC116_DOC source');
 echo "UC116 secretary grant administration: $pass PASS / 0 FAIL\n";
 }
