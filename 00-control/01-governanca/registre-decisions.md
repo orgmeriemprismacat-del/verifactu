@@ -2394,3 +2394,14 @@ regressions de journal/col·lació/callers. Substitueix el guard local mínim de
 dossier 15; no aprova el ledger experimental ni modifica criteris fiscals.
 [Fonts, alternatives, proves i límits](../../documentacio/04-casos-us/UC-008/26-consolidacio-core-i-proves-natives-2026-10-26.md).
 Proposta de codi en branca per revisió; no merge ni activació.
+
+
+### UC008-CONTINUACIO-2026-10-26 — HTTP local i error boundary
+
+Nova continuació expressa «continua»: prova del consumidor de launch i del
+circuit HTTP amb sessió/rol/CSRF reals sobre fixtures locals; 17/17 PASS.
+Reproduït i corregit el retorn de diagnòstics interns de PDO al panell; es
+conserven les denegacions funcionals i s'emet 503 genèric per errors inesperats.
+Cap regla fiscal o aprovació del ledger durable; mateix encàrrec d'implementació.
+[Control negatiu, cobertura i límits](../../documentacio/04-casos-us/UC-008/27-http-sessio-csrf-i-errors-2026-10-26.md).
+Sense merge, configuració operativa ni desplegament.

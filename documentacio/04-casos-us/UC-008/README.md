@@ -1,5 +1,8 @@
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
 
+> **HTTP local 26/10/2026:** [sessió/HMAC/CSRF/navegador/MySQL reals i redacció d'errors](27-http-sessio-csrf-i-errors-2026-10-26.md), 17/17 PASS amb dades sintètiques. Intranet operativa/TLS/hosting/PRE encara no verificats.
+
+
 > **Continuació local 26/10/2026:** [nucli UC008/081 reconciliat selectivament i proves natives](26-consolidacio-core-i-proves-natives-2026-10-26.md). 122 + 2 casos MySQL PASS; protocol durable de #1176 encara separat i pendent. Integració/CI/hosting no acreditats.
 
 

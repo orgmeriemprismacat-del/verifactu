@@ -100,5 +100,12 @@ try {
 
     throw SifException::validation('Unknown incident panel action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Keep operational/SQL details inside the service boundary. Only explicit
+    // application denials are safe to return through this session endpoint.
+    if ($exception instanceof SifException
+        && in_array($exception->getCode(), [400, 401, 403, 404, 409, 422], true)) {
+        JsonResponse::fromThrowable($exception);
+    } else {
+        JsonResponse::send(['ok' => false, 'error' => 'Incident service unavailable'], 503);
+    }
 }
