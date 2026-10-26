@@ -1,0 +1,218 @@
+'use strict';
+// UC118: executable read-only source contract, no DB or SMTP.
+// From repository root: node web/tests/uc118_group_locked_price_wiring_test.cjs
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.join(__dirname, '..', '..');
+const read = x => fs.readFileSync(path.join(root, x), 'utf8');
+const group = read('web/DescompteGrup.php');
+const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
+const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
+const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
+const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
+const browser = read('web/js1619773569/mostrarDescompteGrup.min.js');
+const upload = group.slice(group.indexOf('public function enviarDades('));
+const location = token => {
+  const i = upload.indexOf(token);
+  assert.ok(i >= 0, 'missing source token: ' + token);
+  return i;
+};
+const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
+const preflight = location("$priceGuard->loadCurrent(");
+const reserve = location('$connexio->reserveIdPag()');
+const smtp = location('new MailSMTPComvive(');
+const begin = location('$connexio->beginTransaction()');
+const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
+const insert = location('INSERT INTO group_enrollment_attempts');
+const committed = location('$connexio->commitTransaction()');
+assert.ok(replay < preflight && preflight < reserve && reserve < smtp);
+assert.ok(smtp < begin && begin < second && second < insert && insert < committed);
+assert.match(upload.slice(begin, insert), /'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL'/);
+assert.match(upload.slice(begin, insert), /Uc118GroupCurrentPriceGuard::assertSameOffer/);
+assert.match(upload.slice(second, insert), /, true\s*\)/);
+assert.match(guard, /bool \$lockRows = false/);
+assert.match(guard, /\$lockSuffix = \$lockRows \? ' FOR UPDATE' : ''/);
+const selects = [...guard.matchAll(/'SELECT /g)];
+assert.equal(selects.length, 3, 'guard must query only three sources');
+const lockUses = [...guard.matchAll(/\.\s*\$lockSuffix\s*,/g)];
+assert.equal(lockUses.length, 3, 'each source must lock in final recheck');
+assert.match(endpoint, /UC118_GROUP_OFFER_STALE/);
+assert.match(endpoint, /http_response_code\(409\)/);
+assert.match(endpoint, /http_response_code\(503\)/);
+assert.doesNotMatch(endpoint, /UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL[\s\S]{0,180}http_response_code\(409\)/);
+assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
+assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
+assert.match(group, /groupEnrollmentCommittedToken/);
+assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
+const engineQuery = upload.slice(
+  upload.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
+  upload.indexOf('groupEnrollmentCommittedToken(')
+);
+assert.match(engineQuery, /'curs', 'preu', 'descomptes_grup'/);
+for (const table of ['curs', 'preu', 'descomptes_grup']) {
+  assert.ok(engineQuery.includes(table), 'InnoDB guard must include ' + table);
+}
+assert.match(browser, /if \(jqXHR\.status === 409\)/);
+assert.match(browser, /else if \(jqXHR\.status === 422\)/);
+assert.match(browser, /else if \(jqXHR\.status === 503\)/);
+assert.match(browser, /Contacta amb Secretaria abans de tornar-la a enviar/);
+assert.match(browser, /Torna a seleccionar el curs/);
+assert.ok(browser.includes("$('#modalLoading').modal('hide')"), 'loading modal closes on error');
+assert.match(browser, /errorFunction\(jqXHR, textStatus, errorThrown/);
+const groupFormStart = group.indexOf('public function mostraFormulariInscripcionsGrup(');
+const groupFormEnd = group.indexOf('public function mostraFormulariDadesContacte(', groupFormStart);
+assert.ok(groupFormStart >= 0 && groupFormEnd > groupFormStart);
+const groupForm = group.slice(groupFormStart, groupFormEnd);
+assert.match(groupForm, /\$this->preus = \[\]/);
+assert.ok(groupForm.indexOf('$this->preus = []') < groupForm.indexOf('require_once'), 'stale tier reset must happen before DB load');
+assert.match(groupForm, /UC118_GROUP_COURSE_NOT_AVAILABLE/);
+assert.match(groupForm, /ctype_digit\(\(string\) \$idPreu\)/);
+assert.match(groupForm, /WHERE ID_PREU = \?/);
+assert.match(groupForm, /ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, ID/);
+assert.match(groupForm, /Uc118GroupCurrentPriceGuard::normalizeActiveTiers/);
+assert.match(groupForm, /\$stmtGrupsPart->bind_param\('i', \$idPreu\)/);
+assert.doesNotMatch(groupForm, /GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX/);
+assert.doesNotMatch(groupForm, /SELECT preu FROM descomptes_grup WHERE ID_PREU=\?/);
+assert.match(guard, /public static function normalizeActiveTiers\(array \$rows\): array/);
+assert.match(guard, /UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS/);
+const previewStart = group.indexOf('public function mostraResumDades(');
+const previewEnd = group.indexOf('public function ', previewStart + 32);
+assert.ok(previewStart >= 0 && previewEnd > previewStart);
+const preview = group.slice(previewStart, previewEnd);
+const selected = preview.indexOf('Uc118GroupCurrentPriceGuard::assertSelectedEdition(');
+const current = preview.indexOf('$previewGuard->loadCurrent(');
+const total = preview.indexOf('Uc118GroupCurrentPriceGuard::formatGroupTotal(');
+const quoteId = preview.indexOf("$this->groupQuotedPriceId = $currentPreview['priceId']");
+const quotedTier = preview.indexOf('$this->preus = [[');
+const markup = preview.indexOf('$dadesCurs =');
+assert.ok(selected >= 0 && selected < current && current < total
+  && total < quoteId && quoteId < quotedTier && quotedTier < markup,
+  'WEB summary must show a fresh edition price before making it confirmable');
+assert.match(group, /private \$groupQuotedPriceId = null/);
+assert.match(upload.slice(replay, reserve), /assertSamePriceId/);
+assert.match(upload.slice(begin, insert), /assertSamePriceId/);
+assert.match(guard, /public static function assertSamePriceId/);
+assert.match(previewEndpoint, /if \(!\(\$descompteGrup instanceof DescompteGrup\)\)/);
+assert.match(previewEndpoint, /http_response_code\(409\)/);
+assert.match(previewEndpoint, /http_response_code\(422\)/);
+assert.match(previewEndpoint, /http_response_code\(503\)/);
+assert.match(previewEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descompteGrup\)/);
+const previewFail = browser.slice(browser.indexOf('requestPagina5.fail(function'), browser.indexOf('requestPagina5.fail(function') + 1050);
+assert.match(previewFail, /jqXHR.status === 409/);
+assert.match(previewFail, /jqXHR.status === 422/);
+assert.match(previewFail, /pagina = 2/);
+assert.match(previewFail, /pagina = 4/);
+assert.match(guard, /public static function assertSelectedEdition/);
+assert.match(guard, /public static function formatGroupTotal\(/);
+assert.match(preview, /formatGroupTotal\(/);
+assert.doesNotMatch(preview, /new Numero\(floatval\( floatval\(\$preuSenseDescompte\)/);
+const totalEmail = upload.slice(upload.indexOf('$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero()'), upload.indexOf('/* ######################################################################### */', upload.indexOf('$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero()') + 80));
+assert.equal((totalEmail.match(/formatGroupTotal\(/g) || []).length, 2, 'email commercial totals require integer cents');
+assert.doesNotMatch(totalEmail, /floatval\(/);
+assert.match(previewEndpoint, /UC118_GROUP_COURSE_NOT_AVAILABLE/);
+assert.match(guard, /ESTAT NOT IN \('0','T'\)/);
+assert.match(preview, /htmlspecialchars\(\(string\) \$dates, ENT_QUOTES, 'UTF-8'\)/);
+assert.match(preview, /htmlspecialchars\(\(string\) \$conegut, ENT_QUOTES, 'UTF-8'\)/);
+assert.match(preview, /\$datesVisuals/);
+assert.match(preview, /\$conegutVisual/);
+const hashBlock = upload.slice(
+  upload.indexOf('$groupPayloadFields = array('),
+  upload.indexOf('$connexio = new ConnexioBBDDSTMT();')
+);
+assert.match(hashBlock, /is_int\(\$this->groupQuotedPriceId\)/);
+assert.match(hashBlock, /uc118_quoted_price_id/);
+assert.match(hashBlock, /hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(hashBlock, /\$groupLegacyPayloadHash = hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(upload, /\$completedGroupToken = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
+assert.match(upload, /\$completedAfterConflict = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
+const replayPolicy = group.slice(
+  group.indexOf('private function groupEnrollmentCommittedToken('),
+  group.indexOf('private function groupEnrollmentNotificationStatus(')
+);
+assert.match(replayPolicy, /\$legacyPayloadHash === null/);
+assert.match(replayPolicy, /hash_equals\(\(string\) \$previousHash, \(string\) \$legacyPayloadHash\)/);
+assert.doesNotMatch(replayPolicy, /INSERT INTO|new MailSMTPComvive|reserveIdPag/);
+
+assert.match(preview, /\$this->groupQuotedPriceId = \$currentPreview\['priceId'\]/);
+assert.match(preview, /\$this->preus = \[\[/);
+assert.match(preview, /\$this->preuSenseDescompte = new Numero\(\$basePreview\)/);
+assert.match(preview, /Els imports s'han revisat per a l'edició seleccionada/);
+assert.match(guard, /'priceId' => \$priceId/);
+assert.match(guard, /public static function assertSamePriceId/);
+assert.match(groupForm, /\$this->groupQuotedPriceId = null/);
+// UC-118: membership/contact changes invalidate the exact offer shown.
+const memberStart = group.indexOf('public function afegirDadesAlumne(');
+const memberEnd = group.indexOf('private function groupQuoteFingerprint()', memberStart);
+assert.ok(memberStart >= 0 && memberEnd > memberStart);
+const memberMutation = group.slice(memberStart, memberEnd);
+const appendMember = memberMutation.indexOf('$this->dadesGrup[] = ');
+assert.ok(memberMutation.indexOf('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED') < appendMember);
+assert.ok(memberMutation.indexOf('UC118_GROUP_DUPLICATE_MEMBER') < appendMember);
+assert.ok(memberMutation.indexOf('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED') < appendMember);
+assert.ok(appendMember >= 0 && appendMember < memberMutation.indexOf('$this->groupQuotedPriceId = null'));
+assert.ok(appendMember < memberMutation.indexOf('$this->groupQuotedSnapshotHash = null'));
+const contactStart = group.indexOf('public function mostraFormulariDadesCursIGrup(');
+const contactBlock = group.slice(contactStart, contactStart + 600);
+assert.match(contactBlock, /\$this->groupQuotedPriceId = null/);
+assert.match(contactBlock, /\$this->groupQuotedSnapshotHash = null/);
+assert.match(groupForm, /\$this->groupQuotedSnapshotHash = null/);
+assert.match(group, /private function groupQuoteFingerprint\(\)/);
+assert.match(preview, /\$this->groupQuotedSnapshotHash = \$this->groupQuoteFingerprint\(\)/);
+const quoteAtEntry = location('$quoteFingerprintAtEntry = $this->groupQuoteFingerprint()');
+const quoteCheck = location("throw new DomainException('UC118_GROUP_QUOTE_CHANGED')");
+assert.ok(quoteAtEntry < replay && replay < quoteCheck && quoteCheck < reserve,
+  'new registration must verify quote after completed replay and before side effects');
+assert.match(endpoint, /UC118_GROUP_QUOTE_CHANGED/);
+assert.match(addMemberEndpoint, /http_response_code\(409\)/);
+assert.match(addMemberEndpoint, /http_response_code\(422\)/);
+const addRequest = browser.indexOf('var afegirAlumne = $.ajax(');
+const addDone = browser.indexOf('afegirAlumne.done(function(page)');
+const clientAppend = browser.indexOf('dadesGrup[numAlumnesGrup] = [', addRequest);
+assert.ok(addRequest < addDone && addDone < clientAppend, 'client updates members only after ACK');
+assert.match(browser.slice(addDone, clientAppend), /page.trim\(\) !== 'OK'/);
+const addFail = browser.slice(browser.indexOf('afegirAlumne.fail(function'),browser.indexOf('afegirAlumne.fail(function')+840);
+assert.match(addFail, /jqXHR.status === 409/);
+assert.match(addFail, /jqXHR.status === 422/);
+assert.doesNotMatch(addFail, /\$\.ajax\(/);
+const courseAndGroup = group.slice(
+  group.indexOf('public function mostraFormulariDadesCursIGrup('),
+  group.indexOf('private function __buscarEdicions(')
+);
+const realMembers = courseAndGroup.indexOf('$numAlumnes = count($this->dadesGrup)');
+const shownMembers = courseAndGroup.indexOf("id='num-alumnes'");
+assert.ok(realMembers >= 0 && shownMembers > realMembers, 'page 4 count must derive from actual session members');
+const page4Ack = browser.slice(
+  browser.indexOf('requestPagina4.done(function(page)'),
+  browser.indexOf('requestPagina4.fail(function')
+);
+assert.match(page4Ack, /Number\(\$\("#num-alumnes"\)\.text\(\)\.trim\(\)\)/);
+assert.match(page4Ack, /Number\.isSafeInteger\(membresServidor\)/);
+assert.match(page4Ack, /numAlumnesGrup = membresServidor/);
+assert.match(page4Ack, /dadesGrup = new Array\(membresServidor\)/);
+const uncertainAdd = browser.slice(
+  browser.indexOf('afegirAlumne.fail(function'),
+  browser.indexOf('afegirAlumne.fail(function') + 1400
+);
+assert.match(uncertainAdd, /mostrarPagina\(\)/);
+assert.doesNotMatch(uncertainAdd, /\$\.ajax\(/);
+// GET -> explicit user confirmation -> POST must happen before any enrollment effects.
+const presented = read('web/inc/Uc118GroupPresentedQuoteGate.php');
+assert.match(presented, /private const TTL_SECONDS = 900;/);
+assert.match(presented, /self::assertMethod\('GET'\)/);
+assert.match(presented, /self::assertMethod\('POST'\)/);
+assert.match(presented, /'token_sha256' => hash\('sha256', \$token\)/);
+assert.match(group, /public function obtenirEmpremtaOfertaGrup\(\): string/);
+assert.match(group, /id='uc118_confirmar_oferta'/);
+assert.ok(previewEndpoint.indexOf('Uc118GroupPresentedQuoteGate::present(') >
+          previewEndpoint.indexOf('mostraResumDades('));
+assert.ok(endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(') <
+          endpoint.indexOf('->enviarDades('));
+assert.ok(endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(') >
+          endpoint.indexOf('hash_equals($expectedCsrf, $providedCsrf)'));
+assert.match(browser, /quote_token: uc118QuoteToken/);
+assert.match(browser, /confirmacio_oferta: "1"/);
+assert.match(endpoint, /UC118_GROUP_PRESENTATION_REQUIRED/);
+assert.match(upload, /if \(\$uc118PresentedQuoteVerified !== true\)/);
+assert.match(endpoint, /->enviarDades\(\$comentaris, \$mailing, \$tipusInsc, true\)/);
+console.log('UC-118 locked price and two-request quote presentation source contract PASS (static, no MySQL, no SMTP)');

@@ -23,6 +23,8 @@ class DescompteGrup {
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
 	private $conegut; /** String Com has conegut a PrisMa */
 	private $groupEnrollmentRequestKey;
+	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
+	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -39,6 +41,8 @@ class DescompteGrup {
 		$this->conegut = null;
 		$this->edicio = [];
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -204,7 +208,7 @@ class DescompteGrup {
 
 		//Es busca el nº de descomptes diferents per nombre de participants
 		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
+		WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
 		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
 		$stmtGrupsPart->execute();
@@ -219,7 +223,7 @@ class DescompteGrup {
 
 		// Es calculen les hores disponibles
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("ss", $tipus, $orderBy);
       $tipus='dies-inscriu-cursos';
@@ -272,7 +276,7 @@ class DescompteGrup {
       }
 
       $cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-        DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+        DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
       $stmtPreu=$connexio2->prepare($cnsPreu);
       $stmtPreu->bind_param("d", $idPreu);
 
@@ -347,13 +351,13 @@ class DescompteGrup {
 			for ($j=0; $j<count($idsPreus); $j++) {
 				if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
 				}
 				else {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
 
@@ -461,6 +465,11 @@ class DescompteGrup {
 	* té la classe marcat.
    */
    public function mostraFormulariInscripcionsGrup($codi, $tipusInsc) {
+		// Qualsevol canvi de curs descarta la tarifa antiga de sessio,
+		// fins i tot si el curs nou no existeix o una consulta falla.
+		$this->preus = [];
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 		// Una altra compra, després d'una alta confirmada, obté una clau nova.
 		if ($this->groupEnrollmentCommitted) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
@@ -500,7 +509,7 @@ class DescompteGrup {
             $connexio->closeStmt();
 
             $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+            DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
             $stmtParam = $connexio->prepare($cnsParams);
             $stmtParam->bind_param("ss", $tipus, $orderBy);
             $tipus='dies-inscriu-cursos';
@@ -540,7 +549,7 @@ class DescompteGrup {
          $hores = $codi;
 
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND VALOR LIKE ?";
          $stmtParam = $connexio->prepare($cnsParams);
          $stmtParam->bind_param("ss", $tipus, $valorInd);
          $tipus='dies-inscriu-cursos';
@@ -564,6 +573,10 @@ class DescompteGrup {
          $connexio->closeStmt();
       }
 
+		if (!isset($idPreu) || !ctype_digit((string) $idPreu) || (int) $idPreu <= 0) {
+			$connexio->desconectarBD();
+			throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
+		}
 		$this->curs = new Text($codi);
 		$this->hores = new Numero($hores);
 		$this->nomCurs = new Text($nomCurs);
@@ -575,7 +588,7 @@ class DescompteGrup {
 		$thSenseDescompte = "<td scope='col'>Sense descompte</td>";
 
 		$cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-		  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+		  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 		$stmtPreu=$connexio->prepare($cnsPreu);
 		$stmtPreu->bind_param("d", $idPreu);
 		$stmtPreu->execute();
@@ -590,63 +603,39 @@ class DescompteGrup {
 
 		$thSenseDescompte .= "<td scope='col'>".$preu." €</td>";
 
-		//Es busca el nº de descomptes diferents per nombre de participants
-		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
-		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
+		// UC-118: cada curs mostra nomes els trams vigents del seu ID_PREU.
+		// L'oferta de sessio ja s'ha reinicialitzat en entrar al formulari.
+		$cnsGrupsPart = "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU
+		FROM descomptes_grup
+		WHERE ID_PREU = ? AND DATAI <= CURRENT_TIMESTAMP
+		AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+		ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, ID";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
-		$stmtGrupsPart->execute();
-		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax);
+		if (!$stmtGrupsPart) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_param('i', $idPreu);
+		if (!$stmtGrupsPart->execute()) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax, $preuGrup);
+		$tramsActius = [];
 		while ($stmtGrupsPart->fetch()) {
-			$numeroParticipants[] = [$numAlumnMin, $numAlumnMax];
+			$tramsActius[] = [$numAlumnMin, $numAlumnMax, $preuGrup];
 		}
 		$connexio->closeStmt();
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		$this->preus = Uc118GroupCurrentPriceGuard::normalizeActiveTiers($tramsActius);
 
-		/* Es calcula els imports per cada tram de participants  */
 		$trTrams = "";
-		for ($i=0; $i<count($numeroParticipants); $i++) {
-			$trTrams .= "<tr>";
-
-			//primera columna
-			$trTrams .= "<td>";
-			if ( $numeroParticipants[$i][1] == null or $numeroParticipants[$i][1] == '' ) {
-				$trTrams .= ">".$numeroParticipants[$i][0];
-			}
-			else {
-				$trTrams .= "".$numeroParticipants[$i][0]."-".$numeroParticipants[$i][1];
-			}
-			$trTrams .= " persones</td>";
-			//fi de la primera columna
-
-			if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
-			}
-			else {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
-
-			}
-			$numAlumnMin = $numeroParticipants[$i][0];
-			$numAlumnMax = $numeroParticipants[$i][1];
-			$stmtPreu->execute();
-			$stmtPreu->bind_result($preu);
-			$stmtPreu->fetch();
-			$connexio->closeStmt();
-
-			$objPreu = new Numero($preu);
+		foreach ($this->preus as $tram) {
+			$minim = $tram[0];
+			$maxim = $tram[1];
+			$preuGrup = $tram[2];
+			$interval = $maxim === null ? ">".$minim : $minim."-".$maxim;
+			$objPreu = new Numero($preuGrup);
 			$preuFormatCorrecte = $objPreu->mostrarNumeroDecimalsSense0();
-
-			$trTrams .= "<td>".$preuFormatCorrecte." €</td>";
-
-			$trTrams .= "</tr>";
-
-			$this->preus[$i] = [$numeroParticipants[$i][0], $numeroParticipants[$i][1], $preu];
-
+			$trTrams .= "<tr><td>".$interval." persones</td><td>".$preuFormatCorrecte." €</td></tr>";
 		}
 
 		//Es prepara la taula dels descomptes
@@ -910,7 +899,48 @@ class DescompteGrup {
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
 	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris){
+		if ($this->groupEnrollmentCommitted) {
+			throw new DomainException('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED');
+		}
+		$document = strtoupper(trim((string) $dni));
+		if ($document === '') {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED');
+		}
+		foreach ($this->dadesGrup as $participant) {
+			if (isset($participant[2]) &&
+				strtoupper(trim((string) $participant[2])) === $document) {
+				throw new DomainException('UC118_GROUP_DUPLICATE_MEMBER');
+			}
+		}
 		$this->dadesGrup[] = [$nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris];
+		// Un nou participant pot canviar la tarifa i sempre canvia la
+		// composicio acceptada: el resum ha de tornar-se a mostrar.
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/**
+	 * Hash de la proposta mostrada: no exposa dades personals al client.
+	 * La comparacio a POST es fa a l'entrada, abans de normalitzar Text.
+	 */
+	private function groupQuoteFingerprint() {
+		return hash('sha256', serialize(array(
+			($this->dadesContacte ?? null), $this->dadesGrup, $this->curs,
+			$this->edicio, $this->dates, $this->conegut,
+			$this->groupQuotedPriceId, $this->preuSenseDescompte,
+			$this->preus
+		)));
+	}
+
+	/** Return only the commercial fingerprint of an actual previously shown summary. */
+	public function obtenirEmpremtaOfertaGrup(): string {
+		$actual = $this->groupQuoteFingerprint();
+		if (!is_string($this->groupQuotedSnapshotHash)
+			|| !preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash)
+			|| !hash_equals($this->groupQuotedSnapshotHash, $actual)) {
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
+		}
+		return $actual;
 	}
 
    /*
@@ -1017,6 +1047,15 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
+		// Comptador de membres sempre autoritatiu des de la sessio:
+		// un POST que hagi arribat malgrat un timeout no es perd al GET.
+		$numAlumnes = count($this->dadesGrup);
+
+		// Tornar a editar responsable o curs invalida la proposta anterior.
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
+		// Mostrar dades preexistents des de sessió sense executar HTML aportat pel client.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
 
       require_once 'Curs.php';
       $curs = new Curs($codi, 'ordinador');
@@ -1025,7 +1064,7 @@ class DescompteGrup {
       $this->hores = $curs->obtenirHores();
 
 		$dadesCurs = "<h2>Dades del curs</h2>
-		<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+		<p>Nom del curs: <strong>".Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText())."</strong></p>
 		<p>Total alumnes: <span id='num-alumnes' class='font-weight-bold'>".$numAlumnes."</span></p>
       ".$this->alertaInscripcio()."
 		<div class='form-dades' id='dates_curs'>
@@ -1070,7 +1109,7 @@ class DescompteGrup {
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
 				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
+					$dadesAlumnesInscrits .= "<td>".Uc118GroupSummaryHtml::escape($this->dadesGrup[$i][$j])."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
 			}
@@ -1210,35 +1249,67 @@ class DescompteGrup {
 	* @return Mostra el resum de les dades
 	*/
 	public function mostraResumDades($codi, $numAlumnes, $tipusInsc, $dates, $any, $edicio, $conegut) {
+		// UC-118: el navegador no decideix el nombre d'inscrits ni el total comercial.
+		$numAlumnes = count($this->dadesGrup);
+		if ($numAlumnes < 3) {
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
+		}
+		// La tarifa de la pantalla anterior podia ser d'una altra edicio.
+		// El resum constitueix la proposta de l'edicio escollida: llegim
+		// les dades comercials autoritatives abans de mostrar-les. Només
+		// el POST posterior pot confirmar aquesta proposta.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		Uc118GroupCurrentPriceGuard::assertSelectedEdition(
+			$this->obtenirCodiCurs()->obtenirText(), $codi, $any, $edicio
+		);
+		$previewConnexio = new ConnexioBBDDSTMT();
+		$previewConnexio->connectarBD();
+		try {
+			$previewGuard = new Uc118GroupCurrentPriceGuard();
+			$currentPreview = $previewGuard->loadCurrent(
+				$previewConnexio->connexio, (string) $codi,
+				(int) $any, (string) $edicio, $numAlumnes
+			);
+		} finally {
+			$previewConnexio->desconectarBD();
+		}
+		// Normalitzem abans de mutar el contingut de la sessio.
+		// La resposta inclou un sol tram: l'aplicable a aquest recompte.
+		$basePreview = (string) $currentPreview['base'];
+		$unitPreview = (string) $currentPreview['price'];
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$basePreview, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$unitPreview, $numAlumnes
+		);
 		$this->dates = new Text($dates);
 		$this->edicio = [intval($any), $edicio];
 		$this->conegut = new Text($conegut);
+		$this->preuSenseDescompte = new Numero($basePreview);
+		$this->groupQuotedPriceId = $currentPreview['priceId'];
+		$this->preus = [[
+			$currentPreview['min'], $currentPreview['max'], $unitPreview
+		]];
+		$preuSenseDescompte = $basePreview;
+		$i = 0;
+		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
+		// Escapem únicament la representació HTML: la sessió i el hash es mantenen originals.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
+		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
+		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
 
-		$preuSenseDescompte = $this->obtenirPreuSenseDescompte()->obtenirNumero();
-		$objTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $objTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-
-		$i = 0; $trobat = false; $numAlumnes = count($this->dadesGrup);
-		while ( $i < count($this->preus) && !$trobat ) {
-			if ( 	intval($numAlumnes) >= floatval($this->preus[$i][0]) &&
-					( $this->preus[$i][1] == null || intval($numAlumnes) <= floatval($this->preus[$i][1] ) ) )
-				$trobat = true;
-			else
-				$i++;
-		}
-
-		if (!$trobat || $numAlumnes < 1) {
-			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
-		}
-		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
-		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
-
+		// GET conté textos informatius: escapem el HTML sense canviar-ne
+		// el valor comercial o el format que es guarda a la sessio.
+		$datesVisuals = htmlspecialchars((string) $dates, ENT_QUOTES, 'UTF-8');
+		$conegutVisual = htmlspecialchars((string) $conegut, ENT_QUOTES, 'UTF-8');
 		$dadesCurs = "<h3>Dades del curs</h3>
-			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+			<p>Nom del curs: <strong>".$nomCursVisual."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
+			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
-			<p>Dates: <strong>".$dates."</strong></p>
-			<p>Com has conegut el curs: <strong>".$conegut."</strong></p>
+			<p>Dates: <strong>".$datesVisuals."</strong></p>
+			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
          ".$this->alertaInscripcio()."
 		";
 
@@ -1250,7 +1321,7 @@ class DescompteGrup {
 					<label  class='position-absolute mb-0 active'>
 						<span class='camp'>Nom</span>
 					</label>
-					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$this->dadesContacte[0][$pos]."\">
+					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$contacteVisuals[$pos]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -1258,7 +1329,7 @@ class DescompteGrup {
 					<label class='position-absolute mb-0 active'>
 						<span class='camp'>Cognoms</span>
 					</label>
-					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$this->dadesContacte[0][$pos+1]."\">
+					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$contacteVisuals[$pos+1]."\">
 				</div>
 			</div>
 		</div>";
@@ -1267,13 +1338,13 @@ class DescompteGrup {
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='active'><span class='fons'></span><span class='camp'>DNI amb lletra</span></label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative w-100'>
 					<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 				</div>
 			</div>
 		</div>";
@@ -1285,7 +1356,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Nom del centre</span></label>
-						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$this->dadesContacte[0][0]."\">
+						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$contacteVisuals[0]."\">
 					</div>
 				</div>
 			</div>";
@@ -1294,13 +1365,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 					<div class='form-group field-wrap position-relative'>
 						<label class='active'><span class='fons'></span><span class='camp'>CIF</span></label>
-						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 					</div>
 				</div>
 			</div>";
@@ -1319,7 +1390,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Correu electrònic</span></label>
-						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$this->dadesContacte[0][$pos+4]."\">
+						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$contacteVisuals[$pos+4]."\">
 					</div>
 				</div>
 			</div>
@@ -1328,7 +1399,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Adreça (carrer, número,...)</span></label>
-						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+5]."\">
+						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$contacteVisuals[$pos+5]."\">
 					</div>
 				</div>
 			</div>
@@ -1336,13 +1407,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative' id='cp_box'>
 						<label class='active'><span class='fons'></span><span class='camp'>Codi postal</span></label>
-						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$this->dadesContacte[0][$pos+6]."\">
+						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$contacteVisuals[$pos+6]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap' id='poble_box'>
 						<label class='active'><span class='camp'>Població</span></label>
-						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$this->dadesContacte[0][$pos+7]."\">
+						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$contacteVisuals[$pos+7]."\">
 					</div>
 				</div>
 			</div>
@@ -1356,7 +1427,7 @@ class DescompteGrup {
 			for ($i = 0; $i < count($this->dadesGrup); $i++) {
 				$dadesAlumnesInscrits .= "<tr>";
 				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
+					$dadesAlumnesInscrits .= "<td>".Uc118GroupSummaryHtml::escape($this->dadesGrup[$i][$j])."</td>";
 				}
 				$dadesAlumnesInscrits .= "</tr>";
 			}
@@ -1417,7 +1488,12 @@ class DescompteGrup {
 		}
 		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
 			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
-		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$containerSequencia;
+		$confirmacioOferta = "<div class='form-check my-3'>"
+			. "<input class='form-check-input' type='checkbox' id='uc118_confirmar_oferta' value='1'>"
+			. "<label class='form-check-label' for='uc118_confirmar_oferta'>"
+			. "He revisat la composicio del grup i confirmo expressament els imports mostrats."
+			. "</label></div>";
+		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$confirmacioOferta.$containerSequencia;
 
 		return $pagina;
 	}
@@ -1431,7 +1507,7 @@ class DescompteGrup {
 	 * Només les altes confirmades són visibles (journal + inscripcions al mateix COMMIT).
 	 * No es pot reutilitzar una clau per a participants/dades comercials diferents.
 	 */
-	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
+	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash, $legacyPayloadHash = null) {
 		$stmt = $connexio->prepare(
 			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
 		);
@@ -1447,7 +1523,9 @@ class DescompteGrup {
 			if (!$stmt->fetch()) {
 				return null;
 			}
-			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+			if (!hash_equals((string) $previousHash, (string) $payloadHash) &&
+				($legacyPayloadHash === null ||
+				 !hash_equals((string) $previousHash, (string) $legacyPayloadHash))) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
 			return (string) $previousToken;
@@ -1487,12 +1565,16 @@ class DescompteGrup {
 		}
 	}
 
-	public function enviarDades($comentaris, $mailing, $tipusInsc) {
+	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false) {
 
 		$numAlumnes = count($this->dadesGrup);
-		if ($numAlumnes < 1) {
-			throw new InvalidArgumentException('GRUP requereix almenys un participant');
+		if ($numAlumnes < 3) {
+			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
+		// La composicio ha de coincidir amb la vista confirmada. Es
+		// captura abans de les normalitzacions Text del legacy.
+		$quoteFingerprintAtEntry = $this->groupQuoteFingerprint();
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 		/* ######## Càlcul del preu amb descompte segons el nombre de participants ######## */
@@ -1508,6 +1590,11 @@ class DescompteGrup {
 		if (!$trobat) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
+		// Even a future internal caller must not skip the GET/POST proof.
+		// Only the verified HTTP entry point passes true, BEFORE opening the DB.
+		if ($uc118PresentedQuoteVerified !== true) {
+			throw new DomainException('UC118_GROUP_PRESENTATION_REQUIRED');
+		}
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
 		$textTitolCurs = $this->obtenirNomCurs();
@@ -1517,7 +1604,7 @@ class DescompteGrup {
 		$textEdicio = new Text($this->obtenirMesEdicio());
 		$textConegut = $this->obtenirConegut();
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
-		$numPreuDescompte = new Numero( floatval($this->preus[$i][2]) );
+		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
 		$textCodiCurs->arreglarParaulaBD('text_maj');
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
@@ -1537,18 +1624,31 @@ class DescompteGrup {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		}
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
-		$groupPayloadHash = hash('sha256', serialize(array(
+		$groupPayloadFields = array(
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
 			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
-		)));
+		);
+		// Manté l'empremta legacy només per recuperar una alta ja
+		// CONFIRMADA (sense repetir operacions), mai per crear-ne una de nova.
+		$groupLegacyPayloadHash = hash('sha256', serialize($groupPayloadFields));
+		// Per a les propostes noves, l'ID de tarifa forma part de
+		// la identitat idempotent. Els replays legacy sense proposta
+		// conserven el seu hash historic, sense repetir SMTP/INSERT.
+		if (is_int($this->groupQuotedPriceId) && $this->groupQuotedPriceId > 0) {
+			$groupPayloadFields[] = array('uc118_quoted_price_id' => $this->groupQuotedPriceId);
+		}
+		$groupPayloadHash = hash('sha256', serialize($groupPayloadFields));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
-		// El rollback de GRUP nomes es fiable amb taules transaccionals.
-		// Rebutgem el legacy MyISAM abans de reservar IDPAG o enviar cap correu.
+		// UC-118: cal garantir InnoDB tant per l'alta com per les files
+		// comercials bloquejades amb SELECT ... FOR UPDATE. Sense aixo,
+		// la revalidacio transaccional no protegeix les tarifes vigents.
+		// Rebutgem motors no transaccionals abans d'IDPAG o SMTP.
 		$engineResult = $connexio->connexio->query(
 			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
 			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
+			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', " .
+			"'curs', 'preu', 'descomptes_grup')"
 		);
 		if (!$engineResult) {
 			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
@@ -1561,21 +1661,57 @@ class DescompteGrup {
 		} finally {
 			$engineResult->free();
 		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
+		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup') as $tableName) {
 			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
-				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
+				throw new RuntimeException('UC118_GROUP_TABLE_ENGINE_INVALID');
 			}
 		}
 
       // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
 		$completedGroupToken = $this->groupEnrollmentCommittedToken(
-			$connexio, $groupRequestKey, $groupPayloadHash
+			$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 		);
 		if ($completedGroupToken !== null) {
 			$this->groupEnrollmentCommitted = true;
 			$connexio->desconectarBD();
 			return $completedGroupToken;
 		}
+		// Mai acceptar una inscripcio nova si hi ha hagut una alta,
+		// edicio o modificacio del responsable posterior al resum.
+		if (!is_string($this->groupQuotedSnapshotHash) ||
+			!preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash) ||
+			!hash_equals($this->groupQuotedSnapshotHash, $quoteFingerprintAtEntry)) {
+			$connexio->desconectarBD();
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
+		}
+		// UC-118: l'oferta a la sessio es compara amb curs/edicio i tarifes
+		// VIGENTS abans de reservar IDPAG o enviar SMTP. No recalcular ni
+		// substituir preus pactats silenciosament. Una alta confirmada arriba
+		// al replay anterior sense revalidar una tarifa que pot haver caducat.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		try {
+			$priceGuard = new Uc118GroupCurrentPriceGuard();
+			$currentOffer = $priceGuard->loadCurrent(
+				$connexio->connexio, (string) $codiCurs, (int) $any,
+				(string) $edicio, $numAlumnes
+			);
+			Uc118GroupCurrentPriceGuard::assertSamePriceId(
+				$this->groupQuotedPriceId, $currentOffer['priceId']
+			);
+			$offeredGroupPrice = [
+				'min' => $this->preus[$i][0],
+				'max' => $this->preus[$i][1],
+				'price' => $this->preus[$i][2],
+				'base' => $numPreuSenseDescompte->obtenirNumero(),
+			];
+			Uc118GroupCurrentPriceGuard::assertSameOffer(
+				$offeredGroupPrice, $currentOffer, $numAlumnes
+			);
+		} catch (Throwable $priceError) {
+			$connexio->desconectarBD();
+			throw $priceError;
+		}
+
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
@@ -1620,10 +1756,12 @@ class DescompteGrup {
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
 		$preuDescompte = $numPreuDescompte->obtenirNumero();
-		$numTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$numTotalPreuDescompte =  new Numero(floatval( floatval($preuDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $numTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-		$totalPreuDescompte = $numTotalPreuDescompte->mostrarNumeroDecimalsSense0();
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuSenseDescompte, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuDescompte, $numAlumnes
+		);
 
 		/* ######################################################################### */
 
@@ -2017,6 +2155,33 @@ class DescompteGrup {
 		// Responsable i tots els participants han de persistir en UNA transaccio.
 		$connexio->beginTransaction();
 		try {
+			// UC-118: short locking recheck AFTER legacy internal SMTP, but
+			// BEFORE the first commercial INSERT. Course/price/tier row locks
+			// remain held by this WEB transaction until COMMIT or ROLLBACK.
+			// No email or external call may occur while these locks are held.
+			$lockedCurrentGroupPrice = $priceGuard->loadCurrent(
+				$connexio->connexio, (string) $codiCurs, (int) $any,
+				(string) $edicio, $numAlumnes, true
+			);
+			try {
+				Uc118GroupCurrentPriceGuard::assertSamePriceId(
+					$this->groupQuotedPriceId, $lockedCurrentGroupPrice['priceId']
+				);
+				Uc118GroupCurrentPriceGuard::assertSameOffer(
+					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
+				);
+			} catch (DomainException $changedAfterEmail) {
+				// The pre-INSERT internal email may already have been accepted.
+				// Keep only an irreversible key fingerprint, never student details.
+				// This log is diagnostic, NOT a durable recovery journal.
+				error_log('UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL key_sha256=' .
+					hash('sha256', $groupRequestKey) . '; manual_review_required');
+				// Return an uncertain-outcome error, never a safe-to-retry 409.
+				throw new RuntimeException(
+					'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL', 0,
+					$changedAfterEmail
+				);
+			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
 			$requestStmt = $connexio->prepare(
 				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
@@ -2060,7 +2225,7 @@ class DescompteGrup {
 						 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 						 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 						 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, reclamat, pag_observacions, TIPUS_INSC)
-						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
+						 VALUES (?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
 
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -2175,7 +2340,7 @@ class DescompteGrup {
 			}
 			// Pot ser un altre worker que acaba de confirmar aquesta mateixa clau.
 			$completedAfterConflict = $this->groupEnrollmentCommittedToken(
-				$connexio, $groupRequestKey, $groupPayloadHash
+				$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 			);
 			if ($completedAfterConflict !== null) {
 				$this->groupEnrollmentCommitted = true;

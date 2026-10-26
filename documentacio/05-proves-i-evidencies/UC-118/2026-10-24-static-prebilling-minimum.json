@@ -1,0 +1,61 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-24",
+  "main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "method": "GitHub connector exact-blob structural assertions; PHP 8.4.24 lint/HTTP isolated for two byte-identical downloaded-by-copy blobs checked using git hash-object",
+  "source_blob_before": "f92159e04b20d891bf1fbb5f8b6c97a2a698304d",
+  "source_blob_after": "2f121bf77f50ce9b382f30becea7366a814bb473",
+  "source_js": "413b191bc329eaf806b3a75929d5dfc92bec9f2d",
+  "add_member_endpoint": "d3de68c26c393714f0e98617d9af0117ea99e05e",
+  "submit_endpoint": "cb320eb8b106c442dbdc33439eb8c259f4986bc7",
+  "php_runner_blob": "5d97809cbe2bd4fb74d549c9439334cee85db8fc",
+  "static_pass": 19,
+  "static_fail": 0,
+  "php_lint": {
+    "result": "PASS",
+    "runtime": "PHP 8.4.24",
+    "sha_verified": [
+      "cb320eb8b106c442dbdc33439eb8c259f4986bc7",
+      "5d97809cbe2bd4fb74d549c9439334cee85db8fc"
+    ],
+    "files": [
+      "web/ajax/enviaDades_DescompteGrup.php",
+      "web/tests/uc118_group_minimum_no_db.php"
+    ],
+    "remaining": "web/DescompteGrup.php NO EXECUTAT"
+  },
+  "php_runtime": "NO EXECUTAT",
+  "node_full": "NO EXECUTAT",
+  "mysql8": "NO EXECUTAT",
+  "http": {
+    "result": "PASS LIMITED",
+    "tool": "php -S 127.0.0.1 local synthetic environment, exact hash verified controller",
+    "get": "405 Method Not Allowed",
+    "post_without_csrf": "403 Forbidden",
+    "post_valid": "NO EXECUTAT"
+  },
+  "redsys": "NO EXECUTAT",
+  "ftp": "NO EXECUTAT",
+  "checklist": [
+    "minimum 3 final POST",
+    "guard before DB",
+    "guard before IDPAG",
+    "guard before SMTP",
+    "preview min 3 before price calculation",
+    "preview session count before calculation",
+    "no GET count overwrites session count",
+    "JS threshold three",
+    "add-member POST",
+    "add-member CSRF",
+    "submit POST",
+    "submit CSRF",
+    "submit 422 only for pre-effect minimum",
+    "submit 503 for uncertain exceptions",
+    "runner cases 0/1/2",
+    "runner school case",
+    "runner three no price",
+    "runner forged GET preview count",
+    "runner requires real DescompteGrup class"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-24",
+  "scope": "Revalidation of an existing one-course group session offer against current course, base and tier, before new WEB enrollment effects",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "owner_pr": 1287,
+  "canonical_sources": {
+    "guard": {
+      "path": "web/inc/Uc118GroupCurrentPriceGuard.php",
+      "blob": "e90451929e88a15315c420a0967cceb90caf2d43"
+    },
+    "unit": {
+      "path": "web/tests/uc118_group_current_price_guard_test.php",
+      "blob": "a56430447e4027dba87614dbc4e6c7ff0b63119e"
+    },
+    "fake_db": {
+      "path": "web/tests/uc118_group_current_price_reader_fake_db.php",
+      "blob": "5b7ae1ed0c2b06a71d1460b964e22d4392381dbd"
+    },
+    "wiring": {
+      "path": "web/DescompteGrup.php",
+      "blob": "1fa4cd3c242305f1d46714e20c72b9d3e37b010c"
+    },
+    "http": {
+      "path": "web/ajax/enviaDades_DescompteGrup.php",
+      "blob": "47660956c7f9324871f51f9793de70a2b3dcb304"
+    },
+    "scoped_form_contract": {
+      "path": "web/tests/uc118_group_locked_price_wiring_test.cjs",
+      "blob": "6927cc52181f50344552e2e694fe928f39065450"
+    }
+  },
+  "executed": {
+    "php_runtime": "PHP 8.4.24 CLI",
+    "hash_provenance": "Local files from earlier verified exact GitHub blobs were updated byte-for-byte to new branch helper and unit runner; git hash-object returned e90451929e88a15315c420a0967cceb90caf2d43 and a56430447e4027dba87614dbc4e6c7ff0b63119e. Fake reader blob remained 4717ee17eebc44f16d521765a686bcad3d15a4ca. Final static checks of scoped group form 19/19 PASS against GitHub source blobs; not executable PHP path test.",
+    "lint": [
+      "web/inc/Uc118GroupCurrentPriceGuard.php",
+      "web/tests/uc118_group_current_price_guard_test.php",
+      "web/tests/uc118_group_current_price_reader_fake_db.php"
+    ],
+    "commands": [
+      "php -l inc/Uc118GroupCurrentPriceGuard.php",
+      "php -l tests/uc118_group_current_price_guard_test.php",
+      "php tests/uc118_group_current_price_guard_test.php",
+      "php tests/uc118_group_current_price_reader_fake_db.php"
+    ],
+    "results": {
+      "pure_guard": {
+        "pass": 26,
+        "fail": 0
+      },
+      "fake_db_reader": {
+        "pass": 25,
+        "fail": 0
+      },
+      "lint": {
+        "pass": 3,
+        "fail": 0
+      },
+      "total_php_assertions_passed": 51
+    },
+    "caveat": "Mocked mysqli-compatible statement methods only. Not real SQL, schema, transactions, HTTP session, bank, mail, PHP lint on large DescompteGrup.php or deployment.",
+    "scope_note": "Added 8 pure tests covering zero/NULL open upper range, disjoint tiers, overlap, invalid bounds, and money precision. MySQL fake reader and group PHP monolith not exercised in this unit runner."
+  },
+  "not_executed": [
+    "php -l web/DescompteGrup.php",
+    "full enrollment flow with mysqli and MySQL 8",
+    "concurrent price update between first read and commercial COMMIT",
+    "POST with authorized session and real SMTP",
+    "Redsys/SIF accounting and invoice settlement",
+    "WEB-DEV→PAY-DEV E2E",
+    "release manifest check",
+    "deployment and flags",
+    "full WEB course selection -> preview -> submit regression on real DB"
+  ],
+  "status": "PARTIAL / NO MERGE / NO FTP / NO DDL / NO DEPLOY",
+  "scoped_tier_source": {
+    "path": "web/DescompteGrup.php",
+    "scoped_query": "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU FROM descomptes_grup WHERE ID_PREU = ? and currently effective date range, ordered",
+    "observed_old_bug": "Global active ranges from all ID_PREU and reuse of stale this->preus entries across course selection",
+    "structural_checks": {
+      "pass": 19,
+      "fail": 0
+    },
+    "native_js_runner": "NOT EXECUTED",
+    "mysql_real": "NOT EXECUTED",
+    "course_missing_guard": "Form resets prior session tier list before any database query and refuses null/non-positive/non-numeric ID_PREU",
+    "candidate_form_blob": "1fa4cd3c242305f1d46714e20c72b9d3e37b010c"
+  }
+}
