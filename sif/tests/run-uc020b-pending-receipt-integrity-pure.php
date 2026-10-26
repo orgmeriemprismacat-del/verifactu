@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// UC087 additions are PREPARED ONLY; native PHP execution remains deferred.
+
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SensitiveDiscountPendingReceiptIntegrity;
 
@@ -95,5 +97,108 @@ blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA
 blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),'missing identity rejected');
 [$e,$r]=fixture();
 blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches('bad',$e,$r,'100.00','80.00'),'malformed request hash rejected');
+
+function typedFixture(string $number, string $type = 'PASSAPORT', string $country = 'FR'): array
+{
+    [$enrollment,$receipt]=fixture();
+    $enrollment['DNI']=$number;
+    $enrollment['TIPUS_DOCUMENT']=$type;
+    $enrollment['PAIS_EMISSOR_DOCUMENT']=$country;
+    $academic='uc107:reg:'.substr(hash('sha256',json_encode(
+        ['web_dev',$number,'COURSE_A',2026,'O1'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
+    $receipt['ACADEMIC_KEY']=$academic;
+    $receipt['QUOTE_FINGERPRINT']=hash('sha256',json_encode([
+        'academic_lock'=>$academic,'request_hash'=>REQUEST_SHA,'course'=>'COURSE_A',
+        'year'=>2026,'edition'=>'O1','type'=>5,'gross'=>'100.00','net'=>'80.00','idpag'=>901,
+        'academic_document'=>['number'=>$number,'type'=>$type,'country'=>$country],
+    ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+    return [$enrollment,$receipt];
+}
+foreach (['DNI','NIE','PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU'] as $type) {
+    $number=$type==='DNI'?'12345678Z':($type==='NIE'?'X1234567L':'AB /- C123');
+    [$e,$r]=typedFixture($number,$type,in_array($type,['DNI','NIE'],true)?'ES':'FR');
+    $verified=SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00');
+    check($verified['quote_fingerprint']===$r['QUOTE_FINGERPRINT']&&count($verified)===2,
+        'typed '.$type.' preserves exact commitment and opaque output');
+}
+foreach (['AB1',str_repeat('A',30)] as $number) {
+    [$e,$r]=typedFixture($number);
+    check(SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00')['quote_fingerprint']===$r['QUOTE_FINGERPRINT'],
+        'typed foreign number boundary '.strlen($number).' verified');
+}
+foreach (['DNI'=>'AB2','TIPUS_DOCUMENT'=>'DOC_ID_ESTRANGER','PAIS_EMISSOR_DOCUMENT'=>'DE'] as $key=>$value) {
+    [$e,$r]=typedFixture('AB1');$e[$key]=$value;
+    blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),
+        'typed commitment rejects changed '.$key);
+}
+[$e,$r]=fixture();$e['TIPUS_DOCUMENT']='DNI';$e['PAIS_EMISSOR_DOCUMENT']='ES';
+blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),
+    'typed row never falls back to old receipt formula');
+[$e,$r]=fixture();$e['TIPUS_DOCUMENT']=null;$e['PAIS_EMISSOR_DOCUMENT']=null;
+check(SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00')['quote_fingerprint']===$r['QUOTE_FINGERPRINT'],
+    'wholly absent persisted declaration retains the original receipt formula');
+foreach (['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'] as $field) {
+    [$e,$r]=typedFixture('AB1');unset($e[$field]);
+    blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),
+        'missing typed field cannot choose legacy '.$field);
+}
+foreach ([['TIPUS_DOCUMENT'=>null],['PAIS_EMISSOR_DOCUMENT'=>null],
+    ['PAIS_EMISSOR_DOCUMENT'=>'fr'],['DNI'=>'ab1'],['DNI'=>str_repeat('A',31)]] as $changes) {
+    [$e,$r]=typedFixture('AB1');$e=array_replace($e,$changes);
+    blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),
+        'partial or noncanonical typed declaration rejected');
+}
+
+final class Uc087PendingDocumentSchemaPdo extends PDO
+{
+    public ?Uc087PendingDocumentSchemaStmt $statement=null;
+    public function __construct(public array $columns,public string $failure=''){}
+    public function prepare(string $query,array $options=[]):PDOStatement|false
+    {
+        if(!str_starts_with($query,'SELECT COLUMN_NAME FROM information_schema.COLUMNS')){
+            throw new LogicException('Only synthetic metadata reads are allowed');
+        }
+        if($this->failure==='prepare_false')return false;
+        return $this->statement=new Uc087PendingDocumentSchemaStmt($this);
+    }
+}
+final class Uc087PendingDocumentSchemaStmt extends PDOStatement
+{
+    public int $closes=0;
+    private bool $fetched=false;
+    public function __construct(private Uc087PendingDocumentSchemaPdo $db){}
+    public function execute(?array $params=null):bool{return $this->db->failure!=='execute_false';}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array
+    {
+        $this->fetched=true;
+        return $this->db->failure==='fetch_hy000'?array_slice($this->db->columns,0,1):$this->db->columns;
+    }
+    public function errorCode():?string
+    {return $this->db->failure==='fetch_hy000'&&$this->fetched?'HY000':'00000';}
+    public function errorInfo():array
+    {
+        if($this->db->failure==='info_empty')return [];
+        return $this->db->failure==='fetch_hy000'&&$this->fetched?['HY000',2013,'Synthetic metadata failure']:['00000',null,null];
+    }
+    public function closeCursor():bool{++$this->closes;return $this->db->failure!=='close_false';}
+}
+$readyColumns=[['COLUMN_NAME'=>'TIPUS_DOCUMENT'],['COLUMN_NAME'=>'PAIS_EMISSOR_DOCUMENT']];
+foreach([[[],true],[$readyColumns,true],[[['COLUMN_NAME'=>'TIPUS_DOCUMENT']],false],
+    [[['COLUMN_NAME'=>'TIPUS_DOCUMENT'],['COLUMN_NAME'=>'TIPUS_DOCUMENT']],false],[[[]],false]] as [$columns,$accepted]){
+    $db=new Uc087PendingDocumentSchemaPdo($columns);$actual=null;$error=null;
+    try{$actual=SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($db);}
+    catch(SifException $failure){$error=$failure;}
+    check($accepted?($error===null&&$actual===($columns===[]?'':',TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT')):
+        ($error?->getCode()===503),'optional0/2 physical classification columns are explicit');
+    check($db->statement?->closes===1,'metadata cursor closed once');
+}
+foreach(['prepare_false','execute_false','fetch_hy000','info_empty','close_false'] as $fault){
+    $db=new Uc087PendingDocumentSchemaPdo($readyColumns,$fault);$error=null;
+    try{SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($db);}
+    catch(SifException $failure){$error=$failure;}
+    check($error?->getCode()===503,'metadata '.$fault.' fails unavailable');
+    check($fault==='prepare_false'?$db->statement===null:$db->statement?->closes===1,
+        'metadata failure closes any created cursor once');
+}
 echo "UC020b pending receipt integrity: $passed PASS / $failed FAIL\n";
 exit($failed ? 1 : 0);

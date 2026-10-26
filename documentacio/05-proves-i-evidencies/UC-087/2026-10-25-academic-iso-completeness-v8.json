@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-25",
+  "mode": "isolated V8, exact extracted real JS validators; no PHP/NodeCLI/HTTP/DB",
+  "passed": 114,
+  "total": 114,
+  "failures": [],
+  "country_count": 249,
+  "supplement": [
+    "AX",
+    "BL",
+    "EH",
+    "GF",
+    "GP",
+    "MF",
+    "MQ",
+    "SJ"
+  ],
+  "spanish_cases_per_script": 12,
+  "foreign_cases_per_script": 26,
+  "prepared_runner_parse": "PASS",
+  "base": "7f9ccabc2580a69dc8fa84588bcc7e6d6aa61c7e",
+  "academic_catalog_iso_equality": "PASS249/249",
+  "iso_reference": {
+    "path": "/usr/share/iso-codes/json/iso_3166-1.json",
+    "sha256": "f01b812b57fba9f31ff621bf33e7c7570a01964dbeb5be2167e94decf538c89f"
+  },
+  "sources": [
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "base_blob": "073f124517bc42ecf3099193b7d365dd80193603",
+      "current_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258"
+    },
+    {
+      "path": "web/tests/uc087_student_document_no_db.php",
+      "base_blob": "4e84dcc3a5b780218f91efee012b102d02dff90e",
+      "current_blob": "8c8990c3838b48ef878fb42a3d4fbc27eee590ea"
+    },
+    {
+      "path": "web/tests/uc087_student_document_browser_pure.cjs",
+      "base_blob": "5d943bf839a9f633ae85bcd672b7b5343c25858d",
+      "current_blob": "eb2084fadcd0e87da765a08995f538dca6e76fad"
+    }
+  ],
+  "fiscal_catalogs": [
+    {
+      "path": "web/inc/uc087/AeatRecipientCountryCatalog.php",
+      "unchanged_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "unchanged_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    }
+  ],
+  "guarded_class_loading": true,
+  "not_executed": [
+    "PHP CLI/lint",
+    "Node CLI",
+    "native prepared runners",
+    "HTTP",
+    "browser UI",
+    "DB",
+    "SQL/DDL",
+    "Redsys",
+    "AEAT",
+    "deployment"
+  ],
+  "git_diff_check": "PASS"
+}

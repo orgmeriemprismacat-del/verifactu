@@ -1,0 +1,466 @@
+{
+  "baseline": "fdb63b80c817f4620f36345b3b9e535139e92606",
+  "main_sha": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d",
+  "main_merge_into_branch": "a598476ad0fe62c4c68b92a1fd67385a87045c71",
+  "decision_commit": "05ca57599176cf513949131b620eba1525fc6a7b",
+  "implementation_commits": [
+    "7c90d55cec2f63b252c7d8ee15d141476dc710e2",
+    "51550e89307dc570e9001186a98eab6d2d7e83ac",
+    "ed47df4becd1542c22854cdd368171d625e1c83d"
+  ],
+  "owner_heads_revalidated": {
+    "1006": "216f17599a2671ea12de5660270723475bafe95d",
+    "856": "724f0f3c309756a14766cc084fdffc1be5190ce6",
+    "1096": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+    "976": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6"
+  },
+  "file_count": 28,
+  "files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "git_blob": "7df2664f4553b3d6ab7a6929335f8332f502f7e3",
+      "sha256": "1acdacecb57eec1a441b31467d311232fa4f9b79b3283896a992491ddb1c59fa",
+      "bytes": 103307,
+      "baseline_blob": "c374ab320c35f4c9162b05790023e076f8c650fa",
+      "main_blob": "fd4d0af2d1bafcb37374256209265ae8bcf6d3b8",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "git_blob": "9ab062b743494071ed2c5e2b9dc5fc1661bcf9cd",
+      "sha256": "8ac0ef3a0f3155a8ccda0286734950bb97a97612c2a4beb9cfb8892c47435db6",
+      "bytes": 2959,
+      "baseline_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17",
+      "main_blob": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "git_blob": "d3dbbc23627d5d50a868054754921b54a84ce706",
+      "sha256": "6aed0228fa7313c0f55a5f327d4ef678ff9099a5b23016f17103d1e67330814d",
+      "bytes": 4190,
+      "baseline_blob": "efb04cb8c9a31c26b70a0affe93f544896155af7",
+      "main_blob": "efb04cb8c9a31c26b70a0affe93f544896155af7",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+      "git_blob": "bf9ae3e78a8a1654a7a6476a5f80e1e2560612fd",
+      "sha256": "0bbef2863017391511dc7678de00438e29fddfc117ec487164c8b34ee1370899",
+      "bytes": 2870,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php",
+      "git_blob": "43212927496a863b7dfbb563e318250fd977d943",
+      "sha256": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+      "bytes": 4806,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Http/PayWebRouter.php",
+      "git_blob": "82eb1ee5182e241bad666030f7f420d89119f88f",
+      "sha256": "d20c7a0e05a56e0db015380fc093914af4c1f04399cc229201bdb4d24498b60e",
+      "bytes": 2244,
+      "baseline_blob": "426698080948f57f3ea62961ddbb9b544264d396",
+      "main_blob": "426698080948f57f3ea62961ddbb9b544264d396",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationPartyRepository.php",
+      "git_blob": "3bf6ca533d008efd504c4ada93a5f770443e5146",
+      "sha256": "ce435161e43b866577f4a2329bfef25e327b96b087b1c71e45e0ff49c9d08661",
+      "bytes": 2867,
+      "baseline_blob": "5e0235eb2fba6015fa323d591c4be248708669bf",
+      "main_blob": "5e0235eb2fba6015fa323d591c4be248708669bf",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "git_blob": "1d8c7d001139d3a5c83a7cdb61d08e432de09540",
+      "sha256": "a2fd8774dd9c0841ea11c39da4fa41d7a7088c67d855dc677f760d520f8a2c18",
+      "bytes": 25521,
+      "baseline_blob": "199970d1217543f5f30ff684262428f27803157c",
+      "main_blob": "199970d1217543f5f30ff684262428f27803157c",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+      "git_blob": "ad87a2ea27f48591654915eff8a6b3cf15ceb9f6",
+      "sha256": "804742b591cae217922a66b2f3cd574aa0d6a940b97d5d502f4b2474633bd761",
+      "bytes": 33250,
+      "baseline_blob": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "main_blob": "e35702677880436af0f7cb648fc9c1f6c12be381",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "git_blob": "69d7fd7641186a3ce6a3d69f63e930ca665c0626",
+      "sha256": "1071dc363084453a2812aa8ef325d790a39f8f75a9d40e9dd50face55e09f7e0",
+      "bytes": 38043,
+      "baseline_blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a",
+      "main_blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "git_blob": "6eed38046a3d63a6162b6039b348d4aa874058cc",
+      "sha256": "99777ffcffe8b4fa929a2f2b2d03fd54502ad0a1a5864e8b7d753dbbc7500033",
+      "bytes": 27406,
+      "baseline_blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf",
+      "main_blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/tests/run-uc087-participant-capacity-pure.php",
+      "git_blob": "80b6b4883a7e87915665e29484646922d2ce15e0",
+      "sha256": "763e600407e6ca19542b28a08b84a86afe32bfd2ea4142083c2ec22a85759e8f",
+      "bytes": 3756,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "git_blob": "8ed857b8517a88b843c549553fedd0d5a2d0ce39",
+      "sha256": "a5cef991e836da667fba614b890d71cf99b69f4ec5815daaceae1fb802c475a6",
+      "bytes": 9923,
+      "baseline_blob": "1b00cd30b385ecbca4707b83db02b28befa3fcaf",
+      "main_blob": "eb8590352ca7224da880b01dbbb84968880a758a",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "git_blob": "92612374492f4a92d7d25da1d1c249f008f69d93",
+      "sha256": "c59b2d0363d0c07fafdf4f029f2b61d75711b3368608bde052167f401d5bc6b1",
+      "bytes": 28824,
+      "baseline_blob": "ed2a4cb00c57ba5a3481c51da0d73d2f804abf8a",
+      "main_blob": "ed2a4cb00c57ba5a3481c51da0d73d2f804abf8a",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "sif/tests/uc087_participant_capacity_source_model.py",
+      "git_blob": "da18bea3ea4954033ac9649343c18efcddd7046e",
+      "sha256": "9e2ae34ec87f00d212967d5dc3690eb8f7928922a3ab0438a1bfad146dc7dbb7",
+      "bytes": 8820,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": null,
+      "codi_drive": null
+    },
+    {
+      "path": "web/.htaccess",
+      "git_blob": "b3683406ba23ec7a5f94817b3164af1dcca68568",
+      "sha256": "3859e97e345f0be83f1bdb9613f7533aa07999d85ea6faa5eb603b3d0fe05ea3",
+      "bytes": 14780,
+      "baseline_blob": "26ea0d1059b97c530aacf988e72e69ab9a502704",
+      "main_blob": "26ea0d1059b97c530aacf988e72e69ab9a502704",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/.htaccess",
+        "sha256": "03423af83ea5e9c0eb85a6af388af4c964db212509f37f1c14c556847a655e92",
+        "git_blob": "53239f8ff54bb1f14d4bf7c37b000f5c884c14b2",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/.htaccess",
+        "sha256": "f655f2950eacfeab3b2de430245b4f0f937891a538e7521f5df5ec608c86aeb2",
+        "git_blob": "eafeb7b895344cad698a44a1bc892e1b0d25b3e5",
+        "modified": false
+      }
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "git_blob": "8913c45d07bb5be2674c4f7952ab66748eb57b30",
+      "sha256": "9bc982fc9222d475abaf25c3b2a6b96808d4117416fa67a137de936af631b5ce",
+      "bytes": 41912,
+      "baseline_blob": "aba55c9bee36ba0011bc30b7f4a7e6cec2d2e714",
+      "main_blob": "2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/ajax/enviarInscripcioPack.php",
+        "sha256": "abb950db83af53bd515d01dd23c71e25fcc895c85e92b07587f35db64c4fd23e",
+        "git_blob": "817cf52d1cbc6bd6f85bf95ad1e9bbc551bb0ec1",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+        "sha256": "f2a01f66452afcad2edb50a0a4eff6f91e630891f5bd0de54c502abd725f1a6c",
+        "git_blob": "2984d114e02b2686e1756856a281706117e364d8",
+        "modified": false
+      }
+    },
+    {
+      "path": "web/ajax/mostrar_confirmacio_inscripcio_grup.php",
+      "git_blob": "c4600ca9800acedd4c13db618d502303585a17ae",
+      "sha256": "ff91ebadc308d06213278edf2fc5d46866628862a3ad3d00d7aea7af75661950",
+      "bytes": 1669,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/ajax/mostrar_confirmacio_inscripcio_grup.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_inscripcio_grup.php",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/inc/GroupEnrollmentConfirmation.php",
+      "git_blob": "19f8dd50f5f7b706e171912ef1b529694998d82b",
+      "sha256": "10dcbdb906e10c81dfb8fa9c6aa49ea6a6ceea8458ddfff20db30334134ea2fd",
+      "bytes": 5381,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/inc/GroupEnrollmentConfirmation.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/inc/GroupEnrollmentConfirmation.php",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+      "git_blob": "62ac2070310c67159077aafd9019c733cf750461",
+      "sha256": "0e040344f5eeecfa2f965a6d6bbeae5d3bda4ec64c92a58dedf0990ece9d852a",
+      "bytes": 1977,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "git_blob": "725fa6f8b2c5aa0e1f5fd48cf8bc657fe4f378f8",
+      "sha256": "07a4695ffaa3624ccecb97d349394cb81729ac5caf29b7964064016094ab41fb",
+      "bytes": 73672,
+      "baseline_blob": "646823a1294873453794fdc7b48b883bd32fe9e6",
+      "main_blob": "413b191bc329eaf806b3a75929d5dfc92bec9f2d",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/js1619773569/mostrarDescompteGrup.min.js",
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "git_blob": "cedfc5935f18d261baa04a50ee250df5bd845671",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "git_blob": "cedfc5935f18d261baa04a50ee250df5bd845671",
+        "modified": false
+      }
+    },
+    {
+      "path": "web/pagina_confirmacio_inscripcio_grup.php",
+      "git_blob": "264ad127559ae22f6048a6853e4405b9c1253171",
+      "sha256": "98bc0798fa614e73e477a746a5a27eb12b8189dfd3c66579ad4e126ce10dc4e2",
+      "bytes": 4061,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/pagina_confirmacio_inscripcio_grup.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/pagina_confirmacio_inscripcio_grup.php",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/pagina_descompte_grup.php",
+      "git_blob": "e7f54a0dd9135a5c480063640540f6f0fe2fff85",
+      "sha256": "be75b20d3b3ba310c2cfe519f2a0bcaf6647fedccfac454fa4c6384c73f85804",
+      "bytes": 4299,
+      "baseline_blob": "79ab3a48476ed1dcf98ed8ad572a188e2fb447aa",
+      "main_blob": "b77674da3b5d2555e6c407411f33f7fcf4bf0e38",
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/pagina_descompte_grup.php",
+        "sha256": "c27247bfddc9fa0c50cedacf42b71b809f55849c6b27770d816935506b3c0be1",
+        "git_blob": "9312b06c1de0823a34d8713f2d1c18636efb1725",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/pagina_descompte_grup.php",
+        "sha256": "c27247bfddc9fa0c50cedacf42b71b809f55849c6b27770d816935506b3c0be1",
+        "git_blob": "9312b06c1de0823a34d8713f2d1c18636efb1725",
+        "modified": false
+      }
+    },
+    {
+      "path": "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+      "git_blob": "72c3bb821bcf2c63d9c4edacae729119460d3ab3",
+      "sha256": "0aeefa1f933180f7a832b4b1c9f9e0e83e8f86b95591c0d5f3684978095c0fe9",
+      "bytes": 8696,
+      "baseline_blob": "5c34f2e96ae5d21ab1352c07f3ea1b63e17c57b7",
+      "main_blob": null,
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/tests/uc087_group_confirmation_browser_pure.cjs",
+      "git_blob": "4a57d473892e4ef3817a344c46622f21e00c7267",
+      "sha256": "1bd81535b80a5bf0225e5a2a8547373aea1e83be7fbce6e80b4e59702bd92782",
+      "bytes": 6790,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/tests/uc087_group_confirmation_browser_pure.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_group_confirmation_browser_pure.cjs",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/tests/uc087_group_confirmation_read_no_db.php",
+      "git_blob": "6e9e5ca6cc5fd41665fcdcbd2a60a4fc433f9882",
+      "sha256": "ed300ffdf0e6c2ae81cc716be42042da6f4cd4a55cfda221e8b48788918da188",
+      "bytes": 6770,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/tests/uc087_group_confirmation_read_no_db.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_group_confirmation_read_no_db.php",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/tests/uc087_legacy_replay_no_db.php",
+      "git_blob": "49b6d932440b1e7f5932f925b43cefea87430ebf",
+      "sha256": "6885e468d9c66f43f88dee2c02b7b921c25be6f2870168c00b9db01086407373",
+      "bytes": 18878,
+      "baseline_blob": "0372bf60ca01a203992c2f452e187d67508b9092",
+      "main_blob": null,
+      "action": "selective_correction",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/tests/uc087_legacy_replay_no_db.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_legacy_replay_no_db.php",
+        "exists": false
+      }
+    },
+    {
+      "path": "web/tests/uc087_pack_composition_read_static.cjs",
+      "git_blob": "0da0e9bbab1be73bc846748d83128630caff862e",
+      "sha256": "e285addf1fe60944e797eaa7bc29af7e0de7b0f630365766867a90a77d488fd7",
+      "bytes": 7558,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new",
+      "state": "implemented_in_branch; source_or_isolated_JS_verified; native_environment_deferred",
+      "original": {
+        "path": "original/web/tests/uc087_pack_composition_read_static.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_pack_composition_read_static.cjs",
+        "exists": false
+      }
+    }
+  ],
+  "not_authorized_or_executed": [
+    "merge into main",
+    "DDL/DB",
+    "deployment/FTP",
+    "native tests/lints",
+    "flags/secrets activation"
+  ],
+  "promotion": "New code and selective corrections only; no wholesale promotion from original/codi-drive.",
+  "identity_issue_snapshot": {
+    "number": 1314,
+    "state": "open",
+    "comments": 0,
+    "updated_at": "2026-10-24T19:44:04Z",
+    "decision_approved": false
+  }
+}

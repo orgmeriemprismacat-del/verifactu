@@ -1,0 +1,173 @@
+{
+  "date": "2026-10-25",
+  "baseline_sha": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "source_code_head": "2de7cca008753a5ccc6cdabdb18f94f694a41e98",
+  "execution": "functions.exec isolated V8: exact source strings; in-memory filesystem/path/assert/VM shims; real pure JS and synthetic AJAX callbacks evaluated; no native Node/PHP/browser/HTTP/SQL execution",
+  "results": [
+    {
+      "file": "web/tests/uc087_student_collision_contract_static.cjs",
+      "passed": true,
+      "result": [
+        "UC087 academic collision static contract: 34/34 PASS (no PHP, DB, HTTP, Redsys or AEAT)."
+      ]
+    },
+    {
+      "file": "web/tests/uc087_student_document_browser_pure.cjs",
+      "passed": true,
+      "result": [
+        "UC087 student document browser regression: 114/114 PASS (isolated pure JS, no PHP/MySQL/browser)."
+      ]
+    },
+    {
+      "file": "web/tests/uc087_group_document_browser_pure.cjs",
+      "passed": true,
+      "result": [
+        "UC087 GRUP browser pure document: 20 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "file": "intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+      "passed": true,
+      "result": [
+        "UC1120 static contract: 31 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "file": "web/tests/uc087_legacy_replay_static.cjs",
+      "checks": 27,
+      "mutations": 11,
+      "passed": true
+    },
+    {
+      "file": "web/tests/uc087_pack_schema_failure_static.cjs",
+      "checks": 16,
+      "mutations": 8,
+      "passed": true
+    },
+    {
+      "file": "web/tests/uc087_pay_action_contract_static.cjs",
+      "checks": 22,
+      "mutations": 8,
+      "passed": true
+    },
+    {
+      "file": "web/tests/uc087_legacy_student_account_static.cjs",
+      "checks": 60,
+      "mutations": 9,
+      "passed": true
+    },
+    {
+      "file": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "checks": 54,
+      "application_native_tests": "NOT_EXECUTED",
+      "environment_tests": "NOT_EXECUTED"
+    },
+    {
+      "file": "web/tests/uc087_student_document_request_parity.cjs",
+      "checks": 203,
+      "passed": true,
+      "execution": "isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB"
+    },
+    {
+      "file": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "passed": true,
+      "result": {
+        "scope": "source_closure_no_deploy",
+        "required_declarations": 9,
+        "sources_present": true,
+        "absent_sources": [],
+        "academic_include_edges": 3,
+        "package_built": false,
+        "deployment_authorized": false
+      }
+    }
+  ],
+  "additional_source_checks": {
+    "schema_postflight": {
+      "passed": 15,
+      "total": 15,
+      "mode": "Python text-only source inspection; no SQL execution"
+    },
+    "runtime_manifest_fixture": {
+      "passed": 29,
+      "total": 29,
+      "evidence": "2026-10-25-followup-runtime-closure-v8.json",
+      "mode": "Actual CJS runner in isolated V8 with in-memory filesystem fixtures; no package built"
+    },
+    "account_insert_alignment": {
+      "passed": 5,
+      "total": 5,
+      "mode": "Python text inspection"
+    },
+    "account_metadata_regex": {
+      "passed": 8,
+      "total": 8,
+      "mode": "Python inspection of PHP quoted regex; no native PHP"
+    }
+  },
+  "not_executed": [
+    "PHP CLI/lint/native runners",
+    "Node CLI",
+    "MySQL8/concurrency/DDL",
+    "HTTP/browser/SMTP/Redsys/AEAT/PDF/DEV/PRE/PROD",
+    "release builder/package generation",
+    "merge/FTP/deploy/actual flag configuration"
+  ],
+  "source_blobs": {
+    "web/inc/Uc087LegacyStudentAccount.php": "79905fa8115f957dfa3f66a97da61546aaa5b90c",
+    "web/tests/uc087_legacy_student_account_static.cjs": "48034b503c61312902078d96605711aba260a6ef",
+    "web/tests/uc087_pay_action_contract_static.cjs": "64f8ef3c16d389d6447928bbf968e26ec74bf0cf",
+    "web/tests/uc087_pay_correction_fixture.php": "d0d7e1c0c2dd1255be633a6405a48a71176ea351",
+    "web/tests/uc087_pay_correction_no_db.php": "8deb9da8e83598007f8008ac8dd0027e97bc4a9e",
+    "web/inc/CourseBillingConfirmation.php": "6f8adae0b6d4f3f1d943c51db5ab7573f3ada80a",
+    "web/tests/uc087_student_document_request_parity.cjs": "594698a3352beec2c0de8e0ecb6cd76adedb46f5",
+    "sif/config/pay-domain-deployment.json": "48fcad2df3e11063f077765de0e0ca5f6e052948",
+    "sif/config/pay-web-dependencies.json": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": "1b00cd30b385ecbca4707b83db02b28befa3fcaf",
+    "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "web/ajax/enviarInscripcio.php": "f3a47f76140393e26667b72eee59aa71e8bf043e",
+    "web/ajax/enviarInscripcioAfiliat.php": "9c8af8bcb359695bf29ce388baa59990cce962ab",
+    "web/ajax/enviarInscripcioPack.php": "8608f09d304676928a42552a91f24ea204ddec8f",
+    "web/ajax/enviarInscripcioTaller.php": "908d7d178b17173c8291148cd61a1b91e22b1a35",
+    "web/DescompteGrup.php": "8f63a7e63b64dffcc81cb5ebb0fd0a7bf3971496",
+    "web/inc/Uc087EnrollmentDocumentInput.php": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728",
+    "web/inc/Uc087EnrollmentSchemaGuard.php": "d15b605a671e96b4d0d8c35d724e980cfe63d522",
+    "web/inc/Uc087GroupStudentDocument.php": "5dafa235a7f398d9561a3cf05918a6fa275498be",
+    "web/inc/Uc087StudentDocument.php": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+    "web/inc/Uc107EnrollmentMutex.php": "6462e050081aa34676faf4ba9cadb63748d74ef7",
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": "e65ea842332998ec9065f88b22250fc66537f1d7",
+    "web/inc/Uc107EnrollmentBatchScope.php": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+    "web/inc/Uc107EnrollmentReceipt.php": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "web/pagina_confirmar_facturacio_automatic.php": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+    "web/js1619773569/mostrarInscripcions.min.js": "ddb56318783dd5aa28c0e902bb54bf6cca2d887a",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": "50e0f64c7c148ae3bbbe2bce087b107d82376892",
+    "web/js1619773569/mostrarInscripcioPack.min.js": "44b21969dbb81527318d56bbb6459db563295193",
+    "web/js1619773569/mostrarInscripcioTaller.min.js": "e06657b01ffcc6fd540d0b68500b539d1b0adde0",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "0b8470c0e4d40e340a9dc14cc5b282214f9a5947",
+    "web/InscripcioCurs.php": "e110aa09c022111d846fd9b6101bf7f45b16b4d8",
+    "web/InscripcioCursAfiliat.php": "a140f62e43b84de91f32a341b9b62612bf084440",
+    "web/InscripcioPack.php": "d4b1dc91cf2ad1b9deb28138282a3ca97e34a004",
+    "web/InscripcioTaller.php": "e68c8609aff58e732734ff8ce69f51965ff9092b",
+    "web/pagina_inscripcions.php": "3789208ca25841d1ab90da09f801934122adba19",
+    "web/pagina_inscripcio_afiliats.php": "c476bd800169b412215ef541079d10c41e267b88",
+    "web/pagina_inscripcio_pack.php": "3d8d6bbd2a606b11f2f5638a9928089ec8dc349c",
+    "web/pagina_inscripcio_taller.php": "dfbddb2ac6ddbef562998dcf4d0e6d19d586c67c",
+    "web/tests/uc087_student_collision_contract_static.cjs": "5435efe9ac219c78a87bc8a2c1d609daaee5b599",
+    "web/tests/uc087_student_document_browser_pure.cjs": "06e004a3a4446c9a1e9297dad53de29c49fd11f7",
+    "web/tests/uc087_taller_capture_contract_static.cjs": "e76132a6feffd5a7aee540644e32d006fe76bb4b",
+    "web/tests/uc087_group_document_browser_pure.cjs": "ce08d47a1f0beed3ff2423b1867f65aa9f8cab24",
+    "web/tests/uc087_legacy_replay_static.cjs": "76fb65b388e33ff1d38bbf13342e66b072e4ce32",
+    "web/tests/uc087_pack_schema_failure_static.cjs": "fbecf31e93a886ceae77f8a288151678fffa1391",
+    "intranet/tests/uc1120-safe-readonly-modal.test.cjs": "0ca4bdc0d5874820da75c02de8e448a483a288dc",
+    "intranet/UC116DiscountSummaryAccess.php": "fa50b293b3699d141fcff4c092375ac83791555b",
+    "intranet/UC116DiscountSummaryReader.php": "4e0da291b21080a5343b517fd3935c7f5e5dd675",
+    "intranet/ajax/alumnes/uc116ResumDescompte.php": "d6311dbb678a125526929d77c7f5d28e3ca053f2",
+    "intranet/alumnes-mostrar-alumne.php": "f166b41e32629ce5bfe8ffd3e756019545d97e1a",
+    "intranet/js/uc116-descompte-consulta.js": "7a5059004e9eb60a60ca627389594db5eedc4932",
+    "web/ajax/enviaDades_DescompteGrup.php": "fb6c65a8d10d42510e229649f1d17afa3712c79f"
+  }
+}

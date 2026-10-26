@@ -1,0 +1,100 @@
+{
+  "mode": "Isolated functions.exec V8: exact pure JS helpers; synthetic canonical base64 envelopes only; no cryptography, PHP, browser or HTTP execution",
+  "results": [
+    {
+      "label": "PACK",
+      "canonical_frame_cases": 120,
+      "malformed_cases": 10,
+      "passed": true
+    },
+    {
+      "label": "GRUP",
+      "canonical_frame_cases": 120,
+      "malformed_cases": 10,
+      "passed": true
+    }
+  ],
+  "boundaries": {
+    "PACK": {
+      "smallest": {
+        "label": "PACK",
+        "blocks": 1,
+        "raw": 64,
+        "encoded": 89,
+        "expected": true,
+        "actual": true
+      },
+      "largest_accepted": {
+        "label": "PACK",
+        "blocks": 92,
+        "raw": 1520,
+        "encoded": 2030,
+        "expected": true,
+        "actual": true
+      },
+      "first_oversize_rejected": {
+        "label": "PACK",
+        "blocks": 93,
+        "raw": 1536,
+        "encoded": 2051,
+        "expected": false,
+        "actual": false
+      }
+    },
+    "GRUP": {
+      "smallest": {
+        "label": "GRUP",
+        "blocks": 1,
+        "raw": 64,
+        "encoded": 88,
+        "expected": true,
+        "actual": true
+      },
+      "largest_accepted": {
+        "label": "GRUP",
+        "blocks": 93,
+        "raw": 1536,
+        "encoded": 2048,
+        "expected": true,
+        "actual": true
+      },
+      "first_oversize_rejected": {
+        "label": "GRUP",
+        "blocks": 94,
+        "raw": 1552,
+        "encoded": 2072,
+        "expected": false,
+        "actual": false
+      }
+    }
+  },
+  "date": "2026-10-26",
+  "reviewed_head": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "scope": "Independent PACK/GRUP ACK transport shape and callback review",
+  "findings": [],
+  "source_sha256": {
+    "web/inc/PackConfirmationToken.php": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4",
+    "web/DescompteGrup.php": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+    "web/js1619773569/mostrarInscripcioPack.min.js": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "8798615d5f5fae9be54c247b8e9c204f7e2d88ceb8e803dbf17c74e252e75a68",
+    "web/.htaccess": "91e097d340a8597c25b21dcbc284ffce6beab318ee797896a81f0460824087cb",
+    "web/ajax/enviaDades_DescompteGrup.php": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e"
+  },
+  "limits": [
+    "Shape validation does not authenticate MAC, receipt, identity, persistence or expiry.",
+    "Valid token-shaped garbage can pass browser shape checks; PAY remains authoritative.",
+    "Existing GRUP legacy confirmation producer/consumer migration remains with owner; unchanged raw route is not a claim of working checkout.",
+    "No native PHP/Node/lint, SQL/DB, HTTP/browser, SMTP, Redsys/AEAT or deployment."
+  ],
+  "source_review": {
+    "pack": "v2. + base64url without padding; decoder total max2048; IV16+MAC32+CBC16n",
+    "group": "Standard padded base64; IV16+MAC32+AES128CBC16n; canonical current IDPAG is one block",
+    "malformed_pack_done": "REQUEST_ID reset occurs only after shape predicate succeeds; malformed branch unlocks without clearing it",
+    "malformed_bodies": "PACK and GRUP malformed done branches use fixed local message, not response HTML",
+    "group_route": "Raw legacy route and crypto producer remain unchanged by ACK fix"
+  },
+  "final_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

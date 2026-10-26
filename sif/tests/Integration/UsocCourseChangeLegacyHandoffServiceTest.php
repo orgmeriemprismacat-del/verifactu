@@ -11,6 +11,36 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class UsocCourseChangeLegacyHandoffServiceTest
 {
+    // UC087 additions PREPARED ONLY in #1307; no native/DB execution here.
+    public function testTypedClassificationMismatchDoesNotAdvanceTheHandoff(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        $web->exec('ALTER TABLE inscripcions ADD TIPUS_DOCUMENT VARCHAR(24) NULL, ADD PAIS_EMISSOR_DOCUMENT CHAR(2) NULL');
+        $web->exec("UPDATE inscripcions SET TIPUS_DOCUMENT='PASSAPORT',PAIS_EMISSOR_DOCUMENT='FR'");
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE' WHERE ID=1880");
+        Assert::throws(SifException::class,fn()=>(new UsocCourseChangeLegacyHandoffService($repository))->confirm($db,$web,$requestId,'secretaria-test'),409);
+        $stored=$repository->findByRequestId($db,$requestId);
+        Assert::same('REQUESTED',$stored['STATE']);
+        Assert::same('DESTINATION_RESERVED',json_decode((string)$stored['RESULT_JSON'],true)['phase']);
+    }
+
+    public function testTypedHandoffFreezesClassificationWithoutChangingHistoricalCheckpoints(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        $web->exec('ALTER TABLE inscripcions ADD TIPUS_DOCUMENT VARCHAR(24) NULL, ADD PAIS_EMISSOR_DOCUMENT CHAR(2) NULL');
+        $web->exec("UPDATE inscripcions SET TIPUS_DOCUMENT='PASSAPORT',PAIS_EMISSOR_DOCUMENT='FR'");
+        $service=new UsocCourseChangeLegacyHandoffService($repository);
+        Assert::same(true,$service->confirm($db,$web,$requestId,'secretaria-test')['completed']);
+        $stored=$repository->findByRequestId($db,$requestId);
+        $document=json_decode((string)$stored['RESULT_JSON'],true)['academic_document'];
+        Assert::same('PASSAPORT',$document['type']); Assert::same('FR',$document['country']);
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE'");
+        Assert::throws(SifException::class,fn()=>$service->confirm($db,$web,$requestId,'secretaria-test'),409);
+        Assert::same($stored['RESULT_JSON'],$repository->findByRequestId($db,$requestId)['RESULT_JSON']);
+    }
+
     public function testPendingLegacySourceKeepsExecutionReadyWithoutApplyingEffects(): void
     {
         [$db, $repository, $requestId] = $this->checkpoint();

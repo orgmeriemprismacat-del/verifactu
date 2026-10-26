@@ -1,0 +1,97 @@
+{
+  "scope": "source/Python model only; PHP fixture prepared, not executed",
+  "tests_run": 6,
+  "successful": true,
+  "failures": 0,
+  "errors": 0,
+  "model_cases": 12,
+  "negative_source_mutations": 3,
+  "native_php_node_sql_db_http_ddl_executed": false,
+  "sources": {
+    "sif/src/Service/UsocCommercialStager.php": "f98e8312542d35b22450d324b23d4948160d8ec020a51033d9910239e2bc9aef",
+    "sif/tests/run-uc087-usoc-participant-replay-no-db.php": "ee00b55714629f2eba25dc1912cf0564770c05256422f72dbb87654d1ed8cd1e",
+    "sif/tests/uc087_usoc_participant_replay_source_model.py": "7df0f26a0e288eb58b2b3743e49ce7585971cabaaeb765de5c45db40b9bbf88e"
+  },
+  "model_results": [
+    {
+      "case": "participant exact",
+      "role": "PARTICIPANT",
+      "accepted": true,
+      "expected": true
+    },
+    {
+      "case": "participant exact30",
+      "role": "PARTICIPANT",
+      "accepted": true,
+      "expected": true
+    },
+    {
+      "case": "participant input trim retained",
+      "role": "PARTICIPANT",
+      "accepted": true,
+      "expected": true
+    },
+    {
+      "case": "participant hyphen differs",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "participant dot differs",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "participant internal space differs",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "participant case differs",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "participant reverse separator differs",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "participant different value",
+      "role": "PARTICIPANT",
+      "accepted": false,
+      "expected": false
+    },
+    {
+      "case": "payer canonical formatting retained",
+      "role": "PAYER",
+      "accepted": true,
+      "expected": true
+    },
+    {
+      "case": "payer canonical case retained",
+      "role": "PAYER",
+      "accepted": true,
+      "expected": true
+    },
+    {
+      "case": "payer different value still denied",
+      "role": "PAYER",
+      "accepted": false,
+      "expected": false
+    }
+  ],
+  "output": "test_keys_input_trim_and_other_snapshot_comparisons_are_preserved (__main__.UsocReplaySourceModel.test_keys_input_trim_and_other_snapshot_comparisons_are_preserved) ... ok\ntest_prepared_fixture_uses_real_method_and_write_tripwire (__main__.UsocReplaySourceModel.test_prepared_fixture_uses_real_method_and_write_tripwire) ... ok\ntest_production_role_branch_is_exact (__main__.UsocReplaySourceModel.test_production_role_branch_is_exact) ... ok\ntest_regression_cases_would_have_been_accepted_by_old_comparison (__main__.UsocReplaySourceModel.test_regression_cases_would_have_been_accepted_by_old_comparison) ... ok\ntest_role_comparison_matrix (__main__.UsocReplaySourceModel.test_role_comparison_matrix) ... ok\ntest_source_contract_detects_role_regressions (__main__.UsocReplaySourceModel.test_source_contract_detects_role_regressions) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.001s\n\nOK\n",
+  "baseline_commit": "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+  "product_delta_exactly_role_comparison": true,
+  "first_attempt": {
+    "path": "/workspace/work/uc087-usoc-participant-exact-source-model-attempt1.json",
+    "result": "5 passed, 1 source assertion failed; adjusted test to actual existing trim helper, no product change"
+  },
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

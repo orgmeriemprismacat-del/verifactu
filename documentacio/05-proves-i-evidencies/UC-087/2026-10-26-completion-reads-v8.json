@@ -1,0 +1,269 @@
+{
+  "baseline": "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "working_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+  "source_comparison": {
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "all_sql_literals_unchanged": true,
+      "all_other_methods_unchanged": true
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "all_sql_literals_unchanged": true,
+      "all_other_methods_unchanged": true
+    },
+    "web/PagamentCursAutomatic.php": {
+      "all_sql_literals_unchanged": true,
+      "all_other_methods_unchanged": true
+    }
+  },
+  "files": {
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "sha256": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+      "bytes": 21560,
+      "baseline": {
+        "exists": true,
+        "sha256": "eeb6a9532857bb01ff92d141c08898d0cd6efb3a54447633facd11062babc186",
+        "unchanged": false
+      },
+      "main": {
+        "exists": true,
+        "sha256": "eeb6a9532857bb01ff92d141c08898d0cd6efb3a54447633facd11062babc186",
+        "unchanged": false
+      }
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "sha256": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+      "bytes": 4273,
+      "baseline": {
+        "exists": true,
+        "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+        "unchanged": false
+      },
+      "main": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      }
+    },
+    "web/PagamentCursAutomatic.php": {
+      "sha256": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+      "bytes": 31133,
+      "baseline": {
+        "exists": true,
+        "sha256": "a79afedd1fd18b9ee3d6c9dc75390528f7f2a28ec2ed0d4939968589af7b201e",
+        "unchanged": false
+      },
+      "main": {
+        "exists": true,
+        "sha256": "f498caaf6239fe8013ebf2f15b8a83b7ddff7a75dccc8995634cd0adf02a06d0",
+        "unchanged": false
+      }
+    },
+    "web/tests/fixtures/uc107_receipt_mysqli_model.php": {
+      "sha256": "75efb29141d19d04424963c6d926e821b24ae1abc6d3f572c5bc33b8400937a1",
+      "bytes": 5947,
+      "baseline": {
+        "exists": true,
+        "sha256": "491f4d30c2df5996ce01e97d1f9a309887786c9238a1579c13d3e99bcda8272b",
+        "unchanged": false
+      },
+      "main": {
+        "exists": true,
+        "sha256": "491f4d30c2df5996ce01e97d1f9a309887786c9238a1579c13d3e99bcda8272b",
+        "unchanged": false
+      }
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_no_db.php": {
+      "sha256": "8d9aeb5962ee1b8ee57e91ac2614494b11fec17ee097a960d3b5264d9a6f4907",
+      "bytes": 7761,
+      "baseline": {
+        "exists": true,
+        "sha256": "7f14da597efe03f8006f34e35039e8e21156de2a4c39972182bb3219211d8348",
+        "unchanged": false
+      },
+      "main": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      }
+    },
+    "web/tests/uc087_completion_reads_static.cjs": {
+      "sha256": "e21827ad527dc3be3f6e7e805d2fcb9cb9205ca8b03ec72047b3a75e0cf75956",
+      "bytes": 9202,
+      "baseline": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      },
+      "main": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      }
+    },
+    "web/tests/uc087_completion_reads_no_db.php": {
+      "sha256": "3540eea1a0861471f8ec8c62c2a86f6bd8728f677ee3a01ec29b3cd5c5b61d9f",
+      "bytes": 12472,
+      "baseline": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      },
+      "main": {
+        "exists": false,
+        "sha256": null,
+        "unchanged": false
+      }
+    }
+  },
+  "prepared_php_fixtures": "NOT_EXECUTED",
+  "native_php_node_lint_sql_db_http_browser_smtp": "NOT_EXECUTED",
+  "strict_alignment": "Defensive per-row errno check added; synthetic transient row error is rejected before append; no native mysqli defect claimed.",
+  "lifecycle_contract_source": {
+    "path": "web/tests/uc107_receipt_lifecycle_contract_test.cjs",
+    "sha256": "2fc8deeeaa2e2d45ee408fb40f45ffe6d345651dd3da3364b8509c669cd68c24"
+  },
+  "isolated_v8": {
+    "focused": {
+      "checks": 75,
+      "mutations_rejected": 16,
+      "passed": true,
+      "models": [
+        {
+          "name": "empty",
+          "expected": 0,
+          "seen": 0,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": true
+        },
+        {
+          "name": "single",
+          "expected": 1,
+          "seen": 1,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": true
+        },
+        {
+          "name": "multiple",
+          "expected": 3,
+          "seen": 3,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": true
+        },
+        {
+          "name": "false before first",
+          "expected": 1,
+          "seen": 0,
+          "terminal": false,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": false,
+          "after_accepts": false
+        },
+        {
+          "name": "false after prefix",
+          "expected": 2,
+          "seen": 1,
+          "terminal": false,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": false,
+          "after_accepts": false
+        },
+        {
+          "name": "premature EOF",
+          "expected": 2,
+          "seen": 1,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "excess row",
+          "expected": 1,
+          "seen": 2,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "error at empty EOF",
+          "expected": 0,
+          "seen": 0,
+          "terminal": null,
+          "errno": 1064,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "error after row",
+          "expected": 1,
+          "seen": 1,
+          "terminal": null,
+          "errno": 1064,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "transient row error before clean EOF",
+          "expected": 1,
+          "seen": 1,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 1064,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "string row count",
+          "expected": "1",
+          "seen": 1,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        },
+        {
+          "name": "negative row count",
+          "expected": -1,
+          "seen": 0,
+          "terminal": null,
+          "errno": 0,
+          "row_errno": 0,
+          "before_accepts": true,
+          "after_accepts": false
+        }
+      ],
+      "execution": "PHP source contracts and explicit cursor/lifecycle models only; PHP/SQL not executed"
+    },
+    "binding": {
+      "checks": 78,
+      "passed": true,
+      "execution": "PHP source inspection + declared row-selection model; not PHP or SQL execution"
+    },
+    "lifecycle": {
+      "output": [
+        "UC107 receipt lifecycle contract: 37 structural checks PASS (NO PHP/DB/E2E execution)"
+      ],
+      "passed": true,
+      "execution": "Current frozen runtime snapshot; source contract only"
+    }
+  },
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

@@ -412,15 +412,24 @@ final class Uc107EnrollmentReceipt
             if (($types !== '' && !$stmt->bind_param($types, ...$params)) || !$stmt->execute() || !$stmt->store_result()) {
                 throw new RuntimeException('UC107_JOURNAL_QUERY_FAILED');
             }
+            $expectedRows = $stmt->num_rows;
+            if (!is_int($expectedRows) || $expectedRows < 0) {
+                throw new RuntimeException('UC107_JOURNAL_RESULT_FAILED');
+            }
             $values = array_fill(0, count($columns), null);
             if (!$stmt->bind_result(...$values)) throw new RuntimeException('UC107_JOURNAL_RESULT_FAILED');
             $rows = [];
             while (($fetched = $stmt->fetch()) === true) {
+                if ($stmt->errno !== 0) {
+                    throw new RuntimeException('UC107_JOURNAL_FETCH_FAILED');
+                }
                 $row = [];
                 foreach ($columns as $i => $column) $row[$column] = $values[$i];
                 $rows[] = $row;
             }
-            if ($fetched === false) throw new RuntimeException('UC107_JOURNAL_FETCH_FAILED');
+            if ($fetched !== null || $stmt->errno !== 0 || count($rows) !== $expectedRows) {
+                throw new RuntimeException('UC107_JOURNAL_FETCH_FAILED');
+            }
             return $rows;
         } finally { $stmt->close(); }
     }
