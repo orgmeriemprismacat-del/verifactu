@@ -22,7 +22,7 @@ final class Uc091GroupTierQuoteReader
     ): array {
         if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $courseCode)
             || $year < 2000 || $year > 2200
-            || !preg_match('/^(?:0?[1-9]|1[0-2])$/D', $month)
+            || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $month)
             || $serverMemberCount < 3 || $serverMemberCount > 2000
         ) {
             throw new InvalidArgumentException('Invalid UC-091 course or group scope');
