@@ -14,6 +14,8 @@ Correccions demostrables que es preparen:
 - PAY/CURS: acceptar també NIE amb prefix Z amb la mateixa comprovació de format i checksum ja aprovada.
 - Canvi de curs USOC integrat a main: conservar tipus i país emissor en la còpia acadèmica i en el replay; cap canvi d’identitat, tarifa, elegibilitat o política Moodle.
 
+La lectura econòmica d’alumne també presenta un defecte de dades: agrupa matrícules per DNI sense detectar classificacions conegudes contradictòries. S’hi prepara un rebuig preventiu abans d’agregar factures/crèdits, sense particionar identitats, canviar ACL, retornar dades addicionals o alterar la base històrica de consulta. Es conserva la compatibilitat de l’esquema antic i de classificacions íntegrament absents; una classificació parcial o contradicció explícita no acredita una mateixa persona. El contracte de crèdits sense metadades pròpies continua al seu front.
+
 Qualsevol altra incompatibilitat descoberta s’ha de demostrar i contrastar amb el front propietari abans d’editar. Els contractes fiscals PACK/GRUP #1006/#856, les decisions d’identitat #1314/UC106 i les funcionalitats aparcades no s’absorbeixen. Els heads propietaris continuen #1006 `216f17599a2671ea12de5660270723475bafe95d`, #856 `724f0f3c309756a14766cc084fdffc1be5190ce6`, #1096 `bb888f1ad602427516e4ec8df9f362eab66903e2` i #976 `cc78ab8038091a57aabd55bfd0ee62a2570aa3f6`.
 
 No s’executen PHP/Node natius, lints, SQL/MySQL, HTTP/navegador, SMTP, Redsys/AEAT/PDF, DDL, builder, FTP, desplegament o merge a main. IDOtro continua OFF. Les proves de font, models i V8 aïllat s’identificaran com a tals; runners natius només preparats. Implementació, verificació i pendents es fixaran al dossier següent amb SHA i fonts exactes.
