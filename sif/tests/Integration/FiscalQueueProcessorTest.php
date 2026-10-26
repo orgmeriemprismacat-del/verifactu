@@ -362,6 +362,8 @@ final class FiscalQueueProcessorTest
     public function testRecoversOnlyExpiredProcessingLocks(): void
     {
         $db = TestDatabase::fresh();
+        // Fixed DATETIME fixture and injected instants share an explicit clock.
+        $db->exec("SET time_zone = '+00:00'");
         IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'STALE|LOCK',
         ]));
@@ -376,11 +378,11 @@ final class FiscalQueueProcessorTest
 
         $notRecovered = $processor->recoverStaleLocks(
             3600,
-            new \DateTimeImmutable('2026-09-16 10:30:00')
+            new \DateTimeImmutable('2026-09-16T10:30:00Z')
         );
         $recovered = $processor->recoverStaleLocks(
             3600,
-            new \DateTimeImmutable('2026-09-16 12:00:01')
+            new \DateTimeImmutable('2026-09-16T12:00:01Z')
         );
 
         Assert::same(0, $notRecovered);
@@ -487,6 +489,43 @@ final class FiscalQueueProcessorTest
         });
         Assert::same('PROCESSING', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same($replacementToken, $db->query('SELECT CLAIM_TOKEN FROM fiscal_queue')->fetchColumn());
+    }
+
+    /** MySQL integration regression; execute only on an authorized ephemeral test DB. */
+    public function testStaleRecoveryUsesDatabaseClockAcrossPhpAndSessionTimezones(): void
+    {
+        $db = TestDatabase::fresh();
+        foreach (['OLD', 'RECENT'] as $suffix) {
+            IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'RECOVERY|DB-CLOCK|' . $suffix,
+            ]));
+        }
+        $ids = $db->query('SELECT ID FROM fiscal_queue ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN);
+        $transport = new class implements AeatTransport {
+            public function send(array $fiscalPayload): array
+            {
+                throw new \LogicException('Recovery must not send SOAP');
+            }
+        };
+        $previousTimezone = date_default_timezone_get();
+        try {
+            foreach (['+00:00', '+05:30'] as $sessionTimezone) {
+                $db->exec("SET time_zone = '" . $sessionTimezone . "'");
+                $db->prepare("UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+                    LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?")
+                    ->execute([3600, $ids[0]]);
+                $db->prepare("UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+                    LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?")
+                    ->execute([60, $ids[1]]);
+                date_default_timezone_set('Pacific/Honolulu');
+                Assert::same(1, $this->processor($db, $transport)->recoverStaleLocks(900));
+                Assert::same(['REVIEW', 'PROCESSING'], $db->query(
+                    'SELECT STATUS FROM fiscal_queue ORDER BY ID'
+                )->fetchAll(\PDO::FETCH_COLUMN));
+            }
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
     }
 
     private function processor(

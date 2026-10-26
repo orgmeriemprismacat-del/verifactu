@@ -91,3 +91,6 @@ Per executar després en entorn de proves **aïllat**: revisar `sif/tests/README
 | `SIF PHP MySQL tests` | `38810215809` | `116681266726` | **FAIL d'Actions**, `steps=[]`; cap execució PHP/MySQL acreditada |
 
 Hi ha altres workflows transversals en `failure` per aquest SHA. Amb `steps=[]` no s'atribueix el FAIL a una asserció del codi UC-077 ni es declara PASS de cap prova: **estat funcional NO EXECUTAT / infraestructura CI FAIL no diagnosticada**. La pròxima verificació s'ha de fer en un runner real amb passos visibles i resultats lligats al nou SHA; no reutilitzar el dels commits anteriors.
+## Continuació d'implementació · 26/10/2026
+
+[Correcció executable de recuperació amb rellotge MySQL i regressions](2026-10-26-recuperacio-rellotge-mysql.md). **SUPERADA PER aquest canvi en la branca #922** la manca de codi del cutoff PHP: selecció i actualització reutilitzen un únic límit de BD. 1 invariant + 10 casos offline PASS, amb control negatiu sobre el processador anterior; MySQL/concurrència NO EXECUTATS i encara ajornats. Cal portar el canvi exacte a #1297; cap merge, desplegament, DDL o activació.

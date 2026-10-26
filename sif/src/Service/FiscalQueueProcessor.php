@@ -340,10 +340,24 @@ final class FiscalQueueProcessor
             throw new \InvalidArgumentException('Stale lock threshold must be at least 60 seconds.');
         }
 
-        $now ??= new \DateTimeImmutable('now');
-        $lockedBefore = $now->modify('-' . $olderThanSeconds . ' seconds')->format('Y-m-d H:i:s');
+        return $this->transactions->run(function (\PDO $db) use ($olderThanSeconds, $now): int {
+            // Claims persist LOCKED_AT with this MySQL session's NOW(). Read
+            // one cutoff in the same clock and reuse it for selection/update,
+            // even if the statements cross a second boundary. An injected
+            // clock is an instant, converted to the session timezone by MySQL.
+            $clock = $db->prepare($now === null
+                ? 'SELECT DATE_SUB(NOW(), INTERVAL ? SECOND)'
+                : 'SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)');
+            $clock->execute($now === null
+                ? [$olderThanSeconds]
+                : [$now->getTimestamp(), $olderThanSeconds]);
+            $lockedBefore = $clock->fetchColumn();
+            if (!is_string($lockedBefore)
+                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $lockedBefore) !== 1
+            ) {
+                throw new \RuntimeException('AEAT stale recovery database clock is unavailable.');
+            }
 
-        return $this->transactions->run(function (\PDO $db) use ($lockedBefore): int {
             $stmt = $db->prepare(
                 "SELECT ID, UUID_FACTURA
                  FROM fiscal_queue
