@@ -205,7 +205,7 @@ final class CommercialPaymentHandoff
     private function dto(array $row,int $currentVersion): array
     {
         $snapshot=$this->frozen($row);
-        $verified=false;$verification='NOT_ACKNOWLEDGED';$receipt=null;
+        $verified=false;$verification=($row['state']??null)==='QUEUED'?'NOT_ACKNOWLEDGED':'REVIEW';$receipt=null;
         if ($row['state']==='ACKNOWLEDGED') {
             try {
                 $receipt=CommercialPaymentSnapshot::verifyOwnerIntent($snapshot,$this->ownerIntent($row['owner_intent_uuid']));
