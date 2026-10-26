@@ -28,6 +28,8 @@
   "inc/LegacyPaymentToken.php",
   "inc/missatgesError.php",
   "inc/PackConfirmationToken.php",
+  "inc/PackPaymentConfirmationPost.php",
+  "inc/PackIntentResponseGuard.php",
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
   "inc/PrismaPayUrls.php",
@@ -75,9 +77,10 @@
   "inc/PayGroupStatusClient.php",
   "ajax/consultar_estat_pagament_grup.php",
   "js1619773569/pay-group-return.js",
+  "inc/GroupBillingHandoffPolicy.php",
   "inc/PayPackReturnContext.php",
   "inc/PayPackStatusClient.php",
   "ajax/consultar_estat_pagament_pack.php",
-  "js1619773569/pay-pack-return.js",
-  "respostaPagamentPack.php"
+  "respostaPagamentPack.php",
+  "js1619773569/pay-pack-return.js"
 ]

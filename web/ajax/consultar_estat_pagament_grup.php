@@ -28,7 +28,9 @@ try {
     }
 
     $identity = PayGroupReturnContext::resolve($_GET['groupview']);
-    $payment = (new PayGroupStatusClient())->read($identity['ds_order'], $identity['idpag']);
+    $payment = (new PayGroupStatusClient())->read(
+        $identity['ds_order'], $identity['idpag'], $identity['uuid_intent']
+    );
     echo json_encode(['ok' => true, 'payment' => $payment], JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code = in_array($error->getCode(), [403, 410], true) ? $error->getCode() : 503;

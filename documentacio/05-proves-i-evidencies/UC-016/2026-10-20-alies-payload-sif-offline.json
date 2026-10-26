@@ -1,0 +1,59 @@
+{
+  "id": "UC016-ALIAS-COHERENCE-2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "source": {
+    "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+    "sha": "a26a734f7b48ae92341b2cfeb6129c5b4d8f8449"
+  },
+  "regression": {
+    "path": "sif/tests/run-uc016-group-payload-money-no-db.php",
+    "sha": "b25e550c57abac91e5f3d611202eb619bc6b4a46",
+    "added_cases": 12,
+    "full_runner_executed": false
+  },
+  "native_isolated": {
+    "runtime": "PHP 8.4.24",
+    "path": "/tmp/uc016_alias_probe.php",
+    "command": [
+      "php -l /tmp/uc016_alias_probe.php",
+      "php /tmp/uc016_alias_probe.php",
+      "php -n /tmp/uc016_alias_probe.php"
+    ],
+    "lint": "PASS",
+    "php": {
+      "pass": 17,
+      "fail": 0
+    },
+    "php_n": {
+      "pass": 17,
+      "fail": 0
+    },
+    "source_reproduction": true,
+    "production_class_executed": false
+  },
+  "invariants": [
+    "all shadow money aliases parsed in exact cents",
+    "conflicting money aliases denied with 409",
+    "malformed alias denied with 422",
+    "same-cents alias spellings accepted",
+    "IDPAG aliases literal and equal",
+    "empty primary cannot mask nonempty alias"
+  ],
+  "not_executed": [
+    "native full runner",
+    "MySQL8 transaction/concurrency",
+    "Redsys",
+    "SMTP",
+    "PDF/QR",
+    "AEAT",
+    "release builder",
+    "deployment"
+  ],
+  "merge": false,
+  "db_migration": false,
+  "flags": false,
+  "status": "IMPLEMENTED_BRANCH_NO_GO"
+}

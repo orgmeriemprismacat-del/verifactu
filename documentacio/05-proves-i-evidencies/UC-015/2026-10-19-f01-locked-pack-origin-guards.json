@@ -1,0 +1,111 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-19",
+  "scope": "F-01 defensive PACK recipient and immutable locked-origin preflight",
+  "main_baseline": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr": 856,
+  "owner_head_at_promotion": "d7cad185a234836890f56c562bf13ec3bc7ac144",
+  "candidate_pr": 1099,
+  "candidate_head_at_review": "543136e2a1104f9372b415c8054a1bde3fc1cb67",
+  "change_status": "CODE_IN_DRAFT_BRANCH_NOT_MAIN",
+  "exact_owner_sources": [
+    {
+      "path": "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+      "sha": "31100f0247f562bb5598caa2c6a0432f7a208df8"
+    },
+    {
+      "path": "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+      "sha": "7bc4a326f9a8ba839048733c962271b109bde75a"
+    },
+    {
+      "path": "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php",
+      "sha": "20bce0fcca860f4f89ff9900968bc041a2dd241b"
+    },
+    {
+      "path": "sif/tests/run-uc087-f01-nif-shape-no-db.php",
+      "sha": "c01ffe243d5b921a94165c8dfd0cadd679e360a1"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "3f7a20e3d839cefde7578e384d9683d1d85dc680"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-sif-input-shape-no-db.php",
+      "sha": "6f3a01c418233162da864f1cac35d5f782760450"
+    },
+    {
+      "path": "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php",
+      "sha": "7d57b682619220248766cf0e02b6388c5f14383b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/47-sif-pack-id-import-tipats-2026-10-19.md",
+      "sha": "915b8d99c92f59bd023b1eed68b386527e73b2ac"
+    }
+  ],
+  "implemented_controls": [
+    "Untrusted PAY snapshot recipient selectors, including items[].inscription, rejected before SIF commercial staging or Redsys intent writes",
+    "Top-level JSON envelope type checks for source_type, source_id, terminal, currency and created_by",
+    "Frozen fiscal consent of pack ID must match the actual locked commercial_operation.SOURCE_ID and redsys_payment_intent.SOURCE_ID",
+    "Locked origin check occurs after intent and operation SELECT FOR UPDATE and before line planning",
+    "SharedReceiptWorkerBridge still forbids multi-recipient runtime without approved N-F1/one-CHARGE executor"
+  ],
+  "actual_executions": [
+    {
+      "type": "PHP_SYNTHETIC_TRANSCRIPTION",
+      "result": "PASS",
+      "passed": 32,
+      "failed": 0,
+      "command": "php /tmp/uc015_f01_nested_smoke.php",
+      "description": "Pure reimplementation of new nested fiscal recipient ingress guard; NOT the full original service"
+    },
+    {
+      "type": "PHP_SYNTHETIC_TRANSCRIPTION",
+      "result": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "command": "php /tmp/uc015_f01_origin_binding_smoke.php",
+      "description": "Pure reimplementation of assertOriginMatches including canonical id helper; NOT the versioned 66-case runner"
+    },
+    {
+      "type": "PHP_SYNTAX_ISOLATED",
+      "result": "PASS",
+      "passed": 2,
+      "failed": 0,
+      "description": "php -l on the two synthetic local guard test scripts, not full original class"
+    },
+    {
+      "type": "SOURCE_STATIC",
+      "result": "PASS",
+      "passed": 21,
+      "failed": 0,
+      "description": "GitHub source guards, order of SQL/consent checks, preserved worker denial, test wiring and manifest file"
+    },
+    {
+      "type": "SOURCE_PARITY",
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "description": "All exact owner Git blob SHAs copied to candidate integrator PR"
+    }
+  ],
+  "historic_previous_tests": "55 native F01 checks passed in a prior turn on earlier source blob 9112991a... with older 55-case runner d88cc6b..., do not report 66 native PASS for this new code",
+  "not_executed": [
+    "PHP native complete 66-case run-uc087-f01-nif-shape-no-db.php on latest exact source",
+    "Full native run-uc015-pack-sif-input-shape-no-db.php reflective checks",
+    "Native integration tests using TestDatabase::fresh() and isolated MySQL8",
+    "Redsys signed callback, multiple valid fiscal invoices, unique CHARGE and payment allocations",
+    "WEB/PAY actual session, SMTP notification, PDF/QR and AEAT",
+    "DEV/PRE/PROD end-to-end and fiscal compliance validation"
+  ],
+  "integration_gate": "NO_GO_MULTI_RECIPIENT: no approved N-F1/one-CHARGE transactional executor or verified consent writer",
+  "prohibited_actions_not_performed": [
+    "main merge",
+    "deployment",
+    "FTP",
+    "database migrations",
+    "flag activation",
+    "real payment",
+    "real mail",
+    "AEAT transmission"
+  ]
+}

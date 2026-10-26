@@ -53,7 +53,7 @@ final class PackMultiRecipientReceiptPartitionPlanner
             $state = $raw['invoice_state'] ?? null;
             $issueOrder = $raw['issue_order'] ?? null;
             if (!is_int($id) || $id <= 0 || !is_string($line)
-                || !is_string($recipient) || !preg_match('/^NIF:[A-Z0-9]{5,20}$/D', $recipient)) {
+                || !is_string($recipient) || !preg_match('/^NIF:[A-Z0-9]{9}$/D', $recipient)) {
                 throw SifException::validation('PACK receipt bucket has invalid enrollment or recipient');
             }
             self::uuid($line);

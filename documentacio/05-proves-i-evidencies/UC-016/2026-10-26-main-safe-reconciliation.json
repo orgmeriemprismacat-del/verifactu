@@ -1,0 +1,203 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC-016 main integration review candidate, no merge/deploy",
+  "source": {
+    "merge_base_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+    "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "candidate_1334": "0b1f6e64a3ab9c530510a813298f092b5d50dd54",
+    "main_tree": "60d6bf1893d60f900f38d29d5bd372a0c74e9e11",
+    "candidate_tree": "fe28568d26e905dd939cd3d1492b1aa955b8e25e",
+    "output_commit": "70fd8d46022fc751ff1bf3b4ac44d08e5eb17b25",
+    "output_tree": "07e6affbbd1c000c4d1920ea2f2da964315333e4"
+  },
+  "three_way_diff": {
+    "main_changed_files": 154,
+    "candidate_changed_files": 380,
+    "both_touched": 14,
+    "both_identical": 11,
+    "both_different": 3,
+    "source_candidate_deletions_not_applied_to_main": 77,
+    "candidate_only_blobs_added_or_updated": 289
+  },
+  "manual_resolutions": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "resolution": "Use validated additive manifest from #1334",
+      "blob": "be27092c1b21f814cbf1f8be94696b2e3a835d0a"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "resolution": "Keep main exact blob and its private PACK copy protections",
+      "blob": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "resolution": "Retain UC-130 withLegacyIdpag wrapper from main, run SharedPaymentFractionIngressBoundary before wrapper, retain #1099 strict amount and confirmed balance changes",
+      "blob": "18fc016743e961f0869e9c1e83b0e83cfa89048c"
+    }
+  ],
+  "complete_tree_audit": {
+    "mode": "GitHub REST recursive Git trees, no truncation",
+    "main_files_count": 20545,
+    "candidate_files_count": 20583,
+    "review_candidate_files_count": 20776,
+    "main_files_missing": 0,
+    "candidate_files_missing": 0,
+    "main_only_test_files_preserved": true
+  },
+  "manifest_physical_audit": {
+    "sifFiles": 1076,
+    "webFiles": 128,
+    "webRuntimeFiles": 687,
+    "sif_declared_missing": 0,
+    "web_declared_missing": 0,
+    "web_runtime_missing": 0,
+    "undeclared_sif_php_sql_in_src_public_api_migrations": 0,
+    "cross_manifest_web_duplicate": 0,
+    "pay_private_dependencies": 84,
+    "pay_private_dependencies_missing": 0
+  },
+  "verification_status": {
+    "git_tree_source_and_blob_comparison": "PASS_STATIC",
+    "php_lint_on_new_merged_group_intent": "NOT_EXECUTED",
+    "node_builder_native_require_complete": "NOT_EXECUTED",
+    "fifth_php_projection_runner_15_scenarios": "NOT_EXECUTED",
+    "php_four_original_runners": "61/61 PASS locally in earlier test candidate; not reexecuted on this latest main composite",
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "ci": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "aeat": "NOT_EXECUTED",
+    "ftp": "NOT_DEPLOYED",
+    "merge_main": "NOT_MERGED"
+  },
+  "ownership": "Draft review branch only, owners of UC-130 / UC-047 / UC-088 and integrator must approve before merge/deploy.",
+  "acceptance": "CODE_COMPOSITION_PREPARED_NOT_CERTIFIED",
+  "review_candidate_current_head": "15d116f8e7bc5cf2e003b5ede2108975e7284153",
+  "review_pr": 1339,
+  "review_diff_against_main": {
+    "ahead": 5,
+    "behind": 0,
+    "changed_paths": 293,
+    "added": 233,
+    "modified": 60,
+    "removed": 0,
+    "mergeable": true,
+    "draft": true
+  },
+  "merge_guard_test": {
+    "path": "sif/tests/run-uc016-main-uc130-ownership-no-db.cjs",
+    "blob": "bb64627452654eb177e23fa67f13b1c3be4fb6dd",
+    "scope": "Verify UC088 fraction guard before UC130 ownership gate, original creator call, exact monetary reader/reuse, main private PACK release constraints.",
+    "execution": "Exact Git JS in V8 with original PHP Git source text via simulated fs/path/require; not native Node checkout.",
+    "result": {
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "negative_controls": 4
+    },
+    "controls": [
+      "Remove fraction guard",
+      "Remove UC130 wrapper",
+      "Replace exact payment balance reader",
+      "Remove all references to main private PACK return copy guard"
+    ],
+    "workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
+    "workflow_blob": "dd7b6a7e0ef6c1edfb1ac321534b79d17fb5e4ef",
+    "native_php_lint_of_merged_intent": "NOT_EXECUTED",
+    "native_node_checkout_runner": "NOT_EXECUTED"
+  },
+  "note": "Historical 77 deletions on #1099 preserved from main, three content conflicts manually reconciled, no branch merged.",
+  "main_reconciled_release_gate": {
+    "result": "PASS",
+    "passes": 6,
+    "failures": 0,
+    "mode": "Exact Git JS source in V8 with simulated fs sourced from complete, nontruncated SIF and WEB Git trees; NOT native Node checkout",
+    "test_sha": "5c7a262940dd19647a7b4b5556fc36a14c4711db",
+    "builder_sha": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2",
+    "manifest_sha": "be27092c1b21f814cbf1f8be94696b2e3a835d0a",
+    "head_checked": "24759af65a5828f01861c32834d9e008a0088206",
+    "git_tree_sha": "a7a41d8b7cc328a568683df05ed76282c8c153b0",
+    "checks": [
+      "Manifest lists unique and safe",
+      "No duplicate private PAY destination",
+      "Every declared PAY private dependency included",
+      "Grouped token helpers present; PrismaPayUrls not duplicated",
+      "All WEB/SIF and explicit return files regular",
+      "All SIF src/public-api/migrations PHP/SQL declared"
+    ]
+  },
+  "release_builder_require_complete": "NOT_EXECUTED",
+  "main_merge_status": "NOT_MERGED",
+  "later_main_reconciliation": {
+    "source_main_sha": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "previous_main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_commits_integrated_in_draft": 40,
+    "merge_commit": "b30a74b604488f8381e861b1b4babcf231e8d5e6",
+    "draft_branch_parent_shas": [
+      "81c22fc5cc255b057ea42f31a2759753e4a3fc99",
+      "33f16191f1d8006c94a742e011ddd04162a02a90"
+    ],
+    "overlap_files_since_previous_main": 1,
+    "overlap": "sif/config/pay-domain-deployment.json",
+    "main_only_sif_added": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php",
+      "src/Service/AeatQueueHeadJsonProjection.php"
+    ],
+    "resolved_manifest_sha": "7e3c1019c7d56f4627f74b5e0907491f0bd6d162",
+    "resolved_manifest_counts": {
+      "sifFiles": 1082,
+      "webFiles": 128,
+      "webRuntimeFiles": 687
+    },
+    "compare_with_main_at_revalidation": {
+      "ahead": 8,
+      "behind": 0,
+      "changed_paths": 293,
+      "deleted_paths": 0,
+      "mergeable": true,
+      "draft": true
+    },
+    "physical_git_trees": {
+      "sif": "def023ff891cf520e36223a4b5cc3500dae4c712",
+      "web": "88a2f2eb5cacee61042510e23c3a78af4b3a33df",
+      "truncated": false,
+      "sif_missing_declared": 0,
+      "web_missing_declared": 0,
+      "runtime_missing_declared": 0,
+      "undeclared_sif_runtime": 0,
+      "private_pay_dependencies_missing": 0,
+      "cross_web_private_duplicates": 0
+    },
+    "status": "CODE_TREE_VALIDATED_STATICALLY_NO_MERGE_TO_MAIN_NO_DEPLOY",
+    "unexecuted": [
+      "PHP full lint of combined intent",
+      "Full fifth PHP projector runner",
+      "Native Node builder --require-complete",
+      "MySQL/Redsys/SMTP/AEAT/E2E"
+    ]
+  },
+  "last_ci_and_wiring_review": {
+    "workflow_source_sha": "0158f18d28104e4a8364a8fc92443a7691255e3a",
+    "lint_checks_added": [
+      "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php"
+    ],
+    "actions_run_id": 40288843347,
+    "actions_status": "failure",
+    "actions_job_id": 121458868598,
+    "actions_job_steps": 0,
+    "classification": "NOT_EXECUTED_INFRASTRUCTURE_NOT_PHP_FAILURE",
+    "native_php_lint": "NOT_EXECUTED",
+    "source_repo_review": {
+      "Uc130LegacyCheckoutOwnershipGuard.php": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+      "LegacyGroupSnapshotRepository.php": "24bd57703f21971dc90acb8e16094463e3b3aef1",
+      "RedsysGroupPaymentIntentService.php": "18fc016743e961f0869e9c1e83b0e83cfa89048c",
+      "result": "UC130 wrapper uses WEB read transaction and lock; LegacyGroupSnapshotRepository loads without beginning a nested transaction. Needs real MySQL concurrency verification."
+    }
+  }
+}

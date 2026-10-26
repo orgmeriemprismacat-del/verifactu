@@ -42,7 +42,7 @@ function fixture(options, test) {
         put('sif/scripts/build-pay-dev-overlay.cjs', builderBytes);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
-        // Synthetic PAY-private CURS and GRUP return files: no PHP/JS is executed.
+        // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
         const returnPaths = [
             'inc/PayCourseReturnContext.php',
             'inc/PayCourseStatusClient.php',
@@ -53,6 +53,11 @@ function fixture(options, test) {
             'inc/PayGroupStatusClient.php',
             'ajax/consultar_estat_pagament_grup.php',
             'js1619773569/pay-group-return.js',
+            'inc/PayPackReturnContext.php',
+            'inc/PayPackStatusClient.php',
+            'ajax/consultar_estat_pagament_pack.php',
+            'respostaPagamentPack.php',
+            'js1619773569/pay-pack-return.js',
         ];
         for (const file of returnPaths) put('web/' + file, '// synthetic, not executed\n');
         // .php doubles are executed by Node, not included by the application.
@@ -140,6 +145,18 @@ check('PAY group returns remain outside public WEB and HTTP webroot', () => fixt
     for (const file of [
         'inc/PayGroupReturnContext.php', 'inc/PayGroupStatusClient.php',
         'ajax/consultar_estat_pagament_grup.php', 'js1619773569/pay-group-return.js',
+    ]) {
+        assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+        assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+        assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+    }
+}));
+check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => fixture({}, ({result, output}) => {
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [
+        'inc/PayPackReturnContext.php', 'inc/PayPackStatusClient.php',
+        'ajax/consultar_estat_pagament_pack.php', 'respostaPagamentPack.php',
+        'js1619773569/pay-pack-return.js',
     ]) {
         assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
         assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);

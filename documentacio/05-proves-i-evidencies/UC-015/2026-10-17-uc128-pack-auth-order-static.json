@@ -1,0 +1,59 @@
+{
+  "scope": "UC-128 / UC-015 · PACK owner branch CSRF-before-fiscal and declared payer type/visibility",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1006,
+  "source_before": {
+    "commit": "32faf540b3d959e07ccab03a0c7cc87bf5f1a68f",
+    "blob": "7f79058c7e54f57be73d541fd76dacb661fffc04",
+    "confirm_method": {
+      "csrf_index": 739,
+      "fiscal_normalize_index": 240,
+      "session_open_index": 545
+    },
+    "result": "FAIL_EXPECTED: normalize before CSRF"
+  },
+  "source_after": {
+    "commit": "0dbbeede433c17e6ce4f97dd75215aab93fdb032",
+    "blob": "4d84ef4b86e7ea867845dcd77595d8462cee0aa7",
+    "confirm_method": {
+      "csrf_index": 424,
+      "fiscal_normalize_index": 847,
+      "session_open_index": 230
+    },
+    "result": "PASS_STATIC: CSRF before normalize; catch closes session; typed/visible payer"
+  },
+  "test_file": {
+    "path": "web/tests/uc015_pack_parallel_checkouts_test.php",
+    "blob": "fe4ff329afe2b3bf9ffb17f844e77c251538be36",
+    "new_cases": "4 CSRF/422 priority, 8 invisible-only payer begin/confirm, 2 array-valued payer begin/confirm",
+    "old_cases": 19,
+    "total_expected": 33,
+    "execution": "NO EXECUTAT at new HEAD"
+  },
+  "native_php_previous_only": "10+19 PASS on prior #1003 SHA; not attributed to this change",
+  "dependency": {
+    "pr": 945,
+    "status": "OPEN/DRAFT/UNMERGED",
+    "content": "PAY PACK template 422 recovery and fiscal SIF guard; must combine before full acceptance"
+  },
+  "env_tests_not_executed": [
+    "PHP 8.4 exact new PACK runner",
+    "PHP lint exact PACK HEAD",
+    "HTTP real and cookies",
+    "MySQL",
+    "Redsys",
+    "AEAT",
+    "SMTP",
+    "hosting"
+  ],
+  "actions_excluded": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flag activation"
+  ],
+  "conclusion": "Owner PR code corrected and static order verified; exact PHP regression and integrated browser flow remain NO EXECUTAT; UC128 NO-GO main"
+}

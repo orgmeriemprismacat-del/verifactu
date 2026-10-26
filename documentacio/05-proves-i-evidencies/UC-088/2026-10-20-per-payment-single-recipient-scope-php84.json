@@ -1,0 +1,170 @@
+{
+  "uc": "UC-088",
+  "decision": "DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01",
+  "decision_main_sha": "829ac867d93b27bafeba83ed4f626545774589dc",
+  "candidate_branch": "integration/uc016-consolidacio-selectiva-20261017",
+  "date": "2026-10-20",
+  "contract": "An IDPAG may contain N purchases, but one specific payment must cover only one frozen fiscal recipient. Different recipients require separate receipts. This policy is a pure validation on complete locked SIF lines, not yet wired to Redsys.",
+  "blobs": [
+    {
+      "path": "sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
+      "sha": "1ea7468dece3e2108b4a2500b0b51dbf8bf9e4b0",
+      "source": "candidate branch"
+    },
+    {
+      "path": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
+      "sha": "37d972330630536729ba51fa2dc16cedfe830fdf",
+      "source": "candidate branch"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "source": "main"
+    },
+    {
+      "path": "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+      "sha": "34249090e19a449f8d1eb2ad4c81ba5e14c413f2",
+      "note": "Legacy planner result is now required to pass assertOneRecipientSettlementPlan before this DEV preview repository can return it; no live caller/DB test"
+    },
+    {
+      "path": "sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php",
+      "sha": "6b23a1ba7c902f8f88cfe7d510e39d82d1a6f434",
+      "scope": "new static no-DB runner in integrator #1099"
+    },
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "sha": "e53d75ff5166689897724c36cb17ff891dafb4d6",
+      "scope": "new workflow verifying both policy and locked preview gate"
+    }
+  ],
+  "local_executed": [
+    {
+      "check": "Git blob identities of PHP class,test,autoload,exception",
+      "status": "PASS",
+      "checked": 4
+    },
+    {
+      "check": "php -l class and test",
+      "status": "PASS",
+      "php_version": "8.4"
+    },
+    {
+      "check": "php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
+      "status": "PASS",
+      "passed": 30,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "check": "negative control: disposable copy without selected-recipient equality condition",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
+      "after_restore": "Git blob 9fab51c12a67fe53fda8b6b0e10bb326545e21df, 23 PASS"
+    },
+    {
+      "check": "fully covered fiscal line omitted from selectable positive pending lines",
+      "status": "PASS",
+      "scenario": "Same enrollment has an additional zero-pending fiscal line",
+      "selected_line_uuids": "only the outstanding line"
+    },
+    {
+      "check": "negative control: remove the selected-recipient equality comparison from disposable copy",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted one CHARGE spanning receptors A and B",
+      "original_sha_restored": "19371b5cf4393546ac8b4619d116a71c2a921899",
+      "positive_after_restore": "24 PASS"
+    },
+    {
+      "check": "legacy mixed-recipient/one-CHARGE plan fail-closed contract",
+      "status": "PASS",
+      "details": "same-receiver multi-F1 plan accepted; mixed A/B plan rejects 409; missing sections reject 422; two charge-count reject 422",
+      "assertions": 4
+    },
+    {
+      "check": "negative control: mutate only plan's cross-recipient equality",
+      "status": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "first_failure": "UC-088 payment-scope FAIL: accepted legacy partition plan with distinct recipients cannot become one CHARGE",
+      "restored_sha": "7eb78181a1a96ab3e29c6c8effecc9eed1148d29",
+      "rerun": "28 PASS"
+    },
+    {
+      "check": "deterministic per-line receipt allocations",
+      "status": "PASS",
+      "cases": [
+        "same recipient 100+50 EUR pending, receipt 120 EUR => line assignments 100+20 EUR",
+        "one 50 EUR line, receipt 25.01 EUR => one 25.01 EUR allocation",
+        "reversed locked row order returns identical plan",
+        "already covered zero-pending fiscal line not allocated"
+      ],
+      "executed": "PHP 8.4.24 real pure code"
+    },
+    {
+      "check": "source-level exact GitHub blob guard call positioning in PackMultiRecipientLockedCoverageRepository.php",
+      "status": "PASS_STATIC_READ",
+      "passed": 5,
+      "failed": 0,
+      "code_sha": "34249090e19a449f8d1eb2ad4c81ba5e14c413f2",
+      "notExecutedAsPHP": true
+    }
+  ],
+  "examples": [
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        11
+      ],
+      "receipt": "100.00",
+      "result": "PASS"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:B22222222",
+      "selected_enrollments": [
+        12
+      ],
+      "receipt": "100.00",
+      "result": "PASS as separate payment plan"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        11,
+        12
+      ],
+      "receipt": "200.00",
+      "result": "REJECT 409"
+    },
+    {
+      "idpag": 71,
+      "receiver": "NIF:A11111111",
+      "selected_enrollments": [
+        13
+      ],
+      "receipt": "25.01",
+      "result": "PASS, remaining 24.99"
+    }
+  ],
+  "status": {
+    "pure_contract": "IMPLEMENTED_IN_PR_1099__28_CASES_PASSED",
+    "test": "PASSED_LOCAL",
+    "web_checkout_selection": "NOT_CONNECTED",
+    "sif_locked_adapter_for_multiple_per_enrollment_recipients": "MISSING",
+    "intent_and_bank_payment_per_recipient": "NOT_CONNECTED",
+    "actual_mysql_and_redsys": "NOT_EXECUTED",
+    "environment": "NOT_DEPLOYED",
+    "uc088": "PARTIAL_NO_GO",
+    "legacy_dev_multi_charge_preview": "FAIL_CLOSED_VIA_SETTLEMENT_PLAN_VALIDATOR (CODE ONLY; no DB test)"
+  },
+  "notes": "The existing SharedInstallmentCommercialCoverageRepository collapses all lines to a single commercial PAYER fiscal recipient. It cannot supply independent per-enrollment recipient scopes yet. Do not reuse this pure test as proof that the new checkout and invoice allocation circuit is implemented. No flags, DDL, FTP, merge, payment or AEAT writes.",
+  "summary": "30/30 exact-source PHP 8.4.24 scope/allocation assertions PASS. 5/5 source-level GitHub code checks of legacy plan guard placement PASS. New standalone static PHP runner and workflow published but not executed by CI; previous GitHub Actions jobs blocked pre-runner. Checkout/PAY source capture, multi-owner SIF staging, transaction atomic per recipient, Redsys, MySQL E2E remain UNIMPLEMENTED/NOT VERIFIED."
+}
