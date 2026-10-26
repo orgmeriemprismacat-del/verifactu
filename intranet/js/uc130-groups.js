@@ -100,7 +100,9 @@
         } finally { clearTimeout(timer); }
     }
     function showError(error) {
-        const extra = error.status === 401 ? ' Torna a iniciar sessió.' : error.status === 403 ? ' Revisa els permisos o recarrega la sessió.' :
+        const extra = error.code === 'UC130_HANDOFF_IN_REVIEW' ?
+            ' La preparació està en revisió. Consulta els intents originals i concilia la incidència abans d’intentar continuar; no es pot reactivar automàticament.' :
+            error.status === 401 ? ' Torna a iniciar sessió.' : error.status === 403 ? ' Revisa els permisos o recarrega la sessió.' :
             error.status === 409 ? ' Recarrega el grup i revisa una proposta nova abans de confirmar.' :
             error.status === 503 ? ' El grup queda pendent de revisió; no s’ha de donar per pagat.' : '';
         message(error.message + extra, true);
