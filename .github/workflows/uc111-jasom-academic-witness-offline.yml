@@ -1,0 +1,39 @@
+name: UC111 JASOM academic continuity (offline)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/inc/Uc111JasomEnrollmentFacts.php'
+      - 'web/inc/Uc111JasomStageDispatchCoordinator.php'
+      - 'web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php'
+      - 'web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php'
+      - 'web/tests/uc111_jasom_stage_dispatcher_offline.php'
+      - '.github/workflows/uc111-jasom-academic-witness-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  witness-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax check actual source and runner files
+        run: |
+          php -l web/inc/Uc111JasomEnrollmentFacts.php
+          php -l web/inc/Uc111JasomStageDispatchCoordinator.php
+          php -l web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php
+          php -l web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php
+          php -l web/tests/uc111_jasom_stage_dispatcher_offline.php
+      - name: Exact academic witness and source drift fixtures
+        run: |
+          php -n web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php
+          php -n web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php
+          php -n web/tests/uc111_jasom_stage_dispatcher_offline.php
