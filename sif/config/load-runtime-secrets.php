@@ -15,6 +15,25 @@ declare(strict_types=1);
  * production secrets. Preflight/worker code remains fail-closed when a
  * required value is absent.
  */
+// DEC-DEV-MAIL-REDIRECT-2026-10-26-01: DEV sends real mail only to
+// the privately configured test inbox. No generic SMTP opt-in in DEV.
+// Other environments and fiscal/payment/AEAT activation gates are unchanged.
+$applyDevelopmentMailPolicy = static function (): void {
+    if (strtolower(trim((string) getenv('SIF_ENV'))) !== 'development') {
+        return;
+    }
+    putenv('SIF_ENV=development');
+    $recipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+    $valid = $recipient !== '' && strlen($recipient) <= 254
+        && filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false
+        && preg_match('/[\\x00-\\x1F\\x7F]/', $recipient) !== 1;
+    if ($valid) {
+        putenv('SIF_DEV_SMTP_TEST_RECIPIENT=' . $recipient);
+    }
+    // A missing/invalid inbox must never fall back to the student's address.
+    putenv('SIF_NOTIFICATION_SMTP_ENABLED=' . ($valid ? '1' : '0'));
+};
+
 $explicit = getenv('SIF_RUNTIME_SECRETS_FILE');
 $applicationRoot = dirname(__DIR__);
 if (is_string($explicit) && trim($explicit) !== '') {
@@ -32,6 +51,7 @@ if (is_string($explicit) && trim($explicit) !== '') {
 }
 
 if (!is_file($runtimeSecretsFile)) {
+    $applyDevelopmentMailPolicy();
     return false;
 }
 
@@ -54,6 +74,7 @@ foreach ($values as $name => $value) {
     putenv($name . '=' . $value);
 }
 
+$applyDevelopmentMailPolicy();
 putenv('SIF_RUNTIME_SECRETS_LOADED=1');
 
 return true;

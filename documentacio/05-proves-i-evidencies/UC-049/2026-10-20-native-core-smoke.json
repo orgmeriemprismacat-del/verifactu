@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-20",
+  "case": "UC-049",
+  "purpose": "Native PHP 8.4.24 verification of exact new production blobs with isolated synthetic repository reads",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1188,
+  "base_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "test_environment": {
+    "php": "8.4.24 CLI",
+    "pdo_drivers": [],
+    "mysql": false,
+    "smtp": false,
+    "http": false,
+    "external_services": false
+  },
+  "verified_identical_git_blobs": {
+    "sif/src/Service/Uc049InvoiceEmailPreflight.php": "c32e37d79c60e17efaeea4c918e11351b907a021",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "4ec333e4f5e68dcb570ad296e7860fb7318bb528",
+    "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/scripts/inspect-uc049-invoice-email.php": "dcdefa743e0343bb9b18f069baa0fcab13251d75"
+  },
+  "partial_local_substitute": "sif/src/Repository/InvoiceReadRepository.php: only findByUuid/findLines/findRelations method code reproduced, not the full exact GitHub blob. The local smoke is not a complete checkout test.",
+  "executed": [
+    {
+      "type": "native_php_lint",
+      "result": "PASS",
+      "scope": "Exact Uc049InvoiceEmailPreflight.php and Uc049InvoiceMailInspectionService.php, PrivateDocumentStore.php"
+    },
+    {
+      "type": "native_php_smoke",
+      "result": "PASS",
+      "passed": 41,
+      "failed": 0,
+      "scope": "Actor FULL, invalid input types, recipient mismatch, group scope, PDF integrity and private storage/symlink, actual DocumentAccessRepository, frozen invoice mismatch, 3 read-only bound SELECTs and no database driver"
+    },
+    {
+      "type": "native_php_PDO_compatibility",
+      "result": "PASS",
+      "scope": "PDOStatement subclass with execute/fetch/fetchAll signatures and PDO subclass without driver; final repository instances"
+    },
+    {
+      "type": "github_source_structural",
+      "result": "PASS",
+      "passed": 22,
+      "failed": 0,
+      "scope": "JavaScript assertions evaluated directly against exact GitHub file contents; not native node CLI"
+    },
+    {
+      "type": "native_php_cli_default_off",
+      "result": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "scope": "Exact published CLI SHA; PHP 8.4.24; DEV without flag, PROD with flag, invalid ID, unexpected flag and duplicate argument; all exit code 2 with expected stderr and no output/DB"
+    },
+    {
+      "type": "native_php_cli_lint",
+      "result": "PASS",
+      "scope": "Exact published CLI git SHA dcdefa743e0343bb9b18f069baa0fcab13251d75"
+    },
+    {
+      "type": "native_php_preflight_type_strict",
+      "result": "PASS",
+      "scope": "exact Git hash c32e37d79c60e17efaeea4c918e11351b907a021, test malformed NUM_VISIBLE / BILLING_EMAIL arrays and bool values; fail closed without claiming send"
+    }
+  ],
+  "superseded_claims": [
+    "64 PHP PASS from earlier invalid runner with inheritance of final repositories",
+    "17 Node native PASS not verified against checkout"
+  ],
+  "not_executed": [
+    "Full published PHP runner on a complete repository checkout",
+    "GitHub CI with executed job steps",
+    "Native Node runner from checked out PR",
+    "MySQL/production invoice and relation datasets",
+    "Real HMAC/ACL/SMTP/provider acceptance/PDF QR optical and crash tests"
+  ],
+  "operational_changes": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_migration": false,
+    "flags_changed": false,
+    "smtp_sent": false
+  },
+  "remaining_owner_prs": [
+    1017,
+    969,
+    1020,
+    915,
+    976
+  ],
+  "result_summary": "41 native exact-core PHP PASS + 5 native exact CLI deny PASS + 22 GitHub source structural PASS; FULL repository PHP runner remains not executed."
+}

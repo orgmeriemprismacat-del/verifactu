@@ -1,0 +1,61 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "method": "Execute original CJS source text in V8 isolate with read-only node:fs and node:path in-memory shims over the exact SHA-pinned GitHub blobs. No native Node process, no native PHP, no database/filesystem PDF, no browser, no SMTP, no CI.",
+  "runs": [
+    {
+      "file": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "sha": "ea41a2db4c7b279ab3d4af011399b0d0fd7617e5",
+      "passes": 24,
+      "failures": 0,
+      "exit_code": 0,
+      "last_line": "UC049 static: 24 PASS / 0 FAIL"
+    },
+    {
+      "file": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "sha": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+      "passes": 20,
+      "failures": 0,
+      "exit_code": 0,
+      "last_line": "UC049 preview API structure: 20 PASS / 0 FAIL"
+    },
+    {
+      "file": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "sha": "1b9c76282a8e0ad5d2547357ea339354fd494e1d",
+      "passes": 21,
+      "failures": 0,
+      "exit_code": 0,
+      "last_line": "UC049 preview audit structural: 21 PASS / 0 FAIL"
+    }
+  ],
+  "source_blobs": {
+    "sif/src/Service/Uc049InvoiceEmailPreflight.php": "c32e37d79c60e17efaeea4c918e11351b907a021",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "44fc94998febdf06d579e72961e46bbd1f06a280",
+    "sif/scripts/inspect-uc049-invoice-email.php": "dcdefa743e0343bb9b18f069baa0fcab13251d75",
+    "sif/tests/run-uc049-invoice-mail-preflight-pure.php": "3961d42c5851f2bdbc45803d5d2dafc79adbac20",
+    "sif/public/api/notifications/uc049-preview.php": "732038e01f15d4bfeb0dc16511d2e7f2119b0ffb",
+    "sif/src/Service/Uc049PreviewRequest.php": "9dcbd479d874622768f8f83b6880e8937d1032e3",
+    "sif/tests/run-uc049-preview-api-no-db.php": "0a92d0a0b4e24d26e9cf9ee7e40132b284dde847",
+    "sif/src/Service/Uc049PreviewAuditService.php": "72863b0945f2e29d496742bf4dbce061ae9a6fec",
+    "sif/tests/run-uc049-preview-audit-no-db.php": "f99a08f5d06fec6f87622c208ff557bf7aaaaed6"
+  },
+  "total_pass": 65,
+  "total_fail": 0,
+  "native_php_regressions": "WRITTEN_NOT_EXECUTED; six missing-file pre-read cases: three identity inconsistencies (new), plus non-issued invoice, overridden recipient and invalid document SHA from earlier change. No native PHP PASS.",
+  "blocking_cross_pr": "GRUP #1017 and PACK #976 fiscal PDF recipient guards remain outside this PR; main version has known G1/G7 structural gaps.",
+  "not_executed": [
+    "Native PHP runner/lint",
+    "Native Node runner",
+    "MySQL 8 transaction and audit insert",
+    "HMAC HTTP and replay",
+    "SMTP",
+    "PDF/QR final reader",
+    "PAY release manifest integration",
+    "GitHub Actions effective CI",
+    "Browser and FTP deployment"
+  ],
+  "decision": "IMPLEMENTED_IN_BRANCH_NOT_MERGED; PREVIEW remains default OFF / no send or outbox."
+}

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 /**
  * Private CLI; never expose under DocumentRoot or invoke from a Redsys
- * callback. A dry-run is the DEFAULT and does not claim or mutate outbox rows.
+ * callback. DEV defaults to real delivery to its test inbox only. Elsewhere
+ * dry-run remains the default. Explicit --dry-run never claims or mutates rows.
  *
  * php sif/scripts/run-payment-notifications.php --limit=25
  * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
@@ -30,6 +31,7 @@ use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 $limit = 25;
 $uuid = null;
 $sendReal = false;
+$deliveryModeExplicit = false;
 $retryPreSend = null;
 $operator = '';
 $reason = '';
@@ -39,8 +41,10 @@ $providerRef = '';
 $evidenceRef = '';
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--send-real') {
+        $deliveryModeExplicit = true;
         $sendReal = true;
     } elseif ($arg === '--dry-run') {
+        $deliveryModeExplicit = true;
         $sendReal = false;
     } elseif (preg_match('/^--limit=(\d{1,3})$/D', $arg, $m)) {
         $limit = (int) $m[1];
@@ -87,6 +91,15 @@ if ($limit < 1 || $limit > 100
 
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
+    // DEV runs the real path, redirected by NotificationPhpMailerTransport.
+    // Do not turn retry/reconciliation commands into sends. --dry-run wins
+    // when explicitly requested; PRE/PROD retain their original opt-ins.
+    if (!$deliveryModeExplicit
+        && ($config['env'] ?? '') === 'development'
+        && $retryPreSend === null && $reconcileAccepted === null
+    ) {
+        $sendReal = true;
+    }
     if ($sendReal) {
         if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
             throw new RuntimeException('Real notification SMTP disabled by environment');
