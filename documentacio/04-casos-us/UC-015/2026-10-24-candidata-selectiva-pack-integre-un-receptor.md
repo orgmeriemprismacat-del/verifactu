@@ -109,3 +109,13 @@ Afegit `web/tests/uc015_pack_intent_post_contract_no_db.php` (47 assercions): co
 **No confondre la closure estàtica amb una execució del release:** **NO executats** `node sif/scripts/build-pay-dev-overlay.cjs ... --require-complete`, els dos inspectors PHP, les suites completes, MySQL8, HTTP, Redsys, smtp, PDF, QR, AEAT o FTP. Els locks i preflights de propietat UC-130 incorporats a main —inclòs `Uc130LegacyCheckoutOwnershipGuard` al servei d'intencions PACK— es conserven idèntics; la seva validació a hosting roman propietat UC-130. Les dependències postcommit UC-047/#946 i UC-058/#1221 no es consideren verificades per la presència dels seus fitxers.
 
 **Estat:** `IMPLEMENTAT EN BRANCA CANDIDATA`, no a `main`; PR OPEN/DRAFT; `NO-GO` per a activació o release.
+
+## Addenda · 26/10/2026 · regressió de closure i privadesa del retorn PACK
+
+**Nova regressió de només lectura** `sif/tests/run-uc015-pay-closure-no-db.cjs` incorporada al runner `sif/tests/run-uc015-single-recipient-isolated-offline.cjs` (ara **15 scripts sense BD programats**). Verifica localment els quatre inventaris (`sifFiles`, `webFiles`, `webRuntimeFiles`, `pay-web-dependencies`) sense duplicats ni arxius absents; fa `walk` exclusivament per `sif/src/**/*.php`, `sif/public/api/**/*.php` i `sif/database/migrations/**/*.sql` igual que el builder i denega fonts runtime no declarades. Rebutja symlinks runtime i protegeix la presència dels 5 helpers PACK propis, els 2 guards PAY privats i els 2 helpers de retorn PACK recents de main.
+
+També comprova el contracte de privadesa del builder: `PayPackReturnContext`, `PayPackStatusClient` i les 3 rutes de consulta/retorn PACK han de quedar explícitament a la llista `packReturnFiles` i a `pay-web-dependencies`, i **exclosos de la còpia WEB pública** a favor del runtime privat PAY. Això és una comprovació del codi de packaging, **no** una prova de sessió/cookie/HTTP ni d'un bundle construït.
+
+**Verificació en aquest tall:** els dos fitxers Node nous/modificats s'han llegit del HEAD de GitHub i compilen a la sintaxi V8 (2/2 PASS). **No s'ha executat cap runner Node amb `fs` real de checkout**, cap PHP, builder `--require-complete`, paquet FTP, servidor o banc. L'evidència Git tree anterior continua vinculada a `fd61df8...`; els increments de prova no alteren el manifest.
+
+**No canvia cap decisió fiscal ni s'obre el checkout de GRUP/UC-088/UC-130.** Les validacions de UC-047 i UC-058 i el test E2E de PAY es mantenen pendents.
