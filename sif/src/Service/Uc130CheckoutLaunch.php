@@ -140,6 +140,10 @@ final class Uc130CheckoutLaunch
                 || Uc130CourseCheckoutContext::hash($parent['recipient']??null)!==Uc130CourseCheckoutContext::hash($consent['recipient'])) {
                 throw SifException::conflict('UC130 launch does not match its frozen group or fiscal recipient');
             }
+            // Tokens issued before an incident are not reusable while *any*
+            // overlapping commercial handoff is awaiting reconciliation.
+            Uc130CourseCheckoutContext::assertNoReviewedOverlap(
+                $commercial,$grant['group_id'],$grant['enrollment_ids'],true);
             $status=new RedsysCoursePaymentStatusService(new RedsysPaymentIntentRepository(),
                 new RedsysNotificationRepository(),new RedsysCallbackQueueRepository(new UuidGenerator()));
             $results=[];
