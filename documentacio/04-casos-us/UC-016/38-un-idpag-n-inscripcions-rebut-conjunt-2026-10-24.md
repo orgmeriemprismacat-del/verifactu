@@ -158,3 +158,21 @@ Una nova revisió del recorregut `RedsysGroupInvoiceService → GroupConfirmedRe
 S'ha versionat `sif/tests/run-uc016-group-attribution-exact-money-no-db.php@679aeea33d49e35974c3e0d3bccc84013a50ad6c` amb **25 escenaris** que invoquen per reflexió el parser de la classe real, sense necessitat de connexió. **Executat localment** el fragment literal del parser corregit amb PHP 8.4.24: **25 PASS / 0 FAIL**, exit 0 i lint PASS del fragment. **NO EXECUTAT** el runner versionat complet que importa la classe SIF, ni la classe completa amb MySQL, ni Redsys/worker/outbox/E2E. No s'ha de presentar la reproducció acotada com a prova d'integració. Evidència: `documentacio/05-proves-i-evidencies/UC-016/2026-10-25-group-exact-decimal-source-boundary.json`.
 
 **Tancament pendent:** reexecutar les tres regressions d'IDPAG/ledger i aquest runner al checkout real, validar SQL MySQL i concurrència, idempotència del callback bancari, projecció WEB postcommit i release amb PAY-DEV/WEB-DEV. PR #1312 continua DRAFT contra #1099: cap merge, FTP, DDL, flags o desplegament.
+
+
+## Tall 26/10 — identitat íntegra dels lots i execució dels runners exactes
+
+La revisió del recorregut `SharedReceiptLegacyProjectionService → SharedReceiptLegacyLedgerPolicy → WEB` ha detectat que l'adaptador convertia `ID_FACTURA_LINIA`, `ID_INSC_DESTI` i `FISCAL_SOURCE_ID` a `int` abans de validar-los. Fins i tot amb els guards anteriors, una font fiscal malformada podia passar de `'701tail'` a matrícula `701` en aquesta última frontera. **No es tracta d'atribuir un nou import:** el defecte era la possible pèrdua d'identitat en interpretar el ledger.
+
+**Correcció a la candidata #1312 (no a main):**
+- `sif/src/Service/SharedReceiptLegacyProjectionService.php@3a2277c453895b87bd6732d5da35fde256777aa5` preserva els valors SQL originals dels tres identificadors del lot, sense casts.
+- `sif/src/Service/SharedReceiptLegacyLedgerPolicy.php@b35818c2047d26192b94dc2561cd806deaa5dab9` valida `invoice_line_id`, `id_insc` i `fiscal_source_id` com a enters positius o cadenes decimals canòniques dins de rang, abans de reconèixer el lot. Es mantenen la comprovació de titularitat, el conjunt complet de CHARGE i les sumes per inscripció.
+- `sif/tests/run-uc016-grup-postcommit-ledger-no-db.php@8b3612b225f0af3a6655089a57bd143d1395ad10`: quatre regressions noves (16 casos totals) per valors numèrics canònics i identitats amb sufix, zero inicial, notació exponencial, booleans, arrays i overflow.
+
+**Execució local efectiva de les fonts exactes de GitHub, PHP CLI 8.4.24:** els Git blob dels fitxers PHP d'origen i dels quatre runners s'han verificat amb `git hash-object`. S'ha utilitzat un carregador mínim en lloc del bootstrap complet; les dependències del constructor del servei d'atribució s'han simulat quan el runner només comprova el límit pre-SQL. `php -l` PASS i **61 PASS / 0 FAIL** sumant els quatre runners versionats: `8/8` planificació, `16/16` ledger, `12/12` frontera fiscal abans de payment_allocation i `25/25` parseig decimal per reflexió. A més, un harness local independent sobre la política de ledger exacta ha passat `43/43`; el control negatiu, amb conversió anterior reconstruïda (no blob històric exacte), produeix `17` fallades esperades.
+
+**Límits:** aquestes proves no executen SQL contra MySQL, transaccions reals, Redsys, el callback/worker complet, outbox/SMTP, builder estricte, FTP ni el recorregut E2E. Tampoc proven el runner complet `run-uc016-shared-projection-caller-no-db.php` en la seva darrera versió de 15 casos. Els `61 PASS` no són un GO d'entorn.
+
+Evidència canònica d'aquesta continuació: `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-four-runners-php84.json` i `2026-10-26-ledger-lot-identity-php84.json`.
+
+**Integració encara separada:** `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45` i `#1099@701d17a22eb9cf5f3315e412dcbe052151b95132` han divergit (32 commits de main per darrere de #1099; #1099 resta DRAFT i `mergeable=false`). No s'ha mogut #1099, no s'ha fusionat #1312, ni fet DDL, FTP, flags o desplegament. El guard UC-088 multireceptor continua vigent.
