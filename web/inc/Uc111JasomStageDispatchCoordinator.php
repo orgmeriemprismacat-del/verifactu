@@ -15,6 +15,9 @@ if (!class_exists('Uc111JasomStageSourceInspector', false)) {
 if (!class_exists('Uc111JasomStageSessionGuard', false)) {
     require_once __DIR__.'/Uc111JasomStageSessionGuard.php';
 }
+if (!class_exists('Uc111JasomEnrollmentFacts', false)) {
+    require_once __DIR__.'/Uc111JasomEnrollmentFacts.php';
+}
 
 /**
  * Backend-only orchestration for #1109 outbox and #1018 HMAC client.
@@ -52,6 +55,12 @@ final class Uc111JasomStageDispatchCoordinator
         // No reads, claim or remote request under uncommitted WEB writes.
         Uc111JasomStageSessionGuard::assertOutsideTransaction($webDb);
         $first=Uc111JasomStageSourceInspector::inspect($webDb,$idInsc);
+        // Academic facts are persisted WEB witnesses, never fiscal or person
+        // authority. They still must remain identical across the remote call.
+        $facts=Uc111JasomEnrollmentFacts::witness($webDb,$idInsc);
+        if ($facts['idpag']!==$first['idpag']) {
+            throw new RuntimeException('UC111_STAGE_ACADEMIC_SOURCE_CHANGED',503);
+        }
         $raw=$this->source->resolve($webDb,$idInsc,$first['idpag'],$first['fingerprint']);
         $context=Uc111JasomStageTrustedContext::validate(
             $raw,$idInsc,$first['idpag'],$first['fingerprint']
@@ -62,6 +71,11 @@ final class Uc111JasomStageDispatchCoordinator
             $second=Uc111JasomStageSourceInspector::inspect($webDb,$idInsc,'PROCESSING',$token);
             if ($second!==$first) {
                 throw new RuntimeException('UC111_STAGE_SOURCE_CHANGED');
+            }
+            $secondFacts=Uc111JasomEnrollmentFacts::witness($webDb,$idInsc);
+            if ($secondFacts['idpag']!==$second['idpag']
+                || !hash_equals($facts['sha256'],$secondFacts['sha256'])) {
+                throw new RuntimeException('UC111_STAGE_ACADEMIC_SOURCE_CHANGED');
             }
             // Identity and fiscal authority may have been revoked or edited
             // between resolver read and claim; require an identical second
@@ -114,6 +128,11 @@ final class Uc111JasomStageDispatchCoordinator
             );
             if ($afterPay!==$first) {
                 throw new RuntimeException('UC111_STAGE_SOURCE_CHANGED_AFTER_PAY');
+            }
+            $afterFacts=Uc111JasomEnrollmentFacts::witness($webDb,$idInsc);
+            if ($afterFacts['idpag']!==$afterPay['idpag']
+                || !hash_equals($facts['sha256'],$afterFacts['sha256'])) {
+                throw new RuntimeException('UC111_STAGE_ACADEMIC_SOURCE_CHANGED_AFTER_PAY');
             }
             $finalRaw=$this->source->resolve(
                 $webDb,$idInsc,$afterPay['idpag'],$afterPay['fingerprint']
