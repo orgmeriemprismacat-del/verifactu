@@ -710,6 +710,11 @@
       "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
       "target": "../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
       "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "external-front-review.json",
+      "exists": true
     }
   ],
   "failed": 0

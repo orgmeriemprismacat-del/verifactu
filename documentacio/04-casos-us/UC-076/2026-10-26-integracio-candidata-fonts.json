@@ -3,8 +3,8 @@
   "candidate_base": "fff23b69d13cfc0bbbf27d2b228605492c64052f",
   "source_1316": "2ee892600b5adea43c48f55e31f81acf25d29fad",
   "source_1297": "147145f699cfdd7422bbfc366459c9a261995c40",
-  "common_1333": "756858770288101617bcbf0338956fb5245917f4",
-  "policy_1296": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+  "common_1333": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+  "policy_1296": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
   "scope": "refresh existing #1332 only; no competing executor/integrator or branch merges",
   "files": [
     {
@@ -2175,5 +2175,7 @@
     "no_branch_merge": true
   },
   "source_history_note": "Original candidate history and cherry-picks retained in archive/uc075-main-candidate-before-main33-20261026 @8477ccf6884299344a84e2315802daedb41092ad; recomposed on main33 and existing PR updated only with expected-SHA force-with-lease.",
-  "runtime_test_paths_in_current_matrix": 87
+  "runtime_test_paths_in_current_matrix": 87,
+  "common_1333_previous": "756858770288101617bcbf0338956fb5245917f4",
+  "policy_1296_previous": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238"
 }

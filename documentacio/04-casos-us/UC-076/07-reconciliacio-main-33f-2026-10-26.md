@@ -6,9 +6,14 @@ Main reconsultat: **`33f16191f1d8006c94a742e011ddd04162a02a90`**. Ha integrat
 #1297 fins a `147145f699cfdd7422bbfc366459c9a261995c40` mentre es consolidava
 la candidata. No s'ha fet aquell merge des d'aquest front. La font UC-074/075/076
 continua a #1316 **`2ee892600b5adea43c48f55e31f81acf25d29fad`**, no integrada.
-Pantalla comuna #1333 `756858770288101617bcbf0338956fb5245917f4`, UC-005 de
-destinatari; política/productor #1296 `a8e0cb0be880b84cdedf2fde1d108680c9a9c238`,
+Pantalla comuna #1333 `c98f7388d4f7d4d823066f674ad9b86e7502d0c6`, UC-005 de
+destinatari; política/productor #1296 `b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff`,
 encara en branca. No es presumeix integrada cap d'aquestes dues.
+
+Reconsulta posterior a la publicació inicial: els dos fronts han afegit
+recuperació de l'execució UC-005. El seu gateway continua a `rectify.php` i
+la proposta continua de destinatari; no s'atribueix aquella feina a UC-076
+ni s'importen els seus fitxers. La prova estàtica queda a l'evidència nova.
 
 Es continua **la mateixa #1332**, sense una segona candidata ni un executor nou.
 La seva història fins a `fff23b69d` i els cherry-picks font es conserven a

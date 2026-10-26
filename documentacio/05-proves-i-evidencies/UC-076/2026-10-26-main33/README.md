@@ -26,6 +26,7 @@ certificar aquest codi. Els commits posteriors només afegeixen documentació/ev
 - [Lints](lint.json), [inspector](sif-inspector.json), [pins/guards](uc009-provenance.log) i [contracte estàtic UI](aeat-ui-static.log).
 - [Builder](builder.log), [resum/hash del paquet](package-summary.json), [preservació i invariància del codi provat](static-consolidation.json).
 - [Defaults OFF de la configuració UC-074 promoguda](configuration-defaults.json).
+- [Reconsulta final de #1333/#1296 i dependència UC-076](external-front-review.json).
 - [Enllaços nous revalidats](document-links.json).
 - [Regla, recorregut, fonts, recuperació i pendents vigents](../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md).
 
