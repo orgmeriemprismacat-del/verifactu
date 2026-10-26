@@ -226,3 +226,23 @@ Quan es validi explícitament en DEV/TEST/PRE, el servei `Uc047LegacyWebWriterCo
 - `SIF_UC047_WEB_WRITE_PASSWORD` (secret privat, mai versionat).
 
 El servei bloqueja producció i entorns desconeguts, confronta `DATABASE()`, exigeix transaccions i evita compartir PDO amb SIF/WEB reader. Un error després de COMMIT fiscal significa recuperació/REVIEW de projecció, **mai un segon CHARGE o F1**. La CLI d'UC-047 no s'ha d'executar automàticament sense consentiment operatiu. Les proves MySQL8, dues sessions, HMAC/HTTP i worker real continuen ajornades segons #1239. Mai publicar contrasenyes, DSN reals, documents bancaris o dades d'alumnes.
+
+
+## UC-008 · Comprovació d'accions incertes (implementació local, OFF per defecte)
+
+Decisió funcional [DEC-UC008-RECOVERY-BINDING-2026-10-26](../../00-control/01-governanca/DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md),
+aprovada per desenvolupar/provar en local, sense activació al hosting.
+`SIF_UC008_ATOMIC_RECOVERY_ENABLED` absent o diferent de `1` conserva el camí
+anterior. Amb `1`, només s'admet `SIF_ENV=test` sobre BD real `sif_test*`, o
+`development/dev` sobre BD real `sif_dev`; PRE/PROD es rebutgen. Els tests
+activen la flag únicament dins de fixtures/contenidors efímers. No s'ha afegit
+a cap configuració efectiva o plantilla d'activació.
+
+La migració additiva `2026_10_26_000001_add_atomic_incident_commands.sql` és
+codi candidat i només s'ha aplicat a MySQL sintètic local. No és la proposta
+antiga de taula de #1176: hi ha actor mutex, reserva mínima i binding append-only,
+amb OPEN sense incident_id previ. No activar la flag sense esquema InnoDB i
+permisos correctes. Aquest mode no importa ni habilita
+`SIF_UC008_DURABLE_PREPARE_ENABLED`; ambdues flags iguals a 1 es rebutgen; tots dos fronts s'han de reconciliar abans
+d'una futura composició operativa. Retenció/revisió productives i desplegament
+continuen pendents i no es dedueixen de la implementació local.

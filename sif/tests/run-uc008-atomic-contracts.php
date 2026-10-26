@@ -61,7 +61,7 @@ $check('Repository owns transaction only when not already active', str_contains(
 $check('Repository commits owned transaction', str_contains($journal, 'if ($ownsTransaction)') && str_contains($journal, '$db->commit()'));
 $check('Repository rolls back owned transaction on error', str_contains($journal, '$db->rollBack()') && str_contains($journal, 'catch (\\Throwable $exception)'));
 $check('Repository appends one OPEN action to journal', str_contains($journal, "(new IncidentActionRepository())->append(") && str_contains($journal, "'action_type' => 'OPEN'"));
-$check('Repository uses stable action idempotency key', str_contains($journal, "'INCIDENT|OPEN|' . hash('sha256', $seed)"));
+$check('Repository uses stable action idempotency key', str_contains($journal, "'INCIDENT|OPEN|' . hash('sha256', \$seed)"));
 $check('Repository persists no extra OPEN on reuse', str_contains($journal, "if (!(\$result['reused'] ?? false))"));
 $check('Service opens incident and OPEN journal inside one transaction', str_contains($serviceOpen, '->openDetailed(') && str_contains($serviceOpen, '->actions->append(') && str_contains($serviceOpen, '$this->transactions->run($operation)'));
 $check('Service keeps privacy projections outside OPEN mutation', str_contains($service, 'private function publicIncident(') && str_contains($service, 'private function publicAction('));

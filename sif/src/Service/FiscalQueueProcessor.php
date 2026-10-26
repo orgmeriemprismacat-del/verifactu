@@ -47,6 +47,10 @@ final class FiscalQueueProcessor
             $this->transactions->run(function (\PDO $db) use ($item): void {
                 $this->queue->assertImmutablePayload($db, $item, new PayloadIdempotencyValidator());
             });
+        } catch (\PDOException $exception) {
+            // A failed read is not evidence of fiscal payload corruption.
+            // No remote attempt has started: use the bounded retry policy.
+            return $this->failure($item, $exception);
         } catch (\Throwable $exception) {
             return $this->integrityFailure($item, $exception);
         }
@@ -340,10 +344,26 @@ final class FiscalQueueProcessor
             throw new \InvalidArgumentException('Stale lock threshold must be at least 60 seconds.');
         }
 
-        $now ??= new \DateTimeImmutable('now');
-        $lockedBefore = $now->modify('-' . $olderThanSeconds . ' seconds')->format('Y-m-d H:i:s');
+        return $this->transactions->run(function (\PDO $db) use ($olderThanSeconds, $now): int {
+            // Claims persist LOCKED_AT with this MySQL session's NOW(). Read
+            // one cutoff in the same clock and reuse it for selection/update,
+            // even if the statements cross a second boundary. An injected
+            // clock is an instant, converted to the session timezone by MySQL.
+            $clock = $db->prepare($now === null
+                ? 'SELECT DATE_SUB(NOW(), INTERVAL ? SECOND)'
+                : 'SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)');
+            $clock->execute($now === null
+                ? [$olderThanSeconds]
+                : [$now->getTimestamp(), $olderThanSeconds]);
+            $lockedBefore = $clock->fetchColumn();
+            if (!is_string($lockedBefore)
+                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $lockedBefore) !== 1
+            ) {
+                throw new \RuntimeException('AEAT stale recovery database clock is unavailable.');
+            }
+            // PDO may expose redundant fractional zeros for these second-resolution expressions.
+            $lockedBefore = substr($lockedBefore, 0, 19);
 
-        return $this->transactions->run(function (\PDO $db) use ($lockedBefore): int {
             $stmt = $db->prepare(
                 "SELECT ID, UUID_FACTURA
                  FROM fiscal_queue
@@ -442,19 +462,35 @@ final class FiscalQueueProcessor
 
     private function failure(array $item, \Throwable $exception): array
     {
-        $delay = min(
-            $this->maxRetrySeconds,
-            $this->baseRetrySeconds * (2 ** max(0, (int) $item['ATTEMPTS'] - 1))
-        );
-        $nextRetryAt = (new \DateTimeImmutable('now'))
-            ->modify('+' . $delay . ' seconds')
-            ->format('Y-m-d H:i:s');
+        // Saturating integer backoff: even an extreme attempt count cannot
+        // overflow to a float or produce a scientific-notation SQL interval.
+        $delay = $this->baseRetrySeconds;
+        for ($attempt = 1; $attempt < (int) $item['ATTEMPTS'] && $delay < $this->maxRetrySeconds; ++$attempt) {
+            $delay = $delay > intdiv($this->maxRetrySeconds, 2)
+                ? $this->maxRetrySeconds
+                : $delay * 2;
+        }
 
         $outcome = $this->transactions->run(function (\PDO $db) use (
             $item,
             $exception,
-            $nextRetryAt
+            $delay
         ): array {
+            $nextRetryAt = null;
+            if ((int) $item['ATTEMPTS'] < $this->maxAttempts) {
+                // The claim's due check also uses MySQL NOW(). Never schedule
+                // this DATETIME using the PHP host's timezone or wall clock.
+                $clock = $db->prepare('SELECT DATE_ADD(NOW(), INTERVAL ? SECOND)');
+                $clock->execute([$delay]);
+                $nextRetryAt = $clock->fetchColumn();
+                if (!is_string($nextRetryAt)
+                    || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $nextRetryAt) !== 1
+                ) {
+                    throw new \RuntimeException('AEAT retry database clock is unavailable.');
+                }
+                // Match the queue DATETIME(0) without discarding any non-zero precision.
+                $nextRetryAt = substr($nextRetryAt, 0, 19);
+            }
             $status = $this->queue->fail(
                 $db,
                 $item,
@@ -483,7 +519,7 @@ final class FiscalQueueProcessor
                 ]);
             }
 
-            return ['status' => $status, 'incident' => $incident];
+            return ['status' => $status, 'incident' => $incident, 'next_retry_at' => $nextRetryAt];
         });
 
         $status = $outcome['status'];
@@ -495,7 +531,7 @@ final class FiscalQueueProcessor
             'queue_id' => (int) $item['ID'],
             'attempts' => (int) $item['ATTEMPTS'],
             'queue_status' => $status,
-            'next_retry_at' => $status === 'RETRY' ? $nextRetryAt : null,
+            'next_retry_at' => $status === 'RETRY' ? $outcome['next_retry_at'] : null,
             'incident_id' => is_array($incident) ? $incident['incident_id'] : null,
             'uuid_incident' => is_array($incident) ? $incident['uuid_incident'] : null,
             'error' => $exception->getMessage(),
