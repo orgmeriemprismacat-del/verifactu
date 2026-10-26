@@ -1,0 +1,77 @@
+[
+  {
+    "file": "intranet/SifInternalApiClient.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/SifInternalApiClient.php\n"
+  },
+  {
+    "file": "intranet/LegacyInvoiceReadContext.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/LegacyInvoiceReadContext.php\n"
+  },
+  {
+    "file": "intranet/LegacyInvoiceReadAuthorization.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/LegacyInvoiceReadAuthorization.php\n"
+  },
+  {
+    "file": "intranet/LegacyInvoiceMutationAuthorization.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/LegacyInvoiceMutationAuthorization.php\n"
+  },
+  {
+    "file": "intranet/SifAuthenticatedActor.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/SifAuthenticatedActor.php\n"
+  },
+  {
+    "file": "intranet/IntranetMutationCsrf.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/IntranetMutationCsrf.php\n"
+  },
+  {
+    "file": "intranet/ConnexioIntranet.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/ConnexioIntranet.php\n"
+  },
+  {
+    "file": "intranet/ConnexioWeb.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/ConnexioWeb.php\n"
+  },
+  {
+    "file": "intranet/InvoiceReadDatabaseConnection.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/InvoiceReadDatabaseConnection.php\n"
+  },
+  {
+    "file": "intranet/Text.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Text.php\n"
+  },
+  {
+    "file": "intranet/Usuari.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Usuari.php\n"
+  },
+  {
+    "file": "intranet/Intranet.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Intranet.php\n"
+  },
+  {
+    "file": "intranet/IntranetProva.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/IntranetProva.php\n"
+  },
+  {
+    "file": "intranet/LegacyConnexioWeb.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/LegacyConnexioWeb.php\n"
+  },
+  {
+    "file": "intranet/inc/comprovarSessio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/inc/comprovarSessio.php\n"
+  }
+]

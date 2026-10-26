@@ -1,5 +1,72 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC075-IMPLEMENTACIO-2026-10-26-01 — recorregut complet preparat
+
+**ACORDADA per instrucció expressa de la responsable:** completar el codi UC-075
+en el front existent #1316, absorbint la correcció #1323, amb recuperació de
+l'ALTA d'una anul·lació rebutjada, executor auditat, adaptador Intranet i
+manifest additiu. [Decisió i procedència](DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md).
+Causes/rols reals i validació fiscal pendents; flags OFF, allowlists buides.
+No modifica les regles d'UC-076 ni el front AEAT #1297, no autoritza merge,
+desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
+[dossier UC-075](../../documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md).
+
+## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
+
+**Consolidació entrada comuna sobre main cf062:** #1316 `fa0ceb6a6` + #1333 `3eb803f4a` a la mateixa #1332, preservant UC005 concurrent. [Recorregut, fonts i pendents](../../documentacio/04-casos-us/UC-076/09-consolidacio-entrada-comuna-2026-10-26.md). SUPERADA PARCIALMENT la manca d’entrada d’aquesta variant; sense activació, merge o validació d’entorn.
+
+
+**Continuació d'entrada comuna:** el mateix encàrrec es materialitza amb context
+de factura autoritzat, POST de navegació protegit i consum del workflow UC-076
+existent. Suport a #1316 i hooks a la mateixa #1333, sense segon classificador.
+[Contracte i proves](../../documentacio/04-casos-us/UC-076/08-entrada-comuna-2026-10-26.md).
+**SUPERADA PARCIALMENT** la manca d'entrada comuna d'aquesta variant; altres
+sortides UC-074 i verificacions d'entorn es mantenen al seu abast/propietari.
+**Reconsulta de main després del seu avanç a `33f16191f`:** #1297 ja hi és
+integrada i es conserva byte a byte. La candidata #1332 hi afegeix el codi
+UC-074/075/076 de #1316. [Reconciliació i verificació vigents](../../documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md).
+S'aplica `DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01`: tres intents totals per
+defecte, incidència/revisió en esgotar-los, REVIEW/UNCERTAIN sense autoreenviament.
+**SUPERADA** la motivació antiga que tractava la proposta d'alertes com a
+bloqueig d'implementació. La proposta no canvia llindars ni autoritza operació.
+
+**Consolidació a la candidata existent #1332:** per continuació expressa de
+l'encàrrec, es recull el codi #1316 `2ee8926` i l'actualització AEAT #1297
+`1701621`, mantenint els propietaris, els SHA i els guardes. [Regla d'integració,
+resolucions i proves](../../documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md).
+No hi ha nou executor ni ratificació implícita de
+`PROP-UC054-QUEUE-HEAD-2026-10-18-01`; continuen OFF, sense merge, BD o desplegament.
+
+**Continuació de l'encàrrec:** consumidor Intranet específic sobre el mateix
+contracte i executor, amb confirmació i recuperació duradora de la mateixa
+operació. [Rutes, procedència i dependències de codi](../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+79 comprovacions noves PASS; pantalla comuna i #1332 pendents dels seus fronts.
+No incorpora causes/rols reals ni activa configuració. La nota de backend
+següent continua vigent per al seu perímetre.
+
+**Encàrrec exprés de la responsable:** implementar UC-076. [Abast, font i límits](DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md).
+Continuació al front propietari #1316 amb la font `fiscal_snapshot` immutable de
+l'ALTA, mapper/executor canònics, proposta/confirmació, registre/control/cua/audit
+atòmics i consulta/recuperació per aprovació. Codi `de479894352dc6b3d0e8036d987b1a198352bb9b`;
+22 casos SQL SQLite en memòria PASS. No és un criteri fiscal nou: causes/rols reals
+continuen subjectes a la seva política i flags OFF. La nota següent és **SUPERADA
+PARCIALMENT PER aquesta implementació** quant a font, control i recorregut backend;
+es conserven els seus SHA/evidències i els límits main/entorn/desplegament.
+
+## 2026-10-26 · UC-076 — revalidació tècnica, sense nova regla fiscal
+
+Base `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`; [dossier revalidat](../../documentacio/04-casos-us/UC-076/README.md).
+Es preserva la política canònica de correccions de 10/10: subsanació com a nou
+`RegistroAlta` de la mateixa factura, sense moviment econòmic. La fotografia
+antiga del 23/09 sobre `SIN_REGISTRO_PREVIO` queda **SUPERADA PER** la taula del
+§4 de la política de 10/10 (PENDING/PENDING/0 intents), no per una nova decisió fiscal.
+Correccions tècniques en branca: text fiscal sense coercions i transaccions sense
+èxit si BEGIN/COMMIT retornen false, conservant l'error primari si falla el rollback.
+**Codi `d1125b2344fd5e2eb8f278b3dbdb1730d0284059`, 32 tests PASS locals**;
+main i #1316 diferenciats. Font autoritativa, contracte/consumidor UC-074, variants
+i permisos encara pendents; **PENDENT VALIDACIÓ FISCAL**, proves d'entorn ajornades,
+sense merge, migració, flags o desplegament. No declara UC-076 acabada.
+
 ## 2026-10-24 · DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01 — paquet únic de consolidació
 
 **ACORDADA EXPRESSAMENT per la responsable (24/10/2026):** UC-002, UC-023, UC-047 i UC-058 estan vinculades i s'han de consolidar com **un sol recorregut**. No considerar implementada completament la unitat mentre algun productor, consumidor, journal, worker, DDL necessari o enllaç de pantalla obligatori continuï només en una PR draft o staged. El cobrament únic SIF, la primera F1 quan correspon, la projecció WEB postcommit i la notificació de rebut tenen propietaris separats però criteri de completitud conjunt. **No confondre integració de codi amb validació d'entorn, GO o desplegament**; 503/410/flags OFF i proves ajornades #1239 continuen. Preservar el SAVE_SEND de notes separat d'UC-058 i de les seves notificacions de rebut. [Decisió canònica, alternatives, evidència i pendents](DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md).
