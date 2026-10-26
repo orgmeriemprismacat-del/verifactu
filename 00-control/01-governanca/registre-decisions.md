@@ -2364,3 +2364,7 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+## 2026-10-26 · DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01 — regla preexistent de tres intents i incidència
+
+Confirmació expressa de la responsable de la regla documentada a UC077: retry limitat de cua (3 intents totals per defecte segons contracte existent) i, en esgotar-lo, incidència/revisió; resultats remots incerts no s'autoreenvien. [Regla, procedència i rectificació del dictamen](../../documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md). **SUPERAT PARCIALMENT** el bloqueig del dictamen anterior que exigia tornar a decidir la política de reintents a partir d'una proposta d'alertes. No s'alteren els llindars ni s'aproven salts de cadena, reobertura de DEAD_LETTER, flags, entorn o desplegament. La integració de #1297 queda autoritzada per la responsable si la certificació de tota la UC054 és positiva; no és una autorització operativa AEAT.

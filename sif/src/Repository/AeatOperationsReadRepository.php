@@ -3,12 +3,16 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\AeatQueueHeadJsonProjection;
 
 final class AeatOperationsReadRepository
 {
     public function summary(\PDO $db): array
     {
         $queue = (new FiscalQueueMetricsRepository())->snapshot($db);
+        // JSON consumers must see the exact fiscal queue BIGINT, never a
+        // rounded JavaScript Number. Preserve the UC-054 metrics policy.
+        $queue['head'] = AeatQueueHeadJsonProjection::project($queue['head'] ?? null);
         $attempts = [];
         foreach ($db->query(
             'SELECT STATUS, COUNT(*) AS TOTAL FROM aeat_submission_attempt GROUP BY STATUS'
@@ -21,7 +25,13 @@ final class AeatOperationsReadRepository
             'attempts' => $attempts,
             'open_incidents' => (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
-                 WHERE ESTAT = 'OPEN' AND TIPUS_INCIDENCIA LIKE 'AEAT_%'"
+                 WHERE ESTAT = 'OPEN'
+                   AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                        OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT'
+                        OR TIPUS_INCIDENCIA IN (
+                            'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                            'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE'
+                        ))"
             )->fetchColumn(),
         ];
     }
@@ -49,7 +59,12 @@ final class AeatOperationsReadRepository
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['ID'] = (string) $row['ID'];
+        }
+        unset($row);
+        return $rows;
     }
 
     public function detail(\PDO $db, int $queueId): array
@@ -72,6 +87,7 @@ final class AeatOperationsReadRepository
         if ($item === false) {
             throw SifException::notFound('AEAT queue item not found');
         }
+        $item['ID'] = (string) $item['ID'];
 
         $attempts = $db->prepare(
             'SELECT UUID_ATTEMPT, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH,
@@ -102,7 +118,13 @@ final class AeatOperationsReadRepository
         $incidents = $db->prepare(
             "SELECT ID, TIPUS_INCIDENCIA, ESTAT, DETAILS, CREATED_AT, UPDATED_AT
              FROM errors_verifactu
-             WHERE UUID_FACTURA = ? AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+             WHERE UUID_FACTURA = ?
+               AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                    OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT'
+                    OR TIPUS_INCIDENCIA IN (
+                        'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                        'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE'
+                    ))
              ORDER BY ID DESC LIMIT 50"
         );
         $incidents->execute([$item['UUID_FACTURA']]);

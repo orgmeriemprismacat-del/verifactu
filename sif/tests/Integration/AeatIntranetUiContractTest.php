@@ -9,17 +9,22 @@ final class AeatIntranetUiContractTest
     public function testPanelUsesAuthenticatedServerSideBoundaryAndCsrfForReconciliation(): void
     {
         $root = dirname(__DIR__, 3);
-        $page = $this->read($root . '/codi-drive/intranet-actual/sif-registres-aeat.php');
-        $js = $this->read($root . '/codi-drive/intranet-actual/js/sif-registres-aeat.js');
-        $generalJs = $this->read($root . '/codi-drive/intranet-actual/js/general_v5.js');
-        $bridge = $this->read($root . '/codi-drive/intranet-actual/ajax/sif/sifAeat.php');
-        $client = $this->read($root . '/codi-drive/intranet-actual/SifInternalAeatClient.php');
+        $page = $this->read($root . '/intranet/sif-registres-aeat.php');
+        $js = $this->read($root . '/intranet/js/sif-registres-aeat.js');
+        $bridge = $this->read($root . '/intranet/ajax/sif/sifAeat.php');
+        $client = $this->read($root . '/intranet/SifInternalAeatClient.php');
         $api = $this->read($root . '/sif/public/api/aeat/operations.php');
         $config = $this->read($root . '/sif/config/sif.php');
 
-        Assert::stringContainsString("getenv('SIF_AEAT_READ_ROLES')", $page);
-        Assert::stringContainsString('array_intersect($sessionRoles, $aeatReadRoles)', $page);
-        Assert::stringContainsString('http_response_code(403)', $page);
+        $access = $this->read($root . '/intranet/SifAeatAccess.php');
+        Assert::stringContainsString('SifAeatAccess::open()', $page);
+        Assert::stringContainsString('SifAeatAccess::open()', $bridge);
+        Assert::stringContainsString("getenv('SIF_AEAT_READ_ROLES')", $access);
+        Assert::stringContainsString('LegacyInvoiceReadContext::open(self::PAGE)', $access);
+        Assert::stringContainsString('array_intersect($roles, $readRoles)', $access);
+        Assert::stringContainsString("'AEAT read access denied', 403", $access);
+        Assert::same(false, str_contains($page, 'unserialize('));
+        Assert::same(false, str_contains($bridge, 'unserialize('));
         Assert::stringContainsString('sif_aeat_csrf', $page);
         Assert::stringContainsString('random_bytes(32)', $page);
         Assert::stringContainsString('sif-registres-aeat.js', $page);
@@ -53,7 +58,9 @@ final class AeatIntranetUiContractTest
             $js
         );
         Assert::stringContainsString("get('queue_id')", $js);
-        Assert::stringContainsString('loadDetail(Number(deepQueueId))', $js);
+        Assert::stringContainsString('loadDetail(deepQueueId)', $js);
+        Assert::stringContainsString('const exactQueueId = queueIdText(queueId);', $js);
+        Assert::stringContainsString('queue_id: exactQueueId', $js);
 
         Assert::stringContainsString("REQUEST_METHOD", $bridge);
         Assert::stringContainsString("!== 'POST'", $bridge);
@@ -82,9 +89,24 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('$canReconcile = $hasReadRole && $hasReconcileRole;', $api);
         Assert::stringContainsString("'reconcile' => \$canReconcile", $api);
         Assert::stringContainsString('AeatPreflight', $api);
+        foreach (['MigrationRunner', 'InvoiceTypeCoverageAuditService', 'schema_ready',
+            'declared_invoice_scope_valid', 'required_checks', 'SIF AEAT operation failed'] as $token) {
+            Assert::stringContainsString($token, $api);
+        }
+        Assert::stringContainsString('requiredChecks.has(key)', $js);
+        Assert::stringContainsString('data.queue_alerts', $js);
+        Assert::stringContainsString('data.queue_head', $js);
+        Assert::stringContainsString('AEAT_FLOW_CONTROL_HOLD', $this->read(
+            $root . '/sif/src/Service/AeatQueueOperationalAlerts.php'
+        ));
+        Assert::stringContainsString("'N/A'", $js);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
 
-        foreach ([$page, $js, $generalJs] as $browserSource) {
+        Assert::same(false, str_contains($page, '/js/general_v5.js'));
+        Assert::same(false, str_contains($page, '/css/general.min.css'));
+        Assert::same(false, str_contains($page, '/css/general_v5.min.css'));
+        Assert::stringContainsString('aria-label="Navegació SIF"', $page);
+        foreach ([$page, $js] as $browserSource) {
             if (str_contains($browserSource, 'https://intranet.prisma.cat/')) {
                 Assert::fail('UC-009 browser assets and AJAX must remain same-origin for preproduction.');
             }
@@ -98,7 +120,7 @@ final class AeatIntranetUiContractTest
     public function testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload(): void
     {
         $root = dirname(__DIR__, 3);
-        $js = $this->read($root . '/codi-drive/intranet-actual/js/sif-registres-aeat.js');
+        $js = $this->read($root . '/intranet/js/sif-registres-aeat.js');
         $repository = $this->read($root . '/sif/src/Repository/AeatOperationsReadRepository.php');
 
         foreach (['SENT', 'ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED', 'REVIEW', 'DEAD_LETTER'] as $status) {
@@ -109,7 +131,14 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('FISCAL_ORDER', $js);
         Assert::stringContainsString('UUID_ATTEMPT', $js);
 
-        foreach (['XML_PAYLOAD', 'PAYLOAD_JSON', 'request.xml', 'response.xml'] as $protected) {
+        $page = $this->read($root . '/intranet/sif-registres-aeat.php');
+        Assert::stringContainsString('ENVIRONMENT', $js);
+        Assert::stringContainsString('RELEASE_ID', $js);
+        Assert::stringContainsString('Entorn AEAT', $page);
+        Assert::stringContainsString('Release', $page);
+        Assert::stringContainsString('RELEASE_ID', $repository);
+
+        foreach (['XML_PAYLOAD', 'PAYLOAD_JSON', 'request.xml', 'response.xml', 'RELEASE_GATE_FILE'] as $protected) {
             if (str_contains($repository, "SELECT {$protected}") || str_contains($js, $protected)) {
                 Assert::fail('AEAT operational panel must not expose protected fiscal payload: ' . $protected);
             }
@@ -119,7 +148,7 @@ final class AeatIntranetUiContractTest
     public function testReconciliationUiNeverOffersASecondSoapSubmission(): void
     {
         $root = dirname(__DIR__, 3);
-        $js = $this->read($root . '/codi-drive/intranet-actual/js/sif-registres-aeat.js');
+        $js = $this->read($root . '/intranet/js/sif-registres-aeat.js');
         $api = $this->read($root . '/sif/public/api/aeat/operations.php');
         $service = $this->read($root . '/sif/src/Service/AeatReviewReconciliationService.php');
         $evidenceService = $this->read(
@@ -128,7 +157,14 @@ final class AeatIntranetUiContractTest
 
         Assert::stringContainsString('reconciled_without_resend', $service);
         Assert::stringContainsString('REQUEST_HASH', $service);
-        Assert::stringContainsString('Only the latest AEAT submission attempt', $service);
+        $latestGuard = $this->read(
+            $root . '/sif/src/Service/AeatLatestSubmissionAttemptGuard.php'
+        );
+        Assert::stringContainsString('AeatLatestSubmissionAttemptGuard::assertLatest', $service);
+        Assert::stringContainsString('Only the latest AEAT submission attempt', $latestGuard);
+        Assert::stringContainsString('LIMIT 2 FOR UPDATE', $latestGuard);
+        Assert::stringContainsString('latestMatches.length === 1', $js);
+        Assert::stringContainsString('uniqueLatest &&', $js);
         Assert::stringContainsString('AeatReviewReconciliationService', $api);
         Assert::stringContainsString('reconciled_without_resend', $evidenceService);
         Assert::stringContainsString('readVerifiedPair', $evidenceService);
