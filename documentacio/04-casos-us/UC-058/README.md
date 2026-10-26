@@ -93,3 +93,8 @@ El dispatcher conserva ara l'ACK monetari confirmat si un consumidor opcional fa
 
 
 **UC-058 · 24/10/2026 — vinculació amb el rebut fiscal del COMMIT:** el runtime exigeix, a més de `PROJECTED` i `VERIFIED`, que `uuid_factura`, `inscription_id` i `uuid_payment` coincideixin amb els valors originals de la F1+CHARGE. Una prova absent/contradictòria retorna `PENDING / UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED`, sense SMTP ni pagament nou. [Dossier del gate](2026-10-24-guard-resum-uc047-postcommit.md). Tests natius i MySQL **NO EXECUTATS** per #1239; codi només a #1221 fins a autorització de merge.
+
+
+## 26/10/2026 — identitat del payload independent de l'ordre JSON
+
+Corregit en candidata #1221 el composer de rebut manual: ordena només les claus del payload pla abans de comparar tipus i valors estrictament. Una reordenació JSON no invalida per si sola un rebut; camps absents/addicionals o alterats continuen fallant. Regressions afegides al runner manual existent, **NO EXECUTADES en PHP**. [Dossier i límits](2026-10-26-manual-receipt-json-object-order.md). No canvia idempotència, destinatari, SMTP, flags, pagaments ni recuperador #1218. Sense merge o desplegament.

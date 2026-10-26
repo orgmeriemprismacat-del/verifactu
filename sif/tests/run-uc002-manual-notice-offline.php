@@ -155,6 +155,23 @@ function uc002NoticeDbs(array $f): array
     return [$sif, $web];
 }
 
+
+/** Flat outbox fixture; deliberately allows JSON member order to vary. */
+function uc058ManualOutboxRow(array $plan, array $payload): array
+{
+    $row = ['STATUS'=>'PENDING', 'PAYLOAD_JSON'=>json_encode($payload),
+        'NEXT_ATTEMPT_AT'=>null];
+    foreach ([
+        'idempotency_key'=>'IDEMPOTENCY_KEY', 'template_code'=>'TEMPLATE_CODE',
+        'template_version'=>'TEMPLATE_VERSION', 'recipient_type'=>'RECIPIENT_TYPE',
+        'recipient_hash'=>'RECIPIENT_HASH', 'uuid_payment'=>'UUID_PAYMENT',
+        'uuid_factura'=>'UUID_FACTURA', 'correlation_id'=>'CORRELATION_ID',
+    ] as $key=>$column) {
+        $row[$column] = $plan[$key];
+    }
+    return $row;
+}
+
 $cases = [
     'confirmed manual receipt has stable payment scoped key' => static function (): void {
         $f = uc002NoticeFixture();
@@ -515,6 +532,55 @@ $cases = [
         ];
         Assert::throws(SifException::class, static fn() => (new ManualCourseReceiptMailComposer())->prepare($sif,$web,$row));
     },
+    'UC058 reordered JSON object preserves ordinary and installment receipt' => static function (): void {
+        foreach ([uc002NoticeFixture(), uc023InstallmentNoticeFixture()] as $f) {
+            [$sif,$web] = uc002NoticeDbs($f);
+            $p = uc002NoticePlan($f);
+            $row = uc058ManualOutboxRow($p, array_reverse($p['payload'], true));
+            $composer = new ManualCourseReceiptMailComposer();
+            $expected = $composer->prepare($sif,$web,uc058ManualOutboxRow($p,$p['payload']));
+            Assert::same($expected, $composer->prepare($sif,$web,$row));
+            $row['STATUS'] = 'SENDING';
+            Assert::same($expected, $composer->prepare($sif,$web,$row));
+        }
+    },
+    'UC058 reordered payload never relaxes field or scalar type identity' => static function (): void {
+        foreach ([uc002NoticeFixture(), uc023InstallmentNoticeFixture()] as $f) {
+            [$sif,$web] = uc002NoticeDbs($f);
+            $p = uc002NoticePlan($f);
+            $base = array_reverse($p['payload'], true);
+            $missing = $base; unset($missing['method']);
+            $extra = $base; $extra['unexpected'] = null;
+            $changed = $base; $changed['receipt_amount'] = '80.01';
+            $numeric = $base; $numeric['receipt_amount'] = 80;
+            $stringId = $base; $stringId['id_insc'] = '42';
+            $nested = $base; $nested['method'] = ['TRANSFERENCIA'];
+            foreach ([$missing,$extra,$changed,$numeric,$stringId,$nested] as $payload) {
+                $row = uc058ManualOutboxRow($p,$payload);
+                Assert::throws(SifException::class, static fn() =>
+                    (new ManualCourseReceiptMailComposer())->prepare($sif,$web,$row), 409);
+            }
+        }
+    },
+    'UC058 reordered JSON worker preview stays read only' => static function (): void {
+        foreach ([uc002NoticeFixture(), uc023InstallmentNoticeFixture()] as $f) {
+            [$sif,$web] = uc002NoticeDbs($f);
+            $p = uc002NoticePlan($f);
+            $row = uc058ManualOutboxRow($p,array_reverse($p['payload'],true));
+            $uuid = '33333333-3333-4333-8333-333333333333';
+            $sif->source['notice'] = [$row + ['UUID_NOTIFICATION'=>$uuid]];
+            $worker = new ManualCourseReceiptDeliveryWorker(
+                new NotificationOutboxDeliveryService(new UuidGenerator()),
+                new ManualCourseReceiptMailComposer()
+            );
+            $out = $worker->processOne($sif,$web,$uuid,false);
+            Assert::same('SIMULATED_READY',$out['status']);
+            Assert::same(false,$out['sent']);
+            Assert::same(0,$sif->commits);
+            Assert::same(0,$sif->rollbacks);
+        }
+    },
+
 ];
 
 $passed = $failed = 0;
