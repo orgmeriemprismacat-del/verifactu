@@ -1,0 +1,40 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-26",
+  "pr": 1334,
+  "branch": "integration/uc016-guards-release-combined-20261026",
+  "production": {
+    "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "sha": "b93caf3c6f5a3d62819817d861b3e2cc01cfcb3f",
+    "preserved_main_guard": "Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag()",
+    "preserved_integrator_guard": "SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection()",
+    "legacy_ownership_guard_sha": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
+    "fraction_ingress_guard_sha": "5be28a7d33c89af5c2f8fe214779740428589c1b",
+    "behavior": "UC130 guard is outer wrapper; UC088 guard runs inside before validation, lookup, SIF transaction, Redsys intent/order. UC130 only active with PRISMA_UC130_ENABLED=1 and remains fail-closed in supported dev/test db.",
+    "scope": "Reconcile already-written code from main and #1099, no new fiscal policy or flags."
+  },
+  "regression": {
+    "path": "sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php",
+    "sha": "4094b5a34055c037264a3856751315ad87dcd36c",
+    "authored_cases": 8,
+    "cases": "UC088 direct, nested and empty selected recipient metadata; nested recipient three levels down; excessive depth returns 422; malformed commercial IDPAG; UC130 preopened SIF/WEB transactions.",
+    "status": "PUBLISHED_NOT_EXECUTED_NATIVE",
+    "php_lint": "NOT_EXECUTED_ON_EXACT_BLOBS",
+    "static_verification": {
+      "status": "PASS_STATIC",
+      "assertions": 8
+    },
+    "ci_workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
+    "ci_sha": "d3dfeea03ad94dd6710841cbf48b509232fb39ec",
+    "real_mysql_lock_behavior": "NOT_EXECUTED",
+    "why_two_more": "Prove bounded recursive UC088 guard rejects deep selection and excessive nested metadata before SIF SQL or bank intent"
+  },
+  "other_validations": {
+    "native_node_builder_safety": "PASS 35/35 in isolated synthetic tree; see 2026-10-26-native-builder-pack-privacy-node22.json",
+    "native_php_projector": "PASS 18/18 on exact GitHub blobs; see 2026-10-26-native-projector-postcommit-php84.json",
+    "other_native_php_runners": "PASS 61/61 prior local evidence",
+    "dev_integration": "NOT_EXECUTED",
+    "merge": "NOT_MERGED"
+  },
+  "release_status": "DRAFT_NO_MERGE_NO_DEPLOY_NO_DDL_NO_FLAGS_NO_BANK"
+}

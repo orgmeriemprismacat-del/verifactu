@@ -31,6 +31,19 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        // Preserve the UC-130 ownership authority already present in main.
+        // The UC-088 selected-recipient rejection remains inside the guarded
+        // operation, before any Redsys intent/order or SIF transaction.
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
+            $sifDb,
+            $legacyDb,
+            $input['idpag'] ?? null,
+            fn (): array => $this->createInternal($sifDb, $legacyDb, $input)
+        );
+    }
+
+    private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    {
         // UC-088: cannot silently turn a selected recipient fraction into
         // an operation-wide GRUP charge.
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
