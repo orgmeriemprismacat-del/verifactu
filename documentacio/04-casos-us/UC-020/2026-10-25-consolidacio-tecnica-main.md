@@ -1,5 +1,7 @@
 # UC-020/020a/020b/020c/020d · Consolidació tècnica sobre main
 
+**Continuació 26/10/2026:** [dossier 62, main reconciliat i respostes finals](../UC-020b/62-reconciliacio-main-i-respostes-finals-2026-10-26.md). Base entrant `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`, incorporada només a la branca de treball, i codi nou `9d3280777fefc8065ffdc558cec06307c969e619`. Aquest document conserva la fotografia del primer tall; no descriu el head actual de #1317. Proves actuals: 42 runners documentals, 27 Node; reconciliació 16 runners/preview66/saldo67. Pendents privats i d'entorn detallats al dossier nou, sense nova aprovació ni merge a main.
+
 Data local: 25/10/2026 (Europe/Madrid). **Candidat per revisar i integrar; sense merge ni desplegament.**
 
 ## Referències immobilitzades abans dels canvis
