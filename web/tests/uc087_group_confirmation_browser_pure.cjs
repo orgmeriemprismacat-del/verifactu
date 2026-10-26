@@ -23,7 +23,7 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(page.includes("$endpoint = '/ajax/mostrar_confirmacio_inscripcio_grup.php'") && ajax.includes("PayBrowserAccess::token('/ajax/mostrar_confirmacio_inscripcio_grup.php')"), 'same endpoint-specific cookie binding');
   check(routes.includes("'descompte-curs-grup/confirmacio' => 'pagina_confirmacio_inscripcio_grup.php'") && routes.includes("'descompte-amic/confirmacio' => 'pagina_confirmacio_descompte_grup.php'"), 'dedicated GRUP route; parked AMICS unchanged');
   check(router.includes("['packs/confirmacio', 'descompte-curs-grup/confirmacio']"), 'GRUP POST allowed by exact route');
-  check(enrollmentPage.indexOf('prisma-pay.js?ver=2') < enrollmentPage.indexOf('mostrarDescompteGrup.min.js?ver=uc087-group-confirmation-20261026'), 'enrollment loads same-environment PAY helper before ACK bundle');
+  check(enrollmentPage.indexOf('prisma-pay.js?ver=2') < enrollmentPage.indexOf('mostrarDescompteGrup.min.js?ver=uc087-group-staging-20261026'), 'enrollment loads same-environment PAY helper before ACK bundle');
   check(apache.includes('^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php') && apache.includes('^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php'), 'narrow legacy mapping without parked reactivation');
   check(ajax.indexOf('$connection->desconectarBD();') < ajax.indexOf("echo json_encode(['status' => 'confirmed'"), 'connection cleanup precedes successful JSON');
   async function observe(search, result, ok = true, fail = false) {
