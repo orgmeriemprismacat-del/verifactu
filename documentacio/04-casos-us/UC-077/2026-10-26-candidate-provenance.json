@@ -62,7 +62,7 @@
     "00-control/01-governanca/registre-decisions.md": {
       "historical_blob_sha": "d5dd81367579069db49037c7d11fd184562b7672",
       "base_main_blob_sha": "59e2f399581eaf3ec36d48753f8f3d21cacb9981",
-      "candidate_blob_sha": "3e12e9be460c80b5d44404a2f9299e5fd982629f",
+      "candidate_blob_sha": "907488ef8403e731de1ea4466b67adc1d103e782",
       "action": "UC077_ADAPTED",
       "reason": "Existing candidate composition preserved and revalidated for UC075; additive manifest/source and approved writer boundaries, no operational approval",
       "adaptation_owner": "UC075_COMPOSITION_1332",
@@ -3870,7 +3870,7 @@
       {
         "path": "00-control/01-governanca/registre-decisions.md",
         "historical_blob": "d5dd81367579069db49037c7d11fd184562b7672",
-        "current": "3e12e9be460c80b5d44404a2f9299e5fd982629f",
+        "current": "907488ef8403e731de1ea4466b67adc1d103e782",
         "main_blob": "59e2f399581eaf3ec36d48753f8f3d21cacb9981",
         "owner": "UC075_COMPOSITION_1332"
       },

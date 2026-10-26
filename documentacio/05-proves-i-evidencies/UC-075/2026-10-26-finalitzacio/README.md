@@ -81,3 +81,10 @@ workflows inspeccionats (cinc jobs) exposen `steps:null`; mostra de log
 404/BlobNotFound. Causa i execució no establertes: cap PASS remot, ni atribució
 sense prova a un error d'aplicació. No rerun manual ni execució del gate global
 ajornat. La restricció de CI és un pendent d'integració, separat dels96 PASS locals.
+
+
+El control posterior a la documentació ha detectat el pin antic del registre de
+decisions. S'ha refrescat la seva vinculació al ledger existent, sense tocar
+comprovadors ni runtime. [Comprovador final PASS](final-provenance.log):190
+vinculacions/1.956 fonts. Les fonts d'aplicació continuen byte-idèntiques al
+codi729 provat; no es trasllada cap PASS d'un runtime diferent.
