@@ -69,13 +69,16 @@ function observeDocumentEvents(source, evaluate, channel) {
 }
 
 function checkHistorySource(source) {
-  if (!source.includes('$stmt->num_rows > 0') || /->num_rows\s*\(/.test(source)) {
-    throw new Error('History must read the native mysqli_stmt row-count property');
+  // PHP exposes both the property and the num_rows() method alias.
+  // Guard the decision and statement lifecycle, not a preferred spelling.
+  const rowCount = /if\s*\(\s*\$stmt->num_rows(?:\(\))?\s*>\s*0\s*\)/.exec(source);
+  if (!rowCount) {
+    throw new Error('History must branch on the native mysqli_stmt row count');
   }
   if (!/\}\s*else\s*\{\s*\/\/[^\n]*\n\s*\$connexio->closeStmt\(\);\s*\}\s*\$connexio->desconectarBD\(\);/.test(source)) {
     throw new Error('History miss alone closes the unconsumed statement at the end');
   }
-  const hit=source.slice(source.indexOf('if ($stmt->num_rows > 0)'),source.indexOf('} else {'));
+  const hit=source.slice(rowCount.index,source.indexOf('} else {', rowCount.index));
   if ((hit.match(/\$connexio->closeStmt\(\);/g)||[]).length!==2) {
     throw new Error('History hit must close its two distinct statements once each');
   }
@@ -143,8 +146,10 @@ module.exports = function runDocumentEventLifecycle(read,evaluate) {
   }
   const history=read('web/ajax/buscarSiHaRealitzatElCurs.php');
   checkHistorySource(history);checks+=4;
+  checkHistorySource(history.replace('$stmt->num_rows > 0','$stmt->num_rows() > 0'));
+  check(true,'History source gate accepts the documented mysqli_stmt method alias');
   for (const mutation of [
-    history.replace('$stmt->num_rows > 0','$stmt->num_rows() > 0'),
+    history.replace('$stmt->num_rows > 0','true'),
     history.replace('} else {','}\n$connexio->closeStmt();\nif (false) {')
   ]) {
     let rejected=false;try{checkHistorySource(mutation);}catch(error){rejected=true;}

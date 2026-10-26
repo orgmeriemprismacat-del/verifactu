@@ -1,5 +1,7 @@
 # UC-087/34 · Continuació: validació, events i recuperació
 
+> **RECTIFICACIÓ 26/10/2026:** mysqli_stmt admet tant la propietat num_rows com el mètode num_rows(). La qualificació anterior del mètode com a defecte era incorrecta. El canvi de sintaxi no és una correcció funcional; sí que es manté la del doble tancament. El test rectificat accepta ambdues formes i rebutja l'absència de la comprovació de files. [Font oficial i evidència](../../05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json). Els 716 del tall anterior són històrics; la suite rectificada passa717.
+
 26/10/2026. Mateixa PR [#1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307), sense implementació paral·lela.
 
 | Referència exacta | SHA |
@@ -17,7 +19,7 @@ Continuen vigents DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01, DEC-UC107-DU
 | --- | --- |
 | JavaScript convertia caràcters Unicode com ſ en S i ı en I; podia acceptar un DNI o país diferent del declarat, mentre PHP utilitza strtoupper | Majúscules només ASCII als cinc validadors i als països emissors; staging GRUP coherent. Minúscules ASCII vàlides es conserven admeses |
 | Cada canvi de tipus documental afegia listeners delegats sense retirar els anteriors | Els quatre formularis individuals substitueixen només els listeners del seu namespace. Vuit canvis del cas reproduït passen de vuit validacions a una; a CURS, de vuit consultes de preu a una |
-| El lector d'historial cridava num_rows() sobre un mysqli_stmt natiu | Llegeix la propietat num_rows. Conserva la consulta acadèmica i les regles d'elegibilitat |
+| El lector d'historial passa de num_rows() a la propietat num_rows | **Rectificat:** ambdues formes són API vàlides. És un canvi de sintaxi; no prova un defecte ni canvia l'elegibilitat |
 | Un resultat d'historial existent tancava el segon statement dues vegades | Cada statement es tanca una vegada en el seu camí. No s'ha executat mysqli |
 | Els errors 422/503 acabaven en un missatge genèric sense indicar recuperació | Missatges locals sobre les dades declarades i conservació de la pestanya. Un 503 no afirma que la matrícula no s'hagi registrat |
 | PACK eliminava REQUEST_ID en un 422 i mostrava responseText cru per a errors 4xx | La fallada conserva la capacitat original; 422/503/409 utilitzen missatges fixos i els altres errors mantenen el fallback. Cap reenviament automàtic ni reflexió directa del cos servidor en aquest callback |
