@@ -943,6 +943,37 @@ class DescompteGrup {
 		return $actual;
 	}
 
+	/**
+	 * Scalar-only server context for the group offer already displayed by UC118.
+	 * Never send it to the browser or serialize an HMAC secret in this object.
+	 */
+	public function obtenirContextComercialUc091(): array {
+		$commercialHash = $this->obtenirEmpremtaOfertaGrup();
+		if (!is_int($this->groupQuotedPriceId) || $this->groupQuotedPriceId <= 0
+			|| !is_array($this->preus) || count($this->preus) !== 1
+			|| !is_array($this->preus[0]) || count($this->preus[0]) !== 3
+			|| !($this->preuSenseDescompte instanceof Numero)
+			|| !is_string($this->groupEnrollmentRequestKey)) {
+			throw new DomainException('UC118_UC091_CONTEXT_INVALID');
+		}
+		$base = $this->preuSenseDescompte->obtenirNumero();
+		$group = $this->preus[0][2];
+		if (!is_string($base) || !is_string($group)) {
+			throw new DomainException('UC118_UC091_CONTEXT_INVALID');
+		}
+		return [
+			'request_key' => $this->groupEnrollmentRequestKey,
+			'commercial_sha256' => $commercialHash,
+			'course' => $this->obtenirCodiCurs()->obtenirText(),
+			'year' => $this->obtenirAnyEdicio(),
+			'month' => $this->obtenirMesEdicio(),
+			'price_id' => $this->groupQuotedPriceId,
+			'member_count' => count($this->dadesGrup),
+			'unit_base' => $base,
+			'unit_group' => $group,
+		];
+	}
+
    /*
    * @brief Retorna una alerta ssi existeix a la BD que ha d'apareixer aquesta alerta
    * @return Reviso si el curs té una alerta per posar a la inscripció.
@@ -1565,7 +1596,7 @@ class DescompteGrup {
 		}
 	}
 
-	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false) {
+	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {
 
 		$numAlumnes = count($this->dadesGrup);
 		if ($numAlumnes < 3) {
@@ -1594,6 +1625,9 @@ class DescompteGrup {
 		// Only the verified HTTP entry point passes true, BEFORE opening the DB.
 		if ($uc118PresentedQuoteVerified !== true) {
 			throw new DomainException('UC118_GROUP_PRESENTATION_REQUIRED');
+		}
+		if (!is_array($uc091Handoff)) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
@@ -1624,6 +1658,13 @@ class DescompteGrup {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		}
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
+		if (!is_string($uc091Handoff['request_key'] ?? null)
+			|| !hash_equals($groupRequestKey, $uc091Handoff['request_key'])
+			|| !is_string($uc091Handoff['commercial_sha256'] ?? null)
+			|| !is_string($this->groupQuotedSnapshotHash)
+			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
 		$groupPayloadFields = array(
 			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
 			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
