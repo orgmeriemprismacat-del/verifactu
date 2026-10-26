@@ -1,0 +1,54 @@
+# UC-058 — Tancament de la implementació del perímetre vigent (27/10/2026)
+
+**ESTAT DE CODI: IMPLEMENTACIÓ ACABADA EN CANDIDATA — PENDENT DE VALIDACIÓ.**
+No confondre aquest estat amb integració a `main`, acceptació de l'entorn, homologació SMTP o desplegament. La PR [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) roman **OPEN/DRAFT/NO-GO** per a merge, activació i FTP.
+
+## 1. Reconciliació final, propietat i fonts
+
+- Main auditat: `1597450897953a9b8f4252aebec943292a21376b` (26/10/2026). Composició de codi en la PR #1331: `102132681d65939b7e2e733dc399d8de9fc381b7`, amb `main` com a segon pare, **0 commits darrere** al tall. Només s'han reescrit selectivament els dos fitxers amb solapament: `registre-decisions.md` i `pay-domain-deployment.json`. Tots els altres 51 paths de la candidata han mantingut els blobs d'origen. `main` no ha estat modificat.
+- Branca d'arxiu original: `archive/uc058-1331-before-main159745-20261027` (abans de la reconciliació), sense force-push.
+- **UC-047 [#946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946) ja està fusionada a main**, no és un bloqueig de codi pendent: `LegacySyncService.php` i `RedsysLegacySyncingProcessor.php` es preserven amb blobs `179400a29c2f7229294065aa897426dd9c7593d4` i `af08f9c5f8c03b18fe6553ea60f7c4dbe79c23cd`.
+- Manifest PAY composat: **1.198** `sifFiles`, **131** `webFiles` i **696** `webRuntimeFiles` sense duplicats. Es preserven especialment els dos fitxers incorporats recentment per UC-087 i totes les entrades WEB acadèmiques; s'hi retenen els helpers `Uc002OrdinaryManualReceiptPostcommitRuntime.php` i `Uc023FamilyPostcommitRecovery.php`.
+
+## 2. Matriu de responsabilitats implementades
+
+| Notificació | Productor | Consumidor autoritzat | Estat de codi |
+| --- | --- | --- | --- |
+| `COURSE_PAYMENT_CONFIRMED` | `CoursePaymentNotificationService` | CLI `process-course-notification-outbox.php` | A `main` |
+| `PACK_PAYMENT_CONFIRMED` / `PACK_RECEIPT_CONFIRMED` | `PackPaymentNotificationService` | `PrivatePaymentNotificationWorker` | A `main` |
+| `GROUP_RECEIPT_CONFIRMED` | `GroupPaymentNotificationService` | `PrivatePaymentNotificationWorker` | A `main` |
+| `GIFT_PAYMENT_CONFIRMED` | `GiftPaymentNotificationService` | `PrivatePaymentNotificationWorker` | A `main` |
+| `COURSE_CHANGE_CONFIRMED` USOC | Productor propietari de canvi USOC | `PrivatePaymentNotificationWorker` amb compositor específic | A `main` |
+| `USOC_VALIDATION_*_ALUMNE` | `UsocSecretaryNotificationPlan` | CLI `process-usoc-secretary-notifications.php` | A `main` |
+| `MANUAL_COURSE_RECEIPT` / `MANUAL_INSTALLMENT_RECEIPT` | `ManualCourseReceiptNoticeService` després del COMMIT SIF/UC-047 | `ManualCourseReceiptDeliveryWorker` i CLI privat | Integrat només a la candidata #1331 |
+
+Els productors de venda CURS/PACK/GRUP/REGAL estan connectats al callback Redsys canònic, sense inventar segones rutes de pagament. La propietat SMTP de CURS i la dels rebuts manuals no se superposen. El worker genèric no consumeix els tipus de CURS, rebuts manuals, reserva/bescanvi REGAL o docent novell que no són de la seva propietat.
+
+## 3. Regles que tanquen el tram manual UC-002/023/047/058
+
+- El `CHARGE` SIF i la F1 original estan confirmats prèviament; cap excepció postcommit pot convertir un cobrament confirmat en un error que provoqui repetir un càrrec.
+- La projecció WEB ha de ser `PROJECTED` per al rebut original i el resum UC-047 ha de retornar `VERIFIED` amb el **mateix `UUID_PAYMENT`**, factura i inscripció, i factura única en els punts aplicables.
+- El CLI de recuperació UC-023 respecta el límit de 100 rebuts i només reprèn resum i outbox, no F1, cobrament, compensació o SMTP.
+- L'outbox de rebut és idempotent. Un `beginTransaction()` de notificació amb resposta incerta es rebutja i intenta rollback si la transacció pogués estar oberta, sense començar SELECT/encolament/COMMIT econòmics. Un COMMIT incert d'outbox es reconcilia per la clau original, mai amb un cobrament nou.
+- El compositor revalida SIF, WEB, identitat fiscal, import exacte, hash del destinatari i equivalència semàntica estricta del JSON postclaim. Una resposta SMTP incerta conserva `SENDING`/REVIEW; **no hi ha reenviament automàtic**. L'SMTP real només està previst sota autorització i a DEV es redirigeix a la bústia QA.
+- Flags i barreres d'entorn continuen OFF; no es retiren 503/410 ni s'exposen endpoints privats al navegador.
+
+## 4. Auditoria realitzada i proves pendents
+
+Inspecció del codi de la composició amb **35/35 controls estructurals correctes** agrupats en: 10 de productors/consumidors i propietat, 11 de contractes postcommit/UC-047, 14 de fronteres runtime/manifest. Resultats i SHA de codi de referència a [l'evidència versionada](../../05-proves-i-evidencies/UC-058/2026-10-27-tancament-codi-main159745-control-fonts.json). **Aquestes comprovacions NO han executat PHP natiu ni serveis**; acrediten connexions de codi, no l'acceptació del circuit.
+
+El gate `php sif/tests/run-uc058-implementation-offline.php` amb 12 suites ja és present i està **PREPARAT, NO EXECUTAT EN EL SHA ACTUAL**. Per la planificació [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239), estan pendents les proves PHP/lint del checkout complet, MySQL8 amb aïllament, cursa de dos workers, HTTP/HMAC/CSRF, Redsys TEST, SMTP fake o bústia QA, PDF i E2E DEV. La verificació d'UC-047 de la PR #946 és evidència històrica del seu SHA i no es trasllada com a PASS funcional de la candidata nova.
+
+## 5. Exclusions i criteri de signatura
+
+- **No cobertes pel worker genèric UC-058:** reserva i bescanvi REGAL (`GIFT_RESERVATION_*`, `GIFT_REDEEM_*`), que conserven propietat de WEB/API fins a cutover específic; `NOVICE_DECISION_*` subjecte al circuit UC-111. No afirmar que els missatges d'aquestes famílies ja s'hagin lliurat.
+- `SAVE_SEND` de les notes de Consulta Alumne és una comunicació d'acord **diferent del rebut manual**. La política i pantalla estan a [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) i no es poden activar substituint-les per `MANUAL_COURSE_RECEIPT`.
+- TALLER/REGAL comercial i altres casuístiques fiscals pertanyen als seus fronts; la implementació de la cua no demostra la seva acceptació.
+
+**TANCAMENT D'IMPLEMENTACIÓ DE CODI ACOTADA: SÍ en la PR #1331.**  
+**INTEGRADA A MAIN LA COMPOSICIÓ MANUAL: NO.**  
+**PROVADA EN EXECUCIÓ EN EL NOU SHA: NO, només controls de font.**  
+**VERIFICADA A DEV / DESPLEGADA: NO.**  
+**GO DE MERGE / SMTP / FTP / DDL / FLAGS / COBRAMENT / AEAT: NO.**
+
+La següent fase és la validació de l'arbre complet amb les suites versionades i la publicació controlada a DEV quan s'autoritzi. No ampliar el perímetre d'UC-058 amb altres notificacions sense decisió canònica.
