@@ -244,13 +244,14 @@ final class Uc130CourseCheckoutContext
         if (!$commercial->inTransaction()) throw new \LogicException('UC130 REVIEW gate requires a commercial transaction');
         $lock=$sharedLock?' FOR SHARE':' FOR UPDATE';
         $rows=self::query($commercial,
-            "SELECT group_id,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'".$lock,
+            "SELECT group_id,commercial_version,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'".$lock,
             [$groupId])->fetchAll(\PDO::FETCH_ASSOC);
         foreach ($rows as $row) {
             try {$snapshot=json_decode($row['snapshot_json'],true,64,JSON_THROW_ON_ERROR);}
             catch (\Throwable) { throw SifException::conflict('UC130 REVIEW evidence is unreadable'); }
             $ids=is_array($snapshot)?($snapshot['enrollment_ids']??null):null;
             if (!is_array($snapshot) || ($snapshot['group_id']??null)!==$groupId
+                || ($snapshot['commercial_version']??null)!==(int)($row['commercial_version']??0)
                 || !is_string($row['payload_hash']??null)
                 || !hash_equals($row['payload_hash'],self::hash($snapshot))
                 || !is_array($ids) || !array_is_list($ids) || $ids===[] || count($ids)>200) {
@@ -258,6 +259,10 @@ final class Uc130CourseCheckoutContext
             }
             foreach ($ids as $id) if (!is_int($id)||$id<1) {
                 throw SifException::conflict('UC130 REVIEW enrollment scope is invalid');
+            }
+            $ordered=$ids; sort($ordered,SORT_NUMERIC);
+            if ($ordered!==$ids || count(array_unique($ids))!==count($ids)) {
+                throw SifException::conflict('UC130 REVIEW enrollment order or uniqueness is invalid');
             }
             if (array_intersect($selectedIds,$ids)!==[]) {
                 throw SifException::conflict('UC130 overlapping handoff is under REVIEW');
