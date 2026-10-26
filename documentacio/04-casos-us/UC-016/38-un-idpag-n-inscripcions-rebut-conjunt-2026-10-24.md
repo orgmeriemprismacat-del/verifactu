@@ -197,3 +197,18 @@ Nova evidència: `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-p
 **Integració/DEV pendents:** builder real `--require-complete`, validació del manifest privat PAY al checkout complet, dependències transversals, MySQL 8 i locks/dues sessions, Redsys TEST i duplicats `DS_ORDER`, outbox/correus, verificació HTTP WEB-DEV→PAY-DEV i E2E. GitHub Actions continua amb execucions anteriors que no arribaven a cap pas; no atribuir cap resultat al CI. **Ni #1334 ni #1099 no s'han fusionat o desplegat.**
 
 **Risc nou de reconciliació:** `main@46da43261aa29de0360ac4d99bf7830c6a7c5e6a` ha avançat respecte de l'integrador, que GitHub classifica amb **121 commits darrere de main**; aquesta xifra substitueix els talls anteriors de 32. No rebasejar ni copiar en bloc sense auditar decisions i deltes dels altres fronts. **UC-016 = implementació parcial provada offline, NO-GO de DEV fins superar builder/integració.**
+
+
+## Tall 26/10 tard — builder PAY privat restaurat i 35 proves natives
+
+La reconciliació amb `main` ha identificat que la candidata mantenia el builder antic de #1099 i podia publicar en `web-dev/htdocs` rutes de retorn **PACK** sensibles quan constaven als manifests amplis. Per no refer-ne la implementació ni solapar el front UC-015, s'ha promocionat **literalment** el builder de `main` al candidat conjunt #1334:
+
+- `sif/scripts/build-pay-dev-overlay.cjs@9551ab2cc46385187a23d47cbd8d04af6bc20ca2` (SHA exactament igual a `main` del tall auditat).
+- El builder conserva el retorn privat GRUP i exclou el retorn PACK de `web-dev/htdocs` tant en `webFiles` com en `webRuntimeFiles`. La funció de còpia deduplica únicament la mateixa font+destí, continuant rebutjant col·lisions amb fonts diferents.
+- S'ha ampliat `web/tests/pay_domain_release_safety_test.cjs@fa83cacf3e82262f1a74ef90e315dbdb66213436` amb les proves de filtratge privat PACK per les dues llistes i la còpia única del helper `PrismaPayUrls.php`; també s'ha corregit la fixture per no materialitzar accidentalment fitxers absents i incloure els tres helpers GP2 quan el builder els exigeix.
+
+**Execució nativa local:** Node.js **22.16.0**, els dos fitxers byte-idèntics de GitHub verificats amb `git hash-object`, `node --check` PASS; test del builder real en un arbre de fonts **sintètic i aïllat**, amb guia sintètica, **35/35 PASS, 0 FAIL**, exit 0. Les dues proves noves de privadesa fallen explícitament en una còpia mutada **només en local** on s'han eliminat els guards de PACK (**33 PASS, 2 FAIL esperats**). Aquest control negatiu no ha modificat GitHub. Evidència: `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-builder-pack-privacy-node22.json`.
+
+**Limitació estricta:** el test sintètic del builder no executa la còpia íntegra de les 1076+ fonts en checkout real ni els inspectors PHP de `--require-complete`. No és un certificat de paquet DEV, ni prova MySQL, Redsys, outbox, FTP o E2E. Les 79 proves PHP offline de la UC-016 continuen acreditades separadament.
+
+**Risc pendent de la integradora:** la comparació de tres arbres complets (base, main, #1099) ha aïllat conflictes addicionals a `NotificationMailComposer`, `RedsysGroupPaymentIntentService`, manifest PAY i cinc runners UC-002/UC-023 antics esborrats a #1099 però amb versions noves a main. Cal continuar la reconciliació selectiva amb els owners, no forçar merge de 121 commits. `#1334` continua DRAFT, sense cap merge ni desplegament.
