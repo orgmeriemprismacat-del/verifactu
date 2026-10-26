@@ -76,6 +76,7 @@ $register = $read('sif/public/api/payments/register.php');
 $ordinary = $read('sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php');
 $manualNotice = $read('sif/src/Service/ManualCourseReceiptNoticeService.php');
 $manualPlan = $read('sif/src/Service/ManualCourseReceiptNoticePlan.php');
+$manualNoticeApi = $read('sif/public/api/payments/manual-notice.php');
 
 $pos = static fn (string $source, string $needle): int => strpos($source, $needle) === false
     ? -1 : (int) strpos($source, $needle);
@@ -159,8 +160,12 @@ $checks['UC002 ordinary notice does not create money or SMTP'] =
     !str_contains($ordinary, '->registerPayment(')
     && !str_contains($ordinary, '->executeHumanReviewed(')
     && !str_contains($ordinary, '->send(');
-$checks['orphaned manual notice HTTP route is deliberately not introduced'] =
-    !is_file($root . '/sif/public/api/payments/manual-notice.php')
+$checks['existing HMAC manual-notice endpoint remains hard 503'] =
+    in_array('public/api/payments/manual-notice.php', $manifest['sifFiles'], true)
+    && $pos($manualNoticeApi, 'http_response_code(503);') >= 0
+    && $pos($manualNoticeApi, 'http_response_code(503);') <
+        $pos($manualNoticeApi, "require dirname(__DIR__, 3)")
+    && str_contains($manualNoticeApi, 'InternalApiAuthenticator')
     && !str_contains($intraApi, 'function queueManualReceiptNotice(');
 $checks['old money GET never used for UC023 first F1'] =
     str_contains($api, "strtoupper((string) (\$_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST'")
