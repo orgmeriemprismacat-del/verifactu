@@ -216,6 +216,31 @@ $cases = [
         $f = uc002NoticeFixture(); $f['invoice']['SOURCE_TYPE'] = 'PACK';
         Assert::throws(SifException::class, static fn() => uc002NoticePlan($f));
     },
+    'UC058 ordinary existing-invoice notice rejects non F1/A invoice' => static function (): void {
+        foreach ([['TIPUS_FACTURA'=>'F2'], ['TIPUS_SERIE'=>'R']] as $change) {
+            $f = uc002NoticeFixture();
+            $f['invoice'] = array_replace($f['invoice'], $change);
+            Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+            [$sif,$web] = uc002NoticeDbs($f);
+            $service = new ManualCourseReceiptNoticeService(
+                new NotificationOutboxRepository(new UuidGenerator())
+            );
+            Assert::throws(SifException::class, static fn() =>
+                $service->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409);
+        }
+    },
+    'UC058 ordinary existing-invoice notice blocks linked rectification' => static function (): void {
+        $f = uc002NoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['rectifications'] = [
+            ['UUID_FACTURA_RECTIFICATIVA'=>'55555555-5555-4555-8555-555555555555']
+        ];
+        $service = new ManualCourseReceiptNoticeService(
+            new NotificationOutboxRepository(new UuidGenerator())
+        );
+        Assert::throws(SifException::class, static fn() =>
+            $service->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409);
+    },
     'misowned fund is refused' => static function (): void {
         $f = uc002NoticeFixture(); $f['fund']['ID_INSC_DESTI'] = '43';
         Assert::throws(SifException::class, static fn() => uc002NoticePlan($f));
