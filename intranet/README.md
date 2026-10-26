@@ -1,5 +1,7 @@
 > **UC130 · Continuació 25/10/2026 en revisió:** confirmació fiscal inicial, pont al consumidor canònic CURS, intents/enllaços i fraccions amb requestId estable; paquet explícit, plantilles privades i preflight. [Dossier 19](../documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md) · [paquet/hosting 18](../documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md). El consumidor és una dependència en PR acompanyant basada en #976, encara no integrat a main. SUPERADES PARCIALMENT les notes de consumidor sense implementar que segueixen; es conserva l'històric. Proves locals acotades, sense certificació del release PAY complet, hosting ni desplegament.
 
+> **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.
+
 > **Continuació UC-130 en #1315 DRAFT:** [protocol SIF/WEB concret, adscripció UC107 reprenable, snapshot/outbox econòmic i prova navegador→PHP→MySQL](../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
 > Protocol global candidat pendent revisió tècnica, inclosos triggers/grants/càrrega. No activat ni desplegat.
 
