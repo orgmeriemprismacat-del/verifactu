@@ -69,16 +69,45 @@ try {
         exit;
     }
 
+    // UC118: reject a quote that was not actually presented in a PRIOR GET.
+    // The comments/mailing fields belong to the later idempotency payload, not
+    // to the immutable commercial composition/price fingerprint displayed in GET.
+    // This guard precedes any DB read, reserveIdPag, SMTP or enrollment INSERT.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    Uc118GroupPresentedQuoteGate::verify(
+        $_SESSION, $_POST['quote_token'] ?? null,
+        $_POST['confirmacio_oferta'] ?? null,
+        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $tipusInsc),
+        session_id(), time()
+    );
+
     // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
-    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc);
+    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc, true);
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
 } catch (Throwable $error) {
-    // No exposar detalls SMTP, dades personals ni SQL al navegador.
-    error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
-    http_response_code(503);
-    echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
+    // Altres excepcions poden ocorrer post-SMTP/post-COMMIT: no assumir rollback.
+    if ($error instanceof InvalidArgumentException
+        && $error->getMessage() === 'GRUP requereix almenys tres participants') {
+        http_response_code(422);
+        echo 'Error: el grup requereix almenys tres participants';
+    } elseif ($error instanceof DomainException
+        && in_array($error->getMessage(), array(
+            'UC118_GROUP_OFFER_STALE',
+            'UC118_GROUP_QUOTE_CHANGED',
+            'UC118_GROUP_PRESENTATION_REQUIRED'
+        ), true)) {
+        // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
+        http_response_code(409);
+        echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
+    } else {
+        // No exposar detalls SMTP, dades personals ni SQL al navegador.
+        error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
+        http_response_code(503);
+        echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+    }
 }
