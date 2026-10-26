@@ -1,0 +1,95 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-20",
+  "integrator_pr": 1147,
+  "integrator_head_before_evidence": "835a01e6b865db4ef6f64711a0575710f01710ee",
+  "main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "canonical_parser_source": "sif/config/sif.php",
+  "canonical_parser_blob": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+  "source_parser_excerpt": {
+    "start": "$positiveAeatRetrySetting = static function",
+    "length_bytes": 618,
+    "fnv1a32": "99ba837a",
+    "match_against_repository": true
+  },
+  "deployment_manifest": {
+    "blob_sha": "79c091920828b57bf8abb20568887ca0dbd646d1",
+    "sif_files": 968,
+    "included_paths": [
+      "config/sif.php",
+      "src/Service/AeatQueueOperationalAlerts.php"
+    ]
+  },
+  "tests_executed": [
+    {
+      "name": "strict retry parser extracted from byte-identical real config closure, with identical backoff comparison",
+      "php": "8.4.24",
+      "cases": 16,
+      "passed": 16,
+      "failed": 0,
+      "db": false,
+      "limit": "not the full sif/config/sif.php loader or repository runner"
+    },
+    {
+      "name": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "php": "8.4.24",
+      "cases": 9,
+      "passed": 9,
+      "failed": 0,
+      "blob_sha": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+      "alert_policy_blob": "8e2e91957c0331562014dbe771dcd1f8f1352c86",
+      "verified_git_hash_object": true
+    },
+    {
+      "name": "php -l policy and attempt-budget runner",
+      "php": "8.4.24",
+      "files": 2,
+      "passed": 2,
+      "failed": 0
+    }
+  ],
+  "static_checks": [
+    {
+      "code": "sif/scripts/run-aeat-worker.php",
+      "status": "PASS",
+      "result": "AeatPreflight check precedes ready gate and SoapTransport constructor, offsets 2337/2374/2534"
+    },
+    {
+      "code": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+      "sha": "ced309def7e57661e2c056af5f91905a2a641088",
+      "status": "CODED_NOT_RUN",
+      "result": "Validates canonical parser and fail-closed worker gate ordering"
+    }
+  ],
+  "new_runtime_source": "sif/config/sif.php",
+  "new_source_regression_runner": "sif/tests/run-uc054-retry-config-no-db.php",
+  "runner_git_sha": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
+  "runner_actual_execution": "NO EXECUTAT; uses full config loader (not reconstructed)",
+  "former_extra_guard": {
+    "method": "AeatQueueOperationalAlerts::configuredWorkerLimitsValid",
+    "status": "REVERTED_SUPERSEDED",
+    "former_unit_runner": "sif/tests/run-uc054-worker-config-no-db.php",
+    "previous_tests": "19/19 PASS only on historical blobs, not included in current runtime"
+  },
+  "no_change": [
+    "original/",
+    "codi-drive/",
+    "SerialWorker",
+    "FiscalQueueProcessor",
+    "sif/config/pay-domain-deployment.json",
+    "intranet 503"
+  ],
+  "not_executed": [
+    "Full config loader runner",
+    "Full project PHP suite",
+    "MySQL or concurrency",
+    "HTTP HMAC RBAC CSRF",
+    "SOAP AEAT TEST/PROD",
+    "SMTP notifications",
+    "PRE/PROD hosting",
+    "Deployment, FTP, flags, migrations, merge"
+  ],
+  "decision_pending": "PROP-UC054-QUEUE-HEAD-2026-10-18-01",
+  "development_status": "CODED_IN_OPEN_DRAFT_BRANCH_NOT_IN_MAIN",
+  "environment_status": "NO_GO_PRE_PROD"
+}

@@ -41,6 +41,17 @@ final class FiscalRecordTransitionValidator
             );
         }
 
+        // A known rejection must be declared in the new cancellation, including
+        // when the caller omitted the mode and the builder defaulted to NORMAL.
+        // Policy: decisio-rectificatives-subsanacions-anullacions-recuperacio,
+        // sections 5-6. This does not classify the business reason for UC-074.
+        if ($recordType === 'ANULACIO'
+            && $previousAeatState === 'REJECTED'
+            && $cancellationMode !== 'RECHAZO_PREVIO'
+        ) {
+            throw SifException::conflict('Cancellation after AEAT rejection must declare RECHAZO_PREVIO');
+        }
+
         if (in_array($subsanationKind, ['RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA'], true)
             || $cancellationMode === 'RECHAZO_PREVIO'
         ) {

@@ -14,7 +14,8 @@ final class FiscalRecordRepository
         \PDO $db,
         string $idempotencyKey,
         bool $forUpdate = false,
-        ?string $requestHash = null
+        ?string $requestHash = null,
+        ?string $approvedEventUuid = null
     ): ?array {
         $sql = 'SELECT * FROM fiscal_queue WHERE IDEMPOTENCY_KEY = ?';
         if ($forUpdate) {
@@ -35,6 +36,27 @@ final class FiscalRecordRepository
         if ($requestHash !== null && (!isset($payload['request_hash'])
             || !hash_equals($payload['request_hash'], $requestHash))) {
             throw \Prisma\Sif\Exception\SifException::conflict('Fiscal reference reused with different input');
+        }
+        if ($approvedEventUuid !== null) {
+            $recordedApproval = strtolower(trim((string) (
+                $payload['uc074_classification_event_uuid'] ?? ''
+            )));
+            if ($recordedApproval === ''
+                || !hash_equals(strtolower(trim($approvedEventUuid)), $recordedApproval)
+            ) {
+                throw \Prisma\Sif\Exception\SifException::conflict(
+                    'Queued fiscal record has no matching immutable UC-074 approval'
+                );
+            }
+            // An exact business request/approval UUID alone does not prove that
+            // the mutable queue copy still describes the immutable result.
+            // Reuse the worker's existing payload/chain validator before
+            // returning an approved replay as a successful fiscal operation.
+            (new FiscalQueueRepository())->assertImmutablePayload(
+                $db,
+                $row,
+                new \Prisma\Sif\Service\PayloadIdempotencyValidator()
+            );
         }
 
         $record = $db->prepare(

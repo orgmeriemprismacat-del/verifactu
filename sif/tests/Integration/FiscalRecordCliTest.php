@@ -15,7 +15,9 @@ final class FiscalRecordCliTest
 
     private function run(string $script, array $args): array
     {
-        $result = ScriptRunner::run('scripts/' . $script . '-fiscal-record.php', [], $args);
+        $environment = $script === 'process'
+            ? ['SIF_UC074_LEGACY_CLI_TEST_OPT_IN' => '1'] : [];
+        $result = ScriptRunner::run('scripts/' . $script . '-fiscal-record.php', $environment, $args);
         Assert::same('', $result['stderr']);
         return [$result['exit_code'], json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR)];
     }
@@ -99,6 +101,21 @@ final class FiscalRecordCliTest
         } finally {
             unlink($file);
         }
+    }
+
+    public function testLegacyProcessorRejectsWithoutTestOnlyOptInBeforeOpeningDatabase(): void
+    {
+        $result = ScriptRunner::run('scripts/process-fiscal-record.php', [
+            'SIF_ENV' => 'test',
+            'SIF_UC074_LEGACY_CLI_TEST_OPT_IN' => '0',
+            'SIF_DB_DSN' => 'invalid',
+        ]);
+        Assert::same(1, $result['exit_code']);
+        Assert::same('', $result['stderr']);
+        $data = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $data['ok']);
+        Assert::same(403, $data['code']);
+        Assert::stringContainsString('Legacy fiscal record CLI writes require isolated TEST opt-in', $data['error']);
     }
 
     public function testProductionGuardRejectsBeforeReadingInputOrConnecting(): void

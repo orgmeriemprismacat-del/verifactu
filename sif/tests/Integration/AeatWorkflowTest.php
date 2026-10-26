@@ -8,7 +8,7 @@ use Prisma\Sif\Exception\AeatDeliveryUncertainException;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalRecordRepository, ManualPaymentInvoiceRepository};
-use Prisma\Sif\Service\{FiscalRecordService, FiscalRecordPayloadBuilder};
+use Prisma\Sif\Service\{FiscalRecordService, FiscalRecordPayloadBuilder, FiscalRecordLegacyTestAuthorization};
 use Prisma\Sif\Tests\Support\{Assert, Fixtures, AeatFixtures, TestDatabase};
 
 final class AeatWorkflowTest
@@ -21,7 +21,11 @@ final class AeatWorkflowTest
     private function service(\PDO $db): FiscalRecordService
     {
         return new FiscalRecordService(new TransactionRunner($db), new ManualPaymentInvoiceRepository(),
-            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder());
+            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder(),
+            null, null, FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+                'test',
+                (string) ((require dirname(__DIR__, 2) . '/config/sif.php')['db']['dsn'] ?? '')
+            ));
     }
 
     public function testIssueSubsanateCancelWithPersistedXmlAndGlobalChain(): void

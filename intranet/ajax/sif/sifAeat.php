@@ -21,27 +21,14 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-ob_start();
-require_once $root . '/inc/comprovarSessio.php';
-ob_end_clean();
-
-if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
-    http_response_code(401);
-    echo json_encode(['ok' => false, 'error' => 'Session not authorized']);
-    return;
-}
-
-require_once $root . '/SifInternalAeatClient.php';
-require_once $root . '/SifAuthenticatedActor.php';
-
-$usuariObject = null;
+$aeatContext = null;
 
 try {
-    $usuariObject = unserialize($_SESSION['usuari']);
-    if (!is_object($usuariObject)) {
-        throw new RuntimeException('Invalid authenticated session');
-    }
-
+    require_once $root . '/SifAeatAccess.php';
+    require_once $root . '/SifInternalAeatClient.php';
+    // inc/comprovarSessio.php is loaded only by the shared validated context.
+    $aeatContext = SifAeatAccess::open();
+    $usuariObject = $aeatContext['user'];
     [$actorId, $roles] = SifAuthenticatedActor::fromUser($usuariObject);
 
     $rawBody = file_get_contents('php://input');
@@ -83,10 +70,11 @@ try {
     http_response_code($status >= 100 && $status <= 599 ? $status : 502);
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
-    http_response_code(500);
+    $status = in_array($exception->getCode(), [401, 403, 503], true) ? $exception->getCode() : 500;
+    http_response_code($status);
     echo json_encode(['ok' => false, 'error' => 'SIF AEAT operation failed']);
 } finally {
-    if (is_object($usuariObject)) {
-        $_SESSION['usuari'] = serialize($usuariObject);
+    if ($aeatContext !== null) {
+        SifAeatAccess::persist($aeatContext);
     }
 }
