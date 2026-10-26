@@ -400,8 +400,11 @@ final class UsocCommercialStager
 
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, $role, true);
         if ($existing !== null) {
-            if ($this->canonicalNif((string) ($existing['NIF_CIF'] ?? ''))
-                    !== $this->canonicalNif($nif)
+            $existingNif = (string) ($existing['NIF_CIF'] ?? '');
+            $documentMatches = $role === 'PARTICIPANT'
+                ? $existingNif === $nif
+                : $this->canonicalNif($existingNif) === $this->canonicalNif($nif);
+            if (!$documentMatches
                 || trim((string) ($existing['NOM_RAO'] ?? '')) !== $name
                 || trim((string) ($existing['PRODUCT_CODE'] ?? '')) !== $courseCode
                 || trim((string) ($existing['PRODUCT_EDITION'] ?? '')) !== $edition
