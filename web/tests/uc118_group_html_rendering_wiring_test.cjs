@@ -21,10 +21,10 @@ assert.match(summary, /\$nomCursVisual/);
 assert.match(summary, /Uc118GroupSummaryHtml::escape\(\$this->dadesGrup\[\$i\]\[\$j\]\)/);
 assert.equal((summary.match(/\$contacteVisuals\[[^\]]+\]/g) || []).length, 11);
 assert.doesNotMatch(summary, /\$this->dadesContacte\[0\]\[[^\]]+\]/);
-assert.doesNotMatch(form, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<td>/);
-assert.doesNotMatch(summary, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<td>/);
+assert.doesNotMatch(form, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<\/td>/);
+assert.doesNotMatch(summary, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<\/td>/);
 assert.ok(summary.indexOf('$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();')
     < summary.indexOf("array_map([Uc118GroupSummaryHtml::class, 'escape']"));
 assert.match(summary, /group_enrollment_csrf/);
 
-console.log('UC118 HTML rendering structural contract: 13 PASS / 0 FAIL');
+console.log('UC118 HTML rendering structural contract: 14 PASS / 0 FAIL');
