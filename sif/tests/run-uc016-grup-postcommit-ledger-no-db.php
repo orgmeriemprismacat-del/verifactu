@@ -101,6 +101,34 @@ $tests = [
         $f = $fixture; $f['lots'][0]['fiscal_source_id'] = 702;
         uc016LedgerReject(static fn () => $verify($f));
     },
+    'numeric-string canonical lot identifiers remain valid' => static function () use ($verify, $fixture): void {
+        $f = $fixture;
+        $f['lots'][0]['id_insc'] = '701';
+        $f['lots'][0]['fiscal_source_id'] = '701';
+        $f['lots'][0]['invoice_line_id'] = '11';
+        uc016LedgerSame([701 => 10000, 702 => 10000, 703 => 10000], $verify($f)['paid_by_enrollment']);
+    },
+    'noncanonical lot fiscal source must not alias a real inscription' => static function () use ($verify, $fixture): void {
+        foreach (['701tail', '0701', '7.01e2', '701.0', '99999999999999999999999', true, []] as $alias) {
+            $f = $fixture;
+            $f['lots'][0]['fiscal_source_id'] = $alias;
+            uc016LedgerReject(static fn () => $verify($f));
+        }
+    },
+    'noncanonical lot enrollment destination must not alias a real inscription' => static function () use ($verify, $fixture): void {
+        foreach (['701tail', '0701', '7.01e2', '99999999999999999999999', true, []] as $alias) {
+            $f = $fixture;
+            $f['lots'][0]['id_insc'] = $alias;
+            uc016LedgerReject(static fn () => $verify($f));
+        }
+    },
+    'noncanonical invoice line ID must not alias a fiscal line' => static function () use ($verify, $fixture): void {
+        foreach (['11tail', '011', '1.1e1', '99999999999999999999999', true, []] as $alias) {
+            $f = $fixture;
+            $f['lots'][0]['invoice_line_id'] = $alias;
+            uc016LedgerReject(static fn () => $verify($f));
+        }
+    },
     'missing immutable fund owner blocks projection' => static function () use ($verify, $fixture): void {
         $f = $fixture; $f['lots'][0]['owner_evidence'] = '';
         uc016LedgerReject(static fn () => $verify($f));
