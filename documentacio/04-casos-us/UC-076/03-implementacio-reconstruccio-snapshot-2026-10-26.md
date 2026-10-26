@@ -1,6 +1,6 @@
 # UC-076 — implementació backend des de la factura immutable
 
-**Codi:** `240f4e18617e131b066f2c53de7eb47715002470`.
+**Codi:** `de479894352dc6b3d0e8036d987b1a198352bb9b`.
 **Continuació sobre:** #1316 a `404dfe239e5ec9ad9e8279b8d7bf524839007cde`.
 **Main de contrast:** `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`.
 **Estat:** recorregut backend implementat en branca i provat localment per a la
@@ -152,8 +152,10 @@ Diagrama revisat en font; render Mermaid NO EXECUTAT.
 
 ## Consolidació, fronts i proves
 
+**Actualització final:** [reconciliació amb UC-075](04-reconciliacio-uc075-2026-10-26.md), amb checkout complet i 24 runners PASS. Les proves de composició descrites després són el tall anterior preservat.
+
 Els tres commits propis de #1325 són conservats per cherry-pick sobre #1316:
-`d1125b234` → `a304d561e`, `d914b8f09` → `65a3a1ee7`, `3377b6e39` → `2af30a2c2`.
+`d1125b234` → `8d06c1c50`, `d914b8f09` → `0dabbaab2`, `3377b6e39` → `cd9cd4a46`.
 No és un merge a main. Les seves evidències antigues es conserven pel SHA que
 van provar. #1325 es reemplaça administrativament, sense descartar les correccions.
 

@@ -8,7 +8,7 @@
 - **Variant implementada:** correcció del registre perquè reflecteixi la factura immutable correcta. Si és errònia la factura o el snapshot mateix, aquesta font no ho corregeix: retornar conflicte/revisió al classificador UC-074, que decidirà el tractament corresponent.
 - **Alternatives descartades:** segon executor de registres; acceptar `corrected_fields` des del canal; modificar l'original; afegir una migració; deixar únicament un verifier que retorni 503.
 - **No competència:** continuació al front propietari #1316; incorporació dels tres commits propis de #1325 sense reescriure el seu contingut. #1325 queda administrativament substituïda quan es publiqui aquesta continuació. No es modifica el projector `InvoiceQueryService` de #1296 ni es duplica la pantalla comuna.
-- **Traçabilitat:** [implementació, contracte i límits](../../documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md), codi `240f4e18617e131b066f2c53de7eb47715002470`.
+- **Traçabilitat:** [implementació, contracte i límits](../../documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md), codi `de479894352dc6b3d0e8036d987b1a198352bb9b`.
 - **Proves:** 22 casos SQL amb SQLite en memòria, 32 comprovacions prèvies, 7 runners UC-074 i 5 de consumidors compartits; tots PASS. No són MySQL ni HTTP real.
 - **Pendent de decisió/configuració:** causes admeses, permisos/identificadors reals de rol, habilitació i validació fiscal d'entorn. Les llistes i flags es mantenen buits/OFF per defecte. Cap causa sintètica de test és política de producció.
 

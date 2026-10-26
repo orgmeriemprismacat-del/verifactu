@@ -7,7 +7,8 @@ Font/execució ja no són només un verifier 503. Flags OFF; no integrat a main,
 no desplegat. La pantalla/cas comú UC-074 i la verificació d'entorn són separats.
 
 - [Implementació vigent, API, font, persistència, recuperació i límits](03-implementacio-reconstruccio-snapshot-2026-10-26.md).
-- [Evidències noves i fonts exactes](../../05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md).
+- [Reconciliació final amb UC-075](04-reconciliacio-uc075-2026-10-26.md).
+- [Evidències finals i fonts exactes](../../05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md).
 
 - [Auditoria inicial preservada, abans de completar el backend](01-auditoria-consolidacio-2026-10-26.md).
 - [UML del codi revisat i contracte objectiu separat](02-uml-revalidat-2026-10-26.md).
