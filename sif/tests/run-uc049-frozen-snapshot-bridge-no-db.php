@@ -189,6 +189,7 @@ $invoice = [
     'DATA_EMISSIO' => '2026-10-24 10:00:00',
     'ESTAT_FACTURA' => 'ISSUED', 'ESTAT_COBRAMENT' => 'PENDING',
     'ESTAT_AEAT' => 'PENDING', 'BILLING_EMAIL' => $email,
+    'BILLING_NOM_RAO' => $billing['name'], 'BILLING_NIF_CIF' => $billing['nif'],
 ];
 $pdf = "%PDF-1.4\nUC049 synthetic fiscal PDF\n%%EOF\n";
 $document = [
@@ -305,6 +306,17 @@ try {
         $expect(409, static fn() => $missingAlta[0]->inspect($actor, 7),
             'missing fiscal ALTA rejected before reading custody bytes');
 
+        foreach ([
+            'fiscal name' => ['BILLING_NOM_RAO' => 'Altered Commercial Name'],
+            'fiscal NIF' => ['BILLING_NIF_CIF' => 'B87654321'],
+            'fiscal NIF array' => ['BILLING_NIF_CIF' => ['B12345678']],
+        ] as $label => $mutated) {
+            [$mismatched] = $create(
+                $store, $document, array_replace($invoice, $mutated), $alta, $relations
+            );
+            $expect(409, static fn() => $mismatched->inspect($actor, 7),
+                'mutable invoice ' . $label . ' differs from ALTA before private PDF read');
+        }
         $differentEmail = array_replace($invoice, ['BILLING_EMAIL' => 'someone-else@example.org']);
         [$wrongRecipient] = $create($store, $document, $differentEmail, $alta, $relations);
         $expect(409, static fn() => $wrongRecipient->inspect($actor, 7),
