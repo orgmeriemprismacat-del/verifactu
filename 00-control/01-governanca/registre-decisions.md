@@ -2414,3 +2414,25 @@ de payload. [Contracte concret de binding/transacció](DEC-UC008-RECOVERY-BINDIN
 **PROPOSAT / PENDENT DE DECISIÓ**. Les continuacions autoritzen preparar i
 revisar la proposta, no aprovar ni activar el ledger.
 [Fonts i abast exacte](../../documentacio/04-casos-us/UC-008/28-revisio-recuperacio-i-decisio-2026-10-26.md).
+
+
+## 26/10/2026 — UC008: comprovació de resposta incerta aprovada per a local
+
+La responsable respon «si m'agrada aquesta comprovacio» a l'explicació del
+cas «Resoldre» amb connexió tallada i a la petició d'implementar/provar només
+en local. [DEC-UC008-RECOVERY-BINDING-2026-10-26](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+passa a ACORDADA per a aquest desenvolupament i proves sintètiques. SUPERADA
+la seva marca PENDENT només en aquest abast. Mantenir bloqueig davant manca
+de prova i cap reintent automàtic. La proposta antiga de #1176 no s'activa
+ni se n'aprova el DDL del hosting; retenció operativa i desplegament separats.
+
+
+### Implementació local de la comprovació UC008 aprovada
+
+[Increment 29](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md):
+reserva mínima, marca conservadora d'intent, claim/mutació/journal/binding/
+finalització amb un PDO i una transacció, OPEN inclòs. Consulta de contingut
+exacte i bloqueig de resultats no acreditats, sense reintent automàtic.
+22 MySQL + 10 HTTP de recuperació PASS; 124 regressions anteriors PASS.
+La migració nova només s'ha aplicat a fixtures. Cap flag/configuració del
+hosting, SQL històric, merge o desplegament. Retenció i cutover operatius pendents.

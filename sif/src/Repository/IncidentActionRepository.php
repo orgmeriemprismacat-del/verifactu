@@ -145,6 +145,39 @@ final class IncidentActionRepository
         ];
     }
 
+    /** Validate the immutable content, including v2 closure evidence, without rewriting it. */
+    public static function hasIntactPayload(array $row): bool
+    {
+        $stored = $row['PAYLOAD_HASH'] ?? null;
+        if (!is_string($stored) || !preg_match('/^[a-f0-9]{64}$/D', $stored)) return false;
+        try {
+            $evidence = json_decode((string) ($row['EVIDENCE_JSON'] ?? 'null'), true, 512, JSON_THROW_ON_ERROR);
+            if ($evidence !== null && !is_array($evidence)) return false;
+            $payload = [
+                'incident_id'=>(int)($row['INCIDENT_ID']??0),
+                'action_type'=>(string)($row['ACTION_TYPE']??''),
+                'new_status'=>(string)($row['NEW_STATUS']??''),
+                'severity'=>(string)($row['SEVERITY']??''),
+                'assignee_id'=>$row['ASSIGNEE_ID']??null,
+                'actor_id'=>$row['ACTOR_ID']??null,
+                'actor_role'=>$row['ACTOR_ROLE']??null,
+                'reason_code'=>(string)($row['REASON_CODE']??''),
+                'details'=>$row['DETAILS']??null,
+                'evidence'=>$evidence,
+            ];
+            $validator = new PayloadIdempotencyValidator();
+            if (hash_equals($stored, $validator->calculateHash($payload))) return true;
+            if (is_array($evidence) && ($evidence['_sif_closure_version']??null)===2
+                && is_string($evidence['closure_criteria']??null) && array_key_exists('evidence',$evidence)) {
+                $payload['evidence']=$evidence['evidence'];
+                $payload['closure_criteria']=$evidence['closure_criteria'];
+                $payload['closure_payload_version']=2;
+                return hash_equals($stored, $validator->calculateHash($payload));
+            }
+        } catch (\Throwable) { return false; }
+        return false;
+    }
+
     public function listForIncident(\PDO $db, int $incidentId): array
     {
         if ($incidentId < 1) {
@@ -308,7 +341,7 @@ final class IncidentActionRepository
 
         return json_encode(
             $evidence,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
         );
     }
 }

@@ -1,7 +1,12 @@
 # DEC-UC008-RECOVERY-BINDING-2026-10-26 — Ordre i journal amb contingut provat
 
-**Estat: PROPOSADA / PENDENT DE DECISIÓ. No aprovada.**
-Autoritat que l'ha de decidir: responsable del projecte. Encàrrec que origina
+**Estat: ACORDADA per a implementació i proves locals. Sense activació operativa.**
+Aprovació expressa de la responsable, 26/10/2026: «si m'agrada aquesta comprovacio»,
+després de l'explicació del cas de connexió tallada en resoldre i de la pregunta
+sobre desenvolupar/provar el comportament només en local. Aquesta aprovació
+cobreix la comprovació de resultat i el bloqueig conservador; no és una
+aprovació de retenció productiva, DDL del hosting, merge o desplegament.
+Autoritat: responsable del projecte. Encàrrec que origina
 la preparació, no l'aprovació: «continua», 26/10/2026.
 
 Amplia com a proposta la
@@ -9,7 +14,7 @@ Amplia com a proposta la
 que diu literalment «PENDENT DE DECISIÓ. NO APROVADA. NO ACTIVAR».
 No la substitueix ni n'aprova el DDL. Governança: DEC-GOV-2026-10-11-01.
 
-## Decisió funcional concreta que es demana
+## Decisió funcional aprovada per al prototip local
 
 Després d'una resposta perduda, conservar una identificació mínima de l'ordre
 al servidor i bloquejar noves mutacions del gestor mentre hi hagi una ordre
@@ -17,9 +22,9 @@ incerta. Confirmar-la només si el journal acredita **el mateix actor, acció,
 clau, correlació i contingut original**. Si no es pot demostrar, mostrar
 revisió necessària, sense reintent automàtic ni clau nova.
 
-Aprovar aquesta proposta autoritzaria desenvolupar i provar el contracte en
+La resposta expressa autoritza desenvolupar i provar el contracte en
 local amb dades/BD sintètiques, mantenint-lo desactivat fora de les proves.
-No autoritzaria activar flags operatives, DDL del hosting, merge, FTP o deploy.
+No autoritza activar flags operatives, DDL del hosting, merge, FTP o deploy.
 
 ## Contracte tècnic proposat per fer-lo revisable
 
@@ -56,7 +61,7 @@ No autoritzaria activar flags operatives, DDL del hosting, merge, FTP o deploy.
    el procediment operatiu de revisió s'han d'aprovar abans d'una activació real;
    aquesta proposta no fixa un termini productiu ni una autorització fiscal.
 
-No s'ha escrit ni aplicat la migració d'aquest disseny. En particular, el
+S'ha escrit una migració additiva nova i s'ha aplicat exclusivament a MySQL sintètic local. En particular, el
 INCIDENT_ID NOT NULL i el claim separat de la proposta antiga no es copien
 com si ja cobrissin OPEN o la transacció conjunta.
 
@@ -77,9 +82,24 @@ journal i commit; cancel·lació contra dispatch; OPEN sense ID previ; reobertur
 posterior; actor diferent/rol revocat; col·lacions; absència de prova legacy.
 La clau és provar el resultat transaccional, no cercar només fragments de codi.
 
-DOCUMENTAT=proposta. IMPLEMENTAT=no per al binding/transacció proposats.
-PROVAT=només el límit de lectura d'identitat actual, no aquest nou protocol.
-DESPLEGAT=no. La decisió es registrarà com ACORDADA únicament amb resposta
-expressa al contracte; les continuacions genèriques anteriors no s'hi atribueixen.
+DOCUMENTAT=contracte funcional acordat per a desenvolupament local.
+IMPLEMENTAT/PROVAT: prototip local amb 22 proves MySQL i 10 HTTP de recuperació PASS; vegeu el dossier 29.
+DESPLEGAT=no. Les continuacions genèriques anteriors no són la font d'aprovació;
+la font és la resposta expressa citada a la capçalera.
+
+## Precisió d'implementació conservadora
+
+Es pot conservar una marca d'intent mínima abans de la transacció de negoci;
+no és un claim ni un rebut. Només serveix per impedir cancel·lacions o intents
+nous quan un procés ha pogut començar. El claim real, mutació, binding append-only
+i finalització continuen essent una transacció. Si aquesta transacció falla,
+la marca impedeix afirmar que mai s'ha intentat i manté revisió obligatòria.
+No s'afegeix una via d'alliberament forçat.
 
 [Prova MySQL, fonts i límits](../../documentacio/04-casos-us/UC-008/28-revisio-recuperacio-i-decisio-2026-10-26.md).
+
+
+[Implementació, proves i límits del contracte local](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md).
+SUPERADA per aquest increment la manca de binding/transacció del prototip
+antiquat de #1176 en l'abast local; la seva activació i DDL operativa no queden
+aprovades. La branca font antiga es conserva sense modificar.

@@ -1,5 +1,8 @@
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
 
+> **Comprovació aprovada i implementada en local (26/10/2026):** [resposta perduda, contingut/journal atòmics i recuperació](29-comprovacio-atomica-aprovada-2026-10-26.md). 22 MySQL + 10 HTTP de recuperació PASS; mode OFF per defecte, sense desplegament. SUPERADA la marca pendent dels talls següents només per al desenvolupament local aprovat.
+
+
 > **Recuperació, 26/10/2026:** [7 comprovacions MySQL del rebut d'identitat i proposta de binding pendent](28-revisio-recuperacio-i-decisio-2026-10-26.md). No equival a prova del contingut ni aprova el protocol durable.
 
 

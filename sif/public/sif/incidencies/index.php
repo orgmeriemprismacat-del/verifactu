@@ -94,6 +94,7 @@ $csrf = $session->csrfToken();
 
 <main id="incident-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
+      data-atomic-recovery="<?= getenv('SIF_UC008_ATOMIC_RECOVERY_ENABLED') === '1' ? '1' : '0' ?>"
       data-can-manage="<?= $canManage ? '1' : '0' ?>"
       data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
@@ -120,6 +121,13 @@ $csrf = $session->csrfToken();
             <label>Identificador de recurs <input name="resource_id" maxlength="120"></label>
             <button class="button primary" type="submit">Obrir incidència</button>
         </form>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($canManage && getenv('SIF_UC008_ATOMIC_RECOVERY_ENABLED') === '1'): ?>
+    <section class="panel" aria-label="Comprovació d'accions">
+        <button id="check-command" class="button" type="button">Comprovar l’última acció</button>
+        <button id="cancel-command" class="button hidden" type="button">Cancel·lar l’acció que no s’ha enviat</button>
     </section>
     <?php endif; ?>
 

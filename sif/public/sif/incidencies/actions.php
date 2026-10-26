@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\IncidentActionRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Service\IncidentLifecycleService;
+use Prisma\Sif\Service\IncidentCommandReceipt;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -30,21 +31,45 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    if (!is_string($payload['action'] ?? null)) throw SifException::validation('Invalid incident action');
+
     if (strtolower(trim((string) ($payload['action'] ?? ''))) === 'logout') {
         $session->destroy();
         JsonResponse::send(['ok' => true]);
         return;
     }
 
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $atomic = getenv('SIF_UC008_ATOMIC_RECOVERY_ENABLED') === '1';
+    $commandRoute = in_array($action, ['command_prepare', 'command_status', 'command_cancel'], true);
+    if (($atomic && !IncidentCommandReceipt::enabled()) || ($commandRoute && !$atomic)) {
+        throw SifException::unavailable('Atomic incident recovery is disabled in this environment');
+    }
     $db = ConnectionFactory::make($config);
     $incidentConfig = $config['incidents'] ?? [];
+    $receipt = $atomic ? new IncidentCommandReceipt($db, (array) ($incidentConfig['manage_roles'] ?? [])) : null;
+    if ($commandRoute) {
+        if ($action === 'command_status') {
+            if (isset($payload['command']) && !is_array($payload['command'])) throw SifException::validation('Invalid expected command');
+            JsonResponse::send($receipt->status($actor, $payload['command'] ?? null));
+        } elseif ($action === 'command_cancel') {
+            if (!is_string($payload['command_id'] ?? null) || !is_string($payload['reason_code'] ?? null)) throw SifException::validation('Invalid cancellation identity');
+            JsonResponse::send($receipt->cancel($actor, $payload['command_id'], $payload['reason_code']));
+        } else {
+            if (!is_array($payload['command'] ?? null)) throw SifException::validation('Invalid prepared command');
+            JsonResponse::send($receipt->prepare($actor, $payload['command']));
+        }
+        return;
+    }
     $service = new IncidentLifecycleService(
         $db,
         new TransactionRunner($db),
         new IncidentRepository(),
         new IncidentActionRepository(),
         (array) ($incidentConfig['read_roles'] ?? []),
-        (array) ($incidentConfig['manage_roles'] ?? [])
+        (array) ($incidentConfig['manage_roles'] ?? []),
+        null,
+        $receipt
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
