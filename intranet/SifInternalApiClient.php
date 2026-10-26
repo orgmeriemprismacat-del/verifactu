@@ -708,6 +708,15 @@ class SifInternalApiClient
         );
     }
 
+    /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
+    public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
+    {
+        $path = '/api/factures/fiscal-record-correction.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
     private function assertRectificationConfigured(): void
     {
         if ($this->rectificationUrl === '' || $this->rectificationSignedPath === '') {

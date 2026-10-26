@@ -64,9 +64,14 @@ final class FiscalRecordService
      * Legacy local CLI methods remain separate until an authorized cutover.
      */
     public function createApprovedCancellationByUuid(
-        string $uuidFactura, array $input, string $decisionEventUuid
+        string $uuidFactura, array $input, string $decisionEventUuid,
+        ?FiscalRecordUc075ExecutionContext $execution = null
     ): array {
-        return $this->create('ANULACIO', 'uuid', $uuidFactura, $this->boundInput($input, $decisionEventUuid), $decisionEventUuid);
+        if ($execution === null) {
+            throw SifException::forbidden('UC-075 cancellation requires an authenticated execution actor');
+        }
+        return $this->create('ANULACIO', 'uuid', $uuidFactura, $this->boundInput($input, $decisionEventUuid),
+            $decisionEventUuid, $execution);
     }
 
     public function createApprovedSubsanationByUuid(
@@ -87,10 +92,13 @@ final class FiscalRecordService
         return $input;
     }
 
-    private function create(string $recordType, string $selectorType, string $selector, array $input, ?string $approvalEventUuid = null): array
+    private function create(
+        string $recordType, string $selectorType, string $selector, array $input,
+        ?string $approvalEventUuid = null, ?FiscalRecordUc075ExecutionContext $execution = null
+    ): array
     {
         try {
-            return $this->createOrReuse($recordType, $selectorType, $selector, $input, $approvalEventUuid);
+            return $this->createOrReuse($recordType, $selectorType, $selector, $input, $approvalEventUuid, $execution);
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;
@@ -101,10 +109,13 @@ final class FiscalRecordService
     }
 
     private function createOrReuse(
-        string $recordType, string $selectorType, string $selector, array $input, ?string $approvalEventUuid
+        string $recordType, string $selectorType, string $selector, array $input, ?string $approvalEventUuid,
+        ?FiscalRecordUc075ExecutionContext $execution
     ): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
+        return $this->transactions->run(function (\PDO $db) use (
+            $recordType, $selectorType, $selector, $input, $approvalEventUuid, $execution
+        ): array {
             // Even an explicitly issued TEST capability cannot write via a
             // PDO connection pointing at any real production/DEV/PRE DB.
             if ($approvalEventUuid === null) {
@@ -143,6 +154,9 @@ final class FiscalRecordService
                 // Existing exact replays have already returned above; a NEW
                 // approved correction requires the canonical original AEAT
                 // snapshot, otherwise the fiscal writer must never run.
+                $payload = (new FiscalRecordUc075CancellationOrigin())->restore(
+                    $db, $invoice, $previous, $payload
+                );
                 (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
                 if ($recordType === 'SUBSANACIO') {
                     ($this->subsanationSourceVerifier
@@ -157,9 +171,16 @@ final class FiscalRecordService
                 $payload['uc074_classification_event_uuid'] = strtolower(trim($approvalEventUuid));
             }
 
+            if ($execution !== null) {
+                // Server-owned execution identity is auditable but is not part
+                // of the functional request hash: a fresh signed transport can
+                // replay the same approved command without another record.
+                $payload['uc075_execution'] = $execution->payload();
+            }
+
             (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
 
-            return $this->records->create(
+            $result = $this->records->create(
                 $db,
                 $invoice,
                 $recordType,
@@ -167,6 +188,12 @@ final class FiscalRecordService
                 $payload,
                 $recordType === 'ANULACIO'
             );
+            if ($execution !== null && $approvalEventUuid !== null) {
+                // Audit append failure rolls back the fiscal registration,
+                // queue and chain together. Exact replays returned above.
+                $execution->record($db, $approvalEventUuid, $result);
+            }
+            return $result;
         });
     }
 

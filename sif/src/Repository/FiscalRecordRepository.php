@@ -48,6 +48,15 @@ final class FiscalRecordRepository
                     'Queued fiscal record has no matching immutable UC-074 approval'
                 );
             }
+            // An exact business request/approval UUID alone does not prove that
+            // the mutable queue copy still describes the immutable result.
+            // Reuse the worker's existing payload/chain validator before
+            // returning an approved replay as a successful fiscal operation.
+            (new FiscalQueueRepository())->assertImmutablePayload(
+                $db,
+                $row,
+                new \Prisma\Sif\Service\PayloadIdempotencyValidator()
+            );
         }
 
         $record = $db->prepare(

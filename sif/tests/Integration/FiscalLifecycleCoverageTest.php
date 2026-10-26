@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Service\FiscalQueueProcessor;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordService;
+use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Tests\Support\Assert;
@@ -192,6 +193,8 @@ final class FiscalLifecycleCoverageTest
     public function testBatteryRecoveryReconcilesBeforeContinuingChain(): void
     {
         $db = TestDatabase::fresh();
+        // The fixed 04/10 Madrid DATETIME fixture is UTC+02:00.
+        $db->exec("SET time_zone = '+02:00'");
         IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'BATTERY|RECOVERY|FIRST',
         ]));
@@ -278,7 +281,13 @@ final class FiscalLifecycleCoverageTest
             new TransactionRunner($db),
             new ManualPaymentInvoiceRepository(),
             new FiscalRecordRepository(new HashCalculator()),
-            new FiscalRecordPayloadBuilder()
+            new FiscalRecordPayloadBuilder(),
+            null,
+            null,
+            FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+                'test',
+                (string) ((require dirname(__DIR__, 2) . '/config/sif.php')['db']['dsn'] ?? '')
+            )
         );
     }
 

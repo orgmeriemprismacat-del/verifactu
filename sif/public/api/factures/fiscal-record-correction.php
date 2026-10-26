@@ -21,6 +21,7 @@ use Prisma\Sif\Service\FiscalRecordUc074ApiRequest;
 use Prisma\Sif\Service\FiscalRecordUc074ApprovalService;
 use Prisma\Sif\Service\FiscalRecordUc074EvidenceGuard;
 use Prisma\Sif\Service\FiscalRecordUc074Fingerprint;
+use Prisma\Sif\Service\FiscalRecordUc075ExecutionContext;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalFiscalRecordApprovalScopeResolver;
 use Prisma\Sif\Service\InternalFiscalRecordExecutionScopeResolver;
@@ -140,7 +141,8 @@ try {
         ? $service->createApprovedCancellationByUuid(
             $request['uuid_factura'],
             $request['input'],
-            $request['classification_event_uuid']
+            $request['classification_event_uuid'],
+            FiscalRecordUc075ExecutionContext::fromAuthenticatedActor($actor, $environment)
         )
         : $service->createApprovedSubsanationByUuid(
             $request['uuid_factura'],

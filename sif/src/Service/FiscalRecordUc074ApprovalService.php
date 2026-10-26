@@ -171,6 +171,9 @@ final class FiscalRecordUc074ApprovalService
                 $payload = $recordType === 'ANULACIO'
                     ? $this->payloads->cancellation($invoice, $previous, $input)
                     : $this->payloads->subsanation($invoice, $previous, $input);
+                $payload = (new FiscalRecordUc075CancellationOrigin())->restore(
+                    $db, $invoice, $previous, $payload
+                );
                 // UC-074 may not approve a synthetic fiscal record with no
                 // verifiable native AEAT RegistroAlta original.
                 (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);

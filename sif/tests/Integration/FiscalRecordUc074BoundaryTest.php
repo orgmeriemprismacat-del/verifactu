@@ -18,6 +18,7 @@ use Prisma\Sif\Service\FiscalRecordLegacyTestAuthorization;
 use Prisma\Sif\Service\FiscalRecordUc074ApprovalService;
 use Prisma\Sif\Service\FiscalRecordUc074EvidenceGuard;
 use Prisma\Sif\Service\FiscalRecordUc074Fingerprint;
+use Prisma\Sif\Service\FiscalRecordUc075ExecutionContext;
 use Prisma\Sif\Service\FiscalRecordUc074SubsanationSourceVerifier;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
@@ -51,10 +52,10 @@ final class FiscalRecordUc074BoundaryTest
         $beforeMoney = (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn();
         $writer = $this->writer($db);
         $first = $writer->createApprovedCancellationByUuid(
-            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid'], $this->executor()
         );
         $second = $writer->createApprovedCancellationByUuid(
-            $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+            $issued['uuid_factura'], $input, $approved['decision_event_uuid'], $this->executor()
         );
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $second['idempotency_reused']);
@@ -72,6 +73,17 @@ final class FiscalRecordUc074BoundaryTest
             'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
         )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
         Assert::same($approved['decision_event_uuid'], $fiscalPayload['uc074_classification_event_uuid']);
+        Assert::same('uc075-test-executor', $fiscalPayload['uc075_execution']['actor_id']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_RECORD_EXECUTED'"
+        )->fetchColumn());
+        $execution = $db->query(
+            "SELECT ACTOR_ID, CAUSATION_ID, RESOURCE_ID FROM sif_audit_event
+             WHERE ACTION = 'FISCAL_RECORD_EXECUTED'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('uc075-test-executor', $execution['ACTOR_ID']);
+        Assert::same($approved['decision_event_uuid'], $execution['CAUSATION_ID']);
+        Assert::same((string) $first['fiscal_order'], $execution['RESOURCE_ID']);
     }
 
     public function testChangesAfterApprovalAreDeniedBeforeFiscalRecordWrite(): void
@@ -89,7 +101,7 @@ final class FiscalRecordUc074BoundaryTest
         $altered['reason'] = 'DIFFERENT_REASON';
         Assert::throws(SifException::class, fn () =>
             $this->writer($db)->createApprovedCancellationByUuid(
-                $issued['uuid_factura'], $altered, $approved['decision_event_uuid']
+                $issued['uuid_factura'], $altered, $approved['decision_event_uuid'], $this->executor()
             ), 409
         );
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
@@ -110,10 +122,12 @@ final class FiscalRecordUc074BoundaryTest
             'reason' => 'FACTURA_EMESA_PER_ERROR',
             'subsanation_kind' => 'SUBSANACION',
             'reference' => 'UC074-REG-003-SUB',
-            'corrected_fields' => ['test' => 'only'],
+            'corrected_fields' => json_decode((string) $db->query(
+                'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
+            )->fetchColumn(), true, 512, JSON_THROW_ON_ERROR)['aeat']['record'],
         ];
         Assert::throws(SifException::class, fn () =>
-            $this->writer($db)->createApprovedSubsanationByUuid(
+            $this->writer($db, true)->createApprovedSubsanationByUuid(
                 $issued['uuid_factura'], $subsanation, $approved['decision_event_uuid']
             ), 409
         );
@@ -135,7 +149,7 @@ final class FiscalRecordUc074BoundaryTest
             ->execute([$issued['uuid_factura']]);
         Assert::throws(SifException::class, fn () =>
             $this->writer($db)->createApprovedCancellationByUuid(
-                $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+                $issued['uuid_factura'], $input, $approved['decision_event_uuid'], $this->executor()
             ), 409
         );
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
@@ -269,7 +283,7 @@ final class FiscalRecordUc074BoundaryTest
 
         Assert::throws(SifException::class, fn () =>
             $this->writer($db)->createApprovedCancellationByUuid(
-                $issued['uuid_factura'], $input, $approved['decision_event_uuid']
+                $issued['uuid_factura'], $input, $approved['decision_event_uuid'], $this->executor()
             ), 409
         );
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
@@ -345,9 +359,20 @@ final class FiscalRecordUc074BoundaryTest
             $legacy->createApprovedCancellationByUuid(
                 'b7f4db7f-1a1e-4977-b162-969de21a06d5',
                 ['reason' => 'FACTURA_EMESA_PER_ERROR'],
-                '7bbdfe22-4e6d-4aa2-97fb-115451c7a001'
+                '7bbdfe22-4e6d-4aa2-97fb-115451c7a001', $this->executor()
             ), 503
         );
+    }
+
+    private function executor(): FiscalRecordUc075ExecutionContext
+    {
+        return FiscalRecordUc075ExecutionContext::fromAuthenticatedActor([
+            'actor_id' => 'uc075-test-executor',
+            'roles' => ['FACTURACIO'],
+            'request_id' => '34b43374-0075-4000-8000-000000000001',
+            'fiscal_record_execution_scope' => true,
+            'fiscal_record_execution_role' => 'FACTURACIO',
+        ], 'test');
     }
 
     private function producer(bool $allowSyntheticSubsanation = false): FiscalRecordUc074ApprovalService
