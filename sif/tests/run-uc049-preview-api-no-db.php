@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 // Execute the *actual* UC049 HTTP file as isolated CLI subprocesses.
-// Fake php://input is used to prove 503/405/415/422 before config or DB.
-// Never sends SMTP, opens MySQL, mutates outbox or activates flags.
+// Fake php://input proves environment/input errors before application config or DB.
+// Never sends SMTP, opens MySQL or mutates outbox; no DB is configured.
 if (PHP_SAPI !== 'cli') {
     exit(2);
 }
@@ -50,7 +50,7 @@ echo json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 DRIVER;
 $cases = [
-    ['DEV feature disabled', 'development', '0', 'POST', 'application/json', '{}', 503, 'UNAVAILABLE'],
+    ['DEV default-on validates body despite old OFF flag', 'development', '0', 'POST', 'application/json', '{}', 422, 'REVIEW_UNAVAILABLE'],
     ['TEST feature disabled', 'test', '0', 'POST', 'application/json', '{}', 503, 'UNAVAILABLE'],
     ['PROD feature always blocked', 'production', '1', 'POST', 'application/json', '{}', 503, 'UNAVAILABLE'],
     ['PRE feature always blocked', 'preproduction', '1', 'POST', 'application/json', '{}', 503, 'UNAVAILABLE'],
@@ -74,6 +74,7 @@ foreach ($cases as [$label, $env, $enabled, $method, $type, $body, $expectedStat
     $variables = [
         'SIF_ENV' => $env,
         'SIF_UC049_PREVIEW_ENABLED' => $enabled,
+        'SIF_RUNTIME_SECRETS_FILE' => sys_get_temp_dir() . '/uc049-no-private-config-' . bin2hex(random_bytes(16)),
         'UC049_ENDPOINT_PATH' => $endpoint,
         'UC049_REQUEST_METHOD' => $method,
         'UC049_CONTENT_TYPE' => $type,
