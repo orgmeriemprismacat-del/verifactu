@@ -1,0 +1,60 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-25",
+  "branch": "integration/uc016-ledger-projection-reconciled-20261024",
+  "pr": 1312,
+  "scope": "Preserve exactly typed fiscal DECIMAL strings in GroupConfirmedReceiptFundAttributionService::cents() before calculating/allocating confirmed group receipt",
+  "new_production_git_blob": "7b0132045ca7be753ba963dd3b7f4ea3117fbc99",
+  "previous_production_git_blob": "369e689d9cbdd1f4db63fdfe21516916d34063ab",
+  "new_regression_runner_blob": "679aeea33d49e35974c3e0d3bccc84013a50ad6c",
+  "cases_in_runner": 25,
+  "scope_of_native_test": "Locally executed reproduction of the exact cents() implementation excerpt, not loaded via full SIF autoloader/production class",
+  "verification": {
+    "php_version": "8.4.24",
+    "standalone_parser_reproduction": {
+      "status": "PASS",
+      "passed": 25,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "standalone_parser_lint": "PASS",
+    "full_25_case_repo_runner": {
+      "status": "NOT_EXECUTED",
+      "passed": null,
+      "failed": null
+    },
+    "full_service_integration_with_pdo": "NOT_EXECUTED",
+    "mysql_real": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "aeat": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED",
+    "github_actions": "NOT_EXECUTED",
+    "negative_control_prepatch_parser": {
+      "status": "EXPECTED_FAILURE",
+      "php_version": "8.4.24",
+      "pass": 19,
+      "fail": 6,
+      "exit_code": 1,
+      "accepted_invalid": [
+        "100 as integer",
+        "100.5 as float",
+        "100.0 as float",
+        "boolean true",
+        "leading whitespace",
+        "trailing whitespace"
+      ],
+      "meaning": "The old trim((string) value) parser normalized six invalid types/values; the updated parser rejects them. Isolated reproduction, not full SIF test."
+    }
+  },
+  "contract": {
+    "accepted": "string decimal canonical with up to 10 integral digits, optional 1-2 fractional digits; no rounding",
+    "rejected": "floats, integers, booleans, nulls, arrays, whitespace, scientific notation, signs, leading zeros, negatives, subcent precision, overflow",
+    "source": "Invoice and receipt DECIMAL fields returned from MySQL as strings"
+  },
+  "execution_commands": [
+    "php -l sif/tests/run-uc016-group-attribution-exact-money-no-db.php",
+    "php sif/tests/run-uc016-group-attribution-exact-money-no-db.php"
+  ],
+  "release_status": "DRAFT_NO_MERGE_NO_DEPLOY_NO_DDL_NO_FLAGS"
+}
