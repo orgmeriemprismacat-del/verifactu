@@ -17,7 +17,11 @@ $context = [
 ];
 $quote = [
     'edition' => ['course_code'=>'C01', 'year'=>2026, 'month'=>'10', 'id_preu'=>33],
-    'pricing' => ['source'=>'descomptes_grup', 'id_preu'=>33, 'participant_count'=>3],
+    'pricing' => [
+        'source'=>'descomptes_grup', 'id_preu'=>33, 'participant_count'=>3,
+        'unit_base_amount'=>'120.00', 'unit_group_amount'=>'100.00',
+        'rule_hash'=>str_repeat('c',64),
+    ],
     'participant' => ['IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00'],
     'group_total' => '300.00',
     'quoted_at' => '2026-10-26 10:00:00',
@@ -46,6 +50,9 @@ foreach ([
     'same-euros-different-id-preu'=>['edition','id_preu',34],
     'pricing-id-preu-changed'=>['pricing','id_preu',34],
     'changed-count'=>['pricing','participant_count',4],
+    'changed-source-base'=>['pricing','unit_base_amount','119.00'],
+    'changed-source-unit'=>['pricing','unit_group_amount','99.99'],
+    'invalid-rule-hash'=>['pricing','rule_hash','malformed'],
     'changed-unit-base'=>['participant','IMPORT_BASE','119.00'],
     'changed-unit-group'=>['participant','TOTAL','99.99'],
     'changed-discount'=>['participant','DESC_IMPORT','19.99'],
