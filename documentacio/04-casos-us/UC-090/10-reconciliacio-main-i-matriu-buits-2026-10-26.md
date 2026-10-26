@@ -92,3 +92,21 @@ S'han **reparat tres rutes**, sempre cap a `dirname(__DIR__,2).'/src/Service/'`,
 - `LateDiscountPaymentGroupEvidenceServiceFakePdoTest.php`: blob `d8cbeb62ad05484fdc2e2eab2d82aae64e994daf` → `f1169de043a9bd28636a790bc4092ed4a77e53b5`.
 
 **Evidència actual**: paths reparats i existència dels quatre serveis origen comprovats **estàticament** al Git tree; **PHP i FakePDO no executats** durant aquesta revisió. Rectificació formal a [evidència del 25/10](../../05-proves-i-evidencies/UC-090/2026-10-25-payment-global-scope-offline.md) i addenda del dossier 07. Això és un **defecte de codi de proves ja corregit**, amb **validació nativa pendent**, independent de les mancances P0-A..E del flux productiu.
+
+
+## 7. Continuació postreconciliació — controls de cobrament multiorigen i prova privada
+
+**Aquest apartat actualitza (no invalida) el tall de 61 fitxers del punt 1.** Després del merge preparatori de main dins la branca, s'han afegit proves, documentació i correccions només a `sif/src/Service/LateDiscount*` i `sif/tests/Unit/LateDiscount*`. L'inventari de 61 camins i el SHA `5c232...` són la fotografia inicial de conciliació, no el capçal final de la PR.
+
+**Correccions reals en branca:**
+
+- `LateDiscountPayerConsentProofPolicy`, `LateDiscountPostpaymentApprovalJournal` i `LateDiscountPostpaymentApprovalEvidenceReader`: no acceptar rutes absolutes o esquemes d'URL com a identificadors d'evidència privada. Els bytes sensibles no entren a SIF ni HTTP.
+- `LateDiscountPaymentScopeReader`: classificar el `TIPUS_ASSIGNACIO` de cada fila; tipus no conegut provoca `has_unreviewed_allocation_type=true` i `has_attribution_gaps=true`, mentre que una classificació malformada falla tancat. Només `INVOICE_PAYMENT` i `INSTALLMENT_PAYMENT` són les dues formes ordinàries contrastades aquí, no una enumeració canònica completa dels propietaris de cobrament.
+- `LateDiscountSifLedgerEvidenceReader`: separar CHARGE, REFUND i COMPENSATION de la mateixa inscripció al llarg de totes les factures localitzades; identificar dobles cobraments/fraccions, fonts de fons sense `payment_allocation`, estat no confirmat i tipus no classificat. `payment_count` no equival per si sol a `charge_count`.
+- `LateDiscountPostpaymentGroupEvidenceService::inspectWithLedger` i `bindLedgerCoverage`: unir read-only la concessió postcobrament amb el lector de totes les factures/pagaments SIF de la inscripció, amb la mateixa transacció SIF del caller. Les variants `POSTPAY_MULTI_CHARGE_SCOPE_REVIEW`, `POSTPAY_REFUND_CREDIT_HISTORY_REVIEW`, `POSTPAY_FUND_SOURCE_REVIEW` o `POSTPAY_INVOICE_COVERAGE_REVIEW` no poden ser tractades com a dret econòmic.
+
+**Evidència reproduïda, SHA i límits:** [265 PASS PHP, 13 lints PASS i 12 blobs exactes](../../05-proves-i-evidencies/UC-090/2026-10-26-regressions-all-payment-coverage.md). La suite és local pura o fake-PDO, no MySQL real. No s'han executat els runners originals de tota la PR ni les suites dels owners.
+
+**P0 que segueix realment sense implementar (no simples tests ajornats):** l'expedient comercial definitiu 1:N amb un origen únic i relacions a múltiples factures/pagaments, el productor de concessió real amb permisos i elegibilitat, la lectura de pagador bancari/representació, la conciliació liquidable completa incloses reversions i devolucions bancàries fora d'una factura, la classificació fiscal UC074→UC005, el canal d'elecció autenticada i el terminal/outbox/settlement idempotent. Els dos SQL UC090 continuen **NO APLICABLES** com a migracions operatives sense aquest contracte. Les proves DEV continuen separades.
+
+**Criteri:** encara que GitHub ofereixi mergeable=true després de conciliar main, mantenir **DRAFT / NO-GO funcional** fins a resoldre P0-A..E i les seves PR propietàries, sense desplegament ni flags.
