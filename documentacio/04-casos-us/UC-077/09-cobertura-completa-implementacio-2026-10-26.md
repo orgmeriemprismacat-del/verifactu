@@ -43,3 +43,5 @@ Implementació local del contracte tècnic d'UC077 coberta pels components i pro
 ## Resultat de la reexecució final
 
 104/104 MySQL sobre 110 migracions; 14/14 CLI; 25/25 gate candidat; 15/15 SQLite; 16/16 mutacions de procedència; 8/8 self-test del runner i 7/7 bootstrap. Paquet estricte de 2.697 fitxers i inspectors SIF/WEB PASS, amb readyToActivate=false. Logs i hashes a [evidència final](../../05-proves-i-evidencies/UC-077/2026-10-26-implementation-complete.json). No hi ha una prova AEAT remota ni un deploy atribuïts a aquests resultats.
+
+Correcció posterior de la configuració CI, sense canvi de runtime: [context runner del workflow UC077](10-correccio-workflow-ci-2026-10-26.md). La validació estàtica del YAML passa; no implica CI remota satisfactòria.

@@ -83,7 +83,6 @@ jobs:
       SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc077;charset=utf8mb4'
       SIF_DB_USER: root
       SIF_DB_PASSWORD: ''
-      SIF_TEST_WORK_ROOT: '${{ runner.temp }}'
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -92,3 +91,5 @@ jobs:
           extensions: pdo_mysql, mbstring, ctype, dom
           coverage: none
       - run: php sif/tests/run-uc077-mysql.php
+        env:
+          SIF_TEST_WORK_ROOT: '${{ runner.temp }}'
