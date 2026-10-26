@@ -1,0 +1,9 @@
+[FAIL] omitted original operation date uses immutable original issue date
+[FAIL] explicit immutable operation date is preserved
+[FAIL] caller cannot replace authoritative operation date
+[FAIL] stored drift against immutable date is blocked
+[FAIL] invalid immutable operation date is rejected
+[FAIL] explicit null is not silently replaced with issue date
+[FAIL] existing synthetic CLI path preserves stored operation date
+[FAIL] synthetic path without separate date preserves original issue date
+UC005 original operation date: 0 passed, 8 failed (pure builder; no DB/issue)

@@ -1,3 +1,5 @@
+> **Continuació 26/10 — data original al registre fiscal:** [correcció UC005-OPDATE-05](2026-10-26-data-operacio-owner.md), 8 PASS purs; font immutable i drift bloquejat. Builder al mateix #880; proves conjuntes a #1322. No integrat ni activat.
+
 > **CONTINUACIÓ 26/10 — #880 propietària:** [fiscal_lines al proxy, prova 44/44 i dependència UC074](2026-10-26-fiscal-lines-owner.md). Correcció en aquesta branca, no a main. SUPERADA PARCIALMENT la manca de traspàs de línies al proxy; la composició amb #1296 i #1322 i les proves completes segueixen pendents. Cap merge/DDL/flags/deploy.
 
 > **Continuació UC087:** [identificació fiscal del registre original](2026-10-16-uc087-identificacio-original.md). Builder/proxy preserven NIF/IDOtro i el país documental, amb gate OFF i comprovacions de discrepància. 12 casos nous i 111 regressions PASS locals; no tancament de tota UC005 ni entorn.

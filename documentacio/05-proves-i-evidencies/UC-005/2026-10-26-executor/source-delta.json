@@ -1,0 +1,52 @@
+[
+  {
+    "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+    "blob": "4d362803e3a07c6bf4c96b3bea9215f755df5d9b",
+    "base_ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+    "base_blob": "f8e4ca27f4505986587ab8a4737076a78d2622fc",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/run-uc005-original-operation-date-no-db.php",
+    "blob": "7767cdd9c72f4b1f3ef1536a6febfdc2ac05359a",
+    "base_ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": ".github/workflows/uc005-money-boundaries.yml",
+    "blob": "cde225a11b57e2f387ff095c8692e2b919aa8c51",
+    "base_ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+    "base_blob": "bf7ea641460bed6aed90373001a639cbf2b9b8b9",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/UC-005/README.md",
+    "blob": "89490acab3246fb77798a03716363ff335e4c53d",
+    "base_ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+    "base_blob": "bc3fa2a888a7e1a1ff635a802a6e4d0ecf2a9ef6",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/UC-005/2026-10-26-data-operacio-owner.md",
+    "blob": "7ea3301dc7d49b790a204576117067959f60312e",
+    "base_ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  }
+]
