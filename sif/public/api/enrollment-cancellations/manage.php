@@ -23,6 +23,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
 use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
+use Prisma\Sif\Service\EnrollmentCancellationInputValidator;
 use Prisma\Sif\Service\EnrollmentCancellationExecutionService;
 use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\EnrollmentCancellationFinalizeService;
@@ -353,10 +354,10 @@ function positiveCancellationInt(
     mixed $value,
     string $message
 ): int {
-    if (!is_numeric($value) || (int) $value <= 0) {
-        throw SifException::validation($message);
-    }
-    return (int) $value;
+    return EnrollmentCancellationInputValidator::positiveEnrollmentId(
+        $value,
+        $message
+    );
 }
 
 function cancellationReasonCode(mixed $value): string
