@@ -1,6 +1,10 @@
 # Proves locals SIF (PHP/MySQL)
 
 
+> **UC-002 ordinària / ACK perdut (candidata #1331):** el contracte estàtic `sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprovarà també que `recover-uc002-web-payment.php` passa per `OrdinaryEnrollmentPaymentProjection::sync` abans de recuperar el mateix rebut original a `Uc002OrdinaryManualReceiptPostcommitRuntime`. El runner existent `run-uc002-web-projection-cli-offline.php` preserva les barreres SELECT-only i de `--apply` però **no ha estat reexecutat** contra aquest HEAD. El nou runner pure de notificació segueix pendent d'execució PHP (#1239); mai executar cap TEST que esborri `sif_dev` o `web_dev`.
+
+
+
 ## Regressió UC-002/047/058, rebut manual ordinari (candidata #1331)
 
 `php sif/tests/run-uc002-ordinary-postcommit-notice-no-db.php` és un **runner preparat** amb PDO sentinella i callbacks purs. Cobreix flags OFF, ACK de CHARGE original, validació de referència de transferència, import i assignació exactes, un sol receptor, resum UC-047 versionat, replay `SENT` sense SMTP, rebut `SENDING` inconsistent i aïllament d'excepcions postcommit. `php sif/tests/run-uc002-manual-notice-offline.php` incorpora també F1/A ordinària i factura rectificada. `php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprova el manifest i ordre del consumidor. **Tots tres pendents d'execució PHP nativa** a la fase conjunta #1239; les comprovacions estructurals per lectura de GitHub no són prova funcional ni acreditació de correu.
