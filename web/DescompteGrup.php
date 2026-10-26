@@ -2276,6 +2276,7 @@ class DescompteGrup {
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 
+		$uc091InsertedIds = [];
 		for ($i = 0; $i < $numAlumnes; $i++) {
 			$nomAlumnes  = $this->dadesGrup[$i][0];
 			$cogAlumnes = $this->dadesGrup[$i][1];
@@ -2351,6 +2352,10 @@ class DescompteGrup {
 				['dni'=>$dniAlumne,'curs'=>$codiCurs,'any'=>$any,'mes'=>$edicio],
 				$uc107LastGroupId
 			);
+			if ($uc107LastGroupId <= 0) {
+				throw new RuntimeException('UC091_GROUP_INSERT_ID_MISSING');
+			}
+			$uc091InsertedIds[] = $uc107LastGroupId;
 			$stmt->fetch();
 			$connexio->closeStmt();
 
@@ -2375,6 +2380,19 @@ class DescompteGrup {
 		}
 
 			$uc107GroupBatch->assertOwned();
+			// Stage quote and exact newly inserted IDs within the existing
+			// commercial COMMIT, before any bank intent or post-COMMIT SMTP.
+			try {
+				require_once __DIR__ . '/inc/Uc118Uc091GroupHandoff.php';
+				Uc118Uc091GroupHandoff::stageBeforeCommit(
+					$connexio->connexio, $uc091Handoff, (int) $idPag,
+					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds
+				);
+			} catch (Throwable $uc091StageError) {
+				// An internal email may already exist. Never classify this as
+				// a safe-to-retry preflight 409: return review-required 503.
+				throw new RuntimeException('UC091_GROUP_STAGE_POST_SMTP_REVIEW_REQUIRED', 0, $uc091StageError);
+			}
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
