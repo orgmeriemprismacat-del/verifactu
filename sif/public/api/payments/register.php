@@ -245,7 +245,19 @@ try {
     // PaymentActionGateway has committed here. Never let a WEB outage turn
     // an acknowledged SIF receipt into a failed charge response.
     if ($uc002Pilot) {
-        $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
+        // A missing WEB projector dependency, constructor failure, or
+        // malformed postcommit result must never turn the already committed
+        // SIF CHARGE into a failed HTTP payment, nor authorize a second one.
+        try {
+            $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
+                ->afterCommit($db, $config, $payload, $result);
+        } catch (\Throwable) {
+            $result['web_projection'] = [
+                'status' => 'PENDING',
+                'retry_payment' => false,
+                'code' => 'UC002_WEB_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+        }
         // The ordinary course receipt may be notified only after the SIF
         // CHARGE COMMIT and an acknowledged WEB monetary projection. It reuses
         // the versioned UC-047 journal and UC-058 outbox; never sends SMTP.
