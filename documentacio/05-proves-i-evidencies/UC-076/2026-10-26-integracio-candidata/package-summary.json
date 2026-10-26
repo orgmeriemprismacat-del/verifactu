@@ -1,0 +1,23 @@
+{
+  "environment": "development",
+  "hosts": [
+    "pay-dev.prisma.cat",
+    "web-dev.prisma.cat"
+  ],
+  "sourceCommit": "2463ac38d02172d6665c044a431568495c358ba2",
+  "sourceWorkingTreeModified": false,
+  "kind": "complete_dev_code_release_requires_server_configuration",
+  "readyToActivate": false,
+  "dependencyInventoryScope": "minimum_files_only_not_transitive_or_server_validation",
+  "codeDependenciesComplete": false,
+  "missingRuntimeDependencies": [],
+  "releaseGuide": {
+    "source": "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md",
+    "destination": "LLEGIU-ABANS-DE-PUJAR.md",
+    "sha256": "36bb666d582f7766f6447cf8802353f17f7b0b1810de7932030e1ab6561c0451"
+  },
+  "file_count": 2710,
+  "manifest_sha256": "335205e82f662bcddc9f00d8a78b05ad2b95ed8423bd0e4f0a6f11a8537cb87b",
+  "artifact_local_only": true,
+  "published_or_uploaded": false
+}

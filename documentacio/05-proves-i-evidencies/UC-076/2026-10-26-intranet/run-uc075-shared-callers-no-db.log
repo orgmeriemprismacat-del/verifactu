@@ -1,0 +1,12 @@
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkflowTest grants an explicit isolated-test capability
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkflowTest reaches invoice lookup only after actual database check
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkflowTest still denies an actual production database
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkflowTest rejects a remote declared test DSN
+[PASS] Prisma\Sif\Tests\Integration\AeatWorkflowTest rejects a non-test LOCAL runtime
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest grants an explicit isolated-test capability
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest reaches invoice lookup only after actual database check
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest still denies an actual production database
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest rejects a remote declared test DSN
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest rejects a non-test LOCAL runtime
+[PASS] default service construction remains denied before any transaction
+UC-075 shared legacy test callers: 11 PASS / 0 FAIL; no DB/HTTP

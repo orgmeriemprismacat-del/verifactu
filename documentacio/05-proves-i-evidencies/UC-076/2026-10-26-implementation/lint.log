@@ -1,0 +1,17 @@
+No syntax errors detected in sif/public/api/factures/fiscal-record-correction.php
+No syntax errors detected in sif/src/Repository/FiscalRecordRepository.php
+No syntax errors detected in sif/src/Repository/FiscalSubsanationSourceRepository.php
+No syntax errors detected in sif/src/Service/FiscalRecordExecutionObserver.php
+No syntax errors detected in sif/src/Service/FiscalRecordService.php
+No syntax errors detected in sif/src/Service/FiscalRecordTransitionValidator.php
+No syntax errors detected in sif/src/Service/FiscalRecordUc074ApiRequest.php
+No syntax errors detected in sif/src/Service/FiscalRecordUc074ApprovalService.php
+No syntax errors detected in sif/src/Service/FiscalSubsanationExecutionAudit.php
+No syntax errors detected in sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php
+No syntax errors detected in sif/src/Service/FiscalSubsanationWorkflow.php
+No syntax errors detected in sif/tests/Integration/AeatWorkflowTest.php
+No syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php
+No syntax errors detected in sif/tests/Support/SubsanationDatabase.php
+No syntax errors detected in sif/tests/Unit/FiscalSubsanationWorkflowTest.php
+No syntax errors detected in sif/tests/run-uc074-fiscal-record-http-contract-no-db.php
+No syntax errors detected in sif/tests/run-uc076-implementation.php

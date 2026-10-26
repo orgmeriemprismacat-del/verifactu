@@ -35,10 +35,26 @@ final class FiscalRecordTransitionValidator
         $subsanationKind = strtoupper((string) ($payload['subsanation_kind'] ?? ''));
         $cancellationMode = strtoupper((string) ($payload['cancellation_mode'] ?? ''));
 
+        if ($recordType === 'SUBSANACIO' && $subsanationKind === 'SUBSANACION_RECHAZADA'
+            && ($previous['TIPUS_REGISTRE'] ?? '') !== 'SUBSANACIO') {
+            throw SifException::conflict('Rejected-subsanation mode requires a previous subsanation record');
+        }
+
         if (in_array($queueStatus, ['REVIEW', 'PROCESSING'], true)) {
             throw SifException::conflict(
                 'Previous AEAT delivery is unresolved and must be reconciled before another fiscal record'
             );
+        }
+
+        // A known rejection must be declared in the new cancellation, including
+        // when the caller omitted the mode and the builder defaulted to NORMAL.
+        // Policy: decisio-rectificatives-subsanacions-anullacions-recuperacio,
+        // sections 5-6. This does not classify the business reason for UC-074.
+        if ($recordType === 'ANULACIO'
+            && $previousAeatState === 'REJECTED'
+            && $cancellationMode !== 'RECHAZO_PREVIO'
+        ) {
+            throw SifException::conflict('Cancellation after AEAT rejection must declare RECHAZO_PREVIO');
         }
 
         if (in_array($subsanationKind, ['RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA'], true)

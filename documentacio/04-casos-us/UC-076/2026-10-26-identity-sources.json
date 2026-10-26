@@ -1,0 +1,64 @@
+{
+  "main_reviewed": "76261957de7c39f780273b360e017fcf69965779",
+  "source_parent": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+  "local_parent_equivalent_tree": "3b8c887d5eab34cf22f7385de746d050b601edc1",
+  "runtime_files": [
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "source_base": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "base_blob": null,
+      "candidate_blob": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "classification": "nou canònic, sense homòleg original/codi-drive",
+      "action": "same existing #1316; shared dependencies required by UC076; no alternate bootstrap"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "source_base": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "base_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "candidate_blob": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "classification": "adaptat",
+      "action": "same existing #1316; shared dependencies required by UC076; no alternate bootstrap"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "source_base": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "base_blob": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "candidate_blob": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "classification": "adaptat",
+      "action": "same existing #1316; shared dependencies required by UC076; no alternate bootstrap"
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "source_base": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "base_blob": "ae6b5c1116caa1b05ed57ae822f8f8f1f72645a3",
+      "candidate_blob": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "classification": "adaptat",
+      "action": "same existing #1316; shared dependencies required by UC076; no alternate bootstrap"
+    },
+    {
+      "path": "intranet/tests/test-uc076-identity-environments.php",
+      "source_base": "fa0ceb6a6aea62718d22cac01f4bc6eb63b1ed32",
+      "base_blob": null,
+      "candidate_blob": "2f9b08a31ccd3c404e214bb6d94fb5d3802e5935",
+      "classification": "nou canònic, sense homòleg original/codi-drive",
+      "action": "same existing #1316; shared dependencies required by UC076; no alternate bootstrap"
+    }
+  ],
+  "unchanged_dependencies": [
+    "intranet/ConnexioWeb.php",
+    "intranet/ConnexioIntranet.php",
+    "intranet/inc/comprovarSessio.php",
+    "intranet/LegacyInvoiceReadContext.php",
+    "intranet/SifInvoiceReadContext.php"
+  ],
+  "new_flag_default": "OFF; no effective environment change",
+  "owner_prs_consulted": [
+    1015,
+    999,
+    936,
+    877,
+    1159,
+    1176,
+    1337
+  ]
+}

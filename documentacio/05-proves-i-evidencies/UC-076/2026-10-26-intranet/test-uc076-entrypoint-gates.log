@@ -1,0 +1,5 @@
+[PASS] uc076-registre-subsanacio.php GET -> 503 before session/client/token
+[PASS] uc076-registre-subsanacio.php POST -> 405 before session/client/token
+[PASS] ajax/alumnes/uc076-registre-subsanacio.php GET -> 405 before session/client/token
+[PASS] ajax/alumnes/uc076-registre-subsanacio.php POST -> 503 before session/client/token
+UC076 entrypoint gates: 4 PASS / 0 FAIL; PHP subprocesses, no HTTP/DB

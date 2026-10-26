@@ -10,1330 +10,1710 @@
       "base_main_blob_sha": "07010c55ace50e16931d66f4ee805e2eb6a8f911",
       "candidate_blob_sha": "07010c55ace50e16931d66f4ee805e2eb6a8f911",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "07010c55ace50e16931d66f4ee805e2eb6a8f911"
     },
     ".github/workflows/uc-009-intranet-overlay.yml": {
       "historical_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0",
       "base_main_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0",
       "candidate_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e09e98ff4104391bc76e1212d84c63903a7020e0"
     },
     ".github/workflows/uc009-integration-offline.yml": {
       "historical_blob_sha": "f309451392a2c11df2cd49013d0963dc439a861b",
       "base_main_blob_sha": "f309451392a2c11df2cd49013d0963dc439a861b",
       "candidate_blob_sha": "fd5e5147930e678d3aff52fa65110115adb7b7a2",
       "action": "UC077_ADAPTED",
-      "reason": "Selects explicit candidate provenance audit and watches its manifest/loader; keeps all existing UC009 functional checks."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "fd5e5147930e678d3aff52fa65110115adb7b7a2"
     },
     ".github/workflows/uc009-prepared-offline.yml": {
       "historical_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
       "base_main_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
       "candidate_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "3ec3c3d077106a7791117d3d5cce73844e55c5ae"
     },
     ".github/workflows/uc009-terminal-response-pure.yml": {
       "historical_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d",
       "base_main_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d",
       "candidate_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "62490515d813d2c608dff70275758bbd9858cc6d"
     },
     ".github/workflows/uc054-queue-preflight.yml": {
       "historical_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
       "base_main_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
       "candidate_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6"
     },
     "00-control/01-governanca/registre-decisions.md": {
       "historical_blob_sha": "d5dd81367579069db49037c7d11fd184562b7672",
       "base_main_blob_sha": "fb23e98979eaa4c07314f8255bfddc2a803d4514",
-      "candidate_blob_sha": "ce5ee033eef59a26e947ccd4db61fd5ec6ae29ab",
+      "candidate_blob_sha": "a865c627283ff628cc9ade70a2182c8349d7441f",
       "action": "UC077_ADAPTED",
-      "reason": "Appends UC077 technical proposals, local evidence and deferred environment validation; preserves main history."
+      "reason": "UC076 owner/candidate adaptation preserved together with canonical main762; legacy UC077 layer action is a schema label, actual attribution is adaptation_owner",
+      "adaptation_owner": "UC076_COMPOSITION_1332",
+      "reviewed_main_blob_sha": "ea01348b6d8ca3b7b37322be0e93d44aabb14b53"
     },
     "documentacio/04-casos-us/UC-009/2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md": {
       "historical_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b",
       "base_main_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b",
       "candidate_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5ad66956b31a333445c69b9067226642d9f0c45b"
     },
     "documentacio/04-casos-us/UC-009/2026-10-14-auditoria-consolidacio-menu.md": {
       "historical_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
       "base_main_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
       "candidate_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "18be62003156b0d4b1f879e1beb2776ddede7ec0"
     },
     "documentacio/04-casos-us/UC-009/2026-10-16-auditoria-consolidacio-terminal.md": {
       "historical_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856",
       "base_main_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856",
       "candidate_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "54540e4a61efae052c2516fbac07b59ecceeb856"
     },
     "documentacio/04-casos-us/UC-009/2026-10-16-continuacio-implementacio.md": {
       "historical_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
       "base_main_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
       "candidate_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b3bf645f7a732ec23953ec46b63736854c2fc67d"
     },
     "documentacio/04-casos-us/UC-009/2026-10-16-reauditoria-release-metadata.md": {
       "historical_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
       "base_main_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
       "candidate_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8"
     },
     "documentacio/04-casos-us/UC-009/2026-10-16-restauracio-regressio-release-gate.md": {
       "historical_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd",
       "base_main_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd",
       "candidate_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "064614974cd3ae89093f304dbda15a763f2d2efd"
     },
     "documentacio/04-casos-us/UC-009/2026-10-16-visibilitat-sent-vs-acceptacio.md": {
       "historical_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
       "base_main_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
       "candidate_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "84d2f2895296a37c712f3b42ca37eeb25c473e84"
     },
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": {
       "historical_blob_sha": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
       "base_main_blob_sha": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
       "candidate_blob_sha": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c"
     },
     "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": {
       "historical_blob_sha": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
       "base_main_blob_sha": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
       "candidate_blob_sha": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4a9507b2cc8eca6c58488729b9e94765b2c50c07"
     },
     "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md": {
       "historical_blob_sha": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
       "base_main_blob_sha": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
       "candidate_blob_sha": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7cba10980b73bbac551226b0d3d0883e64cff4d6"
     },
     "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md": {
       "historical_blob_sha": "f104709810fb131195facd2b17ce5504fa73f578",
       "base_main_blob_sha": "f104709810fb131195facd2b17ce5504fa73f578",
       "candidate_blob_sha": "f104709810fb131195facd2b17ce5504fa73f578",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "f104709810fb131195facd2b17ce5504fa73f578"
     },
     "documentacio/04-casos-us/UC-009/2026-10-21-proteccio-revisio-terminal.md": {
       "historical_blob_sha": "540f35273e822c683748bb50b549258f81900529",
       "base_main_blob_sha": "540f35273e822c683748bb50b549258f81900529",
       "candidate_blob_sha": "540f35273e822c683748bb50b549258f81900529",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "540f35273e822c683748bb50b549258f81900529"
     },
     "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md": {
       "historical_blob_sha": "a2e82628447c5dc3f711c2644a56527b06f7929b",
       "base_main_blob_sha": "a2e82628447c5dc3f711c2644a56527b06f7929b",
       "candidate_blob_sha": "a2e82628447c5dc3f711c2644a56527b06f7929b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a2e82628447c5dc3f711c2644a56527b06f7929b"
     },
     "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md": {
       "historical_blob_sha": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
       "base_main_blob_sha": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
       "candidate_blob_sha": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e5aa5ed813a186b36799c1320ae182f3d0ba5842"
     },
     "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md": {
       "historical_blob_sha": "f5d5129010cbef23956fb10e3c575cd601319d0d",
       "base_main_blob_sha": "f5d5129010cbef23956fb10e3c575cd601319d0d",
       "candidate_blob_sha": "f5d5129010cbef23956fb10e3c575cd601319d0d",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "f5d5129010cbef23956fb10e3c575cd601319d0d"
     },
     "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md": {
       "historical_blob_sha": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
       "base_main_blob_sha": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
       "candidate_blob_sha": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37"
     },
     "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md": {
       "historical_blob_sha": "213dd296f347f03d41304c7f83c10474c7f9d560",
       "base_main_blob_sha": "213dd296f347f03d41304c7f83c10474c7f9d560",
       "candidate_blob_sha": "213dd296f347f03d41304c7f83c10474c7f9d560",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "213dd296f347f03d41304c7f83c10474c7f9d560"
     },
     "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md": {
       "historical_blob_sha": "40fbe8755441630d1c24604d87b2a2d343550683",
       "base_main_blob_sha": "40fbe8755441630d1c24604d87b2a2d343550683",
       "candidate_blob_sha": "40fbe8755441630d1c24604d87b2a2d343550683",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "40fbe8755441630d1c24604d87b2a2d343550683"
     },
     "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md": {
       "historical_blob_sha": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
       "base_main_blob_sha": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
       "candidate_blob_sha": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb"
     },
     "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": {
       "historical_blob_sha": "c91a424d00aee2efab14677f29b61e24d6b57c65",
       "base_main_blob_sha": "c91a424d00aee2efab14677f29b61e24d6b57c65",
       "candidate_blob_sha": "c91a424d00aee2efab14677f29b61e24d6b57c65",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c91a424d00aee2efab14677f29b61e24d6b57c65"
     },
     "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": {
       "historical_blob_sha": "b27364b153b20b28f8c055f2dab42f4ab94347de",
       "base_main_blob_sha": "b27364b153b20b28f8c055f2dab42f4ab94347de",
       "candidate_blob_sha": "b27364b153b20b28f8c055f2dab42f4ab94347de",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b27364b153b20b28f8c055f2dab42f4ab94347de"
     },
     "documentacio/04-casos-us/UC-009/README.md": {
       "historical_blob_sha": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
       "base_main_blob_sha": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
       "candidate_blob_sha": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "24151427967c1a799e63a0f42e0a5e90c0c936d0"
     },
     "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md": {
       "historical_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
       "base_main_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
       "candidate_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852"
     },
     "documentacio/04-casos-us/UC-054/2026-10-18-uml-recorregut-cua-fiscal.md": {
       "historical_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f",
       "base_main_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f",
       "candidate_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-auditoria-paritat-i-recuperacio.md": {
       "historical_blob_sha": "84515011476e27e1f4243673e8e665c44881d269",
       "base_main_blob_sha": "84515011476e27e1f4243673e8e665c44881d269",
       "candidate_blob_sha": "84515011476e27e1f4243673e8e665c44881d269",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "84515011476e27e1f4243673e8e665c44881d269"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md": {
       "historical_blob_sha": "49fe4a87f79510e3025f33077178dada2d401aa6",
       "base_main_blob_sha": "49fe4a87f79510e3025f33077178dada2d401aa6",
       "candidate_blob_sha": "49fe4a87f79510e3025f33077178dada2d401aa6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "49fe4a87f79510e3025f33077178dada2d401aa6"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md": {
       "historical_blob_sha": "7beb59e9f9652a0624552dac5b79f40246e3d038",
       "base_main_blob_sha": "7beb59e9f9652a0624552dac5b79f40246e3d038",
       "candidate_blob_sha": "7beb59e9f9652a0624552dac5b79f40246e3d038",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7beb59e9f9652a0624552dac5b79f40246e3d038"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-datetime-diagnostics.md": {
       "historical_blob_sha": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
       "base_main_blob_sha": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
       "candidate_blob_sha": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "6d6c594835478d62a8f429b82d837664ddcb1ea4"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md": {
       "historical_blob_sha": "862f4e4efd4d6151070b66fe0d89db4095c26686",
       "base_main_blob_sha": "862f4e4efd4d6151070b66fe0d89db4095c26686",
       "candidate_blob_sha": "862f4e4efd4d6151070b66fe0d89db4095c26686",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "862f4e4efd4d6151070b66fe0d89db4095c26686"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md": {
       "historical_blob_sha": "7c21381d010c14a460cc217b39db41fc87eb7928",
       "base_main_blob_sha": "7c21381d010c14a460cc217b39db41fc87eb7928",
       "candidate_blob_sha": "7c21381d010c14a460cc217b39db41fc87eb7928",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7c21381d010c14a460cc217b39db41fc87eb7928"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-preflight-cli-config-fail-closed.md": {
       "historical_blob_sha": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
       "base_main_blob_sha": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
       "candidate_blob_sha": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a87d81785b4af5ddd82116d11428f5f128d29f2e"
     },
     "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md": {
       "historical_blob_sha": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
       "base_main_blob_sha": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
       "candidate_blob_sha": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1"
     },
     "documentacio/04-casos-us/UC-054/2026-10-21-estat-implementacio-branca.md": {
       "historical_blob_sha": "ee704639f09ba070fcf0788567e1391bbc2820b8",
       "base_main_blob_sha": "ee704639f09ba070fcf0788567e1391bbc2820b8",
       "candidate_blob_sha": "ee704639f09ba070fcf0788567e1391bbc2820b8",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ee704639f09ba070fcf0788567e1391bbc2820b8"
     },
     "documentacio/04-casos-us/UC-054/2026-10-21-preflight-cli-stale-lock-regressio.md": {
       "historical_blob_sha": "1009dc96c71882285b29d7e44c03b1567bac4253",
       "base_main_blob_sha": "1009dc96c71882285b29d7e44c03b1567bac4253",
       "candidate_blob_sha": "1009dc96c71882285b29d7e44c03b1567bac4253",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "1009dc96c71882285b29d7e44c03b1567bac4253"
     },
     "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md": {
       "historical_blob_sha": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
       "base_main_blob_sha": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
       "candidate_blob_sha": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b"
     },
     "documentacio/04-casos-us/UC-054/2026-10-21-worker-bootstrap-fail-closed.md": {
       "historical_blob_sha": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
       "base_main_blob_sha": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
       "candidate_blob_sha": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b234bc779f1be05ac80a263795f05ad8c5e113a3"
     },
     "documentacio/04-casos-us/UC-054/2026-10-26-certificacio-implementacio-completa.md": {
       "historical_blob_sha": "2775ba23f8517316f06613782352ac0d73d6a084",
       "base_main_blob_sha": "2775ba23f8517316f06613782352ac0d73d6a084",
       "candidate_blob_sha": "2775ba23f8517316f06613782352ac0d73d6a084",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "2775ba23f8517316f06613782352ac0d73d6a084"
     },
     "documentacio/04-casos-us/UC-054/2026-10-26-constructor-worker-fail-closed.md": {
       "historical_blob_sha": "13a056f8a7f03c094b9c58174175193abd3c41ac",
       "base_main_blob_sha": "13a056f8a7f03c094b9c58174175193abd3c41ac",
       "candidate_blob_sha": "13a056f8a7f03c094b9c58174175193abd3c41ac",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "13a056f8a7f03c094b9c58174175193abd3c41ac"
     },
     "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": {
       "historical_blob_sha": "c600ecea69e59a01c946b057fcd7daf777c9b153",
       "base_main_blob_sha": "c600ecea69e59a01c946b057fcd7daf777c9b153",
       "candidate_blob_sha": "c600ecea69e59a01c946b057fcd7daf777c9b153",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c600ecea69e59a01c946b057fcd7daf777c9b153"
     },
     "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md": {
       "historical_blob_sha": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
       "base_main_blob_sha": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
       "candidate_blob_sha": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "55e70d2206957e6a3da2b6651d33cdcba337b0de"
     },
     "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md": {
       "historical_blob_sha": "31d76553927e482926f319426973552e61297f41",
       "base_main_blob_sha": "31d76553927e482926f319426973552e61297f41",
       "candidate_blob_sha": "31d76553927e482926f319426973552e61297f41",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "31d76553927e482926f319426973552e61297f41"
     },
     "documentacio/04-casos-us/UC-054/README.md": {
       "historical_blob_sha": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
       "base_main_blob_sha": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
       "candidate_blob_sha": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9"
     },
     "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": {
       "historical_blob_sha": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
       "base_main_blob_sha": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
       "candidate_blob_sha": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76"
     },
     "documentacio/04-casos-us/UC-077/README.md": {
       "historical_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
       "base_main_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
       "candidate_blob_sha": "fdc2a779c40d4918282d0fe1770e614fdef17863",
       "action": "UC077_ADAPTED",
-      "reason": "Preserves historical main dossier and links current candidate."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "fdc2a779c40d4918282d0fe1770e614fdef17863"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-continuacio-implementacio.json": {
       "historical_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
       "base_main_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
       "candidate_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "75ed6604c9f25566c347920eef8759ada1fbf7ed"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-release-metadata.json": {
       "historical_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f",
       "base_main_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f",
       "candidate_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7c0711470e69d3614586d1d2169627a8d690956f"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-18-guards-pures-locals.json": {
       "historical_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d",
       "base_main_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d",
       "candidate_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e7402979cf5b30627099ad783b379136ddaf358d"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json": {
       "historical_blob_sha": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
       "base_main_blob_sha": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
       "candidate_blob_sha": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json": {
       "historical_blob_sha": "75b099ac596a48480247abc9ce735636f919efea",
       "base_main_blob_sha": "75b099ac596a48480247abc9ce735636f919efea",
       "candidate_blob_sha": "75b099ac596a48480247abc9ce735636f919efea",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "75b099ac596a48480247abc9ce735636f919efea"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json": {
       "historical_blob_sha": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
       "base_main_blob_sha": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
       "candidate_blob_sha": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315"
     },
     "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json": {
       "historical_blob_sha": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
       "base_main_blob_sha": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
       "candidate_blob_sha": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "d66fea935c2c6ab030f57a27c3c292d4beb83780"
     },
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": {
       "historical_blob_sha": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
       "base_main_blob_sha": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
       "candidate_blob_sha": "37d25907f57995e358cab45260c4c74b278840db",
       "action": "UC077_ADAPTED",
-      "reason": "Explicit candidate provenance layer; original manifest and default historical audit preserved."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "37d25907f57995e358cab45260c4c74b278840db"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json": {
       "historical_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
       "base_main_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
       "candidate_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json": {
       "historical_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
       "base_main_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
       "candidate_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json": {
       "historical_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
       "base_main_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
       "candidate_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-operational-thresholds-and-release.json": {
       "historical_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
       "base_main_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
       "candidate_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json": {
       "historical_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
       "base_main_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
       "candidate_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "9cf89a4503b07565df8edd16729a3dd377c01fb6"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-bootstrap-cli-redacted-local.json": {
       "historical_blob_sha": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
       "base_main_blob_sha": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
       "candidate_blob_sha": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json": {
       "historical_blob_sha": "abbedec7a01dd73d9893dda8e98290ebc799c610",
       "base_main_blob_sha": "abbedec7a01dd73d9893dda8e98290ebc799c610",
       "candidate_blob_sha": "abbedec7a01dd73d9893dda8e98290ebc799c610",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "abbedec7a01dd73d9893dda8e98290ebc799c610"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json": {
       "historical_blob_sha": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
       "base_main_blob_sha": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
       "candidate_blob_sha": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json": {
       "historical_blob_sha": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
       "base_main_blob_sha": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
       "candidate_blob_sha": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json": {
       "historical_blob_sha": "4f9c091af168e4265c19de47609d86ff70f3b37e",
       "base_main_blob_sha": "4f9c091af168e4265c19de47609d86ff70f3b37e",
       "candidate_blob_sha": "4f9c091af168e4265c19de47609d86ff70f3b37e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4f9c091af168e4265c19de47609d86ff70f3b37e"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json": {
       "historical_blob_sha": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
       "base_main_blob_sha": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
       "candidate_blob_sha": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "70668671c56d798285758e0b1f6f91bfb83bc4f0"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json": {
       "historical_blob_sha": "39b2088890af84be770b3060c17efc7c640eeba5",
       "base_main_blob_sha": "39b2088890af84be770b3060c17efc7c640eeba5",
       "candidate_blob_sha": "39b2088890af84be770b3060c17efc7c640eeba5",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "39b2088890af84be770b3060c17efc7c640eeba5"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json": {
       "historical_blob_sha": "a2550575349dd466bef4b174f136280b675e94af",
       "base_main_blob_sha": "a2550575349dd466bef4b174f136280b675e94af",
       "candidate_blob_sha": "a2550575349dd466bef4b174f136280b675e94af",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a2550575349dd466bef4b174f136280b675e94af"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json": {
       "historical_blob_sha": "0919b14b507a113a9856e652c6339f5361acc166",
       "base_main_blob_sha": "0919b14b507a113a9856e652c6339f5361acc166",
       "candidate_blob_sha": "0919b14b507a113a9856e652c6339f5361acc166",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0919b14b507a113a9856e652c6339f5361acc166"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-preflight-cli-stale-lock-offline.json": {
       "historical_blob_sha": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
       "base_main_blob_sha": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
       "candidate_blob_sha": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-processing-head-static.json": {
       "historical_blob_sha": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
       "base_main_blob_sha": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
       "candidate_blob_sha": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "69586b9ca12b485d07a9c78069cced1e9ae9fe78"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json": {
       "historical_blob_sha": "a79de081cbf447d2ab1b48679115f3250e396ce7",
       "base_main_blob_sha": "a79de081cbf447d2ab1b48679115f3250e396ce7",
       "candidate_blob_sha": "a79de081cbf447d2ab1b48679115f3250e396ce7",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a79de081cbf447d2ab1b48679115f3250e396ce7"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-stale-threshold-minimum-60-offline.json": {
       "historical_blob_sha": "4451636c55f1e912937969e4ddaf306a923a3334",
       "base_main_blob_sha": "4451636c55f1e912937969e4ddaf306a923a3334",
       "candidate_blob_sha": "4451636c55f1e912937969e4ddaf306a923a3334",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4451636c55f1e912937969e4ddaf306a923a3334"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json": {
       "historical_blob_sha": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
       "base_main_blob_sha": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
       "candidate_blob_sha": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-constructor-worker-offline.json": {
       "historical_blob_sha": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
       "base_main_blob_sha": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
       "candidate_blob_sha": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-checkout-offline.json": {
       "historical_blob_sha": "4faa8637880f0861994009e7ecd1cb7727846a68",
       "base_main_blob_sha": "4faa8637880f0861994009e7ecd1cb7727846a68",
       "candidate_blob_sha": "4faa8637880f0861994009e7ecd1cb7727846a68",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4faa8637880f0861994009e7ecd1cb7727846a68"
     },
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-source-inventory.json": {
       "historical_blob_sha": "e5732c8469702da01c4d827d50119fb56ea64542",
       "base_main_blob_sha": "e5732c8469702da01c4d827d50119fb56ea64542",
       "candidate_blob_sha": "e5732c8469702da01c4d827d50119fb56ea64542",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e5732c8469702da01c4d827d50119fb56ea64542"
     },
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json": {
       "historical_blob_sha": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
       "base_main_blob_sha": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
       "candidate_blob_sha": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4"
     },
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": {
       "historical_blob_sha": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
       "base_main_blob_sha": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
       "candidate_blob_sha": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459"
     },
     "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json": {
       "historical_blob_sha": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
       "base_main_blob_sha": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
       "candidate_blob_sha": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92"
     },
     "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/comprova-lot.php": {
       "historical_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
       "base_main_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
       "candidate_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a"
     },
     "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/execucio.log": {
       "historical_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24",
       "base_main_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24",
       "candidate_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a0218da7398bb4745d01c626b377319ff37c2a24"
     },
     "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/resultats.json": {
       "historical_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c",
       "base_main_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c",
       "candidate_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "351fe30a98975df689caa14db44dcd2427633e1c"
     },
     "intranet/SifAeatAccess.php": {
       "historical_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
       "base_main_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
       "candidate_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70"
     },
     "intranet/SifAeatMenuDiscovery.php": {
       "historical_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
       "base_main_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
       "candidate_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee"
     },
     "intranet/ajax/sif/sifAeat.php": {
       "historical_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
       "base_main_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
       "candidate_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9"
     },
     "intranet/css/sif-registres-aeat.css": {
       "historical_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
       "base_main_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
       "candidate_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd"
     },
     "intranet/js/sif-registres-aeat.js": {
       "historical_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
       "base_main_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
       "candidate_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70"
     },
     "intranet/preflight-sif-registres-aeat-menu.php": {
       "historical_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
       "base_main_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
       "candidate_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66"
     },
     "intranet/sif-registres-aeat.php": {
       "historical_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
       "base_main_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
       "candidate_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf"
     },
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": {
       "historical_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
       "base_main_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
       "candidate_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714"
     },
     "intranet/tests/test-uc009-access-context.php": {
       "historical_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
       "base_main_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
       "candidate_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0"
     },
     "intranet/tests/test-uc009-menu-discovery.php": {
       "historical_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79",
       "base_main_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79",
       "candidate_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c7781f48baef6330616492c41cfb0be802440a79"
     },
     "intranet/tests/test-uc009-panel-static.php": {
       "historical_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
       "base_main_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
       "candidate_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62"
     },
     "intranet/tests/test-uc009-prepared-page.php": {
       "historical_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
       "base_main_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
       "candidate_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0"
     },
     "intranet/tests/uc009_prepared_bridge_test.py": {
       "historical_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
       "base_main_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
       "candidate_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "03c3a6593ce266cdffcd08cff30f451a1ce3e639"
     },
     "sif/config/environments/development.runtime-secrets.example.ini": {
       "historical_blob_sha": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
       "base_main_blob_sha": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
       "candidate_blob_sha": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8d1e5a93584f0675e7257e24f6fb524f1ea91062"
     },
     "sif/config/environments/preproduction.runtime-secrets.example.ini": {
       "historical_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
       "base_main_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
       "candidate_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6"
     },
     "sif/config/environments/production.runtime-secrets.example.ini": {
       "historical_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567",
       "base_main_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567",
       "candidate_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567"
     },
     "sif/config/environments/test.runtime-secrets.example.ini": {
       "historical_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
       "base_main_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
       "candidate_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "bdccce5499775d9f942d720d2d65d6bf69fccf8c"
     },
     "sif/config/pay-domain-deployment.json": {
       "historical_blob_sha": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
       "base_main_blob_sha": "fd4d0af2d1bafcb37374256209265ae8bcf6d3b8",
-      "candidate_blob_sha": "51d80b0f564354b2ee876f7e245299c732a66d39",
+      "candidate_blob_sha": "4969e97a9176318926b0b82e138e432ea39cebda",
       "action": "UC077_ADAPTED",
-      "reason": "Union with integrated main dependencies; adds only reviewed UC077 runtime files."
+      "reason": "UC076 owner/candidate adaptation preserved together with canonical main762; legacy UC077 layer action is a schema label, actual attribution is adaptation_owner",
+      "adaptation_owner": "UC076_COMPOSITION_1332",
+      "reviewed_main_blob_sha": "51d80b0f564354b2ee876f7e245299c732a66d39"
     },
     "sif/config/pay-web-dependencies.json": {
       "historical_blob_sha": "78323a27943f83267b21cac4a1a6250fd0f234dc",
       "base_main_blob_sha": "78323a27943f83267b21cac4a1a6250fd0f234dc",
       "candidate_blob_sha": "78323a27943f83267b21cac4a1a6250fd0f234dc",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "78323a27943f83267b21cac4a1a6250fd0f234dc"
     },
     "sif/config/pay-web-routes.php": {
       "historical_blob_sha": "efb04cb8c9a31c26b70a0affe93f544896155af7",
       "base_main_blob_sha": "efb04cb8c9a31c26b70a0affe93f544896155af7",
       "candidate_blob_sha": "efb04cb8c9a31c26b70a0affe93f544896155af7",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "efb04cb8c9a31c26b70a0affe93f544896155af7"
     },
     "sif/config/sif.php": {
       "historical_blob_sha": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
       "base_main_blob_sha": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
       "candidate_blob_sha": "096404e71dca7b90783eb1513fbc94546359ef3c",
       "action": "UC077_ADAPTED",
-      "reason": "Adds explicit panel-alert enable flag OFF and explicit recipients, no secrets."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "096404e71dca7b90783eb1513fbc94546359ef3c"
     },
     "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql": {
       "historical_blob_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
       "base_main_blob_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
       "candidate_blob_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445"
     },
     "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": {
       "historical_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134",
       "base_main_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134",
       "candidate_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134"
     },
     "sif/public/api/aeat/operations.php": {
       "historical_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
       "base_main_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
       "candidate_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193"
     },
     "sif/public/api/redsys/pack-status.php": {
       "historical_blob_sha": "df184e5008f78c79fd9d5cef9cf39bbb876e11b8",
       "base_main_blob_sha": "df184e5008f78c79fd9d5cef9cf39bbb876e11b8",
       "candidate_blob_sha": "df184e5008f78c79fd9d5cef9cf39bbb876e11b8",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "df184e5008f78c79fd9d5cef9cf39bbb876e11b8"
     },
     "sif/public/uc130-checkout.php": {
       "historical_blob_sha": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
       "base_main_blob_sha": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
       "candidate_blob_sha": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1"
     },
     "sif/scripts/preflight-aeat-worker.php": {
       "historical_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
       "base_main_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
       "candidate_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab"
     },
     "sif/scripts/run-aeat-worker.php": {
       "historical_blob_sha": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
       "base_main_blob_sha": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
       "candidate_blob_sha": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
       "action": "UC077_ADAPTED",
-      "reason": "Rejects unknown and duplicate flags and requires exactly one explicit target before private configuration or SQL; preserves release and transport gates."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3"
     },
     "sif/scripts/run-uc009-offline.php": {
       "historical_blob_sha": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
       "base_main_blob_sha": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
       "candidate_blob_sha": "017f108ce4bb5db92a1a4018b7bd439b7d43989c",
       "action": "UC077_ADAPTED",
-      "reason": "Explicit candidate audit option; original default remains historical."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "017f108ce4bb5db92a1a4018b7bd439b7d43989c"
     },
     "sif/src/Aeat/AeatReleaseGate.php": {
       "historical_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
       "base_main_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
       "candidate_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447"
     },
     "sif/src/Aeat/SerialWorker.php": {
       "historical_blob_sha": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
       "base_main_blob_sha": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
       "candidate_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33",
       "action": "UC077_ADAPTED",
-      "reason": "Atomic terminal incident/event producer, preserving current constructor validation and attempt-budget guards."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33"
     },
     "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php": {
       "historical_blob_sha": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
       "base_main_blob_sha": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
       "candidate_blob_sha": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a"
     },
     "sif/src/Repository/AeatOperationsReadRepository.php": {
       "historical_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
       "base_main_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
       "candidate_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491"
     },
     "sif/src/Repository/FiscalQueueMetricsRepository.php": {
       "historical_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
       "base_main_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
       "candidate_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1"
     },
     "sif/src/Repository/RedsysPaymentIntentRepository.php": {
       "historical_blob_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
       "base_main_blob_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
       "candidate_blob_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127"
     },
     "sif/src/Service/AeatEvidenceReconciliationService.php": {
       "historical_blob_sha": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
       "base_main_blob_sha": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
       "candidate_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
       "action": "UC077_ADAPTED",
-      "reason": "Retains latest attempt, exact fiscal record and response guards; resolves old uncertainty before terminal persistence and preserves DEAD_LETTER."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa"
     },
     "sif/src/Service/AeatLatestSubmissionAttemptGuard.php": {
       "historical_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
       "base_main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
       "candidate_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55"
     },
     "sif/src/Service/AeatQueueHeadJsonProjection.php": {
       "historical_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
       "base_main_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
       "candidate_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd"
     },
     "sif/src/Service/AeatQueueIdInput.php": {
       "historical_blob_sha": "e929de8062d555207e9ee183b10b701f41d006b4",
       "base_main_blob_sha": "e929de8062d555207e9ee183b10b701f41d006b4",
       "candidate_blob_sha": "e929de8062d555207e9ee183b10b701f41d006b4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "e929de8062d555207e9ee183b10b701f41d006b4"
     },
     "sif/src/Service/AeatQueueOperationalAlerts.php": {
       "historical_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
       "base_main_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
       "candidate_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015"
     },
     "sif/src/Service/AeatReconciliationRecordGuard.php": {
       "historical_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
       "base_main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
       "candidate_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f"
     },
     "sif/src/Service/AeatReviewReconciliationService.php": {
       "historical_blob_sha": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
       "base_main_blob_sha": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
       "candidate_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
       "action": "UC077_ADAPTED",
-      "reason": "Retains exact record/latest attempt/response guards; resolves old uncertainty before creating a terminal incident."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b"
     },
     "sif/src/Service/AeatTerminalResponseConsistency.php": {
       "historical_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
       "base_main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
       "candidate_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220"
     },
     "sif/src/Service/DocumentDownloadId.php": {
       "historical_blob_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
       "base_main_blob_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
       "candidate_blob_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e"
     },
     "sif/src/Service/FiscalQueueProcessor.php": {
       "historical_blob_sha": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
       "base_main_blob_sha": "f3952395bca5bf0f112de853c879d9642e6ecc2c",
       "candidate_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
       "action": "UC077_ADAPTED",
-      "reason": "Typed pre-send failures; claim fencing and atomic incident/event; preserves integrated bounded PDO retries and database clock."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454"
     },
     "sif/src/Service/PackReturnFiscalProjectionPolicy.php": {
       "historical_blob_sha": "6af182f937298d57a0655eb4fd9960b10ccccecf",
       "base_main_blob_sha": "6af182f937298d57a0655eb4fd9960b10ccccecf",
       "candidate_blob_sha": "6af182f937298d57a0655eb4fd9960b10ccccecf",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "6af182f937298d57a0655eb4fd9960b10ccccecf"
     },
     "sif/src/Service/PackReturnReceiptStatusPolicy.php": {
       "historical_blob_sha": "67ee5a9ebc928e5fa8c7ef312ffa87d33ee98d7b",
       "base_main_blob_sha": "67ee5a9ebc928e5fa8c7ef312ffa87d33ee98d7b",
       "candidate_blob_sha": "67ee5a9ebc928e5fa8c7ef312ffa87d33ee98d7b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "67ee5a9ebc928e5fa8c7ef312ffa87d33ee98d7b"
     },
     "sif/src/Service/RedsysPackPaymentStatusService.php": {
       "historical_blob_sha": "a1cda81f02a583d0040fe388cb20e3c6fb5a2b85",
       "base_main_blob_sha": "a1cda81f02a583d0040fe388cb20e3c6fb5a2b85",
       "candidate_blob_sha": "a1cda81f02a583d0040fe388cb20e3c6fb5a2b85",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a1cda81f02a583d0040fe388cb20e3c6fb5a2b85"
     },
     "sif/src/Service/RedsysSignedCallbackReviewService.php": {
       "historical_blob_sha": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
       "base_main_blob_sha": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
       "candidate_blob_sha": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "14e98d9f262d1111ee537e4f27583c0ee9e58078"
     },
     "sif/src/Service/Uc130BillingConsentService.php": {
       "historical_blob_sha": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
       "base_main_blob_sha": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
       "candidate_blob_sha": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28"
     },
     "sif/src/Service/Uc130CheckoutLaunch.php": {
       "historical_blob_sha": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
       "base_main_blob_sha": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
       "candidate_blob_sha": "fe2abb82a23ee07300f9de34c6341a859ff84deb",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "fe2abb82a23ee07300f9de34c6341a859ff84deb"
     },
     "sif/src/Service/Uc130CheckoutWaitLimits.php": {
       "historical_blob_sha": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
       "base_main_blob_sha": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
       "candidate_blob_sha": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be"
     },
     "sif/src/Service/Uc130CourseCheckoutConsumer.php": {
       "historical_blob_sha": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
       "base_main_blob_sha": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
       "candidate_blob_sha": "da3ef62deccf3d19acbabaf65bac6cc542fb2764",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "da3ef62deccf3d19acbabaf65bac6cc542fb2764"
     },
     "sif/src/Service/Uc130CourseCheckoutContext.php": {
       "historical_blob_sha": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
       "base_main_blob_sha": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
       "candidate_blob_sha": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "3631df5c97f2efabf6d027597ea9d38a937e2b92"
     },
     "sif/src/Service/Uc130CourseReceiptScope.php": {
       "historical_blob_sha": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
       "base_main_blob_sha": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
       "candidate_blob_sha": "993405094b52efcbc8ba77cfd45efc6f28ef9d45",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "993405094b52efcbc8ba77cfd45efc6f28ef9d45"
     },
     "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php": {
       "historical_blob_sha": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
       "base_main_blob_sha": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
       "candidate_blob_sha": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c"
     },
     "sif/src/Service/Uc130ReceiptFence.php": {
       "historical_blob_sha": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
       "base_main_blob_sha": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
       "candidate_blob_sha": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036"
     },
     "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php": {
       "historical_blob_sha": "04de7541573733991122a9aba985836a27fce097",
       "base_main_blob_sha": "04de7541573733991122a9aba985836a27fce097",
       "candidate_blob_sha": "0cbed58e157883ec19f6a88214dac7ca59a5feaf",
       "action": "UC077_ADAPTED",
-      "reason": "Adds rejected/warning evidence reconciliation coverage preserving terminal incident state and no resend."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0cbed58e157883ec19f6a88214dac7ca59a5feaf"
     },
     "sif/tests/Integration/AeatIntranetUiContractTest.php": {
       "historical_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6",
       "base_main_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6",
       "candidate_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "286605babfd69363cf496047bd10ff4d2c91ddf6"
     },
     "sif/tests/Integration/AeatOperationsPreflightContractTest.php": {
       "historical_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e",
       "base_main_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e",
       "candidate_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e"
     },
     "sif/tests/Integration/AeatOperationsReadRepositoryTest.php": {
       "historical_blob_sha": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
       "base_main_blob_sha": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
       "candidate_blob_sha": "21da47a2bc070870063fa5161fa92868dcf97e54",
       "action": "UC077_ADAPTED",
-      "reason": "Adds coverage for immutable integrity and UC005 dependency holds already projected by current main."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "21da47a2bc070870063fa5161fa92868dcf97e54"
     },
     "sif/tests/Integration/AeatReviewReconciliationServiceTest.php": {
       "historical_blob_sha": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
       "base_main_blob_sha": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
       "candidate_blob_sha": "1d00cb710f3ff127f14abe4d021f3a9b5a8d3706",
       "action": "UC077_ADAPTED",
-      "reason": "Adds rejected persisted-result reconciliation coverage preserving DEAD_LETTER and newly opened terminal incident."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "1d00cb710f3ff127f14abe4d021f3a9b5a8d3706"
     },
     "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": {
       "historical_blob_sha": "f3e819b62678f08f01039b628322d8e7011a6d45",
       "base_main_blob_sha": "f3e819b62678f08f01039b628322d8e7011a6d45",
       "candidate_blob_sha": "f3e819b62678f08f01039b628322d8e7011a6d45",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "f3e819b62678f08f01039b628322d8e7011a6d45"
     },
     "sif/tests/Integration/FiscalLifecycleCoverageTest.php": {
       "historical_blob_sha": "9652b35e5970cccca2e39ab8bfdbb42312700046",
       "base_main_blob_sha": "50cc8197f7241289847cb50a59324c7d848ea7fc",
-      "candidate_blob_sha": "50cc8197f7241289847cb50a59324c7d848ea7fc",
-      "action": "MAIN_INTEGRATED",
-      "reason": "Already integrated at exact main base; no UC077 override."
+      "candidate_blob_sha": "d93d9f4bcb079ef0d70a1b3f7212e705df1fdf4b",
+      "action": "UC077_ADAPTED",
+      "reason": "UC076 owner/candidate adaptation preserved together with canonical main762; legacy UC077 layer action is a schema label, actual attribution is adaptation_owner",
+      "adaptation_owner": "UC076_COMPOSITION_1332",
+      "reviewed_main_blob_sha": "50cc8197f7241289847cb50a59324c7d848ea7fc"
     },
     "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php": {
       "historical_blob_sha": "f76966ea34e450ad75021974b81fc7883bcbf895",
       "base_main_blob_sha": "f76966ea34e450ad75021974b81fc7883bcbf895",
       "candidate_blob_sha": "1e84491bc0260a73bb42e239985cac7cfacee07f",
       "action": "UC077_ADAPTED",
-      "reason": "PROCESSING fixture now has one attempt, as required by unchanged current main runtime validation."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "1e84491bc0260a73bb42e239985cac7cfacee07f"
     },
     "sif/tests/Integration/FiscalQueueProcessorTest.php": {
       "historical_blob_sha": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
       "base_main_blob_sha": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
       "candidate_blob_sha": "3bb1fafa969dcf93092bbab48a299345964eddeb",
       "action": "UC077_ADAPTED",
-      "reason": "Certifies synthetic pre-send transport failures explicitly; adds terminal/event/rollback and database clock regression coverage."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "3bb1fafa969dcf93092bbab48a299345964eddeb"
     },
     "sif/tests/Unit/AeatReleaseGateTest.php": {
       "historical_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
       "base_main_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
       "candidate_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73"
     },
     "sif/tests/Unit/AeatRuntimeTemplatesTest.php": {
       "historical_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
       "base_main_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
       "candidate_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb"
     },
     "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini": {
       "historical_blob_sha": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
       "base_main_blob_sha": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
       "candidate_blob_sha": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53"
     },
     "sif/tests/run-pay-main-manifest-parity-no-db.cjs": {
       "historical_blob_sha": "946108d236552a13fc6d798a761ee218e1963ca6",
       "base_main_blob_sha": "946108d236552a13fc6d798a761ee218e1963ca6",
       "candidate_blob_sha": "946108d236552a13fc6d798a761ee218e1963ca6",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "946108d236552a13fc6d798a761ee218e1963ca6"
     },
     "sif/tests/run-uc009-head-json-pure.php": {
       "historical_blob_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
       "base_main_blob_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
       "candidate_blob_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b9c93c492306d9239a84db929bdbaa5aa461f7f4"
     },
     "sif/tests/run-uc009-latest-attempt-pure.php": {
       "historical_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
       "base_main_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
       "candidate_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c"
     },
     "sif/tests/run-uc009-offline-gate-selftest.php": {
       "historical_blob_sha": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
       "base_main_blob_sha": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
       "candidate_blob_sha": "80e9d22f18c7f260e97de0145b96e438687d985f",
       "action": "UC077_ADAPTED",
-      "reason": "Tests explicit candidate argument propagation and preserves default historical mode."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "80e9d22f18c7f260e97de0145b96e438687d985f"
     },
     "sif/tests/run-uc009-queue-id-pure.php": {
       "historical_blob_sha": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
       "base_main_blob_sha": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
       "candidate_blob_sha": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "33307effe1eb4d22c3c997b918e1896936cfa0f4"
     },
     "sif/tests/run-uc009-record-binding-pdo-no-db.php": {
       "historical_blob_sha": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
       "base_main_blob_sha": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
       "candidate_blob_sha": "61c215b9e44cb25aa27e6088697ad290f50ad541",
       "action": "UC077_ADAPTED",
-      "reason": "Fixture expects normalized decimal record ID from unchanged main guard."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "61c215b9e44cb25aa27e6088697ad290f50ad541"
     },
     "sif/tests/run-uc009-record-binding-pure.php": {
       "historical_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608",
       "base_main_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608",
       "candidate_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "5c45bd17717edc65688b51654dd4826d72779608"
     },
     "sif/tests/run-uc009-release-controls-no-db.php": {
       "historical_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49",
       "base_main_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49",
       "candidate_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "1cf98e771af43b58101a78a81f61e829f9890a49"
     },
     "sif/tests/run-uc009-terminal-response-pure.php": {
       "historical_blob_sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
       "base_main_blob_sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
       "candidate_blob_sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37"
     },
     "sif/tests/run-uc009-tests.php": {
       "historical_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
       "base_main_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
       "candidate_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c3301a6f77bbb911d9f0094df1f859a58a240e6e"
     },
     "sif/tests/run-uc054-attempt-budget-gap-no-db.php": {
       "historical_blob_sha": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
       "base_main_blob_sha": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
       "candidate_blob_sha": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297"
     },
     "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php": {
       "historical_blob_sha": "67e8b3599292c8816450c95d0a36b30609ed8f87",
       "base_main_blob_sha": "67e8b3599292c8816450c95d0a36b30609ed8f87",
       "candidate_blob_sha": "67e8b3599292c8816450c95d0a36b30609ed8f87",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "67e8b3599292c8816450c95d0a36b30609ed8f87"
     },
     "sif/tests/run-uc054-metrics-fail-closed-no-db.php": {
       "historical_blob_sha": "a4323bc159bbab956bc4a81a2106fd4821409201",
       "base_main_blob_sha": "a4323bc159bbab956bc4a81a2106fd4821409201",
       "candidate_blob_sha": "a4323bc159bbab956bc4a81a2106fd4821409201",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a4323bc159bbab956bc4a81a2106fd4821409201"
     },
     "sif/tests/run-uc054-preflight-contract-no-db.php": {
       "historical_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
       "base_main_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
       "candidate_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c"
     },
     "sif/tests/run-uc054-queue-alerts-pure.php": {
       "historical_blob_sha": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
       "base_main_blob_sha": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
       "candidate_blob_sha": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3"
     },
     "sif/tests/run-uc054-queue-head-no-db.php": {
       "historical_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
       "base_main_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
       "candidate_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b"
     },
     "sif/tests/run-uc054-recovery-clock-no-db.php": {
       "historical_blob_sha": "39cb325a8c96e1aefceb47192ff44a5471915b19",
       "base_main_blob_sha": "39cb325a8c96e1aefceb47192ff44a5471915b19",
       "candidate_blob_sha": "39cb325a8c96e1aefceb47192ff44a5471915b19",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "39cb325a8c96e1aefceb47192ff44a5471915b19"
     },
     "sif/tests/run-uc054-release-manifest-no-db.cjs": {
       "historical_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
       "base_main_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
       "candidate_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
     },
     "sif/tests/run-uc054-retry-config-no-db.php": {
       "historical_blob_sha": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
       "base_main_blob_sha": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
       "candidate_blob_sha": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008"
     },
     "sif/tests/run-uc054-worker-bootstrap-no-db.php": {
       "historical_blob_sha": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
       "base_main_blob_sha": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
       "candidate_blob_sha": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "690a03e60d2af82bf26ef68e5f27db74404cd6e4"
     },
     "sif/tests/run-uc054-worker-constructor-no-db.php": {
       "historical_blob_sha": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
       "base_main_blob_sha": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
       "candidate_blob_sha": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "566dccfea837f3e6e2e7aeab76f56110ead8551c"
     },
     "sif/tests/run-uc077-integrity-read-failure-no-db.php": {
       "historical_blob_sha": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
       "base_main_blob_sha": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
       "candidate_blob_sha": "063dffabec57487e4383942782e68b8a1d323bf8",
       "action": "UC077_ADAPTED",
-      "reason": "FakePDO handles claim-ownership SELECT before failing the immutable read; bounded pre-SOAP retry still asserted."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "063dffabec57487e4383942782e68b8a1d323bf8"
     },
     "sif/tests/run-uc077-recovery-clock-no-db.php": {
       "historical_blob_sha": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
       "base_main_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
       "candidate_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
       "action": "MAIN_INTEGRATED",
-      "reason": "Already integrated at exact main base; no UC077 override."
+      "reason": "Exact integrated canonical main762 source; inherited, not reimplemented",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a"
     },
     "sif/tests/run-uc077-retry-clock-no-db.php": {
       "historical_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
       "base_main_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
       "candidate_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff"
     },
     "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": {
       "historical_blob_sha": "eb8590352ca7224da880b01dbbb84968880a758a",
       "base_main_blob_sha": "eb8590352ca7224da880b01dbbb84968880a758a",
       "candidate_blob_sha": "eb8590352ca7224da880b01dbbb84968880a758a",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "eb8590352ca7224da880b01dbbb84968880a758a"
     },
     "web/ajax/consultar_estat_pagament_pack.php": {
       "historical_blob_sha": "662b31ebf7ed99e759e4aa00308b1f74f63a776d",
       "base_main_blob_sha": "662b31ebf7ed99e759e4aa00308b1f74f63a776d",
       "candidate_blob_sha": "662b31ebf7ed99e759e4aa00308b1f74f63a776d",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "662b31ebf7ed99e759e4aa00308b1f74f63a776d"
     },
     "web/inc/FiscalRecipientIdentification.php": {
       "historical_blob_sha": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
       "base_main_blob_sha": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
       "candidate_blob_sha": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "734079d3f0c827bb294afbab4760e8bb6eb56ddc"
     },
     "web/inc/PayPackReturnContext.php": {
       "historical_blob_sha": "a0ff5f940fa268687698dea9b640615db96cbf2e",
       "base_main_blob_sha": "a0ff5f940fa268687698dea9b640615db96cbf2e",
       "candidate_blob_sha": "a0ff5f940fa268687698dea9b640615db96cbf2e",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "a0ff5f940fa268687698dea9b640615db96cbf2e"
     },
     "web/inc/PayPackStatusClient.php": {
       "historical_blob_sha": "c683b52c265f20b2006bb661f1660557e026c98f",
       "base_main_blob_sha": "c683b52c265f20b2006bb661f1660557e026c98f",
       "candidate_blob_sha": "c683b52c265f20b2006bb661f1660557e026c98f",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "c683b52c265f20b2006bb661f1660557e026c98f"
     },
     "web/inc/uc087/AeatRecipientCountryCatalog.php": {
       "historical_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
       "base_main_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
       "candidate_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
     },
     "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": {
       "historical_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
       "base_main_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
       "candidate_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
     },
     "web/inc/uc087/SifException.php": {
       "historical_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
       "base_main_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
       "candidate_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
     },
     "web/js1619773569/pay-pack-return.js": {
       "historical_blob_sha": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
       "base_main_blob_sha": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
       "candidate_blob_sha": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "375893ab520d45c1d7c141db16779ebc4b2c89ed"
     },
     "web/respostaPagamentPack.php": {
       "historical_blob_sha": "b7f6faee044986cb4a82b3048739589220572638",
       "base_main_blob_sha": "b7f6faee044986cb4a82b3048739589220572638",
       "candidate_blob_sha": "b7f6faee044986cb4a82b3048739589220572638",
       "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "reason": "Historical binding unchanged",
+      "adaptation_owner": "MAIN762",
+      "reviewed_main_blob_sha": "b7f6faee044986cb4a82b3048739589220572638"
     }
   },
   "release_sources": {
@@ -1348,7 +1728,7 @@
     "sif/config/environments/production.runtime-secrets.example.ini": "5a72752af8c1f1721c6dceedb6fcea445c983567",
     "sif/config/environments/test.runtime-secrets.example.ini": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
     "sif/config/load-runtime-secrets.php": "b831ddb7c221eba40179f2da6cedc5dd00ee47d6",
-    "sif/config/pay-domain-deployment.json": "51d80b0f564354b2ee876f7e245299c732a66d39",
+    "sif/config/pay-domain-deployment.json": "4969e97a9176318926b0b82e138e432ea39cebda",
     "sif/config/pay-domain.development.runtime-secrets.example.ini": "af7f4b33d0fb2e4f15cbdb573cfd62f0cda148d7",
     "sif/config/pay-domain.runtime-secrets.example.ini": "1d89b77f01fe92c4a4ef9a47e280bcfef7d85f7b",
     "sif/config/pay-web-dependencies.json": "78323a27943f83267b21cac4a1a6250fd0f234dc",
@@ -1358,6 +1738,7 @@
     "sif/config/runtime-secrets.example.ini": "6c77e7285a0a8aa734aaf73ec10db7c6fd53ea4c",
     "sif/config/runtime-verification.token.example": "fe9a7aa5648b51803131873a9dc95f5a80d14227",
     "sif/config/sif.php": "096404e71dca7b90783eb1513fbc94546359ef3c",
+    "sif/config/uc074-fiscal-record.php": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
     "sif/config/web-pay-dependency-inventory.json": "2f5f29a5c9701fa37967733b84282443c6b5d533",
     "sif/database/migrations/2026_06_02_000001_create_sif_core.sql": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
     "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
@@ -1462,6 +1843,7 @@
     "sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
     "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql": "fe9ec542e9e3151a0d9a6b2a3fc86de6923be092",
     "sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql": "27ad8e1933a08df99e26fd48013061e629dc9437",
+    "sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
     "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql": "d4b64210f99b39e90242aab32f4c0bc7113d8aca",
     "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql": "3446ebbc0d70f0b3597abccd8e584cf00926c02f",
     "sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql": "dc8f6dbd9bb817ffba3444c1a6934fea43a020a8",
@@ -1485,9 +1867,11 @@
     "sif/public/api/discount-evidence/queue.php": "df193cf7177adb3f6171d282fa170d1cb23a93df",
     "sif/public/api/documents/download.php": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
     "sif/public/api/enrollment-cancellations/manage.php": "25bea9dd6b9e82e9da9c105e0222afe498317a8c",
+    "sif/public/api/fact-relations/manage.php": "b39469ec66a16f84e984e19949c370671dc96de2",
     "sif/public/api/factures/before-payment-document.php": "02f6eff640212e99b839ecc19af67b51dd61c53a",
     "sif/public/api/factures/before-payment.php": "75e2fb5de70d97c3867edb17f00c8645185c9816",
     "sif/public/api/factures/classify-correction.php": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202",
+    "sif/public/api/factures/fiscal-record-correction.php": "e052fde5722d3523d6883c0272bc7520e61efe80",
     "sif/public/api/factures/issue.php": "cc3d2cbb112459745ab16c2b3775b39fa5d22a11",
     "sif/public/api/factures/query.php": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
     "sif/public/api/factures/rectify.php": "b1da29a85317e28891f01279e8ebe7eb61064209",
@@ -1634,7 +2018,7 @@
     "sif/scripts/process-discount-evidence-notices.php": "148eced747a436aa47fb392699da1389176d81f2",
     "sif/scripts/process-enrollment-fund-transfer-reversal.php": "2d9319b9cc38830718d38b1b80142f2694c7258a",
     "sif/scripts/process-enrollment-fund-transfer.php": "0c14d1593b23313f851a5e32ae5c9ac92cda9aed",
-    "sif/scripts/process-fiscal-record.php": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+    "sif/scripts/process-fiscal-record.php": "8cc64aac36374507e55f6cb956d41c7c7632826f",
     "sif/scripts/process-historical-gift-entitlement-backfill.php": "108d08165e1de3709501e18e1d90c35f7fbce105",
     "sif/scripts/process-historical-invoice-migration.php": "6b3f9285f2058152ee1b17c8d63eca98060d0ffc",
     "sif/scripts/process-invoice-before-payment-from-legacy.php": "c74814a16d47b4cf6cf3bb744d6602515c423341",
@@ -1724,6 +2108,7 @@
     "sif/src/Contract/AeatTransport.php": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
     "sif/src/Contract/DocumentAuthorizationPolicyInterface.php": "0078207355e5c70f2a0c8a4f76830e59721c670a",
     "sif/src/Contract/DocumentStorageWriterInterface.php": "5d53464cfcae727a206ca43d3c9108b96418e17e",
+    "sif/src/Contract/FactRelationMaintenanceStore.php": "72ad18ad6f268c7c4e28202361af6f4427057fbf",
     "sif/src/Contract/FiscalDocumentRendererInterface.php": "6570a486a5baa73b5f3cbf7fdab38e56318d207d",
     "sif/src/Contract/GroupParticipantAcademicGatewayInterface.php": "e111b9776aa366155e23efe17d7e1d86f45903cc",
     "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": "6da6056a103ba8472a102b16c0479aa9380854f8",
@@ -1736,7 +2121,7 @@
     "sif/src/Contract/StudentProfileAuthorizationPolicyInterface.php": "ced8cc3a638c4f5a269aea8c0e87b229679214fa",
     "sif/src/Database/ConnectionFactory.php": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
     "sif/src/Database/MigrationRunner.php": "7ac19dbb2341a75bc75a53caab89ea851d954164",
-    "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "sif/src/Database/TransactionRunner.php": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
     "sif/src/Database/Uc010MigrationReadinessInspector.php": "5809595667c8f098bdde4b0167a65e2240dfb57e",
     "sif/src/Database/Uc010MigrationSafetyGuard.php": "3e15b1125905c841c95fe57bc4716005ab5c06af",
     "sif/src/Database/Uc047LegacyWebWriterConnection.php": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
@@ -1811,8 +2196,9 @@
     "sif/src/Repository/FiscalQueueIncidentRepository.php": "232e7a62de7d97fae427e2206286a36c9eaa6440",
     "sif/src/Repository/FiscalQueueMetricsRepository.php": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
     "sif/src/Repository/FiscalQueueRepository.php": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
-    "sif/src/Repository/FiscalRecordRepository.php": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+    "sif/src/Repository/FiscalRecordRepository.php": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
     "sif/src/Repository/FiscalSequenceRepository.php": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+    "sif/src/Repository/FiscalSubsanationSourceRepository.php": "cbab313392c06825fc47c07f6592f746ec50c2e6",
     "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395",
     "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "4574e30f86b6e7d62256d9fe0a1df2502b340951",
     "sif/src/Repository/IncidentActionRepository.php": "8e25040d97b27738543d1cd18ca81edd3e0c3623",
@@ -1849,6 +2235,7 @@
     "sif/src/Repository/PaymentActionEventWriter.php": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
     "sif/src/Repository/PaymentLinkRepository.php": "7dc05f94c22e1d7ac6b4e7f2ea679a11ef0095b2",
     "sif/src/Repository/PaymentRepository.php": "7a8b75116df29c76967e74d6f632f25f130b673e",
+    "sif/src/Repository/PdoFactRelationMaintenanceStore.php": "b01eea0c2c8cdc5f7108023f48f13cbd04c4eda6",
     "sif/src/Repository/PersonalDataChangeRepository.php": "eeda95529ca156dde3c18f10540aa6892efc9ed5",
     "sif/src/Repository/RectificationRepository.php": "cfde6630d028dbc3f78f826f9f94f1198c04ab39",
     "sif/src/Repository/RedsysCallbackQueueRepository.php": "2d46056012135c5a491ce6d4b0ce82dbe69f9042",
@@ -1976,6 +2363,9 @@
     "sif/src/Service/EnrollmentFundTransferActionService.php": "44ffed0ca2bf576abb263d9e5352fb5f26d0ba68",
     "sif/src/Service/EnrollmentFundTransferPayloadBuilder.php": "d0ab80e37adea96061dfdc40768e48ab72f3348d",
     "sif/src/Service/EnrollmentFundTransferService.php": "5055fa54afe75c100cdc05d2db4602d1535beb6c",
+    "sif/src/Service/FactRelationAuditPolicy.php": "4dfa01ad9004e9f40adb028b6ec87ec9379eb388",
+    "sif/src/Service/FactRelationMaintenancePolicy.php": "8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a",
+    "sif/src/Service/FactRelationMaintenanceService.php": "6168e3c5e17093463986317b806c31dc63e7ae74",
     "sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php": "2cd4e5d9c92c63d9c6e8bd66272a26948d90b76d",
     "sif/src/Service/FiscalCorrectionApprovalService.php": "ee7db3960aa13a9d6b327916dec8d085099967af",
     "sif/src/Service/FiscalCorrectionClassifier.php": "361a5c17df62575ea628edc23cb969613bdddd01",
@@ -1987,10 +2377,25 @@
     "sif/src/Service/FiscalInvoiceDocumentModelBuilder.php": "b20862cf50f831796a932f7f8abe7f328d77b2bc",
     "sif/src/Service/FiscalQueueProcessor.php": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
     "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
-    "sif/src/Service/FiscalRecordPayloadBuilder.php": "b0481a585290d0091a7a1fab49f9cdf36687d284",
-    "sif/src/Service/FiscalRecordService.php": "778295d0b32c02666cd3ad89e0dde9622376093f",
-    "sif/src/Service/FiscalRecordTransitionValidator.php": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+    "sif/src/Service/FiscalRecordExecutionObserver.php": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+    "sif/src/Service/FiscalRecordLegacyCliWriteGate.php": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+    "sif/src/Service/FiscalRecordLegacyTestAuthorization.php": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+    "sif/src/Service/FiscalRecordPayloadBuilder.php": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+    "sif/src/Service/FiscalRecordService.php": "91bb0cfcc3a223f144da5c9c1a2326f48745038a",
+    "sif/src/Service/FiscalRecordTransitionValidator.php": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+    "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+    "sif/src/Service/FiscalRecordUc074ApiRequest.php": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+    "sif/src/Service/FiscalRecordUc074ApprovalService.php": "ec39103b4ce24c3e904fc47ddb1e8cd5b8cff3d9",
+    "sif/src/Service/FiscalRecordUc074EvidenceGuard.php": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+    "sif/src/Service/FiscalRecordUc074Fingerprint.php": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+    "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php": "a5089caa010adc45a1fe752604434e1df0d74df2",
+    "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+    "sif/src/Service/FiscalRecordUc075CancellationOrigin.php": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+    "sif/src/Service/FiscalRecordUc075ExecutionContext.php": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
     "sif/src/Service/FiscalRectificationTypeCompatibility.php": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+    "sif/src/Service/FiscalSubsanationExecutionAudit.php": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+    "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+    "sif/src/Service/FiscalSubsanationWorkflow.php": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
     "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
     "sif/src/Service/FiscalYearResolver.php": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
     "sif/src/Service/GiftAeatInvoicePayloadEnricher.php": "4fe3e3043d189fed35381e37dfc1cc37af0b48e1",
@@ -2044,6 +2449,8 @@
     "sif/src/Service/InstallmentPaymentAuditTrail.php": "10ebac0e6623cd022b47667d978c84770c2fdd49",
     "sif/src/Service/InternalApiAuthenticator.php": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
     "sif/src/Service/InternalFiscalCorrectionScopeResolver.php": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+    "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+    "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
     "sif/src/Service/InternalInstallmentPaymentGateway.php": "a2c681ce0e27b6984d4342757efa008b918b522e",
     "sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c",
     "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
@@ -2394,7 +2801,7 @@
     "sif/src/Service/WebInvoiceRelationOutbox.php": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
     "sif/src/Service/WebInvoiceRelationProjectionPlan.php": "fd6ddadf585dea15e0b10ae7a3c3f592692d2dbe",
     "sif/src/Service/WebInvoiceRelationWriter.php": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
-    "sif/src/Service/WebSifInvoiceBridgePlanner.php": "f2fbf7f8abc49144b42f2d922f33ee16c8b11666",
+    "sif/src/Service/WebSifInvoiceBridgePlanner.php": "f60a7fa78344d6527075dab07c352c47f3ec4174",
     "sif/src/Service/WebSifInvoiceBridgeReadService.php": "d53c9ae561dc5de8dc3631be8f298dbd00e61594",
     "sif/src/Service/WithdrawalDebtAuthorizationService.php": "51cf21dda8dfbee7c5a5c2a2380dafdf232d95c6",
     "sif/src/Service/WithdrawalDebtEligibilityPolicy.php": "f51a71ee9b97078b3a725d43701ba9ee110c1d9e",
@@ -3229,11 +3636,177 @@
   },
   "inventory": {
     "main_sha": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
-    "sifFiles": 1083,
+    "sifFiles": 1110,
     "webFiles": 128,
     "webRuntimeFiles": 678,
-    "candidate_php_sql_runtime_source_count": 864
+    "candidate_php_sql_runtime_source_count": 890
   },
   "deployed": false,
-  "environment_validation": "DEFERRED_BY_USER_UNTIL_PURCHASE_FLOW_COMPLETE"
+  "environment_validation": "DEFERRED_BY_USER_UNTIL_PURCHASE_FLOW_COMPLETE",
+  "uc076_composition_2026_10_26": {
+    "owner_pr": 1332,
+    "canonical_main": "76261957de7c39f780273b360e017fcf69965779",
+    "source_1316": "8e888c791caeab0a881b5202a217b3f07411905b",
+    "source_1333": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+    "previous_layer_main_blob": "de2a28151bb44a5d8af8616761095660a8f0db9f",
+    "historical_manifest_unchanged_from_main": true,
+    "schema_compatibility": "UC077_ADAPTED is the existing loader enum for changed historical bindings; adaptation_owner/reason identify UC076 composition, not UC077 implementation attribution",
+    "approval": "PROPOSED_PENDING_REVIEW; no source pins or operational flags approved",
+    "adaptations": [
+      {
+        "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+        "historical_blob": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
+        "current": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+        "owner": "MAIN762",
+        "main_blob": "13b0533be11a0f2a6c843a97e3d45584319aaaaa"
+      },
+      {
+        "path": "sif/src/Service/AeatReviewReconciliationService.php",
+        "historical_blob": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
+        "current": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+        "owner": "MAIN762",
+        "main_blob": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b"
+      },
+      {
+        "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+        "historical_blob": "04de7541573733991122a9aba985836a27fce097",
+        "current": "0cbed58e157883ec19f6a88214dac7ca59a5feaf",
+        "owner": "MAIN762",
+        "main_blob": "0cbed58e157883ec19f6a88214dac7ca59a5feaf"
+      },
+      {
+        "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+        "historical_blob": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
+        "current": "1d00cb710f3ff127f14abe4d021f3a9b5a8d3706",
+        "owner": "MAIN762",
+        "main_blob": "1d00cb710f3ff127f14abe4d021f3a9b5a8d3706"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-077/README.md",
+        "historical_blob": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+        "current": "fdc2a779c40d4918282d0fe1770e614fdef17863",
+        "owner": "MAIN762",
+        "main_blob": "fdc2a779c40d4918282d0fe1770e614fdef17863"
+      },
+      {
+        "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+        "historical_blob": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+        "current": "21da47a2bc070870063fa5161fa92868dcf97e54",
+        "owner": "MAIN762",
+        "main_blob": "21da47a2bc070870063fa5161fa92868dcf97e54"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+        "historical_blob": "f76966ea34e450ad75021974b81fc7883bcbf895",
+        "current": "1e84491bc0260a73bb42e239985cac7cfacee07f",
+        "owner": "MAIN762",
+        "main_blob": "1e84491bc0260a73bb42e239985cac7cfacee07f"
+      },
+      {
+        "path": ".github/workflows/uc009-integration-offline.yml",
+        "historical_blob": "f309451392a2c11df2cd49013d0963dc439a861b",
+        "current": "fd5e5147930e678d3aff52fa65110115adb7b7a2",
+        "owner": "MAIN762",
+        "main_blob": "fd5e5147930e678d3aff52fa65110115adb7b7a2"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+        "historical_blob": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
+        "current": "37d25907f57995e358cab45260c4c74b278840db",
+        "owner": "MAIN762",
+        "main_blob": "37d25907f57995e358cab45260c4c74b278840db"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "historical_blob": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+        "current": "4969e97a9176318926b0b82e138e432ea39cebda",
+        "owner": "UC076_COMPOSITION_1332",
+        "main_blob": "51d80b0f564354b2ee876f7e245299c732a66d39"
+      },
+      {
+        "path": "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+        "historical_blob": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
+        "current": "61c215b9e44cb25aa27e6088697ad290f50ad541",
+        "owner": "MAIN762",
+        "main_blob": "61c215b9e44cb25aa27e6088697ad290f50ad541"
+      },
+      {
+        "path": "sif/config/sif.php",
+        "historical_blob": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+        "current": "096404e71dca7b90783eb1513fbc94546359ef3c",
+        "owner": "MAIN762",
+        "main_blob": "096404e71dca7b90783eb1513fbc94546359ef3c"
+      },
+      {
+        "path": "sif/scripts/run-aeat-worker.php",
+        "historical_blob": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+        "current": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+        "owner": "MAIN762",
+        "main_blob": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3"
+      },
+      {
+        "path": "sif/scripts/run-uc009-offline.php",
+        "historical_blob": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
+        "current": "017f108ce4bb5db92a1a4018b7bd439b7d43989c",
+        "owner": "MAIN762",
+        "main_blob": "017f108ce4bb5db92a1a4018b7bd439b7d43989c"
+      },
+      {
+        "path": "sif/tests/run-uc009-offline-gate-selftest.php",
+        "historical_blob": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
+        "current": "80e9d22f18c7f260e97de0145b96e438687d985f",
+        "owner": "MAIN762",
+        "main_blob": "80e9d22f18c7f260e97de0145b96e438687d985f"
+      },
+      {
+        "path": "sif/src/Service/FiscalQueueProcessor.php",
+        "historical_blob": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+        "current": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+        "owner": "MAIN762",
+        "main_blob": "44927c38c8fb5f6918788a9ca2992b4fb177f454"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+        "historical_blob": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+        "current": "d93d9f4bcb079ef0d70a1b3f7212e705df1fdf4b",
+        "owner": "UC076_COMPOSITION_1332",
+        "main_blob": "50cc8197f7241289847cb50a59324c7d848ea7fc"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+        "historical_blob": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+        "current": "3bb1fafa969dcf93092bbab48a299345964eddeb",
+        "owner": "MAIN762",
+        "main_blob": "3bb1fafa969dcf93092bbab48a299345964eddeb"
+      },
+      {
+        "path": "sif/tests/run-uc077-recovery-clock-no-db.php",
+        "historical_blob": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+        "current": "809435981824f7caa6eb3b748fc007baac81320a",
+        "owner": "MAIN762",
+        "main_blob": "809435981824f7caa6eb3b748fc007baac81320a"
+      },
+      {
+        "path": "sif/src/Aeat/SerialWorker.php",
+        "historical_blob": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+        "current": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+        "owner": "MAIN762",
+        "main_blob": "30b2a357f019eef56ca4cc4e6b28af666413df33"
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "historical_blob": "d5dd81367579069db49037c7d11fd184562b7672",
+        "current": "a865c627283ff628cc9ade70a2182c8349d7441f",
+        "owner": "UC076_COMPOSITION_1332",
+        "main_blob": "ea01348b6d8ca3b7b37322be0e93d44aabb14b53"
+      },
+      {
+        "path": "sif/tests/run-uc077-integrity-read-failure-no-db.php",
+        "historical_blob": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
+        "current": "063dffabec57487e4383942782e68b8a1d323bf8",
+        "owner": "MAIN762",
+        "main_blob": "063dffabec57487e4383942782e68b8a1d323bf8"
+      }
+    ]
+  }
 }
