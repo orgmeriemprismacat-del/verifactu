@@ -38,14 +38,14 @@ foreach (['read', 'launch'] as $endpoint) {
     $check($endpoint . ' has no second unrestricted deserialize',
         !str_contains($text[$endpoint], "unserialize("));
     $check($endpoint . ' still checks CSRF and the gate',
-        str_contains($text[$endpoint], "hash_equals($stored, $csrf)")
+        str_contains($text[$endpoint], 'hash_equals($stored, $csrf)')
         && str_contains($text[$endpoint], 'SifIncidentPanelRuntimeGate::allowRequest('));
 }
 $check('page binds cache scope to validated user',
     str_contains($text['page'], '$sessionUser instanceof Usuari')
-    && str_contains($text['page'], "hash_hmac('sha256', $cacheSubject, $cacheScopeRaw)"));
+    && str_contains($text['page'], "hash_hmac('sha256', \$cacheSubject, \$cacheScopeRaw)"));
 $check('page prevents unidentified scope generation',
-    str_contains($text['page'], "if ($cacheUsername === '')"));
+    str_contains($text['page'], "if (\$cacheUsername === '')"));
 $check('page does not store raw username as cache scope',
     !str_contains($text['page'], 'data-cache-scope="<?= $cacheUsername ?>"'));
 $check('cache namespace incorporates freshly checked roles',
