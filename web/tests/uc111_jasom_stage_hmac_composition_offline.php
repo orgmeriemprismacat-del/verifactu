@@ -25,6 +25,7 @@ require $clientFile;
 require __DIR__.'/support/Uc111JasomDispatchFixtures.php';
 require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryAssessment.php';
 require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPersonSource.php';
+require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
 foreach (['CURLOPT_POST','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER','CURLOPT_CONNECTTIMEOUT',
     'CURLOPT_TIMEOUT','CURLOPT_FOLLOWLOCATION','CURLOPT_SSL_VERIFYPEER','CURLOPT_SSL_VERIFYHOST',
     'CURLOPT_HTTPHEADER','CURLINFO_RESPONSE_CODE'] as $index=>$name) define($name,100+$index);
@@ -155,5 +156,39 @@ foreach ([false,true] as $changeAtAck) {
         composed($coordinator->dispatch($db,77)['ok']===true,'unchanged quote can ACK');
     }
     composed(count($GLOBALS['uc111_requests'])===1,'price CAS never issues second PAY POST');
+}
+// Full actual authority chain with the now-confirmed JASOM exemption:
+// calculator -> persisted envelope -> person/price readers -> factory ->
+// coordinator -> exact #1018 client -> CAS ACK. Only I/O is synthetic.
+foreach ([false,true] as $latePriceChange) {
+    [$db,$unused,$unusedCoordinator]=setupComposition($success);
+    $db->tariffRow=['100.00','2026-01-01',null];
+    $quote=CourseRegistrationPriceGuard::validate($db,12,'JASOM','30','10','12345678Z','N',[
+        'tipusDescompte'=>'0','preuCar'=>'100.00','preuDescompte'=>'100.00',
+    ]);
+    $db->commercialJson=Uc111JasomCommercialPriceSnapshot::freeze(
+        $quote,77,90,2026,'10',Uc111JasomFiscalPolicy::currentOrNull()
+    );
+    $db->personRow=[77,90,'12345678Z','JASOM',0,0,'CURS','COMMITTED',90,'DNI','ES'];
+    $db->priceEnrollmentRow=[90,'JASOM','100.00',0,2026,'10'];
+    $db->changeCommercialAtAck=$latePriceChange;
+    $actualSource=Uc111JasomApprovedSourceFactory::create($db);
+    $actualCoordinator=new Uc111JasomStageDispatchCoordinator($actualSource,new SifNoviceEnrollmentStageClient());
+    if ($latePriceChange) {
+        refused(static fn()=>$actualCoordinator->dispatch($db,77),'actual factory late quote mutation');
+        composed($db->state==='REVIEW_REQUIRED','actual authority quote cannot change at ACK');
+    } else {
+        composed($actualCoordinator->dispatch($db,77)['ok']===true,'actual complete factory and HMAC client ACK');
+        $sent=json_decode($GLOBALS['uc111_requests'][0]->options[CURLOPT_POSTFIELDS],true);
+        $price=$sent['trusted_price_snapshot'];
+        composed($price['tax_snapshot']===Uc111JasomFiscalPolicy::taxSnapshot(Uc111JasomFiscalPolicy::currentOrNull()),
+            'actual confirmed exemption reaches signed transport');
+        composed($price['gross_amount']==='100.00'&&$price['discount_amount']==='0.00'
+            && $price['net_amount']==='100.00'&&$price['price_source_ref']==='WEB:JASOM:77:'.hash('sha256',$db->commercialJson),
+            'original exact amounts and source reach signed transport');
+    }
+    composed(count($GLOBALS['uc111_requests'])===1,'actual factory sends only one POST');
+    composed(count(array_filter($db->sql,static fn($sql)=>str_contains($sql,'SELECT i.ID,i.IDPAG,i.DNI')))===3,
+        'actual person source reread at all three boundaries');
 }
 echo "UC111 #1109 + #1018 HMAC composition: {$pass} PASS / 0 FAIL; client blob {$expectedBlob}; fake cURL/mysqli only.\n";

@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * UC-111 A111-01: one-shot WEB -> PAY staging outbox entrypoint.
  * Never scheduled or enabled by this commit. No fallback identity or price.
- * Requires two independently reviewed dependencies, currently NOT integrated:
- * #1173 approved identity/fiscal provider factory and #1018 signed PAY client.
+ * Uses the persisted-source factory and versioned approved JASOM tax rule.
+ * The #1018 signed PAY client remains a separate canonical dependency.
  *
  * php web/scripts/process-uc111-jasom-stage.php --execute --limit=10
  */

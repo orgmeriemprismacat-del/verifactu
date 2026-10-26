@@ -1,5 +1,10 @@
 # UC-111 #1109 — adaptació a UC087 i tall final de proves
 
+**SUPERAT PARCIALMENT:** la responsable confirma posteriorment l'exempció de
+formació JASOM; regla real implementada i tornada a provar.
+[Dada aprovada, factory real i proves noves](2026-10-26-exempcio-confirmada-i-factory-real.md).
+El registre buit i el doble fiscal esmentats a sota són la fotografia anterior.
+
 El main ha avançat de nou durant el lliurament: 75 commits fins a
 `9755203d58a6b87092844288e8d2b1c0d07a75b4`, inclosa la integració UC087 #1307.
 Incorporat **només a la branca UC111** al merge

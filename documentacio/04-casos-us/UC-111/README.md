@@ -1,6 +1,12 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
-**Tall final · main UC087 `9755203d5`:** [identitat tipada, preu/factory i
+**Tall vigent · exempció confirmada:** [regla real aprovada, factory completa i
+59 comprovacions de composició HMAC](2026-10-26-exempcio-confirmada-i-factory-real.md).
+JASOM exempt d'IVA com a formació; decisió versionada. 46 lints i 21 runners
+UC111 executats. Queden integració #1018, esquemes i qualificació real dels
+fronts propietaris; cap DDL, flag, merge a main o desplegament.
+
+**Tall anterior · main UC087 `9755203d5`:** [identitat tipada, preu/factory i
 46 lints/21 runners UC111 executats](2026-10-26-uc087-i-tall-final.md).
 Fonts reals reutilitzades; IVA/exempció encara sense acreditar. Cap DDL,
 activació, merge a main o desplegament.

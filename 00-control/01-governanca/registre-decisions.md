@@ -1,5 +1,14 @@
 # Registre de decisions
 
+## 2026-10-26 · DEC-UC111-IVA-FORMACIO-2026-10-26-03
+
+**ACORDADA expressament:** la responsable confirma «Està exempt d’IVA com a
+formació» per a JASOM. Es configura la regla versionada EXEMPT/0.00/E1 amb
+procedència d'aquesta confirmació i el mapatge de formació existent. Supera
+el registre fiscal buit provisional; no reobre el saldo, no backfilleja
+snapshots ni autoritza activació o fiscalitat real.
+[Decisió, fonts, alternatives i límits fiscals](DEC-UC111-IVA-FORMACIO-2026-10-26-03.md).
+
 ## 2026-10-26 · DEC-UC111-FONT-PREU-2026-10-26-02
 
 Encàrrec exprés **«fes»** per completar la font de preu JASOM. Conservar el

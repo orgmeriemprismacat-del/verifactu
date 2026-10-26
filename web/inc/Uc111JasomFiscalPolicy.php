@@ -9,7 +9,11 @@ declare(strict_types=1);
  */
 final class Uc111JasomFiscalPolicy
 {
-    private const APPROVED_POLICIES = [];
+    private const APPROVED_POLICIES = [[
+        'course'=>'JASOM','regime'=>'EXEMPT','rate'=>'0.00','exemption_reason'=>'E1',
+        'decision_ref'=>'DEC-UC111-IVA-FORMACIO-2026-10-26-03',
+        'rule_version'=>'UC111_JASOM_TRAINING_EXEMPT_E1_V1',
+    ]];
 
     public static function currentOrNull(): ?array
     {

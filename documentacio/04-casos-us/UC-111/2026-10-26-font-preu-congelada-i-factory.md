@@ -1,5 +1,9 @@
 # UC-111 #1109 — font de preu congelada i factory implementades
 
+**SUPERAT PARCIALMENT:** la dada d'exempció JASOM ja està confirmada, registrada
+i implementada. [Factory amb regla real i proves](2026-10-26-exempcio-confirmada-i-factory-real.md).
+El registre buit i l'autoritat fiscal sintètica de sota corresponen al tall històric.
+
 **Tall posterior:** implementació `995193977`, reconciliada amb
 `main@1cd9bfc12` a `28ae8bf1e` i reprovada.
 [SHA, controls entrants i evidència del resultat combinat](2026-10-26-reconciliacio-main-i-lliurament-font-preu.md).

@@ -21,6 +21,9 @@ class mysqli {
     public bool $changeIntentAtAck=false;
     public bool $ackCommittedThenError=false;
     public ?string $commercialJson=null;
+    public ?array $tariffRow=null;
+    public ?array $personRow=null;
+    public ?array $priceEnrollmentRow=null;
     public bool $changeCommercialAtAck=false;
     public string $sourceId='77';
     public bool $noviceApproved=false;
@@ -50,7 +53,7 @@ final class MockUc111Statement {
         $this->inputs=['types'=>$types,'values'=>$values];return true;
     }
     public function store_result():bool {
-        $this->num_rows=str_contains($this->sql,'SELECT o.SOURCE_KIND')?1:0;
+        $this->num_rows=(str_contains($this->sql,'SELECT o.SOURCE_KIND')||$this->authorityRow()!==null)?1:0;
         return true;
     }
     public function bind_result(&...$refs):bool {
@@ -84,7 +87,12 @@ final class MockUc111Statement {
     public function fetch():?bool {
         if($this->fetched)return null;
         $this->fetched=true;
-        if(!str_contains($this->sql,'SELECT o.SOURCE_KIND'))return null;
+        if(!str_contains($this->sql,'SELECT o.SOURCE_KIND')) {
+            $row=$this->authorityRow();
+            if($row===null)return null;
+            foreach($row as $i=>$value)$this->output[$i]=$value;
+            return true;
+        }
         $idpag=($this->db->changedAfterClaim&&$this->db->state==='PROCESSING')?91:90;
         $digest=hash('sha256','uc111:stage-intent:v1|77|90');
         if($this->db->badFingerprint)$digest=str_repeat('b',64);
@@ -96,6 +104,16 @@ final class MockUc111Statement {
         ];
         foreach($row as $i=>$value)$this->output[$i]=$value;
         return true;
+    }
+    private function authorityRow():?array {
+        if(str_contains($this->sql,'SELECT IMPORT, DATAI, DATAF FROM preu'))return $this->db->tariffRow;
+        if(str_contains($this->sql,'SELECT i.ID,i.IDPAG,i.DNI'))return $this->db->personRow;
+        if(str_contains($this->sql,'SELECT o.SOURCE_ID,o.SNAPSHOT_SHA256,o.SOURCE_SNAPSHOT_JSON')
+            && $this->db->priceEnrollmentRow!==null) {
+            return [$this->db->sourceId,hash('sha256','uc111:stage-intent:v1|77|90'),
+                $this->db->commercialJson,...$this->db->priceEnrollmentRow];
+        }
+        return null;
     }
     public function close():void {$this->closed=true;}
 }

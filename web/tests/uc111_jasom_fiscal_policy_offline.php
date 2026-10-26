@@ -11,6 +11,7 @@ function policyDenied(callable $fn):void {
     throw new RuntimeException('Unapproved policy accepted');
 }
 $current=Uc111JasomFiscalPolicy::currentOrNull();
+policyCheck(is_array($current),'confirmed JASOM exemption is configured');
 policyCheck(Uc111JasomApprovedSourceFactory::isAvailable()===($current!==null),'readiness reflects real approved data');
 $db=new mysqli();
 if ($current===null) {
@@ -19,6 +20,19 @@ if ($current===null) {
 } else {
     policyCheck(Uc111JasomApprovedSourceFactory::create($db) instanceof Uc111JasomStageTrustedContextSource,'configured factory composes source');
     policyCheck(Uc111JasomFiscalPolicy::validate($current)===$current,'configured policy verifies');
+    policyCheck($db->reads===0,'factory composition needs no DB reads');
+    policyCheck($current['course']==='JASOM'
+        && $current['decision_ref']==='DEC-UC111-IVA-FORMACIO-2026-10-26-03'
+        && $current['rule_version']==='UC111_JASOM_TRAINING_EXEMPT_E1_V1','explicit course/approval/version');
+    policyCheck(Uc111JasomFiscalPolicy::taxSnapshot($current)===['regime'=>'EXEMPT','rate'=>'0.00',
+        'tax_amount'=>'0.00','exemption_reason'=>'E1'],'exempt course, not general zero-rate VAT');
+    $reordered=array_reverse($current,true);
+    policyCheck(Uc111JasomFiscalPolicy::verificationHash($current)===Uc111JasomFiscalPolicy::verificationHash($reordered),
+        'stable approval proof independent of JSON key order');
+    foreach (['course'=>'OTHER','regime'=>'TAXABLE','rate'=>'21.00','exemption_reason'=>'E2',
+        'decision_ref'=>'NO_APPROVAL','rule_version'=>'NEW_UNAPPROVED','extra'=>'APPROVED'] as $key=>$value) {
+        policyDenied(static fn()=>Uc111JasomFiscalPolicy::validate(array_replace($current,[$key=>$value])));
+    }
 }
 $forged=['course'=>'JASOM','regime'=>'EXEMPT','rate'=>'0.00','exemption_reason'=>'E1',
     'decision_ref'=>'NO_APPROVAL_TEST','rule_version'=>'synthetic'];
