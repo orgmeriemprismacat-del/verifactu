@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/LateDiscountPaymentScopeReader.php';
+require_once dirname(__DIR__, 2) . '/src/Service/LateDiscountPaymentScopeReader.php';
 
 use Prisma\Sif\Service\LateDiscountPaymentScopeReader;
 
