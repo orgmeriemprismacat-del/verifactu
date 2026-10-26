@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // UC-049 private read-only preview. It is not an email sender.
-// No flag enables this in PRE/PROD; explicit DEV/TEST opt-in is required.
+// DEV preview is available by default; TEST keeps explicit opt-in, PRE/PROD stay unavailable.
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -27,10 +27,18 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-// No configuration/DB/replay claim is accessed before the default-off gate.
+// Read the private environment before the gate (FTP installations use INI).
+// No DB or replay claim is touched here. Configuration failures are sanitized.
+try {
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+} catch (\Throwable) {
+    JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
+    return;
+}
+// DEC-DEV-MAIL-REDIRECT-2026-10-26-01: do not blanket-block DEV previews.
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
-if (!in_array($environment, ['development', 'test'], true)
-    || getenv('SIF_UC049_PREVIEW_ENABLED') !== '1'
+if ($environment !== 'development'
+    && ($environment !== 'test' || getenv('SIF_UC049_PREVIEW_ENABLED') !== '1')
 ) {
     JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
     return;
