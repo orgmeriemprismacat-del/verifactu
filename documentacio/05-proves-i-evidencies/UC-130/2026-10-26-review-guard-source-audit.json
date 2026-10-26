@@ -1,0 +1,55 @@
+{
+  "schema": "uc130-static-source-evidence-v1",
+  "case": "UC-130",
+  "date": "2026-10-26",
+  "branch": "fix/uc130-handoff-review-guard-20261026",
+  "source_commit_before_evidence": "d63225f48d1575821ef094d23a53d4cc4db70ea1",
+  "main_base_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "Guard REVIEW in commercial handoff + owner checkout + SIF/PAY revalidation",
+  "outcome": {
+    "source_contracts_checked": 19,
+    "source_contracts_passed": 19,
+    "source_contracts_failed": 0,
+    "method_isolated_php_8_4_24": {
+      "checks": 8,
+      "passed": 8,
+      "coverage": "Manually reproduced exact reviewed assertLiveState method in isolated PHP stub; NOT full repository test"
+    }
+  },
+  "source_blobs": {
+    "intranet/uc130/CommercialPaymentHandoff.php": "8318e79f05665918c9d1fa48d82ceca5723091ea",
+    "intranet/uc130/CommercialOwnerCheckout.php": "1af3a3cdb14f268cbe035b6ccdb0e98eda494128",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php": "04effbcba56baa8a5fa44fbaf968a2d6e7005ef1",
+    "intranet/tests/uc130_owner_checkout_mysql_test.php": "a470bf9be3c5723c9a324c5d569d66fecec3aaaa",
+    "intranet/tests/uc130_handoff_review_state_pure_test.php": "0b1215777f304a794163e071e09aaa6700263421",
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "3631df5c97f2efabf6d027597ea9d38a937e2b92",
+    "sif/src/Service/Uc130CheckoutLaunch.php": "fe2abb82a23ee07300f9de34c6341a859ff84deb"
+  },
+  "verified_source_contracts": [
+    "3 handoff guards in prepare/export/verify",
+    "only QUEUED+ACKNOWLEDGED reusable",
+    "409 for REVIEW and unknown state",
+    "historical request replay stays intact",
+    "REVIEW reflected in verification_state and owner_snapshot_verified=false",
+    "owner receipt SELECT reads current state",
+    "no launch mint in REVIEW",
+    "historical owner intents returned as REVIEW",
+    "payment_authorized remains false",
+    "MySQL regression assertions for REVIEW, exact replay, old token rejection",
+    "SIF context rejects non-live handoff",
+    "PAY launch rechecks handoff for token use"
+  ],
+  "not_executed": [
+    "php -l against complete repository files",
+    "intranet/tests/uc130_handoff_review_state_pure_test.php against full checkout",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php",
+    "intranet/tests/uc130_owner_checkout_mysql_test.php complete/fractional",
+    "browser/HTTP regression on current branch",
+    "GitHub Actions CI",
+    "DEV hosting / DDL/grants / flags / Redsys / SMTP / AEAT"
+  ],
+  "environment_limit": "Connected GitHub private repository source read but not materialized to isolated shell; local shell has PHP 8.4.24 but no pdo_mysql or MySQL server, so no full-suite PASS claimed",
+  "ready_to_merge": false,
+  "ready_to_activate": false,
+  "safe_to_deploy": false
+}
