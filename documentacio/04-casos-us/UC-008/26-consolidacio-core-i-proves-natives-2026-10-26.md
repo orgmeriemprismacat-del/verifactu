@@ -90,3 +90,25 @@ recuperació PDO model PASS**. El contracte atòmic antic també interpolava
 `$seed` en una cadena de cerca; s'ha escapat el literal, mantenint l'assertion.
 
 [Evidència local del port amb hashes](../../05-proves-i-evidencies/UC-008/2026-10-26-core-composition-native.json).
+
+## Publicació i consulta CI
+
+Proposta principal [#1336](https://github.com/orgmeriemprismacat-del/verifactu/pull/1336),
+commit de codi provat `ec200042e8a54aa6d0c9b95bd050dd83387f323b`.
+Les 27 rutes remotes s'han contrastat: cap `original/`, `codi-drive/`, migració
+o protocol durable importat. La correcció de tests #1335 és separada.
+
+GitHub Actions retorna completed/failure per als runs:
+
+| Run | Job | Resultat consultat |
+| --- | --- | --- |
+| 40278318996 (panell) | 121425785155 | steps=null al job, steps=[] a la consulta directa; logs_url=null |
+| 40278318785 (journal) | 121425784483 | steps=null; logs_url=null |
+| 40278319366 (MySQL) | 121425786144 | steps=null; logs_url=null |
+| 40278202041 (companion #1335) | 121425424755 | steps=null; logs_url=null |
+
+**CI NO PASS; cap execució remota de proves acreditada.** La causa d'inici
+no s'ha establert; no s'atribueix una regressió funcional a aquests jobs ni
+s'inventa un problema de facturació/permisos. No es reintenta repetidament
+ni s'omet la porta CI. Aquest registre documental posterior no altera el codi
+validat del commit anterior. Hosting encara no verificat; PRs DRAFT sense merge.

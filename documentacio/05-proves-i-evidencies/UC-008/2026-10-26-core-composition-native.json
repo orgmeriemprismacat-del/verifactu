@@ -85,5 +85,38 @@
       "failed": 0
     }
   },
-  "companion_pr": 1335
+  "companion_pr": 1335,
+  "published_pr": 1336,
+  "tested_code_commit": "ec200042e8a54aa6d0c9b95bd050dd83387f323b",
+  "ci_observed": [
+    {
+      "run": 40278318996,
+      "job": 121425785155,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": []
+    },
+    {
+      "run": 40278318785,
+      "job": 121425784483,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    },
+    {
+      "run": 40278319366,
+      "job": 121425786144,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    },
+    {
+      "run": 40278202041,
+      "job": 121425424755,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    }
+  ],
+  "ci_root_cause": "not_established"
 }
