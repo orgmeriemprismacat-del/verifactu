@@ -13,6 +13,26 @@ function nouRequestIdValidarDescompte() {
 	return 'valid-desc-' + Date.now() + '-' + Math.random().toString(16).slice(2);
 }
 
+// UC-019: la mateixa decisió conserva requestId després d'un timeout/KO ambigu.
+// El cache és de pàgina, no és un journal durable ni resol recàrregues del navegador.
+const uc019RequestsPendents = Object.create(null);
+function requestIdReintentUsoc(idInsc, verificat) {
+	const key = String(idInsc);
+	const anterior = uc019RequestsPendents[key];
+	if (anterior) {
+		return anterior.verificat === verificat ? anterior.requestId : null;
+	}
+	const requestId = nouRequestIdValidarDescompte();
+	uc019RequestsPendents[key] = { verificat, requestId };
+	return requestId;
+}
+function alliberarRequestIdUsoc(idInsc, requestId) {
+	const key = String(idInsc);
+	if (uc019RequestsPendents[key] && uc019RequestsPendents[key].requestId === requestId) {
+		delete uc019RequestsPendents[key];
+	}
+}
+
 /* Cada vegada que es faci una crida d'un ajax, s'executarà la funció mostrarModalLoading().
 Cada vegada que finalitza la crida d'un ajax, s'executarà la funció amagarLoadingModal(). */
 $(document).bind("ajaxSend", function(){
@@ -77,7 +97,14 @@ requestMain.done(function( message ) {
 		var $actionButton = $(this);
 		if ($actionButton.data('uc020-pending') === true) return;
 		$actionButton.data('uc020-pending', true).prop('disabled', true);
-		var requestId = nouRequestIdValidarDescompte();
+		var requestId = requestIdReintentUsoc(idInsc, valid);
+		if (requestId === null) {
+			$actionButton.data('uc020-pending', false).prop('disabled', false);
+			afegirHeaderModalError("Decisió pendent de conciliació");
+			afegirTextModalError("Reintenta la mateixa decisió abans de canviar-ne el sentit, o consulta l'estat al SIF.");
+			mostrarModalError();
+			return;
+		}
 
 		var request = $.ajax({
 			url: path + "alumnes/sendMsgValidatCurosDescomptes.php",
@@ -94,6 +121,7 @@ requestMain.done(function( message ) {
 		});
 		request.done(function( response ) {
 			if (response && response.ok === true) {
+				alliberarRequestIdUsoc(idInsc, requestId);
 				afegirHeaderModalSuccess(response.status === 'ALREADY_APPLIED' ? "Decisió ja aplicada" : "Canvi aplicat!");
 				afegirTextModalSuccess(response.message || "La decisió s'ha aplicat correctament.");
 				mostrarModalSuccess();
@@ -101,12 +129,19 @@ requestMain.done(function( message ) {
 			}
 
 			$actionButton.data('uc020-pending', false).prop('disabled', false);
+			if (response && [401, 403, 405, 422].includes(Number(response.httpStatus))) {
+				alliberarRequestIdUsoc(idInsc, requestId);
+			}
 			afegirHeaderModalError("Alerta!");
 			afegirTextModalError((response && response.message) || "No s'ha pogut aplicar la decisió de descompte.");
 			mostrarModalError();
 		});
 		request.fail(function( jqXHR, textStatus, errorThrown ) {
 			$actionButton.data('uc020-pending', false).prop('disabled', false);
+			// 401/403/405/422 són rebutjos previs a la mutació; 409/5xx/timeout no.
+			if ([401, 403, 405, 422].includes(Number(jqXHR.status))) {
+				alliberarRequestIdUsoc(idInsc, requestId);
+			}
 			var response = jqXHR.responseJSON || null;
 			if (response && response.message) {
 				afegirHeaderModalError("Alerta!");
