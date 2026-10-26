@@ -16,3 +16,9 @@ El camp `fiscal_queue.ID` és un **BIGINT MySQL signat**. La vista d'Intranet fe
 ## Evidència i límits
 
 Les fonts JS i el test oficial modificats s'han executat **completament en V8 amb mòduls Node simulats**, 15/15 PASS; no és `node` CLI, navegador real ni checkout complet. La comprovació exacta amb Node natiu i el test MySQL/PDO continuen **NO EXECUTATS**, documentats a #1309. No executar `TestDatabase::fresh()` en BD real. Sense merge, FTP, SOAP, DDL, 503 cutover o activació PROD.
+
+## Revalidació del test amb la selecció i conciliació simulada (26/10)
+
+S'ha ampliat el test de DOM simulat, mantenint **15 escenaris**, perquè capturi directament el payload de `reconcile` després d'un clic i exigeixi que `queue_id` continuï sent el string decimal exacte, amb el CSRF simulat correcte. Una primera asserció dins el `fetch` simulat podia quedar absorbida pel gestor d'errors del JS; ara es comprova el payload des de fora de la promesa per evitar falsos positius.
+
+**Resultats V8 en entorn simulat amb les fonts exactes (no Node CLI):** 15/15 PASS. Mutació 1 (arrodoniment abans de `detail`): FAIL al cas BIGINT després de 10 PASS. Mutació 2 (arrodoniment només en `reconcile`): també FAIL al cas BIGINT després de 10 PASS. El canvi es limita al test i no crea ni envia cap operació fiscal real. Evidència: `documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json`. Continuar amb Node CLI i MySQL8 a #1309.
