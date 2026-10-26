@@ -5,13 +5,25 @@
   const status = document.getElementById('uc090-status');
   const result = document.getElementById('uc090-result');
   const requestLabel = document.getElementById('uc090-request-id');
+  const recovery = document.getElementById('uc090-recovery-id');
+  const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
   const csrf = document.querySelector('meta[name="uc090-csrf"]')?.content;
   let businessId = null;
   let busy = false;
 
   async function send(action) {
     if (busy || !csrf) return;
-    if (!businessId) businessId = crypto.randomUUID().toLowerCase();
+    if (action === 'status') {
+      const selected = recovery.value.trim().toLowerCase();
+      if (!uuidPattern.test(selected)) {
+        result.textContent = 'Introdueix un identificador de petició UUIDv4 vàlid.';
+        return;
+      }
+      businessId = selected;
+    } else {
+      if (!businessId) businessId = crypto.randomUUID().toLowerCase();
+      recovery.value = businessId;
+    }
     requestLabel.textContent = businessId;
     busy = true;
     open.disabled = true;
@@ -39,7 +51,7 @@
     } finally {
       busy = false;
       open.disabled = false;
-      status.disabled = !businessId;
+      status.disabled = !uuidPattern.test(recovery.value.trim());
     }
   }
   form?.addEventListener('submit', (event) => {
@@ -47,13 +59,16 @@
     if (form.reportValidity()) void send('open');
   });
   status?.addEventListener('click', () => void send('status'));
+  recovery?.addEventListener('input', () => {
+    status.disabled = !uuidPattern.test(recovery.value.trim());
+  });
   for (const id of ['uc090-inscription','uc090-payment','uc090-discount']) {
     document.getElementById(id)?.addEventListener('input', () => {
       // Any new scope needs a fresh business id. Existing ACK can still be
       // recovered by retaining its visible id before editing the form.
       businessId = null;
       requestLabel.textContent = 'Encara no s\'ha generat';
-      status.disabled = true;
+      status.disabled = !uuidPattern.test(recovery.value.trim());
     });
   }
 })();
