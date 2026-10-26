@@ -2442,3 +2442,13 @@ hosting, SQL històric, merge o desplegament. Retenció i cutover operatius pend
 
 Confirmació expressa de la responsable de la regla documentada a UC077: retry limitat de cua (3 intents totals per defecte segons contracte existent) i, en esgotar-lo, incidència/revisió; resultats remots incerts no s'autoreenvien. [Regla, procedència i rectificació del dictamen](../../documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md). **SUPERAT PARCIALMENT** el bloqueig del dictamen anterior que exigia tornar a decidir la política de reintents a partir d'una proposta d'alertes. No s'alteren els llindars ni s'aproven salts de cadena, reobertura de DEAD_LETTER, flags, entorn o desplegament. La integració de #1297 queda autoritzada per la responsable si la certificació de tota la UC054 és positiva; no és una autorització operativa AEAT.
 
+
+### UC008 — reconciliació de main i verificació de concurrència
+
+Main `33f16191f` incorporat només a la branca #1336, preservant la decisió
+UC054. Deadlock S→X d'actor reproduït i corregit amb lock X directe i ordre
+uniforme, sense retries de mutació. Normalització de zeros fraccionaris PDO
+per al rellotge MySQL de segons i fixture UC005 pel camí auditat; cap guard
+fiscal relaxat. 22 proves atòmiques i 152 regressions ampliades PASS.
+[Detall, control negatiu i abast](../../documentacio/04-casos-us/UC-008/29-comprovacio-atomica-aprovada-2026-10-26.md).
+Sense fusió de #1336 a main ni actuacions al hosting.

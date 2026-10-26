@@ -357,10 +357,12 @@ final class FiscalQueueProcessor
                 : [$now->getTimestamp(), $olderThanSeconds]);
             $lockedBefore = $clock->fetchColumn();
             if (!is_string($lockedBefore)
-                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $lockedBefore) !== 1
+                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $lockedBefore) !== 1
             ) {
                 throw new \RuntimeException('AEAT stale recovery database clock is unavailable.');
             }
+            // PDO may expose redundant fractional zeros for these second-resolution expressions.
+            $lockedBefore = substr($lockedBefore, 0, 19);
 
             $stmt = $db->prepare(
                 "SELECT ID, UUID_FACTURA
@@ -482,10 +484,12 @@ final class FiscalQueueProcessor
                 $clock->execute([$delay]);
                 $nextRetryAt = $clock->fetchColumn();
                 if (!is_string($nextRetryAt)
-                    || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $nextRetryAt) !== 1
+                    || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $nextRetryAt) !== 1
                 ) {
                     throw new \RuntimeException('AEAT retry database clock is unavailable.');
                 }
+                // Match the queue DATETIME(0) without discarding any non-zero precision.
+                $nextRetryAt = substr($nextRetryAt, 0, 19);
             }
             $status = $this->queue->fail(
                 $db,

@@ -285,20 +285,24 @@ final class IncidentAtomicCommandTest
     }
     public function testCancellationAndDispatchCannotBothWinAcrossProcesses(): void
     {
+        for ($round=0;$round<8;$round++) {
         $this->fixture(function($db,$receipt,$service):void {
             $command=$this->command(); $prepared=$receipt->prepare($this->actor(),$command);
             $results=$this->workers('mixed',[
                 array_replace($command,['_worker_mode'=>'execute']),
                 ['_worker_mode'=>'cancel','command_id'=>$prepared['command_id']],
             ]);
-            Assert::same(1,count(array_filter($results,fn($r)=>$r['ok']===true)));
-            Assert::same(1,count(array_filter($results,fn($r)=>($r['status']??0)===409)));
+            if (count(array_filter($results,fn($r)=>$r['ok']===true))!==1
+                || count(array_filter($results,fn($r)=>($r['status']??0)===409))!==1) {
+                throw new \RuntimeException('Unexpected concurrent outcomes: '.json_encode($results));
+            }
             $state=$db->query('SELECT STATE FROM sif_incident_atomic_command')->fetchColumn();
             $expected=$state==='COMPLETED'?1:0;
             Assert::same(true,in_array($state,['COMPLETED','CANCELLED'],true));
             Assert::same($expected,(int)$db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
             Assert::same($expected,(int)$db->query('SELECT COUNT(*) FROM sif_incident_command_binding')->fetchColumn());
         });
+        }
     }
     public function testDispatchBodyCannotChangeThePreparedTargetType(): void
     {

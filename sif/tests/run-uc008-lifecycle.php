@@ -1,7 +1,7 @@
 <?php
 // Isolated MySQL test database required; each database test uses TestDatabase::fresh().
 require __DIR__ . '/bootstrap.php';
-$names = ['IncidentLifecycleTest', 'IncidentConcurrencyTest', 'IncidentOpenJournalAtomicTest', 'IncidentPanelUiContractTest', 'IncidentReadProjectionTest', 'IncidentPanelLaunchAuthenticatorTest', 'PanelLaunchSecurityTest', 'IncidentInternalApiSecurityTest', 'IncidentLifecycleRecoveryTest', 'IncidentLifecycleKeyCollationTest', 'AeatReviewReconciliationServiceTest', 'AeatEvidenceReconciliationServiceTest', 'FiscalQueueIncidentJournalTest', 'RedsysCallbackWorkerTest', 'DocumentsAndIncidentsTest'];
+$names = ['IncidentLifecycleTest', 'IncidentConcurrencyTest', 'IncidentOpenJournalAtomicTest', 'IncidentPanelUiContractTest', 'IncidentReadProjectionTest', 'IncidentPanelLaunchAuthenticatorTest', 'PanelLaunchSecurityTest', 'IncidentInternalApiSecurityTest', 'IncidentLifecycleRecoveryTest', 'IncidentLifecycleKeyCollationTest', 'AeatReviewReconciliationServiceTest', 'AeatEvidenceReconciliationServiceTest', 'FiscalQueueIncidentJournalTest', 'FiscalQueueProcessorTest', 'FiscalLifecycleCoverageTest', 'RedsysCallbackWorkerTest', 'DocumentsAndIncidentsTest'];
 // Share the global runner lock so this subset cannot race another test suite.
 $db = \Prisma\Sif\Tests\Support\TestDatabase::connect();
 $lock = $db->prepare('SELECT GET_LOCK(?, 0)');

@@ -118,3 +118,36 @@ taules, retenció/revisió productives, menú/RBAC Intranet i PRE E2E no s'han
 validat. La CI remota dels commits anteriors fallava sense passos; consultar
 el SHA publicat nou abans d'atribuir-li resultat. Sense merge, flags del hosting,
 DDL operativa, SMTP/AEAT o desplegament.
+
+## Reconciliació amb main posterior i verificació ampliada
+
+Incorporat `main@33f16191f1d8006c94a742e011ddd04162a02a90` a aquesta
+branca (merge local `c4da8cb8e`), preservant també la decisió UC054 del registre
+i les noves fonts AEAT del manifest. Això no és una fusió de #1336 a main.
+
+La repetició de cancel·lació contra dispatch va reproduir un deadlock natiu
+SQLSTATE 40001/1213: després de quatre rondes correctes, la cinquena fallava.
+SHOW ENGINE INNODB STATUS confirmava dues conversions de lock S a X al mutex
+d'actor per INSERT IGNORE + FOR UPDATE. Corregit amb upsert de valor immutable
+que adquireix X directament, i ordre actor → comanda també dins la transacció
+de claim. No s'ha afegit un reintent automàtic. Vuit rondes independents PASS
+i suite de **22/22 PASS**, amb les vuit rondes incorporades al test versionat.
+
+Els callers nous van exposar una representació PDO `.000000` en expressions
+MySQL de resolució de segons. Es valida i normalitza només aquesta precisió
+redundant al contracte DATETIME(0); qualsevol fracció no nul·la es rebutja,
+sense descartar-la silenciosament. Es mantenen les consultes MySQL, l'instant
+absolut, el llindar mínim i els pressupostos de retry de main. Probes UC077
+inclouen acceptació de zeros i rebuig de precisió no nul·la.
+
+El fixture de la bateria de rectificació ara accepta primer l'original i passa
+pel preview/confirm auditat d'UC005 abans d'enviar la rectificativa. Conserva
+les assertions de dues factures SENT i la barrera de font acceptada; no s'ha
+relaxat cap guard productiu ni creat evidència fiscal operativa.
+
+Després d'aquestes adaptacions, suite ampliada amb FiscalQueueProcessorTest i
+FiscalLifecycleCoverageTest: **152 PASS / 0 FAIL** sobre el main reconciliat.
+És una verificació nova, que supera el tall de 124 anterior; no una atribució
+d'aquells resultats a codi posterior. Contractes no-DB, rellotge/retry/lectura
+tècnica UC054/077 també PASS. HTTP ON/OFF després de la reconciliació: 10/10
+i 17/17 PASS amb dades sintètiques.

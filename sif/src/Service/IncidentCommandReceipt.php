@@ -77,6 +77,8 @@ final class IncidentCommandReceipt
     public function claim(\PDO $db, array $ticket): void
     {
         $this->ownedTransaction($db);
+        // Use actor -> command -> incident in every writer, including this transaction.
+        $this->actorLock((string)$ticket['ACTOR_ID']);
         $row=$this->row('SELECT * FROM sif_incident_atomic_command WHERE UUID_COMMAND=? FOR UPDATE',[$ticket['UUID_COMMAND']]);
         if ($row===null || $row['STATE']!=='PREPARED' || $row['ATTEMPTED_AT']===null
             || !hash_equals((string)$ticket['ATTEMPT_NONCE'],(string)$row['ATTEMPT_NONCE'])
@@ -272,7 +274,10 @@ final class IncidentCommandReceipt
 
     private function actorLock(string $actorId): void
     {
-        $stmt=$this->statement('INSERT IGNORE INTO sif_incident_command_actor (ACTOR_ID) VALUES (?)',[$actorId]);
+        // IODKU takes an exclusive duplicate-row lock directly. INSERT IGNORE
+        // takes a shared lock that can deadlock on two subsequent FOR UPDATE upgrades.
+        $this->statement('INSERT INTO sif_incident_command_actor (ACTOR_ID) VALUES (?)
+            ON DUPLICATE KEY UPDATE ACTOR_ID=ACTOR_ID',[$actorId]);
         $row=$this->row('SELECT ACTOR_ID FROM sif_incident_command_actor WHERE ACTOR_ID=? FOR UPDATE',[$actorId]);
         if ($row===null || !hash_equals($actorId,(string)$row['ACTOR_ID'])) throw SifException::conflict('Incident actor lock identity differs');
     }

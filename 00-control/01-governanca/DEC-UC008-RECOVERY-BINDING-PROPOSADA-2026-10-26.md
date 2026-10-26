@@ -26,7 +26,7 @@ La resposta expressa autoritza desenvolupar i provar el contracte en
 local amb dades/BD sintètiques, mantenint-lo desactivat fora de les proves.
 No autoritza activar flags operatives, DDL del hosting, merge, FTP o deploy.
 
-## Contracte tècnic proposat per fer-lo revisable
+## Contracte del prototip local implementat
 
 1. **Identitat i contingut.** Una versió explícita `UC008_REQUEST_V1` defineix
    una representació canònica de la petició material validada: actor autenticat,
