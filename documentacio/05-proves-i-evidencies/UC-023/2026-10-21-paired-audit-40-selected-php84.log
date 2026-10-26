@@ -1,0 +1,51 @@
+PHP CLI 8.4.24
+Scope: EXACT versioned runner on selected-method local harness (not full inspector checkout).
+Runner: sif/tests/run-uc023-paired-audit-pure.php
+Runner Git blob: 9a1b87935d6331eb9cfcbc8e9ff2330752a2c4ab (git hash-object verified)
+Inspector selected method: source code normalized FNV1a 0x550d4295, length 2135 (matching GitHub blob 72436513903e5fdd88f9fcb64e589e188f5e7dfb)
+php -l runner: PASS
+php -l selected inspector class: PASS
+Command: php -d error_reporting=-1 sif/tests/run-uc023-paired-audit-pure.php
+PASS complete action and SIF audit pair
+PASS replay pair with same request
+PASS terminal from different request
+PASS SIF audit terminal from different request
+PASS SIF audit requested from different request
+PASS request with different correlation
+PASS terminal for different payment
+PASS SIF terminal for different payment
+PASS request claimed for another payment
+PASS SIF request claimed for another payment
+PASS terminal REQUESTED cannot certify
+PASS failed terminal cannot certify
+PASS mixed action/result cannot certify
+PASS invoice audit cannot certify payment
+PASS missing SIF requested event
+PASS missing action requested event
+PASS duplicate action terminal with other UUID
+PASS duplicate SIF terminal with other UUID
+PASS duplicate action requested
+PASS duplicate SIF requested
+PASS request without identifier
+PASS SIF terminal without correlation
+PASS extra unrelated request preserves a valid pair
+PASS unresolved receipt without terminal
+PASS extra failed action terminal for same request blocks success
+PASS extra failed SIF audit terminal for same request blocks success
+PASS foreign requested action with same request key is ambiguous
+PASS foreign SIF request with same request key is ambiguous
+PASS paired failed terminals cannot be accepted as success
+PASS orphan success action from second request cannot hide behind good pair
+PASS orphan SIF success from second request cannot hide behind good pair
+PASS malformed selected action terminal request is not ignored
+PASS malformed selected SIF terminal request is not ignored
+PASS two complete requests in one correlation can legitimately certify same charge
+PASS second selected request with missing action REQUESTED cannot certify
+PASS second selected request with wrong SIF terminal type cannot certify
+PASS unrelated complete payment request does not invalidate selected charge
+PASS failed action terminal on same payment from second request must be reviewed
+PASS failure without any payment identity does not invalidate unrelated valid charge
+PASS empty trace cannot certify receipt
+UC-023 paired action/SIF audit: 40 PASS, 0 FAIL
+Exit status: 0
+No PDO/MySQL, API, secret, bank attestation, fiscal write, AEAT or deployment exercised.
