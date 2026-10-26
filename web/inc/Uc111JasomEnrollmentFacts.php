@@ -75,20 +75,28 @@ final class Uc111JasomEnrollmentFacts
             || !in_array($row['ID'], [$idInsc, (string)$idInsc], true)
             || $row['CURS'] !== 'JASOM'
             || !in_array($row['VALIDAT'], [0,'0'], true)
-            || !in_array($row['VALID_DESC'], [0,1,'0','1'], true)) {
+            || !in_array($row['VALID_DESC'], [0,1,2,'0','1','2'], true)) {
             throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
         }
         $idpag = self::positiveId($row['IDPAG']);
         $year = self::positiveId($row['ANY']);
+        // WEB schema-candidates: usuari INT NOT NULL (academic Moodle
+        // correspondence only), TIPUS_DESC TINYINT, MES VARCHAR(2).
+        // These fields are checked for coherent source data, NOT treated as
+        // proof of verified identity or of a future promotional grant.
+        $academicUser = self::positiveId($row['USUARI']);
+        $discountType = self::unsignedTinyint($row['TIPUS_DESC']);
         if ($year < 2000
-            || !is_string($row['MES']) || trim($row['MES']) === ''
+            || !is_string($row['MES'])
+            || preg_match('/^[0-9]{1,2}$/D', $row['MES']) !== 1
             || !is_string($row['DNI']) || trim($row['DNI']) === ''
+            || strlen($row['DNI']) > 10
             || !is_string($row['NOM']) || trim($row['NOM']) === ''
+            || mb_strlen($row['NOM'], 'UTF-8') > 50
             || !is_string($row['COGNOMS'])
-            || !(is_int($row['USUARI']) || is_string($row['USUARI']))
-            || !(is_int($row['TIPUS_DESC']) || is_string($row['TIPUS_DESC']))
+            || mb_strlen($row['COGNOMS'], 'UTF-8') > 50
             || !is_string($row['A_PAGAR'])
-            || preg_match('/^(0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $row['A_PAGAR']) !== 1
+            || preg_match('/^(0|[1-9][0-9]{0,7})\.[0-9]{2}$/D', $row['A_PAGAR']) !== 1
         ) {
             throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
         }
@@ -101,6 +109,9 @@ final class Uc111JasomEnrollmentFacts
         $canonical['ID'] = (string)$idInsc;
         $canonical['IDPAG'] = (string)$idpag;
         $canonical['ANY'] = (string)$year;
+        $canonical['USUARI'] = (string)$academicUser;
+        $canonical['TIPUS_DESC'] = (string)$discountType;
+        $canonical['VALID_DESC'] = (string)(int)$row['VALID_DESC'];
         $canonical['VALIDAT'] = '0';
         return [
             'sha256'=>hash(
@@ -111,6 +122,20 @@ final class Uc111JasomEnrollmentFacts
             ),
             'idpag'=>$idpag,
         ];
+    }
+
+    private static function unsignedTinyint(mixed $raw): int
+    {
+        if (!is_int($raw)
+            && !(is_string($raw)
+                && preg_match('/^(0|[1-9][0-9]{0,2})$/D', $raw) === 1)) {
+            throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
+        }
+        $value = (int) $raw;
+        if ($value < 0 || $value > 99 || (string)$value !== (string)$raw) {
+            throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
+        }
+        return $value;
     }
 
     private static function positiveId(mixed $raw): int
