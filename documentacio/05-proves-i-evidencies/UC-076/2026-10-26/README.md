@@ -103,5 +103,14 @@ canònics i `sif/`, més el checkout #1316, separant codi i tests.
 **NO EXECUTAT:** suite general o MySQL (implica migracions/TRUNCATE), concurrència
 real, COMMIT/ACK de xarxa real, HMAC/HTTP/CSRF/navegador, certificat/AEAT TEST,
 SMTP, PDF/QR visual d'entorn i hosting. Verificacions ajornades preservades.
-Cap merge, FTP, migració, flag o desplegament. CI remota pendent de consultar
-després de publicar; no es declara verda per proves locals.
+Cap merge, FTP, migració, flag o desplegament.
+
+## CI després de publicar #1325
+
+[ci-observation.json](ci-observation.json), HEAD de codi/documentació
+`d914b8f09c55ba5a1ba4aff394a3a7784cc492bb`: GitHub marca **12 workflows FAIL**.
+Els tres jobs examinats (UC055, SIF checks i SIF PHP MySQL) retornen `steps=[]`;
+el log UC055 retorna **404 BlobNotFound**. **Causa concreta desconeguda**, sense
+evidència d'una assert funcional executada. No es declara CI PASS ni s'atribueix
+el resultat al codi sense logs. Sense reruns ni canvis als workflows. Aquesta
+observació és datada per SHA; no certifica checks de commits documentals posteriors.

@@ -188,6 +188,7 @@ Evidències i ordres exactes al [registre de proves](../../05-proves-i-evidencie
 | Lint del delta PHP | **6/6 PASS** |
 | Inspector canònic existent | **PASS estàtic**, 913 PHP declarats, sense absències/errors de sintaxi |
 | MySQL, concurrència real, HMAC/HTTP, navegador, AEAT TEST, SMTP/hosting | **NO EXECUTAT** |
+| CI publicada a #1325, HEAD documental `d914b8f09` | **12 workflows FAIL**; 3 jobs examinats sense passos, log UC055 404. Causa desconeguda, sense assert funcional acreditada |
 
 No s'ha executat la suite general: `TestDatabase::fresh()` fa migracions/TRUNCATE.
 L'usuari prohibeix migracions en aquest lot. Es respecta igualment la verificació
