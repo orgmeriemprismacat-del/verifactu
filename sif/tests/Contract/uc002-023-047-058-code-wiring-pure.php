@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 $read = static function (string $relative) use ($root): string {
     $path = $root . '/' . $relative;
     if (!is_file($path) || is_link($path)) {
