@@ -192,11 +192,14 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
                 throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
             }
             $found = false;
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 $found = true;
                 self::assertDocumentCompatible($student, $type, $issuer);
             }
-            if ($stmt->errno !== 0) {
+            // fetch() uses null for EOF and false for a failed read. A failed
+            // or partial result cannot authorize a new enrollment, even when
+            // the driver has not populated errno.
+            if ($fetched !== null || $stmt->errno !== 0) {
                 throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
             }
             return $found;

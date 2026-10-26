@@ -35,7 +35,7 @@ final class Uc087EnrollmentSchemaGuard
                 throw new RuntimeException('UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE');
             }
             $columns = [];
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 if (is_string($name)) {
                     $columns[$name] = [
                         'type' => strtolower((string) $dataType),
@@ -45,7 +45,9 @@ final class Uc087EnrollmentSchemaGuard
                     ];
                 }
             }
-            if ($stmt->errno !== 0) {
+            // All metadata rows must end at EOF. false is a failed read,
+            // including a failure after three apparently compatible rows.
+            if ($fetched !== null || $stmt->errno !== 0) {
                 throw new RuntimeException('UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE');
             }
             self::assertColumns($columns);
