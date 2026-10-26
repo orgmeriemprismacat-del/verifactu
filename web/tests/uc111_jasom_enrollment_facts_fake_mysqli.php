@@ -42,6 +42,9 @@ final class FactsStmt
     }
     public function close(): void { $this->closed=true; }
 }
+// A conditional declaration is registered at runtime. An unconditional fake
+// is already visible to class_exists() above and makes this runner always exit.
+if (!class_exists('mysqli', false)) {
 class mysqli
 {
     public array $sql = [];
@@ -53,6 +56,7 @@ class mysqli
         if (($this->plan['prepare_ok'] ?? true) === false) return false;
         return $this->statements[] = new FactsStmt($this->plan);
     }
+}
 }
 require dirname(__DIR__) . '/inc/Uc111JasomEnrollmentFacts.php';
 $passes=0;
@@ -79,10 +83,11 @@ $row = [
     'ANY'=>2026,'MES'=>'10','USUARI'=>'56788',
     'DNI'=>'X1234567','NOM'=>'Àlex','COGNOMS'=>'Costa',
     'A_PAGAR'=>'90.00','TIPUS_DESC'=>1,'VALID_DESC'=>1,'VALIDAT'=>0,
+    'ENROLLMENT_STATUS'=>0,
 ];
 $fields = [
     'ID','IDPAG','CURS','ANY','MES','USUARI','DNI','NOM',
-    'COGNOMS','A_PAGAR','TIPUS_DESC','VALID_DESC','VALIDAT',
+    'COGNOMS','A_PAGAR','TIPUS_DESC','VALID_DESC','VALIDAT','ENROLLMENT_STATUS',
 ];
 $asDb = static fn(array $data):array => array_map(static fn(string $key):mixed=>$data[$key],$fields);
 $base=Uc111JasomEnrollmentFacts::fromRow($row,77);
@@ -93,7 +98,7 @@ yes(!str_contains(json_encode($base,JSON_THROW_ON_ERROR),'Àlex'),'no original n
 yes($base===Uc111JasomEnrollmentFacts::fromRow($row,77),'stable signature');
 yes($base===Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['ID'=>'77','IDPAG'=>'90','ANY'=>'2026']),77),'consistent MySQL numeric types');
 yes($base===Uc111JasomEnrollmentFacts::fromRow(array_replace($row,[
-    'USUARI'=>56788,'TIPUS_DESC'=>'1','VALID_DESC'=>'1','VALIDAT'=>'0',
+    'USUARI'=>56788,'TIPUS_DESC'=>'1','VALID_DESC'=>'1','VALIDAT'=>'0','ENROLLMENT_STATUS'=>'0',
 ]),77),'numeric/string MySQL type parity');
 yes(Uc111JasomEnrollmentFacts::fromRow(array_replace($row,['VALID_DESC'=>2]),77)['sha256']!==$base['sha256'],
     'genuine denied-discount state preserved as source witness');
@@ -106,7 +111,7 @@ foreach ([
     ['DNI'=>'X1234568'],['NOM'=>'Alex'],['COGNOMS'=>'Pérez'],
     ['USUARI'=>'56789'],['A_PAGAR'=>'90.01'],
     ['TIPUS_DESC'=>0],['VALID_DESC'=>0],['MES'=>'11'],
-    ['ANY'=>2027],
+    ['ANY'=>2027],['ENROLLMENT_STATUS'=>1],
 ] as $delta) {
     $changed=Uc111JasomEnrollmentFacts::fromRow(array_replace($row,$delta),77);
     yes($changed['sha256']!==$base['sha256'],'witness detects academic change');
@@ -123,6 +128,7 @@ foreach ([
     ['TIPUS_DESC'=>null],['TIPUS_DESC'=>'01'],['TIPUS_DESC'=>'1e1'],
     ['TIPUS_DESC'=>true],['TIPUS_DESC'=>100],['TIPUS_DESC'=>-1],
     ['VALID_DESC'=>3],['VALID_DESC'=>false],
+    ['ENROLLMENT_STATUS'=>null],['ENROLLMENT_STATUS'=>false],['ENROLLMENT_STATUS'=>2],
     ['NOM'=>str_repeat('É',51)],['COGNOMS'=>str_repeat('É',51)],
 ] as $delta) {
     denied(static fn()=>Uc111JasomEnrollmentFacts::fromRow(array_replace($row,$delta),77),'invalid academic source');

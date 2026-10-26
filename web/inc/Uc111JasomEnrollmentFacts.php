@@ -20,7 +20,8 @@ final class Uc111JasomEnrollmentFacts
         try {
             $stmt = $db->prepare(
                 'SELECT i.ID,i.IDPAG,i.CURS,i.ANY,i.MES,i.USUARI,' .
-                'i.DNI,i.NOM,i.COGNOMS,i.A_PAGAR,i.TIPUS_DESC,i.VALID_DESC,r.VALIDAT ' .
+                'i.DNI,i.NOM,i.COGNOMS,i.A_PAGAR,i.TIPUS_DESC,i.VALID_DESC,r.VALIDAT,' .
+                'i.`INSC CURS` ' .
                 'FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC=i.ID ' .
                 'WHERE i.ID=? LIMIT 2'
             );
@@ -35,7 +36,7 @@ final class Uc111JasomEnrollmentFacts
                     || !$stmt->bind_result(
                         $id, $idpag, $course, $year, $edition, $user,
                         $document, $name, $surnames, $net,
-                        $discountType, $discountValid, $noviceState
+                        $discountType, $discountValid, $noviceState, $enrollmentState
                     )
                     || $stmt->fetch() !== true) {
                     throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED');
@@ -46,6 +47,7 @@ final class Uc111JasomEnrollmentFacts
                     'DNI'=>$document,'NOM'=>$name,'COGNOMS'=>$surnames,
                     'A_PAGAR'=>$net,'TIPUS_DESC'=>$discountType,
                     'VALID_DESC'=>$discountValid,'VALIDAT'=>$noviceState,
+                    'ENROLLMENT_STATUS'=>$enrollmentState,
                 ], $idInsc);
             } finally {
                 $stmt->close();
@@ -65,7 +67,7 @@ final class Uc111JasomEnrollmentFacts
     {
         $fields = [
             'ID','IDPAG','CURS','ANY','MES','USUARI','DNI','NOM',
-            'COGNOMS','A_PAGAR','TIPUS_DESC','VALID_DESC','VALIDAT',
+            'COGNOMS','A_PAGAR','TIPUS_DESC','VALID_DESC','VALIDAT','ENROLLMENT_STATUS',
         ];
         $keys = array_keys($row);
         sort($keys, SORT_STRING);
@@ -75,6 +77,7 @@ final class Uc111JasomEnrollmentFacts
             || !in_array($row['ID'], [$idInsc, (string)$idInsc], true)
             || $row['CURS'] !== 'JASOM'
             || !in_array($row['VALIDAT'], [0,'0'], true)
+            || !in_array($row['ENROLLMENT_STATUS'], [0,1,'0','1'], true)
             || !in_array($row['VALID_DESC'], [0,1,2,'0','1','2'], true)) {
             throw new RuntimeException('UC111_STAGE_ENROLLMENT_FACTS_UNTRUSTED', 503);
         }
@@ -113,10 +116,11 @@ final class Uc111JasomEnrollmentFacts
         $canonical['TIPUS_DESC'] = (string)$discountType;
         $canonical['VALID_DESC'] = (string)(int)$row['VALID_DESC'];
         $canonical['VALIDAT'] = '0';
+        $canonical['ENROLLMENT_STATUS'] = (string)(int)$row['ENROLLMENT_STATUS'];
         return [
             'sha256'=>hash(
                 'sha256',
-                'uc111:academic-enrollment-witness:v1|'
+                'uc111:academic-enrollment-witness:v2|'
                     .json_encode($canonical, JSON_UNESCAPED_UNICODE
                         | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
             ),
