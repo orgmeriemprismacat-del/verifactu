@@ -63,10 +63,15 @@ final class Uc118Uc091GroupHandoff
             $unit = Uc118GroupCurrentPriceGuard::cents($context['unit_group']);
             $quotedBase = Uc118GroupCurrentPriceGuard::cents($participant['IMPORT_BASE'] ?? null);
             $quotedUnit = Uc118GroupCurrentPriceGuard::cents($participant['TOTAL'] ?? null);
+            $sourceBase = Uc118GroupCurrentPriceGuard::cents($pricing['unit_base_amount'] ?? null);
+            $sourceUnit = Uc118GroupCurrentPriceGuard::cents($pricing['unit_group_amount'] ?? null);
             $quotedDiscount = Uc118GroupCurrentPriceGuard::cents($participant['DESC_IMPORT'] ?? null);
             $quotedTotal = Uc118GroupCurrentPriceGuard::cents($quote['group_total'] ?? null);
             if ($base <= 0 || $unit <= 0 || $unit > $base
                 || $base !== $quotedBase || $unit !== $quotedUnit
+                || $sourceBase !== $base || $sourceUnit !== $unit
+                || !is_string($pricing['rule_hash'] ?? null)
+                || preg_match('/^[a-f0-9]{64}$/D', $pricing['rule_hash']) !== 1
                 || $quotedDiscount !== $base - $unit
                 || $quotedTotal !== $unit * $context['member_count']
             ) {
