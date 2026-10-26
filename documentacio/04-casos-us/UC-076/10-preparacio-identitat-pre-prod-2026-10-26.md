@@ -75,7 +75,10 @@ Les proves d'identitat no envien cap comanda fiscal ni generen PDF/notificació.
 PASS**, connectors/bootstrap/contextos i autorització PHP reals, transport
 mysqli simulat i sessions locals. Permet exercitar el codi de connexió complet
 sense obrir MySQL o xarxa. No acredita driver/SQL/transaccions d'un servidor real.
-Regressions i SHA de la composició s'afegeixen amb l'evidència del mateix lot.
+Composició `eba9b7a00c9841f9f32ffa87ef16dfd2ff766a1b`: **68/68 runners PASS**,
+112 lints, 190 pins i inspector940 PHP PASS. Font propietària #1316
+`8e888c791caeab0a881b5202a217b3f07411905b`.
+[Evidència, ordres i límits](../../05-proves-i-evidencies/UC-076/2026-10-26-identitat-pre-prod/README.md).
 
 **SUPERADA PARCIALMENT PER aquesta implementació preparada** la manca de suport
 PRE/PROD de la dependència d'identitat descrita als dossiers 05–09. No supera

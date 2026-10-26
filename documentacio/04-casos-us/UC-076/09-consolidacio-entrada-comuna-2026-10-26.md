@@ -1,5 +1,7 @@
 # UC-076 — consolidació de l'entrada comuna sobre main cf062
 
+**SUPERADA PARCIALMENT PER** [la preparació d’identitat PRE/PROD](10-preparacio-identitat-pre-prod-2026-10-26.md) la manca de codi d’aquesta dependència. Es conserven els SHA i resultats d’aquest tall; l’activació i l’entorn continuen pendents.
+
 ## SHA i abast
 
 - Main revisat: `cf062bcf0260d551f0c0f2d6dfd4471adfbc718c`, amb #1297 i #1336 integrades.
