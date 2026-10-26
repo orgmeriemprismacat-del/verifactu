@@ -69,4 +69,20 @@ S'ha afegit explícitament a `sif/tests/run-uc015-single-recipient-isolated-offl
 
 **Preflight allotjat:** `web/database/diagnostics/2026_10_26_uc015_pack_payment_default_readonly.sql`, `SELECT` sobre `information_schema.COLUMNS` i `DATABASE()` per comprovar `PAGAMENT`, `A_PAGAR`, `IDPAG` i `TIPUS_INSC` des de phpMyAdmin de WEB-DEV/WEB-PRE. No fa DDL, no modifica dades, no selecciona dades personals. **NO executat** contra cap BD real; un default inesperat és incidència i no motiu per ajustar-lo silenciosament.
 
-**Runner offline actualitzat:** `sif/tests/run-uc015-single-recipient-isolated-offline.cjs` incorpora ara **13 controls estructurals, 27 `php -l` i 13 scripts sense BD**. El contingut dels fitxers i les rutes es poden verificar estàticament a GitHub, però `php -l` i els scripts sencers segueixen pendents d'executar en un checkout complet. No es consideren PASS PHP per la mera publicació. **Cap merge a main ni cap desplegament, flag, DDL, Redsys, factura o correu executat.** 
+**Runner offline actualitzat:** `sif/tests/run-uc015-single-recipient-isolated-offline.cjs` incorpora ara **13 controls estructurals, 27 `php -l` i 13 scripts sense BD**. El contingut dels fitxers i les rutes es poden verificar estàticament a GitHub, però `php -l` i els scripts sencers segueixen pendents d'executar en un checkout complet. No es consideren PASS PHP per la mera publicació. **Cap merge a main ni cap desplegament, flag, DDL, Redsys, factura o correu executat.**
+
+## Addenda · 26/10/2026 · sincronització segura amb main i prova PHP de fronteres
+
+### Reconciliació de branca real, sense solapaments
+- **Nou main inspeccionat:** `0c7449ca7bbe28617bc52069cd2c8d7279f95809`, 30 commits i 99 fitxers nous/modificats respecte a `175bb506144a2b13223f310a83e5a79e8eb4536f`. 
+- **Candidata anterior:** `b4130ab0a585e8039a47f061197da80ad32c33d9`, 33 fitxers propis. Comparació dels paths de main contra la candidata: **cap intersecció**, cap eliminació al delta PACK.
+- **Backup preservat:** `archive/uc015-1311-before-main-sync-20261026-b4130ab0`.
+- **Merge selectiu intern:** `59d3921334b28faa806bd0b89cb9736f1141ce1a` amb dos pares (candidata antiga, nou main), arbre `2e3bd585380704964974e0e521efcc79c93ca74b`.
+- **Verificació real de Git trees recursius, sense truncament:** preservats els **20.500 blobs de main fora del delta PACK** i els 33 blobs candidats sense alteració, cap path aliè inesperat ni blob absent. Després del merge, compare **27 ahead / 0 behind, 33 fitxers**, PR #1311 encara DRAFT. Aquesta comprovació és de contingut Git, **no una prova del runtime**. No s'ha fet merge cap a `main`.
+
+### Prova nativa nova de les fronteres PAY/SIF
+Afegit `web/tests/uc015_pack_intent_post_contract_no_db.php` (47 assercions): comprovació de l'ordre/UUID, `IDPAG`, `source_type/source_id`, import decimal, moneda, terminal, estat i camps POST de token/nonce, inclosos arrays, booleans, floats, camps absents i literals no canònics. Integrat en `sif/tests/run-uc015-single-recipient-isolated-offline.cjs`, que programa ara **14 scripts (Node/PHP), 28 `php -l` i 13 controls estàtics**.
+
+**PASS executat realment amb PHP 8.4.24**, només per a aquesta prova pura: els tres fitxers (els dos guards `PackIntentResponseGuard.php`, `PackPaymentConfirmationPost.php` i el runner nou) s'han reproduït en arbre temporal aïllat, i els tres `git hash-object` han coincidit exactament amb els SHA dels blobs publicats. **3/3 `php -l` PASS, 47/47 comprovacions PHP PASS, 0 FAIL**. Evidència versionada a `documentacio/05-proves-i-evidencies/UC-015/2026-10-26-intent-post-contract-php84-isolated.json`. Aquesta és una prova de les tres fonts reals i no s'estén a altres fitxers ni al checkout complet: la suite conjunta, BD MySQL8, HTTP/HMAC real, Redsys, callbacks, worker, outbox, UC-047/058, correus, PDF/QR i AEAT continuen **NO EXECUTATS**.
+
+**Sense flags, DDL, FTP, fusió a main ni pagament real.**
