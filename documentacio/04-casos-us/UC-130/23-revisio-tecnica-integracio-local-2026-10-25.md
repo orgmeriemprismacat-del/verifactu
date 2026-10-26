@@ -1,5 +1,7 @@
 # UC130 — Revisió tècnica i preparació de la integració local
 
+> **Continuació26/10:** [checkout selectiu sobre main25](25-checkout-selectiu-main-2026-10-26.md). La dependència de fusionar el companion sobre #1099 queda substituïda per un port acotat sobre main; es conserven aquí l’assaig i els resultats històrics.
+
 25/10/2026. Continuació expressament local: la responsable confirma l’ajornament de la llista d’espera i respon «Continua amb la preparació local; connectarem DEV després». [Decisió -09](../../../00-control/01-governanca/DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md). Tot el treball descrit és en branques/fixtures locals, sense merge ni connexió al hosting.
 
 ## Reparació de disponibilitat: esperes de metadades

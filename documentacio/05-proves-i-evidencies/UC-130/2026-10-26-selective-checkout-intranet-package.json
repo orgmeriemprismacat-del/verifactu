@@ -1,0 +1,19 @@
+{
+  "status": "PASS_REVIEW_ONLY_NOT_DEPLOYMENT",
+  "manifest_entries": 59,
+  "regular_archive_members": 61,
+  "all_source_archive_bytes_and_hashes": "PASS",
+  "checksum_manifest": "PASS",
+  "archive": {
+    "format": "tar.gz",
+    "path": "/workspace/work/uc130-checkout-main-review/uc130-intranet-complete-review-20261026.tar.gz",
+    "review_only": true,
+    "sha256": "3ded4928a1b0d5cf84ae2ce2e71e1241ca1b7960777d0d9aa2ade9b3f28e1155"
+  },
+  "archive_bytes": 152771,
+  "boundary_tests": 23,
+  "consent_candidate_included_as_review_sql05": true,
+  "receipt_protocol_candidate_renumbered_review_sql06": true,
+  "activation_authorized": false,
+  "safe_to_deploy": false
+}
