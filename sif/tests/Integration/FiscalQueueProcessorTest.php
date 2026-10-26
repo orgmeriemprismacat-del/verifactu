@@ -528,6 +528,37 @@ final class FiscalQueueProcessorTest
         }
     }
 
+    /** Written only; execution remains deferred with the MySQL suite. */
+    public function testRetryDeadlineUsesDatabaseSessionClock(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RETRY|DB-CLOCK',
+        ]));
+        $db->exec("SET time_zone = '+05:30'");
+        $transport = new class implements AeatTransport {
+            public function send(array $fiscalPayload): array
+            {
+                throw new \RuntimeException('Synthetic retryable failure before remote delivery');
+            }
+        };
+        $previousTimezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Pacific/Honolulu');
+            $result = $this->processor($db, $transport)->processNext();
+            Assert::same('RETRY', $result['queue_status']);
+            $remaining = (int) $db->query(
+                'SELECT TIMESTAMPDIFF(SECOND, NOW(), NEXT_RETRY_AT) FROM fiscal_queue LIMIT 1'
+            )->fetchColumn();
+            Assert::same(true, $remaining >= 50 && $remaining <= 60);
+            Assert::same($result['next_retry_at'], $db->query(
+                'SELECT NEXT_RETRY_AT FROM fiscal_queue LIMIT 1'
+            )->fetchColumn());
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+    }
+
     private function processor(
         \PDO $db,
         AeatTransport $transport,

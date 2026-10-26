@@ -94,3 +94,5 @@ Hi ha altres workflows transversals en `failure` per aquest SHA. Amb `steps=[]` 
 ## Continuació d'implementació · 26/10/2026
 
 [Correcció executable de recuperació amb rellotge MySQL i regressions](2026-10-26-recuperacio-rellotge-mysql.md). **SUPERADA PER aquest canvi en la branca #922** la manca de codi del cutoff PHP: selecció i actualització reutilitzen un únic límit de BD. 1 invariant + 10 casos offline PASS, amb control negatiu sobre el processador anterior; MySQL/concurrència NO EXECUTATS i encara ajornats. Cal portar el canvi exacte a #1297; cap merge, desplegament, DDL o activació.
+
+El mateix lot corregeix també el termini de RETRY amb DATE_ADD/NOW de MySQL i backoff enter saturat: 11 casos offline PASS addicionals, prova MySQL escrita i ajornada. Vegeu l'addenda del dossier del 26/10; no s'augmenten intents ni es reenvien resultats incerts.

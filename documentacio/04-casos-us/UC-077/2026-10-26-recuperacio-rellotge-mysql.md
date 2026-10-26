@@ -21,3 +21,9 @@ La regressió `sif/tests/run-uc054-recovery-clock-no-db.php` procedeix de #1327@
 **SUPERADA PER aquest canvi en branca:** la dependència «codi de recuperació pendent de corregir el rellotge PHP» del dossier UC054/#1327, exclusivament després de portar aquests blobs a la candidata. El FAIL històric sobre main continua correcte al seu SHA. Main no queda corregit abans d'un merge expressament autoritzat. La proposta operativa PROP-UC054-QUEUE-HEAD-2026-10-18-01 segueix pendent; no es ratifica aquí.
 
 Cap merge, DDL/migració, FTP, flag, desactivació de 503, SMTP, enviament AEAT o desplegament. Desenvolupament corregit **en branca**, verificació d'entorn i activació separades.
+
+## Camí d'error: termini RETRY amb el mateix rellotge
+
+La revisió del recorregut ha localitzat el mateix defecte a `failure`: NEXT_RETRY_AT es calculava amb PHP però `claimNext` compara amb NOW() de MySQL. **Corregit en aquesta mateixa branca propietària:** DATE_ADD(NOW(), INTERVAL ? SECOND) dins la transacció, deadline retornat per BD reutilitzat en UPDATE i resultat del servei; error/NULL del rellotge → rollback abans d'actualitzar la cua. DEAD_LETTER no consulta un termini que no necessita. Backoff equivalent però amb enters saturats fins al màxim configurat, sense exponent/float ni overflow per un ATTEMPTS elevat; cap augment del pressupost d'intents.
+
+`run-uc077-retry-clock-no-db.php`: 11 casos offline amb el failure handler i repositori reals (Reflection només per accedir a la branca privada, PDO doble), zones PHP, intervals 60/120/cap i límit d'enter, deadlines invàlids i rollback. Nova `testRetryDeadlineUsesDatabaseSessionClock` escrita per a MySQL +05:30/PHP Honolulu, **NO EXECUTADA**, com la resta de proves d'entorn ajornades. [Evidència complementària](../../05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json).
