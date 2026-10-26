@@ -56,18 +56,27 @@ final class GoNoGoPreproductionScriptTest
         $db->exec('RENAME TABLE academic_reconciliation_item TO test_hidden_academic_item');
         try {
             $result = ScriptRunner::run('scripts/go-no-go-preproduction.php', [
-                'SIF_ENV' => 'production',
+                'SIF_ENV' => 'test',
                 'SIF_LEGACY_DB_DSN' => '',
             ]);
             Assert::same(1, $result['exit_code']);
             $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
             Assert::same(false, $json['checks']['schema_verified']);
             Assert::same(false, $json['checks']['academic_reconciliation_item_table']);
-            Assert::same(false, $json['checks']['environment_not_production']);
+            Assert::same(true, $json['checks']['environment_not_production']);
             Assert::same('NO-GO', $json['go_no_go_decision']);
         } finally {
             $db->exec('RENAME TABLE test_hidden_academic_item TO academic_reconciliation_item');
         }
+        $production = ScriptRunner::run('scripts/go-no-go-preproduction.php', [
+            'SIF_ENV' => 'production', 'SIF_DB_DSN' => 'invalid',
+        ]);
+        Assert::same(1, $production['exit_code']);
+        $json = json_decode($production['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $json['checks']['environment_not_production']);
+        Assert::same('NO-GO', $json['go_no_go_decision']);
+        Assert::same(false, array_key_exists('schema_verified', $json['checks']));
+        Assert::same(false, array_key_exists('errors', $json));
     }
 
     public function testGoNoGoScriptChecksBlockingPreproductionReadiness(): void

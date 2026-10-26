@@ -40,6 +40,9 @@ final class EnrollmentCancellationFinalizeServiceTest
             $review['state']
         );
         Assert::same(false, $review['can_communicate']);
+        $event = $db->query('SELECT ACTION, RESULT FROM academic_economic_state_event')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('CANCELLATION_ACCESS_REVIEW', $event['ACTION']);
+        Assert::same('REVIEW_REQUIRED', $event['RESULT']);
         Assert::same(
             0,
             (int) $db->query(

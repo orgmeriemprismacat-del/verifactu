@@ -47,8 +47,10 @@ final class Uc002ReconciledReceiptSavepointTest
         $retry = $payload;
         $retry['idempotency_key'] = 'UC002|RECONCILED|RETRY';
         $retry['reference'] = 'NEW-BANK-ALIAS';
+        $retry['inscription_id'] = 10;
         $retry['allocations'][0]['allocation_type'] = 'INSTALLMENT_PAYMENT';
-        Assert::throws(SifException::class, fn () => $service->registerPayment($retry), 409);
+        $error = Assert::throws(SifException::class, fn () => $service->registerPayment($retry), 409);
+        Assert::same('External receipt already exists with different invoice allocation semantics', $error->getMessage());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
         $retry['allocations'][0]['allocation_type'] = 'INVOICE_PAYMENT';
         Assert::same($first['uuid_payment'], $service->registerPayment($retry)['uuid_payment']);

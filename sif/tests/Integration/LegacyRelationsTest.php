@@ -52,12 +52,13 @@ final class LegacyRelationsTest
             'PAID'
         );
 
-        Assert::same(1, count($legacyDb->preparedSql));
+        Assert::same(2, count($legacyDb->preparedSql));
         Assert::stringContainsString('UPDATE inscripcions', $legacyDb->preparedSql[0]);
         Assert::stringContainsString(
-            'FACTURA_RELACIONADA = COALESCE(FACTURA_RELACIONADA, ?)',
+            'WHEN FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA = 0',
             $legacyDb->preparedSql[0]
         );
+        Assert::stringContainsString('THEN COALESCE(?, FACTURA_RELACIONADA)', $legacyDb->preparedSql[0]);
         Assert::stringContainsString(
             'LOCATE(?, COALESCE(OBSERVACIONS',
             $legacyDb->preparedSql[0]
@@ -68,10 +69,14 @@ final class LegacyRelationsTest
         );
         Assert::same([
             500,
-            '11111111-1111-4111-8111-111111111111',
+            "\nSIF A2026/000001 PAID 11111111-1111-4111-8111-111111111111",
             "\nSIF A2026/000001 PAID 11111111-1111-4111-8111-111111111111",
             10,
         ], $legacyDb->executedParams[0]);
+        Assert::stringContainsString('UPDATE regal', $legacyDb->preparedSql[1]);
+        Assert::same(false, str_contains($legacyDb->preparedSql[1], 'FACT_REL'));
+        $marker = "\nSIF A2026/000001 PAID 11111111-1111-4111-8111-111111111111";
+        Assert::same([$marker, $marker, 99], $legacyDb->executedParams[1]);
     }
 }
 

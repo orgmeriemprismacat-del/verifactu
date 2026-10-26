@@ -335,7 +335,8 @@ final class ManualRectificationServiceTest
         ]);
 
         Assert::same(2026, $payload['year']);
-        Assert::same('A2025/000123', $payload['rectification']['original']['number']);
+        Assert::same('A2025/000123', $payload['rectification']['original_invoice_number']);
+        Assert::same('A2025/000123', $payload['rectification']['invoices'][0]['number']);
 
         Assert::throws(
             SifException::class,

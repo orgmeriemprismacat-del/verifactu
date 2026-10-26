@@ -19,6 +19,13 @@ final class RuntimeSecretsConfigTest
                 'SIF_ENV="development"',
                 'SIF_DB_DSN="mysql:host=dev-db;dbname=sif_dev;charset=utf8mb4"',
                 'SIF_DB_USER="sif_dev_runtime"',
+                'SIF_DB_PASSWORD="synthetic-runtime-fixture-only"',
+                'SIF_LEGACY_DB_DSN=""',
+                'SIF_LEGACY_DB_USER=""',
+                'SIF_LEGACY_DB_PASSWORD=""',
+                'SIF_LEGACY_INTRANET_DB_DSN=""',
+                'SIF_LEGACY_INTRANET_DB_USER=""',
+                'SIF_LEGACY_INTRANET_DB_PASSWORD=""',
                 'SIF_DOCUMENT_ROOT="private/documents"',
             ]) . PHP_EOL);
 

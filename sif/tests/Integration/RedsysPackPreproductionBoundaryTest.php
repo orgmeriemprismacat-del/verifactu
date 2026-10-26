@@ -40,8 +40,8 @@ final class RedsysPackPreproductionBoundaryTest
     {
         $source = $this->read('sif/scripts/verify-redsys-pack-preproduction.php');
         Assert::stringContainsString('$execute = in_array(\'--execute\', $args, true);', $source);
-        Assert::stringContainsString("if ($execute && $diagnosticProcess)", $source);
-        Assert::stringContainsString("if ($syncLegacy && !$diagnosticProcess)", $source);
+        Assert::stringContainsString('if ($execute && $diagnosticProcess)', $source);
+        Assert::stringContainsString('if ($syncLegacy && !$diagnosticProcess)', $source);
         Assert::stringContainsString('supportsTargetedWorker($workerScript)', $source);
         Assert::stringContainsString("'targeted_worker_available'", $source);
         Assert::stringContainsString("'ds_order_valid'", $source);

@@ -16,7 +16,9 @@ final class ManualRectificationPreviewScriptTest
 
         Assert::stringContainsString('/src/autoload.php', $source);
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
-        Assert::stringContainsString('SIF_ENV=production', $source);
+        Assert::stringContainsString('RectificationCliExecutionPolicy', $source);
+        Assert::stringContainsString('/config/load-runtime-secrets.php', $source);
+        Assert::same(true, strpos($source, '->assertAllowed(') < strpos($source, '/config/sif.php'));
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new ManualPaymentInvoiceRepository()', $source);
         Assert::stringContainsString('new ManualRectificationPayloadBuilder()', $source);

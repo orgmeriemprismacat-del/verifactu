@@ -76,7 +76,16 @@ final class NovicePromotionPreproductionBoundaryTest
             'api_endpoint_present',
             'local_test_runner_present',
         ] as $check) {
-            Assert::stringContainsString("'" . $check . "'", $source);
+            if (str_ends_with($check, '_table')) {
+                $legacy = str_starts_with($check, 'legacy_');
+                $table = substr($check, $legacy ? 7 : 0, -6);
+                Assert::stringContainsString("'" . $table . "'", $source);
+                Assert::stringContainsString($legacy
+                    ? "\$checks['legacy_' . \$table . '_table'] = tableExists(\$legacyDb, \$table)"
+                    : "\$checks[\$table . '_table'] = tableExists(\$db, \$table)", $source);
+            } else {
+                Assert::stringContainsString("'" . $check . "'", $source);
+            }
         }
 
         foreach ([

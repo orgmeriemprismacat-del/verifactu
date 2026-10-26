@@ -1,0 +1,10 @@
+#!/bin/sh
+exec docker run --rm --network container:intent-regression-mysql -v /workspace:/workspace -w "$PWD" -e SIF_ENV=test -e SIF_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4' -e SIF_DB_USER=root -e SIF_DB_PASSWORD= -e SIF_LEGACY_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4' -e SIF_LEGACY_DB_USER=root -e SIF_LEGACY_DB_PASSWORD= -e SIF_LEGACY_INTRANET_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_intranet_test;charset=utf8mb4' -e SIF_LEGACY_INTRANET_DB_USER=root -e SIF_LEGACY_INTRANET_DB_PASSWORD= verifactu-php:8.4 php "$@"
+
+# mysql:8.4 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+# Disposable sif_test / sif_legacy_test / sif_legacy_intranet_test, utf8mb4_unicode_ci.
+sh work/intent-regressions/run.sh work/intent-regressions/run-selected.php work/intent-regressions/selected.json
+sh work/intent-regressions/run.sh sif/tests/run-tests.php
+# php -l on the 15 changed PHP files, in one PHP8.4 container.
+# Regression proof: policy from e2b3938, candidate test, read-only bind mount.
+sh work/intent-regressions/run-before-policy.sh work/intent-regressions/run-selected.php work/intent-regressions/policy-selected.json

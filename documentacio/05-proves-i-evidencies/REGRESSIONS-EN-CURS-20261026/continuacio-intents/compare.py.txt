@@ -1,0 +1,93 @@
+import collections
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+root = Path('documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026')
+out = root / 'continuacio-intents'
+scratch = Path('work/intent-regressions')
+parent = 'e2b3938228a59ee8545bdbf8d6a7f8e4104f4f80'
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def read_log(path):
+    content = path.read_text()
+    result = {}
+    for line in content.splitlines():
+        match = re.match(r'^\[(PASS|FAIL)\] (.*)$', line)
+        if match:
+            name, _, message = match[2].partition(': ')
+            assert name not in result, ('duplicate case', name)
+            result[name] = {'status': match[1], 'message': message}
+    footer = re.search(r'^(\d+) passed, (\d+) failed$', content, re.M)
+    assert footer, ('incomplete run', str(path))
+    totals = dict(passed=int(footer[1]), failed=int(footer[2]))
+    assert len(result) == sum(totals.values()), (str(path), len(result), totals)
+    assert sum(x['status'] == 'FAIL' for x in result.values()) == totals['failed']
+    return result, totals
+
+baseline_path = root / 'continuacio-rectificacio/full-final.log'
+assert baseline_path.read_bytes() == subprocess.check_output(['git', 'show', parent + ':' + str(baseline_path)])
+previous = json.loads((root / 'continuacio-rectificacio/comparison.json').read_text())
+before, before_total = read_log(baseline_path)
+after, after_total = read_log(scratch / 'full-final.log')
+focal, focal_total = read_log(scratch / 'focused-final.log')
+initial_focal, initial_focal_total = read_log(scratch / 'before.log')
+rename = {}
+correlated_before = {rename.get(k, k): v for k, v in before.items()}
+resolved = [k for k in before if before[k]['status'] == 'FAIL' and after.get(rename.get(k, k), {}).get('status') == 'PASS']
+new_failures = [k for k in after if after[k]['status'] == 'FAIL' and correlated_before.get(k, {}).get('status') != 'FAIL']
+removed = sorted(set(correlated_before) - set(after))
+added = sorted(set(after) - set(correlated_before))
+assert not new_failures, new_failures
+assert not removed, removed
+assert all(after[x]['status'] == 'PASS' for x in added)
+all_renames = previous['renamed_case_mapping'] | rename
+rationale = {'GiftAeatInvoicePayloadEnricherTest': 'Província en snapshot sintètic explícit, sense canviar SELECT; validador central i negatives d’identitat/AEAT mantinguts.', 'GiftLegacySyncProjectionTest': 'Marcador complet com a clau de deduplicació i literal regex PHP escapat correctament; sense FACT_REL inventat.', 'GiftPaymentNotificationServiceTest': 'Factura i pagament sintètics reals abans d’encuar avís, FK activa; replay i absència de codi regal al payload preservats.', 'LegacyGiftInvoicePayloadBuilderTest': 'Província en input sintètic directe del builder, sense inventar dades de lectures legacy.', 'ManualGiftPreproductionScriptTest': 'Checks del projector real i checkpoint VERIFIED/projection_key, amb UPDATE REGAL sense FACT_REL, en lloc de prohibir el nom LegacySyncService.', 'RedsysGiftPreproductionScriptTest': 'Checks del projector real i checkpoint VERIFIED/projection_key, sense FACT_REL ni tornar a interpretar signatura Redsys.', 'NovicePromotionPostPaymentFlowTest': 'Província al snapshot sintètic explícit; parcial/complet/replay manté una sola concessió i codi.', 'NovicePromotionPreproductionBoundaryTest': 'Taules i construcció real de noms de check dinàmics; tots els controls requerits i propietat read-only preservats.', 'RedsysAsyncFlowTest': 'Context fiscal complet al snapshot sintètic de l’intent; worker i replay continuen sense duplicar factures/cobraments.', 'RedsysCourseEndToEndSimulatedTest': 'Context fiscal complet al snapshot sintètic directe; callbacks tardans, fraccions i cèntims exactes verificats.', 'RedsysCoursePaymentIntentServiceTest': 'Lectors reals amb files sintètiques separades de classificació i quote WEB; 100−65=35, alumne10/entitat25 i reintents canònics.', 'RedsysGiftPaymentIntentServiceTest': 'Comparació estricta de l’àmbit congelat independent d’ordre JSON; ID/import/hash/tipus/claus diferents rebutjats.', 'RedsysUsocInvoiceServiceTest': 'Doble PDO amb fetchAll i quote explícita; absència de quote i divergència exacta d’import/moneda rebutjades abans de persistir efectes.', 'Uc002ReconciledReceiptSavepointTest': 'inscription_id vàlid al retry corrupte per arribar al conflicte semàntic 409; cap alias nou fins a validar economia.'}
+cases = previous['cases']
+for case in cases:
+    original = case['case']
+    current = all_renames.get(original, case.get('candidate_case', original))
+    assert current in after, current
+    case['candidate_after_intent_continuation'] = after[current]
+    if current != original:
+        case['candidate_case'] = current
+    if case['status'] != 'SENSIBLE_ENTORN':
+        case['status'] = 'RESOLT' if after[current]['status'] == 'PASS' else 'PENDENT'
+    if original in resolved:
+        case['review_level'] = 'REPRODUIT_I_PROVAT_CONTINUACIO_INTENTS'
+        case['next_action'] = rationale[original.split('\\')[-1].split('::')[0]]
+    elif current in focal and focal[current]['status'] == 'FAIL':
+        case['review_level'] = 'REPRODUIT_PENDENT_CONTRACTE_OWNER'
+        case['current_blocker'] = focal[current]['message']
+status = dict(collections.Counter(x['status'] for x in cases))
+assert len(cases) == 270 and status['RESOLT'] == previous['cumulative_fixed_in_pr'] + len(resolved)
+manifest = json.loads((scratch / 'source-manifest.json').read_text())
+drift = [p for p, h in manifest.items() if digest(Path(p).read_bytes()) != h]
+assert not drift, drift
+for name in ['before.log', 'focused-final.log', 'full-final.log', 'lint.log', 'mysql-environment.log', 'source-manifest.json']:
+    (out / name).write_bytes((scratch / name).read_bytes())
+report = dict(
+    date='2026-10-26', execution_id='EXEC-REGRESSIONS-EN-CURS-2026-10-26-05', parent=parent,
+    branch='fix/remaining-suite-review-20261026', pr=1338,
+    baseline=before_total, candidate=after_total, focused_baseline=initial_focal_total, focused_candidate=focal_total,
+    resolved_count=len(resolved), resolved_cases=resolved,
+    resolved_by_class=dict(collections.Counter(x.split('\\')[-1].split('::')[0] for x in resolved)),
+    new_failure_count=len(new_failures), new_failure_cases=new_failures,
+    renamed_case_mapping=all_renames, renamed_case_mapping_current_increment=rename,
+    renamed_case_reason='No new rename in this increment; the two prior explicit mappings remain.',
+    raw_removed_case_names=sorted(set(before)-set(after)), raw_added_case_names=sorted(set(after)-set(before)),
+    removed_cases_after_explicit_rename=removed, added_cases_after_explicit_rename=added,
+    cumulative_status_of_270_initial_cases=status, cumulative_fixed_in_pr=status['RESOLT'],
+    baseline_reused=True, baseline_historical_log_sha256=digest(baseline_path.read_bytes()),
+    comparison_method='Exact case names against committed e2b3938 full suite, same PHP/MySQL/server/schema collations; no renamed or removed methods; one new gift scope regression method. Baseline full suite not rerun.',
+    source_manifest='source-manifest.json', source_manifest_files=len(manifest),
+    source_hashes_unchanged_during_final_suite=not drift,
+    global_suite_pass=after_total['failed']==0, audit_hashes_rewritten=False, hosting_accessed=False, deployed=False,
+    log_sha256={p.name:digest(p.read_bytes()) for p in out.glob('*.log')}, cases=cases,
+)
+(out / 'comparison.json').write_text(json.dumps(report, indent=2, ensure_ascii=False)+'\n')
+print(json.dumps({k:v for k,v in report.items() if k in ['baseline','candidate','resolved_count','resolved_by_class','new_failure_count','focused_candidate','cumulative_status_of_270_initial_cases','added_cases_after_explicit_rename']},indent=2,ensure_ascii=False))

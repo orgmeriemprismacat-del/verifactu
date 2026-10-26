@@ -112,10 +112,19 @@ final class FiscalCorrectionApprovalService
                 $stored = json_decode(
                     (string) ($existing['CHANGESET_JSON'] ?? ''), true
                 );
+                $storedClassification = is_array($stored)
+                    ? ($stored['classification'] ?? null) : null;
+                $expectedClassification = $resolved;
+                // MySQL JSON reorders object keys. Preserve exact values and
+                // types while comparing the flat classification envelope.
+                if (is_array($storedClassification)) {
+                    ksort($storedClassification, SORT_STRING);
+                }
+                ksort($expectedClassification, SORT_STRING);
                 if (($existing['RESOURCE_ID'] ?? '') !== $uuidInvoice
                     || ($existing['ACTOR_ID'] ?? '') !== $actorId
                     || !is_array($stored)
-                    || ($stored['classification'] ?? null) !== $resolved
+                    || $storedClassification !== $expectedClassification
                     || ($stored['correction_fingerprint'] ?? '') !== $fingerprint
                     || ($stored['source_fingerprint'] ?? '') !== $sourceFingerprint
                     || ($stored['approval_evidence']['legal_basis'] ?? '') !== $legalBasis

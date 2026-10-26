@@ -223,6 +223,16 @@ final class SifVersionEvidenceVerifier
             $snapshot = is_array($decoded) ? $decoded : [];
         }
 
+        $snapshotBackup = $snapshot['backup'] ?? null;
+        $currentBackup = $this->backupSummary($backup);
+        if (is_array($currentBackup)
+            && $this->canonicalize($snapshotBackup) === $this->canonicalize($currentBackup)) {
+            // MySQL JSON reorders object keys. Reconstruct the producer's
+            // field order only for an otherwise identical authoritative
+            // backup summary; stored audit hashes are never rewritten.
+            $snapshotBackup = $currentBackup;
+        }
+
         $expectedBefore = $activationPreviousUuid === ''
             ? null
             : ['active_uuid_version' => $activationPreviousUuid];
@@ -231,7 +241,7 @@ final class SifVersionEvidenceVerifier
             'uuid_declaration' => $activation['UUID_DECLARATION'] ?? null,
             'declaration_document_hash' => $snapshot['declaration']['document_hash'] ?? null,
             'uuid_backup_evidence' => $activation['UUID_BACKUP_EVIDENCE'] ?? null,
-            'backup_evidence' => $snapshot['backup'] ?? null,
+            'backup_evidence' => $snapshotBackup,
             'runtime_git_revision' => $activation['RUNTIME_GIT_REVISION'] ?? null,
             'runtime_artifact_hash' => $activation['RUNTIME_ARTIFACT_HASH'] ?? null,
             'runtime_config_hash' => $activation['RUNTIME_CONFIG_HASH'] ?? null,

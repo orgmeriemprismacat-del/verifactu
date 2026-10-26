@@ -122,6 +122,14 @@ final class FiscalCorrectionApprovalServiceTest
             $db, $actor, $invoice['uuid_factura'],
             $this->correction(), $this->classification(), $this->evidence()
         );
+        foreach (['invoice_type' => 'R1', 'policy_version' => 'DIFFERENT-POLICY'] as $field => $value) {
+            $changedClassification = $this->classification();
+            $changedClassification[$field] = $value;
+            Assert::throws(SifException::class, fn () => $this->service()->approve(
+                $db, $actor, $invoice['uuid_factura'], $this->correction(),
+                $changedClassification, $this->evidence()
+            ), 409);
+        }
         $other = $this->correction();
         $other['amount'] = '-10.00';
         Assert::throws(SifException::class, fn () => $this->service()->approve(

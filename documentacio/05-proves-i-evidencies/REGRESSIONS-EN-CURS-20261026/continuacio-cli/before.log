@@ -1,0 +1,75 @@
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAllMigrationsAreAppliedAndRepeatDoesNotResetData
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMigrationRunnerRejectsConcurrentMigrationConnections
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010ReadOnlyMigrationGuardRejectsAlreadyAppliedStatusUpgrade
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010InterruptedTriggerMigrationsRejectUnrecordedDdl
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010ReplacementTriggerMigrationsRejectPartiallyUpgradedBodies
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAlteredMigrationHashBlocksRunnerAndReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAlteredSeedHashBlocksRunnerAndReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMissingExtensionTableAndAddedColumnBlockReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testTpvCanonicalSeptemberContractIsNotOverwrittenByLaterCreate
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testFreshClearsExtensionDataAndRestoresSeedAndForeignKeys
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testDatabaseGuardRejectsProductionAndMisleadingDsn
+[FAIL] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMigrationCliAllowsDevelopmentAndStillBlocksProduction: Expected 0, got 255
+[FAIL] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testRunnerRejectsConcurrentSuiteAndProductionBeforeResettingData: Expected string to contain 'Destructive test actions require SIF_ENV=test.'
+
+SIF_TEST_FILE_RESULT:{"passed":11,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordCliTest::testCliSubsanationPreviewIsReadOnlyAndConfirmationIsIdempotent
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordCliTest::testCancellationPreviewAndConfirmUseTheSameRejectionRules
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordCliTest::testAbsentRegistrationAliasIsAllowedOnlyBeforeAnyDeliveryAttempt
+[FAIL] Prisma\Sif\Tests\Integration\FiscalRecordCliTest::testProductionGuardRejectsBeforeReadingInputOrConnecting: Expected 1, got 255
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\GoNoGoPreproductionScriptTest::testExecutableReportsCompleteSchemaButDoesNotAuthorizeProduction
+[PASS] Prisma\Sif\Tests\Integration\GoNoGoPreproductionScriptTest::testExecutableRecognizesEnabledLegacyInvoiceCutoverGuards
+[FAIL] Prisma\Sif\Tests\Integration\GoNoGoPreproductionScriptTest::testExecutableRejectsMissingExtensionTableAndProductionEnvironment: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\GoNoGoPreproductionScriptTest::testGoNoGoScriptChecksBlockingPreproductionReadiness
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\IncidentPanelE2eScriptTest::testE2eRefusesProductionBeforeAnyHttpCall: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelE2eScriptTest::testE2eFailsClosedWhenPreproductionUrlIsMissing
+[FAIL] Prisma\Sif\Tests\Integration\IncidentPanelE2eScriptTest::testPreproductionE2eRejectsProductionOrUnexpectedHostBeforeHttpCall: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelE2eScriptTest::testE2eSourceIsStrictlyReadOnlyForIncidentLifecycle
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelE2eScriptTest::testE2eDoesNotDisableTlsVerificationOrPrintSecrets
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelManagerE2ePreparationScriptTest::testPrepareCreatesOneSyntheticIncidentAndReusesSameRunId
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelManagerE2ePreparationScriptTest::testPrepareRequiresExplicitAckBeforeMutation
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelManagerE2ePreparationScriptTest::testPrepareRejectsManagerRoleWithoutReadPermission
+[FAIL] Prisma\Sif\Tests\Integration\IncidentPanelManagerE2ePreparationScriptTest::testPrepareRefusesProductionBeforeMutation: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelManagerE2ePreparationScriptTest::testPrepareSourceDoesNotTouchFiscalOrPaymentServices
+
+SIF_TEST_FILE_RESULT:{"passed":4,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\IncidentPanelPreproductionVerificationScriptTest::testVerifierRefusesProductionBeforeChildChecks: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreproductionVerificationScriptTest::testVerifierAggregatesGreenPreflightAndBlockedE2e
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreproductionVerificationScriptTest::testVerifierSourceSanitizesEvidenceAndDoesNotAuthorizeProduction
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\InvoiceQueryScriptTest::testQueryInvoiceCliReturnsReadModelWithoutMutatingState
+[FAIL] Prisma\Sif\Tests\Integration\InvoiceQueryScriptTest::testQueryInvoiceCliRefusesProductionMode: Expected 1, got 255
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ReadinessExecutionTest::testFullSchemaPassesTechnicalPreflight
+[FAIL] Prisma\Sif\Tests\Integration\ReadinessExecutionTest::testGoNoGoRejectsMissingExtensionsAndNeverAuthorizesProduction: Syntax error
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testVerifierFailsClosedOutsideTestOrPreproduction: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testVerifierRequiresExplicitExecuteBeforeProcessScript
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testSyncLegacyRequiresEconomicProjectionEvidence
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testEvidenceSanitizerRemovesSecretsSignaturesAndRawPayloads
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testCoursePreflightCoversCutoverDependencies
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testCoursePreflightAcceptsDrainPhaseAndRejectsDrainWithoutCutover
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testPreflightsDoNotExposeRawDatabaseExceptionMessages
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testSifCallbackRequiresExpectedMerchantCode
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePreproductionBoundaryTest::testCourseIntentSignedPathIsExplicitlyConfigured
+
+SIF_TEST_FILE_RESULT:{"passed":8,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierFailsClosedOutsideTestOrPreproduction: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierRequiresTargetedWorkerBeforeAnyPreflight
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testExecuteRoutesOnlyToQueueAndManualProcessorIsDiagnostic
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierCanRequirePersistedEndToEndEvidence
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierRequiresPersistedPackEconomicAndNotificationEvidence
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierSanitizesEvidenceBeforePrintingIt
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testPackPreflightCoversAllRequiredExecutableSurfaces
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":1}
+42 passed, 12 failed

@@ -1,0 +1,190 @@
+[FAIL] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testPreproductionGiftBuildsOfficialAeatSnapshotAndPersistsIt: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testQualifiedRedsysGiftKeepsCommercialCoverageAndReplay: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testConfiguredManualGiftComposesWithCentralMapper: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testMissingRuntimeIdentityCannotBeSuppliedByGiftConfiguration: Expected string to contain 'SIF_ISSUER_NIF'
+[PASS] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testNativeAeatInjectionStillFailsBeforeMutation
+[PASS] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testGiftTaxConfigurationMustBeExplicitAndMatchItsExemption
+[PASS] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testEnricherPreservesTaxCodesAndRejectsConflictingLines
+[PASS] Prisma\Sif\Tests\Integration\GiftAeatInvoicePayloadEnricherTest::testPreproductionGiftFailsClosedWithoutConfiguredAeatContext
+
+SIF_TEST_FILE_RESULT:{"passed":4,"failed":4}
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testWwwCheckoutHasExplicitHttpsPayCutoverAndSignedGiftToken
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testCutoverJavascriptDoesNotRequirePostedAmount
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testPaymentAndConfirmationLinkEndpointsUseTypedTokenVerifier
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testNewGiftLinksAreIssuedThroughAuthenticatedV2Helper
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testLegacyWwwFallbackBindsGiftContextToSignedMerchantData
+[PASS] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testLegacyCallbackErrorPathHasNoDebugMailSideEffect
+[FAIL] Prisma\Sif\Tests\Integration\GiftCheckoutWebCutoverBoundaryTest::testLegacyWwwBrowserReturnsFailClosedAfterCutoverAndEscapeLegacyEmail: Expected string to contain 'SIF_REDSYS_GIFT_CUTOVER_ENABLED'
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testGiftSyncAppendsOperationalMarkerWithoutInventingLegacyInvoice: Expected array (
+  0 => '11111111-1111-4111-8111-111111111111',
+  1 => '
+SIF A2026/77 PAID 11111111-1111-4111-8111-111111111111',
+  2 => 77,
+), got array (
+  0 => '
+SIF A2026/77 PAID 11111111-1111-4111-8111-111111111111',
+  1 => '
+SIF A2026/77 PAID 11111111-1111-4111-8111-111111111111',
+  2 => 77,
+)
+[FAIL] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testCandidatePaymentPageRecognisesSifPaidProjection: Expected string to contain 'SIF\\s+\\S+\\s+PAID'
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\GiftPaymentNotificationServiceTest::testEnqueuesBuyerNotificationWithoutRawGiftCode: SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`sif_test`.`notification_outbox`, CONSTRAINT `fk_notification_invoice` FOREIGN KEY (`UUID_FACTURA`) REFERENCES `factura` (`UUID_FACTURA`))
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyGiftSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testImmutableConfirmedGiftInvoiceRecipientIsNotPayer
+[PASS] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testCarriesGiftCommercialOperationAndLineReferences
+[FAIL] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testDistinctRedsysOrderCannotCreateSecondGiftInvoiceOrCharge: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testRequiresGiftIdentifier
+[PASS] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testRequiresBuyerNif
+[PASS] Prisma\Sif\Tests\Integration\LegacyGiftInvoicePayloadBuilderTest::testGiftAcademicYearCannotSelectFiscalSequenceYear
+
+SIF_TEST_FILE_RESULT:{"passed":5,"failed":3}
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualCourseTransfer: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testIssuesManualCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\ManualCourseInvoiceServiceTest::testRejectsInvalidIdpagBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\ManualGiftInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGiftTransferById: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\ManualGiftInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGiftTransferByCode: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\ManualGiftInvoiceServiceTest::testRejectsInvalidGiftIdBeforeLoadingLegacySnapshot
+[PASS] Prisma\Sif\Tests\Integration\ManualGiftInvoiceServiceTest::testRejectsAmountMismatchBeforeIssuingInvoice
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\ManualGiftPreproductionScriptTest::testScriptBuildsManualPreproductionGiftProcessor: Manual gift processor must not sync legacy FACT_REL in this cut.
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\ManualInstallmentIntranetContractTest::testPaymentsWorkspaceRoutesInstallmentsThroughCanonicalSifPaymentFlow: Expected string to contain 'Cal indicar una referència bancària estable'
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\NovicePromotionPostPaymentFlowTest::testPartialThenFullPaymentThenDuplicateCallbackKeepsOneGrantAndOneCode: Full ES invoice recipient requires billing.province
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\NovicePromotionPreproductionBoundaryTest::testPreflightIsReadOnlyAndFailsClosedOutsideTestOrPreproduction
+[FAIL] Prisma\Sif\Tests\Integration\NovicePromotionPreproductionBoundaryTest::testPreflightCoversRequiredUc111RuntimeSurfaces: Expected string to contain '\'commercial_operation_table\''
+[PASS] Prisma\Sif\Tests\Integration\NovicePromotionPreproductionBoundaryTest::testPreflightExecutableReturnsStructuredRuntimeChecks
+[PASS] Prisma\Sif\Tests\Integration\NovicePromotionPreproductionBoundaryTest::testPreflightFailsClosedWhenRequiredCryptoEnvIsMissingOrWeak
+[PASS] Prisma\Sif\Tests\Integration\NovicePromotionPreproductionBoundaryTest::testPreflightDoesNotPrintSecretValues
+
+SIF_TEST_FILE_RESULT:{"passed":4,"failed":1}
+
+Warning: file_get_contents(/workspace/work/uc044/documentacio/07-uml-integrat/uc-015-comprar-pack.md): Failed to open stream: No such file or directory in /workspace/work/uc044/sif/tests/Integration/PackDocumentationConsistencyTest.php on line 15
+
+Warning: file_get_contents(/workspace/work/uc044/documentacio/07-uml-integrat/uc-015-sequencies-actual-final.md): Failed to open stream: No such file or directory in /workspace/work/uc044/sif/tests/Integration/PackDocumentationConsistencyTest.php on line 16
+[FAIL] Prisma\Sif\Tests\Integration\PackDocumentationConsistencyTest::testIntegratedPackDocumentationMatchesExecutablePackNContract: Could not load UC-015 documentation
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysAsyncFlowTest::testAuthorizedCallbackIsProcessedAsynchronouslyFromSnapshot: Expected true, got false
+[PASS] Prisma\Sif\Tests\Integration\RedsysAsyncFlowTest::testTwoConnectionsCannotClaimSameJob
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseEndToEndSimulatedTest::testFullPaymentAndDuplicateCallbackStayIdempotentThroughLegacySync: Expected true, got false
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseEndToEndSimulatedTest::testLateDuplicateAfterBrowserReturnDoesNotCreateAnotherChargeOrInvoice: Expected 1, got 0
+
+Warning: Undefined array key "legacy_payment_sync" in /workspace/work/uc044/sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php on line 128
+
+Warning: Trying to access array offset on null in /workspace/work/uc044/sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php on line 128
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseEndToEndSimulatedTest::testPartialThenCompletePaymentProjectsConfirmedLedgerTotalToLegacy: Expected 'PARTIALLY_PAID', got NULL
+
+Warning: Undefined array key "legacy_payment_sync" in /workspace/work/uc044/sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php on line 184
+
+Warning: Trying to access array offset on null in /workspace/work/uc044/sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php on line 184
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseEndToEndSimulatedTest::testDecimalCentsRemainExactThroughPartialThenCompleteFlow: Expected '0.10', got NULL
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":4}
+[PASS] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesFromFrozenIntentSnapshotWithoutLegacyConnection
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysCourseNotification: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testValidatedNotificationKeepsSmallAmountExact: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testIssuesCourseInvoiceWithExplicitPromotionalDiscountSnapshot: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\RedsysCourseInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacySnapshot
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":3}
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCreatesIntentFromAuthoritativePendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testFractionalCourseUsesPendingStateAsCommercialEventIdentity
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryRejectsNonPendingIntentEvenWithoutCallback
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testReconciledFractionCreatesNewCommercialPaymentEvent
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testMigratedSifOpeningEnablesSeveralOrdersWithIndependentAmounts
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testProductionRejectsUnmigratedLegacyOpeningBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCoursePriceChangeRequiresFiscalReconciliationBeforeNewOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedIfOnlyLegacyPaidAmountAdvances
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderIsBlockedWhenSifReceiptHasNoEnrollmentAllocation
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testSecondOrderCannotExceedRemainingConfirmedSifBalance
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutFreezesStudentAndEntityAmountsBeforeRedsys: WEB USOC payment model is absent or ambiguous
+[FAIL] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRetryReusesCanonicalIntent: WEB USOC payment model is absent or ambiguous
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testValidatedUsocCheckoutRejectsBrowserAmountDifferentFromAuthoritativeDiscount
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsocCheckoutRejectsUnvalidatedOrResumedInscription
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsPartialAmountWhenEnrollmentIsNotFractional
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testAllowsPartialAmountWhenEnrollmentIsFractional
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testUsesExactCentsForDecimalPendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsMissingOrInvalidTerminal
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsCourseOrderThatDoesNotMatchRedsysContract
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testRejectsAmountAboveAuthoritativePendingBalance
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayReusesPendingDsOrderAcrossTwoRequests
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedInstallmentWhilePreviousIntentIsPending
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayDoesNotReviveReviewedOrExpiredOrders
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsConflictingTerminalAndExplicitOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRejectsChangedBillingOnRetry
+[PASS] Prisma\Sif\Tests\Integration\RedsysCoursePaymentIntentServiceTest::testCanonicalPayRequiresBillingBeforeCreatingAnIntent
+
+SIF_TEST_FILE_RESULT:{"passed":27,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftInvoiceServiceTest::testSnapshotEntryRejectsMissingGiftIdBeforeNotificationLookup
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftInvoiceServiceTest::testIssuesGiftInvoiceAndPaymentFromValidatedNotificationById: Full ES invoice recipient requires billing.province
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftInvoiceServiceTest::testIssuesGiftInvoiceFromValidatedNotificationByCode: Full ES invoice recipient requires billing.province
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacyGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftInvoiceServiceTest::testRejectsAmountMismatchBeforeIssuingGiftInvoice
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testCreatesIntentFromAuthoritativeLegacyGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testReusesSinglePendingIntentForSameGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testPreCutoverPendingIntentRequiresReconciliationBeforeCommercialStaging
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsNewIntentAfterValidatedPaymentForSameGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExpiredPendingIntentRequiresReconciliationInsteadOfNewOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testNewGiftIntentGetsBoundedExpiryByDefault
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExplicitGiftIntentExpiryCannotExceedConfiguredTtl
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExplicitGiftIntentExpiryWithinTtlIsStoredAndCanBeReused
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testCutoverServiceRejectsMissingBillingConfirmationBeforeDbWork
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsAlreadyInvoicedGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsNonNumericLegacyInvoiceReference
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsSubcentOrExponentGiftAmountsWithoutRounding
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsInvalidTerminalAndOrder
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationFreezesRecipientAndDeclaredPayer: Gift retry changed the original confirmed gift scope
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationChangeOnPendingOrderRequiresReconciliation
+
+SIF_TEST_FILE_RESULT:{"passed":14,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftPreproductionScriptTest::testScriptBuildsManualPreproductionGiftProcessor: Gift processor must not sync legacy FACT_REL in this cut.
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftWorkerEndToEndTest::testGiftCallbackWorkerAndReplayKeepInvoicePaymentAndEntitlementIdempotent: Expected true, got false
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysUsocInvoiceServiceTest::testSnapshotEntryRejectsMissingEntityAmountBeforeBuildingPayload: Expected 'Invalid Redsys USOC entity amount snapshot', got 'Invalid Redsys USOC entity amount snapshot: exact cents required'
+[FAIL] Prisma\Sif\Tests\Integration\RedsysUsocInvoiceServiceTest::testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance: Expected exception Prisma\Sif\Exception\SifException, got Error
+[FAIL] Prisma\Sif\Tests\Integration\RedsysUsocInvoiceServiceTest::testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency: Expected exception Prisma\Sif\Exception\SifException, got Error
+[PASS] Prisma\Sif\Tests\Integration\RedsysUsocInvoiceServiceTest::testRejectsMissingUsocEntityAmountBeforeLoadingLegacy
+[PASS] Prisma\Sif\Tests\Integration\RedsysUsocInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacy
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":3}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysUsocWebCutoverBoundaryTest::testCourseIntentApiBuildsUsocSplitServerSide: Expected string to contain '\'idpag\' => $payload[\'idpag\'] ?? null'
+[FAIL] Prisma\Sif\Tests\Integration\RedsysUsocWebCutoverBoundaryTest::testUsocPriceResolverUsesLegacyPriceAndDiscountTables: Expected string to contain 'INNER JOIN descomptes d'
+[PASS] Prisma\Sif\Tests\Integration\RedsysUsocWebCutoverBoundaryTest::testActiveCheckoutAdoptsServerSideUsocBilling
+[PASS] Prisma\Sif\Tests\Integration\RedsysUsocWebCutoverBoundaryTest::testUsocIntentIsDispatchedToUsocHandler
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\Uc002ReconciledReceiptSavepointTest::testSameKeyCannotBypassCorruptExternalClaim
+[FAIL] Prisma\Sif\Tests\Integration\Uc002ReconciledReceiptSavepointTest::testInvalidEconomicsCannotClaimNewAliases: Expected exception code 409, got 422
+[PASS] Prisma\Sif\Tests\Integration\Uc002ReconciledReceiptSavepointTest::testLegacyV1ReplayValidatesEconomicsBeforeRestoringClaims
+[PASS] Prisma\Sif\Tests\Integration\Uc002ReconciledReceiptSavepointTest::testCallbackDuplicateIsNotRetriedAndOuterWorkSurvives
+
+SIF_TEST_FILE_RESULT:{"passed":3,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\UsocEndToEndFlowTest::testStudentRetryEntityRetryPartialAndFinalPaymentReachSingleReconciledCase: Prisma\Sif\Tests\Integration\UsocEndToEndLegacySpyStatement object is uninitialized
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+76 passed, 42 failed

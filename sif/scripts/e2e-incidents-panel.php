@@ -10,10 +10,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $baseDir = dirname(__DIR__);
-$config = require $baseDir . '/config/sif.php';
-$env = (string) ($config['env'] ?? 'local');
-$panel = (array) ($config['panel'] ?? []);
-$incidents = (array) ($config['incidents'] ?? []);
+require_once $baseDir . '/config/load-runtime-secrets.php';
+$env = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
 
 $result = [
     'ok' => false,
@@ -37,17 +35,6 @@ $panelHost = urlHost($panelUrl);
 $actorId = trim((string) (getenv('SIF_E2E_INCIDENT_ACTOR_ID') ?: 'uc008-e2e-reader'));
 $readRole = strtoupper(trim((string) (getenv('SIF_E2E_INCIDENT_READ_ROLE') ?: '')));
 
-if ($readRole === '') {
-    $readRoles = normalizeRoles((array) ($incidents['read_roles'] ?? []));
-    $manageRoles = normalizeRoles((array) ($incidents['manage_roles'] ?? []));
-    foreach ($readRoles as $candidate) {
-        if (!in_array($candidate, $manageRoles, true)) {
-            $readRole = $candidate;
-            break;
-        }
-    }
-}
-
 $result['checks']['panel_url_configured'] = $panelUrl !== '';
 $result['checks']['panel_url_https'] = isHttpsUrl($panelUrl);
 $result['checks']['panel_expected_host_configured'] =
@@ -66,6 +53,27 @@ $result['checks']['panel_host_not_production'] =
         && $productionHost !== ''
         && !hash_equals($productionHost, $panelHost)
     );
+$failed = failedChecks($result['checks']);
+if ($failed !== []) {
+    $result['failed'] = $failed;
+    output($result, 1);
+}
+
+$config = require $baseDir . '/config/sif.php';
+$panel = (array) ($config['panel'] ?? []);
+$incidents = (array) ($config['incidents'] ?? []);
+
+if ($readRole === '') {
+    $readRoles = normalizeRoles((array) ($incidents['read_roles'] ?? []));
+    $manageRoles = normalizeRoles((array) ($incidents['manage_roles'] ?? []));
+    foreach ($readRoles as $candidate) {
+        if (!in_array($candidate, $manageRoles, true)) {
+            $readRole = $candidate;
+            break;
+        }
+    }
+}
+
 $result['checks']['read_only_role_available'] = $readRole !== '';
 $result['checks']['launch_key_configured'] = trim((string) ($panel['launch_key_id'] ?? '')) !== '';
 $result['checks']['launch_secret_configured'] = strlen((string) ($panel['launch_secret'] ?? '')) >= 32;

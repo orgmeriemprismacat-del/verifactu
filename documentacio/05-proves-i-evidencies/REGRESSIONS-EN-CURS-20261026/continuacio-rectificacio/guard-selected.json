@@ -1,0 +1,4 @@
+[
+  "sif/tests/Integration/RectificationCommandServiceTest.php",
+  "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
+]

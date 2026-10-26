@@ -1,0 +1,2 @@
+PASS: canonical index and generated expression
+FAIL: MySQL 8.4 metadata escapes literal quotes

@@ -27,7 +27,7 @@ final class SharedReceiptAtomicSettlementTest
         $owner = $this->testVerifiedOwner();
         $issued = [];
         foreach ([80, 60, 60] as $index => $amount) {
-            $dsOrder = 'TESTGROUP' . ($index + 1) . '950';
+            $dsOrder = '9500GRP' . ($index + 1);
             $this->signedReceipt($db, $operation, $dsOrder, $amount . '.00', $index);
             $result = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
                 $operation, $dsOrder, $billing, $owner
@@ -49,10 +49,21 @@ final class SharedReceiptAtomicSettlementTest
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-        Assert::same(6, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement
+        Assert::same(4, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement
             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'")->fetchColumn());
-        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM shared_receipt_fund_ownership')->fetchColumn());
-        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM shared_receipt_fund_ownership')->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        // Ordered attribution exhausts enrollment 751 before funding 752.
+        Assert::same([
+            ['DS_ORDER' => '9500GRP1', 'ID_INSC' => 751, 'IMPORT' => '80.00'],
+            ['DS_ORDER' => '9500GRP2', 'ID_INSC' => 751, 'IMPORT' => '40.00'],
+            ['DS_ORDER' => '9500GRP2', 'ID_INSC' => 752, 'IMPORT' => '20.00'],
+            ['DS_ORDER' => '9500GRP3', 'ID_INSC' => 752, 'IMPORT' => '60.00'],
+        ], $db->query("SELECT p.DS_ORDER, f.ID_INSC_DESTI AS ID_INSC, f.IMPORT
+            FROM enrollment_fund_movement f
+            JOIN payment_transaction p ON p.UUID_PAYMENT = f.UUID_PAYMENT
+            WHERE f.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+            ORDER BY p.DS_ORDER, f.ID_INSC_DESTI")->fetchAll(\PDO::FETCH_ASSOC));
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
         Assert::same(3, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state')->fetchColumn());
     }
@@ -62,24 +73,27 @@ final class SharedReceiptAtomicSettlementTest
         $db = TestDatabase::fresh();
         [$operation, $billing] = $this->stageGroup($db);
         $previous = $this->issueTestPreinvoice($db, $operation, $billing, '30.00');
-        $this->signedReceipt($db, $operation, 'TESTGROUPMIX950', '50.00', 0);
+        $this->signedReceipt($db, $operation, '9500MIX', '50.00', 0);
         $result = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
-            $operation, 'TESTGROUPMIX950', $billing, $this->testVerifiedOwner()
+            $operation, '9500MIX', $billing, $this->testVerifiedOwner()
         );
         Assert::same(true, $result['ok']);
         Assert::same(2, count($result['invoice_allocations']));
-        Assert::same($previous, $result['invoice_allocations'][0]['uuid_factura']);
-        Assert::same('30.00', $result['invoice_allocations'][0]['amount']);
-        Assert::same('20.00', $result['invoice_allocations'][1]['amount']);
+        $allocations = array_column($result['invoice_allocations'], 'amount', 'uuid_factura');
+        Assert::same('30.00', $allocations[$previous]);
+        Assert::same('20.00', $allocations[$result['new_invoice_uuid']]);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-        Assert::same(4, (int) $db->query(
+        Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
         )->fetchColumn());
-        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM shared_receipt_fund_ownership')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM shared_receipt_fund_ownership')->fetchColumn());
+        Assert::same('50.00', (string) $db->query(
+            "SELECT SUM(IMPORT) FROM enrollment_fund_movement WHERE ID_INSC_DESTI = 751"
+        )->fetchColumn());
         $replay = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
-            $operation, 'TESTGROUPMIX950', $billing, $this->testVerifiedOwner()
+            $operation, '9500MIX', $billing, $this->testVerifiedOwner()
         );
         Assert::same(true, $replay['idempotency_reused']);
         Assert::same($result['new_invoice_uuid'], $replay['new_invoice_uuid']);
@@ -97,54 +111,51 @@ final class SharedReceiptAtomicSettlementTest
         $previous = $this->issueTestPreinvoice($db, $operation, $billing, '30.00');
         // An existing before-payment coverage claim used to trigger the
         // legacy full-invoice-only gate. The new path can reuse it ONLY
-        // because both enrollment lines belong to the same locked family.
+        // because the invoiced enrollment belongs to the same locked family.
         (new \Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository())->claim(
             $db,
             [
                 ['source_type' => 'INSCRIPCIO', 'source_id' => 751],
-                ['source_type' => 'INSCRIPCIO', 'source_id' => 752],
             ],
             $previous,
             'TEST|GROUP|PREINVOICE|30'
         );
-        $dsOrder = 'TESTGROUPWORKERMIX950';
-        $this->signedReceipt($db, $operation, $dsOrder, '50.00', 0);
+        $dsOrder = '9500WORKMIX';
+        $confirmation = \Prisma\Sif\Service\GroupBillingConfirmationPolicy::normalize([
+            'billing' => $billing,
+            'payer' => ['source' => 'PAY_CHECKOUT_DECLARED',
+                'name' => 'Pagador de prova', 'document' => '12345678Z'],
+            'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            'group_scope' => ['idpag' => 950, 'amount' => '50.00', 'inscription_ids' => [751, 752]],
+        ], $snapshot, 950, '50.00');
+        $snapshot['confirmed_billing'] = $confirmation['billing'];
+        $snapshot['declared_payer'] = $confirmation['payer'];
+        $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
+        $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
+        $this->signedReceipt($db, $operation, $dsOrder, '50.00', 0, $snapshot);
         $notifications = new RedsysNotificationRepository();
         $worker = new \Prisma\Sif\Service\RedsysGroupInvoiceService(
             $notifications,
             new \Prisma\Sif\Repository\LegacyGroupSnapshotRepository(),
             new LegacyGroupInvoicePayloadBuilder(),
             new \Prisma\Sif\Service\RedsysInvoicePayloadBuilder($notifications),
-            IssueInvoiceTest::serviceFor($db)
+            IssueInvoiceTest::serviceFor($db),
+            groupNotifications: new \Prisma\Sif\Service\GroupPaymentNotificationService(
+                new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())
+            )
         );
         $oldEnv = getenv('SIF_ENV');
         $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
         try {
             putenv('SIF_ENV=test');
             putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
-            foreach ([751, 752] as $id) {
-                $db->prepare(
-                    'INSERT INTO shared_receipt_verified_owner (
-                        DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC,
-                        PAYER_TYPE, PAYER_REF, OWNER_TYPE, OWNER_REF,
-                        OWNERSHIP_BASIS, EVIDENCE_SOURCE, EVIDENCE_REF,
-                        VERIFIED_BY, VERIFIED_AT
-                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
-                )->execute([
-                    $dsOrder, $operation, 950, $id,
-                    'PERSON', 'provider:test:950',
-                    'PERSON', 'provider:test:950', 'DIRECT',
-                    'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
-                    'authenticated-test-provider',
-                ]);
-            }
             $first = $worker->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
             Assert::same(true, $first['ok']);
             Assert::same(false, $first['idempotency_reused']);
             Assert::same(2, count($first['invoice_allocations']));
-            Assert::same($previous, $first['invoice_allocations'][0]['uuid_factura']);
-            Assert::same('30.00', $first['invoice_allocations'][0]['amount']);
-            Assert::same('20.00', $first['invoice_allocations'][1]['amount']);
+            $allocations = array_column($first['invoice_allocations'], 'amount', 'uuid_factura');
+            Assert::same('30.00', $allocations[$previous]);
+            Assert::same('20.00', $allocations[$first['new_invoice_uuid']]);
             Assert::same('GRUP', $first['shared_receipt_sync']['source_type']);
             $replay = $worker->issueFromIntentSnapshot($db, $dsOrder, $snapshot);
             Assert::same(true, $replay['idempotency_reused']);
@@ -153,9 +164,10 @@ final class SharedReceiptAtomicSettlementTest
             Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
             Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-            Assert::same(4, (int) $db->query(
+            Assert::same(2, (int) $db->query(
                 "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
             )->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
         } finally {
             $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
             $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
@@ -179,7 +191,7 @@ final class SharedReceiptAtomicSettlementTest
             $frozen = (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
                 ->lockForNewInvoice($db, $uuidOperation, 950);
             $built = (new \Prisma\Sif\Service\SharedInstallmentFiscalLineBuilder())
-                ->buildFromLockedCoverage($frozen['lines'], $amount, $frozen['recipient_key']);
+                ->buildOrderedFromLockedCoverage($frozen['lines'], $amount, $frozen['recipient_key']);
             $year = (new \Prisma\Sif\Service\FiscalYearResolver())->resolveNewInvoiceYear(null);
             $payload = (new \Prisma\Sif\Service\InvoicePayloadValidator())->validate([
                 'idempotency_key' => 'TEST|GROUP|PREINVOICE|30',
@@ -220,7 +232,7 @@ final class SharedReceiptAtomicSettlementTest
     {
         $db = TestDatabase::fresh();
         [$operation, $billing] = $this->stageGroup($db);
-        $dsOrder = 'TESTGROUPVERIFIED950';
+        $dsOrder = '9500VERIFY';
         $this->signedReceipt($db, $operation, $dsOrder, '80.00', 0);
 
         $previousEnv = getenv('SIF_ENV');
@@ -233,7 +245,8 @@ final class SharedReceiptAtomicSettlementTest
                 $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
             ), 409);
             Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-            foreach ([751, 752] as $id) {
+            // The first 80.00 covers only enrollment 751 under ordered funding.
+            foreach ([751] as $id) {
                 $db->prepare(
                     'INSERT INTO shared_receipt_verified_owner (
                         DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
@@ -298,10 +311,10 @@ final class SharedReceiptAtomicSettlementTest
     {
         $db = TestDatabase::fresh();
         [$operation, $billing] = $this->stageGroup($db);
-        $this->signedReceipt($db, $operation, 'TESTGROUPBAD950', '80.00', 0);
+        $this->signedReceipt($db, $operation, '9500BAD', '80.00', 0);
         Assert::throws(SifException::class, static fn () =>
             IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
-                $operation, 'TESTGROUPBAD950', $billing,
+                $operation, '9500BAD', $billing,
                 static fn (): array => []
             ), 409
         );
@@ -323,7 +336,7 @@ final class SharedReceiptAtomicSettlementTest
                 'NOM' => 'Responsable', 'COGNOMS' => 'Grup',
                 'DNI' => '44444444G', 'CORREU' => 'resp@example.test',
                 'ADRECA' => 'Carrer Grup 4',
-                'Codi_Postal' => '08004', 'Poblacio' => 'Barcelona',
+                'Codi_Postal' => '08004', 'Poblacio' => 'Barcelona', 'Provincia' => 'Barcelona',
             ],
             'items' => [],
         ];
@@ -362,7 +375,8 @@ final class SharedReceiptAtomicSettlementTest
         string $uuidOperation,
         string $dsOrder,
         string $amount,
-        int $index
+        int $index,
+        array $frozenSnapshot = []
     ): void {
         (new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(), new UuidGenerator()
@@ -372,10 +386,10 @@ final class SharedReceiptAtomicSettlementTest
             'source_id' => 'IDPAG:950|PAID_BEFORE:' . [0, 8000, 14000][$index],
             'expected_amount' => $amount,
             'currency' => 'EUR', 'terminal' => '1',
-            'snapshot' => [
+            'snapshot' => array_replace($frozenSnapshot, [
                 'operation' => ['uuid' => $uuidOperation],
                 'payment' => ['idpag' => 950, 'amount' => $amount],
-            ],
+            ]),
         ]);
         (new RedsysNotificationRepository())->recordReceived(
             $db, $dsOrder, 950, $amount, '0000', true,

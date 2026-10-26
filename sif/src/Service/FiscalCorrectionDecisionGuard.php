@@ -58,6 +58,19 @@ final class FiscalCorrectionDecisionGuard
             'rectification_mode' => $classifiedMode,
         ];
 
+        // The resolver binds a human approval to the immutable original.
+        // Keep that binding through preparation so confirm can recheck it
+        // under the same locks/transaction as the rectification.
+        if (array_key_exists('source_fingerprint', $classification)) {
+            $sourceFingerprint = $classification['source_fingerprint'];
+            if (!is_string($sourceFingerprint)
+                || preg_match('/^[a-f0-9]{64}$/Di', $sourceFingerprint) !== 1
+            ) {
+                throw SifException::conflict('Invalid UC-074 original source fingerprint');
+            }
+            $resolved['source_fingerprint'] = strtolower($sourceFingerprint);
+        }
+
         $decisionEventUuid = trim((string) ($classification['decision_event_uuid'] ?? ''));
         if ($decisionEventUuid !== '') {
             if (preg_match(

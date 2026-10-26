@@ -340,7 +340,13 @@ final class PaymentRepository
         }
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        if ($providerRef !== '') {
+        // A compensation keeps UUID_CREDIT in PROVIDER_REF as lineage.
+        // Several separately authorized applications may consume that credit;
+        // it is not a new external cash receipt. Bank/order aliases
+        // retain their normal global uniqueness for every movement.
+        $internalCredit = ($payload['movement_type'] ?? null) === 'COMPENSATION'
+            && ($payload['method'] ?? null) === 'COMPENSACIO';
+        if ($providerRef !== '' && !$internalCredit) {
             $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],

@@ -205,6 +205,7 @@ final class RedsysPackEvidenceVerifierTest
                 'address' => 'Carrer Exemple 1',
                 'cp' => '08001',
                 'city' => 'Barcelona',
+                'province' => 'Barcelona',
                 'country' => 'ES',
             ],
             'payment' => [
@@ -354,6 +355,7 @@ final class RedsysPackEvidenceVerifierTest
             'ADRECA' => 'Carrer Exemple 1',
             'Codi_Postal' => '08001',
             'Poblacio' => 'Barcelona',
+            'Provincia' => 'Barcelona',
             'A_PAGAR' => $total,
             'IMPORT_BASE' => $base,
             'DESC_IMPORT' => $discount,

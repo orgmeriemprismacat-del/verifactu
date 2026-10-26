@@ -2440,3 +2440,191 @@ DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca acompanyant
 `fix/implemented-uc-regressions-20261026`, dependent de #1329 i preparada per
 revisió separada a la PR esborrany [#1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337).
 Suite global encara FAIL; sense merge, hosting o desplegament.
+
+## 2026-10-26 — Revisió dels fronts en curs i correccions aïllades
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-01. Davant la proposta de
+revisar ara les UC inacabades, corregir errors de proves/infraestructura i
+contrastar dependències amb les branques propietàries, la responsable indica
+«doncs fes-ho». L'encàrrec autoritza aquest diagnòstic i manteniment; no aprova
+noves regles fiscals ni substituir els serveis en desenvolupament.
+
+[Matriu dels 270 casos, fonts, alternatives i proves](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/README.md).
+23 fronts / 109 fitxers o errors de càrrega classificats, amb UC relacionades,
+referències i acció pendent. 30 casos corregits de manera aïllada: compatibilitat
+de metadades MySQL8.4 de l'inspector UC019 i fixtures/guards de proves.
+Es preserven la columna generada STORED, l'expressió exacta, l'índex únic,
+l'aïllament fiscal/WEB i les polítiques de receptor/replay; no s'importen
+serveis històrics ni es duplica el lifecycle ja corregit a #1336.
+
+Dues suites completes en MySQL independents amb la mateixa col·lació:
+pare #1337 `7dda7534`: 3.086 PASS / 269 FAIL; candidata: 3.119 PASS / 239 FAIL.
+30 FAIL→PASS, tres proves noves PASS, zero fallades noves o casos eliminats.
+Una fallada UC010 sensible a col·lació passa també al pare amb aquest entorn:
+no es compta com a reparació de codi. La fotografia antiga 3.085/270 es conserva.
+SUPERADA PARCIALMENT la limitació diagnòstica d'EXEC-UC-IMPLEMENTADES-2026-10-26-01
+per aquesta revisió; les 239 fallades restants continuen visibles i prioritzades.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca separada
+`fix/remaining-suite-review-20261026`, publicada a la PR esborrany
+[#1338](https://github.com/orgmeriemprismacat-del/verifactu/pull/1338), dependent de #1337 i #1329. Triatge complet
+no equival a auditoria funcional acabada de les 23 UC. Sense merge, actuació al
+hosting, DDL operativa, activació ni desplegament.
+
+## 2026-10-26 — Continuació de correccions: CLI, payloads i versions
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-02. «no pots arrefkar mes?»
+continua expressament l'encàrrec de reparació sobre la mateixa candidata #1338.
+[Abast, contractes, alternatives i evidència](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-cli/README.md).
+Els bloquejos d'entorn CLI precedeixen credencials/connexions amb l'entorn privat
+ja carregat; es manté el rebuig de DEV sobre BD TEST. El verificador UC010
+reconstrueix l'ordre del resum autoritatiu de backup només amb contingut idèntic,
+sense reescriure hashes/journal. Fixtures fiscals explícites completes i hunks
+de proves UC008 de #1336, sense importar el seu lifecycle. Cap regla fiscal nova.
+
+37 fallades addicionals resoltes, zero de noves; 3.158 PASS / 202 FAIL globals,
+136/0 focals, 12 contractes de runner i 21 de credencials PASS, 26 lints PASS.
+Un test de migracions canvia explícitament nom/contracte i queda correlacionat;
+dos mètodes nous cobreixen 44 denegacions CLI i precedència dels secrets privats.
+SUPERADA PARCIALMENT la fotografia de 3.119/239 de l'increment -01: la PR #1338
+acumula 67 correccions; el cas d'entorn UC010 segueix separat de reparacions.
+S'actualitza també el pendent de cinc proves UC008: hunks petits contrastats i
+provats amb el servei actual, sense substituir la implementació de #1336.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa branca #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, migració operativa ni desplegament.
+
+## 2026-10-26 — Continuació de correccions: compensacions, Redsys i rebuts
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-03. La responsable indica
+«continua», mantenint l'encàrrec de reparació sobre la candidata #1338.
+[Abast, alternatives, contractes i evidència](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rebuts/README.md).
+Aplicació dels contractes vigents; no aprova cap regla fiscal nova.
+
+La referència del crèdit intern en COMPENSATION/COMPENSACIO deixa de reclamar-se
+com a rebut extern; es mantenen saldo/procedència i reserves de cobraments,
+ordres i referències bancàries. El journal Redsys compara l'envelope JSON
+independentment de l'ordre de claus, mantenint claus/valors/tipus i bytes
+signats exactes: cinc negatives de col·lisió conserven l'evidència original.
+La revisió acadèmica de cancel·lació empra una etiqueta dins ACTION VARCHAR(30)
+amb el mateix REVIEW_REQUIRED i recuperació, sense migració ni consumidors
+de l'etiqueta antiga. Alternatives de relaxar reserves, igualtat JSON laxa
+o ampliar l'esquema descartades; es corregeixen incompatibilitats tècniques.
+
+Fixtures de fraccionament alineades amb DEC-MANUAL-SHARED-ORDER-2026-10-12-01
+i DEC-FUNDS-OWNER-PACK-GRUP-2026-10-12-01: imports exactes per inscripció,
+preemissió ordenada, confirmació PAY immutable i un sol avís d'outbox.
+Fixtures d'emissió USOC segons DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01:
+aportació actual de 10 €, classificació i quote WEB sintètics explícits,
+sense inferir dades fiscals no consultades. Request_id de cancel·lació vàlid,
+línies del fixture vinculades a 880 i jobs comptats per versió/rectificativa.
+Els imports històrics de cancel·lació no es reinterpreten.
+
+**58 FAIL→PASS addicionals, zero fallades noves; 3.217 PASS / 144 FAIL globals.**
+Selecció final 137/8, 13 lints PASS i 2.310 hashes SIF estables durant la suite.
+El pare c6d07a8 no es reexecuta: log versionat verificat contra Git, mateix
+PHP8.4.27/MySQL8.4.13 i col·lació de servidor/esquemes utf8mb4_unicode_ci.
+Un test del lector escolar canvia explícitament de nom i comprova tres
+paràmetres obligatoris i allowAtomicRevocation=false com a quart opcional;
+la comparació el correlaciona. Un mètode nou de protecció Redsys, cap cas omès.
+
+SUPERADA PARCIALMENT la fotografia 3.158/202 de l'increment -02: #1338 acumula
+125 fallades resoltes; 144 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials.
+Tres defectes de producció expliquen sis casos; la resta són proves desfasades.
+Vuit FAIL focals es mantenen visibles amb la frontera propietària pendent:
+BANK→CLAIM, replay manual, assignacions CURS mixtes i doble legacy E2E USOC.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, DDL operativa, correu/banc/AEAT reals ni desplegament.
+
+## 2026-10-26 — Continuació: aprovació i confirmació de rectificatives
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-04. La responsable indica
+«continua», mantenint l'encàrrec de reparació a #1338.
+[Abast, alternatives i evidències](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rectificacio/README.md).
+S'apliquen els contractes UC-074/005, DEC-UC005-2026-10-12-01 i
+DEC-MANUAL-SHARED-ORDER-2026-10-12-01; cap decisió fiscal nova.
+
+La classificació d'aprovació es compara independentment de l'ordre JSON de
+MySQL, conservant valors/tipus, actor, factura, política, justificació i
+empremtes. El guard UC005 conserva source_fingerprint validat fins a la
+confirmació, que revalida la font original bloquejada dins la transacció.
+Abans, la vinculació es perdia: els callers amb empremta obligatòria fallaven
+i els antics opcionals podien saltar la comprovació. No es relaxa l'exigència
+ni es reescriuen aprovacions. CLI de rectificació aplica política amb secrets
+privats carregats abans de credencials/BD; parseig i opt-in vigents preservats.
+
+Les proves s'alineen amb els contractes actuals: jobs per versió, bateria
+rectificativa amb productor preview/confirm, F3 només com a auditat històric,
+ACL MINIMAL per família sense copiar participants, aprovació UC074 separada
+de l'execució UC005, flag UI al gate, projecció GRUP des del saldo SIF real
+tot i totals de transport antics i atribució neta ordenada. Les negatives de
+payload, classificació, saldo, ordre, permisos i evidència continuen actives.
+
+**25 FAIL→PASS addicionals, zero fallades noves; 3.244 PASS / 119 FAIL globals.**
+Selecció final 138/8, 22 lints PASS i 2.801 hashes SIF/Intranet estables.
+Dos mètodes nous PASS: set empremtes malformades i rebuig d'empremta divergent
+inclús amb caller antic opcional. Reproducció específica amb el guard de
+9cac467 muntat de només lectura: 11 PASS/2 FAIL; mateixos fitxers candidats
+amb el guard corregit: 13 PASS/0 FAIL. El guard antic arribava a confirmar
+sense rebutjar la discrepància; l'overlay no modifica fonts del workspace.
+Les 13 entrades CLI cobreixen 52 denegacions amb DSN invàlid.
+
+Suite completa del pare no reexecutada: log 9cac467 verificat contra Git/hash,
+mateixos PHP8.4.27/MySQL8.4.13 i col·lació utf8mb4_unicode_ci. Cap canvi de nom
+nou ni cas omès. Owners #1331@89e62c69, #1333@c98f7388 i #1316@95cbe982
+consultats, sense importar-ne serveis. Els rebuts mixtos CURS i replays de
+canal/tipus diferents continuen pendents; relaxar els seus guards es descarta.
+
+SUPERADA PARCIALMENT la fotografia 3.217/144 de -03: #1338 acumula 150 fallades
+resoltes; 119 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials.
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
+dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
+activació, DDL operativa, correu/banc/AEAT reals ni desplegament.
+
+## 2026-10-26 — Continuació: intents, callbacks i fixtures USOC
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-05. La responsable indica
+«continua», mantenint la revisió/reparació de #1338.
+[Abast, alternatives i evidències](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-intents/README.md).
+S'apliquen DEC-PAY-BILLING-CONFIRM-2026-10-12-01 i
+DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01; cap criteri fiscal nou.
+
+Un únic fitxer de producció modificat: GiftBillingConfirmationPolicy compara
+l'àmbit congelat independentment de l'ordre JSON de MySQL, amb claus, valors
+i tipus estrictes. ID/import/hash del codi segueixen vinculants. No reescriu
+snapshot ni dada persistent. Nova prova accepta claus invertides i rebutja
+cinc canvis d'identitat/tipus/claus amb el conflicte exacte.
+REGAL/AMICS continuen aparcats: cap activació de checkout/worker/flags/canals.
+
+Fixtures directes amb adreça/província completes, sense alterar SELECTs ni
+afegir dades no consultades als dobles legacy. Avís de regal vinculat a
+factura/pagament sintètics existents, sense desactivar FK ni exposar codi.
+Fixtures USOC amb classificació i quote explícites, original100−descompte65
+=contracte35=alumne10+entitat25; reintents canònics i negatives exactes de
+quote absent/import/moneda. USD només es prepara com a corrupció d'una fila
+de test, ja que l'API de creació el rebutja. Cap tarifa/aprovació real nova.
+Checks de projecció/CLI i preflight dinàmics alineats amb el codi vigent;
+UC002 amb inscription_id vàlid arriba al conflicte semàntic sense reservar alias.
+
+**26 FAIL→PASS addicionals, zero fallades noves; 3.271 PASS / 93 FAIL globals.**
+Selecció final 103/16 sobre els mateixos 24 fitxers, un mètode nou PASS,
+15 lints i 2.801 hashes SIF/Intranet estables. Mateix fitxer de prova amb
+política e2b3938 muntada de només lectura: 14 PASS/2 FAIL; candidata:16/0.
+L'overlay no modifica fonts del workspace. Pare global no reexecutat:
+log e2b3938 verificat contra Git/hash, mateix PHP8.4.27/MySQL8.4.13 i
+utf8mb4_unicode_ci. Cap canvi de nom nou ni mètode omès.
+
+Consultat #1317@2ea7c95b, sense importar-ne codi. Es manté el pendent de
+repositoris/wiring/locks del front #826/#827; no s'afegeix aïlladament el
+mètode de canvi de curs arxivat ni s'activa una integració incompleta.
+Descartats: JSON lax, dades postals inventades, FK desactivada, alteració
+d'identitat/imports acceptada o relaxació de guards per obtenir PASS.
+
+SUPERADA PARCIALMENT la fotografia 3.244/119 de -04: #1338 acumula 176 fallades
+resoltes; 93 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials. DOCUMENTAT /
+IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338, dependent de
+#1337 i #1329. Suite global encara FAIL; sense merge, hosting, DDL operativa,
+activació, SMTP, banc o AEAT reals ni desplegament.

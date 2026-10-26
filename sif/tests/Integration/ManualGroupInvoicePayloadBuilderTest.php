@@ -126,6 +126,7 @@ final class ManualGroupInvoicePayloadBuilderTest
                 'ADRECA' => 'Carrer Grup 4',
                 'Codi_Postal' => '08004',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
             ],
             'payment' => array_replace([
                 'idpag' => 960,

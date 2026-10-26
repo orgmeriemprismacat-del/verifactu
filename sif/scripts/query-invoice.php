@@ -13,12 +13,13 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-
-if (($config['env'] ?? 'local') === 'production') {
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+$environment = strtolower(trim((string) (getenv('SIF_ENV') ?: 'local')));
+if ($environment === 'production') {
     fwrite(STDERR, "Refusing privileged invoice queries with SIF_ENV=production.\n");
     exit(1);
 }
+$config = require dirname(__DIR__) . '/config/sif.php';
 
 $uuid = optionValue(array_slice($argv, 1), ['--uuid=', '--uuid-factura=']);
 if ($uuid === null) {

@@ -102,6 +102,9 @@ final class RedsysAsyncFlowTest
                 'inscription' => [
                     'ID' => 410, 'IDPAG' => 400, 'ANY' => 2026, 'MES' => '07', 'CURS' => 'LM',
                     'NOM' => 'Joan', 'COGNOMS' => 'Mostra', 'DNI' => '87654321Z',
+                    'ADRECA' => 'Carrer Prova 1', 'Codi_Postal' => '08001',
+                    'Poblacio' => 'Barcelona', 'Provincia' => 'Barcelona',
+                    'CORREU' => 'joan@example.test',
                     'A_PAGAR' => '95.50', 'FACTURA_RELACIONADA' => 810,
                 ],
                 'course' => ['NOM_CURS' => 'Llenguatge musical'],

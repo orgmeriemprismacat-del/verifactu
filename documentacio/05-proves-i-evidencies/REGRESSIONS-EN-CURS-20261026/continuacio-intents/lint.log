@@ -1,0 +1,15 @@
+No syntax errors detected in sif/src/Service/GiftBillingConfirmationPolicy.php
+No syntax errors detected in sif/tests/Integration/GiftAeatInvoicePayloadEnricherTest.php
+No syntax errors detected in sif/tests/Integration/GiftLegacySyncProjectionTest.php
+No syntax errors detected in sif/tests/Integration/GiftPaymentNotificationServiceTest.php
+No syntax errors detected in sif/tests/Integration/LegacyGiftInvoicePayloadBuilderTest.php
+No syntax errors detected in sif/tests/Integration/ManualGiftPreproductionScriptTest.php
+No syntax errors detected in sif/tests/Integration/NovicePromotionPostPaymentFlowTest.php
+No syntax errors detected in sif/tests/Integration/NovicePromotionPreproductionBoundaryTest.php
+No syntax errors detected in sif/tests/Integration/RedsysAsyncFlowTest.php
+No syntax errors detected in sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php
+No syntax errors detected in sif/tests/Integration/RedsysCoursePaymentIntentServiceTest.php
+No syntax errors detected in sif/tests/Integration/RedsysGiftPaymentIntentServiceTest.php
+No syntax errors detected in sif/tests/Integration/RedsysGiftPreproductionScriptTest.php
+No syntax errors detected in sif/tests/Integration/RedsysUsocInvoiceServiceTest.php
+No syntax errors detected in sif/tests/Integration/Uc002ReconciledReceiptSavepointTest.php

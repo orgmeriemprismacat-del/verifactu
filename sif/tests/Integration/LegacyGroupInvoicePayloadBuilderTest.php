@@ -176,6 +176,7 @@ final class LegacyGroupInvoicePayloadBuilderTest
                 'ADRECA' => 'Carrer Grup 4',
                 'Codi_Postal' => '08004',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
             ],
             'payment' => [
                 'idpag' => 940,

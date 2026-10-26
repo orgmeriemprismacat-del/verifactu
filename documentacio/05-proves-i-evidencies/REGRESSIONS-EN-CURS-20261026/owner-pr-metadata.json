@@ -1,0 +1,182 @@
+[
+  {
+    "number": 1336,
+    "title": "UC-008: obertura manual, reintents del panell i lifecycle reconciliat",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "implement/uc008-panel-core-20261026",
+    "sha": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1336"
+  },
+  {
+    "number": 1316,
+    "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "feat/uc074-fiscal-record-approval-boundary-20261024",
+    "sha": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316"
+  },
+  {
+    "number": 1311,
+    "title": "integration(UC-015): PACK íntegre d'un receptor, sense arrossegar GRUP/UC-088",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "integration/uc015-pack-integre-receptor-unic-20261024",
+    "sha": "88523187cec134d939d2b92b6b942bda35a56b4b",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1311"
+  },
+  {
+    "number": 1099,
+    "title": "integration(UC-016): consolidació selectiva GRUP/PACK, ledger i F-01 defensiu (NO-GO)",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "integration/uc016-consolidacio-selectiva-20261017",
+    "sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099"
+  },
+  {
+    "number": 1331,
+    "title": "integration(UC-002/023/047/058): postcommit original i outbox tipificat (DRAFT)",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "integration/uc002-023-047-058-postcommit-20261026",
+    "sha": "68e405a587f662151c737cdcdd08988d67865754",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1331"
+  },
+  {
+    "number": 814,
+    "title": "integration(UC-010/011): gestor únic de migracions, governança i identitat històrica (#320/#474)",
+    "state": "closed",
+    "draft": false,
+    "merged": true,
+    "head": "integration/migration-governance-320-474-20261013",
+    "sha": "ffd2332efa8e74f5f5f0a3882fcbed6568e40c63",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/814"
+  },
+  {
+    "number": 927,
+    "title": "feat(UC-086): traça causal, consulta i connectors Redsys/canvi de curs",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "audit/uc-086-traca-pagaments-20261015",
+    "sha": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/927"
+  },
+  {
+    "number": 916,
+    "title": "feat(UC-025/025a): circuit diagnòstic TPV, custòdia i consulta IDPAG autoritzada",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "audit/uc-025-025a-reconciliation-2026-10-15",
+    "sha": "95c1333b32312e510f055e0fdab64f3437c06e17",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/916"
+  },
+  {
+    "number": 987,
+    "title": "feat(UC-019): secretaria WEB/SIF amb notificacions idempotents i DEV segur",
+    "state": "closed",
+    "draft": true,
+    "merged": false,
+    "head": "feat/uc019-secretaria-segura-20261016",
+    "sha": "b37654e74e39c82241c2c7223191110744a70ab9",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/987",
+    "summary": "## SUPERADA PER #1004 — consolidació de secretaria i comunicació\n\nTancament administratiu **sense merge**. Successora única: [#1004](https://github.com/orgmeriemprismacat-del/verifactu/pull/1004), head `964b6ed3d56873d1fc829d28116d7c37d17aa736`, sobre main `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Els 24 paths d’aquesta font es preserven/adapten en els 39 paths de la successora, rellegits byte a byte. La branca font i els seus commits es conserven. Cua, revalidació pre-SMTP, accés xifrat precheckout i regeneració implementats; 33 execucions locals i 29 comprovacions de sintaxi PASS. Això no acredita MySQL/HTTP/SMTP/hosting ni tanca l’oferta alternativa documental o les dependències econòmiques. No hi ha merge a main, desplegament, DDL ni activació.\n\nEls estats següents són l’històric del HEAD font `b37654e74e39c82241c2c7223191110744a70ab9`.\n\n---\n\n## Continuació de la PR #987 — 16/10/2026 · notificació USOC després de COMMITTED\n\n**Codi preparat en la mateixa branca (sense merge ni activació):** el servei `UsocSecretaryNotificationService` només crea `notification_outbox` després d'una decisió SIF `COMMITTED` corroborada per WEB (identitat, model, VALID_DESC i hash destinatari). Una clau única per inscripció impedeix que dos reintents disparin dos avisos. `UsocSecretaryNotificationPlan` diferencia acceptació/denegació; l'outbox no desa email, nom, preu ni tokens. La pantalla de secretaria mostra PENDING/SENDING/SENT i l'estat del handoff després de recàrrega. La resposta no afirma SMTP ni pagament només per haver encuat l'operació.\n\n**Consumidor nou:** `sif/scripts/process-usoc-secretary-notifications.php`, privat i només DEV, dry-run per defecte. Per enviar únicament a la bústia QA: habilitació DEV + flag SMTP separada + `--send` + credencials/PHPMailer. Comprova journ"
+  },
+  {
+    "number": 933,
+    "title": "fix(UC-106): guards WEB de pagament i matrícula persistent",
+    "state": "closed",
+    "draft": false,
+    "merged": true,
+    "head": "audit/uc-106-reserva-prepagament-2026-10-15",
+    "sha": "f284985181c2cd5d00cba7f4e06d1d33cc436f3f",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/933",
+    "summary": "## Integrada a main · 16/10/2026\n\n**MERGED** amb autorització expressa de la responsable («INTEGRA SI ES POT DONCS AMB EL MAIN»), commit `ffcf93b7aabec563a81f426d4a4819367082cc41`. Merge ordinari GitHub, sense force ni bypass. Verificats els blobs WEB del codi provat i la decisió DEC-UC106 a main; lector PAY/SIF de main preservat.\n\nAbast integrat: guards WEB d'IDPAG i CURS/TALLER, mysqli num_rows, textos i dossier/decisió UC106. **#938 continua propietària del lector PAY/SIF, encara no integrada**; #900/#937/UC-014 conserven els seus fronts.\n\nTres proves Node PASS sobre les fonts integrades (hashes comprovats postmerge). PHP/MySQL/E2E i CI verd no acreditats; no confondre merge amb verificació funcional o desplegament. **UC-106 PARCIAL / NO-GO de desplegament. Cap desplegament executat.**\n\nSUPERADA PER aquest tall la informació històrica de draft, prohibició de merge i integració pendent del lot #933.\n\n---\n\n## Preparació tècnica vigent · 16/10/2026\n\nHEAD documental `f284985181c2cd5d00cba7f4e06d1d33cc436f3f`; codi provat `7a90a1981af68eca5792842091bb9a9a6a864966`; main incorporat `c3480e175eb1b1015c6df021c577022576521187`. **Branca reconciliada, sense conflictes; continua DRAFT i amb gate d'integració pendent. Sense merge ni desplegament.**\n\n**EXECUTAT:** Node CLI v24.19.0, 18/18 blobs font verificats per hash Git: dues regressions UC106 i `uc014_billing_checkout_wiring_test.cjs` **PASS**. Codi productiu sense canvis respecte del tall provat; aquest commit actualitza dossier, índex i evidència.\n\n**NO EXECUTAT:** PHP/lint/MySQL (runtimes no disponibles), concurrència, HTTP/SMTP/Redsys, inventari hosting i E2E. CI del codi provat en failure; job `116800989020` sense passos retornats i logs 404 BlobNotFound: causa no demostrada, CI verd no acreditat.\n\n**Propietaris:** #933 "
+  },
+  {
+    "number": 1317,
+    "title": "feat(UC-020): consolidació WEB–SIF–Secretaria i proves natives sobre main",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "integration/uc020-complete-20261025",
+    "sha": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1317",
+    "summary": "## Finalitat i abast\n\nConsolida UC-020/020a/020b amb les peces existents de #1306/#973, contrastades amb #963/#1156/#1162/#1292 i #1304. Preserva UC-020c/d ACUM0/1, UC107, UC116 i el checkout UC130 entrant de main.\n\nBase main: `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`. HEAD: `278fe7bfc1c5c673a645cb395a423537661fca8d`. Últim codi: `f85d80836d25b4a06f1bab4bf00c5b2cae9683e2`.\n\nEl binder d’import aprovat existia però no era accessible des de l’aplicació; l’outbox també existia però no estava connectat a la fàbrica HTTP. Ara Secretaria pot preparar l’import SIF amb una acció explícita i grant propi abans del preview, i registrar la notificació neutra després de DONE amb una política privada explícita. Es reutilitzen serveis i taules existents, amb imports només de fonts servidor.\n\n## Implementació final\n\n- Matrícula provisional WEB, staging HMAC, expedient/Secretaria, import aprovat, reconfirmació, WEB CAS/rebut immutable, finalitzador SIF i recuperació.\n- Nova acció `bind-approved-amount`: rol/grant UC020B_* separat, sense valor per defecte. Revalida matrícula/quote/evidència/ledgers i persisteix només l’import aprovat a SIF. `inspect` continua sense escriptures. Denegació continua directament amb oferta AP/ordinària.\n- Outbox connectat només per a `reconcile-notification`, amb grant propi i secció privada opcional `notification` (codi, versió i closure d’aprovació per cas). Complete/reconcile no encolen implícitament. Cap SMTP o enllaç de pagament.\n- Factory i serveis reals provats junts, sense substituir classes de servei. Dobles només de BD/autoritats privades; el carregador HTTP continua al path privat fix.\n- Totes les respostes durables vinculades al request de negoci original; recuperació de commit incert sense repetir el CAS WEB. Client cURL s’atura si falla l’aplic"
+  },
+  {
+    "number": 1330,
+    "title": "build(release): reconciliar 11 fonts main i manifest PAY sense pèrdues (DRAFT)",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "integration/uc016-release-main-parity-20261026",
+    "sha": "617dd70a1223bc86c736e18e5d3c7090c1c68399",
+    "base": "integration/uc016-consolidacio-selectiva-20261017",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1330",
+    "summary": "## Reconciliació additiva del release PAY/SIF · fonts literals de main\n\n**Objectiu:** resoldre, en un front independent, la divergència de manifest que bloqueja la preparació del paquet WEB/PAY DEV de la integradora #1099, detectada durant UC-016. **No** canvia cap regla fiscal, servei productiu ja existent, callback, política UC-088 ni flags.\n\n### SHAs fixats / fonts\n\n- Base exacta: integradora #1099 `701d17a22eb9cf5f3315e412dcbe052151b95132`.\n- Font de paritat: `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`.\n- Manifest integrador original: `9bf5e22de62d203a7221dd94f8a26eaa7171d78f`.\n- Manifest reconciliat: `a17418156dd86d0d943ef933c9f4f993ac4fd53e`.\n- Commit únic: `617dd70a1223bc86c736e18e5d3c7090c1c68399`.\n\n### Codi real (sense stubs ni reconstrucció)\n\n**11 fitxers** que existien a main i faltaven físicament a #1099 s'incorporen amb exactament els Git blob de main: els nou fitxers del flux UC-130 (`public/uc130-checkout.php` i vuit serveis `Uc130*`), `src/Database/WebInvoiceRelationOutboxMigrationGuard.php` i la migració de compatibilitat WEB `2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql`. La migració queda només versionada: **NO s'ha executat DDL**.\n\nLes **12** fonts SIF main-only que ja existien byte-idèntiques a la integradora no es copien ni modifiquen, només s'incorporen al manifest. També es declaren els **dos** helpers `webRuntimeFiles` de main que ja eren presents byte-idèntics.\n\nEl manifest és unió sense pèrdues dels inventaris de main i de #1099:\n\n| Llista | main | integradora | Unió candidata |\n|---|---:|---:|---:|\n| `sifFiles` | 1071 | 1053 | **1076** |\n| `webFiles` | 128 | 128 | **128** |\n| `webRuntimeFiles` | 678 | 683 | **685** |\n\nZero duplicats. Preservades les cinc rutes SIF i set WEB-runtime només de #1099. GitHub compare **1 ahea"
+  },
+  {
+    "number": 837,
+    "title": "[APARCAT · NO-GO] UC-017/018 REGAL — compra, bescanvi i traçabilitat",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "fix/regal-uc017-uc018-auditoria-20261014",
+    "sha": "38702e7f6657b93ccf4a1f5ab1c8a218c9794f5f",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/837"
+  },
+  {
+    "number": 865,
+    "title": "fix(UC-012): saldo obligatori conegut, regressions i consolidació del dossier",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "audit/uc012-debt-context-20261014",
+    "sha": "a97bac263af3d61a9fda8a578622e0b9d46fbdf9",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/865"
+  },
+  {
+    "number": 873,
+    "title": "UC-010: recuperació del panell, contracte canònic i auditoria revalidada",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "audit/uc010-canal-recuperacio-20261014",
+    "sha": "0e16c152273f6c2983a4542e23b32a5cd6351ef0",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/873"
+  },
+  {
+    "number": 1004,
+    "title": "feat(UC-019): consolidar secretaria i oferta ordinària/AP en denegar USOC",
+    "state": "closed",
+    "draft": false,
+    "merged": true,
+    "head": "feat/uc019-secretaria-comunicacio-20261016",
+    "sha": "f3545532ae0d2e972cf7ceab295cc6613d63df9f",
+    "base": "main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1004"
+  }
+]

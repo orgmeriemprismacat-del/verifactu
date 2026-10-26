@@ -29,8 +29,14 @@ final class ManualGiftPreproductionScriptTest
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
-        if (str_contains($source, 'LegacySyncService')) {
-            Assert::fail('Manual gift processor must not sync legacy FACT_REL in this cut.');
-        }
+        Assert::stringContainsString('->syncAfterSifSuccess(', $source);
+        Assert::stringContainsString("['status'] ?? null) !== 'VERIFIED'", $source);
+        Assert::stringContainsString("['projection_key']", $source);
+        $repository = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Repository/LegacySyncRepository.php');
+        $start = strpos($repository, 'public function syncGiftSummary(');
+        $end = strpos($repository, 'public function groupPaymentState(', $start);
+        $giftProjection = substr($repository, $start, $end - $start);
+        Assert::stringContainsString('UPDATE regal', $giftProjection);
+        Assert::same(false, str_contains($giftProjection, 'FACT_REL'));
     }
 }

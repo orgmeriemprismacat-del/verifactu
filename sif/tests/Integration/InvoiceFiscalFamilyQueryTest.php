@@ -167,14 +167,16 @@ final class InvoiceFiscalFamilyQueryTest
         Assert::same(false, array_key_exists('billing', $result['results'][0]));
         Assert::same(false, array_key_exists('totals', $result['results'][0]));
 
-        $inheritedVisibility = $db->query(
-            "SELECT GROUP_CONCAT(VISIBLE_ALUMNE ORDER BY SOURCE_ID SEPARATOR ',')
+        // Scope is resolved through the fiscal family, without copying
+        // participant relations or granting direct document visibility.
+        $copiedScopes = $db->query(
+            "SELECT COUNT(*)
              FROM fact_rels
              WHERE UUID_FACTURA = " . $db->quote($rectification['uuid_factura']) . "
                AND SOURCE_TYPE = 'INSCRIPCIO'
                AND RELATION_TYPE = 'RECTIFICATION_SCOPE'"
         )->fetchColumn();
-        Assert::same('0,0', (string) $inheritedVisibility);
+        Assert::same(0, (int) $copiedScopes);
     }
 
     private function allowAllPolicy(): InvoiceVisibilityPolicyInterface

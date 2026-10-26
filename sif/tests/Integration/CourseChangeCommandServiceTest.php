@@ -682,7 +682,7 @@ final class CourseChangeCommandServiceTest
                 "SELECT UUID_PAYMENT
                  FROM payment_external_receipt_claim
                  WHERE RECEIPT_KEY =
-                    'BANK_REF|BANK-REFUND-UC071-001'"
+                    'BANK_REFERENCE|BANK-REFUND-UC071-001'"
             )->fetchColumn()
         );
 
@@ -1541,6 +1541,7 @@ final class CourseChangeCommandServiceTest
                 'source_type' => 'LEGACY_FUNDS',
                 'source_id' => 9001,
                 'factura_relacionada' => 9001,
+                'ds_order' => null,
                 'visible_alumne' => 0,
             ]],
             'payment' => [
@@ -1548,8 +1549,9 @@ final class CourseChangeCommandServiceTest
                     'UC071-LEGACY-FUNDS-PAYMENT-' . $idInsc . '-' . $suffix,
                 'movement_type' => 'CHARGE',
                 'method' => 'TRANSFERENCIA',
-                'source_channel' => 'TEST',
+                'source_channel' => 'INTRANET',
                 'amount' => $amount,
+                'provider_ref' => 'UC071-FUND-' . $idInsc . '-' . $suffix,
                 'movement_date' => '2026-10-08 08:00:00',
             ],
         ]);

@@ -1,5 +1,15 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**Continuació vigent · 26/10/2026:** [26 correccions addicionals a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-intents/README.md): idempotència d'intents, callbacks i fixtures USOC. **3.271 PASS / 93 FAIL**, cap fallada nova; 176 correccions acumulades. REGAL continua aparcat, sense activació de canals.
+
+**Continuació anterior · 26/10/2026:** [25 correccions a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rectificacio/README.md): aprovació/confirmació de rectificatives, CLI i projeccions. Fotografia de 3.244 PASS / 119 FAIL, amb defecte d'empremta reproduït.
+
+**Continuació anterior · 26/10/2026:** [58 correccions a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-rebuts/README.md): compensacions, replay Redsys, cancel·lacions i proves de rebuts. Fotografia de 3.217 PASS / 144 FAIL.
+
+**Continuació anterior · 26/10/2026:** [37 correccions a #1338](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-cli/README.md): CLI, payloads sintètics, evidència UC010 i proves UC008. Fotografia de 3.158 PASS / 202 FAIL.
+
+**Revisió de les UC en curs · 26/10/2026:** [270 casos classificats en 23 fronts, 30 correccions verificades](05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/README.md). Comparació amb el mateix entorn: 3.086 PASS / 269 FAIL → 3.119 PASS / 239 FAIL, cap fallada nova. La diferència d’un cas respecte del recompte anterior prové de la col·lació, sense correcció de codi atribuïda.
+
 **Regressions de les UC implementades · 26/10/2026:** [correccions UC-001/069, UC-014/063/112 i UC-020/116](05-proves-i-evidencies/REGRESSIONS-UC-IMPLEMENTADES-20261026/README.md): 119 fallades resoltes, cap fallada nova; suite global 3.085 PASS / 270 FAIL. Increment separat sobre la candidata UC-044 #1329; vies llegades i USOC pendents explícits.
 
 **UC-044 · 26/10/2026:** [revisió d’integració i #1293 corregit amb 138 PASS focals](04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md), amb worker/MySQL/HTTP reals. [Comparació global posterior](04-casos-us/UC-044/10-suite-global-aillada-i-comparacio-main-2026-10-26.md): 2.963 PASS / 389 FAIL, amb les mateixes fallades que main instrumentat; hosting sense accés.

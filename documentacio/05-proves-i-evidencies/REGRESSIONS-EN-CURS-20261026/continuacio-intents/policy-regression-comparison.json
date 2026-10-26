@@ -1,0 +1,40 @@
+{
+  "baseline_source_commit": "e2b3938228a59ee8545bdbf8d6a7f8e4104f4f80",
+  "baseline_source_git_blob": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba",
+  "baseline_source_sha256": "fd4295008622cc652c47188e10997bc83988fe4a621464b143855b208614cc9f",
+  "candidate_source_sha256": "81a8e09c905108b7a95159d6722335a795c1b816234e3ca4c75f0b46b922118c",
+  "read_only_container_overlay": true,
+  "workspace_source_modified_by_overlay": false,
+  "same_candidate_test_file": true,
+  "before": {
+    "passed": 14,
+    "failed": 2
+  },
+  "candidate": {
+    "passed": 16,
+    "failed": 0
+  },
+  "cases_reproducing_defect": {
+    "Prisma\\Sif\\Tests\\Integration\\RedsysGiftPaymentIntentServiceTest::testFrozenGiftScopeIgnoresKeyOrderAndRejectsChangedIdentityOrTypes": {
+      "before": {
+        "status": "FAIL",
+        "message": "Gift retry changed the original confirmed gift scope"
+      },
+      "candidate": {
+        "status": "PASS",
+        "message": ""
+      }
+    },
+    "Prisma\\Sif\\Tests\\Integration\\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationFreezesRecipientAndDeclaredPayer": {
+      "before": {
+        "status": "FAIL",
+        "message": "Gift retry changed the original confirmed gift scope"
+      },
+      "candidate": {
+        "status": "PASS",
+        "message": ""
+      }
+    }
+  },
+  "log_sha256": "3c2bd7c00a69361b3bf72030652c7e2ee79227939a24a3ec5143f36054c835c2"
+}

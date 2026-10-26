@@ -11,6 +11,26 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class UsocValidationDecisionServiceTest
 {
+    public function testMysqlGeneratedActiveInscriptionIndexIsVerifiedAndEnforced(): void
+    {
+        $db = TestDatabase::fresh();
+        $schema = (new \Prisma\Sif\Database\UsocValidationSerializationSchemaInspector())->inspect($db);
+        Assert::same(true, $schema['ready']);
+        $insert = $db->prepare(
+            "INSERT INTO usoc_validation_decision
+                (UUID_DECISION,REQUEST_ID,CORRELATION_ID,ID_INSC,DESIRED_VALID_DESC,
+                 STATE,ACTOR_ID,LEGACY_BEFORE_VALID_DESC)
+             VALUES (UUID(),?,'synthetic-index-proof',880,1,'REQUESTED','qa',0)"
+        );
+        $insert->execute(['first-active-decision']);
+        $error = Assert::throws(\PDOException::class, fn () => $insert->execute(['second-active-decision']));
+        Assert::same(1062, $error->errorInfo[1]);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM usoc_validation_decision')->fetchColumn());
+        $db->exec("UPDATE usoc_validation_decision SET STATE='COMMITTED'");
+        $insert->execute(['second-active-decision']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM usoc_validation_decision')->fetchColumn());
+    }
+
     public function testBeginCreatesRequestedAndRetryAfterLegacyMutationAutoCommitsWithoutReapply(): void
     {
         $db = TestDatabase::fresh();
@@ -485,7 +505,7 @@ final class UsocValidationDecisionServiceTest
             throw new \RuntimeException('SIF_LEGACY_DB_DSN is required for USOC validation decision tests');
         }
 
-        TestDatabase::assertSafeTestConfig([
+        TestDatabase::assertSafeLegacyTestConfig([
             'env' => (string) getenv('SIF_ENV'),
             'db' => ['dsn' => $dsn],
         ]);
@@ -494,8 +514,8 @@ final class UsocValidationDecisionServiceTest
             \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
         ]);
         $actualDatabase = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if (!preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $actualDatabase)) {
-            throw new \RuntimeException('Refusing destructive legacy fixture outside sif_test*');
+        if (!preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $actualDatabase)) {
+            throw new \RuntimeException('Refusing destructive legacy fixture outside sif_legacy_test*');
         }
         $db->exec('DROP TABLE IF EXISTS inscripcions');
         $db->exec(

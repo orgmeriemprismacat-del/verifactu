@@ -1,0 +1,191 @@
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testRegistersOneBankReceiptAcrossTwoInvoices
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testExactRetryReusesSameBankReceiptPayment
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testSameReceiptWithDifferentDistributionConflicts
+[FAIL] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testClaimChannelReconcilesSameBankReceiptInsteadOfDuplicatingCharge: External receipt already exists with different invoice allocation semantics
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testProviderRefIsGloballyClaimedAcrossDifferentIdempotencyKeys
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testHistoricalBankRefClaimAliasStillProtectsSameReceipt
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testRejectsAllocationSumDifferentFromBankReceiptAmount
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testRejectsExternalReceiptIdsBeyondGlobalClaimSchemaLimit
+[PASS] Prisma\Sif\Tests\Integration\BankReceiptPaymentServiceTest::testAcceptsExternalReceiptAtGlobalClaimSchemaBoundary
+
+SIF_TEST_FILE_RESULT:{"passed":8,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testUc074AuditFunctionalKeyLookupHasAnIndex
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testHumanApprovalProducesReusableBoundUc074Evidence: UC-074 approval request reused with different evidence
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testHumanApprovalRejectsMissingFiscalJustificationBeforeMutation
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testHumanApprovalDoesNotTrustUnresolvedCallerScope
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testHumanApprovalRejectsRequestIdReusedForDifferentPayload
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testConcurrentApprovalKeyFailsClosedWhileHeldByAnotherMysqlSession
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testOneApprovalRequestCannotAuthorizeDifferentInvoices
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testFiscalApprovalIsInvalidatedIfOriginalFiscalSourceChanges
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionApprovalServiceTest::testExplicitBusinessKeyCanBeReusedWithDifferentSignedTransportIds: UC-074 approval request reused with different evidence
+
+SIF_TEST_FILE_RESULT:{"passed":7,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testAuthorizedHumanApprovalPersistsExecutableUc74Decision: Expected array (
+  'amount' => '-40.00',
+  'reason' => 'DEVOLUCIO_PARCIAL',
+  'mode' => 'DIFERENCIES',
+  'concept' => 'Rectificacio parcial',
+), got array (
+  'mode' => 'DIFERENCIES',
+  'amount' => '-40.00',
+  'reason' => 'DEVOLUCIO_PARCIAL',
+  'concept' => 'Rectificacio parcial',
+)
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testEquivalentApprovalReusesSameDecisionEvent
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsActorThatOnlyHasUc005RectificationScope
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsOversizedAuditActorBeforePersistence
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsCallerOwnedPolicyOrDecisionFields
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsNativeAeatOrUnknownCorrectionFields
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsOversizedAndUnknownNestedApprovalPayload
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsCorrectedBillingIdentityThatAeatMapperWouldReject
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRecipientCorrectionMustBeR4SubstitutionAndMonetaryNeutral
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testApprovesSimpleTaxedRectificationWithExplicitFiscalBlock
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsAeAtRejectedOriginalBecauseItRequiresSubsanation
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsDivergentInvoiceAndFiscalRecordAeatState
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsR5ForF1AndBlocksF2UntilAccredited: Expected exception code 409, got 422
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testRejectsAlreadyRectificativeSourceInvoice
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testMoneyNormalizationIsExactAndRejectsExcessPrecision
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionClassifierTest::testDoesNotApproveCorrectionThatUc005CannotExecute
+
+SIF_TEST_FILE_RESULT:{"passed":14,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionUc005EndToEndTest::testAuthorizedUc74DecisionFeedsUc005PreviewAndAtomicConfirm: UC-074 approval lacks a valid original source fingerprint
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionUc005EndToEndTest::testSubstitutionPersistsCorrectedBillingWithoutMutatingOriginal: UC-074 approval lacks a valid original source fingerprint
+[FAIL] Prisma\Sif\Tests\Integration\FiscalCorrectionUc005EndToEndTest::testConfirmRollsBackWhenAeatStateChangesAfterPreview: Expected 0, got 1
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionUc005EndToEndTest::testUc005RejectsDecisionWhenApprovedOriginalSourceWasMutated
+[PASS] Prisma\Sif\Tests\Integration\FiscalCorrectionUc005EndToEndTest::testUc005RejectsDecisionWhenAeatBecomesRejectedAfterApproval
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":3}
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryNormalAccepted
+[FAIL] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryRectification: Expected 2, got 1
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryCancellation
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryRejected
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryAcceptedWithErrors
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryTimeoutHoldsAndBlocksLaterChainRecords
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryDuplicateIsTerminalButRequiresReview
+[PASS] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::testBatteryRecoveryReconcilesBeforeContinuingChain
+
+SIF_TEST_FILE_RESULT:{"passed":7,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\InvoiceFiscalFamilyQueryTest::testEnrollmentSearchIncludesHistoricalRectificationThroughFiscalFamily
+[FAIL] Prisma\Sif\Tests\Integration\InvoiceFiscalFamilyQueryTest::testMultiParticipantRectificationSearchStillHonoursResolvedInvoiceScope: Expected '0,0', got ''
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\InvoiceTypeCoverageAuditServiceTest::testReportsF3AbsentWhenThereAreNoF3Invoices: Historical invoice requires one consistent legacy invoice ID
+[FAIL] Prisma\Sif\Tests\Integration\InvoiceTypeCoverageAuditServiceTest::testDetectsF3WithoutChangingAnyInvoice: Historical invoice requires one consistent legacy invoice ID
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\LegacyGroupPaymentProjectionTest::testCumulativeProjectionIsIdempotentAndActivatesMorososOnlyWhenFullyPaid: Prisma\Sif\Service\LegacySyncService::syncGroupPaymentProjection(): Argument #2 ($legacyDb) must be of type PDO, array given, called in /workspace/work/uc044/sif/tests/Integration/LegacyGroupPaymentProjectionTest.php on line 39
+[FAIL] Prisma\Sif\Tests\Integration\LegacyGroupPaymentProjectionTest::testProjectionFailsClosedWhenLegacyIsAheadOfSif: Expected exception Prisma\Sif\Exception\SifException, got TypeError
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\LegacyRelationsTest::testFactRelsPreservesLegacyIdentifiers
+[FAIL] Prisma\Sif\Tests\Integration\LegacyRelationsTest::testLegacySyncRunsOnlyWhenCalledAfterSifSuccess: Expected 1, got 2
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRegistersInstallmentsAgainstExistingInvoiceWithoutDuplicatingFiscalRecord
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testLegacyProviderReferenceReplayPreservesOriginalPayment
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRegistersTwoEqualInstallmentsWhenTheyHaveDifferentEventIdentifiers
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRegistersInstallmentByVisibleInvoiceNumber
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsInstallmentForInscriptionOutsideInvoiceCoverage
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsInstallmentAbovePendingInvoiceBalance
+[FAIL] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testReconcilesExistingTransferInsteadOfCreatingSecondManualCharge: UC002 replay payment source or method changed
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsCrossChannelReferenceWhenAmountDiffers
+[FAIL] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testReconcilesExistingRedsysLikeDsOrderInsteadOfCreatingSecondCharge: UC002 replay payment source or method changed
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsOrdinaryReceiptRelabellingWithoutDuplicatingPayment
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsUnknownInvoiceBeforeRegisteringInstallment
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testNewInstallmentRejectsCancelledInvoiceWithNoPaymentWrites
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testNewInstallmentRejectsLinkedRectificationEvenIfStatusIsIssued
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testHistoricalConfirmedInstallmentReplayAfterCancellationIsReadOnly
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testNewLegacyInstallmentRollsBackWhenInvoiceLineCannotBeAttributed
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testRejectsNewDirectLegacyKeyWithoutImmutableEventIdentity
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testNewDirectManualChargeNeedsIndependentExternalReference
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testNewDirectManualChargeCannotInventRedsysOrder
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testSameExternalReceiptWithDistinctOperationIdCannotCreateSecondCharge
+[PASS] Prisma\Sif\Tests\Integration\ManualInstallmentPaymentServiceTest::testSameDirectOperationCannotRewriteExternalReference
+
+SIF_TEST_FILE_RESULT:{"passed":18,"failed":2}
+[FAIL] Prisma\Sif\Tests\Integration\ManualRectificationPreproductionScriptTest::testScriptBuildsRectificationProcessorWithoutPaymentsOrLegacySync: Expected string to contain 'SIF_ENV=production'
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\ManualRectificationPreviewScriptTest::testPreviewBuildsRectificationPayloadWithoutIssuingInvoice: Expected string to contain 'SIF_ENV=production'
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testIssuesRectificationInvoiceAndLinksOriginalInvoice
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testIssuesRectificationByVisibleInvoiceNumber
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testCatalanAliasesAreNormalizedBeforeIssuingAndLinking
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testOfficialDifferenceBuildsValidAeatRectificationSnapshot
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testOfficialSubstitutionBuildsRequiredRectifiedAmounts
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testRejectsUnknownOriginalInvoiceBeforeIssuingRectification
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testPersistsCatalanAliasesInRectificationLink
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testSubstitutionPersistsCorrectedBillingWithoutMutatingOriginal
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testExplicitTaxedFiscalBlockIsPersistedEndToEnd
+
+Warning: Undefined array key "original" in /workspace/work/uc044/sif/tests/Integration/ManualRectificationServiceTest.php on line 338
+
+Warning: Trying to access array offset on null in /workspace/work/uc044/sif/tests/Integration/ManualRectificationServiceTest.php on line 338
+[FAIL] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testRectificationUsesCurrentIssueYearInsteadOfOriginalInvoiceYear: Expected 'A2025/000123', got NULL
+[PASS] Prisma\Sif\Tests\Integration\ManualRectificationServiceTest::testLinkFailureRollsBackEntireRectificationGraph
+
+SIF_TEST_FILE_RESULT:{"passed":10,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersManualRefundAgainstExistingInvoiceByUuid
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testUsesExplicitRefundIdempotencyKeyAndReusesIt
+[FAIL] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testSameExternalRefundReferenceReusesAcrossDifferentKeys: Expected 1, got 0
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersRefundExitAgainstEnrollmentFundsIdempotently
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRollsBackRefundWhenCreditAlreadyConsumedTheEnrollmentFunds
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersFullRefundByVisibleInvoiceNumber
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRejectsUnknownInvoiceBeforeRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundUsesStudentInvoiceFundsEvenWhenUsocEntityFundsWereReceivedFirst
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundCannotConsumeEntityMoneyWhenStudentInvoiceFundsAreInsufficient
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundOfTransferredMoneyRequiresApprovedSourceOwnerFlow
+
+SIF_TEST_FILE_RESULT:{"passed":9,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testPreviewAndConfirmPersistAuditAndOperationalTrace: Expected 3, got 5
+[PASS] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testSubstitutionPreviewDoesNotMistakeFinalTotalForRefund
+[FAIL] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testEquivalentRetryReusesSameRectificationAfterOriginalBecomesRectified: Expected 3, got 5
+[FAIL] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal: Expected 3, got 5
+[FAIL] Prisma\Sif\Tests\Integration\RectificationCommandServiceTest::testConfirmRejectsChangedPayloadBeforeIssuing: Expected 0, got 1
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":4}
+[FAIL] Prisma\Sif\Tests\Integration\RectificationHttpEndpointTest::testEndpointIsSignedScopedAndDisabledByDefault: UC-005 endpoint must not trust inline fiscal classification from the request body
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\RectificationIntranetProxyContractTest::testIntegratedProxyRequiresSessionEditPermissionSameOriginCsrfAndSignedSifClient
+[PASS] Prisma\Sif\Tests\Integration\RectificationIntranetProxyContractTest::testIntegratedClientUsesDedicatedSignedRectificationEndpoint
+[FAIL] Prisma\Sif\Tests\Integration\RectificationIntranetProxyContractTest::testIntegratedPageAndJavascriptExposeOnlyCsrfAndPreviewConfirmContract: Expected string to contain 'SIF_UC005_RECTIFICATION_UI_ENABLED'
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testPackFullPaymentProjectsEachInscriptionBeforeJobCompletion: PACK legacy WEB projection has no SIF payment UUID
+[PASS] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testProcessorContainsCumulativeGroupPaymentProjectionHook
+[PASS] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testProcessorWithoutLegacySyncDoesNotTouchLegacyDatabase
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testRealPrismaStudentCheckoutDiscountFiftyThenForty
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testRealNormalCourseFiftyThenFortyAndDelayedCallbackReplay
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testCommercialCursObligationSupportsTwoReceipts
+[FAIL] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testMixedReceiptThirtyExistingTwentyNewReplaysExactly: Installment payment requires exactly one invoice allocation
+[FAIL] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testMixedReceiptAliasFailureThenReplayPreservesFiscalAndEconomicFacts: Installment payment requires exactly one invoice allocation
+[FAIL] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testCollectionAcrossTwoExistingInvoicesCreatesOneReceipt: Installment payment requires exactly one invoice allocation
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testFailureInFundLedgerRollsBackInvoiceReceiptAndLinks
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testMissingSignedDateBlocksNewIssuanceWithoutMutation
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testCorruptQueuedBillingSnapshotIsRejectedBeforeIssuance
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt
+[FAIL] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testMixedReceiptFundFailureRollsBackAllNewAssignments: Expected exception PDOException, got Prisma\Sif\Exception\SifException
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testProviderEnvelopeHashMismatchBlocksNewIssuance
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testConcurrentDuplicateReceiptIsExactlyOnce
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testConcurrentDifferentReceiptsCannotOverpayContract
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testTamperedFiscalAllocationReplayFailsWithoutMutation
+[PASS] Prisma\Sif\Tests\Integration\ReviewedCourseReceiptSettlementTest::testTamperedReplayCannotCreateAnotherReceipt
+
+SIF_TEST_FILE_RESULT:{"passed":12,"failed":4}
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testFirstEightyGoesToEarliestEnrollmentNotProportionally
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testNextHundredTwentyConservesTwentyAndHundred
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testOneCentNumericEnrollmentOrderAndExistingCoverage
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testFiscalBuilderKeepsPreviousCommercialDiscountAndIssuedNet
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testGlobalFundGuardRejectsInvoiceOrderThatSkipsEarlierEnrollment
+[FAIL] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testGlobalFundGuardAcceptsExactMixedAttribution: Mixed PACK/GRUP fund assignment skips an earlier pending enrollment
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedRouteCannotPayLaterIssuedInvoiceBeforeEarlierUnbilledEnrollment
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedCommercialGuardAcceptsFirstEightyThenTwentyAndHundred
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testMixedCommercialGuardRejectsIncompleteOrForeignFundOrigin
+[PASS] Prisma\Sif\Tests\Unit\SharedEnrollmentOrderedMixedReceiptTest::testOverpaymentOrDuplicatedFrozenLineFailsClosed
+
+SIF_TEST_FILE_RESULT:{"passed":9,"failed":1}
+103 passed, 33 failed

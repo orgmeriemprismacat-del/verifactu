@@ -1,0 +1,18 @@
+[
+  "sif/tests/Database/MigrationInfrastructureTest.php",
+  "sif/tests/Integration/IncidentConcurrencyTest.php",
+  "sif/tests/Integration/IncidentLifecycleTest.php",
+  "sif/tests/Integration/IncidentNotificationSyncPageTest.php",
+  "sif/tests/Integration/IncidentOpenJournalAtomicTest.php",
+  "sif/tests/Integration/IncidentReadProjectionTest.php",
+  "sif/tests/Integration/InvoiceQueryScriptTest.php",
+  "sif/tests/Integration/ReadinessExecutionTest.php",
+  "sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php",
+  "sif/tests/Integration/UsocValidationDecisionServiceTest.php",
+  "sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php",
+  "sif/tests/Unit/RuntimeSecretsConfigTest.php",
+  "sif/tests/Unit/LegacyTestDatabaseSafetyTest.php",
+  "sif/tests/Unit/GroupBillingConfirmationPolicyTest.php",
+  "sif/tests/Integration/RedsysPackPreproductionBoundaryTest.php",
+  "sif/tests/Integration/VersionPanelUiContractTest.php"
+]

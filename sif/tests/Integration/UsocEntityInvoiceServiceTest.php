@@ -92,6 +92,10 @@ final class UsocEntityInvoiceServiceTest
             $this->courseRow(),
             $this->inscriptionRow(),
             $this->courseRow(),
+            $this->inscriptionRow(),
+            $this->courseRow(),
+            $this->inscriptionRow(),
+            $this->courseRow(),
         ]);
         $service = $this->service($sifDb);
         $studentInvoice = $this->seedStudentInvoice($sifDb);
@@ -184,16 +188,17 @@ final class UsocEntityInvoiceServiceTest
             'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:980|ORDER:NOCASE',
             'source_channel' => 'REDSYS',
             'totals' => [
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ],
             'lines' => [[
-                'unit_price' => '75.00',
-                'base' => '75.00',
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'source_id' => 880,
+                'unit_price' => '10.00',
+                'base' => '10.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ]],
             'relations' => [[
                 'source_type' => 'INSCRIPCIO',
@@ -304,7 +309,7 @@ final class UsocEntityInvoiceServiceTest
 
         $input = $this->entityInput();
         $input['student_invoice_uuid'] = $studentInvoice['uuid_factura'];
-        $input['student_amount'] = '74.00';
+        $input['student_amount'] = '9.00';
 
         Assert::throws(SifException::class, function () use ($sifDb, $legacyDb, $service, $input): void {
             $service->issueEntityFromExplicitInput($sifDb, $legacyDb, $input);
@@ -340,16 +345,17 @@ final class UsocEntityInvoiceServiceTest
             'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:980|ORDER:ORDERUSOC980',
             'source_channel' => 'REDSYS',
             'totals' => [
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ],
             'lines' => [[
-                'unit_price' => '75.00',
-                'base' => '75.00',
-                'import_base' => '75.00',
-                'taxable_base' => '75.00',
-                'total' => '75.00',
+                'source_id' => $inscriptionId,
+                'unit_price' => '10.00',
+                'base' => '10.00',
+                'import_base' => '10.00',
+                'taxable_base' => '10.00',
+                'total' => '10.00',
             ]],
             'relations' => [[
                 'source_type' => 'INSCRIPCIO',
@@ -367,7 +373,7 @@ final class UsocEntityInvoiceServiceTest
             $inscriptionId,
             980,
             (string) $invoice['uuid_factura'],
-            '75.00',
+            '10.00',
             '25.00',
             'ORDERUSOC980'
         );
@@ -390,7 +396,7 @@ final class UsocEntityInvoiceServiceTest
         return [
             'idpag' => 980,
             'id_insc' => 880,
-            'student_amount' => '75.00',
+            'student_amount' => '10.00',
             'amount' => '25.00',
             'student_invoice_uuid' => '11111111-2222-3333-4444-555555555555',
             'created_by' => 'usoc-entity-preprod',
@@ -400,6 +406,7 @@ final class UsocEntityInvoiceServiceTest
                 'address' => 'Carrer Entitat 1',
                 'cp' => '08001',
                 'city' => 'Barcelona',
+                'province' => 'Barcelona',
                 'country' => 'ES',
                 'email' => 'facturacio@usoc.example.test',
             ],
@@ -421,7 +428,7 @@ final class UsocEntityInvoiceServiceTest
             'Codi_Postal' => '08002',
             'Poblacio' => 'Barcelona',
             'FACTURA_RELACIONADA' => 1880,
-            'A_PAGAR' => '75.00',
+            'A_PAGAR' => '10.00',
             'PAGAMENT' => 1,
             'IDPAG' => 980,
             'TIPUS_DESC' => 4,
@@ -435,6 +442,7 @@ final class UsocEntityInvoiceServiceTest
     {
         return [
             'NOM_CURS' => 'Comunicacio assertiva',
+            'ID_PREU' => 77,
             'DATAI' => '2026-06-10',
             'DATAF' => '2026-06-20',
             'HORES' => 12,
@@ -455,11 +463,28 @@ final class UsocEntityLegacySpyPdo extends \PDO
     {
         $this->preparedSql[] = $query;
 
-        return new UsocEntityLegacySpyStatement($this);
+        return new UsocEntityLegacySpyStatement($this, $query);
     }
 
-    public function nextRow(): mixed
+    public function nextRow(string $sql): mixed
     {
+        // Explicit synthetic WEB classification and approved quote for 880/980.
+        // These reads must not consume the queued inscription/course snapshots.
+        if (str_contains($sql, 'SELECT USOC_PAYMENT_MODEL, ENTITAT')) {
+            return ['USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING', 'ENTITAT' => 'USOC'];
+        }
+        if (str_contains($sql, 'FROM usoc_enrollment_contract_quote q')) {
+            return [
+                'ID_INSC' => 880, 'IDPAG' => 980, 'ID_PREU' => 77,
+                'COURSE_YEAR' => 2026, 'COURSE_MONTH' => '06', 'COURSE_CODE' => 'COM',
+                'CONTRACT_REF' => 'SYNTHETIC-UC013-CONTRACT',
+                'APPROVAL_REF' => 'SYNTHETIC-UC013-APPROVAL', 'APPROVED_BY' => 'test-only',
+                'APPROVED_AT' => '2026-01-01 00:00:00', 'VALID_UNTIL' => null,
+                'REVOKED_QUOTE_ID' => null, 'BASE_AMOUNT' => '100.00',
+                'DISCOUNT_AMOUNT' => '65.00', 'CONTRACT_AMOUNT' => '35.00',
+                'STUDENT_AMOUNT' => '10.00', 'ENTITY_AMOUNT' => '25.00',
+            ];
+        }
         if ($this->rows === []) {
             return false;
         }
@@ -477,14 +502,14 @@ final class UsocEntityLegacySpyStatement extends \PDOStatement
 {
     private mixed $row = null;
 
-    public function __construct(private UsocEntityLegacySpyPdo $db)
+    public function __construct(private UsocEntityLegacySpyPdo $db, private string $sql)
     {
     }
 
     public function execute(?array $params = null): bool
     {
         $this->db->recordParams($params);
-        $this->row = $this->db->nextRow();
+        $this->row = $this->db->nextRow($this->sql);
 
         return true;
     }
@@ -495,5 +520,11 @@ final class UsocEntityLegacySpyStatement extends \PDOStatement
         $this->row = false;
 
         return $row;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return is_array($row) ? [$row] : [];
     }
 }

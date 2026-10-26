@@ -20,10 +20,10 @@ try {
     if ($selector === null) {
         usage('preview');
     }
-    $config = require dirname(__DIR__) . '/config/sif.php';
+    require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
     (new RectificationCliExecutionPolicy())->assertAllowed(
-        (string) ($config['env'] ?? 'unknown'),
+        (string) (getenv('SIF_ENV') ?: 'local'),
         $input,
         false,
         filter_var(
@@ -31,6 +31,7 @@ try {
             FILTER_VALIDATE_BOOLEAN
         )
     );
+    $config = require dirname(__DIR__) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
     $invoice = loadManualRectificationInvoice($sifDb, $selector);
     $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input);

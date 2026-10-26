@@ -185,6 +185,7 @@ final class NovicePromotionPostPaymentFlowTest
                 'ADRECA' => 'Carrer Test 1',
                 'Codi_Postal' => '08001',
                 'Poblacio' => 'Barcelona',
+                'Provincia' => 'Barcelona',
                 'FACTURA_RELACIONADA' => null,
                 'A_PAGAR' => $amount,
                 'INSC CURS' => '1',

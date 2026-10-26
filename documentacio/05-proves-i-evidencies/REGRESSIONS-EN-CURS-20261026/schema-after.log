@@ -1,0 +1,17 @@
+PASS: canonical index and generated expression
+PASS: MySQL 8.4 metadata escapes literal quotes
+PASS: escaped wrong state still rejected
+PASS: missing index
+PASS: nonunique index
+PASS: composite unique does not serialize inscription alone
+PASS: wrong index column
+PASS: missing generated column
+PASS: ordinary column
+PASS: virtual column rejected
+PASS: wrong active state rejected
+PASS: different partition key rejected
+PASS: pending replay requires schema
+PASS: pending replay with canonical schema
+PASS: completed replay remains readable without schema
+PASS: another actor rejected before schema
+UC019 schema policy: 16 PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)

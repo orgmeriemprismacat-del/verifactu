@@ -1221,6 +1221,7 @@ final class SifVersionServiceTest
 
             $tampered = $verifier->verify($db, $uuid);
             Assert::same(false, $tampered['ok']);
+            Assert::same(false, $tampered['checks']['runtime_complete']);
             Assert::same(true, $tampered['checks']['audit_activation_single']);
             Assert::same(false, $tampered['checks']['audit_activation_matches_journal']);
             Assert::same(true, $tampered['checks']['operational_activation_single']);
@@ -1250,6 +1251,7 @@ final class SifVersionServiceTest
                    AND SOURCE_ID = ?"
             )->execute([(string) $activationRow['ACTOR_ROLE'], $uuid]);
 
+            $this->restoreUc010TraceImmutabilityTriggers($db);
             $restored = $verifier->verify($db, $uuid);
             Assert::same(true, $restored['ok']);
 
@@ -1274,6 +1276,15 @@ final class SifVersionServiceTest
             );
             $operationalSnapshot->execute([$uuid]);
             $originalOperationalAfterHash = (string) $operationalSnapshot->fetchColumn();
+
+            foreach ([
+                'trg_sif_audit_event_uc010_no_update',
+                'trg_sif_audit_event_uc010_no_delete',
+                'trg_operational_event_uc010_no_update',
+                'trg_operational_event_uc010_no_delete',
+            ] as $triggerName) {
+                $db->exec('DROP TRIGGER IF EXISTS ' . $triggerName);
+            }
 
             $db->prepare(
                 "UPDATE sif_audit_event
@@ -1310,6 +1321,7 @@ final class SifVersionServiceTest
                    AND SOURCE_ID = ?"
             )->execute([$originalOperationalAfterHash, $uuid]);
 
+            $this->restoreUc010TraceImmutabilityTriggers($db);
             $snapshotRestored = $verifier->verify($db, $uuid);
             Assert::same(true, $snapshotRestored['ok']);
 

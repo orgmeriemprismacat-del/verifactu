@@ -42,14 +42,31 @@ final class FiscalLifecycleCoverageTest
         $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'BATTERY|RECTIFICATION|ORIGINAL',
         ]));
-        $rectification = $this->rectificationService($db)->issueByUuid(
-            $db,
-            $original['uuid_factura'],
-            [
+        $input = [
                 'amount' => '-40.00',
                 'reason' => 'DEVOLUCIO_PARCIAL',
                 'mode' => 'DIFERENCIES',
-            ]
+        ];
+        $classification = [
+            'decision' => 'RECTIFICATION', 'source_uc' => 'UC-74',
+            'reason_code' => 'AMOUNT_DECREASE', 'policy_version' => '2026-10',
+            'invoice_type' => 'R1', 'rectification_mode' => 'DIFERENCIES',
+        ];
+        $actor = ['actor_id' => 'synthetic-fiscal-operator', 'roles' => ['FACTURACIO'],
+            'request_id' => 'battery-rectification', 'source_channel' => 'INTERNAL_API',
+            'rectification_role' => 'FACTURACIO',
+            'rectification_scope' => ['preview' => true, 'issue' => true]];
+        $commands = new \Prisma\Sif\Service\RectificationCommandService(
+            $db, new ManualPaymentInvoiceRepository(), new ManualRectificationPayloadBuilder(),
+            $this->rectificationService($db), new \Prisma\Sif\Service\FiscalCorrectionDecisionGuard(),
+            new \Prisma\Sif\Service\PayloadIdempotencyValidator(),
+            new \Prisma\Sif\Repository\SifAuditEventRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+            new \Prisma\Sif\Repository\OperationalEventRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+            'test'
+        );
+        $preview = $commands->preview($actor, $original['uuid_factura'], $input, $classification);
+        $rectification = $commands->confirm(
+            $actor, $original['uuid_factura'], $input, $classification, $preview['fingerprint']
         );
 
         $batch = $this->processor($db, $this->terminalTransport('ACCEPTED'))->processBatch(10);
