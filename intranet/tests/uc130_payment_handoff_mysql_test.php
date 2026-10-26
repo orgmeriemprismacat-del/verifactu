@@ -41,6 +41,27 @@ $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'stale-version',2
 $queued=$handoff->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1);
 $check($queued['state']==='QUEUED'&&$queued['owner_snapshot_verified']===false&&$queued['payment_authorized']===false,'durable queue is not owner acceptance or payment');
 $check($queued['enrollment_ids']===[1,2]&&$queued['total_cents']===16000,'confirmed price snapshot durable');
+
+// REVIEW is an incident state, not a valid source for any new owner action.
+// The historical request journal remains readable; fixtures restore QUEUED
+// explicitly after testing so that all existing happy-path cases still run.
+$intra->prepare("UPDATE uc130_payment_handoff SET state='REVIEW' WHERE handoff_id=?")
+    ->execute([$queued['handoff_id']]);
+$reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'review-new-request',1),409,
+    'REVIEW outbox cannot be reused for a new prepare request');
+$reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
+    'REVIEW outbox cannot be exported to the owner');
+$reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'review-owner-verify'),409,
+    'REVIEW outbox cannot turn itself into ACKNOWLEDGED');
+$check($handoff->status('secretaria',$groupId,$queued['handoff_id'])['state']==='REVIEW',
+    'REVIEW is still visible read-only to authorized staff');
+$check($handoff->requestStatus('secretaria',$groupId,'prepare-1')['state']==='COMMITTED',
+    'original journal remains recoverable after an operator review flag');
+$check((int)$intra->query('SELECT COUNT(*) FROM uc130_payment_handoff_request')->fetchColumn()===1,
+    'failed REVIEW actions create no additional request journal');
+$intra->prepare("UPDATE uc130_payment_handoff SET state='QUEUED' WHERE handoff_id=?")
+    ->execute([$queued['handoff_id']]);
+
 $check($handoff->prepare('secretaria',$groupId,[2,1],[],'prepare-1',1)==$queued,'prepare replay exact canonical scope');
 $offline=new CommercialPaymentHandoff($intra,new HandoffSources(),null);
 $check($offline->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1)==$queued,'replay during SIF outage uses journal');
