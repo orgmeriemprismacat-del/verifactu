@@ -37,9 +37,14 @@ final class Uc049PreviewSummaryPolicy
             || !is_string($subject) || $subject === ''
             || strlen($subject) > 180
             || strpbrk($subject, "\r\n\0") !== false
+            || preg_match('//u', $subject) !== 1
+            || preg_match('/[\\p{C}<>]/u', $subject) === 1
             || !is_string($body) || $body === ''
             || strlen($body) > 1000
             || str_contains($body, "\0")
+            || preg_match('//u', $body) !== 1
+            || preg_match('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/', $body) === 1
+            || preg_match('/[\\p{Cf}<>]/u', $body) === 1
             || ($review['recipient_authorization'] ?? null) !== 'NOT_PROVEN'
             || ($review['send_allowed'] ?? null) !== false
             || ($review['outbox_queued'] ?? null) !== false
