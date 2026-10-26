@@ -7,8 +7,13 @@ final class Uc001ReadChannelGate
 {
     public static function assertReady(string $flag): void
     {
-        if (getenv($flag) !== '1' || !in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
+        $environment = getenv('SIF_ENV');
+        if (getenv($flag) !== '1' || !in_array($environment, ['development', 'test', 'preproduction', 'production'], true)) {
             throw new RuntimeException('Canal de consulta pendent de validacio', 503);
+        }
+        if (in_array($environment, ['preproduction', 'production'], true)) {
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
+            IntranetIdentityEnvironment::assertPrepared();
         }
         foreach ([
             'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
@@ -41,7 +46,15 @@ final class Uc001ReadChannelGate
             && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
         $development = $environment === 'development' && $scheme === 'https'
             && $host === 'pay-dev.prisma.cat' && (!isset($parts['port']) || $parts['port'] === 443);
-        if (!$local && !$development) throw new RuntimeException('Endpoint SIF fora de l entorn de consulta', 503);
+        $prepared = false;
+        if (in_array($environment, ['preproduction', 'production'], true)) {
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
+            IntranetIdentityEnvironment::assertPrepared();
+            $expected = $environment === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay.prisma.cat';
+            $prepared = $scheme === 'https' && $host === $expected
+                && (!isset($parts['port']) || $parts['port'] === 443);
+        }
+        if (!$local && !$development && !$prepared) throw new RuntimeException('Endpoint SIF fora de l entorn de consulta', 503);
         $secret = getenv('SIF_INTERNAL_API_SECRET');
         $keyId = getenv('SIF_INTERNAL_API_KEY_ID');
         if (!is_string($secret) || strlen($secret) < 32 || !is_string($keyId)

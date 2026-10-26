@@ -1,0 +1,13 @@
+[PASS] UC054 redacted bootstrap attempts_zero
+[PASS] UC054 redacted bootstrap attempts_whitespace
+[PASS] UC054 redacted bootstrap attempts_text
+[PASS] UC054 redacted bootstrap attempts_overflow
+[PASS] UC054 redacted bootstrap backoff_zero
+[PASS] UC054 redacted bootstrap inverted_backoff
+[PASS] UC054 redacted bootstrap stale_seconds_1
+[PASS] UC054 redacted bootstrap stale_seconds_59
+[PASS] UC054 redacted bootstrap stale_seconds_0
+[PASS] UC054 redacted bootstrap stale_seconds_spaced
+[PASS] UC054 redacted bootstrap stale_seconds_non_numeric
+[PASS] UC054 redacted bootstrap stale_seconds_overflow
+[PASS] UC054 redacted bootstrap malformed_private_ini

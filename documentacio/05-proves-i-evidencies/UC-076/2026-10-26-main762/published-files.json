@@ -1,0 +1,93 @@
+{
+  "commit": "46068cc62677eaabec96e32fcf9a9a37c6c4b7d0",
+  "results": [
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-invoice-selection.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/js/uc076-invoice-selection.js",
+      "ok": true
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "ok": true
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "ok": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "ok": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "ok": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "ok": true
+    },
+    {
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "ok": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "ok": true
+    },
+    {
+      "path": "sif/config/sif.php",
+      "ok": true
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "ok": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+      "ok": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+      "ok": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php",
+      "ok": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json",
+      "ok": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/11-reconciliacio-main-762-2026-10-26.md",
+      "ok": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main762/results.json",
+      "ok": true
+    }
+  ]
+}

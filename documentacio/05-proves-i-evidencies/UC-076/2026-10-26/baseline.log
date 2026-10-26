@@ -1,0 +1,26 @@
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testPreservesTextAliasesAndOriginalRecord
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testRejectsNonTextReasonsAndKinds: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testRejectsNonTextTraceAndExplanationFields: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testNullOptionalTextKeepsItsExistingMeaning
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testFingerprintIgnoresKeyOrderButDetectsCorrectionChanges
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testEveryModeBuildsValidXmlWithoutChangingTheInvoiceIdentity
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testCorrectedFieldsCannotReplaceAnyInvoiceIdentityField
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testSubsanationStatesMatchTheCanonicalFourModeTable
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testUncertainQueueOrAnyPriorAttemptBlocksMissingRecordMode
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testOfficialFirstRecordHashVector
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testAltaXsdEscapingAndStableRetry
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testParsesAllLineStates
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes
+[PASS][static-source-contract] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments
+[PASS][static-source-contract] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync
+23 PASS, 2 FAIL; MySQL/HTTP/AEAT/hosting NO EXECUTAT

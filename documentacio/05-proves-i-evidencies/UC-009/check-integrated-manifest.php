@@ -375,12 +375,15 @@ foreach ([
     'ajax/consultar_estat_pagament_pack.php',
     'js1619773569/pay-pack-return.js',
     'respostaPagamentPack.php',
+    // Revalidated against integrated UC015 main7bfe070; exact private sources.
+    'inc/PackIntentResponseGuard.php',
+    'inc/PackPaymentConfirmationPost.php',
 ] as $packPrivateDependency) {
     if (!in_array($packPrivateDependency, $webDependencies, true)) {
         $failures[] = 'Merged PACK return dependency missing from private PAY: ' . $packPrivateDependency;
     }
 }
-if (count($webDependencies) !== 81) {
+if (count($webDependencies) !== 83) {
     $failures[] = 'PAY private dependency inventory changed; revalidate current main';
 }
 

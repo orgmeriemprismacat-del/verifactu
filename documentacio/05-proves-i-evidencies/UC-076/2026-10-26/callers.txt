@@ -1,0 +1,75 @@
+CANONICAL MAIN + CODE FIX
+sif/scripts/process-fiscal-record.php:27:    $service = new FiscalRecordService(
+sif/scripts/process-fiscal-record.php:37:            ? $service->createCancellationByUuid($selector['value'], $input)
+sif/scripts/process-fiscal-record.php:38:            : $service->createCancellationByNumVisible($selector['value'], $input);
+sif/scripts/process-fiscal-record.php:41:            ? $service->createSubsanationByUuid($selector['value'], $input)
+sif/scripts/process-fiscal-record.php:42:            : $service->createSubsanationByNumVisible($selector['value'], $input);
+sif/src/Service/FiscalRecordService.php:20:    public function createCancellationByUuid(string $uuidFactura, array $input): array
+sif/src/Service/FiscalRecordService.php:25:    public function createCancellationByNumVisible(string $numVisible, array $input): array
+sif/src/Service/FiscalRecordService.php:30:    public function createSubsanationByUuid(string $uuidFactura, array $input): array
+sif/src/Service/FiscalRecordService.php:35:    public function createSubsanationByNumVisible(string $numVisible, array $input): array
+sif/tests/Integration/AeatWorkflowTest.php:23:        return new FiscalRecordService(new TransactionRunner($db), new ManualPaymentInvoiceRepository(),
+sif/tests/Integration/AeatWorkflowTest.php:43:        $correction = $service->createSubsanationByUuid($first['uuid_factura'], $input);
+sif/tests/Integration/AeatWorkflowTest.php:44:        Assert::same(true, $service->createSubsanationByUuid($first['uuid_factura'], $input)['idempotency_reused']);
+sif/tests/Integration/AeatWorkflowTest.php:50:        $service->createCancellationByUuid($first['uuid_factura'], [
+sif/tests/Integration/AeatWorkflowTest.php:71:        $this->service($db)->createCancellationByUuid($first['uuid_factura'], $input);
+sif/tests/Integration/AeatWorkflowTest.php:73:            fn () => $this->service($db)->createCancellationByUuid($second['uuid_factura'], $input), 409);
+sif/tests/Integration/FiscalRecordScriptsTest.php:20:        foreach (['createCancellation', 'createSubsanation', 'new PaymentService(', 'new InvoiceService('] as $forbidden) {
+sif/tests/Integration/FiscalRecordScriptsTest.php:31:        Assert::stringContainsString('new FiscalRecordService(', $source);
+sif/tests/Integration/FiscalRecordScriptsTest.php:33:        Assert::stringContainsString('createCancellationByUuid', $source);
+sif/tests/Integration/FiscalRecordScriptsTest.php:34:        Assert::stringContainsString('createSubsanationByNumVisible', $source);
+sif/tests/Integration/FiscalLifecycleCoverageTest.php:78:        $this->fiscalRecordService($db)->createCancellationByUuid(
+sif/tests/Integration/FiscalLifecycleCoverageTest.php:277:        return new FiscalRecordService(
+sif/tests/Integration/FiscalRecordServiceTest.php:24:        $first = $this->service($db)->createCancellationByUuid($invoice['uuid_factura'], $input);
+sif/tests/Integration/FiscalRecordServiceTest.php:25:        $second = $this->service($db)->createCancellationByUuid($invoice['uuid_factura'], $input);
+sif/tests/Integration/FiscalRecordServiceTest.php:55:        $result = $this->service($db)->createSubsanationByNumVisible($invoice['num_visible'], [
+sif/tests/Integration/FiscalRecordServiceTest.php:91:            $this->service($db)->createCancellationByUuid('historical-uuid', ['reason' => 'ERROR']);
+sif/tests/Integration/FiscalRecordServiceTest.php:104:        $service->createCancellationByUuid($invoice['uuid_factura'], ['reason' => 'FIRST_REASON']);
+sif/tests/Integration/FiscalRecordServiceTest.php:107:            $service->createCancellationByUuid($invoice['uuid_factura'], ['reason' => 'SECOND_REASON']);
+sif/tests/Integration/FiscalRecordServiceTest.php:135:            $service->createSubsanationByUuid($invoice['uuid_factura'], [
+sif/tests/Integration/FiscalRecordServiceTest.php:175:        return new FiscalRecordService(
+
+OWNER #1316 EXACT
+sif/scripts/process-fiscal-record.php:36:    $service = new FiscalRecordService(
+sif/scripts/process-fiscal-record.php:52:            ? $service->createCancellationByUuid($selector['value'], $input)
+sif/scripts/process-fiscal-record.php:53:            : $service->createCancellationByNumVisible($selector['value'], $input);
+sif/scripts/process-fiscal-record.php:56:            ? $service->createSubsanationByUuid($selector['value'], $input)
+sif/scripts/process-fiscal-record.php:57:            : $service->createSubsanationByNumVisible($selector['value'], $input);
+sif/public/api/factures/fiscal-record-correction.php:130:    $service = new FiscalRecordService(
+sif/tests/Integration/AeatWorkflowTest.php:23:        return new FiscalRecordService(new TransactionRunner($db), new ManualPaymentInvoiceRepository(),
+sif/tests/Integration/AeatWorkflowTest.php:43:        $correction = $service->createSubsanationByUuid($first['uuid_factura'], $input);
+sif/tests/Integration/AeatWorkflowTest.php:44:        Assert::same(true, $service->createSubsanationByUuid($first['uuid_factura'], $input)['idempotency_reused']);
+sif/tests/Integration/AeatWorkflowTest.php:50:        $service->createCancellationByUuid($first['uuid_factura'], [
+sif/tests/Integration/AeatWorkflowTest.php:71:        $this->service($db)->createCancellationByUuid($first['uuid_factura'], $input);
+sif/tests/Integration/AeatWorkflowTest.php:73:            fn () => $this->service($db)->createCancellationByUuid($second['uuid_factura'], $input), 409);
+sif/tests/Integration/FiscalRecordUc074BoundaryTest.php:256:        $legacyWriter = new FiscalRecordService(
+sif/tests/Integration/FiscalRecordUc074BoundaryTest.php:268:        $legacyWriter->createCancellationByUuid($issued['uuid_factura'], $oldInput);
+sif/tests/Integration/FiscalRecordUc074BoundaryTest.php:338:        $legacy = new FiscalRecordService(
+sif/tests/Integration/FiscalRecordUc074BoundaryTest.php:375:        return new FiscalRecordService(
+sif/tests/Integration/FiscalLifecycleCoverageTest.php:78:        $this->fiscalRecordService($db)->createCancellationByUuid(
+sif/tests/Integration/FiscalLifecycleCoverageTest.php:277:        return new FiscalRecordService(
+sif/tests/Integration/FiscalRecordScriptsTest.php:20:        foreach (['createCancellation', 'createSubsanation', 'new PaymentService(', 'new InvoiceService('] as $forbidden) {
+sif/tests/Integration/FiscalRecordScriptsTest.php:31:        Assert::stringContainsString('new FiscalRecordService(', $source);
+sif/tests/Integration/FiscalRecordScriptsTest.php:33:        Assert::stringContainsString('createCancellationByUuid', $source);
+sif/tests/Integration/FiscalRecordScriptsTest.php:34:        Assert::stringContainsString('createSubsanationByNumVisible', $source);
+sif/tests/Integration/FiscalRecordServiceTest.php:22:        $default = new FiscalRecordService(
+sif/tests/Integration/FiscalRecordServiceTest.php:29:            'createCancellationByUuid',
+sif/tests/Integration/FiscalRecordServiceTest.php:30:            'createCancellationByNumVisible',
+sif/tests/Integration/FiscalRecordServiceTest.php:31:            'createSubsanationByUuid',
+sif/tests/Integration/FiscalRecordServiceTest.php:32:            'createSubsanationByNumVisible',
+sif/tests/Integration/FiscalRecordServiceTest.php:50:        $first = $this->service($db)->createCancellationByUuid($invoice['uuid_factura'], $input);
+sif/tests/Integration/FiscalRecordServiceTest.php:51:        $second = $this->service($db)->createCancellationByUuid($invoice['uuid_factura'], $input);
+sif/tests/Integration/FiscalRecordServiceTest.php:81:        $result = $this->service($db)->createSubsanationByNumVisible($invoice['num_visible'], [
+sif/tests/Integration/FiscalRecordServiceTest.php:117:            $this->service($db)->createCancellationByUuid('historical-uuid', ['reason' => 'ERROR']);
+sif/tests/Integration/FiscalRecordServiceTest.php:130:        $service->createCancellationByUuid($invoice['uuid_factura'], ['reason' => 'FIRST_REASON']);
+sif/tests/Integration/FiscalRecordServiceTest.php:133:            $service->createCancellationByUuid($invoice['uuid_factura'], ['reason' => 'SECOND_REASON']);
+sif/tests/Integration/FiscalRecordServiceTest.php:161:            $service->createSubsanationByUuid($invoice['uuid_factura'], [
+sif/tests/Integration/FiscalRecordServiceTest.php:201:        return new FiscalRecordService(
+sif/src/Service/FiscalRecordService.php:23:    public function createCancellationByUuid(string $uuidFactura, array $input): array
+sif/src/Service/FiscalRecordService.php:29:    public function createCancellationByNumVisible(string $numVisible, array $input): array
+sif/src/Service/FiscalRecordService.php:35:    public function createSubsanationByUuid(string $uuidFactura, array $input): array
+sif/src/Service/FiscalRecordService.php:41:    public function createSubsanationByNumVisible(string $numVisible, array $input): array
+sif/tests/run-uc074-service-legacy-default-deny-no-db.php:20:    'legacy cancellation by UUID' => 'createCancellationByUuid',
+sif/tests/run-uc074-service-legacy-default-deny-no-db.php:21:    'legacy cancellation by visible number' => 'createCancellationByNumVisible',
+sif/tests/run-uc074-service-legacy-default-deny-no-db.php:22:    'legacy subsanation by UUID' => 'createSubsanationByUuid',
+sif/tests/run-uc074-service-legacy-default-deny-no-db.php:23:    'legacy subsanation by visible number' => 'createSubsanationByNumVisible',

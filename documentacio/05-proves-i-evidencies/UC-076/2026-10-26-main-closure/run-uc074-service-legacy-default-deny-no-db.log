@@ -1,0 +1,9 @@
+[PASS] legacy cancellation by UUID: 403 before any database call
+[PASS] legacy cancellation by visible number: 403 before any database call
+[PASS] legacy subsanation by UUID: 403 before any database call
+[PASS] legacy subsanation by visible number: 403 before any database call
+[PASS] disallow production capability: 403
+[PASS] disallow real database capability: 403
+[PASS] disallow remote test capability: 403
+[PASS] test label forged from non-test runtime denied
+UC-074 default-deny service: 8 PASS / 0 FAIL

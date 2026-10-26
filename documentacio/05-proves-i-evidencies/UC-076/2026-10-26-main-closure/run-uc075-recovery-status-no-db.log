@@ -1,0 +1,37 @@
+[PASS] read recovers pending approval by identity only
+[PASS] executor review comes from immutable approval
+[PASS] approver can read while execution is disabled
+[PASS] status does not write approval, invoice, record, chain or queue
+[PASS] unconfigured read role denied
+[PASS] unauthorized reader denied before SQL
+[PASS] approver read permission cannot execute
+[PASS] execution flag remains mandatory
+[PASS] forged command cannot replace frozen approval
+[PASS] approval from another invoice denied
+[PASS] read cannot accept a browser command
+[PASS] native fiscal trees rejected
+[PASS] identity-only execution uses one existing writer transaction and execution audit
+[PASS] local queue/AEAT/executor states are distinct
+[PASS] fresh-nonce identity replay never duplicates fiscal work
+[PASS] PENDING read reports remote result without resend or writes
+[PASS] PROCESSING read reports remote result without resend or writes
+[PASS] SENT read reports remote result without resend or writes
+[PASS] REVIEW read reports remote result without resend or writes
+[PASS] DEAD_LETTER read reports remote result without resend or writes
+[PASS] terminal rejected response is never displayed as accepted delivery
+[PASS] SENT with uncertain AEAT result requires reconciliation, not resend
+[PASS] missing durable execution audit requires reconciliation
+[PASS] status verifies mutable queue against immutable record
+[PASS] tampered frozen command fingerprint denied
+[PASS] older approval without recoverable input is not guessed
+[PASS] old complete-input replay remains compatible when immutable fingerprint matches
+[PASS] main source-bound preview is preserved and does not write fiscal state
+[PASS] preview rejects a stale expected source under locks
+[PASS] new approval rejects stale/malformed source under invoice and record locks
+[PASS] new approval rejects stale/malformed source under invoice and record locks
+[PASS] source race rejection appends no stale approval or fiscal work
+[PASS] common-producer private binding stays off public business input
+[PASS] exact replay precedes expected-source checks after successful cancellation
+[PASS] approval replay precedes stale-source check after committed cancellation
+[PASS] common preview restores immutable ALTA after rejected cancellation without changing state or predecessor
+UC-075 authoritative recovery/status: 36 PASS / 0 FAIL; PDO model, no DB/HTTP/AEAT
