@@ -23,6 +23,7 @@ use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
 use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
@@ -245,6 +246,24 @@ try {
     // an acknowledged SIF receipt into a failed charge response.
     if ($uc002Pilot) {
         $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
+        // The ordinary course receipt may be notified only after the SIF
+        // CHARGE COMMIT and an acknowledged WEB monetary projection. It reuses
+        // the versioned UC-047 journal and UC-058 outbox; never sends SMTP.
+        // Constructor/autoload errors after COMMIT cannot change the payment
+        // ACK to "failed" or trigger another registration attempt.
+        try {
+            $result['manual_receipt_notice'] = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                ->afterCommit($db, $config, $payload, $result, $result['web_projection']);
+        } catch (\Throwable) {
+            $result['manual_receipt_notice'] = [
+                'status' => 'PENDING',
+                'web_summary_status' => 'PENDING_OR_REVIEW',
+                'notification_queued' => false,
+                'smtp_attempted' => false,
+                'retry_payment' => false,
+                'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
+            ];
+        }
     }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
