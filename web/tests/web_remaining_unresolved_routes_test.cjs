@@ -10,7 +10,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-
 const rules=fs.readFileSync(path.join(root,'web/.htaccess'),'utf8');
 const expected=[
  'pagina_confirmacio_inscripcio.php','pagina_pagament.php',
- 'pagina_efectuar_pagament.php','pagina_descompte_amic.php','pagina_descompte_grup.php'
+ 'pagina_efectuar_pagament.php','pagina_descompte_amic.php'
 ].sort();
 assert.equal(blocked.schemaVersion,1);
 assert.equal(blocked.decisionStatus,'PENDING');
@@ -33,9 +33,9 @@ for(const group of blocked.groupings){
  }
 }
 // No absent high-risk PHP handler can become executable through a stray FTP upload.
-const guardedPhp=['pagina_confirmacio_inscripcio','pagina_pagament','pagina_efectuar_pagament','pagina_descompte_amic','pagina_descompte_grup'];
+const guardedPhp=['pagina_confirmacio_inscripcio','pagina_pagament','pagina_efectuar_pagament','pagina_descompte_amic'];
 const guardRule='RewriteRule ^(?:'+guardedPhp.join('|')+')\\.php(?:/|$) - [R=404,END,NC]';
-assert.ok(rules.includes(guardRule),'five transactional PHP targets require Apache 404 guard');
+assert.ok(rules.includes(guardRule),'four absent transactional PHP targets require Apache 404 guard');
 assert.ok(rules.indexOf(guardRule)<rules.indexOf('# BEGIN PAY migration'),'guard must precede redirect');
 for(const name of guardedPhp) assert.ok(!manifest.webFiles.includes(name+'.php'),'transaction handler packaged: '+name);
 const legacySourceGuard = "RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]";
@@ -44,6 +44,11 @@ assert.ok(rules.indexOf(legacySourceGuard) < rules.indexOf('# BEGIN PAY migratio
  'legacy URL guard must precede PAY redirects');
 const risk=blocked.groupings.find(x=>x.group==='legacy_payment_compatibility');
 assert.ok(risk.routes.includes('pagina_pagament.php'));
+const excluded=routes.routes.filter(x=>x.status==='SOURCE_PRESENT_NOT_PACKAGED');
+assert.deepEqual(excluded.map(x=>x.file),['pagina_descompte_grup.php']);
+assert.ok(fs.existsSync(path.join(root,'web',excluded[0].file)));
+assert.ok(![...manifest.webFiles,...manifest.webRuntimeFiles].includes(excluded[0].file));
+assert.deepEqual(blocked.presentButExcluded.map(x=>x.file),excluded.map(x=>x.file));
 assert.equal(routes.paymentActivationAuthorized,false);
 assert.equal(routes.deploymentAuthorized,false);
-console.log('WEB 5 unresolved destinations guarded as PENDING: STATIC CONTRACT PASS (no PHP/MySQL/HTTP/FTP executed)');
+console.log('WEB 4 absent destinations and 1 source-present exclusion guarded as PENDING: STATIC CONTRACT PASS (no PHP/MySQL/HTTP/FTP executed)');

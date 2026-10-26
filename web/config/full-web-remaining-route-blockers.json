@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "reviewedOn": "2026-10-12",
+  "reviewedOn": "2026-10-26",
   "sourcePr": 697,
   "sourceIssue": 688,
-  "purpose": "Prevent five unimplemented transactional WEB PHP destinations; all 24 informational page entrypoints are code-staged OFF.",
+  "purpose": "Track 4 absent transactional routes, 1 source-present excluded GRUP route and 24 staged informational pages separately.",
   "decisionStatus": "PENDING",
   "deploymentAuthorized": false,
   "mergeAsFullWebAuthorized": false,
@@ -28,8 +28,7 @@
     {
       "group": "transactional_discounts",
       "routes": [
-        "pagina_descompte_amic.php",
-        "pagina_descompte_grup.php"
+        "pagina_descompte_amic.php"
       ],
       "disposition": "REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE",
       "requires": [
@@ -43,16 +42,15 @@
   "noPrematurePromotion": true,
   "notE2EValidated": true,
   "ownerDecisionRequired": true,
-  "notes": "Jornades candidate is NOT production ready: broken legacy, public status and SEO decision still pending.",
+  "notes": "Jornades pages remain read-only candidates; the purchase flow is not certified by this route inventory.",
   "apacheFailClosed": {
-    "status": "IMPLEMENTED_IN_BRANCH_NOT_DEPLOYED",
+    "status": "SOURCE_IN_MAIN_NOT_HTTP_VERIFIED",
     "response": 404,
     "scope": [
       "pagina_confirmacio_inscripcio.php",
       "pagina_pagament.php",
       "pagina_efectuar_pagament.php",
-      "pagina_descompte_amic.php",
-      "pagina_descompte_grup.php"
+      "pagina_descompte_amic.php"
     ],
     "excludes": "Does not block canonical SIF/PAY callbacks; old orders require separate approved compatibility adapter",
     "conditionToLift": "explicit safe SIF/PAY implementation, historical order review and E2E",
@@ -82,6 +80,9 @@
       ],
       "httpAndHttps": true,
       "testWithUploadedLegacyPhpFixture": true
+    },
+    "sourcePresentExceptions": {
+      "pagina_descompte_grup.php": "Friendly route already rewrites in main; separate direct-PHP guard preserved, not covered by the four absent-handler rule."
     }
   },
   "legacyPaymentRecovery": {
@@ -94,5 +95,23 @@
     "noLegacyTokenPromotedToPay": true,
     "reviewedCode": "archived PHP/AJAX",
     "serverExecuted": false
-  }
+  },
+  "reconciledAgainstMain": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "presentButExcluded": [
+    {
+      "file": "pagina_descompte_grup.php",
+      "status": "SOURCE_PRESENT_NOT_PACKAGED",
+      "sourcePresentSince": "00663c269d280a53e2915551edafd52827b5b34b",
+      "followUpPRs": [
+        1287,
+        1099
+      ],
+      "missingFromTransferAllowlist": [
+        "pagina_descompte_grup.php",
+        "js1619773569/mostrarDescompteGrup.min.js",
+        "css1619773569/descompte-grup.min.css"
+      ],
+      "closure": "Reconcile dependencies and owner code before adding the complete route to the transfer allowlist."
+    }
+  ]
 }

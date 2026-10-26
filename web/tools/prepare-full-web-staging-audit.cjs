@@ -16,9 +16,11 @@ const expectedBlocked = [
   'pagina_confirmacio_inscripcio.php',
   'pagina_pagament.php',
   'pagina_efectuar_pagament.php',
-  'pagina_descompte_amic.php',
-  'pagina_descompte_grup.php'
+  'pagina_descompte_amic.php'
 ].sort();
+// Present in main since 00663c26 (#886), but not in the reviewed transfer
+// allowlist. Source presence is not proof of the UC118/UC016 release closure.
+const expectedExcluded = ['pagina_descompte_grup.php'];
 const problems = [];
 const fail = (condition, message) => { if (!condition) problems.push(message); };
 const relativeIsSafe = file =>
@@ -31,6 +33,8 @@ const staged = (routes.routes || []).filter(route =>
   route.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 const pending = (routes.routes || []).filter(route =>
   route.status === 'PENDING_IMPLEMENTATION_AND_E2E');
+const excluded = (routes.routes || []).filter(route =>
+  route.status === 'SOURCE_PRESENT_NOT_PACKAGED');
 
 fail(release.environment === 'development', 'Manifest must target development');
 fail(routes.deploymentAuthorized === false && routes.paymentActivationAuthorized === false,
@@ -39,20 +43,32 @@ fail(blockers.deploymentAuthorized === false && blockers.mergeAsFullWebAuthorize
   'Blocked route manifest must remain NO-GO');
 fail(routes.routes?.length === 29 && new Set(routes.routes.map(r => r.file)).size === 29,
   'Expected 29 distinct route decisions');
-fail(staged.length === 24 && pending.length === 5,
-  'Expected exactly 24 staged OFF and 5 missing transactional routes');
+fail(staged.length === 24 && pending.length === 4 && excluded.length === 1,
+  'Expected 24 staged OFF, 4 missing and 1 source-present excluded route');
+fail(staged.length + pending.length + excluded.length === routes.routes.length,
+  'Every route must have a recognized disposition');
+fail(JSON.stringify(excluded.map(r => r.file).sort()) === JSON.stringify(expectedExcluded),
+  'Unexpected source-present release exclusion');
+fail(JSON.stringify((blockers.presentButExcluded || []).map(r => r.file).sort()) === JSON.stringify(expectedExcluded),
+  'Excluded route status does not match blocker inventory');
 fail(JSON.stringify(blocked) === JSON.stringify(expectedBlocked), 'Unexpected blocked route list');
 fail(JSON.stringify(pending.map(r => r.file).sort()) === JSON.stringify(expectedBlocked),
   'Blocked route status does not match routing inventory');
 fail(new Set(all).size === all.length, 'Duplicate WEB release manifest entry');
 fail(all.includes('.htaccess'), 'WEB .htaccess is not included in the release manifest');
 
-const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]';
+const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\\.php(?:/|$) - [R=404,END,NC]';
 const blockedLegacyRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
 const redirectPosition = rewrite.indexOf('# BEGIN PAY migration');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedPhpRule) >= 0 &&
   rewrite.indexOf(blockedPhpRule) < redirectPosition,
-  'The five PHP handler 404 rules must precede PAY redirects');
+  'The four absent PHP handler 404 rules must precede PAY redirects');
+// Preserve the separate current-main GRUP direct-request boundary verbatim.
+// This is a source contract, not an Apache execution test.
+const groupDirectBoundary = String.raw`RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]
+RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]`;
+fail(rewrite.includes(groupDirectBoundary) && rewrite.indexOf(groupDirectBoundary) < redirectPosition,
+  'The separate GRUP direct-request boundary must precede PAY redirects');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedLegacyRule) >= 0 &&
   rewrite.indexOf(blockedLegacyRule) < redirectPosition,
   'Legacy URL 404 guard must precede PAY redirects');
@@ -74,7 +90,7 @@ for (const file of all) {
 if (missingSourceFiles.length) problems.push('Manifest WEB source files missing: ' + missingSourceFiles.length);
 
 for (const route of staged) {
-  fail(relativeIsSafe(route.file) && /^pagina_[a-z0-9_]+\.php$/.test(route.file),
+  fail(relativeIsSafe(route.file) && /^pagina(?:_[a-z0-9_]+)?\.php$/.test(route.file),
     'Invalid staged entrypoint path: ' + route.file);
   fail((release.webFiles || []).includes(route.file), 'Staged PHP not packaged: ' + route.file);
   fail(fs.existsSync(path.join(root, 'web', route.file)),
@@ -84,6 +100,14 @@ for (const route of pending) {
   fail(!all.includes(route.file), 'Unapproved transactional PHP packaged: ' + route.file);
   fail(!fs.existsSync(path.join(root, 'web', route.file)),
     'Unreviewed transactional handler exists: ' + route.file);
+}
+for (const route of excluded) {
+  fail(!all.includes(route.file), 'Source-only route promoted without owner reconciliation: ' + route.file);
+  const absolute = path.join(root, 'web', route.file);
+  fail(relativeIsSafe(route.file) && fs.existsSync(absolute) && fs.statSync(absolute).isFile()
+    && !fs.lstatSync(absolute).isSymbolicLink()
+    && fs.realpathSync(absolute).startsWith(path.join(root, 'web') + path.sep),
+    'Source-present exclusion must identify a real canonical file: ' + route.file);
 }
 const markedEntrypoints = staged.map(route => {
   const absolute = path.join(root, 'web', route.file);
@@ -96,12 +120,17 @@ const markedEntrypoints = staged.map(route => {
   };
 }).sort((a,b) => a.php.localeCompare(b.php));
 const result = {
+  schemaVersion: 2,
   scope: 'OFFLINE_STAGING_INVENTORY_ONLY',
   referencePR: 697,
   target: 'web-dev.prisma.cat',
   expectedDatabase: 'web_dev',
   candidates: staged.length,
   unimplementedTransactional: pending.length,
+  sourcePresentNotPackaged: excluded.length,
+  excludedEntrypoints: excluded.map(route => route.file).sort(),
+  trackedRouteDecisions: routes.routes.length,
+  fullWebCodeComplete: pending.length === 0 && excluded.length === 0,
   webManifestFiles: all.length,
   missingSourceFiles,
   blockedEntrypoints: expectedBlocked,

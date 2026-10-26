@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT PER la reconciliació del 26/10/2026:** la divisió 24/5 i l'absència atribuïda a `pagina_descompte_grup.php` ja no descriuen main. Hi ha 24 pàgines informatives preparades, 4 handlers absents amb el seu guard 404 i 1 pàgina GRUP present al codi però fora del manifest. El guard directe de GRUP és separat; es conserva sense modificar Apache. Els tests i el preparador s'han reconciliat amb aquesta distinció. Llegir el [procediment actualitzat](PAQUET-FTP-WEB-PAY-2026-10-12.md) abans d'utilitzar l'antecedent següent. Les comprovacions físiques d'aquest document es mantenen pendents per després de la pujada a DEV.
+
 # WEB completa: preparació FTP, navegador i phpMyAdmin (NO-GO)
 
 Data: 2026-10-12 · WEB #697 · BD #558 · **cap acció executada al hosting**. 
