@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // PREPARED, NOT EXECUTED: no mysqli/HTTP/SMTP. Exercises the real input
-// boundary, PACK fingerprints and extracted product-replay read fragments.
+// boundary, PACK fingerprints and extracted replay/composition read fragments.
 // Run only after authorization: php -n web/tests/uc087_legacy_replay_no_db.php
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
 
@@ -255,4 +255,91 @@ foreach ([false,true] as $cleanupFails) {
     $check($connexio->releases===1 && $connexio->closes===1 && !$packRequestLockReserved, 'PACK replay failure cleanup attempts once');
     $check($GLOBALS['uc087UnexpectedProductRenderer']===0, 'PACK replay failure bypasses legacy SMTP/log renderer');
 }
-echo "UC087 legacy input/fingerprint and product replay cursors: {$checks} PASS; in-memory only, no database/HTTP/SMTP.\n";
+// PACK composition uses the same cursor doubles, with presentation replaced by
+// a unique pure fixture. The real SQL text is extracted but never executed.
+final class Uc087PackCompositionEditionFixture
+{
+    public function __construct(mixed ...$arguments) {}
+    public function setInfo(): void
+    {
+        if ($GLOBALS['uc087CompositionInfoFailure'] ?? false) {
+            throw new RuntimeException('SYNTHETIC_EDITION_INFO_FAILURE');
+        }
+    }
+    public function mostrarEdicioInscripcioPack(): string { return 'Synthetic edition'; }
+}
+$compositionStart = strpos($source, '$uc087PackCompositionPending = true;');
+$compositionEnd = is_int($compositionStart)
+    ? strpos($source, '$uc087PackCompositionPending = false;', $compositionStart) : false;
+if (!is_int($compositionStart) || !is_int($compositionEnd) || $compositionEnd <= $compositionStart) {
+    throw new RuntimeException('PACK composition read fragment missing');
+}
+$compositionFragment = str_replace('new EdicioPack(', 'new Uc087PackCompositionEditionFixture(',
+    substr($source, $compositionStart,
+        $compositionEnd - $compositionStart + strlen('$uc087PackCompositionPending = false;')));
+$runComposition = static function (Uc087ProductReplayStatement $statement) use ($compositionFragment): array {
+    $connexio = new Uc087ProductReplayConnection($statement);
+    $idPack = '17'; $edicions = []; $uc087PackCompositionPending = false;
+    $failure = null;
+    try { eval($compositionFragment); }
+    catch (Throwable $error) { $failure = $error; }
+    return [$failure, count($edicions), $uc087PackCompositionPending, $statement->closed, $statement->closes];
+};
+$compositionRow = ['2026-11-01','2026-11-30','2026-2027',null,null,null,
+    2026,'11','SYNTH',23,20,31,'synthetic-course','Synthetic course','1'];
+foreach ([
+    [[],0,2912,0],
+    [[$compositionRow],1,2912,1],
+    [[$compositionRow,$compositionRow],2,null,2],
+    [[$compositionRow,$compositionRow,$compositionRow],3,null,3],
+    [[false],0,503,0],
+    [[$compositionRow,$compositionRow,false],3,503,2],
+    [[$compositionRow,$compositionRow],3,503,2],
+    [[$compositionRow,$compositionRow,$compositionRow],2,503,3],
+] as $index => [$steps,$expectedRows,$expectedCode,$expectedCount]) {
+    [$failure,$count,$pending,$closed,$closes] = $runComposition(new Uc087ProductReplayStatement($steps,$expectedRows));
+    $check(($failure?->getCode()) === $expectedCode && $count === $expectedCount,
+        'PACK composition complete cursor '.$index);
+    $check($pending === ($expectedCode !== null) && $closed && $closes === 1,
+        'PACK composition completion state/close '.$index);
+}
+foreach (['bindOk','executeOk','storeOk','resultOk'] as $flag) {
+    $statement = new Uc087ProductReplayStatement([$compositionRow,$compositionRow]);
+    $statement->$flag = false;
+    [$failure,$count,$pending,$closed,$closes] = $runComposition($statement);
+    $check($failure?->getCode() === 503 && $count === 0 && $pending && $closed && $closes === 1,
+        'PACK composition rejects '.$flag.' failure');
+}
+$statement = new Uc087ProductReplayStatement([$compositionRow,$compositionRow]);
+$statement->errno = 1064;
+[$failure,$count,$pending,$closed,$closes] = $runComposition($statement);
+$check($failure?->getCode() === 503 && $pending && $closed && $closes === 1,
+    'PACK composition rejects errno at apparent complete EOF');
+$GLOBALS['uc087CompositionInfoFailure'] = true;
+[$failure,$count,$pending,$closed,$closes] = $runComposition(new Uc087ProductReplayStatement([$compositionRow,$compositionRow]));
+$GLOBALS['uc087CompositionInfoFailure'] = false;
+$check($failure?->getMessage() === 'SYNTHETIC_EDITION_INFO_FAILURE' && $pending && $closed && $closes === 1,
+    'PACK composition closes on edition metadata exception');
+foreach ([false,true] as $cleanupFails) {
+    $connexio = new Uc087ProductReplayConnection(new Uc087ProductReplayStatement([]));
+    $connexio->failRelease = $cleanupFails; $connexio->failClose = $cleanupFails;
+    $uc107Batch = null; $uc107Attempted = false; $uc107Acknowledged = false;
+    $packTransactionStarted = false; $packEnrollmentCommitted = false;
+    $packRequestLockReserved = true; $packRequestLockName = 'OPAQUE_COMPOSITION_TEST_LOCK';
+    $uc087SchemaPreflightPending = false; $uc087PackReplayPending = false;
+    $uc087PackCompositionPending = true;
+    $failure = new RuntimeException('PRIVATE_SYNTHETIC_COMPOSITION_DETAIL');
+    http_response_code(200);
+    ob_start();
+    try {
+        eval('try { throw $failure; } catch(Throwable $e) {'.$productHandler[1].'} finally {'.$productHandler[2].'}');
+        $body = (string) ob_get_contents();
+    } finally { ob_end_clean(); }
+    $check(http_response_code() === 503 && !str_contains($body,$failure->getMessage()),
+        'PACK composition failure safe status/body');
+    $check($connexio->releases === 1 && $connexio->closes === 1 && !$packRequestLockReserved,
+        'PACK composition failure cleanup attempts once');
+    $check($GLOBALS['uc087UnexpectedProductRenderer'] === 0,
+        'PACK composition failure bypasses legacy SMTP/log renderer');
+}
+echo "UC087 legacy input/fingerprint, product replay and PACK composition: {$checks} PASS; in-memory only, no database/HTTP/SMTP.\n";

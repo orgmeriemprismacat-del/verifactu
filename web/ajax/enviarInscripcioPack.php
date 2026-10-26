@@ -110,6 +110,7 @@ $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
 $uc087SchemaPreflightPending = false;
 $uc087PackReplayPending = false;
+$uc087PackCompositionPending = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
@@ -350,6 +351,9 @@ try {
 
 	$edicions = [];
 
+	// A partial list of PACK courses must never become the enrollment plan.
+	// Existing committed replays above do not depend on this current catalog.
+	$uc087PackCompositionPending = true;
 	$cnsInfoOrig = "SELECT DATAI, DATAF, CURS_ESCOLAR, FISS, GTAF, DATA_RESOL, ANY, MES,
 		c.CURS, p.ID_CURS, HORES, i.ID, i.ID_AMIGABLE, i.TITOL, c.ESTAT
 		FROM packs AS p INNER JOIN info_pack AS ip ON p.ID_PACK = ip.ID_PACK INNER JOIN curs AS c
@@ -358,21 +362,32 @@ try {
 		c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
 		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI, p.ID_CURS";
 	if ( $stmt = $connexio->prepare($cnsInfoOrig) ) {
-		$stmt->bind_param("d", $idPack);
-		$stmt->execute();
-		$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-			$dataResEd, $anyEd, $mesEd, $cursEd, $idCursEd, $horesEd, $idInfoEd, $idUrl, $idTitol, $estatEd);
-		$i = 0; $dispositiu = "ordinador";
-		$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 0px; margin-left: 30px; padding: 0;'>";
-		while ( $stmt->fetch() ) {
-			$edicio = new EdicioPack($cursEd, $idUrl, $dispositiu, $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd, $dataResEd, $fissEd, $estatEd);
-			$edicio->setInfo();
-			$datesRealitzacioCursos .= "<li style='margin-top: 8px; line-height: 24px;'>".$edicio->mostrarEdicioInscripcioPack()."</li>";
-			$edicions[$i] = $edicio;
-			$i++;
+		try {
+			if (!$stmt->bind_param("d", $idPack) || !$stmt->execute() || !$stmt->store_result()
+				|| !$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+					$dataResEd, $anyEd, $mesEd, $cursEd, $idCursEd, $horesEd, $idInfoEd, $idUrl, $idTitol, $estatEd)) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$compositionRowsExpected = $stmt->num_rows;
+			if (!is_int($compositionRowsExpected) || $compositionRowsExpected < 0) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$i = 0; $dispositiu = "ordinador";
+			$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 0px; margin-left: 30px; padding: 0;'>";
+			while (($compositionFetched = $stmt->fetch()) === true) {
+				$edicio = new EdicioPack($cursEd, $idUrl, $dispositiu, $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd, $dataResEd, $fissEd, $estatEd);
+				$edicio->setInfo();
+				$datesRealitzacioCursos .= "<li style='margin-top: 8px; line-height: 24px;'>".$edicio->mostrarEdicioInscripcioPack()."</li>";
+				$edicions[$i] = $edicio;
+				$i++;
+			}
+			if ($compositionFetched !== null || $stmt->errno !== 0 || $i !== $compositionRowsExpected) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$datesRealitzacioCursos .= "</ul>";
+		} finally {
+			$stmt->close();
 		}
-		$datesRealitzacioCursos .= "</ul>";
-		$connexio->closeStmt();
 	}
 	else {
 		throw new Exception('',2912);
@@ -381,6 +396,7 @@ try {
 	if (count($edicions) < 2) {
 		throw new Exception('',2912);
 	}
+	$uc087PackCompositionPending = false;
 
 	/* ######################################################################### */
 	/* Disponibilitat autoritativa: totes les edicions han de continuar obertes. */
@@ -1000,6 +1016,20 @@ catch(Throwable $e) {
 		catch (Throwable $closeFailure) { error_log('UC087_PACK_REPLAY_CONNECTION_CLOSE_FAILED'); }
 		http_response_code(503);
 		echo "Error: no es pot confirmar el resultat de la inscripció al pack. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar.";
+	}
+	else if ($uc087PackCompositionPending) {
+		// A failed current-catalog read is not proof of a smaller PACK.
+		// Stop before claims/IDPAG and before the legacy SMTP error renderer.
+		error_log('UC087_PACK_COMPOSITION_REFUSED ' . get_class($e));
+		if ($packRequestLockReserved) {
+			try { $connexio->releaseNamedLock($packRequestLockName); }
+			catch (Throwable $unlockFailure) { error_log('UC087_PACK_COMPOSITION_UNLOCK_FAILED'); }
+			$packRequestLockReserved = false;
+		}
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_COMPOSITION_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: temporalment no es pot confirmar la composició del pack. Conserva aquesta pestanya i torna-ho a provar més tard.";
 	}
 	else if ($e instanceof Uc087LegacyStudentAccountStorageException) {
         error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
