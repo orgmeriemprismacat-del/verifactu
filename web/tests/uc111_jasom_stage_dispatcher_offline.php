@@ -48,6 +48,15 @@ final class Uc111JasomStageSessionGuard {
             throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
     }
 }
+final class Uc111JasomEnrollmentFacts {
+    public static int $reads=0;
+    public static int $changeAt=0;
+    public static function witness(mysqli $db,int $id):array {
+        ++self::$reads;
+        return ['sha256'=>self::$reads===self::$changeAt
+            ?str_repeat('b',64):str_repeat('a',64),'idpag'=>90];
+    }
+}
 require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
 
 final class TrustedStageFixture implements Uc111JasomStageTrustedContextSource {
@@ -161,6 +170,8 @@ function resetFixture():void {
     Uc111JasomStageOutboxDelivery::$denyReview=false;
     Uc111JasomStageSessionGuard::$checks=0;
     Uc111JasomStageSessionGuard::$failAt=0;
+    Uc111JasomEnrollmentFacts::$reads=0;
+    Uc111JasomEnrollmentFacts::$changeAt=0;
     putenv('SIF_ENV=test');
     putenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED=1');
     putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');
@@ -182,6 +193,7 @@ check(Uc111JasomStageSourceInspector::$events===$beforeEvents
 resetFixture();$result=$svc->dispatch($db,77);
 check($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ack');
 check(Uc111JasomStageSessionGuard::$checks===3,'session checked at every boundary');
+check(Uc111JasomEnrollmentFacts::$reads===3,'academic source read three times');
 check($source->calls===3,'three source resolutions including post-PAY');
 check($transport->calls===1,'one send');
 check(Uc111JasomStageSourceInspector::$events===['read:PENDING','read:PROCESSING','read:PROCESSING'],'pre/post-PAY read order');
@@ -207,6 +219,20 @@ denies(static fn()=>$svc->dispatch($db,77),'transaction before ACK');
 check($tx->calls===1
     && Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:NETWORK_OUTCOME_UNKNOWN'],
     'post-PAY session drift never ACKs');
+resetFixture();$src=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomEnrollmentFacts::$changeAt=2;
+$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'academic name or price changed before PAY');
+check($tx->calls===0 &&
+    Uc111JasomStageOutboxDelivery::$events===['claim','review:SOURCE_CHANGED'],
+    'source drift pre-PAY never sends');
+resetFixture();$src=new TrustedStageFixture();$tx=new StageTransportFixture();
+Uc111JasomEnrollmentFacts::$changeAt=3;
+$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'academic name or price changed after PAY');
+check($tx->calls===1 &&
+    Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:SOURCE_CHANGED'],
+    'source drift post-PAY never ACKs');
 resetFixture();$source=new TrustedStageFixture();$source->unavailable=true;$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
 denies(static fn()=>$svc->dispatch($db,77),'unavailable authority');
 check(Uc111JasomStageOutboxDelivery::$events===[]&&$tx->calls===0,'no claim before proof');
