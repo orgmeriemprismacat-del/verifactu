@@ -8,7 +8,7 @@ L'endpoint privat `sif/public/api/aeat/operations.php` convertia tres vegades l'
 
 ## Correcció mínima
 
-Nova classe `sif/src/Service/AeatQueueIdInput.php`: només accepta un enter PHP positiu o un text format exclusivament per dígits ASCII decimals. Permet zeros inicials i espais exteriors; normalitza sense fer servir float, i rebutja zero, notació exponencial, decimals, booleans, arrays i qualsevol valor superior a `PHP_INT_MAX`. Llança `SifException::validation` (HTTP 422) abans d'accedir a la BD.
+Nova classe `sif/src/Service/AeatQueueIdInput.php`: només accepta un enter PHP positiu o un text format exclusivament per dígits ASCII decimals. Permet zeros inicials i espais exteriors; normalitza sense fer servir float, i rebutja zero, notació exponencial, decimals, booleans, arrays i qualsevol valor superior a `PHP_INT_MAX`. Llança `SifException::validation` (HTTP 422) abans de la consulta o mutació **fiscal de la cua**; l'autenticació HMAC i la connexió inicial de l'API continuen executant-se abans de validar l'acció.
 
 Els tres accessos de `operations.php` — `detail`, `reconcile`, `reconcile_evidence` — passen ara per aquest parser. Cap canvi al worker, a la cua, al comportament de `REVIEW/UNCERTAIN`, a la firma HMAC o als permisos. L'input del navegador és només de presentació: el backend valida independentment.
 
@@ -19,3 +19,7 @@ Els tres accessos de `operations.php` — `detail`, `reconcile`, `reconcile_evid
 - **No executat:** el runner oficial en checkout complet del nou HEAD, el test d'integració HTTP HMAC real, MySQL 8, AEAT TEST, CI ni deploy. No extrapolar els 21 casos purs a la certificació global.
 
 El runner local de la UC-009 passa de 23 a **24 comprovacions**, i el self-test sintètic es recalibra a 24; els resultats de 23 passos anteriors es conserven com a històric. La release PAY declara la nova classe sense copiar cap font històrica. El recompte de fonts PHP/SQL crítiques és ara **858** i les entrades SIF **1.076** (WEB 128, WEB-runtime 678); l'execució dels builders i la resta de proves d'entorn continuen pendents.
+
+## Precisió dels recomptes de release
+
+Al tall de main del 26/10 hi havia **857 fonts PHP/SQL crítiques**; després d'incorporar `AeatQueueIdInput.php` la candidata conté **858**. El checker exigeix ara explícitament `candidate_php_sql_runtime_source_count=858`, mantenint el valor de main de 857 com a dada històrica. Inspecció remota de l'arbre Git del commit `2fef362715a922a6a60c9c4dfd4c13c76376611e`: 858/858 fonts declarades i 179/179 pins coherents, cap ruta absent. **No s'ha executat la suite sobre checkout complet.**

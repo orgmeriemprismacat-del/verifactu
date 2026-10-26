@@ -747,7 +747,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc4d60f942a96a8ac85a1f0af06271fec335c3f7",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "bd3c1dc4742cc6d1cd29379fa11a38fdd6376d6f",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "7b44b79ab122cec824aba312197e1ae1ae18d5ca",
     "sif/config/pay-domain-deployment.json": "c53fb52d6e680e705eb6021e1858e655d76ed775",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -848,7 +848,7 @@
     "documentacio/04-casos-us/UC-054/2026-10-26-constructor-worker-fail-closed.md": "13a056f8a7f03c094b9c58174175193abd3c41ac",
     "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-constructor-worker-offline.json": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
     "sif/tests/run-uc054-worker-constructor-no-db.php": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
-    "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": "e211ba2126758497bea9210ec1ab57f68b4682c0",
+    "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": "b27364b153b20b28f8c055f2dab42f4ab94347de",
     "sif/src/Service/AeatQueueIdInput.php": "e929de8062d555207e9ee183b10b701f41d006b4",
     "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4"
   },
@@ -1315,7 +1315,7 @@
     "duplicate_entries": 0,
     "web_destination_overlap": 0,
     "execution": "STATIC_GIT_ONLY",
-    "main_php_sql_runtime_source_count": 858,
+    "main_php_sql_runtime_source_count": 857,
     "critical_source_directories": [
       "sif/src/**/*.php",
       "sif/public/api/**/*.php",
@@ -1326,7 +1326,8 @@
     "git_tree_truncated": false,
     "reconciled_declared_file_missing": 0,
     "unlisted_critical_runtime_sources": 0,
-    "pinned_blob_sha_drifts": 0
+    "pinned_blob_sha_drifts": 0,
+    "candidate_php_sql_runtime_source_count": 858
   },
   "latest_main_reconciliation_2026_10_26": {
     "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
@@ -1392,6 +1393,11 @@
       128,
       678
     ],
-    "production_activation": "OFF"
+    "production_activation": "OFF",
+    "release_count_clarification": {
+      "main_critical_php_sql": 857,
+      "candidate_critical_php_sql": 858,
+      "source": "static Git tree comparison"
+    }
   }
 }

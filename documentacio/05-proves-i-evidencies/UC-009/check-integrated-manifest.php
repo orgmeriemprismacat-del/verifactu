@@ -323,7 +323,7 @@ foreach ([
         }
     }
 }
-if ($physicalCriticalCount !== ($inventorySnapshot['main_php_sql_runtime_source_count'] ?? null)) {
+if ($physicalCriticalCount !== ($inventorySnapshot['candidate_php_sql_runtime_source_count'] ?? null)) {
     $failures[] = 'Critical SIF PHP/SQL source count differs from reviewed snapshot';
 }
 
