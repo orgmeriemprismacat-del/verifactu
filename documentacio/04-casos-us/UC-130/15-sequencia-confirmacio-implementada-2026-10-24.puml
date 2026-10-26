@@ -1,0 +1,51 @@
+@startuml
+title UC-130 · protocol candidat implementat i provat localment; sense activació
+actor "Secretaria / Gestió" as Staff
+boundary "uc130-groups.php + JS" as UI
+control "HTTP Bootstrap / Controller" as HTTP
+control CommercialService as Service
+control LegacyCommercialSources as Sources
+entity CommercialRepository as Repo
+database "INTRA: sis taules UC130" as DB
+participant "Uc130ReceiptFence\nSIF: MDL + mutex + 27 triggers" as Fence
+participant "WebCommercialReadFence\nmatrícules i tarifes" as WebFence
+participant "WEB / SIF (lectures)" as External
+Staff -> UI : Confirmar conjuntament membres i preus
+UI -> HTTP : POST confirm + CSRF + versions + hash + request_id
+HTTP -> HTTP : Revalidar sessió, rols actuals i origen
+HTTP -> Service : confirm(actor servidor, command)
+Service -> Sources : Autoritzar empresa i rellegir cobertura
+Sources -> External : Tots els ID_INSC històrics / relacions
+alt Primer cobrament o estat incert
+  Service --> UI : 409 LOCKED / 503 REVIEW; cap composició/preu aplicat
+else Estat admissible
+  Service -> Fence : withConfirmationFence(..., callback)
+  alt Instal·lació / permisos / protocol no verificats
+    Fence --> UI : 503; cap aplicació
+  else Protocol candidat configurat i attestat
+    Fence -> WebFence : Locks WEB i protecció de trams nous
+    Service -> Repo : BEGIN + grup/esborrany FOR UPDATE
+    Repo -> DB : Locks + journal idempotent
+    Service -> Sources : Tarifa per edició, pacte, elegibilitat i cobertura fresques
+    Sources -> External : Lectures autoritatives
+    alt Font/hash/versió canviats o cobrament
+      Service -> Repo : ROLLBACK
+      Service --> UI : 409 / 503
+    else Totes les validacions conformes
+      Service -> Repo : Membres + preus + versió + auditoria + resultat journal
+      Repo -> DB : COMMIT comercial únic
+      Repo --> Service : Resultat coherent
+      Service --> WebFence : Callback complet (protecció fins a COMMIT)
+      WebFence --> Fence : Alliberar lectura WEB
+      Fence --> Service : Alliberar lectura SIF (resultat comercial preservat)
+      Service --> UI : DTO / resultat idempotent
+      UI -> HTTP : GET detail actual (mai confiar en DTO antic del replay)
+    end
+  end
+end
+note over UI,External
+Cap transacció distribuïda ni escriptura fiscal alternativa.
+UC107 conserva una matrícula creada encara que falli l'adscripció.
+Cobrar saldo pendent correspon als circuits econòmics propietaris.
+end note
+@enduml

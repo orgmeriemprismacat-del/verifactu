@@ -1,0 +1,300 @@
+{
+  "status": "CORE_REPAIRED_FULL_WEB_PACKAGE_PENDING_UC115_DECISION",
+  "recorded_at_utc": "2026-10-25T12:09:46.280793+00:00",
+  "owner_parent_sha": "703b18a7224c2e8b692e95abf2cfb9021eb31171",
+  "main_pr_parent_sha": "8c170a72884ab7bf76363751c304dbd572dec500",
+  "source_main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "owner1099_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+  "runtime": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "browser": "Chromium/Playwright localhost HTTPS"
+  },
+  "exact_promotions": 109,
+  "manifest_entries_removed": 0,
+  "historical_outbox_sql_sha256": "69de262736a672fb95456355d29c20b7d51aaf96246bdc71c03dc759d9ccec15",
+  "pass": [
+    {
+      "suite": "full MigrationRunner bootstrap, seeds, ledger hashes, replay, historical/partial/incompatible schema",
+      "checks": 125,
+      "migration_files": 102,
+      "excluded_files": []
+    },
+    {
+      "suite": "canonical UC130 consumer and signed local callback/worker/invoice",
+      "cases": 15,
+      "migration_mode": "full real runner"
+    },
+    {
+      "suite": "fractions and paid-request replay",
+      "cases": 5,
+      "migration_mode": "full real runner"
+    },
+    {
+      "suite": "fiscal projection",
+      "checks": 18
+    },
+    {
+      "suite": "main Intranet owner bridge",
+      "checks_per_variant": 58,
+      "variants": [
+        "full pending",
+        "fractional request"
+      ],
+      "migration_mode": "full real runner"
+    },
+    {
+      "suite": "owner GRUP strict receipt parser",
+      "checks": 30,
+      "scope": "actual class/private guard invocation; no DB"
+    },
+    {
+      "suite": "native PAY HTTP/browser",
+      "checks": 41,
+      "scope": "actual PHP/SQL/canonical owner/native SDK; localhost TLS proxy maps local Host/Origin to DEV headers; no business mocks"
+    },
+    {
+      "suite": "PACK/CURS/GRUP routing, dependency loader, selector sanitization",
+      "checks": 25
+    },
+    {
+      "suite": "new SIF declarations autoload/Reflection",
+      "checks": 55,
+      "constructors_executed": false
+    },
+    {
+      "suite": "new standalone WEB helper autoload/Reflection",
+      "checks": 21,
+      "constructors_executed": false
+    },
+    {
+      "suite": "declared source manifest inventory",
+      "result": "PASS",
+      "executable_sif": 774,
+      "web_dependencies": 806
+    },
+    {
+      "suite": "main Intranet review-package boundary regressions",
+      "checks": 23,
+      "scope": "synthetic Git trees; no deployment"
+    }
+  ],
+  "native_package": {
+    "copies": 2599,
+    "all_source_copy_bytes_and_sha256": "PASS",
+    "sif_php_parsed": 834,
+    "sif_missing": 0,
+    "sif_syntax_errors": 0,
+    "web_php_parsed": 600,
+    "web_syntax_errors": 0,
+    "literal_include_operations": 1110,
+    "include_sources": 363,
+    "missing_literal_includes": 0,
+    "unresolved_dynamic_includes": 0,
+    "private_PACK_grouped_tokens_UC130_boundaries": "PASS",
+    "builder_exit_code": 1,
+    "codeDependenciesComplete": false,
+    "readyToActivate": false,
+    "remaining_missing_ajax": [
+      "ajax/enviarLlistaEspera.php"
+    ],
+    "attempt": "uc130-pay-complete-20261025-04",
+    "source_comparison_scope": "all 2599 current frozen owner sources, including the native Origin:null fix",
+    "manifest_sha256": "baf5ae4705da7d4301e98fa67dc71a2aaa41ce9158ca0e888132a3076416ff98",
+    "sif_report_sha256": "7aedc3e9376b61c0c9a8c451a53e02f2ff595018f9ac55f23575d21177294982",
+    "web_report_sha256": "e94b03131a0d6a0133cbc8a6fa2d3381e87f1e8ea202c9f0c12b9f68423f61d6",
+    "gate_execution": "EXECUTED_FAIL_SINGLE_UC115_DEPENDENCY"
+  },
+  "open_user_question": {
+    "topic": "UC115 orphaned waiting-list forms",
+    "status": "ANSWER_REQUIRED_FOR_FORM_CHANGE",
+    "options": [
+      "keep deferred and disable forms",
+      "prepare secure contact-only form without capacity/reservations"
+    ],
+    "current_approved_policy": "UC115 paused; no unsafe legacy GET SMTP restored",
+    "approval_assumed_from_silence": false
+  },
+  "local_repairs": [
+    {
+      "file": "sif/src/Service/RedsysGroupInvoiceService.php",
+      "change": "one leading namespace separator correction; owner strict integer/decimal and pre-staging guards preserved"
+    },
+    {
+      "file": "sif/public/uc130-checkout.php",
+      "change": "native no-referrer form Origin:null accepted only with Sec-Fetch-Site:same-origin; exact host/session/capability/CSRF stay required",
+      "negative_origin_and_csrf_cases": "PASS"
+    }
+  ],
+  "not_executed": [
+    "hosting/real domain TLS and credentials validation",
+    "bank/Redsys network submission",
+    "SMTP",
+    "AEAT",
+    "17 explicitly deferred UC107 tests"
+  ],
+  "operational_changes": {
+    "merge": false,
+    "hosting_ddl": false,
+    "grants": false,
+    "flags": false,
+    "ftp": false,
+    "deployment": false
+  },
+  "source_sha256": {
+    "sif/config/discount-evidence.php": "a47ef4161de47a9fd6450c1fab4287d3810ec29be00395a3aafd1bffddf1da03",
+    "sif/config/pay-domain-deployment.json": "4bf6e0a0573b98ae0fb4668a5f5d5eb3e91f6c3c9b0aff36648ed467742c95df",
+    "sif/config/pay-web-dependencies.json": "0f0c94a2bc1bd2ca89a3129085dcf8725a3a44a96b1d5b006a4bc5072509af91",
+    "sif/config/pay-web-dependencies.php": "912bce5f1b9aa0c3c515b616eb038a4b1eea10726c7a7c0c09fd4859737d3a85",
+    "sif/config/pay-web-routes.php": "76928690c964a7309a7b22366fa8142efe6da763096d1785223c4ead7ae7e295",
+    "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "75ee89b2ccf9922dcd5f4aef95278deb448e5200c2efd4a506ec948c8e95060d",
+    "sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql": "c8789910768a23633a0a472162da4ef17e4a21d0fdfe2d4d7fb7edf2f9b0c325",
+    "sif/public/api/discount-evidence/acceptance-check.php": "068273d21d072c6abdfb6987413f2cea453b8ae3f5766c74018c6b37b50987d3",
+    "sif/public/api/discount-evidence/enrollment.php": "7107b59ee8ad90b9f5bee13f002b94913435c4e07459eccf05a905080218313e",
+    "sif/public/api/discount-evidence/manage.php": "08338723da9af23a11cba09ad792299cd6231943fe839b87499ad140ee096e65",
+    "sif/public/api/discount-evidence/queue.php": "8ab9a6e089d81f91bcea5b951540fadc6c2b749c67a9ecf146f3ec69cb5f18e2",
+    "sif/public/api/redsys/pack-status.php": "2bcca7e056c69cdbb9a3acd1c310533bc4fdea7a27ce22b476af8df700498d8f",
+    "sif/public/uc130-checkout.php": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+    "sif/scripts/build-pay-dev-overlay.cjs": "939211b214fb03536adcabe019ca758c188b857344ee90c981558436a0e14703",
+    "sif/scripts/grant-discount-evidence.php": "39f8c9ab98f80be645c1f6336d2daad49db2cd2539fc21e6a07f53d7b37d2691",
+    "sif/scripts/inspect-discount-evidence.php": "84b942e900ee9520b257eea815afef67a3080b82b364bf6ed3d9f72a38a83540",
+    "sif/scripts/inspect-uc116-checkout-wiring.cjs": "368714e68b1ea0b2033b78f9f61b3baf8bba3ab294b60628d4ec05e7655ce3b3",
+    "sif/scripts/inspect-uc116-release-bundle.php": "3bc95095ab30174cf072a55647e833d165812bf78759079ed2762359c882fa8a",
+    "sif/scripts/process-discount-evidence-notices.php": "a802946b722742510407d888637a22a6b90104d389efde7b810ea139f014238e",
+    "sif/scripts/project-discount-evidence.php": "e92d9ad710348ea09009652b3c7d2c87bfe0d5e917893f48ad4c876ab1603d62",
+    "sif/scripts/purge-discount-evidence.php": "ea06613e2318e037cdb96e65bbdf838e1449cc525aa7c802dba2d0492d9ace62",
+    "sif/scripts/queue-discount-evidence-notices.php": "e5e7e45fd60b745397558ae36e6ff97946102bf24974f44f54bbfb1c6216ee7b",
+    "sif/scripts/recover-legacy-summary.php": "ae8b3a5635c2807cde8a580f973361dd2bbc5c552229e6bb537e321f9e244b33",
+    "sif/scripts/refresh-legacy-summaries.php": "a04c75ea58616f723dec5eda0fadfd4d42f89df2a3d1dece99dc4a305055b64b",
+    "sif/src/Database/MigrationRunner.php": "68e878e71898c9d1dc22727ddf3e2dc82a94a6b5c9686810df55b32d56f33a90",
+    "sif/src/Database/Uc047LegacyWebWriterConnection.php": "f6cf82be4aa4437883a142b546b83e770f42fec244f3eba63b6cc853edf455dd",
+    "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php": "1df6afdb9afafeab9387b1c81d8b629f3774bd8d0b2c52d2870e0b695a4e4601",
+    "sif/src/Http/PayBrowserPrivacy.php": "7f813132af862ad1bc959467d7853a17df550d67214eeb16b894e58ffd48d8e3",
+    "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php": "f958c89a223635bef0581a5690f5ac9163af94e59a3df8d6a2dffc05346f97ca",
+    "sif/src/Repository/LegacySummaryProjectionJournal.php": "65001026bae60056600438b6f08456e8413181d67d6e6cf90446f8b2a4ffb5f6",
+    "sif/src/Repository/LegacySummaryRevisionRepository.php": "08afe26c722ee589e703f247bc3045669e5faeaf3a9d04ad0124c8a54ccf46c8",
+    "sif/src/Repository/TemporalCourseSnapshotPolicy.php": "0086cd669f9e4d08b8c1bd41ced4289c91a4b29de9ab75211fb147173684a437",
+    "sif/src/Repository/TemporalCourseSnapshotReader.php": "b2f93d1288d7f2c1c24b63eda126ad448553856fa136e194494df98a388dec15",
+    "sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php": "abff14ae09c8cc4b093432bcb0f5e5dee52d0eafdbd541944ce7aaf7a203376f",
+    "sif/src/Repository/TemporalCourseStackedSnapshotReader.php": "e8d8a1fd53adecfce998a7479ffea0e9b1c56b4aeac0e177a1841a29e1bf7da9",
+    "sif/src/Repository/VersionedLegacySummaryRepository.php": "77b19c22c10ee9c9468ce16d798ceb8cf7ffadc8662a64356a891806e519e512",
+    "sif/src/Service/DiscountEvidenceAcceptancePreflight.php": "40aa65c2a5d4d5e91d0f17aba296109fb80ea7cd1a62df5d041dbee3d3790938",
+    "sif/src/Service/DiscountEvidenceCaseAccess.php": "08705a15d03577219e6ea875e86c7157bafb57c60f3b0f0df2c08aea8c037fca",
+    "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php": "63a8abed39ba6e6f17026d1480b22df25197adecd2b28cae717122ac11919af8",
+    "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php": "4696fd9e58081a7dd84844367a4687519864dd77e846d13e4c796aeb5f5ef335",
+    "sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php": "ac283012b29f2a0e1fde48a6fb055f44b5d4b5a84f3c59b3dfebbe0596221dde",
+    "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php": "89f7c55e01998df42f87d9f796aebeb74f2581e3a233483f64ad5f2f0e2f3543",
+    "sif/src/Service/DiscountEvidenceCommercialProjectionService.php": "8d06bc58a0a9f6f5df7de9c42d1561764b0b849bc8e6f2e7593345a781e4a3f5",
+    "sif/src/Service/DiscountEvidenceContentService.php": "bc72f1c317a5854f71e15dd2e55494e9b7e716b0172b5a78fef2da34de144dec",
+    "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php": "5d811fe3da1e548005648f20e245f406c1230f6ba9966011e6e773698072f0b0",
+    "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php": "5520a07b979bd9def862a105774f34c128fa437e59bd811afa149cef6f611aec",
+    "sif/src/Service/DiscountEvidenceEnrollmentStager.php": "585f05813846b3bbe0a9c0c3c48e1cb9a8681656c9914ab5de90481121f3f430",
+    "sif/src/Service/DiscountEvidenceEnrollmentWebConnection.php": "6f4f1402667be86987d1f1124d4a797b7f96770852f3af649421d37247342b16",
+    "sif/src/Service/DiscountEvidenceGrantAdminService.php": "abf2bf7577b01a35140da28c6ef3557d59d3f9fe969238a5c9bafcd07168ec22",
+    "sif/src/Service/DiscountEvidenceIntegrityInspector.php": "0fd1f1d28116b44344790e83dac39d4bb2e6559d0a45507a879abcdf937f7bc7",
+    "sif/src/Service/DiscountEvidenceNoticeContent.php": "27082a5fe671977448bcd9b2d23c491d86d5d5275d3534019b79c23d6313dfb8",
+    "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php": "00fbd6a2151c44a90af4ce7e92bc436a1424b7fbe8edfba04603f3c0bcda1395",
+    "sif/src/Service/DiscountEvidenceNoticePlan.php": "affd1e1d922a7debf4eaa5cc738977ee92521afd3a26bf22739cd529067512c2",
+    "sif/src/Service/DiscountEvidenceNoticeQueueService.php": "9a4398cc6b7f401602845cff28e98b744a29bfa5911113f0cab5161d3e8e770c",
+    "sif/src/Service/DiscountEvidencePrivateStorage.php": "481c374d543ab0f28fc1194af1804641029284d06e77295b4aac79a5c1d9d03a",
+    "sif/src/Service/DiscountEvidencePurgeService.php": "df536d4d5ce84cd9f86b30da916588e29f2b988ba17cdee2042fe156ac5257de",
+    "sif/src/Service/DiscountEvidenceResolutionService.php": "caa760463cda4c575b633a10e01e213a5e24a6e310e9719dd9000bf202adce88",
+    "sif/src/Service/DiscountEvidenceRetentionGate.php": "bcc6d54fa25b2de56d0f9c5fabdfcd69a84741c86e28df5545f22601fbbdfc11",
+    "sif/src/Service/DiscountEvidenceReviewGate.php": "4f487d1dd3eafb34ded649aba30729f3d55ebccb14aa5c8b6c178d64cbb0062b",
+    "sif/src/Service/DiscountEvidenceServices.php": "66c00719d8d73efc356df7c614f6664c3c0116e0cd7d423ca2afc503ef8ca643",
+    "sif/src/Service/DiscountEvidenceSubmissionService.php": "2588c2dfbdae6660db89f66c9802807f9d663c490aaca15a4872fa795196a0b0",
+    "sif/src/Service/DiscountEvidenceWebWriterConnection.php": "8809ff5731637a07334525c1e9fd9405369fab45dad9ed3f05bde92654c237be",
+    "sif/src/Service/DocumentDownloadId.php": "226ef059be55f09b676359d7ca6db8ab75c42387874edeb846ddb398474e8d48",
+    "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php": "aeeab95dfcea1bc97f80e9925b7c9cf040cae78b52d5e52e74d9a86c8a095772",
+    "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": "1aa68a91f96635715cf1a370122eb60999c00b4dcf6442d215c1adf5a25568e5",
+    "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php": "7df9c2d7f96b3b839aba06c686f682081250f244136902f0788f61094efe3ac1",
+    "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": "2b1a17adf8a53fa5e651606880cd92f082683ef7386ac02b29dc124239695721",
+    "sif/src/Service/InvoiceBeforePaymentRecipientInput.php": "9929dabbce6dc9c95b90c06b13bbd35c533c42fb53f65c5d2f3d2d50c1dfc025",
+    "sif/src/Service/LegacySummaryRecoveryService.php": "4ca4101ac326fc3738b5bec95cd45e16e388c60bebea47ed77aaf2045a068ab0",
+    "sif/src/Service/LegacySyncPostCommitVerifier.php": "a209ce5ee24720fe84ed3988d556fc91f68108b07e3704ab902f0965bccfa84b",
+    "sif/src/Service/PackReturnFiscalProjectionPolicy.php": "c1b16310af88a1fee742544bb42ba1d11fab99f9186b5dba1e31babc9be5b027",
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "0b1d6a15651693317eca82c05a9da4c5d3b3be1fa40cc3f3d39fa1bf79e1b5c0",
+    "sif/src/Service/RedsysGroupInvoiceService.php": "274dcb6941a805bc232c42e64d05c543a9e4097ead91c3f9fab04b7cfbb45dd3",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "d38c5b97abf2aa6cab7ddeb646d5111a506d23948ca8d32c31eaa9940ed0033c",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "3442dddd27ca2dd0368c4759c695c45631eec6a30d781b96eb6588a420661d68",
+    "sif/src/Service/TemporalCourseDiscountOverrideGuard.php": "30b5f6388097b64ff0672e000c6bdadc00900c4af475ea593089722315313462",
+    "sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php": "e7c1a70353ef8c9f7a487d8a194ccffa27282ae5f19d5fe4048d268c2657354c",
+    "sif/src/Service/TemporalCourseManualAmountGuard.php": "f60adac157a6291df31efcac0dca81f8c0bd73ba3a692d6efba89b58d47bb042",
+    "sif/src/Service/Uc116ReleaseManifestGuard.php": "4d46b151e7cdf70819085f8d82bdeea273e35216c529dd3af99494e24f468897",
+    "sif/src/Service/UsocDeniedOfferCheckoutProof.php": "7f3483734a0777f8c8013c70dde9e5c622acd3bbd673f9de2c0c4eb5522cc0ce",
+    "sif/src/Service/UsocDeniedOrdinaryPricePolicy.php": "7d9edb1fa6b426bcaba8f9cedd65fb8f229712772576d59b4f7c25086a3dc8f0",
+    "sif/src/Service/UsocDeniedPrismaStudentDecisionPolicy.php": "f264c5ca67d9d1c3d756c196b92dc1b775b1bf15d4190d030fc06a5d5dffa269",
+    "sif/src/Service/UsocPrismaStudentCheckoutStatePolicy.php": "68ef5aa761cf317d95a6097038a271d5d80aec68f72878635c0e8ad2903fc301",
+    "sif/tests/run-uc130-group-receipt-parse-regression.php": "c10c545dbb59f21b521c3a56fe97dc6f293217683beb6c8afa7e3401cdb882d6",
+    "sif/tests/run-uc130-native-pay-http.cjs": "0543b2936746f5d5812e2a8181534f2e7e70ed94c09b93f83e4b6f1f508e2267",
+    "sif/tests/run-uc130-owner-consumer-mysql.php": "05766249924066d3ad8440f3c224cbe71de14429f10dae2f14b30bb146f77060",
+    "sif/tests/run-uc130-pay-package-routes-pure.php": "4f67d567fa2d7a98c7363ca0e829350aab2b31626fa24e81f02d602a17be341b",
+    "sif/tests/run-uc130-promoted-runtime-autoload-pure.php": "77c253e5f99b9d69110f0bc4436150fd6067f9714b16f7ffb55f3980ef22c660",
+    "sif/tests/run-web-outbox-migration-compat-mysql.php": "180fa389d0210cb195470a5bb78464a857d72c6ecce024115120b144730197be",
+    "sif/tests/uc130-native-pay-http-fixture.php": "9e4f9ae78b769b21c542c577881967de8125470b5216730f3f07540a3d75c347",
+    "sif/tests/uc130-pay-review-package.test.cjs": "2db4dd227f8f013be201def0d8a0fe9cee750c0e084699fe70092017f0e43b7a",
+    "web/ajax/consultar_estat_pagament_grup.php": "9b5089cd3cd2d4dd22febf258957c4d3a8e2e9acc735fefe09fa8f0418ecb03b",
+    "web/ajax/consultar_estat_pagament_pack.php": "d386435e276c0927c1447d43787767919d960b6177114d5bc535d548da184ab6",
+    "web/ajax/uc116-acceptar-oferta.php": "ca8015513e0805382037a4de936e2ce5fc99dca2ba1caa954255385c0002025f",
+    "web/ajax/uc116-submeter-justificant.php": "58e605052181b68038ce13cf694951cb27b2819e6940b1fe9651c4c825d19a96",
+    "web/inc/CoursePromotionClaimFingerprint.php": "411bb77aa30adeaaae87a21b2ec905143e9029fda290d79139a4a5b81780c1a1",
+    "web/inc/CoursePromotionMailDescription.php": "f2d5fdb2ccba1535b295abd2dc55a72a25bf860d45d9eba4526b7b6c14de586c",
+    "web/inc/CoursePromotionSequentialQuote.php": "78c6a4025074789b1b3abc87c497a66dc60b24526aadb4a58982e9aa23fbfac7",
+    "web/inc/CourseTemporalPromotionAccumulationPolicy.php": "e502b2ca8200ea9a485e0a1f73d1a4fe9d619836ece6db85d15950e4d0d30c96",
+    "web/inc/CourseTemporalPromotionEnrollment.php": "0e390c3c867b2f46fd7a880a713ca4769de1429ff9fc22ef90404194dd6b2e76",
+    "web/inc/CourseTemporalPromotionProof.php": "af2aa217f83d736b4c62a00b8132f1e079fc210532de3259558184f5230df0fc",
+    "web/inc/CourseTemporalStackedEvidence.php": "8db4559c6fc92c835710535a76ef15bce6d405459c4360e8bdef101cfdf31e15",
+    "web/inc/CourseTemporalStackedSnapshotEnrollment.php": "7bb7e0b73e0e7c1efb6262c4b26b45f776a631ea4b884452af6c4a09571b2656",
+    "web/inc/FiscalRecipientIdentification.php": "4fe60d8aa3ac00756e4af65182fb5af70f4f80e4531da9b41fc2f21a5da5329a",
+    "web/inc/MeetingPromotionPreview.php": "8d7853f1518503c8735e3d941fa71120612f097bc8eaddcd2fcfbb048935899b",
+    "web/inc/PayGroupReturnContext.php": "5cc502c8a7f0eec854cc6cadb887ada0697387778f04e8f467ceaf4ebc8d3515",
+    "web/inc/PayGroupStatusClient.php": "153e7a01b370a511b962f036da44617c8b4e7fdccfcc400afa2c2d7289ebfd9a",
+    "web/inc/PayPackReturnContext.php": "a39ed5a09e42295b3423ab4fd9c41c864575eb5d1d82d9732d2f30c1c2de6a80",
+    "web/inc/PayPackStatusClient.php": "4fec4c420f055289dba0d7cb54ec5b0c609ce62cca3f59835415ed01ce9f629b",
+    "web/inc/SifLegacySummaryReader.php": "4a156ff770c2b9341b02c6b04bf1c04363a46efa12d0e70f716c4ad6fe597459",
+    "web/inc/Uc019AffiliateEnrollmentPriceFreeze.php": "786d30369d846575719b1fdf4bd69105065defc4f40e9901eaecd53b1f148d92",
+    "web/inc/Uc019DeniedOfferConsentPolicy.php": "7ece450135cfcdbc32d9bddfd3caefe1a912efb1dff6e6ca9a8c9e0ae420f222",
+    "web/inc/Uc019DeniedWebOfferGuard.php": "49998dde420aefb86e67e12659e418aa09d1e264d9866302a9008a503b9e36e9",
+    "web/inc/Uc116DocumentaryAcceptanceService.php": "77dcd9ecf9f77cd5c06afb15ed3a5e7eb7ffb79c512b009820f118fa3d617d23",
+    "web/inc/Uc116ReissuedReceiptGate.php": "901d313a0e60168bf428d59b2ee5b756d59e0f043121a2a0cdd396137872455e",
+    "web/inc/Uc116SifDocumentClient.php": "bf6904b1216c405faeb235513637c4d92fc0859a6d1f36fdb4920472f8988cc2",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+    "web/inc/uc087/SifException.php": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+    "web/js1619773569/pay-group-return.js": "2b71c7ba1b753466a4af373c140d64a42db8ad84f7ea07b36d299980b6c6392f",
+    "web/js1619773569/pay-pack-return.js": "07f6bc2ee874295e05d77b863f531b042c716c7086056874a01c543d70ddeab7",
+    "web/js1619773569/uc116-accept-offer.js": "d4899ad1251cdcf6b129996f5ea07cbb24bd14c6248788f907142698f939a966",
+    "web/js1619773569/uc116-capability-store.js": "442a0c9b1fbe09791407404f55de9387ad2f61a1f9f131f1a7ba92b60194691f",
+    "web/js1619773569/uc116-reissued-link.js": "0d55f5c8b13a72246706253f4ad49347b0b49e318f9ed041049c7fc9fde6aaa3",
+    "web/js1619773569/uc116-upload.js": "dc7dea9e260a1b6855023d81ffd07c8b09ea2898fba154a87db50dd489fe47da",
+    "web/respostaPagamentPack.php": "bd0e02f5819ded5f53b0e0473896c34fa578d539bfa156ced6c114a7dd1d4e52",
+    "web/uc116-acceptar-oferta.php": "996a8cb9ed6eea985285a69bbf8cae27efb2b22bfde48a9d80144537129c0b7a"
+  },
+  "source_hash_scope": "source_sha256 maps owner companion paths; main_source_sha256 maps the main PR paths changed in this repair",
+  "main_source_sha256": {
+    "intranet/tests/uc130_owner_checkout_mysql_test.php": "758d189ce874c26a2116eb0f39fb9e9a3066a72b2d7988aa812e40f1fe9da7e2",
+    "intranet/config/uc130-pay-manifest-delta.json": "5acef1b1138012268e6e6d067e699a253cd8e6c3d6b5f771da62ecb8076eeac8"
+  },
+  "not_produced": [
+    "final complete-package archive while UC115 form decision is pending"
+  ],
+  "independent_review": {
+    "promoted_source_integrity": "109/109 PASS",
+    "recorded_owner_source_hashes": "127/127 PASS",
+    "historical_sql_hash": "PASS_UNCHANGED",
+    "code_review": "no further material blocker found",
+    "initial_package03_drift": "resolved by actual native builder attempt04 and current source comparison"
+  },
+  "diff_check": {
+    "main_pr": "PASS",
+    "owner_repair_except_exact_promoted_upstream_eof": "PASS",
+    "full_owner_diff_exit_code": 2,
+    "inherited_exact_promotion_warning": {
+      "file": "sif/src/Service/DiscountEvidenceSubmissionService.php",
+      "line": 255,
+      "message": "new blank line at EOF",
+      "source_commit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "handling": "upstream bytes preserved intentionally; no syntax or runtime failure"
+    }
+  }
+}

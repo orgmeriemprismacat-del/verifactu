@@ -31,6 +31,16 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
+            $sifDb,
+            $legacyDb,
+            $input['idpag'] ?? null,
+            fn (): array => $this->createInternal($sifDb, $legacyDb, $input)
+        );
+    }
+
+    private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    {
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
         $requestedAmount = $this->positiveMoney(
             $input['requested_amount'] ?? null,

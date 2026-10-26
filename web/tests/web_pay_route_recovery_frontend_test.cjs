@@ -17,7 +17,7 @@ const targets = {
     '/ajax/mostrar_confirmacio_regal_pagament_automatic.php': 'contingut',
     '/ajax/mostrar_pagina_pagament_regal_automatic.php': 'cnt-pagament-regal'
 };
-let recoveryCases = 0, requestsChecked = 0, fragmentCases = 0;
+let recoveryCases = 0, requestsChecked = 0, fragmentCases = 0, pausedWaitlistCalls = 0;
 class Element {
     constructor(tag) { this.tag = tag; this.children = []; this.events = {}; this.attrs = {}; this.disabled = false; this._text = ''; }
     set textContent(value) { this._text = value; this.children = []; }
@@ -150,7 +150,7 @@ for (const [host, web] of [['pay-dev.prisma.cat', 'web-dev.prisma.cat'],
     recoveryCases++;
 }
 function postloadFixture(host, file) {
-    const requests = [], mutations = [];
+    const requests = [], mutations = [], valueReads = [];
     const values = {
         '#edicio': '10', '#email': 'test+tag@example.invalid', '#telf': '123456789',
         '#nom': 'Synthetic & Only', '#cog': 'Test', '#curs': 'SYNTH',
@@ -161,7 +161,7 @@ function postloadFixture(host, file) {
     };
     function $(selector) {
         const chain = new Proxy({}, {get: (_, name) => (...args) => {
-            if (name === 'val') return values[selector] ?? '';
+            if (name === 'val') { valueReads.push(selector); return values[selector] ?? ''; }
             if (name === 'html' && !args.length) return 'Synthetic & Only';
             mutations.push({selector, name, args});
             return chain;
@@ -175,13 +175,24 @@ function postloadFixture(host, file) {
     vm.runInContext(helper, context); // no DOM, URL helper only.
     context.PrismaPay = window.PrismaPay;
     vm.runInContext(read('js1619773569/' + file), context);
-    return {context, requests, mutations};
+    return {context, requests, mutations, valueReads};
 }
 for (const host of ['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat']) {
     for (const file of ['mostrarCursPostLoad.min.js', 'mostrarPackPostLoad.min.js', 'mostrarTallerPostLoad.min.js']) {
         const f = postloadFixture(host, file);
-        for (const [fn, endpointName] of [['enviarConsultaLlista', 'enviarLlistaEspera.php'],
-            ['enviarConsultaNoRec', 'enviarConsultaCursNoRec.php'], ['news', 'mailingNou.php']]) {
+        // Direct calls and legacy UI validation must be safe even with stale HTML.
+        for (const fn of ['validacioFormulariLlista', 'enviarConsultaLlista']) {
+            assert.equal(f.context[fn](), false);
+            assert.equal(f.requests.length, 0, 'Paused waitlist must not send any request');
+            assert.equal(f.valueReads.length, 0, 'Paused waitlist must not collect personal fields');
+            assert.ok(f.mutations.some(m => m.selector === '#modalLlistaBody'
+                && m.name === 'text' && /llista d'espera no està disponible temporalment/.test(m.args[0])));
+            assert.ok(f.mutations.some(m => m.selector === '#modalLlistaBody' && m.name === 'show'));
+            assert.ok(f.mutations.some(m => m.name === 'hide' && m.selector.includes('.formulari-llista-espera')));
+            pausedWaitlistCalls++;
+        }
+        for (const [fn, endpointName] of [['enviarConsultaNoRec', 'enviarConsultaCursNoRec.php'],
+            ['news', 'mailingNou.php']]) {
             f.context[fn]();
             const request = f.requests.at(-1);
             const url = new URL(request.url);
@@ -233,4 +244,5 @@ assert.match(giftReturn, /css1619773569\/404\.min\.css/);
 assert.match(giftReturn, /css1619773569\/mostrarRespostaOkPagamentAutomatic\.min\.css/);
 console.log(JSON.stringify({ok: true, recovery_cases: recoveryCases,
     actual_postload_requests: requestsChecked, pack_fragment_cases: fragmentCases,
+    paused_waitlist_calls: pausedWaitlistCalls,
     external_requests: 0, payment_mutations: 0}));
