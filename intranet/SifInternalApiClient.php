@@ -509,6 +509,24 @@ class SifInternalApiClient
     }
 
     /**
+     * Opt-in UC-002 receipt notification after a confirmed economic write.
+     * Same canonical HMAC transport as registerPayment, but different signed
+     * path and operation. NEVER registers or retries a payment.
+     */
+    public function queueManualReceiptNotice(
+        string $actorId,
+        array $roles,
+        string $uuidPayment
+    ): array {
+        $path = '/api/payments/manual-notice.php';
+        $url = $this->urlWithPath($this->paymentUrl, $path, $this->paymentSignedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'uuid_payment' => strtolower(trim($uuidPayment)),
+        ]);
+    }
+
+    /**
      * Signed back-office transfer capture. Never transmits browser-supplied
      * per-enrollment allocations; SIF freezes and orders those itself.
      * The recorded payer is a staff declaration from the receipt, not a
