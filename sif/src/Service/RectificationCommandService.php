@@ -307,9 +307,9 @@ final class RectificationCommandService
         // The generic shape guard deliberately projects only classification
         // fields. Preserve the server-resolved immutable-source evidence needed
         // by the locked confirm check; never silently discard it at preview.
-        $sourceFingerprint = strtolower(trim((string) ($classification['source_fingerprint'] ?? '')));
-        if ($this->requireSourceFingerprint || $sourceFingerprint !== '') {
-            if (preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) !== 1) {
+        $sourceFingerprint = $classification['source_fingerprint'] ?? null;
+        if ($this->requireSourceFingerprint || array_key_exists('source_fingerprint', $classification)) {
+            if (!is_string($sourceFingerprint) || preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) !== 1) {
                 throw SifException::conflict('UC-074 approval lacks a valid original source fingerprint');
             }
             $decision['source_fingerprint'] = $sourceFingerprint;

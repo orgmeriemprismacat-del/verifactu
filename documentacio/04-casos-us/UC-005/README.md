@@ -1,3 +1,5 @@
+> **Tall vigent 26/10 — main46 amb UC074 comú integrat:** [reconciliació de codi, consumidor, regla manual i proves](2026-10-26-reconciliacio-circuit-comu.md). Deltes als mateixos fronts #1296/#1322/#1333, #880 preservat; 18 suites locals PASS. SUPERADA PARCIALMENT la dependència jurídica com a bloqueig de tota rectificació manual. Integració de candidates i entorn encara pendents; sense merge/deploy/DDL/flags.
+
 > **Continuació 26/10 — executor des d’aprovació UC074:** [cobertura, tres defectes corregits i límits](2026-10-26-executor-rectificacio-complet.md). R1/R3/R4 I/S, imports positius/negatius i mixt; confirm real dels serveis amb SQL en memòria, 183 PASS. No MySQL/entorn ni classificació jurídica general acreditats; candidats separats de main.
 
 > **Continuació 26/10 — composició i recuperació entre operadors:** [prova conjunta i correcció UC005-RECOVERY-02](2026-10-26-composicio-i-recuperacio.md). 20 PASS compostos sobre serveis reals fins a preview/recuperació, SQL sintètic; sense confirm fiscal/MySQL. Correccions als fronts #1296/#1333; main i UC005 continuen parcials.
