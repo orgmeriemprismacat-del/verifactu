@@ -5,6 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/Uc107EnrollmentMutex.php';
 require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
 require_once __DIR__ . '/UC020bPendingSelectionGuard.php';
+require_once __DIR__ . '/Uc087EnrollmentDocumentInput.php';
+require_once __DIR__ . '/Uc087EnrollmentSchemaGuard.php';
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
@@ -83,7 +85,16 @@ final class UC020bPendingEnrollmentWriter
         }
         $year=self::field($posted,'any',4,'/^[0-9]{4}$/D');
         $edition=self::field($posted,'edicio',2,'/^[A-Z0-9]{1,2}$/D');
-        $dni=self::field($posted,'dni',10,'/^[A-Z0-9-]{4,10}$/D');
+        // Preserve the original request/capability bytes. Only the academic
+        // snapshot and existing coarse mutex use the validated canonical value.
+        try {
+            $student=Uc087EnrollmentDocumentInput::fromRequest($posted);
+        } catch (InvalidArgumentException $error) {
+            throw new RuntimeException('UC087_PENDING_DOCUMENT_INVALID',422,$error);
+        }
+        $dni=$student===null
+            ? self::field($posted,'dni',10,'/^[A-Z0-9-]{4,10}$/D')
+            : $student['number'];
         $first=self::field($posted,'nom',50);
         $last=self::field($posted,'cog',50);
         $city=self::field($posted,'poblacio',50);
@@ -94,12 +105,28 @@ final class UC020bPendingEnrollmentWriter
         $telephone=self::field($posted,'telf',9,'/^[0-9]{6,9}$/D');
         $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
         if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
+        $requestHash=hash('sha256',$requestToken);
         // Use EXACTLY the academic mutex name of the normal UC-107 writer so
         // a competing ordinary enrollment cannot slip between duplicate test
         // and the pending INSERT. GET_LOCK belongs to this PDO connection.
         $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
         $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
         if (($schema['schema_name']??null)!=='web_dev')throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        if ($student!==null) {
+            // Read-only deployment-order guard, before mutex/allocator/INSERT.
+            // Historical proof-only replay uses the separate old0/new2 probe.
+            $this->assertTypedDocumentSchema();
+            $documentColumns=',TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT';
+        } else {
+            $legacyReceipts=$this->all('SELECT * FROM uc020b_pending_enrollment_request WHERE REQUEST_HASH=? LIMIT 2',[$requestHash]);
+            if (count($legacyReceipts)>1)throw new RuntimeException('UC020B_DUPLICATE_REQUEST_RECEIPT',409);
+            if (count($legacyReceipts)!==1) {
+                throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
+            }
+            // Eligibility is not proof: the original journal/row/fingerprint
+            // are re-read and verified under the unchanged academic mutex.
+            $documentColumns=$this->legacyDocumentColumnSuffix();
+        }
         $lock=Uc107EnrollmentMutex::lockName($identity,'web_dev');
         $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
         if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
@@ -111,28 +138,39 @@ final class UC020bPendingEnrollmentWriter
             try {
                 // No client supplied amount may enter the financial snapshot.
                 $quote=$this->authoritativeQuote($course,(int)$year,$edition,$type,$posted);
-                $requestHash=hash('sha256',$requestToken);
-                $fingerprintFor=static fn(int $idpag):string=>hash('sha256',json_encode([
-                    'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
-                    'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
-                    'gross'=>$quote['gross'],'net'=>$quote['net'],'idpag'=>$idpag,
-                ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+                $fingerprintFor=static function(int $idpag)use($lock,$requestHash,$course,$year,$edition,$type,$quote,$student):string {
+                    $snapshot=[
+                        'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
+                        'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
+                        'gross'=>$quote['gross'],'net'=>$quote['net'],'idpag'=>$idpag,
+                    ];
+                    if ($student!==null) {
+                        $snapshot['academic_document']=[
+                            'number'=>$student['number'],'type'=>$student['type'],'country'=>$student['country'],
+                        ];
+                    }
+                    return hash('sha256',json_encode($snapshot,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+                };
                 $receipts=$this->all('SELECT * FROM uc020b_pending_enrollment_request WHERE REQUEST_HASH=? FOR UPDATE',[$requestHash]);
                 if (count($receipts)>1)throw new RuntimeException('UC020B_DUPLICATE_REQUEST_RECEIPT',409);
                 if (count($receipts)===1) {
                     $saved=$receipts[0];
                     $id=(int)($saved['ID_INSC']??0);
-                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
+                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR'
+                        .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
-                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone)) {
+                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='')) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
                     $this->commitConfirmed();
                     return self::result($id,true,(int)$actual[0]['IDPAG']);
                 }
+                // An unclassified request can recover only its original
+                // committed pending receipt, never create another enrollment.
+                if ($student===null)throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
@@ -143,10 +181,11 @@ final class UC020bPendingEnrollmentWriter
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
                 $fingerprint=$fingerprintFor($idpag);
                 $insert=$this->db->prepare('INSERT INTO inscripcions '
-                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
-                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,0,?,0.00,?,0)');
+                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
+                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,?,?,0,?,0.00,?,0)');
                 if ($insert===false || $insert->execute([
-                    (int)$year,$edition,$course,$first,$last,$email,$dni,$city,(int)$telephone,$quote['net'],$idpag,$type,
+                    (int)$year,$edition,$course,$first,$last,$email,$dni,$student['type'],$student['country'],
+                    $city,(int)$telephone,$quote['net'],$idpag,$type,
                 ])!==true || $insert->rowCount()!==1) {
                     throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
                 }
@@ -212,6 +251,76 @@ final class UC020bPendingEnrollmentWriter
         return ['gross'=>CourseRegistrationPriceGuard::amount($base),'net'=>CourseRegistrationPriceGuard::amount($net)];
     }
 
+    private function legacyDocumentColumnSuffix(): string
+    {
+        // Old0/new2 layouts are optional only for a proven historical receipt.
+        $stmt=$this->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' "
+            ."AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')",[]);
+        try {
+            $this->assertDocumentMetadataReadState($stmt);
+            $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+            $this->assertDocumentMetadataReadState($stmt);
+        } catch (PDOException $error) {
+            throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503,$error);
+        } finally {
+            try {$closed=$stmt->closeCursor();}
+            catch (PDOException $error) {
+                throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503,$error);
+            }
+        }
+        if ($closed!==true || !is_array($rows))throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
+        if ($rows===[])return '';
+        $names=[];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_string($row['COLUMN_NAME']??null)) {
+                throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
+            }
+            $names[]=$row['COLUMN_NAME'];
+        }
+        sort($names);
+        if ($names!==['PAIS_EMISSOR_DOCUMENT','TIPUS_DOCUMENT']) {
+            throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
+        }
+        return ',TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT';
+    }
+
+    private function assertDocumentMetadataReadState(PDOStatement $stmt): void
+    {
+        $info=$stmt->errorInfo();
+        if ($stmt->errorCode()!=='00000' || !is_array($info) || ($info[0]??null)!=='00000'
+            || !in_array($info[1]??null,[null,0,'0'],true)
+            || !in_array($info[2]??null,[null,''],true)) {
+            throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
+        }
+    }
+
+    private function assertTypedDocumentSchema(): void
+    {
+        $rows=$this->all("SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA "
+            ."FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' "
+            ."AND COLUMN_NAME IN ('DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')",[]);
+        $columns=[];
+        foreach ($rows as $row) {
+            $name=$row['COLUMN_NAME']??null;
+            if (!is_string($name) || isset($columns[$name])) {
+                throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
+            }
+            $length=$row['CHARACTER_MAXIMUM_LENGTH']??null;
+            $columns[$name]=[
+                'type'=>strtolower((string)($row['DATA_TYPE']??'')),
+                'length'=>is_numeric($length)?(int)$length:0,
+                'nullable'=>$row['IS_NULLABLE']??null,'extra'=>$row['EXTRA']??null,
+            ];
+        }
+        try {
+            if (count($columns)!==3)throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE');
+            Uc087EnrollmentSchemaGuard::assertColumns($columns);
+        } catch (RuntimeException $error) {
+            throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503,$error);
+        }
+    }
+
     private function assertTransactionalSchema(): void
     {
         $rows=$this->all("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
@@ -229,7 +338,7 @@ final class UC020bPendingEnrollmentWriter
         if((int)($row['owned']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_LOST',409);
     }
 
-    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone): bool
+    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns): bool
     {
         try {
             $amount=CourseRegistrationPriceGuard::cents((string)($row['A_PAGAR']??null));
@@ -238,6 +347,13 @@ final class UC020bPendingEnrollmentWriter
         catch (Throwable $e) {return false;}
         return (int)($row['ID']??0)>0
             && (string)($row['DNI']??'')===$key['dni']
+            && ($student===null
+                ? ($hasDocumentColumns
+                    ? (array_key_exists('TIPUS_DOCUMENT',$row) && array_key_exists('PAIS_EMISSOR_DOCUMENT',$row)
+                        && $row['TIPUS_DOCUMENT']===null && $row['PAIS_EMISSOR_DOCUMENT']===null)
+                    : (!array_key_exists('TIPUS_DOCUMENT',$row) && !array_key_exists('PAIS_EMISSOR_DOCUMENT',$row)))
+                : (($row['TIPUS_DOCUMENT']??null)===$student['type']
+                    && ($row['PAIS_EMISSOR_DOCUMENT']??null)===$student['country']))
             && (string)($row['CURS']??'')===$key['curs']
             && (int)($row['ANY']??0)===$key['any']
             && (string)($row['MES']??'')===$key['mes']

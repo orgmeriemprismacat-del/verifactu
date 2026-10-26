@@ -1,0 +1,125 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC087 academic document classification propagation through integrated UC013 course change",
+  "baseline": "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "authorization": "EXEC-UC087-COMPLETITUD-2026-10-26-03",
+  "mode": "Python source predicates and explicit projection/schema models only; no PHP/SQL/DB/Moodle execution",
+  "executed": {
+    "command": "python3 sif/tests/uc087_usoc_course_change_document_source_model.py",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "source_predicates": 34,
+    "source_mutations_rejected": 6
+  },
+  "preservation_checks": [
+    {
+      "label": "intranet/UsocCourseChangeAcademicService.php existing SQL literals preserved except optional metadata columns",
+      "pass": true
+    },
+    {
+      "label": "sif/src/Service/UsocCourseChangeLegacyHandoffService.php existing SQL literals preserved except optional metadata columns",
+      "pass": true
+    },
+    {
+      "label": "Existing SIF DNI and financing comparison bytes retained",
+      "pass": true
+    },
+    {
+      "label": "Original INSERTSELECT parameter list retained",
+      "pass": true
+    },
+    {
+      "label": "Existing dependency/fiscal bytes retained: intranet/UsocInput.php",
+      "pass": true
+    },
+    {
+      "label": "Existing dependency/fiscal bytes retained: intranet/UsocMoodleCourseWithdrawal.php",
+      "pass": true
+    },
+    {
+      "label": "Existing dependency/fiscal bytes retained: intranet/UsocCourseChangeAcademicRuntime.php",
+      "pass": true
+    },
+    {
+      "label": "Existing dependency/fiscal bytes retained: sif/config/sif.php",
+      "pass": true
+    },
+    {
+      "label": "Existing dependency/fiscal bytes retained: sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    }
+  ],
+  "sql_details": {
+    "intranet/UsocCourseChangeAcademicService.php": {
+      "old_sql_literals": 18,
+      "new_existing_sql_literals": 18,
+      "new_metadata_select_literals": 1
+    },
+    "sif/src/Service/UsocCourseChangeLegacyHandoffService.php": {
+      "old_sql_literals": 2,
+      "new_existing_sql_literals": 2,
+      "new_metadata_select_literals": 1
+    }
+  },
+  "implementation": [
+    "Absent optional columns retain old schema mode; complete supported columns preserve exact declarations; partial/unsupported shape refuses",
+    "Source classification validated before IDPAG and checked under transaction before copy",
+    "Fixed optional metadata identifiers join both INSERT and SELECT atomically",
+    "Source close and destination replay compare exact type/issuer without changing the existing DNI comparison",
+    "SIF handoff checks metadata before checkpoint advancement and freezes a new academic_document snapshot",
+    "Old completed checkpoints without this snapshot retain their previous replay contract"
+  ],
+  "prepared_not_executed": {
+    "pure_fixture": "sif/tests/run-uc087-usoc-course-change-documents-no-db.php",
+    "integration_cases": [
+      "testTypedAcademicDocumentIsCopiedExactlyAndReplayedWithoutLosingIssuer",
+      "testHistoricalNullDocumentClassificationRemainsUnknownOnCopy",
+      "testPartialDocumentSchemaStopsBeforeReservationOrCampusEffects",
+      "testPartialDocumentClassificationStopsBeforeReservationOrCampusEffects",
+      "testChangedDestinationIssuerCannotReuseAnAcademicReservation",
+      "testChangedIssuerOnBothRowsCannotRewriteTheCompletedHandoffSnapshot",
+      "testTypedClassificationMismatchDoesNotAdvanceTheHandoff",
+      "testTypedHandoffFreezesClassificationWithoutChangingHistoricalCheckpoints"
+    ]
+  },
+  "files": {
+    "intranet/UsocCourseChangeAcademicService.php": {
+      "sha256": "f326d855935fafb92e9f5518e4d0f1695829a7bfa5af1c937fdd8c3172f86f9c",
+      "git_blob": "dbefd5fdb50b78ee6d81dc8cd56b193611530097",
+      "bytes": 25170
+    },
+    "sif/src/Service/UsocCourseChangeLegacyHandoffService.php": {
+      "sha256": "c82e6479844b6ad350de148a13b7fb45fcac31ef9c6cd82f58b7bd125f8168ad",
+      "git_blob": "fa71b6b2a5a0a4ba8f71398a02a9bc904a0e60f3",
+      "bytes": 24785
+    },
+    "sif/tests/Integration/UsocCourseChangeAcademicServiceTest.php": {
+      "sha256": "11cc6b1ee2406fcf6bf0466d434be616c8ba3e2e0e7f5f55403093a66318c21d",
+      "git_blob": "d7617e5296b2e696b4afc06740178268124b88f3",
+      "bytes": 39835
+    },
+    "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php": {
+      "sha256": "1c63c445ca60f5364aa0112492bff87ef5666f7b21455ffe927021c7feb6f34e",
+      "git_blob": "094f3cebafd01a7efd27fd4a7bc5bfe906d681e3",
+      "bytes": 13969
+    },
+    "sif/tests/run-uc087-usoc-course-change-documents-no-db.php": {
+      "sha256": "cde92cd78ed3d377365c2ca426f2c933f665debef73ad2ca276ec3ac1b4f6e9d",
+      "git_blob": "0dd857f9a008defc7d8fc3b6c144ac08e4626c2e",
+      "bytes": 6360
+    },
+    "sif/tests/uc087_usoc_course_change_document_source_model.py": {
+      "sha256": "bcfe0be121bd1f6e16ad47fba8d539a74b236487e1644d888da7398058048dfb",
+      "git_blob": "9e34957ff2344487937dbb1924ed840a455716ca",
+      "bytes": 10837
+    }
+  },
+  "limits": [
+    "No native PHP/Node/lints, SQL/MySQL/DDL, HTTP/browser, Moodle, SMTP, bank/AEAT, package or deployment",
+    "Agent changed no manifests, docs or commits; unrelated agents edit other workspace files",
+    "No new academic identity, fiscal PAYER, price or account policy"
+  ],
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

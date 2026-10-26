@@ -1,17 +1,27 @@
 'use strict';
 
 // Release inventory contract only; no PHP/DB/network/FTP/checkout activation.
-// Staged WEB files belong to PR #1160. The manifest owner is PR #976.
+// Fiscal dependencies came from #1160/#1166. Academic dependencies belong to
+// #1307; packaging must include both, without changing checkout activation.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
+const academic = Object.freeze([
+  'inc/GroupEnrollmentConfirmation.php',
+  'inc/Uc087EnrollmentDocumentInput.php',
+  'inc/Uc087EnrollmentSchemaGuard.php',
+  'inc/Uc087GroupStudentDocument.php',
+  'inc/Uc087LegacyStudentAccount.php',
+  'inc/Uc087StudentDocument.php',
+]);
 const required = Object.freeze([
   'inc/FiscalRecipientIdentification.php',
   'inc/uc087/AeatRecipientCountryCatalog.php',
   'inc/uc087/FiscalRecipientIdentificationBoundary.php',
   'inc/uc087/SifException.php',
+  ...academic,
 ]);
 
 function validate(manifest, deps, { requireSources = false, sourceRoot = root } = {}) {
@@ -37,10 +47,37 @@ function validate(manifest, deps, { requireSources = false, sourceRoot = root } 
     if (!stat || !stat.isFile() || stat.isSymbolicLink()) absentSources.push(rel);
   }
   if (requireSources) assert.deepEqual(absentSources, [], 'Missing reviewed WEB sources');
+  // Read only the audited helpers, never evaluate PHP or build a package.
+  // Their literal __DIR__ includes must name a regular, declared WEB/PAY
+  // source too. This catches a newly added transitive dependency, not only
+  // regressions in today's fixed list of helper names.
+  let academicIncludeEdges = 0;
+  if (requireSources) {
+    const webRoot = path.resolve(sourceRoot, 'web');
+    const include = /\b(?:require|include)(?:_once)?\s*(?:\(\s*)?__DIR__\s*\.\s*(['"])([^'"\r\n]+\.php)\1\s*\)?\s*;/g;
+    for (const rel of academic) {
+      const source = fs.readFileSync(path.join(webRoot, rel), 'utf8');
+      for (const match of source.matchAll(include)) {
+        // PHP concatenates __DIR__ with '/file.php'; a leading slash here is
+        // relative to that directory, not a filesystem-root absolute path.
+        assert.ok(match[2].startsWith('/'), 'Unsupported academic include path: ' + rel);
+        const full = path.resolve(webRoot, path.dirname(rel), '.' + match[2]);
+        assert.ok(full.startsWith(webRoot + path.sep), 'Academic include escapes WEB: ' + rel);
+        const target = path.relative(webRoot, full).split(path.sep).join('/');
+        assert.ok(manifest.webRuntimeFiles.includes(target), 'Undeclared academic WEB include: ' + target);
+        assert.ok(!manifest.webFiles.includes(target), 'Duplicate academic public WEB declaration: ' + target);
+        assert.ok(deps.includes(target), 'Missing academic PAY include dependency: ' + target);
+        const stat = fs.lstatSync(full);
+        assert.ok(stat.isFile() && !stat.isSymbolicLink(), 'Unsafe academic include source: ' + target);
+        academicIncludeEdges++;
+      }
+    }
+  }
   return {
     required_declarations: required.length,
     sources_present: absentSources.length === 0,
     absent_sources: absentSources,
+    academic_include_edges: academicIncludeEdges,
     package_built: false,
     deployment_authorized: false,
   };
@@ -59,7 +96,7 @@ function selfTest() {
   const checks = [];
   const yes = (name, ok) => checks.push({ name, pass: Boolean(ok) });
   try {
-    yes('all 4 declarations are accepted, source absence is visible',
+    yes('all fiscal/academic declarations are accepted, source absence is visible',
       !validate(base, deps, { sourceRoot: temp }).sources_present);
     yes('missing WEB runtime is rejected',
       throws(() => validate({ ...base, webRuntimeFiles: required.slice(1) }, deps)));
@@ -80,8 +117,44 @@ function selfTest() {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, '<?php // synthetic fixture only\n');
     }
-    yes('strict gate accepts all four real files in a synthetic checkout',
+    yes('strict gate accepts all declared files in a synthetic checkout',
       validate(base, deps, { sourceRoot: temp, requireSources: true }).sources_present);
+    for (const rel of academic) {
+      yes('missing academic declaration is rejected: ' + rel,
+        throws(() => validate({ ...base,
+          webRuntimeFiles: required.filter(file => file !== rel) }, deps)));
+      yes('missing academic PAY dependency is rejected: ' + rel,
+        throws(() => validate(base, deps.filter(file => file !== rel))));
+      const source = path.join(temp, 'web', rel);
+      const contents = fs.readFileSync(source);
+      fs.unlinkSync(source);
+      yes('missing academic source is rejected: ' + rel,
+        throws(() => validate(base, deps, { sourceRoot: temp, requireSources: true })));
+      fs.writeFileSync(source, contents);
+    }
+    const helper = path.join(temp, 'web', academic[0]);
+    fs.writeFileSync(helper, "<?php require_once __DIR__ . '/Uc087StudentDocument.php';\n");
+    yes('strict gate accepts an existing declared academic include edge',
+      validate(base, deps, { sourceRoot: temp, requireSources: true }).academic_include_edges === 1);
+    fs.writeFileSync(helper, "<?php require_once __DIR__ . '/Uc087FutureDependency.php';\n");
+    yes('new undeclared transitive helper is rejected',
+      throws(() => validate(base, deps, { sourceRoot: temp, requireSources: true })));
+    const future = 'inc/Uc087FutureDependency.php';
+    const extended = { ...base, webRuntimeFiles: [...required, future] };
+    const extendedDeps = [...deps, future];
+    yes('declared but absent transitive source is rejected',
+      throws(() => validate(extended, extendedDeps, { sourceRoot: temp, requireSources: true })));
+    const futureSource = path.join(temp, 'web', future);
+    fs.writeFileSync(futureSource, '<?php // synthetic transitive source\n');
+    yes('declared regular transitive source is accepted',
+      validate(extended, extendedDeps, { sourceRoot: temp, requireSources: true }).academic_include_edges === 1);
+    fs.unlinkSync(futureSource);
+    fs.symlinkSync('./Uc087StudentDocument.php', futureSource);
+    yes('declared transitive symlink is rejected',
+      throws(() => validate(extended, extendedDeps, { sourceRoot: temp, requireSources: true })));
+    fs.writeFileSync(helper, "<?php require_once __DIR__ . '/../../outside.php';\n");
+    yes('academic include cannot escape the WEB source tree',
+      throws(() => validate(base, deps, { sourceRoot: temp, requireSources: true })));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

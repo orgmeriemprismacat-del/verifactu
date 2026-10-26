@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -281,6 +282,10 @@ final class UsocCommercialStager
         );
 
         if ($operation === null) {
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                $db,
+                $this->requiredString($context['participant']['nif'] ?? null, 'participant nif')
+            );
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [
@@ -395,8 +400,11 @@ final class UsocCommercialStager
 
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, $role, true);
         if ($existing !== null) {
-            if ($this->canonicalNif((string) ($existing['NIF_CIF'] ?? ''))
-                    !== $this->canonicalNif($nif)
+            $existingNif = (string) ($existing['NIF_CIF'] ?? '');
+            $documentMatches = $role === 'PARTICIPANT'
+                ? $existingNif === $nif
+                : $this->canonicalNif($existingNif) === $this->canonicalNif($nif);
+            if (!$documentMatches
                 || trim((string) ($existing['NOM_RAO'] ?? '')) !== $name
                 || trim((string) ($existing['PRODUCT_CODE'] ?? '')) !== $courseCode
                 || trim((string) ($existing['PRODUCT_EDITION'] ?? '')) !== $edition

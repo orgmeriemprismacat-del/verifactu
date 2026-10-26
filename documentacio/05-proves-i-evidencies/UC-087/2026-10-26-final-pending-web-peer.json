@@ -1,0 +1,36 @@
+{
+  "reviewer": "/root/review_sif_capacity",
+  "created_utc": "2026-10-26T22:22:05.687377+00:00",
+  "head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "decision": "GO within source-reviewed typed pending writer/readiness contract",
+  "findings": [],
+  "resolved_observation": {
+    "initial": "Legacy proof replay omitted optional classification fields, so persisted typed rows could reach legacy validation without checking null/absence.",
+    "resolution": "After proving an original journal entry, strict PDO0/2column probe chooses the exact source projection; legacy replay requires both keys absent on oldschema or both keys presentNULL on newschema. Original hash formula unchanged.",
+    "native_bug_claim": false
+  },
+  "accepted": [
+    "Fresh typed source uses existing UC087 canonical validator; required physicalDNI30/type/issuer shape is checked before mutex/allocator/INSERT.",
+    "Same server/schema coarse academic mutex and authoritative quote pricing retained; classification and number persist with journal atomically. USUARI0 and no payment/fiscal/Moodle/mail authority retained.",
+    "Typed row+issuer replays bind exact appended academic_document hash; old unclassified request cannot create a new row or downgrade a typed row.",
+    "Readiness requires typed schema for fresh pending admission, while legacy projection supports optionalclassification0or2 without requiringDNI30; physically partial1 deniesprojection.",
+    "No SELECTstar was added to source enrollment reads; optionalcolumn probes have explicit PDOstatus/close guards."
+  ],
+  "source_hashes": {
+    "web/inc/UC020bPendingEnrollmentWriter.php": "a83f374be97200a7bc8882d0c597588835f10a87f59c37028c951e76287f9fea",
+    "web/inc/UC020bPendingSchemaReadiness.php": "be3d15e2634748cb440ded4a6cba7b612918eede8f864a452f48429e6e86a6cf",
+    "web/inc/Uc087EnrollmentDocumentInput.php": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+    "web/inc/Uc087EnrollmentSchemaGuard.php": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15"
+  },
+  "readiness_child_source_model": {
+    "path": "/workspace/work/uc087-pending-readiness-source-model.json",
+    "tests": 19,
+    "negative_controls": 4,
+    "passed": true,
+    "all4file_hashes_verified_current": true,
+    "not_included_in_server51_count": true
+  },
+  "native_php_node_sql_db_http_ddl_executed": false,
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

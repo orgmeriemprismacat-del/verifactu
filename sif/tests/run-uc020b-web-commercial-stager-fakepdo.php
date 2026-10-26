@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+// UC087 additions are PREPARED ONLY; native PHP execution remains deferred.
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -11,6 +12,7 @@ if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
 require __DIR__.'/../src/Exception/SifException.php';
 require __DIR__.'/../src/Domain/UuidGenerator.php';
 require __DIR__.'/../src/Domain/DecimalAmount.php';
+require_once __DIR__.'/../src/Database/CommercialOperationPartyDocumentCapacityGuard.php';
 require __DIR__.'/../src/Repository/CommercialOperationRepository.php';
 require __DIR__.'/../src/Repository/CommercialOperationPartyRepository.php';
 require __DIR__.'/../src/Service/SensitiveDiscountPendingReceiptIntegrity.php';
@@ -26,6 +28,10 @@ final class Uc020bStageFakeDb extends PDO {
     public bool $throwOnFetch=false,$throwOnFetchAll=false;
     public string $schema;
     public array $student,$receipt,$operations=[],$parties=[];
+    public array $documentColumns=[];
+    public array $partyDocumentColumns=[['DATA_TYPE'=>'varchar','CHARACTER_MAXIMUM_LENGTH'=>30,
+        'IS_NULLABLE'=>'YES','EXTRA'=>'']];
+    public int $capacityReads=0;
     public array $engine=[
         ['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
         ['TABLE_NAME'=>'uc020b_pending_enrollment_request','ENGINE'=>'InnoDB']
@@ -83,16 +89,27 @@ final class Uc020bStageFakeStmt extends PDOStatement {
     // The consolidated commercial repository distinguishes no row from SQL
     // failure. Synthetic statements must model the native PDO SQLSTATE too.
     public function errorCode():?string{return '00000';}
+    public function errorInfo():array{return ['00000',null,null];}
+    public function closeCursor():bool{return true;}
     public function execute(?array $params=null):bool{
         $p=$params??[];$this->rows=[];
         if(str_contains($this->sql,'SELECT DATABASE()'))$this->rows=[['schema_name'=>$this->db->schema]];
         elseif(str_contains($this->sql,'information_schema.TABLES'))$this->rows=$this->db->engine;
+        elseif(str_contains($this->sql,'information_schema.COLUMNS')){
+            if(str_contains($this->sql,"TABLE_NAME = 'commercial_operation_party'")){
+                ++$this->db->capacityReads;$this->rows=$this->db->partyDocumentColumns;
+            }else{$this->rows=$this->db->documentColumns;}
+        }
         elseif(str_contains($this->sql,'GET_LOCK(')){$this->db->locked=true;$this->rows=[['acquired'=>1]];}
         elseif(str_contains($this->sql,'RELEASE_LOCK(')){
             if($this->db->throwRelease)throw new PDOException('SYNTHETIC_RELEASE');
             $this->db->locked=false;$this->rows=[['released'=>1]];
         }
-        elseif(str_contains($this->sql,'FROM inscripcions WHERE ID='))$this->rows=$p[0]===712?[$this->db->student]:[];
+        elseif(str_contains($this->sql,'FROM inscripcions WHERE ID=')){
+            $student=$this->db->student;
+            if(!str_contains($this->sql,'TIPUS_DOCUMENT'))unset($student['TIPUS_DOCUMENT'],$student['PAIS_EMISSOR_DOCUMENT']);
+            $this->rows=$p[0]===712?[$student]:[];
+        }
         elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request'))$this->rows=$p[0]===712?[$this->db->receipt]:[];
         elseif(str_contains($this->sql,'FROM commercial_operation_party WHERE')) {
             $this->rows=array_values(array_filter($this->db->parties,
@@ -250,5 +267,55 @@ rejected(409,fn()=>run($db),'staging lock release exception after commit require
 ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'release failure preserves durable SIF operation');
 $db[0]->throwRelease=false;
 ok(run($db)['idempotency_reused']===true&&count($db[0]->operations)===1,'release failure recovers exact staging request');
+
+function typedStageFixtures(string $number='ABCDEFGHIJKLMNOPQRSTUVWXY12345'):array{
+    $db=fixtures();
+    $db[1]->documentColumns=[['COLUMN_NAME'=>'TIPUS_DOCUMENT'],['COLUMN_NAME'=>'PAIS_EMISSOR_DOCUMENT']];
+    $db[1]->student['DNI']=$number;
+    $db[1]->student['TIPUS_DOCUMENT']='PASSAPORT';
+    $db[1]->student['PAIS_EMISSOR_DOCUMENT']='FR';
+    $key='uc107:reg:'.substr(hash('sha256',json_encode(['web_dev',$number,'COURSE_A',2026,'O1'],
+        JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
+    $db[1]->receipt['ACADEMIC_KEY']=$key;
+    $db[1]->receipt['QUOTE_FINGERPRINT']=hash('sha256',json_encode([
+        'academic_lock'=>$key,'request_hash'=>REQUEST_HASH,'course'=>'COURSE_A',
+        'year'=>2026,'edition'=>'O1','type'=>5,'gross'=>'100.00','net'=>'80.00','idpag'=>901,
+        'academic_document'=>['number'=>$number,'type'=>'PASSAPORT','country'=>'FR'],
+    ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+    return $db;
+}
+$db=typedStageFixtures();$typed=run($db);
+ok(!$typed['payment_enabled']&&!$typed['fiscal_authorized']
+    &&$db[0]->parties[0]['PARTY_ROLE']==='BENEFICIARY'
+    &&$db[0]->parties[0]['NIF_CIF']==='ABCDEFGHIJKLMNOPQRSTUVWXY12345',
+    'typed30 stores the complete academic document without changing the configured role or fiscal authority');
+$capacityBefore=$db[0]->capacityReads;$db[0]->partyDocumentColumns=[];
+ok(run($db)['idempotency_reused']&&$db[0]->capacityReads===$capacityBefore
+    &&count($db[0]->operations)===1&&count($db[0]->parties)===1,
+    'complete typed replay does not require new physical capacity or rows');
+$db[0]->parties=[];$db[0]->partyDocumentColumns=[['DATA_TYPE'=>'varchar','CHARACTER_MAXIMUM_LENGTH'=>20,
+    'IS_NULLABLE'=>'YES','EXTRA'=>'']];
+rejected(409,fn()=>run($db),'missing academic beneficiary still requires full actual capacity');
+ok(count($db[0]->operations)===1&&$db[0]->parties===[],
+    'incomplete replay cannot insert a truncated academic beneficiary');
+$db=typedStageFixtures();$db[0]->partyDocumentColumns[0]['CHARACTER_MAXIMUM_LENGTH']=20;
+rejected(409,fn()=>run($db),'schema20 refuses a new typed30 operation');
+ok($db[0]->operations===[]&&$db[0]->parties===[]
+    &&!array_filter($db[0]->queries,static fn(string $sql):bool=>str_starts_with($sql,'INSERT INTO commercial_operation')),
+    'physical capacity failure occurs before the first operation INSERT');
+$db=typedStageFixtures('AB1');ok(run($db)['status']==='PENDING_VALIDATION','typed3 reaches the same nonpayable stage');
+foreach(['PAYER','BILLING_RECIPIENT'] as $role){
+    $db=typedStageFixtures();$unsafe=policy();$unsafe['beneficiary_role']=$role;
+    rejected(422,fn()=>service($unsafe)->stage($db[0],$db[1],'web-server',['WEB_PENDING_OPERATOR'],712,REQUEST_HASH),
+        'fiscal role cannot borrow academic capacity '.$role);
+    ok($db[0]->operations===[]&&$db[0]->parties===[],'fiscal-role rejection has no commercial writes');
+}
+$db=typedStageFixtures();$db[1]->documentColumns=[['COLUMN_NAME'=>'TIPUS_DOCUMENT']];
+rejected(503,fn()=>run($db),'partial WEB document schema refuses typed transport');
+$db=typedStageFixtures();$db[1]->student['PAIS_EMISSOR_DOCUMENT']='DE';
+rejected(409,fn()=>run($db),'typed issuer change cannot reuse original pending receipt');
+$db=fixtures();$db[1]->documentColumns=[['COLUMN_NAME'=>'TIPUS_DOCUMENT'],['COLUMN_NAME'=>'PAIS_EMISSOR_DOCUMENT']];
+$db[1]->student['TIPUS_DOCUMENT']='DNI';$db[1]->student['PAIS_EMISSOR_DOCUMENT']='ES';
+rejected(409,fn()=>run($db),'typed row cannot use the old pending fingerprint');
 echo 'UC020b WEB to SIF stager: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);

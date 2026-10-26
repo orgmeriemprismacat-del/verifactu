@@ -21,8 +21,11 @@ for (const [file, consumer] of variants) {
   assert.match(source, /SELECT IDPAG FROM inscripcions WHERE ID=\?/); assertions++;
   assert.match(source, /\$stmt->bind_param\(["']i["'],\s*\$original_?[Ii]d\)/); assertions++;
   assert.match(source, /\$stmt->store_result\(\)/); assertions++;
-  assert.match(source, /\$stmt->num_rows\s*>\s*0/); assertions++;
-  assert.doesNotMatch(source, /\$stmt->num_rows\s*\(/); assertions++;
+  // PHP mysqli_stmt exposes both the num_rows property and method alias.
+  // Check the cardinality decision, not an unsupported API distinction.
+  assert.match(source, /\$stmt->num_rows(?:\(\))?\s*!==\s*1/); assertions++;
+  assert.match(source, new RegExp('new ' + consumer + '\\(\\$idPag,\\s*\\$original_?[Ii]d\\)'));
+  assertions++;
   assert.match(source, new RegExp('new ' + consumer + '\\(')); assertions++;
 }
 console.log('UC107 confirmation mysqli contract: PASS ' + assertions + '/' + assertions);

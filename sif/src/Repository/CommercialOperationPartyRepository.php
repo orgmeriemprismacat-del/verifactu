@@ -2,6 +2,9 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
+use Prisma\Sif\Exception\SifException;
+
 // The shared PDO guard is co-located in the commercial repository already
 // included by the canonical PAY release manifest.
 require_once __DIR__ . '/CommercialOperationRepository.php';
@@ -9,6 +12,36 @@ require_once __DIR__ . '/CommercialOperationRepository.php';
 final class CommercialOperationPartyRepository
 {
     public function insert(\PDO $db, array $party): array
+    {
+        CommercialOperationPartyDocumentCapacityGuard::assertRoleValue($party['party_role'], $party['nif_cif']);
+        if ($party['party_role'] === 'PARTICIPANT' && $party['nif_cif'] !== null) {
+            // Also protect an incomplete replay that creates its missing party.
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($db, $party['nif_cif']);
+        }
+        return $this->persist($db, $party);
+    }
+
+    /** Explicit academic context; never a way to widen a fiscal party's limit. */
+    public function insertAcademicBeneficiary(\PDO $db, array $party): array
+    {
+        self::assertAcademicBeneficiaryRole($party['party_role']);
+        CommercialOperationPartyDocumentCapacityGuard::assertRoleValue('PARTICIPANT', $party['nif_cif']);
+        if ($party['nif_cif'] !== null) {
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($db, $party['nif_cif']);
+        }
+        return $this->persist($db, $party);
+    }
+
+    public static function assertAcademicBeneficiaryRole(string $role): void
+    {
+        if (preg_match('/^[A-Z][A-Z0-9_]{1,29}$/D', $role) !== 1
+            || in_array($role, ['PAYER', 'BILLING_RECIPIENT', 'BANK_PAYER',
+                'INVOICE_PAYER', 'INVOICE_RECIPIENT', 'FISCAL_RECIPIENT'], true)) {
+            throw SifException::validation('Academic beneficiary role cannot represent a fiscal party');
+        }
+    }
+
+    private function persist(\PDO $db, array $party): array
     {
         CommercialPdoBoundary::run(
             $db,

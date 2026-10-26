@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/CourseCheckoutToken.php';
 require_once __DIR__ . '/CourseCheckoutPostGuard.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+require_once __DIR__ . '/inc/Uc087StudentDocument.php';
 require_once __DIR__ . '/inc/Uc019DeniedOfferConsentPolicy.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
@@ -58,7 +59,12 @@ try {
     // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
     // same billing session; never derive assent from the payment amount.
     $uc019AcceptanceRequired = Uc019DeniedOfferConsentPolicy::identity($approved) !== null;
-    $confirmed = isset($posted['confirmar_facturacio']) && $posted['confirmar_facturacio'] === '1';
+    // An existing billing challenge always denotes a correction attempt,
+    // including a missing/malformed action marker. It must not fall back to
+    // begin(), where the old nonce could survive a rejected initial payload.
+    $confirmed = array_key_exists('billing_csrf', $posted)
+        || array_key_exists('confirmar_facturacio', $posted);
+    $confirmationActionValid = ($posted['confirmar_facturacio'] ?? null) === '1';
 
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
@@ -69,24 +75,23 @@ try {
         }
         Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
+        $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
-            if (!is_string($posted['billing_' . $key] ?? null)) {
-                throw new RuntimeException('BILLING_FIELD_MISSING');
-            }
-            $input[$key] = $posted['billing_' . $key];
+            $input[$key] = $posted['billing_' . $key] ?? null;
+            $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $posted)) {
-                // Malformed POST arrays are not recoverable fiscal text. Never
-                // reflect them into the editable 422 confirmation form.
-                if (!is_string($posted['billing_' . $identityField])) {
-                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
-                }
                 $input[$identityField] = $posted['billing_' . $identityField];
+                $billingInputRecoverable = $billingInputRecoverable
+                    && is_string($input[$identityField]);
             }
         }
+        // Authenticate the existing CSRF/scope/expiry before fiscal validation.
+        // Even a malformed authenticated correction must revoke the old nonce;
+        // only all-string inputs may be reflected in the editable 422 form.
         $result = CourseBillingConfirmation::confirm(
-            $approved, $checkoutToken, $billingCsrf, $input
+            $approved, $checkoutToken, $billingCsrf, $input, $confirmationActionValid
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
@@ -94,17 +99,34 @@ try {
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
         $stmt = $db->connexio->prepare(
-            'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU
+            'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT
                FROM inscripcions WHERE IDPAG = ? AND ID = ? LIMIT 1'
         );
         $enrollmentId = (int) $approved['enrollment_id'];
         $stmt->bind_param('si', $idPag, $enrollmentId);
         $stmt->execute();
-        $stmt->bind_result($name, $surname, $nif, $address, $postcode, $city, $email);
+        $stmt->bind_result($name, $surname, $nif, $address, $postcode, $city, $email, $studentDocumentType, $studentIssuerCountry);
         if (!$stmt->fetch()) {
             throw new RuntimeException('BILLING_ENROLLMENT_NOT_FOUND');
         }
         $stmt->close();
+        // Legacy rows legitimately have both document fields NULL. New rows
+        // must be consistent; this is a format check, never a proof of authenticity.
+        $studentDocument = null;
+        if ($studentDocumentType !== null || $studentIssuerCountry !== null) {
+            if (!is_string($studentDocumentType) || !is_string($studentIssuerCountry)) {
+                throw new RuntimeException('UC087_STUDENT_DOCUMENT_INCOMPLETE');
+            }
+            try {
+                $studentDocument = Uc087StudentDocument::fromRequest([
+                    'dni' => (string) $nif,
+                    'tipus_document' => $studentDocumentType,
+                    'pais_emissor_document' => $studentIssuerCountry,
+                ]);
+            } catch (InvalidArgumentException $error) {
+                throw new RuntimeException('UC087_STUDENT_DOCUMENT_INVALID', 0, $error);
+            }
+        }
         $db->desconectarBD();
         $db = null;
         if (!is_string($posted['nom-titular'] ?? null)
@@ -126,13 +148,31 @@ try {
             'country' => 'ES',
             'email' => (string) $email,
         ];
+        // UC-087: the academic student document is only an EDITABLE
+        // suggestion if the fiscal recipient is the student. Do not silently
+        // represent a declared passport as AEAT NIF merely because the
+        // default domicile is ES. An expressly different fiscal recipient
+        // is still entered and confirmed independently by the buyer.
+        if (is_array($studentDocument)) {
+            $academicType = $studentDocument['type'];
+            $billing['id_type'] = match ($academicType) {
+                'DNI', 'NIE' => 'NIF',
+                'PASSAPORT' => '03',
+                'DOC_ID_ESTRANGER' => '04',
+                'ALTRE_ACREDITATIU' => '06',
+            };
+            if ($academicType !== 'DNI' && $academicType !== 'NIE') {
+                $billing['id_country'] = $studentDocument['country'];
+            }
+        }
     }
 } catch (Throwable $error) {
     if ($db !== null) {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+    if (($confirmed ?? false) && $billingError !== null
+        && ($billingInputRecoverable ?? false) && isset($input)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
@@ -166,6 +206,12 @@ try {
 <body>
 <main>
   <h1>Confirma les dades de facturació</h1>
+<?php if (!$confirmed && isset($studentDocument) && is_array($studentDocument)): ?>
+  <p>Document declarat a la matrícula: <?= billingEscape($studentDocument['type']) ?>;
+  país emissor: <?= billingEscape($studentDocument['country']) ?>.
+  Hem comprovat automàticament el format, no l'autenticitat del document.
+  El destinatari fiscal pot ser una persona o entitat diferent.</p>
+<?php endif; ?>
   <p class="info">Inscripció: <?= billingEscape($approved['course_title']) ?> · Import a pagar ara: <strong><?= billingEscape($amount) ?> €</strong>.</p>
   <p>Revisa el destinatari de la factura abans de continuar. Aquestes dades són diferents del titular de la targeta. La confirmació no efectua cap cobrament.</p>
 <?php if ($billingError !== null): ?>

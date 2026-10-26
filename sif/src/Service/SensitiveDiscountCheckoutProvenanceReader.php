@@ -70,7 +70,9 @@ final class SensitiveDiscountCheckoutProvenanceReader
         $ownsWeb=!$web->inTransaction();
         if($ownsWeb&&$web->beginTransaction()!==true)throw SifException::unavailable('UC020b checkout WEB read transaction unavailable.');
         try{
-            $current=$this->rows($web,'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,TIPUS_DESC,VALID_DESC,A_PAGAR,PAGAMENT FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
+            $documentColumns=SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
+            $current=$this->rows($web,'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,TIPUS_DESC,VALID_DESC,A_PAGAR,PAGAMENT'
+                .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
             $receipts=$this->rows($web,'SELECT * FROM uc020b_web_projection_receipt WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
             $pending=$this->rows($web,'SELECT * FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
             if(count($current)!==1||count($receipts)!==1||count($pending)!==1)throw SifException::conflict('UC020b checkout WEB receipt absent or ambiguous.');

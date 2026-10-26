@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -79,6 +80,15 @@ final class GroupInvoiceCommercialStager
 
         $operation = $this->operations->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($operation === null) {
+            $participantDocuments = [];
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    throw SifException::validation('Invalid group participant snapshot');
+                }
+                $inscription = $this->requiredArray($item, 'inscription');
+                $participantDocuments[] = trim((string) ($inscription['DNI'] ?? ''));
+            }
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantsFit($db, $participantDocuments);
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [

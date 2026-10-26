@@ -1,0 +1,371 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "main_sha": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "previous_main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "source_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "mode": "functions.exec isolated V8; exact JS callbacks with in-memory adapters and PHP source/explicit cursor models only; no native PHP/Node/MySQL execution",
+  "results": [
+    {
+      "test": "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 461,
+        "passed": true,
+        "execution": "exact JS callbacks/helpers with in-memory DOM/storage; transport shape only, no authentication or PHP/network"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_product_replay_completion_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 32,
+        "mutations_rejected": 9,
+        "passed": true,
+        "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+        "models": [
+          {
+            "name": "empty EOF",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "full PACK",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "false before first row",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": true,
+              "rows": 0
+            }
+          },
+          {
+            "name": "false after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "premature EOF after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "error at EOF",
+            "before": {
+              "error": false,
+              "rows": 1
+            },
+            "after": {
+              "error": true,
+              "rows": 1
+            }
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_student_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 student document browser regression: 184/184 PASS (isolated pure JS, no PHP/MySQL/browser)."
+      ]
+    },
+    {
+      "test": "web/tests/uc087_group_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 GRUP browser pure document: 28 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "test": "web/tests/uc087_student_document_request_parity.cjs",
+      "passed": true,
+      "result": {
+        "checks": 203,
+        "passed": true,
+        "execution": "isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_document_event_lifecycle.cjs",
+      "passed": true,
+      "result": {
+        "checks": 717,
+        "passed": true,
+        "execution": "actual JS function with in-memory delegated events; PHP source-only"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 54,
+        "application_native_tests": "NOT_EXECUTED",
+        "environment_tests": "NOT_EXECUTED"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_student_collision_contract_static.cjs",
+      "passed": true,
+      "output": [
+        "UC087 academic collision static contract: 34/34 PASS (no PHP, DB, HTTP, Redsys or AEAT)."
+      ]
+    },
+    {
+      "test": "web/tests/uc087_legacy_replay_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 27,
+        "mutations": 11,
+        "passed": true
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_pack_schema_failure_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 16,
+        "mutations": 8,
+        "passed": true
+      },
+      "output": []
+    },
+    {
+      "test": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "passed": true,
+      "output": [
+        "{\n  \"scope\": \"source_closure_no_deploy\",\n  \"required_declarations\": 9,\n  \"sources_present\": true,\n  \"absent_sources\": [],\n  \"academic_include_edges\": 3,\n  \"package_built\": false,\n  \"deployment_authorized\": false\n}\n"
+      ]
+    }
+  ],
+  "source_blobs": {
+    "sif/config/pay-domain-deployment.json": {
+      "sha256": "db4c3faea6016c6e0384f81b01b8927b0b6b3d019fceaf3937d34c7cbc577bb7",
+      "git_blob": "c374ab320c35f4c9162b05790023e076f8c650fa"
+    },
+    "sif/config/pay-web-dependencies.json": {
+      "sha256": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f",
+      "git_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17"
+    },
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": {
+      "sha256": "c7910f8fe62d073e8a62fe3545d4d5bb7222f3f8269b1e778b982976d1018250",
+      "git_blob": "1b00cd30b385ecbca4707b83db02b28befa3fcaf"
+    },
+    "web/DescompteGrup.php": {
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21"
+    },
+    "web/InscripcioCurs.php": {
+      "sha256": "12fadf7861e1991a56f2edad6dae108ea160f68f193c197aac69a851341d5f18",
+      "git_blob": "e110aa09c022111d846fd9b6101bf7f45b16b4d8"
+    },
+    "web/InscripcioCursAfiliat.php": {
+      "sha256": "9d4ec33b1308cc90ef38cdc191a52c469bf85d5316a7ccc2185769abb180793a",
+      "git_blob": "a140f62e43b84de91f32a341b9b62612bf084440"
+    },
+    "web/InscripcioPack.php": {
+      "sha256": "7a20833589b44c45e831dd5041fe4ae7396af3a4f3b72a775ded4d12fe338e4f",
+      "git_blob": "d4b1dc91cf2ad1b9deb28138282a3ca97e34a004"
+    },
+    "web/InscripcioTaller.php": {
+      "sha256": "9cbf01379b3ead6220aefcffb827cc67eeeb46ac9f1f4c8e4836c17c2dbc1c43",
+      "git_blob": "e68c8609aff58e732734ff8ce69f51965ff9092b"
+    },
+    "web/ajax/buscarSiHaRealitzatElCurs.php": {
+      "sha256": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3",
+      "git_blob": "2e4495832654486ba9918394f7d43b6ade3a6304"
+    },
+    "web/ajax/enviarInscripcio.php": {
+      "sha256": "9673d18db7ccb2929a60cf866f12e153d67ed5863ca1410078b2d24c67447159",
+      "git_blob": "f3a47f76140393e26667b72eee59aa71e8bf043e"
+    },
+    "web/ajax/enviarInscripcioAfiliat.php": {
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "git_blob": "9c8af8bcb359695bf29ce388baa59990cce962ab"
+    },
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "git_blob": "aba55c9bee36ba0011bc30b7f4a7e6cec2d2e714"
+    },
+    "web/ajax/enviarInscripcioTaller.php": {
+      "sha256": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+      "git_blob": "908d7d178b17173c8291148cd61a1b91e22b1a35"
+    },
+    "web/inc/FiscalRecipientIdentification.php": {
+      "sha256": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+      "git_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc"
+    },
+    "web/inc/Uc087EnrollmentDocumentInput.php": {
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+      "git_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728"
+    },
+    "web/inc/Uc087EnrollmentSchemaGuard.php": {
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "git_blob": "8301439c05bb52d1c64d073abc2fdd01648de6b2"
+    },
+    "web/inc/Uc087GroupStudentDocument.php": {
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+      "git_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be"
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "git_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c"
+    },
+    "web/inc/Uc087StudentDocument.php": {
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "git_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258"
+    },
+    "web/inc/Uc107EnrollmentBatchScope.php": {
+      "sha256": "ba69b3ad4e43eae2ca06f43a16270745e0ce3b29e7f620fc09b678c6692a1683",
+      "git_blob": "e83614c81025f0de9d4104279b2bfcb3c912851b"
+    },
+    "web/inc/Uc107EnrollmentMutex.php": {
+      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09",
+      "git_blob": "6462e050081aa34676faf4ba9cadb63748d74ef7"
+    },
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "sha256": "eeb6a9532857bb01ff92d141c08898d0cd6efb3a54447633facd11062babc186",
+      "git_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917"
+    },
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": {
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "git_blob": "abd5e82a4e12d59d384d27e8c2bd77bc042d7b63"
+    },
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": {
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "git_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    },
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": {
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "git_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
+    },
+    "web/inc/uc087/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "8798615d5f5fae9be54c247b8e9c204f7e2d88ceb8e803dbf17c74e252e75a68",
+      "git_blob": "646823a1294873453794fdc7b48b883bd32fe9e6"
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "sha256": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+      "git_blob": "49207f29f54750d75fa3d3e27196ce39c36d285d"
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "sha256": "314004bd30e0c4dc7d654ca64d2f54c43b81dc00ac08c389f372d3382b128ac0",
+      "git_blob": "d14a32270f591d56406292e36c9efb1bfa7d82ae"
+    },
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "sha256": "e518790c57112b198348ee4b2ffa4b43673cd42b9a0f580cc0a5ea77dfe28a7f",
+      "git_blob": "31513a491c70cb0d7024c16c98f1c4e4f2af8d4d"
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "sha256": "ff147c4158513a73cf550d9b19e65aa68d48c43be2c26cd23d15edd122303e56",
+      "git_blob": "ce91478ee3aa9da4700a2688c2d189b451b71130"
+    },
+    "web/pagina_confirmar_facturacio_automatic.php": {
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+      "git_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af"
+    },
+    "web/pagina_inscripcio_afiliats.php": {
+      "sha256": "40adf339febb64f7d4cecfd4435ef5c3b7fe2cd7d65735d672953ee62eaa6f3a",
+      "git_blob": "c5190fbee1a61373eeeb7b09ba8650bbd440aef0"
+    },
+    "web/pagina_inscripcio_pack.php": {
+      "sha256": "c45faebfe07345c8357e49c7fac39d7e13180c9f7a8d0d42a237547a5dafce43",
+      "git_blob": "e2147d58871a455c5561fc0a3d92d2c88b0491d4"
+    },
+    "web/pagina_inscripcio_taller.php": {
+      "sha256": "7de952d1a2d6a0d968e6a9ad82e4937938e50596c9de2b8b5e002a92381ecb51",
+      "git_blob": "86433412f329e8f75dfd3ea059c43e45fa87bc1e"
+    },
+    "web/pagina_inscripcions.php": {
+      "sha256": "14ab96e16f39443d417a0413135baf043f4344fa586b9ca9e64a6a0d3e2ad4e8",
+      "git_blob": "574e78b78b4209f1bc8f768407b4b00bf737a6d4"
+    },
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs": {
+      "sha256": "286146d37fe2914879a82f5c933cf6770349620f9e2e9b98aa4ce7e893e410c9",
+      "git_blob": "5c34f2e96ae5d21ab1352c07f3ea1b63e17c57b7"
+    },
+    "web/tests/uc087_document_event_lifecycle.cjs": {
+      "sha256": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+      "git_blob": "8d0964f5dfef177940f7aa73f17818b9e4ccda6a"
+    },
+    "web/tests/uc087_group_document_browser_pure.cjs": {
+      "sha256": "fe451caefa54288936b58648360a3ec534b51e27262bf6ba0442913231560d87",
+      "git_blob": "cf4a1ed2d41ffcaf19641d9adcbda50e0a691394"
+    },
+    "web/tests/uc087_legacy_replay_static.cjs": {
+      "sha256": "5b8aa6667c76df89049a8b3a2e5513131f9b5a2c12b53e009b7e4da66df21b9b",
+      "git_blob": "76fb65b388e33ff1d38bbf13342e66b072e4ce32"
+    },
+    "web/tests/uc087_pack_schema_failure_static.cjs": {
+      "sha256": "490ae0577f350c4690693c5207a4455de1abaaf3880fefd553dc2d798760892f",
+      "git_blob": "fbecf31e93a886ceae77f8a288151678fffa1391"
+    },
+    "web/tests/uc087_product_replay_completion_static.cjs": {
+      "sha256": "466e4c2cc09e56ed39b118698b8be419dcc15cbae397e30a2af0ee84e1fb541c",
+      "git_blob": "f10aa49aadaa6ee60151ced241370b96c65d4661"
+    },
+    "web/tests/uc087_student_collision_contract_static.cjs": {
+      "sha256": "b28b891908723d53e3adff0e70817424239787a0821087f1e5a729898d6526a4",
+      "git_blob": "5435efe9ac219c78a87bc8a2c1d609daaee5b599"
+    },
+    "web/tests/uc087_student_document_browser_pure.cjs": {
+      "sha256": "39eeb5097b8f055f3cd7678db86b76924f80aa8f48fa6f65c1d533daa8245ae6",
+      "git_blob": "1b7ffe52de7ffd9322bbe6bf85c31de8af2bf433"
+    },
+    "web/tests/uc087_student_document_request_parity.cjs": {
+      "sha256": "a439c760b52a25b9a0f89fa7bcbcae374190a68ae5055fd230c2deecc3992015",
+      "git_blob": "92f4668622b94ff153b62d7d679375ce4cee146e"
+    },
+    "web/tests/uc087_taller_capture_contract_static.cjs": {
+      "sha256": "c23f98d7b16d4413d1af325c122e8c1d48d6cfa3b5003e2c4a5e19e4ebff944f",
+      "git_blob": "a21c5aa1d2e9d60dad3ba50ccd725aa340ed8de9"
+    }
+  },
+  "limits": [
+    "Transport shape is not MAC, identity, expiry or database-commit verification.",
+    "PHP paths are source checks and explicit cursor models only; no PHP or SQL execution.",
+    "In-memory fs/path/assert/vm/DOM/storage doubles; regular source files checked independently.",
+    "No PHP/Node CLI or native lints, native PHP fixture, MySQL/concurrency, HTTP/browser, SMTP, Redsys/AEAT/PDF, builder/package, hosting, DDL/FTP, merge into main or deployment."
+  ],
+  "post_merge_scope": "All eleven isolated suites rerun with the merged manifest; the other45 tested source files are byte-identical to the owned code head. No UC009/UC054 native/runtime result imported.",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d"
+}

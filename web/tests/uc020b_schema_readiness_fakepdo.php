@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// PREPARED ONLY for this UC087 compatibility change; native PHP remains deferred.
+
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 require dirname(__DIR__).'/inc/UC020bPendingSchemaReadiness.php';
 
@@ -17,12 +19,27 @@ final class Uc020bSchemaFakeDb extends PDO
             $this->tables[]=['TABLE_NAME'=>$table,'ENGINE'=>'InnoDB'];
         }
         $columns=[
-            'inscripcions'=>['ID','DNI','CURS','ANY','MES','NOM','COGNOMS','CORREU','POBLACIO','TELEFON','A_PAGAR','PAGAMENT','IDPAG','TIPUS_DESC','VALID_DESC','USUARI','INSC CURS'],
+            'inscripcions'=>['ID','DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','CURS','ANY','MES','NOM','COGNOMS','CORREU','POBLACIO','TELEFON','A_PAGAR','PAGAMENT','IDPAG','TIPUS_DESC','VALID_DESC','USUARI','INSC CURS'],
             'uc020b_pending_enrollment_request'=>['REQUEST_HASH','ACADEMIC_KEY','ID_INSC','QUOTE_FINGERPRINT','DISCOUNT_TYPE','GROSS_AMOUNT','NET_AMOUNT'],
             'uc020b_web_projection_receipt'=>['ID_INSC','UUID_VALIDATION','UUID_OPERATION','REQUEST_ID','DECISION_CODE','PROPOSAL_SHA256','CONFIRMATION_SHA256','QUOTE_REVISION','OLD_NET','NEW_NET','VALID_DESC','TIPUS_DESC','RECORDED_AT_UTC','RECEIPT_SHA256'],
         ];
         foreach ($columns as $table=>$names) {
-            foreach ($names as $name) $this->columns[]=['TABLE_NAME'=>$table,'COLUMN_NAME'=>$name];
+            foreach ($names as $name) {
+                $row=['TABLE_NAME'=>$table,'COLUMN_NAME'=>$name];
+                if ($table==='inscripcions') {
+                    $shape=match($name) {
+                        'DNI'=>['varchar',30,'NO'],
+                        'TIPUS_DOCUMENT'=>['varchar',24,'YES'],
+                        'PAIS_EMISSOR_DOCUMENT'=>['char',2,'YES'],
+                        default=>null,
+                    };
+                    if ($shape!==null) {
+                        [$row['DATA_TYPE'],$row['CHARACTER_MAXIMUM_LENGTH'],$row['IS_NULLABLE']]=$shape;
+                        $row['EXTRA']='';
+                    }
+                }
+                $this->columns[]=$row;
+            }
         }
         $unique=[
             'inscripcions'=>['ID'],
@@ -76,6 +93,7 @@ function checkWith(callable $mutate,string $key,bool $expected,string $name):voi
 }
 $db=new Uc020bSchemaFakeDb();$state=(new UC020bPendingSchemaReadiness($db))->inspect();
 ok($state['gates']['pending_schema_ready_for_deferred_tests']===true,'fully migrated pending schema diagnostic ready');
+ok($state['checks']['inscripcions_typed_document_columns']===true && $state['gates']['legacy_pending_schema_ready_for_deferred_tests']===true,'typed admission and historical pending base readiness are separately reported');
 ok($state['gates']['projection_schema_ready_for_deferred_tests']===true,'fully migrated projection schema diagnostic ready');
 ok($state['gates']['payment_authorized']===false&&$state['gates']['migration_authorized']===false&&$state['gates']['deploy_authorized']===false,'metadata never authorizes payments migration or deploy');
 ok($state['table_engines']['inscripcions']==='INNODB','real engine reported as metadata without customer rows');
@@ -118,5 +136,45 @@ $db=new Uc020bSchemaFakeDb();$db->columns[]= ['TABLE_NAME'=>'inscripcions','COLU
 ok($r['gates']['pending_schema_ready_for_deferred_tests']===true,'extra DB columns do not invalidate additive schema');
 $db=new Uc020bSchemaFakeDb();foreach ($db->columns as &$c) { if ($c['TABLE_NAME']==='inscripcions' && $c['COLUMN_NAME']==='POBLACIO') $c['COLUMN_NAME']='Poblacio'; if ($c['TABLE_NAME']==='inscripcions' && $c['COLUMN_NAME']==='USUARI') $c['COLUMN_NAME']='usuari'; }unset($c);$r=(new UC020bPendingSchemaReadiness($db))->inspect();
 ok($r['gates']['pending_schema_ready_for_deferred_tests']===true,'legacy physical mixed-case Poblacio and usuari columns accepted');
+foreach ([
+    ['missing typed fields',static function($d){$d->columns=array_values(array_filter($d->columns,fn($c)=>!in_array($c['COLUMN_NAME'],['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],true)));}],
+    ['legacy DNI width',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='DNI')$c['CHARACTER_MAXIMUM_LENGTH']=10;}unset($c);}],
+    ['missing issuer only',static function($d){$d->columns=array_values(array_filter($d->columns,fn($c)=>$c['COLUMN_NAME']!=='PAIS_EMISSOR_DOCUMENT'));}],
+    ['short typed field',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='TIPUS_DOCUMENT')$c['CHARACTER_MAXIMUM_LENGTH']=23;}unset($c);}],
+    ['short issuer field',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='PAIS_EMISSOR_DOCUMENT')$c['CHARACTER_MAXIMUM_LENGTH']=1;}unset($c);}],
+    ['nonnulllable typed field',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='TIPUS_DOCUMENT')$c['IS_NULLABLE']='NO';}unset($c);}],
+    ['nullable academic number',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='DNI')$c['IS_NULLABLE']='YES';}unset($c);}],
+    ['generated academic number',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='DNI')$c['EXTRA']='STORED GENERATED';}unset($c);}],
+    ['generated typed field',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='TIPUS_DOCUMENT')$c['EXTRA']='VIRTUAL GENERATED';}unset($c);}],
+    ['unavailable type shape',static function($d){foreach($d->columns as &$c){if($c['COLUMN_NAME']==='DNI')unset($c['DATA_TYPE']);}unset($c);}],
+] as [$label,$mutate]) {
+    $db=new Uc020bSchemaFakeDb();$mutate($db);$r=(new UC020bPendingSchemaReadiness($db))->inspect();
+    ok(!$r['checks']['inscripcions_typed_document_columns'] && !$r['gates']['pending_schema_ready_for_deferred_tests'], $label.' blocks new typed admissions');
+    $projectionExpected=$label!=='missing issuer only';
+    ok($r['gates']['legacy_pending_schema_ready_for_deferred_tests'] && $r['gates']['projection_schema_ready_for_deferred_tests']===$projectionExpected, $label.' distinguishes a partial physical migration from legacy projection readiness');
+    ok(count($db->queries)===4 && !preg_grep('/\b(UPDATE|INSERT|DELETE|ALTER|CREATE|GET_LOCK|FOR UPDATE)\b/i',$db->queries), $label.' remains four metadata-only reads');
+}
+foreach ([
+    [[],true],
+    [['TIPUS_DOCUMENT'],false],
+    [['PAIS_EMISSOR_DOCUMENT'],false],
+    [['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],true],
+] as [$optionalNames,$projectionExpected]) {
+    $db=new Uc020bSchemaFakeDb();
+    $db->columns=array_values(array_filter($db->columns,static fn($c)=>
+        !in_array($c['COLUMN_NAME'],['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'],true)
+        || in_array($c['COLUMN_NAME'],$optionalNames,true)));
+    foreach($db->columns as &$c){if($c['COLUMN_NAME']==='DNI')$c['CHARACTER_MAXIMUM_LENGTH']=20;}unset($c);
+    $r=(new UC020bPendingSchemaReadiness($db))->inspect();
+    ok($r['checks']['inscripcions_document_columns_consistent']===$projectionExpected
+        && $r['gates']['projection_schema_ready_for_deferred_tests']===$projectionExpected,
+        'projection metadata supports zero or two optional columns, count='.count($optionalNames));
+    ok($r['gates']['legacy_pending_schema_ready_for_deferred_tests'] && !$r['gates']['pending_schema_ready_for_deferred_tests'],
+        'legacy number width remains projection-compatible but blocks new typed admissions, optional count='.count($optionalNames));
+}
+$db=new Uc020bSchemaFakeDb();foreach($db->columns as &$c){if($c['COLUMN_NAME']==='DNI')$c['CHARACTER_MAXIMUM_LENGTH']='30';if($c['COLUMN_NAME']==='PAIS_EMISSOR_DOCUMENT'){$c['DATA_TYPE']='varchar';$c['CHARACTER_MAXIMUM_LENGTH']='3';}}unset($c);
+$r=(new UC020bPendingSchemaReadiness($db))->inspect();ok($r['gates']['pending_schema_ready_for_deferred_tests']===true,'shared guard supports canonical numeric metadata strings and writable varchar issuer');
+$db=new Uc020bSchemaFakeDb();foreach($db->columns as $c){if($c['COLUMN_NAME']==='DNI'){$db->columns[]=$c;break;}}
+rejected(503,fn()=>(new UC020bPendingSchemaReadiness($db))->inspect(),'duplicate academic metadata cannot prove a writable typed schema');
 echo "UC020b schema preflight: $pass PASS / $fail FAIL\n";
 exit($fail===0?0:1);

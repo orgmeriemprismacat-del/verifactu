@@ -1,0 +1,220 @@
+{
+  "scope": "UC087 PAY/CURS static source inspection only; PHP/Node/lint/DB/HTTP not executed",
+  "checks": [
+    {
+      "label": "CURS raw required fiscal fields reach session confirmation",
+      "pass": true
+    },
+    {
+      "label": "CURS malformed required values no longer throw before nonce revocation",
+      "pass": true
+    },
+    {
+      "label": "CURS malformed identification values no longer throw before nonce revocation",
+      "pass": true
+    },
+    {
+      "label": "CURS tracks string-only recoverable fields",
+      "pass": true
+    },
+    {
+      "label": "CURS all-string recovery guard precedes editable 422",
+      "pass": true
+    },
+    {
+      "label": "CURS malformed CSRF rejected before confirm",
+      "pass": true
+    },
+    {
+      "label": "CSRF and expiry validation precede nonce revocation",
+      "pass": true
+    },
+    {
+      "label": "nonce revocation precedes fiscal validation and replacement",
+      "pass": true
+    },
+    {
+      "label": "fiscal failure releases PHP session lock",
+      "pass": true
+    },
+    {
+      "label": "IDOtro OFF UI does not demand ordinary Secretariat document review",
+      "pass": true
+    },
+    {
+      "label": "UI explicitly preserves alternate fiscal recipient",
+      "pass": true
+    },
+    {
+      "label": "shared fiscal blocking message consumed by automatic",
+      "pass": true
+    },
+    {
+      "label": "shared fiscal blocking message consumed by grup",
+      "pass": true
+    },
+    {
+      "label": "shared fiscal blocking message consumed by pack",
+      "pass": true
+    },
+    {
+      "label": "shared fiscal blocking message consumed by regal",
+      "pass": true
+    },
+    {
+      "label": "PAY student passport/foreign/other classification remains explicit",
+      "pass": true
+    },
+    {
+      "label": "PAY issuer separate from ES domicile",
+      "pass": true
+    },
+    {
+      "label": "SIF fiscal normalization remains before first snapshot IO",
+      "pass": true
+    },
+    {
+      "label": "SIF pending intent preserves exact frozen recipient/payer",
+      "pass": true
+    },
+    {
+      "label": "SIF preserved first frozen confirmation time",
+      "pass": true
+    },
+    {
+      "label": "production PAY changes do not enable IDOtro",
+      "pass": true
+    },
+    {
+      "label": "native test fixture exclusively fixes IDOtro OFF",
+      "pass": true
+    },
+    {
+      "label": "native runner requires isolated fixture and exact production copies",
+      "pass": true
+    },
+    {
+      "label": "native runner prepares malformed CSRF/scope/expiry controls",
+      "pass": true
+    },
+    {
+      "label": "declared payer WEB uses compatible 3–30 slash syntax",
+      "pass": true
+    },
+    {
+      "label": "declared payer signed SIF uses exact WEB syntax",
+      "pass": true
+    },
+    {
+      "label": "Python format contract short 3",
+      "pass": true
+    },
+    {
+      "label": "Python format contract short 4",
+      "pass": true
+    },
+    {
+      "label": "Python format contract slash",
+      "pass": true
+    },
+    {
+      "label": "Python format contract max 30",
+      "pass": true
+    },
+    {
+      "label": "Python format contract legacy leading punctuation",
+      "pass": true
+    },
+    {
+      "label": "Python format contract legacy punctuation only",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects 2",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects 31",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects angle bracket",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects underscore",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects NUL",
+      "pass": true
+    },
+    {
+      "label": "Python format rejects bidi",
+      "pass": true
+    },
+    {
+      "label": "fiscal NIF/IDOtro boundary unchanged web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "label": "fiscal NIF/IDOtro boundary unchanged sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    }
+  ],
+  "passed": 40,
+  "files": [
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "base_branch_blob": "6159297a97db213b1957ec15b26a95b57bd58d27",
+      "main_blob": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "working_git_blob": "d6b883ec8c753b4c69d32b34862fe74799287780",
+      "working_sha256": "7da5a732366b2dc2a9d9c9f009a303e9fc0978929a52b6d3402aaad3d6244666"
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "base_branch_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "main_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "working_git_blob": "e48267ae2cc92633c8d8aae8df9d8ef7edb83ffe",
+      "working_sha256": "31dd07e1222c4b69193807e90984442f8b3b463c65d3968058d6e35e4c14a614"
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_no_db.php",
+      "base_branch_blob": null,
+      "main_blob": null,
+      "working_git_blob": "148d121edc199b6deb8bee57288dfaae561a703c",
+      "working_sha256": "d421c95cf13f99be3f246bd1c7b2f9f5581c5e7ce4b13e618cf32e07a50971c3"
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_fixture.php",
+      "base_branch_blob": null,
+      "main_blob": null,
+      "working_git_blob": "b2a01fee8055d907396711dad7bc1e06ff093448",
+      "working_sha256": "71777dfdb0d7bc11b881032f9c9855548f2466dc2cebdf3845658dd3fe0fdb19"
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "base_branch_blob": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "main_blob": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "working_git_blob": "91405d1e73aec0a5c26f8fdec04f9fc1ec2cd343",
+      "working_sha256": "49d713ea8cd1fb45093027f31dcc586923a442224bf54b4a7b4e2b6e77abca15"
+    },
+    {
+      "path": "web/tests/uc087_pay_payer_document_no_db.php",
+      "base_branch_blob": null,
+      "main_blob": null,
+      "working_git_blob": "05eb21e1b7a18777a4ad03ac244fdfb06757cdc1",
+      "working_sha256": "877bc15cfa489d3595ef6535dcde0a821c57acd9528a93e48a7dc4f0b9342399"
+    }
+  ],
+  "native_prepared_cases": "13 screen scenarios plus payer-format/session/SIF matrix; not executed",
+  "native_status": "NOT_EXECUTED_EXPLICITLY_DEFERRED",
+  "owner_contracts": {
+    "1006": "216f17599a2671ea12de5660270723475bafe95d",
+    "856": "724f0f3c309756a14766cc084fdffc1be5190ce6"
+  },
+  "prepared_native_runners": [
+    "web/tests/uc087_pay_correction_no_db.php",
+    "web/tests/uc087_pay_payer_document_no_db.php"
+  ]
+}
