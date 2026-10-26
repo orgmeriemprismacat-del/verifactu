@@ -54,6 +54,7 @@ if (!is_file($factoryPath) || !is_file($payClientPath)) {
 }
 
 $db = null;
+$exitStatus = 3;
 try {
     require_once $root . '/inc/WebDatabaseConfig.php';
     require_once $root . '/inc/Uc111JasomStageTrustedContextSource.php';
@@ -128,13 +129,14 @@ try {
         'acknowledged' => $result['acknowledged'],
         'not_acknowledged' => $result['not_acknowledged'],
     ], JSON_THROW_ON_ERROR), PHP_EOL;
-    exit($result['not_acknowledged'] === 0 ? 0 : 4);
+    $exitStatus = $result['not_acknowledged'] === 0 ? 0 : 4;
 } catch (Throwable $ignored) {
     // No credentials, student identity, URLs, tokens, price or SQL exceptions.
     fwrite(STDERR, "UC111_STAGE_CLI_UNAVAILABLE\n");
-    exit(3);
+    $exitStatus = 3;
 } finally {
     if ($db instanceof mysqli) {
         $db->close();
     }
 }
+exit($exitStatus);
