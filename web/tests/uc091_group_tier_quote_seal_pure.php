@@ -30,6 +30,13 @@ $test('permutation-normalized',static function()use($sealed,$quote){
 $test('same-hash-for-replay',static function()use($sealed,$quote,$ids,$assert){
  $assert($sealed===Uc091GroupTierQuoteSeal::seal($quote(),$ids),'Replay drift');
 });
+foreach (['A','B2','00'] as $edition) {
+    $test('accepted-alphanumeric-edition-'.$edition,static function()use($quote,$ids,$edition,$assert){
+        $q=$quote();$q['edition']['month']=$edition;
+        $sealed=Uc091GroupTierQuoteSeal::seal($q,$ids);
+        $assert($sealed['edition']['month']===$edition,'Original edition code was coerced');
+    });
+}
 $rejectCases=[
  'member-replaced'=>static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote(),[101,102,104]),
  'duplicate-members'=>static fn()=>Uc091GroupTierQuoteSeal::seal($quote(),[101,102,102]),
@@ -42,6 +49,10 @@ $rejectCases=[
  'tamper-total'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['group_total']='301.00';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
  'tamper-base'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['participant']['IMPORT_BASE']='130.00';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
  'tamper-pricing-hash'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['pricing']['rule_hash']=str_repeat('a',64);Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
+ 'invalid-long-edition'=>static function()use($quote,$ids){$q=$quote();$q['edition']['month']='AAA';Uc091GroupTierQuoteSeal::seal($q,$ids);},
+ 'invalid-non-ascii-edition'=>static function()use($quote,$ids){$q=$quote();$q['edition']['month']='é';Uc091GroupTierQuoteSeal::seal($q,$ids);},
+ 'invalid-old-academic-year'=>static function()use($quote,$ids){$q=$quote();$q['edition']['year']=1999;Uc091GroupTierQuoteSeal::seal($q,$ids);},
+ 'invalid-next-century-year'=>static function()use($quote,$ids){$q=$quote();$q['edition']['year']=2200;Uc091GroupTierQuoteSeal::seal($q,$ids);},
  'tamper-edition'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['edition']['month']='11';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
  'false-discount'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['participant']['DESC_IMPORT']='19.00';Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
  'wrong-pricing-id'=>static function()use($sealed,$quote,$ids){$q=$quote();$q['edition']['id_preu']=34;Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$q,$ids);},
