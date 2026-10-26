@@ -1,6 +1,6 @@
 # UC-044 · Consulta i manteniment de relacions d'origen
 
-**Vista vigent (fusió autoritzada, 26/10/2026):** [validació sobre main cf062bcf0 i autorització de fusió #1329](11-autoritzacio-fusio-main-2026-10-26.md). 138 PASS focals i 12 del carregador. Global candidata 3.053/383 davant main instrumentat 3.050/383, mateix conjunt de fallades. Integració autoritzada; hosting i desplegament pendents.
+**Vista vigent (fusió autoritzada, 26/10/2026):** [reconciliació amb main 688bbd705 i autorització de fusió #1329](11-autoritzacio-fusio-main-2026-10-26.md). 138 PASS focals i 12 del carregador repetits amb UC077 preservada. Comparació global al tall cf062bcf0: candidata 3.053/383 davant main instrumentat 3.050/383, mateix conjunt de fallades. Integració autoritzada; hosting i desplegament pendents.
 
 **Vista anterior (suite global, 26/10/2026):** [carregador aïllat, 2.963 PASS / 389 FAIL, mateixes fallades que main](10-suite-global-aillada-i-comparacio-main-2026-10-26.md). Fotografia del main c9cea2863.
 
@@ -18,7 +18,7 @@
 **Continuació anterior (guard de rectificatives):** [codi, proves PHP i límits](03-continuacio-rectificatives-policy-2026-10-18.md).
 **Reauditoria anterior (16/10/2026):** [SHAs, procedència i recorregut històrics](02-reauditoria-main-d86dbe-2026-10-16.md).
 **Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
-**Estat:** implementació procedent de #930, reconciliada i provada sobre main cf062bcf0; 138 proves focals PASS i correcció #1293. Fusió autoritzada a #1329; estat/SHA efectius a la PR. Global candidata 3.053/383 amb les mateixes fallades que main instrumentat. Hosting i desplegament pendents; vegeu dossier 11.
+**Estat:** implementació procedent de #930, reconciliada amb main 688bbd705; 138 proves focals PASS i correcció #1293. Fusió autoritzada a #1329; estat/SHA efectius a la PR. Comparació global al tall cf062bcf0 sense noves fallades. Hosting i desplegament pendents; vegeu dossier 11.
 
 - [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
 - [Evidència PHP intranet: 12 PASS / 0 FAIL (ACL, CSRF, URL)](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).

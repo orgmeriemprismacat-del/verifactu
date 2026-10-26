@@ -10,13 +10,22 @@ efectiu de fusió són els de la PR i del commit que GitHub incorpori a main.
 ## Reconciliació
 
 - Font UC044: `75b89d23d81886e301f5793a71d0bd14c64bf62f`.
-- Main actual de contrast: `cf062bcf0260d551f0c0f2d6dfd4471adfbc718c`, que inclou #1336.
+- Main de la comparació global: `cf062bcf0260d551f0c0f2d6dfd4471adfbc718c`, que inclou #1336.
 - Commit de combinació local: `ddfc9ebdb` (main és el segon pare).
 - Únic conflicte: registre de decisions. Tot el text de main es conserva
   com a prefix i s'afegeix l'històric UC044; cap entrada substituïda o perduda.
 - Codi d'aplicació UC044 sense conflictes i byte-idèntic a la candidata
   anterior en els seus serveis/store/planner/UI. Main conserva les altres
   integracions; no es torna a importar la branca històrica #930.
+
+**Avenç concurrent de main:** s'ha incorporat també
+`688bbd7051c5f448f3a94c363bf317fbb64f0caa` (#1340/UC077), en el commit
+`fb2b3ee86`. Es preserven els seus canvis AEAT/configuració/cua i decisions;
+cap path runtime UC044 canvia. S'han repetit sobre aquesta combinació les
+**138 proves focals i 12 del carregador, totes PASS**, amb 2.912 hashes estables.
+La comparació global següent continua identificant el tall cf062bcf0: no es
+presenta com una reexecució global posterior a UC077.
+[Evidència de l'última reconciliació](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/latest-main-reconciliation.json).
 
 La instrucció de fusió substitueix la limitació operativa anterior de mantenir
 la candidata en DRAFT sense merge. Es conserva la separació entre integrar

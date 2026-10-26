@@ -2595,3 +2595,11 @@ no substitueix els pendents de hosting. Estat efectiu i SHA de fusió a #1329.
 DOCUMENTAT/IMPLEMENTAT/PROVAT LOCALMENT; integració a main autoritzada.
 HOSTING VERIFICAT/DESPLEGAT: NO. Cap canvi operatiu als entorns PrisMa,
 flags, SMTP, banc o AEAT reals.
+
+**Addenda a EXEC-UC044-2026-10-26-04:** main ha avançat durant la preparació a
+688bbd705 (#1340/UC077). Integrat a la candidata mitjançant fb2b3ee86, preservant
+la totalitat del registre main i els seus canvis AEAT/configuració/cua. Els
+paths runtime UC044 continuen byte-idèntics a la font 75b89d23d. Repetits 138
+PASS focals i 12 del carregador sobre l'última combinació, 2.912 hashes estables.
+El resultat global 3.053/383 vs 3.050/383 es manté com a fotografia de cf062bcf0;
+no és una reexecució global després d'UC077. Sense ampliació d'abast operatiu.
