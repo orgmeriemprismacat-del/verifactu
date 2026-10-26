@@ -2,6 +2,13 @@
 
 ## UC-076 — comprovació acotada sense BD (26/10/2026)
 
+**Implementació posterior:** `php sif/tests/run-uc076-implementation.php` executa
+el workflow i l'executor reals amb una fixture SQLite `:memory:`; requereix
+`pdo_sqlite`, DOM/XML i PHP 8. No carrega migracions d'aplicació ni connecta a
+MySQL. Les transaccions, FK i claus úniques són SQLite; s'omet FOR UPDATE i
+els locks nominals són sintètics. No acredita locks/concurrència de MySQL.
+[Fonts, resultats i recuperació](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md).
+
 `php sif/tests/run-uc076-offline.php` executa una allowlist de proves PHP i
 contractes estàtics; no carrega configuració operativa, no invoca `TestDatabase`
 ni executa migracions, workers, HTTP o AEAT. Requereix PHP 8 amb DOM/XML.

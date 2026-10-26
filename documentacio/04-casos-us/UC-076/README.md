@@ -1,10 +1,15 @@
 # UC-076 — Crear un registre de subsanació
 
-Revalidació independent del **26/10/2026**, `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`.
-**PARCIAL / NO-GO funcional:** motor fiscal integrat; aprovació/font autoritativa i
-consumidor complet pendents. Proves d'entorn separades i ajornades; cap desplegament.
+**Implementació backend 26/10/2026:** font real des del snapshot immutable,
+preview → aprovació UC-074 → executor existent → consulta/recuperació, a #1316.
+**22 casos SQL PASS**, 32 comprovacions prèvies PASS i regressions dels consumidors.
+Font/execució ja no són només un verifier 503. Flags OFF; no integrat a main,
+no desplegat. La pantalla/cas comú UC-074 i la verificació d'entorn són separats.
 
-- [Auditoria, fitxa revalidada, recorregut, consolidació i pendents](01-auditoria-consolidacio-2026-10-26.md).
+- [Implementació vigent, API, font, persistència, recuperació i límits](03-implementacio-reconstruccio-snapshot-2026-10-26.md).
+- [Evidències noves i fonts exactes](../../05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md).
+
+- [Auditoria inicial preservada, abans de completar el backend](01-auditoria-consolidacio-2026-10-26.md).
 - [UML del codi revisat i contracte objectiu separat](02-uml-revalidat-2026-10-26.md).
 - [Evidència executable, procedència per fitxer i SHA](../../05-proves-i-evidencies/UC-076/2026-10-26/README.md).
 - [Política canònica de correccions AEAT](../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md).
