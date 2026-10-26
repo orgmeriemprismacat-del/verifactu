@@ -99,7 +99,7 @@
   "logSha256": {
     "2026-10-26-recipient-checkout-checkout-mysql.log": "cc57e2a9d0ced8c3bba9ef0cabb993f2fcf27651cb5bea29df2a9867a5da2a9e",
     "2026-10-26-recipient-checkout-pay.log": "5dd8c27e8b6c1339c130537e52527e89ba83877e945ffe73eb94176245c32d0c",
-    "2026-10-26-recipient-checkout-policies.log": "f71009045fdca772a6ece74f7bf0d6845e5b69b1b2f9de2474240b942cc315da",
+    "2026-10-26-recipient-checkout-policies.log": "32b92bd58994e734eec3db01abfd110e8445619a441f5a9f13345f565432c164",
     "2026-10-26-recipient-checkout-producer-mysql.log": "6daf5babc32ddd068108cd86bb57acfbaedeeba31a783412ca58a8d3c8bc48a6",
     "2026-10-26-recipient-checkout-pack-gate.log": "c500685641697ff4669d286053cf6b9fb797d94720c1c23477c59eede9ec7c4e",
     "2026-10-26-recipient-checkout-lint.log": "2de3f08cde3ad22c6e36de94150c79c8c9de3e4ffd12db9877381574ba65467c",

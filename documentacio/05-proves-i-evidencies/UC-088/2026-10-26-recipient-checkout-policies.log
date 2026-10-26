@@ -87,4 +87,3 @@ PASS nested inscription fiscal_recipient
 PASS nested inscription recipient_key
 PASS malformed nested inscription
 UC-088 worker fiscal scope guard: 54 PASS, 0 FAIL (pure, no DB)
-
