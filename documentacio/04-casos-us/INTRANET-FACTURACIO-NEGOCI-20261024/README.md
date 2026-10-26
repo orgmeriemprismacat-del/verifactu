@@ -1,5 +1,7 @@
 > **Increment UC005, destinatari (26/10):** [circuit implementat, proves i límits](uc005-destinatari-20261026.md). Proposta/aprovació al front #1296, execució canònica UC005; només aquest cas, en candidata. SUPERADA PARCIALMENT la manca de consumidor dels lots previs; resta del circuit general pendent.
 
+> **Entrada UC076 (continuació 26/10):** [traspàs autoritzat al consumidor específic](uc076-entrada-context-20261026.md), amb selecció rellegida a SIF, context de sessió i navegació POST. Suport al front #1316, hooks en aquesta mateixa #1333 i consolidació a #1332. SUPERADA PARCIALMENT la manca d'entrada UC076 per a la variant de registre incorrecte/factura immutable correcta; no tanca la classificació general UC074 ni activa configuració.
+
 # Auditoria i reconstrucció del negoci Intranet — Facturació
 
 **Circuit comú UC-074 ratificat:** [criteri de tancament, sortides i reutilització des de la Intranet](uc074-criteri-tancament-i-processos-20261026.md), amb diagrama i correspondència correcta dels UC. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).

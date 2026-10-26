@@ -61,6 +61,7 @@
         var documentGeneration = 0;
         var dirty = false;
         var currentUuid = null;
+        var subsanationEntry = null;
         var facts = null;
         var operation = null;
         var mode = criterion ? validMode(criterion.value) : 'uuid_factura';
@@ -106,6 +107,8 @@
         }
 
         function resetResult() {
+            if (subsanationEntry) subsanationEntry.destroy();
+            subsanationEntry = null;
             stopDocumentDownload();
             result.replaceChildren();
             setDirty(false);
@@ -606,6 +609,20 @@
                 workflowController = win.InvoiceTreatmentWorkflow.mount(draft, {uuid:currentUuid,billing:view.invoice.billing,facts:facts,dirty:setDirty});
             }
             result.appendChild(draft);
+            if (win.Uc076InvoiceSelection) {
+                var entryContext = doc.getElementById('invoice-treatment-review');
+                subsanationEntry = win.Uc076InvoiceSelection.mount(result, {
+                    uuid: currentUuid, csrf: entryContext ? entryContext.dataset.uc076EntryCsrf : '',
+                    beforeNavigate: function () {
+                        if (workflowController && !workflowController.canLeave()) {
+                            setStatus('Cal consultar o completar l’operació pendent abans de canviar de circuit.', 'error');
+                            return false;
+                        }
+                        return mayDiscard();
+                    },
+                    onNavigate: function () { setDirty(false); }
+                });
+            }
             var link = element('a', 'Obrir la consulta de factures i el circuit autoritzat disponible');
             link.id = 'treatment-query-link';
             link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);

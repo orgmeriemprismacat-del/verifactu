@@ -5,7 +5,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -19,6 +19,15 @@ try {
             throw new RuntimeException('Review asset unavailable', 503);
     }
     InvoiceTreatmentReviewRuntime::authorize(false);
+    $uc076Entry = getenv('SIF_UC076_INTRANET_ENABLED') === '1';
+    $uc076Csrf = '';
+    if ($uc076Entry) {
+        foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
+            if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('UC076 entry dependency unavailable', 503);
+        }
+        require_once __DIR__ . '/IntranetMutationCsrf.php';
+        $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');
+    }
 } catch (Throwable $error) {
     [$status, $result] = InvoiceTreatmentReviewRuntime::error($error);
     http_response_code($status);
@@ -35,10 +44,12 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
     <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=6">
-    <script src="/js/invoice-treatment-review.js?v=7" defer></script>
-    <script src="/js/invoice-treatment-workflow.js?v=2" defer></script>
+    <script src="/js/invoice-treatment-review.js?v=8" defer></script>
+    <script src="/js/invoice-treatment-workflow.js?v=3" defer></script>
+<?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
+<?php endif; ?>
 </head>
-<body><main class="invoice-treatment-review">
+<body><main id="invoice-treatment-review" class="invoice-treatment-review" data-uc076-entry-csrf="<?= htmlspecialchars($uc076Csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <a href="/alumnes/factura/">← Consulta de factures</a>
     <h1>Revisar tractament de la factura</h1>
     <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>

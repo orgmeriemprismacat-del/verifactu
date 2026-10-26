@@ -11,7 +11,7 @@
         var doc = panel.ownerDocument, win = doc.defaultView;
         var fetcher = options.fetch || win.fetch.bind(win);
         var confirm = options.confirm || win.confirm.bind(win);
-        var uuid = options.uuid, csrf = null, viewToken = null, phase = 'NONE', busy = false, serial = 0, canExecute = false;
+        var uuid = options.uuid, csrf = null, viewToken = null, phase = 'NONE', busy = false, serial = 0, canExecute = false, uncertainForNavigation = false;
         var fields = {}, buttons = {};
         var factsNode = options.facts || doc.getElementById('treatment-facts');
         function el(tag, text) { var n = doc.createElement(tag); if (text !== undefined) n.textContent = text; return n; }
@@ -50,6 +50,8 @@
         }
         function render(data) {
             phase = data.state; canExecute = data.can_execute === true;
+            if (phase === 'UNKNOWN') uncertainForNavigation = true;
+            if (phase === 'COMMITTED') uncertainForNavigation = false;
             summary.textContent = '';
             function row(label, value) { if (value !== undefined && value !== null && value !== '') summary.appendChild(el('p',label + ': ' + String(value))); }
             var classification = data.classification || {}, billing = data.billing || {}, totals = data.totals || {};
@@ -93,7 +95,7 @@
                 render(data);
             } catch (error) {
                 if (panel.isConnected === false || (requestSerial !== serial && action !== 'context')) return;
-                if (action === 'confirm') phase = 'UNKNOWN';
+                if (action === 'confirm') { phase = 'UNKNOWN'; uncertainForNavigation = true; }
                 message.textContent = (error.safe === true ? error.message : 'No s’ha pogut confirmar la resposta del servei fiscal.') + ' No es reenvia automàticament; consulta l’estat.';
             } finally { busy = false; enabled(); }
         }
@@ -119,7 +121,8 @@
             message.textContent = 'Esborrany descartat. Les propostes ja registrades al SIF es poden consultar amb l’acció d’estat.';
             enabled(); return true;
         }
-        return {buttons:buttons,fields:fields,message:message,summary:summary,request:request,discard:discard};
+        return {buttons:buttons,fields:fields,message:message,summary:summary,request:request,discard:discard,
+            canLeave:function () { return !busy && !uncertainForNavigation && phase !== 'UNKNOWN'; }};
     }
     return {mount:mount};
 }));
