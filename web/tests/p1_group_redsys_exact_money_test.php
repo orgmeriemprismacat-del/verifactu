@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/inc/RedsysExactMoney.php';
+require_once dirname(__DIR__) . '/inc/apiRedsys.php';
 
 function checkSame(mixed $expected, mixed $actual, string $name): void
 {
@@ -45,4 +46,33 @@ foreach (['01.00', '1', '1.2', '1,20', '-0.01', '1e3', '1.001'] as $bad) {
 }
 checkSame(5000, RedsysExactMoney::cents('30.00') + RedsysExactMoney::cents('20.00'), '30 + 20');
 checkSame(true, RedsysExactMoney::cents('80.00') < RedsysExactMoney::cents('110.00'), 'pending versus receipt');
-echo "PASS RedsysExactMoney pure PHP; no database or Redsys\n";
+
+// C-03: check the real RedsysAPI JSON boundary, not just a money parser.
+// The former float * 100 could serialize 0.29 as 28.999999999999996.
+foreach ([
+    '0.01' => 1,
+    '0.29' => 29,
+    '0.58' => 58,
+    '1.13' => 113,
+    '19.99' => 1999,
+    '9999999999.99' => 999999999999,
+] as $decimal => $expectedCents) {
+    $minorUnits = RedsysExactMoney::cents(
+        RedsysExactMoney::canonicalizeRequest((string) $decimal)
+    );
+    checkSame($expectedCents, $minorUnits, $decimal . ' exact integer cents');
+    $gateway = new RedsysAPI();
+    $gateway->setParameter('DS_MERCHANT_AMOUNT', $minorUnits);
+    $parameters = $gateway->createMerchantParameters();
+    $decoded = base64_decode($parameters, true);
+    if ($decoded === false) {
+        throw new RuntimeException('Could not decode Redsys merchant parameters');
+    }
+    $merchant = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR);
+    checkSame(true, is_int($merchant['DS_MERCHANT_AMOUNT'] ?? null),
+        $decimal . ' Redsys amount must be an integer');
+    checkSame($expectedCents, $merchant['DS_MERCHANT_AMOUNT'],
+        $decimal . ' Redsys encoded cents');
+}
+
+echo "PASS RedsysExactMoney and merchant parameters; no database or Redsys network\n";
