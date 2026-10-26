@@ -82,6 +82,7 @@ jobs:
             sif/tests/Contract/uc047-journal-begin-item-no-db.php \
             sif/tests/Contract/uc047-revision-postconditions-no-db.php \
             sif/tests/Contract/uc047-worker-writer-preflight-no-db.php \
+            sif/tests/Contract/uc047-pack-cutover-legacy-summary-no-db.php \
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
             sif/tests/Contract/uc047-worker-release-composition-no-db.php \
